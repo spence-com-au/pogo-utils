@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { heldIn, markHeld } from './held.js';
+import { heldIn, markHeld, unmarkHeld } from './held.js';
 import { loadMarks, MARK_KEYS } from './marks.js';
 import { SNAPSHOT } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
@@ -154,42 +154,23 @@ test('what is held can be taken off the marks again, and nothing else, and an op
   storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1']));
   storage.setItem(MARK_KEYS.perfect, JSON.stringify(['150']));
 
-  const unmark = markHeld(rows({ display: { shiny: true } }, XXL, PERFECT));
-
-  // Marked by hand since.
-  storage.setItem(MARK_KEYS.xxs, JSON.stringify(['7']));
+  const held = rows({ display: { shiny: true } }, XXL, PERFECT);
+  markHeld(held);
   saved = [];
 
-  expect(unmark?.()).toBe(true);
-  expect(loadMarks()).toEqual(marksOf({ shiny: ['1'], xxs: ['7'], perfect: ['150'] }));
+  expect(unmarkHeld(held)).toBe(true);
+  expect(loadMarks()).toEqual(marksOf({ shiny: ['1'], perfect: ['150'] }));
   expect(saved).toEqual([MARK_KEYS.shiny, MARK_KEYS.xxl, MARK_KEYS.perfect]);
 });
 
-test('what an earlier read marked can be taken off again, though this one adds nothing', () => {
-  storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1', '25']));
-
-  expect(markHeld(rows({ display: { shiny: true } }))?.()).toBe(true);
-  expect(loadMarks()).toEqual(marksOf({ shiny: ['1'] }));
-});
-
-test('there is nothing to take off where nothing held marks anything, or the browser saved no mark', () => {
-  storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1']));
-
-  expect(markHeld(rows({}))).toBeNull();
-
-  storage.refusesWrites = true;
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-
-  expect(markHeld(rows({ display: { shiny: true } }))).toBeNull();
-});
-
 test('marks the browser will not take off again are said to be there still', () => {
-  const unmark = markHeld(rows({ display: { shiny: true } }));
+  const held = rows({ display: { shiny: true } });
+  markHeld(held);
 
   storage.refusesWrites = true;
   saved = [];
 
-  expect(unmark?.()).toBe(false);
+  expect(unmarkHeld(held)).toBe(false);
   expect(loadMarks()).toEqual(marksOf({ shiny: ['25'] }));
   expect(saved).toEqual([]);
 });

@@ -254,7 +254,7 @@ function ForgetDialog({
   tell: (message: string) => void;
 }) {
   const inventory = useInventory();
-  const { rows: owned, trainer, folder, restoring, unmark } = inventory;
+  const { rows: owned, trainer, folder, restoring } = inventory;
   const [unmarking, setUnmarking] = useState(false);
 
   // An export still being read back goes too, though there may be nothing of it on show yet.
@@ -262,7 +262,7 @@ function ForgetDialog({
 
   // Not while one is read back, which may not be the one on show: the marks have to be those of the export that Forget
   // deletes.
-  const canUnmark = unmark !== null && !restoring;
+  const canUnmark = owned !== null && !restoring;
 
   const count = owned?.length.toLocaleString(LOCALE);
   const pokemon =
@@ -273,15 +273,26 @@ function ForgetDialog({
         : `${trainer.name}’s ${count} Pokémon`;
 
   async function forget() {
-    const takeOff = canUnmark && unmarking ? unmark : null;
-
     // Closed first, which puts the focus back on the panel's Forget button for `keepFocus` to move on as that goes.
     dialogRef.current?.close();
-    await inventoryStore.clear();
 
-    // Only once the other tabs are told, since one still reading the export back would mark them again.
-    if (takeOff?.() === false) {
-      tell('This browser could not take the marks off the Pokédex.');
+    if (!canUnmark || !unmarking) {
+      await inventoryStore.clear();
+      return;
+    }
+
+    try {
+      // Fetched before anything is deleted, since the marks cannot be told from the reader's others without the rows.
+      const { unmarkHeld } = await loadChunk(() => import('./pokedex/held.js'));
+
+      // The marks go once the other tabs are told, since one still reading the export back would mark them again.
+      await inventoryStore.clear();
+
+      if (!unmarkHeld(owned)) {
+        tell('This browser could not take the marks off the Pokédex.');
+      }
+    } catch (e) {
+      tell(`Could not forget these Pokémon: ${said(e)}`);
     }
   }
 

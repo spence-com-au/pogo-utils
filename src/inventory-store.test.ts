@@ -1195,7 +1195,7 @@ test('a read for a different trainer prompts, and accepted replaces the rows and
 });
 
 test('the rows of a read off a phone, of an opened file and of the kept copy are told as the reader’s own', async () => {
-  const own = vi.fn(() => Promise.resolve(null));
+  const own = vi.fn();
   const store = new InventoryStore(phones, own);
 
   mocks.rowsOf.mockReturnValueOnce([{ dex: 1 }]).mockReturnValueOnce([{ dex: 2 }]);
@@ -1203,7 +1203,7 @@ test('the rows of a read off a phone, of an opened file and of the kept copy are
   await store.open(new Blob(['a file']));
   expect(own.mock.calls).toEqual([[[{ dex: 1 }]], [[{ dex: 2 }]]]);
 
-  const restored = vi.fn(() => Promise.resolve(null));
+  const restored = vi.fn();
   mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
   await new InventoryStore(new PhoneStore(), restored).restore();
   expect(restored.mock.calls).toEqual([[[{ dex: 2 }]]]);
@@ -1215,7 +1215,7 @@ test('the demo phone’s rows, and a read turned down for its trainer, are not t
     snapshot.account?.name === 'Alice' ? [{ dex: 1 }] : [{ dex: 25 }],
   );
 
-  const own = vi.fn(() => Promise.resolve(null));
+  const own = vi.fn();
   const store = new InventoryStore(phones, own);
 
   await phones.hold(phone(async () => bytes('bob'), DEMO_SERIAL).phone);
@@ -1234,44 +1234,6 @@ test('the demo phone’s rows, and a read turned down for its trainer, are not t
   store.answerReplace(false);
   await opening;
   await vi.waitFor(() => expect(own.mock.calls).toEqual([[[{ dex: 1 }]]]));
-});
-
-test('the marks a read made can be taken off for as long as its rows are on show', async () => {
-  const unmarks = new Map([
-    [1, () => true],
-    [2, () => true],
-  ]);
-  const own = (rows: readonly { dex: number | null }[]) => Promise.resolve(unmarks.get(rows[0]?.dex ?? 0) ?? null);
-  const store = new InventoryStore(phones, own);
-
-  mocks.rowsOf
-    .mockReturnValueOnce([{ dex: 1 }])
-    .mockReturnValueOnce([{ dex: 2 }])
-    .mockReturnValueOnce([{ dex: 3 }]);
-
-  await store.open(new Blob(['the export']));
-  await vi.waitFor(() => expect(store.unmark).toBe(unmarks.get(1)));
-
-  await store.open(new Blob(['a newer export']));
-  await vi.waitFor(() => expect(store.unmark).toBe(unmarks.get(2)));
-
-  await store.open(new Blob(['an export that marks nothing']));
-  expect(store.unmark).toBeNull();
-
-  mocks.rowsOf.mockReturnValue([{ dex: 1 }]);
-  await store.open(new Blob(['the export']));
-  await vi.waitFor(() => expect(store.unmark).toBe(unmarks.get(1)));
-
-  // The demo phone's rows mark nothing, so there is nothing of the reader's to take off with them.
-  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
-  await landed(store);
-  expect(store.unmark).toBeNull();
-
-  phones.release();
-  await vi.waitFor(() => expect(store.unmark).toBe(unmarks.get(1)));
-
-  await store.clear();
-  expect(store.unmark).toBeNull();
 });
 
 /** A Forget in another tab may have taken its marks off by then, which would only put them back. */

@@ -9,7 +9,6 @@
 import { declaredAsForms, ENTRY_BY_DEX, HUNTS, type Entry, type HuntId } from './entries.js';
 import { changeMarks, loadMarks, MARK_KEYS, type MarkChanges } from './marks.js';
 import { FITS, placeOf } from './owned.js';
-import type { Unmark } from '../inventory-store.js';
 import { announceSave } from '../saved-elsewhere.js';
 import { squash, type Row } from '../tools/inventory/snapshot.mts';
 
@@ -33,8 +32,6 @@ function formOf(entry: Entry, { form, gender, costume, notes, raw }: Row): strin
 
   return placeOf(entry, form) ?? (gender === null ? null : placeOf(entry, gender));
 }
-
-const NONE: MarkChanges = { shiny: [], xxl: [], xxs: [], perfect: [] };
 
 /** The Pokédex slots `rows` registers, whether or not they are marked already. */
 export function heldIn(rows: readonly Row[]): MarkChanges {
@@ -65,44 +62,47 @@ export function heldIn(rows: readonly Row[]): MarkChanges {
   return Object.fromEntries(HUNTS.map(({ id }) => [id, [...held[id]]])) as unknown as MarkChanges;
 }
 
-/** Marks `held` or takes its marks off, and tells an open page of each hunt changed. Answers whether that was saved. */
-function setMarked(held: MarkChanges, on: boolean): boolean {
+/**
+ * Marks what `rows` holds and is not marked, and tells an open page. Nothing is written where there is nothing to add,
+ * as on most visits. A refusal is told on the console alone, since nobody pressed anything and the next read tries
+ * again.
+ */
+export function markHeld(rows: readonly Row[]): void {
+  const held = heldIn(rows);
+  const marks = loadMarks();
+  const fresh = HUNTS.filter(({ id }) => held[id].some((key) => !marks[id].has(key)));
+
+  if (fresh.length === 0) {
+    return;
+  }
+
+  if (changeMarks(held) === null) {
+    console.error('the browser would not save the Pokédex marks made from the export');
+    return;
+  }
+
+  for (const { id } of fresh) {
+    announceSave(MARK_KEYS[id]);
+  }
+}
+
+/**
+ * Takes off every mark `rows` stands for, whoever made it, since a mark does not say, and tells an open page. Answers
+ * whether the browser saved that.
+ */
+export function unmarkHeld(rows: readonly Row[]): boolean {
   const before = loadMarks();
-  const after = on ? changeMarks(held) : changeMarks(NONE, held);
+  const after = changeMarks({ shiny: [], xxl: [], xxs: [], perfect: [] }, heldIn(rows));
 
   if (after === null) {
     return false;
   }
 
-  // Marks either only came or only went, so a hunt that changed has more of them or fewer.
   for (const { id } of HUNTS) {
-    if (before[id].size !== after[id].size) {
+    if (after[id].size < before[id].size) {
       announceSave(MARK_KEYS[id]);
     }
   }
 
   return true;
-}
-
-/**
- * Marks what `rows` holds and is not marked. Nothing is written where there is nothing to add, as on most visits. A
- * refusal is told on the console alone, since nobody pressed anything and the next read tries again.
- *
- * Answers what takes every mark `rows` stands for off again, whoever made it, since a mark does not say, or null where
- * none of them is marked.
- */
-export function markHeld(rows: readonly Row[]): Unmark | null {
-  const held = heldIn(rows);
-
-  const areMarked = () => {
-    const marks = loadMarks();
-
-    return HUNTS.flatMap(({ id }) => held[id].map((key) => marks[id].has(key)));
-  };
-
-  if (areMarked().includes(false) && !setMarked(held, true)) {
-    console.error('the browser would not save the Pokédex marks made from the export');
-  }
-
-  return areMarked().includes(true) ? () => setMarked(held, false) : null;
 }

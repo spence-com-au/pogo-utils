@@ -23,9 +23,6 @@ import { Store, useStore } from './store.js';
 import { PGSTATS } from './tools/inventory/pgstats.mts';
 import type { Row, Trainer } from './tools/inventory/snapshot.mts';
 
-/** Takes Pokédex marks off again, answering whether the browser saved it. */
-export type Unmark = () => boolean;
-
 /** Whether a read is under way, or why the last one failed. */
 export type Status = { state: 'idle' } | { state: 'reading' } | { state: 'failed'; reason: string };
 
@@ -115,12 +112,6 @@ export class InventoryStore extends Store {
   unkept = false;
 
   /**
-   * Takes off the Pokédex marks the rows stand for, for a Forget that is to leave none. Null until `own` has made them,
-   * where the rows stand for none and with no rows of the reader's own.
-   */
-  unmark: Unmark | null = null;
-
-  /**
    * Set while a read lands for a trainer other than the one the kept copy belongs to: the panel shows a prompt, and
    * `answerReplace` lets the reader say whether to replace the kept copy or keep it. Null outside a prompt.
    */
@@ -173,14 +164,13 @@ export class InventoryStore extends Store {
   /** Where a change to the kept copy is told to the site's other browser tabs, once `share` has given one. */
   #channel: KeptChannel | null = null;
 
-  readonly #own: (rows: readonly Row[]) => Promise<Unmark | null>;
+  readonly #own: (rows: readonly Row[]) => void;
 
   /**
-   * Reads each phone `phones` comes to hold, unless it is the one last read. `own` marks the Pokédex from the rows of
-   * each read that lands, and of the kept copy as it is restored, but never from the demo phone's, which are nobody's,
-   * and answers what takes those marks off, or null with none.
+   * Reads each phone `phones` comes to hold, unless it is the one last read. `own` is told the rows of each read that
+   * lands, and of the kept copy as it is restored, but never the demo phone's, which are nobody's.
    */
-  constructor(phones: PhoneStore, own: (rows: readonly Row[]) => Promise<Unmark | null> = () => Promise.resolve(null)) {
+  constructor(phones: PhoneStore, own: (rows: readonly Row[]) => void = () => {}) {
     super();
     this.#phones = phones;
     this.#own = own;
@@ -331,7 +321,14 @@ export class InventoryStore extends Store {
     }
 
     if ('rows' in landed) {
-      this.#show(landed, kept.at, true);
+      this.rows = landed.rows;
+      this.trainer = landed.trainer;
+      this.exportedOn = landed.exportedOn;
+      this.readAt = kept.at;
+      this.unread = null;
+      this.unkept = false;
+
+      this.#own(landed.rows);
 
       if (this.status === this.#restoreFailure) {
         this.status = { state: 'idle' };
@@ -579,7 +576,12 @@ export class InventoryStore extends Store {
 
       const kept: Kept = { text: landed.text, at: Date.now(), trainer: landed.trainer };
 
-      this.#show(landed, kept.at, willKeep);
+      this.rows = landed.rows;
+      this.trainer = landed.trainer;
+      this.exportedOn = landed.exportedOn;
+      this.readAt = kept.at;
+      this.unread = null;
+      this.unkept = false;
       this.status = { state: 'idle' };
 
       // A file is no phone, so leave `#serial` at null — a kept file standing in for a phone must not be mistaken for
@@ -589,6 +591,7 @@ export class InventoryStore extends Store {
       }
 
       if (willKeep) {
+        this.#own(landed.rows);
         this.#written = this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
 
         void this.#written.then((written) => {
@@ -691,37 +694,13 @@ export class InventoryStore extends Store {
     this.folder = null;
   }
 
-  /** Puts what a read or a restore landed on show, read at `at`, marking the Pokédex from it where `marks`. */
-  #show({ rows, trainer, exportedOn }: Extract<Result, { rows: unknown }>, at: number, marks: boolean): void {
-    this.rows = rows;
-    this.trainer = trainer;
-    this.exportedOn = exportedOn;
-    this.readAt = at;
-    this.unread = null;
-    this.unkept = false;
-    this.unmark = null;
-
-    if (marks) {
-      void this.#own(rows).then((unmark) => {
-        if (unmark !== null && this.rows === rows) {
-          this.unmark = unmark;
-          this.emit();
-        }
-      });
-    }
-  }
-
-  /**
-   * Empties what is shown of a read: the rows, their trainer, when they were exported and read, if not kept and what
-   * takes their marks off.
-   */
+  /** Empties what is shown of a read: the rows, their trainer, when they were exported and read, and if not kept. */
   #blank(): void {
     this.rows = null;
     this.trainer = null;
     this.exportedOn = null;
     this.readAt = null;
     this.unkept = false;
-    this.unmark = null;
   }
 
   /** Back to before any read, the kept copy aside: drops a read under way and an open prompt, then emits. */
@@ -773,21 +752,21 @@ async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
 }
 
 /** Marks what the reader holds on the Pokédex, in a chunk of its own since it brings the whole dex with it. */
-async function markOwn(rows: readonly Row[]): Promise<Unmark | null> {
+async function markOwn(rows: readonly Row[]): Promise<void> {
   try {
     const { markHeld } = await loadChunk(() => import('./pokedex/held.js'));
 
-    // Forgotten as the chunk came in, in any tab, which may have taken the marks off.
-    return inventoryStore.rows === rows ? markHeld(rows) : null;
+    // Not where they were forgotten as the chunk came in, in any tab, which may have taken their marks off.
+    if (inventoryStore.rows === rows) {
+      markHeld(rows);
+    }
   } catch (error) {
     console.error(`the Pokédex was not marked from the export: ${said(error)}`);
-
-    return null;
   }
 }
 
 /** The document's store, which outlives any one tab. */
-export const inventoryStore = new InventoryStore(phoneStore, markOwn);
+export const inventoryStore = new InventoryStore(phoneStore, (rows) => void markOwn(rows));
 
 void inventoryStore.restore();
 
