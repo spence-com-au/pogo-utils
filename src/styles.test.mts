@@ -909,6 +909,21 @@ test("every box the Search page draws a filter's own words in breaks a word too 
   expect(drawn.filter((selector) => !breaking.has(selector))).toEqual([]);
 });
 
+test("an event's name in the Calendar view has the date's room on a phone at 200% zoom, and breaks if it must", () => {
+  // Beside the date it had 34px of the 180 such a phone lays the page out in, and most words are wider than that.
+  const sheet = readFileSync(join(STYLES, 'events.css'), 'utf8');
+  const columns: string[] = [];
+
+  postcss.parse(sheet).walkDecls('grid-template-columns', ({ parent, value }) => {
+    if ((parent as Rule).selector === '.agenda-day' && (parent?.parent as AtRule).params === '(width <= 280px)') {
+      columns.push(value);
+    }
+  });
+
+  expect(columns).toEqual(['minmax(0, 1fr)']);
+  expect(breakingSelectors(sheet)).toContain('.agenda-name');
+});
+
 test('the breaking check reads the one value that narrows a box', () => {
   expect(
     breakingSelectors(
