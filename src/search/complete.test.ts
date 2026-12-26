@@ -1668,15 +1668,9 @@ test('a background whose name others hold is offered alone too, off the names th
   const owned = possible(DATA);
   const labels = (text: string) => everyAt(text, owned).map((row) => row.label);
 
-  expect(labels('background(world championships 2026|')).toEqual([
-    'World Championships 2026',
-    'Only "World Championships 2026"',
-    'San Francisco World Championships 2026',
-  ]);
+  expect(labels('background(lego 2026|')).toEqual(['LEGO 2026', 'Only "LEGO 2026"', 'LATW Nihilego 2026']);
   expect(labels('background(barcelona|')).toEqual(['Barcelona City Safari 2023']);
-  expect(take('background(world championships 2026|', '"World Championships 2026")', owned)).toBe(
-    'background("World Championships 2026")|',
-  );
+  expect(take('background(lego 2026|', '"LEGO 2026")', owned)).toBe('background("LEGO 2026")|');
 });
 
 test('a name is offered in quotes too where its atom, comparing as it searches, finds another by it', () => {

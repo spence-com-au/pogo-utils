@@ -65,7 +65,7 @@ test('a background is named off its card, its numbering, run-together words and 
     7: 'LATW Ho-Oh 2026',
     8: 'Poké Lid Mie',
     9: 'Season 24 Sep 2026',
-    11: 'World Championships 2026',
+    11: 'Pokémon Champions 2026',
 
     // `CARD_NAMES`, where the card says too little.
     12: 'Global GO Fest Dark Skies 2025',
