@@ -275,7 +275,19 @@ function show(
  * worked. A copy that failed leaves the icon be, the toast saying so in words a tick has no opposite for. Its own
  * component so the tick is state belonging to the one button.
  */
-function CopyButton({ text, title, onCopied }: { text: string; title: string; onCopied: (ok: boolean) => void }) {
+function CopyButton({
+  text,
+  title,
+  onCopied,
+  entry,
+}: {
+  text: string;
+  title: string;
+  onCopied: (ok: boolean) => void;
+
+  /** The entry's name, which the label gives for a screen reader's list of buttons, where no row is round it. */
+  entry: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -293,7 +305,7 @@ function CopyButton({ text, title, onCopied }: { text: string; title: string; on
       type="button"
       class={copied ? 'copy done' : 'copy'}
       title={title}
-      aria-label={copied ? 'Copied' : title}
+      aria-label={copied ? 'Copied' : `${entry}: ${title}`}
       onClick={(event) => {
         // The row behind it would select the entry otherwise, which a reader reaching for Copy did not ask for.
         event.stopPropagation();
@@ -1336,6 +1348,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                     onCopied={(ok) =>
                                       sayCopied(ok, place ? `${row.title} coordinates` : `“${row.title}” GPX`)
                                     }
+                                    entry={row.title}
                                   />
 
                                   {/*
