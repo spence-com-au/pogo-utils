@@ -7,7 +7,7 @@
  * threaded through three.
  */
 
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { byForm, JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
@@ -766,6 +766,20 @@ test('`family(…)` leaves out a form that is no part of the evolution named, wh
 
   expect(costumed('family(raichu)', 'Raichu')).toEqual(costumed('+raichu', 'Raichu'));
   expect(costumed('family(raichu)', 'Raichu')).not.toEqual([]);
+});
+
+test('`family(…)` folds the names of the split families once, and not again for every Pokémon', () => {
+  for (const query of ['family(pikachu)', 'family(mr. rime)']) {
+    const tree = treeOf(query);
+    const every = () => ROWS.map((row) => JUDGE(tree, row));
+    const answers = every();
+    const folding = vi.spyOn(String.prototype, 'normalize');
+
+    onTestFinished(() => folding.mockRestore());
+    expect(every()).toEqual(answers);
+    expect(folding, query).not.toHaveBeenCalled();
+    folding.mockRestore();
+  }
 });
 
 test('Copy writes `family(…)` as `+` exactly where the two find the same Pokémon, whatever the species', () => {

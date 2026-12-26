@@ -2,19 +2,31 @@
  * Where a filter dragged by its grip lands in the Filters panel, from where the cards stood as the drag began: beside
  * the card the pointer is over or nearest, or in a column in the place of the nearest, and nowhere while that is its
  * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box, what goes
- * with one removed, and what the dialog that saves one says and asks of a name already taken.
+ * with one removed, what the dialog that saves one says and asks of a name already taken, and what a second press soon
+ * after a filter's or the dialog's does.
  */
 
 import { h } from 'preact';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { allFilters, loadPicked, storeOwnFilters, storePicked, type OwnFilter } from '../search/filters.js';
+import { emptyState } from '../search/query.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import { emptyTree } from '../search/tree.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
-import { inUse, SavingDialog, slideFor, spotAt, useFilters, type Filters, type Place } from './search-filters.js';
+import {
+  FiltersPanel,
+  inUse,
+  SavingDialog,
+  slideFor,
+  spotAt,
+  useFilters,
+  type Filters,
+  type Place,
+} from './search-filters.js';
+import { AGAIN } from './search-typeahead.js';
 
 // The page listens to other tabs in an effect, and no browser stands behind it here to listen with.
 vi.mock('../saved-elsewhere.js', () => ({ onSavedElsewhere: () => {} }));
@@ -232,15 +244,61 @@ test('a filter is saved over under the very name it has without a question', () 
   expect(dialog.kept()).toEqual(['Nidoran♀ q=A1_Tlucky']);
 });
 
-test('the second press of a double click on Save does not answer the question the first one asks', () => {
-  const { save } = saving([]);
-  const preventDefault = vi.fn();
+/** The window with its clock held, and whether a press at a place on it reaches what is there. */
+function windowHeld() {
+  const page = new EventTarget();
 
-  send(save, { type: 'click', detail: 1, preventDefault });
-  expect(preventDefault).not.toHaveBeenCalled();
+  vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+  vi.stubGlobal('removeEventListener', page.removeEventListener.bind(page));
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
-  send(save, { type: 'click', detail: 2, preventDefault });
-  expect(preventDefault).toHaveBeenCalled();
+  return (clientX: number, clientY: number, detail = 1) =>
+    page.dispatchEvent(Object.assign(new Event('click', { cancelable: true }), { clientX, clientY, detail }));
+}
+
+test('a press soon after one that closes the saving dialog, in the same place, does nothing to what is there', () => {
+  const pressed = windowHeld();
+  const buttons = saving([]).save.parentNode as Element;
+
+  send(buttons, { type: 'click', clientX: 100, clientY: 200 });
+  vi.advanceTimersByTime(AGAIN - 50);
+  expect(pressed(104, 210)).toBe(false);
+
+  // As a third would, for as long after the second.
+  vi.advanceTimersByTime(AGAIN - 50);
+  expect(pressed(100, 200)).toBe(false);
+
+  vi.advanceTimersByTime(AGAIN);
+  expect(pressed(100, 200)).toBe(true);
+});
+
+test('a press soon after one on a filter is left alone in another place, or from the keyboard', () => {
+  const pressed = windowHeld();
+  const filters = { own: OWN, hidden: [], order: [], hiddenCount: 0, showHidden: false, removed: null, unsaved: false };
+  const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
+  const onArrange = vi.fn();
+
+  // Asked of each card as the panel is drawn.
+  vi.stubGlobal('HTMLElement', EventTarget);
+
+  const panel = drawn(h(FiltersPanel, { ...props, onArrange }));
+  const names = ['Nundo', 'Shiny by CP'];
+
+  for (const name of names) {
+    const filter = [...panel.getElementsByTagName('button')].find(({ firstChild }) => firstChild?.textContent === name);
+
+    send(filter as Element, { type: 'click', clientX: 100, clientY: 200 });
+    expect(pressed(100, 260)).toBe(true);
+    expect(pressed(100, 200, 0)).toBe(true);
+    expect(pressed(100, 200)).toBe(false);
+    vi.advanceTimersByTime(AGAIN);
+  }
+
+  expect(onArrange).toHaveBeenCalledTimes(names.length);
 });
 
 test('the saving dialog tells a screen reader that a name is taken, in a line it follows from the start', () => {

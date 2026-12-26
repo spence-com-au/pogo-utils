@@ -183,6 +183,6 @@ body[data-page='integrations'] {
   /* The rest of `.status` is chrome.css's; a built PGSharp backup or a copied filter reads as success. */
 
   .backup .status.ok {
-    color: var(--start);
+    color: var(--done);
   }
 }

@@ -109,8 +109,8 @@ export interface TypeaheadInputs {
 }
 
 /**
- * How long after a press on one of the buttons round the box another may land on the same one, in milliseconds. #2179
- * saw the second tap of a pair go astray with up to 400 ms between the two, which this clears.
+ * How long after a press on one of the buttons round the box, or on a filter, another may be meant for the same one, in
+ * milliseconds. #2179 saw the second tap of a pair go astray with up to 400 ms between the two, which this clears.
  */
 export const AGAIN = 500;
 
@@ -342,10 +342,15 @@ export function useTypeahead({
       input.setSelectionRange(caretAt, caretAt);
       setCaretAt(null);
 
-      // Setting the caret does not scroll the box to it, so what a row wrote at the end of a search longer than the box
-      // would be cut off. An atom's row leaves its closing bracket after the caret, and an IV's its name.
-      if (/^[^\s,&]*$/.test(input.value.slice(caretAt))) {
-        input.scrollLeft = input.scrollWidth;
+      // Setting the caret does not scroll the box to it, so what a row or a paste wrote in a search longer than the box
+      // would be out of sight. Scrolled to the end of the word, as an atom's row leaves its closing bracket after the
+      // caret and an IV's its name, and told where that is by the characters before it, each as wide as the next.
+      const { value, scrollLeft, scrollWidth, clientWidth } = input;
+      const end = caretAt + value.slice(caretAt).search(/[\s,&]|$/);
+      const at = (scrollWidth * end) / value.length;
+
+      if (at < scrollLeft || at > scrollLeft + clientWidth) {
+        input.scrollLeft = at - clientWidth / 2;
       }
     }
   }, [caretAt]);
@@ -584,10 +589,12 @@ export function useTypeahead({
    * The box back to pills: whatever is still waiting to be read is read now, or once a press on a result card has
    * opened it, as the new search can take the card away before the press clicks. It can move the Group button and the
    * sort's too, but they go by what was just typed, so a press on one has it read as it clicks, just ahead of the
-   * button. The `&` that was waiting for a clause that never came is dropped, as is a `cp` or an `@1` left without its
-   * number or its move. The pills themselves wait for the press that left the box, if one did, so that it clicks what
-   * it was aimed at and so does another straight after it, and `closing` has the notes under the box wait with them.
-   * The list waits for the first alone, as it floats over the page and closing it moves nothing.
+   * button. The pills themselves wait for the press that left the box, if one did, so that it clicks what it was aimed
+   * at and so does another straight after it, and `closing` has the notes under the box wait with them. The list waits
+   * for the first alone, as it floats over the page and closing it moves nothing.
+   *
+   * The text stays as it was typed, since what is refused is named under the box and kept to be mended. `startTyping`
+   * finishes any other as the box opens on it again.
    */
   function stopTyping(event: FocusEvent) {
     const mine = {};
@@ -611,7 +618,6 @@ export function useTypeahead({
       read();
     }
 
-    setRaw(finished(raw));
     setClosing(true);
     leftRef.current = mine;
 
@@ -804,7 +810,8 @@ export function useTypeahead({
     waitingRef.current = waited.find((one) => one !== null && stillWaits(one, text, undone)) ?? null;
     typeText(text);
 
-    if (text !== input.value) {
+    // Without an event, what is new was written from here, which Chrome and Safari do not scroll the box to.
+    if (text !== input.value || event === undefined) {
       setCaretAt(caret);
     }
 

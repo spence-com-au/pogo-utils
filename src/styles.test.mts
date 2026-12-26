@@ -706,6 +706,15 @@ test('the filter in use is outlined on the Search page, which a contrast theme l
   expect(outlines).toEqual(['2px solid var(--accent)']);
 });
 
+test('the card that holds the Search box has its lower edge in sight, and the shadow of the cards below it', () => {
+  // The band under it, which hides what scrolls there, painted over that edge and over a longer shadow (#2639).
+  const declared = declaredIn('search');
+
+  expect(declared.get('.output border')).toMatch(/^1px /);
+  expect(declared.get('.output::after inset')).toBe('calc(100% + 1px) 0 auto');
+  expect(declared.get('.output box-shadow')).toBe(declared.get('.panel box-shadow'));
+});
+
 /**
  * Both are drawn in the one `.popup`. The list floats, so a key does not move the page. What is said once a row is
  * taken stays up with nothing left to pick, and floating it would hide Copy, Save and `?` on a phone and Compact on a
@@ -764,6 +773,21 @@ test('the page behind an open window keeps its place, and does not move sideways
 
   // The scrollbar goes with that. The Map never has one, so there its room would be an empty strip.
   expect(declared.get("html:not(:has(> body[data-page='map'])) scrollbar-gutter")).toBe('stable');
+});
+
+test('what a sheet draws where nothing can hover is drawn on a phone that says it can', () => {
+  // Some Samsung phones say so in browsers built on Chromium 148 or earlier, and their pointer is a finger (#2767).
+  const queries = new Set<string>();
+
+  for (const sheet of sources('.css')) {
+    postcss.parse(readFileSync(sheet, 'utf8')).walkAtRules('media', ({ params }) => {
+      if (params.includes('hover')) {
+        queries.add(params);
+      }
+    });
+  }
+
+  expect(queries).toEqual(new Set(['(hover: none), (pointer: coarse)']));
 });
 
 test('the text of every box is large enough on a touch screen that an iPhone does not zoom in on it', () => {
@@ -864,6 +888,31 @@ test('the Pokédex tabs show part of the next one beside the one they scroll to'
   const beside = parseInt(declared.get('.modes scroll-padding-inline') ?? '', 10);
 
   expect(beside - parseInt(declared.get('.modes gap') ?? '', 10)).toBeGreaterThanOrEqual(24);
+});
+
+test('the Pokédex tabs fade where the row goes on, and nothing under them shows through', () => {
+  // With larger text the row can end between two tabs at any width (#2742).
+  const declared = declaredIn('pokedex');
+  const masks: string[] = [];
+
+  postcss
+    .parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8'))
+    .walkAtRules('keyframes', ({ params, nodes = [] }) => {
+      if (declared.get('.modes animation')?.startsWith(`${params} `)) {
+        nodes.forEach((stop) => (stop as Rule).walkDecls('mask', ({ value }) => void masks.push(value)));
+      }
+    });
+
+  // The mask is wider than the row by one of its two fades, so the end it is held to is the one that fades.
+  expect(declared.get('.modes animation-timeline')).toBe('scroll(self inline)');
+  expect(masks).toEqual([
+    'var(--ends) right / calc(100% + 40px) no-repeat',
+    'var(--ends) left / calc(100% + 40px) no-repeat',
+  ]);
+
+  // A mask on the row leaves a tab's own blur nothing to work on, and the tiles would read through its pill.
+  expect(declared.get('.mode backdrop-filter')).toBeUndefined();
+  expect(declared.get('.mode background')).toMatch(/ var\(--card\)$/);
 });
 
 test('what the shell draws over any page keeps a margin on the Map, which sets no content width', () => {
@@ -1251,6 +1300,23 @@ test.each(['light', 'dark'] as const)('the words in an empty box read at 4.5:1 i
     );
 
     expect(ratio, ground).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test.each(['light', 'dark'] as const)('the green words for what worked read at 4.5:1 in the %s theme', (theme) => {
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+  const words = [
+    { sheet: 'integrations', says: '.backup .status.ok', on: '.backup .body' },
+    { sheet: 'map', says: '.route .copy.done', on: '.route :is(.copy, .eye)' },
+    { sheet: 'map', says: '.popup-copy.done', on: '.popup-copy' },
+    { sheet: 'search', says: '.sending .pick.added .note', on: '.modal', from: 'chrome' },
+  ];
+
+  for (const { sheet, says, on, from = sheet } of words) {
+    const text = declaredIn(sheet).get(`${says} color`) ?? '';
+    const ground = declaredIn(from).get(`${on} background`) ?? '';
+
+    expect(contrast(colourOf(text, palette), colourOf(ground, palette)), says).toBeGreaterThanOrEqual(4.5);
   }
 });
 

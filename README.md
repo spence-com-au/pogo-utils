@@ -407,9 +407,9 @@ terms whose label, word or alias it matches, each range by its phrase, each atom
 brackets, each named level, the move slots, the open export's tags behind a `#`, and the species, the first of them with
 its family. That list is eight rows at most, with each row's kind beside it, so a reader who has not found theirs types
 on rather than reads on. Once a row is taken at the end of the search, the next term typed gets an `&` in front of it by
-itself, as it does after _Type to add_. A word not yet started is offered the catalogue's kinds instead — Status, Type,
-Ranges and the rest — each opening its own rows, which is how a reader who does not know what to type finds out what
-there is.
+itself, as it does after _Type to add_, whether it starts with a letter, a `(` or a `!`. A word not yet started is
+offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each opening its own rows, which is how a
+reader who does not know what to type finds out what there is.
 
 Between an atom's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
 and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one
@@ -517,8 +517,12 @@ nothing else would be said; a family reads `Pikachu family`, and nothing beside 
 costume the export gives by a number newer than the game data's is grouped as every name it could be, apart from each of
 them, and reads `Unknown costume` where those are more than four; a form the game data does not know, which is most
 often a new costume, reads `Unknown form` and `Unknown costume`; and the picture is drawn from the grouped fields alone,
-so a group not split by shiny is drawn in its ordinary colours, and one not split by form as its species, in the picture
-the Pokédex draws it in, while a group of more than one species, as a family can be, draws none.
+so a group not split by shiny is drawn in its ordinary colours unless every Pokémon the search finds is shiny, and one
+not split by form as its species, in the picture the Pokédex draws it in, while a group of more than one species, as a
+family can be, draws none.
+
+The game gives some costumes and backgrounds one name, as GO Wild Area 2026. Where a group of each would read the same,
+the background's reads `GO Wild Area 2026 background`.
 
 **Sort** orders the cards by one key or several, each a pill in the heading: Pokédex, then Shiny, then CP puts each
 species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
@@ -612,8 +616,9 @@ The reader makes others by narrowing the grid, to Kanto say, and saving it there
 search rather than the species it found, so each download works it out again. The tab it was saved from says what it
 looks for: from Shiny, XXL, XXS or 100% it takes that built-in filter's range, notification and priority and watches
 only what is missing, and from Pokémon it watches every match, whatever its size or IVs. **Open** puts its search back
-on the grid, to change and save again, and a name already in use is asked about before it is replaced. A filter with
-nothing to watch, every match being marked or none of them wild, says so and is left out of the backup.
+on the grid, to change and save again, and a name already in use is asked about before it is replaced. **Delete** leaves
+an **Undo** in the filter's place until something else in the sheet is changed. A filter with nothing to watch, every
+match being marked or none of them wild, says so and is left out of the backup.
 [`src/pgsharp/own-filters.ts`](src/pgsharp/own-filters.ts) keeps the switches and the reader's own filters in
 `localStorage`, beside the marks.
 

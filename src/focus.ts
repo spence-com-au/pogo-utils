@@ -45,6 +45,16 @@ export function keepFocus(items: string, within?: string) {
 }
 
 /**
+ * Whether the focus is on nothing, as it is once the button that had it is disabled. The browser takes it off such a
+ * button only as it next draws the page, so one that is disabled and still has it counts as well.
+ */
+export const isFocusLost = () => {
+  const focused = document.activeElement;
+
+  return focused === document.body || focused?.matches(':disabled') === true;
+};
+
+/**
  * As the `onKeyDown` of a button, or of what is around one, has Enter press it once however long it is held. A browser
  * presses whatever has the focus over and over while Enter is down, and only once for the space bar.
  */
