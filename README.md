@@ -323,13 +323,14 @@ A **term** is a word the table owns, which is most of them — `shiny`, `candyxl
 game takes a second spelling of one, the term lists it under `spellings`: `favourite` and `ultra beasts` are read as the
 `favorite` and `ultrabeast` terms, and the term still writes its own word. The Search box also reads two words that are
 the site's rather than the game's, `genderless` for `genderunknown` and `defence` for `defense`, and writes the game's.
-A **span** is a phrase and a range of values: `cp100-2000`, `countcandy248-`, `maxspirit1-`. A span's phrase sits
-_behind_ the numbers for the three IVs, `hp{N}` being the stat where `{N}hp` is the IV, which is the one shape a prefix
-alone could not write and the reason a range carries a `suffix` as well. Where the game names a range's values rather
-than counting them, the range carries those names as `levels` and the pill picks from them instead of taking digits: a
-buddy level is `0` for Not a Buddy through `5` for a Best Buddy, and `buddy2-` is Good Buddy or better. And anything
-else is the reader's **own text** — a name, a nickname, `@hydro pump`, `#keepers` — which is what the game does with a
-word it does not know, and so needs no kind of its own.
+A **span** is a phrase and a range of values: `cp100-2000`, `countcandy248-`, `maxspirit1-`. The Search box also reads
+one typed with spaces round its number and its dash, or with a long dash, so `cp 1500 – 2000` is `cp1500-2000` there. A
+span's phrase sits _behind_ the numbers for the three IVs, `hp{N}` being the stat where `{N}hp` is the IV, which is the
+one shape a prefix alone could not write and the reason a range carries a `suffix` as well. Where the game names a
+range's values rather than counting them, the range carries those names as `levels` and the pill picks from them instead
+of taking digits: a buddy level is `0` for Not a Buddy through `5` for a Best Buddy, and `buddy2-` is Good Buddy or
+better. And anything else is the reader's **own text** — a name, a nickname, `@hydro pump`, `#keepers` — which is what
+the game does with a word it does not know, and so needs no kind of its own.
 
 The eighteen types are read four ways, which is four groups rather than a mode over one: `fire` is the type, `<fire`
 what hurts it, `>fire` what it can hurt and `@fire` a move it carries. The four share a hue, there being room on the

@@ -1545,7 +1545,7 @@ function endsFinished(text: string) {
 /**
  * What goes in front of `added` where it is typed or pasted at the end of the search `front`: an `&` where it starts
  * another clause, making up the spaces around it that are not there already, and nothing where it goes on with the last
- * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`, but not where
+ * one. A digit right after a number or a dash goes on with it, `cp1500-` being half way to `cp1500-2000`, but not where
  * the last clause is `done`, as one from a row taken is.
  *
  * Punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could have either
@@ -1554,11 +1554,11 @@ function endsFinished(text: string) {
 export function joinerFor(front: string, added: string, done = false) {
   const first = added.trimStart()[0];
 
-  if (first === undefined || first === '-' || breaks(first)) {
+  if (first === undefined || /[-–—]/.test(first) || breaks(first)) {
     return '';
   }
 
-  if (!done && (!endsFinished(front.trimEnd()) || (/[\d-]$/.test(front) && /^\d/.test(added)))) {
+  if (!done && (!endsFinished(front.trimEnd()) || (/[-–—\d]$/.test(front) && /^\d/.test(added)))) {
     return '';
   }
 

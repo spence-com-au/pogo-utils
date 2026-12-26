@@ -46,7 +46,7 @@ export const PUNCTUATION: Record<string, Punctuation> = {
  * One piece of a typed query, and where it sits in the text: `start` and `end` count UTF-16 units, as a caret does, so
  * the box can tint the very characters a token came from. An atom whose `(` is never closed is still a token, running
  * to the end of the text, and it is the parser that refuses it — so a box half way through typing one still has every
- * other word to tint. A term `reads` as what was typed, or as the game's word for one of the site's own.
+ * other word to tint. A term `reads` as what was typed, or as the game writes it where only the box reads what was.
  */
 type Token = { start: number; end: number } & (
   | { kind: Punctuation; text: string }
@@ -164,6 +164,14 @@ export const inGameWords = (typed: string) =>
   typed.replace(/[a-z]+$/i, (word) => SITE_WORDS.get(word.toLowerCase()) ?? word);
 
 /**
+ * What was typed as a number search is written in the game, `cp1500-2000` for `cp 1500 – 2000`: a `-` for a longer
+ * dash, and no space round it or between a number and its word. A space between two numbers stays, since without it the
+ * two would be another number.
+ */
+const closedUp = (typed: string) =>
+  typed.replace(/\s*[-–—]\s*/g, '-').replace(/([a-z])\s+(?=\d)|(\d)\s+(?=[a-z])/gi, '$1$2');
+
+/**
  * The atom pill a `name(value)` reads as, or the refusal the reader is owed when the value does not fit. An unknown
  * name reaches here only through a tokeniser that treats the identifier as an atom, which it only does for registered
  * names, so a missing registry entry is an internal inconsistency rather than a reader's error — still worth saying
@@ -197,7 +205,7 @@ function takes(atom: string, value: string) {
  */
 function unbracketed(word: string, value: Token | undefined): string | null {
   const phrase = word.toLowerCase();
-  const span = value?.kind === 'term' ? value.text : '';
+  const span = value?.kind === 'term' ? value.reads : '';
 
   if (!RANGES.some(({ prefix }) => prefix === phrase) || !SPAN.test(span) || !/\d/.test(span)) {
     return null;
@@ -219,7 +227,9 @@ function unbracketed(word: string, value: Token | undefined): string | null {
  * it) is one step rather than two, matching how the rest of the parser reads a `for...of` string.
  *
  * With `inBox` the site's own words (`SITE_WORDS`) are read as the game's where that makes them a term, a range or an
- * atom. Any other text is a name, which keeps the reader's own spelling.
+ * atom, and a term or a range can have the spaces and the long dash `closedUp` leaves out. Any other text is a name,
+ * which keeps the reader's own spelling. A search from the game keeps its spaces, as no source says that the game reads
+ * `cp 1500` as a CP.
  */
 function tokenise(text: string, inBox: boolean): Token[] {
   const understood = inBox ? inGameWords : (typed: string) => typed;
@@ -241,7 +251,7 @@ function tokenise(text: string, inBox: boolean): Token[] {
     word = '';
 
     if (term) {
-      const game = understood(term);
+      const game = inBox ? closedUp(understood(term)) : term;
       const reads = pill(game, false).kind === 'name' ? term : game;
 
       found.push({ kind: 'term', text: term, reads, start, end: start + term.length });

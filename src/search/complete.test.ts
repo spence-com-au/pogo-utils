@@ -1106,6 +1106,35 @@ test('a range phrase or a move slot with a bracket after it is refused, not drop
   expect(finished('shiny & (cp)')).toBe('shiny');
 });
 
+test('the box alone reads a number search with spaces round its number and its dash, or with a long dash', () => {
+  const pairs = {
+    'cp 1500-2000': 'cp1500-2000',
+    'cp1500 - 2000': 'cp1500-2000',
+    'cp1500–2000': 'cp1500-2000',
+    '!CP 1500 — 2000, shiny': '!cp1500-2000, shiny',
+    'cp -1500 & hp 100 -': 'cp-1500 & hp100-',
+    'year 2016': 'year2016',
+    '4 attack & 3 – 4 defence': '4attack & 3-4defense',
+    '1 - 151': '1-151',
+    'buddy 0–5': 'buddy0-5',
+  };
+
+  for (const [mine, game] of Object.entries(pairs)) {
+    expect(readBox(mine), mine).toEqual(readBox(game));
+    expect(read(mine), mine).not.toEqual(read(game));
+  }
+
+  expect(tints('cp 1500, 4 attack').map(({ kind }) => kind)).toEqual(['range', 'range']);
+
+  // The refusal of a span in brackets says how to write it.
+  expect(readBox('cp(1500 – 2500)').error).toBe('`cp` takes no brackets. Try `cp1500-2500`');
+
+  // A name keeps the spaces it was typed with, and two numbers stay two.
+  for (const own of ['ho-oh', 'ho – oh', 'porygon 2', 'cp 15 00', 'zygarde 10', 'cp 1500 shiny']) {
+    expect(readBox(own).tree, own).toEqual(read(own).tree);
+  }
+});
+
 test('the box reads the site’s own words as the game’s, where a search from anywhere else does not', () => {
   const pairs = {
     'genderless': 'genderunknown',
@@ -1251,6 +1280,8 @@ test('a digit after a number or an open range goes on with it, where a letter st
   expect(joinerFor('cp1500-', '2000')).toBe('');
   expect(joinerFor('cp150', '0')).toBe('');
   expect(joinerFor('cp1500', '-')).toBe('');
+  expect(joinerFor('cp1500', ' – 2000')).toBe('');
+  expect(joinerFor('cp 1500 –', '2')).toBe('');
   expect(joinerFor('cp1500-', 's')).toBe(' & ');
 });
 
