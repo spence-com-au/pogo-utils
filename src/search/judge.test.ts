@@ -822,6 +822,35 @@ test('a move typed behind a slot is asked of that slot', () => {
   expect(ask('@1disch', UNKNOWN)).toBe('no');
 });
 
+/*
+ * The community phrase list gives `!@3mov` and `!@3move_name_0000` for a Pokémon with a second charged move unlocked,
+ * and says to "use at least 'mov' to avoid losing moonblast et al."
+ */
+test('a second charged slot still locked holds the move the game fills it with', () => {
+  const moonblast = holding(PIKACHU, 'Quick Attack', 'Discharge', 'Moonblast');
+
+  for (const text of ['@3mov', '@3move', '@3move_n', '@3move_name_0000']) {
+    expect(ask(text, PIKACHU)).toBe('yes');
+    expect(ask(`!${text}`, PIKACHU)).toBe('no');
+    expect(ask(text, moonblast)).toBe('no');
+    expect(ask(`!${text}`, moonblast)).toBe('yes');
+
+    // As a name too, which is how a link can carry it.
+    expect(judge(named(text), PIKACHU)).toBe('yes');
+    expect(judge(named(text, true), moonblast)).toBe('yes');
+  }
+
+  // Shorter than that, it is the start of Moonblast as well, and no other slot is filled so.
+  expect([PIKACHU, moonblast, MAROWAK].map((row) => ask('@3mo', row))).toEqual(['yes', 'yes', 'no']);
+  expect(ask('@1mov, @2mov', holding(PIKACHU, 0, 0))).toBe('no');
+
+  // A move the game data does not number may be Moonblast, but fills the slot all the same.
+  const unnamed = holding(PIKACHU, 'Quick Attack', 'Discharge', 99999);
+
+  expect(ask('@3mo', unnamed)).toBe('unsure');
+  expect(ask('@3mov', unnamed)).toBe('no');
+});
+
 test('a special move is one no TM teaches the Pokémon’s form', () => {
   // Pikachu's Quick Attack and Discharge are both taught by a TM, Surf only by an Elite TM, and Grass Knot by nothing
   // any more.

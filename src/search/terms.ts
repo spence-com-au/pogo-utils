@@ -41,6 +41,9 @@ import type { GroupField, SortKey } from './view.js';
  */
 export const readsAsTag = (written: string) => /^\p{Letter}+$/u.test(written);
 
+/** What the game names the move in a second charged slot still locked, as the community phrase list gives it. */
+export const NO_SECOND_MOVE = 'move_name_0000';
+
 export interface Term {
   id: string;
   term: string;
@@ -378,12 +381,15 @@ export const CATEGORIES: readonly Category[] = [
       },
 
       /**
-       * The game fills a locked second charged slot with a move named `move_name_0000`, which is what `@3move` matches.
+       * The game fills a locked second charged slot with `NO_SECOND_MOVE`, which is what `@3move` matches. The two
+       * spellings are the community phrase list's own. The judge compares any other start of the name with the slot, as
+       * `@3mo` is the start of Moonblast too.
        */
       {
         id: 'secondmove',
         term: '@3move',
         label: 'No Second Charged Move',
+        spellings: ['@3mov', `@3${NO_SECOND_MOVE}`],
         help: 'Rule it out to find Pokémon with a second move.',
       },
     ],

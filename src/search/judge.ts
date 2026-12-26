@@ -24,7 +24,7 @@ import { ATOMS, inLine, quoted, tagged, type Answer } from './atoms.js';
 import { maybeCostumed } from './costumes.js';
 import { starts } from './kinds.js';
 import { dexOf } from './species.js';
-import { IDS_BY_TERM, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
+import { IDS_BY_TERM, NO_SECOND_MOVE, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
 export type Verdict = 'yes' | 'no' | 'unsure';
@@ -1019,6 +1019,7 @@ export function judging({ rows, data, now }: Collection) {
 
       return (
         asked.some((move) => typeof move === 'string' && starts(move, rest)) ||
+        (slot === 3 && row.slots[2] === null && starts(NO_SECOND_MOVE, rest)) ||
         (unnamed(asked) || mega === undefined ? null : false)
       );
     }
