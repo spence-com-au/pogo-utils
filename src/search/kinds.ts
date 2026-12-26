@@ -8,6 +8,7 @@
  */
 
 import { MAX_LEVEL } from '../core/game-master.mts';
+import { formShown } from '../pokedex/owned.js';
 import { formTitle } from '../pokemon/forms.js';
 import { fold } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
@@ -160,9 +161,28 @@ export function among(
 /**
  * Whether a needle is in a form's name, or with `exact` is the whole of it, in any of the form's spellings or its form
  * title. The game master's own name goes on finding it for a search saved before the titles were shown.
+ *
+ * Its name on the Pokédex page finds it too, as `Plant Cloak` does Burmy's `Plant`, but only typed from the start with
+ * its first word whole. Many names there share a last word, so `form(r)` would otherwise find every `Form`, and an
+ * ordinary form can have one, so `form(n)` would find each `Normal`.
  */
-export const inForm = (needle: string, species: string, form: string | null, exact = false) =>
-  among(needle, form === null ? [] : [[formTitle(species, form), ...spellingsOf(form)]], exact);
+export function inForm(
+  needle: string,
+  { dex, species, form }: { dex: number | null; species: string | null; form: string | null },
+  exact = false,
+): boolean | null {
+  if (dex === null || species === null) {
+    return null;
+  }
+
+  const names = form === null ? [] : [[formTitle(species, form), ...spellingsOf(form)]];
+  const shown = formShown(dex, form) ?? '';
+
+  const fromStart = () =>
+    readings(shown).some((name) => name.startsWith(needle) && needle.startsWith(name.split(' ')[0] ?? ''));
+
+  return among(needle, names, exact) || (exact ? same(shown, needle) : fromStart());
+}
 
 /**
  * `N`, `N-M`, `N-` and `-M` are the game's own spelling of a span, and `N..M`, `N..` and `..M` the one the dates have

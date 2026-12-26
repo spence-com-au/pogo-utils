@@ -446,9 +446,49 @@ test('a form the game master names by a code is found by that name and by its ti
   ]);
 });
 
-test('an ordinary form is no to every form, and an unresolved species is unsure', () => {
-  // The ordinary form has no name of its own, so nothing is in it; a Pokémon the game master could not resolve has no
-  // form the export can say either way about.
+test('a form is found by its name on the Pokédex page as well, typed from its start', () => {
+  const formed = (dex: number, species: string, form: string | null) => ({ ...byForm('UnownR'), dex, species, form });
+
+  const rows = {
+    burmy: formed(412, 'Burmy', 'Plant'),
+    dialga: formed(483, 'Dialga', 'Origin'),
+    ordinaryDialga: formed(483, 'Dialga', null),
+    deoxys: formed(386, 'Deoxys', null),
+    flabebe: formed(669, 'Flabébé', 'Blue'),
+    toxtricity: formed(849, 'Toxtricity', 'Low Key'),
+    oricorio: formed(741, 'Oricorio', 'Pompom'),
+    tauros: formed(128, 'Tauros', 'Paldea Aqua'),
+    unown: byForm('UnownR'),
+  };
+
+  const found = (value: string) =>
+    Object.entries(rows).flatMap(([name, row]) => (judged('form', value, row) === true ? [name] : []));
+
+  expect(found('plant cloak')).toEqual(['burmy']);
+  expect(found('plant cl')).toEqual(['burmy']);
+  expect(found('"Plant Cloak"')).toEqual(['burmy']);
+  expect(found('"plant cl"')).toEqual([]);
+  expect(found('sandy cloak')).toEqual([]);
+  expect(found('origin forme')).toEqual(['dialga']);
+  expect(found('altered forme')).toEqual(['ordinaryDialga']);
+  expect(found('normal')).toEqual(['deoxys']);
+  expect(found('"normal"')).toEqual(['deoxys']);
+  expect(found('blue flower')).toEqual(['flabebe']);
+  expect(found('low key form')).toEqual(['toxtricity']);
+  expect(found('pom-pom style')).toEqual(['oricorio']);
+  expect(found('pom pom style')).toEqual(['oricorio']);
+  expect(found('aqua breed')).toEqual(['tauros']);
+
+  // The last word that many names share and the start of an ordinary form's find no more than they would without them.
+  expect(found('r')).toEqual(['dialga', 'unown']);
+  expect(found('f')).toEqual([]);
+  expect(found('n')).toEqual(['burmy', 'dialga', 'tauros']);
+  expect(found('form')).toEqual([]);
+});
+
+test('an ordinary form the Pokédex page has no name for is no to every form, and an unresolved species is unsure', () => {
+  // It has no name of its own, so nothing is in it; a Pokémon the game master could not resolve has no form the export
+  // can say either way about.
   expect(judged('form', 'alola', byForm('CharmanderNormal'))).toBe(false);
   expect(judged('form', 'alola', { ...byForm('MarowakAlola'), species: null, form: null })).toBe(null);
   expect(judged('form', '"alolan"', { ...byForm('MarowakAlola'), species: null, form: null })).toBe(null);

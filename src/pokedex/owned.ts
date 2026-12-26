@@ -7,9 +7,10 @@
  */
 
 import { formConstant } from '../pokemon/forms.js';
+import { formNameOf } from '../pokemon/names.js';
 import { PALDEA } from '../pokemon/regions.js';
 import { squash, type Row } from '../tools/inventory/snapshot.mts';
-import { declaredAsForms, type Entry } from './entries.js';
+import { declaredAsForms, ENTRY_BY_DEX, type Entry } from './entries.js';
 import { type Mode } from './state.js';
 
 type Variant = Entry['variants'][number];
@@ -88,6 +89,30 @@ export function placeOf(entry: Entry, form: string | null): string | null {
   const claimants = claimantsOf(entry, form);
 
   return claimants.length === 1 ? (claimants[0]?.key ?? null) : null;
+}
+
+/** What `formShown` has answered, by dex number and form, since a search asks it of every Pokémon. */
+const SHOWN = new Map<string, string | null>();
+
+/**
+ * What the forms table has in brackets for the form the game master names `form`: `Plant Cloak` for Burmy's `Plant`,
+ * and `Altered Forme` for the ordinary Dialga, which the game master gives no name. Null where the Pokédex names no
+ * form for it, or could mean one of several.
+ */
+export function formShown(dex: number, form: string | null): string | null {
+  const asked = `${dex}/${form}`;
+  let shown = SHOWN.get(asked);
+
+  if (shown === undefined) {
+    const entry = ENTRY_BY_DEX.get(dex);
+    const place = entry === undefined ? null : placeOf(entry, form);
+    const constant = entry?.variants.find(({ key }) => key === place)?.form ?? null;
+
+    shown = constant === null ? null : formNameOf(constant);
+    SHOWN.set(asked, shown);
+  }
+
+  return shown;
 }
 
 /** Whether `variant` is `other` or a form of it, whose key carries the regional variant's ahead of its own part. */

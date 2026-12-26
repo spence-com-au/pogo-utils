@@ -744,7 +744,7 @@ function allowing(rest: Node, guises: readonly Guise[]) {
       case 'species':
         return among(needle(), [guise.species], exact !== null);
       case 'form':
-        return inForm(needle(), guise.species, guise.form, exact !== null);
+        return inForm(needle(), guise, exact !== null);
       case 'costume':
         return among(needle(), guise.costume === null ? [] : [costumeSpellings(guise.costume)], exact !== null);
 
