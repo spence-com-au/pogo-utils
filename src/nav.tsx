@@ -5,6 +5,7 @@
  * two current tabs or none.
  */
 
+import type { TargetedMouseEvent } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 import { showIn } from './dom.js';
@@ -14,10 +15,11 @@ import { lastQuery, PAGES, toHash, type Page } from './router.js';
 import { Settings } from './settings.js';
 
 /**
- * The open page's tab links its bare fragment, so clicking it puts that page back in its default state. Any other links
- * the page as the reader last left it on this visit, so looking at another page does not lose the search built on this
- * one. The query is only ever the page's own: a `q` typed into the Pokédex filter means nothing on the Map. A link here
- * is worked out as the open page changes, which is when the one left has written its last.
+ * The open page's tab links its bare fragment, so clicking it puts that page back in its default state, all but
+ * Integrations (`pressed`). Any other links the page as the reader last left it on this visit, so looking at another
+ * page does not lose the search built on this one. The query is only ever the page's own: a `q` typed into the Pokédex
+ * filter means nothing on the Map. A link here is worked out as the open page changes, which is when the one left has
+ * written its last.
  *
  * `aria-current` is derived from which page is open, which is what it is for — a reader on a screen reader is told
  * which tab they are on, and the stylesheet draws the same fact from the same attribute rather than from a second
@@ -37,6 +39,19 @@ export function Nav({ current, retry }: { current: Page; retry: (() => void) | u
     showIn(nav.current, '[aria-current="page"]');
   }, [current]);
 
+  /**
+   * Hears a press of the open page's tab. Integrations opens at the tool last picked, which is the one already open
+   * unless a link opened another, so its bare fragment would add a history entry that Back stops at with nothing to
+   * show for it. Its link goes to the address it is at instead, which adds none.
+   */
+  const pressed = ({ currentTarget }: TargetedMouseEvent<HTMLAnchorElement>) => {
+    if (current === 'integrations') {
+      currentTarget.setAttribute('href', toHash(current, lastQuery(current)));
+    }
+
+    retry?.();
+  };
+
   return (
     <div class="topbar">
       <nav class="topnav" ref={nav}>
@@ -47,7 +62,7 @@ export function Nav({ current, retry }: { current: Page; retry: (() => void) | u
             href={toHash(name, name === current ? '' : lastQuery(name))}
             title={label}
             aria-current={name === current ? 'page' : undefined}
-            onClick={name === current ? retry : undefined}
+            onClick={name === current ? pressed : undefined}
           >
             <span class="tab-icon" aria-hidden="true">
               {icon}

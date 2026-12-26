@@ -47,6 +47,6 @@ export function drawn(page: ComponentChild): Element {
  */
 export function press(button: Element, detail = 1) {
   options.debounceRendering = (redraw) => redraw();
-  handlers.get(button)?.get('click')?.call(button, { type: 'click', detail });
+  handlers.get(button)?.get('click')?.call(button, { type: 'click', detail, currentTarget: button });
   options.debounceRendering = () => {};
 }
