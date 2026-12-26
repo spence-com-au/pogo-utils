@@ -1,7 +1,4 @@
-/**
- * Where the open page's own tab leads as it is pressed, since a browser adds a history entry for any address but the
- * one it is at.
- */
+/** What a press of the open page's own tab adds to the browser's history, where Back is to leave the page. */
 
 import { h } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -9,7 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { storeTool } from './integration-tools.js';
 import { Nav } from './nav.js';
 import { readFragment, toHash, type Page } from './router.js';
-import { drawn, press } from './testing/drawn.js';
+import { drawn, send } from './testing/drawn.js';
 import { installFakeStorage } from './testing/storage.js';
 
 vi.mock('./notices.js', () => ({ Notices: () => null }));
@@ -24,11 +21,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Where the tab of `page` leads once it is pressed, with the page open and last at `query`. */
-function ledTo(page: Page, query: string) {
-  vi.stubGlobal('location', { hash: toHash(page, query) });
-  readFragment();
-
+/** The tab of `page` in the bar as it is drawn with that page open. */
+function tabOf(page: Page) {
   const tabs = [...drawn(h(Nav, { current: page, retry: undefined })).getElementsByTagName('a')];
   const own = tabs.find((tab) => tab.getAttribute('aria-current') === 'page');
 
@@ -36,23 +30,48 @@ function ledTo(page: Page, query: string) {
     throw new Error(`No tab is marked as open on ${page}.`);
   }
 
-  press(own);
-
-  return own.getAttribute('href');
+  return own;
 }
 
-test('the tab of the page open leads to its bare fragment', () => {
-  expect(ledTo('search', 'q=A1_Tshiny')).toBe('#/search');
-  expect(ledTo('integrations', '')).toBe('#/integrations');
+/**
+ * The address a press of `tab` puts over the history entry of `page` at `query`, or null where the press is left to the
+ * browser, which adds an entry for the link. `held` is a key held meanwhile.
+ */
+function pressedAt(tab: Element, page: Page, query: string, held = {}) {
+  const replace = vi.fn<(address: string) => void>();
+  const preventDefault = vi.fn();
+
+  vi.stubGlobal('location', { hash: toHash(page, query), replace });
+  readFragment();
+  send(tab, { type: 'click', detail: 1, preventDefault, ...held });
+
+  expect(preventDefault).toHaveBeenCalledTimes(replace.mock.calls.length);
+
+  return replace.mock.calls[0]?.[0] ?? null;
+}
+
+test('the tab of the page open is a link to its bare fragment', () => {
+  const tab = tabOf('search');
+
+  expect(tab.getAttribute('href')).toBe('#/search');
+  expect(pressedAt(tab, 'search', 'q=A1_Tshiny')).toBeNull();
 });
 
-test('the tab of Integrations leads to where it is at the tool last picked, and back to that from another', () => {
+test('the tab of Integrations adds no entry at the tool last picked, and one at a tool a link opened', () => {
   storeTool('pgsharp');
 
-  expect(ledTo('integrations', 'tab=pgsharp')).toBe('#/integrations?tab=pgsharp');
-  expect(ledTo('integrations', 'tab=livepokemap')).toBe('#/integrations');
+  const tab = tabOf('integrations');
+
+  expect(pressedAt(tab, 'integrations', 'tab=pgsharp')).toBe('#/integrations');
+  expect(pressedAt(tab, 'integrations', 'tab=livepokemap')).toBeNull();
+  expect(pressedAt(tab, 'integrations', 'tab=pgsharp')).toBe('#/integrations');
+  expect(tab.getAttribute('href')).toBe('#/integrations');
 });
 
-test('the tab of Integrations leads back to the list of tools from one a link opened, where none was ever picked', () => {
-  expect(ledTo('integrations', 'tab=livepokemap')).toBe('#/integrations');
+test('the tab of Integrations adds an entry at a tool a link opened where none was ever picked', () => {
+  expect(pressedAt(tabOf('integrations'), 'integrations', 'tab=livepokemap')).toBeNull();
+});
+
+test.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('a press with `%s` held is left to the browser', (held) => {
+  expect(pressedAt(tabOf('integrations'), 'integrations', '', { [held]: true })).toBeNull();
 });

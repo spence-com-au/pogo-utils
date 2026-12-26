@@ -3,7 +3,7 @@
  * Preact asks a document for elements, attributes and text and for little else, so no browser has to stand behind it.
  *
  * Nothing in it is laid out and its `useEffect`s do not run, so what a page does with its document once drawn is not
- * here to test, but for what `press` has it draw.
+ * here to test, but for what `send` has it draw.
  */
 
 import { DOMImplementation, Element as XmlElement, Node as XmlNode } from '@xmldom/xmldom';
@@ -42,11 +42,14 @@ export function drawn(page: ComponentChild): Element {
 }
 
 /**
- * Presses a button of a page already `drawn` and draws the page again. A `detail` of 2 is the second press of a double
- * one. The `useEffect`s of the drawing before run first, so a test mocks them where they want more of a browser.
+ * Sends `event` to an element of a page already `drawn` and draws the page again. The `useEffect`s of the drawing
+ * before run first, so a test mocks them where they want more of a browser.
  */
-export function press(button: Element, detail = 1) {
+export function send(element: Element, event: { type: string; [field: string]: unknown }) {
   options.debounceRendering = (redraw) => redraw();
-  handlers.get(button)?.get('click')?.call(button, { type: 'click', detail, currentTarget: button });
+  handlers.get(element)?.get(event.type)?.call(element, event);
   options.debounceRendering = () => {};
 }
+
+/** Presses a button, as `send` does. A `detail` of 2 is the second press of a double one. */
+export const press = (button: Element, detail = 1) => send(button, { type: 'click', detail });

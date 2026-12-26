@@ -5,7 +5,6 @@
  * two current tabs or none.
  */
 
-import type { TargetedMouseEvent } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 import { showIn } from './dom.js';
@@ -16,11 +15,10 @@ import { lastQuery, PAGES, toHash, type Page } from './router.js';
 import { Settings } from './settings.js';
 
 /**
- * The open page's tab links its bare fragment, so clicking it puts that page back in its default state (`pressed` has
- * the one exception). Any other links the page as the reader last left it on this visit, so looking at another page
- * does not lose the search built on this one. The query is only ever the page's own: a `q` typed into the Pokédex
- * filter means nothing on the Map. A link here is worked out as the open page changes, which is when the one left has
- * written its last.
+ * The open page's tab links its bare fragment, so clicking it puts that page back in its default state. Any other links
+ * the page as the reader last left it on this visit, so looking at another page does not lose the search built on this
+ * one. The query is only ever the page's own: a `q` typed into the Pokédex filter means nothing on the Map. A link here
+ * is worked out as the open page changes, which is when the one left has written its last.
  *
  * `aria-current` is derived from which page is open, which is what it is for — a reader on a screen reader is told
  * which tab they are on, and the stylesheet draws the same fact from the same attribute rather than from a second
@@ -42,12 +40,16 @@ export function Nav({ current, retry }: { current: Page; retry: (() => void) | u
 
   /**
    * Hears a press of the open page's tab. Integrations opens at the tool last picked, so where that is the one already
-   * open, its bare fragment would add a history entry that Back stops at with nothing to show for it. Its link then
-   * goes to the address it is at, which adds none.
+   * open, a history entry for its bare fragment would be one that Back stops at with nothing to show for it. The
+   * fragment goes over the entry the page is at instead, which still puts the page back in its default state. A press
+   * with a key held opens the link elsewhere, which is the browser's to do.
    */
-  const pressed = ({ currentTarget }: TargetedMouseEvent<HTMLAnchorElement>) => {
-    if (current === 'integrations' && toolOf(lastQuery(current)) === toolOf('')) {
-      currentTarget.setAttribute('href', toHash(current, lastQuery(current)));
+  const pressed = (event: MouseEvent) => {
+    const elsewhere = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+
+    if (current === 'integrations' && !elsewhere && toolOf(lastQuery(current)) === toolOf('')) {
+      event.preventDefault();
+      location.replace(toHash(current, ''));
     }
 
     retry?.();
