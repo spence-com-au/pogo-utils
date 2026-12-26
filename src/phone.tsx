@@ -45,7 +45,7 @@ import { LOCALE } from './locale.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
 import { phoneTurn, useCanConnect, usePhoneTurn } from './phone-turn.js';
 import { behindPanel, closeOnBackdrop, useDismiss } from './popover.js';
-import { onSavedElsewhere } from './saved-elsewhere.js';
+import { onBroughtBack, onSavedElsewhere } from './saved-elsewhere.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { useStore } from './store.js';
 import { tabChannel } from './tab-channel.js';
@@ -610,6 +610,8 @@ export function Phone() {
     window.addEventListener('online', retry);
     return () => window.removeEventListener('online', retry);
   }, []);
+
+  useEffect(() => onBroughtBack(() => void inventoryStore.broughtBack()), []);
 
   // Try at the panel's mount, and again each time a phone is plugged in: a press on Connect need not be the first
   // time, for a phone this site was allowed before. No `disconnect` listener, the browser's event being about the USB

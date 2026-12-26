@@ -11,6 +11,19 @@
  * and Safari do. The page hears nothing meanwhile, so coming back counts as a write to every key.
  */
 
+/** Calls `back` whenever the browser brings the page back as it was, until the function answered is called. */
+export function onBroughtBack(back: () => void): () => void {
+  const shown = ({ persisted }: PageTransitionEvent) => {
+    if (persisted) {
+      back();
+    }
+  };
+
+  addEventListener('pageshow', shown);
+
+  return () => removeEventListener('pageshow', shown);
+}
+
 /** Calls `changed` whenever a key in `keys` may have been written elsewhere, until the function answered is called. */
 export function onSavedElsewhere(keys: readonly string[], changed: () => void): () => void {
   const listener = ({ key }: StorageEvent) => {
@@ -20,18 +33,13 @@ export function onSavedElsewhere(keys: readonly string[], changed: () => void): 
     }
   };
 
-  const shown = ({ persisted }: PageTransitionEvent) => {
-    if (persisted) {
-      changed();
-    }
-  };
-
   addEventListener('storage', listener);
-  addEventListener('pageshow', shown);
+
+  const stop = onBroughtBack(changed);
 
   return () => {
     removeEventListener('storage', listener);
-    removeEventListener('pageshow', shown);
+    stop();
   };
 }
 

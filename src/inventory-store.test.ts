@@ -731,6 +731,47 @@ test('a kept copy a site backup restored in one tab shows in another, which tell
   expect(told).toStrictEqual([{ type: 'kept' }]);
 });
 
+test('a page brought back follows what another tab kept or forgot meanwhile, and else reads nothing', async () => {
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.parseSnapshot.mockClear();
+  await store.broughtBack();
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
+
+  // Another tab, which this page has no channel to hear.
+  const copy = { text: 'the export opened there', at: 1_000 };
+  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
+  await store.broughtBack();
+  await vi.waitFor(() => expect(store.readAt).toBe(1_000));
+  expect(mocks.parseSnapshot).toHaveBeenCalledExactlyOnceWith('the export opened there');
+
+  await new InventoryStore(new PhoneStore()).clear();
+  await store.broughtBack();
+  expect(store.rows).toBeNull();
+});
+
+test('a page brought back keeps an export the browser would not, and the one shown if storage is refused', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  vi.stubGlobal('indexedDB', undefined);
+  await store.broughtBack();
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  mocks.rowsOf.mockReturnValue([{ dex: 1 }]);
+  await store.open(new Blob(['the newer export']));
+  await vi.waitFor(() => expect(store.unkept).toBe(true));
+
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  await store.broughtBack();
+  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+});
+
 test('a tab holding the demo phone keeps its rows, and one partway through a read lets the read land', async () => {
   const { first, second } = tabs();
   const demo = phone(async () => bytes('the demo export'), DEMO_SERIAL).phone;
