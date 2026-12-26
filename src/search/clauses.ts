@@ -54,6 +54,14 @@ import { type AtomLeaf, group, isGroup, leafText, whole, type Leaf, type Node } 
 export const CLAUSES = 1000;
 
 /**
+ * As many pills as those clauses are let hold between them, a pill counting once for each clause it is repeated in.
+ * Clauses alone are not the length: `(a&b),(c&d),mew,mewtwo` is four clauses that each repeat both names, and with
+ * brackets of 31 and 32 beside 300 names it is 992 clauses and a string of over a megabyte. Two of the site's own
+ * filters ruled out, `!filter(Legacy moves), !filter(Safe to transfer)`, already come to more than 20,000 pills.
+ */
+export const PILLS = 50_000;
+
+/**
  * The four spellings of a level, as a pattern taken from the range's own bounds rather than transcribed from them. A
  * `[0-4]` written here beside a `max: 4` in `terms.js` is the copy of a bound that fails quietly: the raise from 3 to 4
  * for Super Max would have dropped every `mega4` string out of the note below if the pattern carried its own copy, with
@@ -574,13 +582,20 @@ function bySpecies(node: Node, loose: boolean): Node {
   ]);
 }
 
+/** How many clauses a tree is written as, and how many pills they hold between them. */
+interface Size {
+  clauses: number;
+  pills: number;
+}
+
 /**
- * How many clauses `spread` builds at most, which is the same arithmetic it performs and none of the
- * allocation: a pill is one, an `all` is the sum of its parts and an `any` is their product.
+ * How many clauses `spread` builds at most and how many pills in them, which is the same arithmetic it performs and
+ * none of the allocation: a pill is one clause of one pill, an `all` is the sum of its parts and an `any` is their
+ * product, each clause of one part repeated for every clause of the others.
  *
- * Counted rather than measured as it is built, so the cap is a precondition `written` can check before anything is
+ * Counted rather than measured as it is built, so the caps are a precondition `written` can check before anything is
  * allocated instead of a limit the distribution runs into part-way through. Every running total is clamped at one past
- * the cap, so nothing here can overflow however deep or wide the tree: past that point the exact figure is of no
+ * its cap, so nothing here can overflow however deep or wide the tree: past that point the exact figure is of no
  * interest to anyone, only that it is over.
  *
  * A pill with nothing to write is nought clauses, and drops out of an `all` that holds it. It zeroes the `any` that
@@ -590,21 +605,35 @@ function bySpecies(node: Node, loose: boolean): Node {
  * product of none is one, so an empty `any` would be a clause of nothing at all, which is why it is read as the
  * unfinished group it is.
  */
-function size(node: Node): number {
+function size(node: Node): Size {
   if (!isGroup(node)) {
-    return leafText(node) === null ? 0 : 1;
+    return leafText(node) === null ? { clauses: 0, pills: 0 } : { clauses: 1, pills: 1 };
   }
 
   if (node.parts.length === 0) {
-    return 0;
+    return { clauses: 0, pills: 0 };
   }
 
   const sum = node.junction === 'all';
 
-  return node.parts.reduce(
-    (total, part) => Math.min(sum ? total + size(part) : total * Math.max(size(part), 1), CLAUSES + 1),
-    sum ? 0 : 1,
+  return node.parts.map(size).reduce(
+    (total, { clauses, pills }) => {
+      const ways = Math.max(clauses, 1);
+
+      return {
+        clauses: Math.min(sum ? total.clauses + clauses : total.clauses * ways, CLAUSES + 1),
+        pills: Math.min(sum ? total.pills + pills : total.pills * ways + pills * total.clauses, PILLS + 1),
+      };
+    },
+    { clauses: sum ? 0 : 1, pills: 0 },
   );
+}
+
+/** Whether a tree comes to more than can be written, in clauses or in the pills they hold. */
+function tooLong(node: Node) {
+  const { clauses, pills } = size(node);
+
+  return clauses > CLAUSES || pills > PILLS;
 }
 
 /**
@@ -805,15 +834,15 @@ function mishandling(clauses: readonly (readonly Leaf[])[]): Mishandled[] {
 }
 
 /**
- * The tree rewritten to be measured against the cap, the point of both rewrites being to bring it under. Names are read
- * as species only where the exact writing is past it, the alternative then being no string at all, and `loose` says
- * so.
+ * The tree rewritten to be measured against the caps, the point of both rewrites being to bring it under them. Names
+ * are read as species only where the exact writing is past one, the alternative then being no string at all, and
+ * `loose` says so.
  */
 function fitted(node: Node) {
   const tree = factored(node);
   const exact = bySpecies(tree, false);
 
-  return size(exact) > CLAUSES ? { tree: bySpecies(tree, true), loose: true } : { tree: exact, loose: false };
+  return tooLong(exact) ? { tree: bySpecies(tree, true), loose: true } : { tree: exact, loose: false };
 }
 
 /**
@@ -824,23 +853,23 @@ function fitted(node: Node) {
 export function readsAsSpecies(node: Node, filters: Lookup = lookup()): boolean {
   const { tree, loose } = fitted(expanded(node, filters));
 
-  return loose && size(tree) <= CLAUSES;
+  return loose && !tooLong(tree);
 }
 
 /**
- * Whether a query can be written at all, inside `CLAUSES` once rewritten: what `layout.js` lets into the box. Measured
- * on both trees `clausesOf` writes and refuses over, the one the reader arranged and the one the game is sent. A
- * `filter(…)` is one pill in the first and the search it holds in the second, so a wide one can take only the second
- * past the cap.
+ * Whether a query can be written at all, inside `CLAUSES` and `PILLS` once rewritten: what `layout.js` lets into the
+ * box. Measured on both trees `clausesOf` writes and refuses over, the one the reader arranged and the one the game is
+ * sent. A `filter(…)` is one pill in the first and the search it holds in the second, so a wide one can take only the
+ * second past them.
  */
 export const fits = (node: Node, filters: Lookup = lookup()): boolean =>
-  [node, inGameTerms(node, filters)].every((tree) => size(fitted(tree).tree) <= CLAUSES);
+  [node, inGameTerms(node, filters)].every((tree) => !tooLong(fitted(tree).tree));
 
-/** The pills of each clause a query comes to, or null where it spreads past `CLAUSES`. */
+/** The pills of each clause a query comes to, or null where it spreads past `CLAUSES` or `PILLS`. */
 function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
   const { tree } = fitted(node);
 
-  if (size(tree) > CLAUSES) {
+  if (tooLong(tree)) {
     return null;
   }
 
