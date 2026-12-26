@@ -275,11 +275,8 @@ test('the first word of a name goes ahead of a later one, for a Pokémon and a t
   expect(writes('char').slice(0, 4)).toEqual(['charmander', '+charmander', 'charmeleon', 'charizard']);
   expect(writes('char').slice(-2)).toEqual(['@3move', '@2']);
 
-  // Remoraid only has inside its name what Remote Raid has a word of.
-  const raids = writes('raid');
-
-  expect(raids[0]).toBe('raid');
-  expect(raids.indexOf('remoteraid')).toBeLessThan(raids.indexOf('remoraid'));
+  // Remoraid only has inside its name what the kinds of raid have as a word.
+  expect(writes('raid')).toEqual(['raid', 'remoteraid', 'exraid', 'megaraid', 'primalraid', 'remoraid', '+remoraid']);
 
   // Unknown answers to the game's `genderunknown`, which its label does not say.
   expect(writes('gen')[0]).toBe('1-151');
