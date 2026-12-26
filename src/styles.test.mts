@@ -864,6 +864,14 @@ test('every button and box on the Pokédex has an edge in a contrast theme', () 
   expect([...bare]).toEqual(['.dexhead .stats button']);
 });
 
+test('the Pokédex tabs show part of the next one beside the one they scroll to', () => {
+  // A row that ends with the open tab looks complete, though more of them follow (#2682).
+  const declared = declaredIn('pokedex');
+  const beside = parseInt(declared.get('.modes scroll-padding-inline') ?? '', 10);
+
+  expect(beside - parseInt(declared.get('.modes gap') ?? '', 10)).toBeGreaterThanOrEqual(24);
+});
+
 test('which switches of a Pokédex entry are on is drawn by more than their colour', () => {
   // A ring on each, whose edge is wide enough to fill it on one that is on.
   const declared = declaredIn('pokedex');

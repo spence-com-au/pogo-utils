@@ -451,9 +451,10 @@ body[data-page='pokedex'] {
    * The mode tabs, which scroll sideways rather than wrapping: the game's run off the edge of a phone, and a second row
    * would stand another 50px over the grid.
    *
-   * The strip clips at its padding, so that is the 6px a focused tab's ring reaches out of it, and `scroll-padding`
-   * keeps the same room beside a tab the focus scrolls to. The margin takes back all of it but the 4px above and below
-   * and the 2px at the sides that the tabs stand in from the bar.
+   * The strip clips at its padding, so that is the 6px a focused tab's ring reaches out of it. The margin takes back
+   * all of it but the 4px above and below and the 2px at the sides that the tabs stand in from the bar.
+   * `scroll-padding` is the gap and part of a tab, so the row still shows that it goes on beside one it scrolls to, for
+   * the focus or by `showIn`.
    */
 
   .modes {
@@ -462,7 +463,7 @@ body[data-page='pokedex'] {
     padding: 6px;
     margin: -2px -4px;
     overflow-x: auto;
-    scroll-padding-inline: 6px;
+    scroll-padding-inline: 40px;
     scrollbar-width: none;
   }
 
@@ -1452,6 +1453,16 @@ body[data-page='pokedex'] {
       font-size: 16px;
     }
 
+    /**
+     * A row that ended between two tabs would look complete, so they are as wide as it takes for it to end part of the
+     * way through one. 164px is a little over what the first tab takes with the gaps and the edges, and the 2.6 after
+     * it fill the rest.
+     */
+    .mode {
+      min-width: calc((100vw - 164px) / 2.6);
+      padding-inline: 12px;
+    }
+
     /* Five round buttons, once a search is on, are as wide as a small phone. */
     .actions {
       padding: 0 6px;
@@ -1520,6 +1531,11 @@ body[data-page='pokedex'] {
       padding-inline: 8px;
       font-size: 18px;
     }
+
+    /* The tab after the first is whole, and the next one runs off the edge. */
+    .mode {
+      min-width: calc((100vw - 116px) / 2);
+    }
   }
 
   /* A phone at 200% page zoom, which lays the page out some 180 to 215px wide. */
@@ -1536,6 +1552,11 @@ body[data-page='pokedex'] {
 
     .grid {
       grid-template-columns: repeat(3, 1fr);
+    }
+
+    /* The tab after the first runs off the edge. */
+    .mode {
+      min-width: max(108px, 100vw - 116px);
     }
 
     .detail .picture .sprite {
