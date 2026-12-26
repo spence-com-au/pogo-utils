@@ -10,6 +10,7 @@ import { useRef, useState } from 'preact/hooks';
 
 import {
   boxText,
+  digitsIn,
   entered,
   isShut,
   outlives,
@@ -21,7 +22,7 @@ import {
   type Held,
   type Typed,
 } from '../search/controls.js';
-import type { Range } from '../search/terms.js';
+import { bounded, type Range } from '../search/terms.js';
 import { update, type Group, type Node, type Path } from '../search/tree.js';
 
 /** A path as a key. */
@@ -69,9 +70,8 @@ export function useSpanBounds() {
    * where it does not. The box shows the reader's own text while their caret is in it, and the bound once it has
    * left, which `boxText` gives the reason for; a dropdown has neither, and says why below.
    *
-   * The box's greyed-out limit is its own `min` or `max` rather than a second spelling of one. It is a limit the
-   * input enforces, so a placeholder transcribed separately would be free to advertise one the input refuses and
-   * nothing would fail.
+   * The box is a text box and not a number one, which would go on showing a limit the search does not have: in Firefox
+   * it shows `1,500` and hands the page an empty value, and in every browser `1.500` is one and a half.
    */
   function renderBound(
     edit: Edit,
@@ -128,22 +128,38 @@ export function useSpanBounds() {
       );
     }
 
-    const floor = String(range.min ?? 0);
-    const ceiling = String(range.max);
+    const take = (text: string) => {
+      setTypedBound({ path, edge, text });
+      write(text);
+    };
 
     return (
       <input
-        type="number"
-        min={floor}
-        max={ceiling}
-        placeholder={edge === 'from' ? floor : ceiling}
+        type="text"
+        inputMode="numeric"
+        autocomplete="off"
+        placeholder={String(edge === 'from' ? (range.min ?? 0) : range.max)}
         value={boxText(typedBound, path, edge, bound)}
         aria-label={`${range.label}, ${EDGES[edge]}`}
         onInput={(event) => {
-          const { value } = event.currentTarget;
+          const box = event.currentTarget;
+          const digits = digitsIn(box.value);
 
-          setTypedBound({ path, edge, text: value });
-          write(value);
+          if (box.value !== digits) {
+            const caret = digitsIn(box.value.slice(0, box.selectionStart ?? undefined)).length;
+
+            // Here rather than left to the next drawing, which would move the caret to the end.
+            box.value = digits;
+            box.setSelectionRange(caret, caret);
+          }
+
+          take(digits);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            take(String(bounded((bound ?? 0) + (event.key === 'ArrowUp' ? 1 : -1), range)));
+          }
         }}
         onBlur={() => setTypedBound(null)}
       />
