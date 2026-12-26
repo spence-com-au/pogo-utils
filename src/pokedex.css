@@ -192,13 +192,17 @@ body[data-page='pokedex'] {
   }
 
   .dexhead .stats {
-    display: grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
+    display: flex;
+    flex-wrap: wrap;
     gap: 4px;
     padding: 6px 14px 16px;
     border-radius: 0 0 24px 24px;
     list-style: none;
+  }
+
+  /* An equal share of the row each, or more than one row where larger text leaves them no room on it. */
+  .dexhead .stats li {
+    flex: 1 1 20%;
   }
 
   .dexhead .stats button {
@@ -449,9 +453,10 @@ body[data-page='pokedex'] {
    * The mode tabs, which scroll sideways rather than wrapping: the game's run off the edge of a phone, and a second row
    * would stand another 50px over the grid.
    *
-   * The strip clips at its padding, so that is the 6px a focused tab's ring reaches out of it, and `scroll-padding`
-   * keeps the same room beside a tab the focus scrolls to. The margin takes back all of it but the 4px above and below
-   * and the 2px at the sides that the tabs stand in from the bar.
+   * The strip clips at its padding, so that is the 6px a focused tab's ring reaches out of it. The margin takes back
+   * all of it but the 4px above and below and the 2px at the sides that the tabs stand in from the bar.
+   * `scroll-padding` is the gap and part of a tab, so the row still shows that it goes on beside one it scrolls to, for
+   * the focus or by `showIn`.
    */
 
   .modes {
@@ -460,7 +465,7 @@ body[data-page='pokedex'] {
     padding: 6px;
     margin: -2px -4px;
     overflow-x: auto;
-    scroll-padding-inline: 6px;
+    scroll-padding-inline: 40px;
     scrollbar-width: none;
   }
 
@@ -843,8 +848,10 @@ body[data-page='pokedex'] {
 
   .listhead {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
+    column-gap: 12px;
     padding: 20px 22px 6px;
     color: var(--go-ink);
   }
@@ -902,14 +909,14 @@ body[data-page='pokedex'] {
     position: relative;
     z-index: 1;
     display: flex;
-    flex: 1 1 0;
+
+    /* A long name wraps rather than running onto the starters, who give way to a word too long for a line. */
+    flex: 0 0 46%;
     flex-direction: column;
     justify-content: center;
     gap: 4px;
-
-    /* Held to the light side of the panel's cut, so a long name wraps there rather than running onto the starters. */
-    max-width: 46%;
-    padding: 12px 18px;
+    min-width: min-content;
+    padding: 12px 4px 12px 18px;
   }
 
   .regioncard .name {
@@ -925,7 +932,7 @@ body[data-page='pokedex'] {
 
   .regioncard .bar {
     display: block;
-    width: 110px;
+    width: min(110px, 100%);
     height: 10px;
     overflow: hidden;
     border-radius: 999px;
@@ -947,13 +954,13 @@ body[data-page='pokedex'] {
 
   /**
    * The starters' panel: a diagonal cut of the game's blue, squared like the circuit pattern it draws, with the three
-   * of them crowded across it.
+   * of them crowded across it. It fills what the words leave of the card, and `contain` keeps its pictures from making
+   * the card taller.
    */
 
   .regioncard .art {
-    position: absolute;
-    inset: 0 0 0 46%;
     display: flex;
+    flex: 1;
     align-items: flex-end;
     justify-content: flex-end;
     padding-right: 6px;
@@ -962,6 +969,7 @@ body[data-page='pokedex'] {
       repeating-linear-gradient(90deg, var(--art-grid) 0 3px, transparent 3px 9px),
       linear-gradient(135deg, var(--art-from), var(--art-to));
     clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%);
+    contain: size;
   }
 
   .regioncard .art .sprite {
@@ -1399,19 +1407,19 @@ body[data-page='pokedex'] {
     }
 
     .dexhead .top {
+      flex-wrap: wrap;
+      row-gap: 4px;
       padding: 14px 14px 4px;
     }
 
     /**
      * The name takes the width it needs on one line rather than an equal share with the spacer that centres the pill:
-     * a phone has no room for both, and "Galar & Hisui" would otherwise wrap behind the pill.
+     * a phone has no room for both, and "Galar & Hisui" would otherwise wrap behind the pill. Where the name and the
+     * pill still do not fit side by side, as with larger text or on a zoomed page, the pill goes under the name.
      */
     .dexhead h1 {
       flex: 0 1 auto;
-      overflow: hidden;
       font-size: 20px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
     .dexhead .top::after {
@@ -1419,8 +1427,10 @@ body[data-page='pokedex'] {
     }
 
     .dexhead .count {
+      flex-shrink: 1;
       padding-inline: 15px;
       font-size: 20px;
+      white-space: normal;
     }
 
     .dexhead .stats .figure {
@@ -1435,10 +1445,25 @@ body[data-page='pokedex'] {
       padding-inline: 10px;
     }
 
-    /* Four to a row, which is what the game itself fits across a phone. */
+    /**
+     * Four to a row, which is what the game itself fits across a phone, or fewer where larger text makes a number wider
+     * than that. A `grid` would keep its four columns and run off the screen. The pixel or so left over is for
+     * rounding.
+     */
     .grid {
-      grid-template-columns: repeat(4, 1fr);
+      display: flex;
+      flex-wrap: wrap;
       gap: 7px;
+    }
+
+    .grid li {
+      flex: 1 0 calc(25% - 5.5px);
+    }
+
+    /* Takes up the rest of the last row, whose tiles would otherwise be wider than those above them. */
+    .grid::after {
+      flex: 999 0 0;
+      content: '';
     }
 
     .tile {
@@ -1448,6 +1473,16 @@ body[data-page='pokedex'] {
 
     .tile .num {
       font-size: 16px;
+    }
+
+    /**
+     * A row that ended between two tabs would look complete, so they are as wide as it takes for it to end part of the
+     * way through one. 164px is a little over what the first tab takes with the gaps and the edges, and the 2.6 after
+     * it fill the rest.
+     */
+    .mode {
+      min-width: calc((100vw - 164px) / 2.6);
+      padding-inline: 12px;
     }
 
     /* Five round buttons, once a search is on, are as wide as a small phone. */
@@ -1504,19 +1539,16 @@ body[data-page='pokedex'] {
     }
   }
 
-  /**
-   * The pill gives up some of its width on the narrowest phones, so "All regions" is drawn whole beside it. Where the
-   * two still do not fit, as on a phone at 150% page zoom, the pill goes under the name.
-   */
   @media (width <= 340px) {
-    .dexhead .top {
-      flex-wrap: wrap;
-      row-gap: 4px;
-    }
-
+    /* The pill gives up some of its width on the narrowest phones, so "All regions" is drawn whole beside it. */
     .dexhead .count {
       padding-inline: 8px;
       font-size: 18px;
+    }
+
+    /* The tab after the first is whole, and the next one runs off the edge. */
+    .mode {
+      min-width: calc((100vw - 116px) / 2);
     }
   }
 
@@ -1524,16 +1556,24 @@ body[data-page='pokedex'] {
   @media (width <= 280px) {
     .dexhead h1 {
       font-size: 18px;
-      white-space: normal;
     }
 
-    .dexhead .stats {
-      grid-auto-flow: row;
-      grid-template-columns: repeat(2, 1fr);
+    .dexhead .stats li {
+      flex-basis: 40%;
     }
 
-    .grid {
-      grid-template-columns: repeat(3, 1fr);
+    .grid li {
+      flex-basis: calc(100% / 3 - 5px);
+    }
+
+    /* So that the numbers of three still fit at 180px. */
+    .tile {
+      padding-inline: 1px;
+    }
+
+    /* The tab after the first runs off the edge. */
+    .mode {
+      min-width: max(108px, 100vw - 116px);
     }
 
     .detail .picture .sprite {
@@ -1584,6 +1624,15 @@ body[data-page='pokedex'] {
 
     .controls .meta .ghost {
       padding-inline: 14px;
+    }
+
+    /* The words take the whole card, as too little of it is left beside them to draw the starters in. */
+    .regioncard .words {
+      flex: 1;
+    }
+
+    .regioncard .art {
+      display: none;
     }
   }
 

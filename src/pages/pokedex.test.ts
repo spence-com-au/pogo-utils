@@ -51,3 +51,14 @@ test('an entry says how many of each row are registered, and marks which', () =>
   expect(facts('n=52').get('Registered')).toBe('1 of 3 [XXL*] [XXS] [100%]');
   expect(facts('n=52').get('Shiny forms')).toBe('1 of 3 [Meowth*] [Alolan Meowth] [Galarian Meowth]');
 });
+
+/** What each button in `box` is called, by its label where it has one and by its words otherwise. */
+const buttons = (box: Element) =>
+  [...box.getElementsByTagName('button')].map((button) => button.getAttribute('aria-label') ?? button.textContent);
+
+test('only the mark in an entry is called Shiny, and the button on the picture is named for what it does', () => {
+  const names = buttons(entry('m=shiny&n=6'));
+
+  expect(names.filter((name) => name === 'Shiny')).toHaveLength(1);
+  expect(names).toContain('Show the shiny picture');
+});

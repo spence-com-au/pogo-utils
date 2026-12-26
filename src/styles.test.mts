@@ -718,6 +718,14 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
   }
 });
 
+test('the Pokédex tabs show part of the next one beside the one they scroll to', () => {
+  // A row that ends with the open tab looks complete, though more of them follow (#2682).
+  const declared = declaredIn('pokedex');
+  const beside = parseInt(declared.get('.modes scroll-padding-inline') ?? '', 10);
+
+  expect(beside - parseInt(declared.get('.modes gap') ?? '', 10)).toBeGreaterThanOrEqual(24);
+});
+
 test.each(['events', 'search'])('the room the %s sheet keeps above what the focus goes to is measured', (page) => {
   // A property nothing set would drop the room in silence, and tabbing back up the page would go behind what it keeps
   // pinned again (#1960, #2201).
@@ -727,6 +735,25 @@ test.each(['events', 'search'])('the room the %s sheet keeps above what the focu
   expect(measured).toBeDefined();
   expect(readFileSync(join(STYLES, 'focus.ts'), 'utf8')).toContain(`setProperty('${measured}'`);
   expect(readFileSync(join(STYLES, 'pages', `${page}.tsx`), 'utf8')).toMatch(/^ {2}usePinned\(/m);
+});
+
+test('nothing on the Pokédex is held to one line or to a number of columns on a phone', () => {
+  // Larger text takes more room than either leaves it, so it is cut short or the page is wider than the phone (#2692).
+  const held: string[] = [];
+  let read = 0;
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (parent instanceof Rule && /\(width <=/.test((parent.parent as AtRule).params ?? '')) {
+      read += 1;
+
+      if (/^nowrap$|^ellipsis$|repeat\(\d/.test(value)) {
+        held.push(`${parent.selector} ${prop}: ${value}`);
+      }
+    }
+  });
+
+  expect(held).toEqual([]);
+  expect(read).toBeGreaterThan(0);
 });
 
 /** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */
@@ -837,6 +864,15 @@ test('the Pokédex region list says what is open and how much is registered in a
   // The bar's outline is what the part filled is out of.
   expect(forced.get('.regioncard .bar border')).toBe('1px solid');
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
+});
+
+test('the words of the Pokédex region list keep clear of the starters and of each other, however large', () => {
+  const declared = declaredIn('pokedex');
+
+  // The starters have what the words leave of the card. A panel laid over it would have a long name running onto it.
+  expect(declared.get('.regioncard .words min-width')).toBe('min-content');
+  expect(declared.has('.regioncard .art position')).toBe(false);
+  expect(declared.get('.listhead flex-wrap')).toBe('wrap');
 });
 
 /**
