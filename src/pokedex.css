@@ -603,6 +603,11 @@ body[data-page='pokedex'] {
     color: var(--go-ink);
     box-shadow: 0 -8px 30px rgb(0 0 0 / 25%);
 
+    /* The page dimmed behind it is as dark as the sheet is, and hides the shadow, so a light line marks the edge. */
+    @media (prefers-color-scheme: dark) {
+      box-shadow: 0 0 0 1px rgb(255 255 255 / 30%);
+    }
+
     /* A contrast theme takes the sky off, being a gradient, and would leave the page showing through. */
     @media (forced-colors: active) {
       border: 1px solid CanvasText;
