@@ -192,13 +192,17 @@ body[data-page='pokedex'] {
   }
 
   .dexhead .stats {
-    display: grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
+    display: flex;
+    flex-wrap: wrap;
     gap: 4px;
     padding: 6px 14px 16px;
     border-radius: 0 0 24px 24px;
     list-style: none;
+  }
+
+  /* An equal share of the row each, or more than one row where larger text leaves them no room on it. */
+  .dexhead .stats li {
+    flex: 1 1 20%;
   }
 
   .dexhead .stats button {
@@ -1370,19 +1374,19 @@ body[data-page='pokedex'] {
     }
 
     .dexhead .top {
+      flex-wrap: wrap;
+      row-gap: 4px;
       padding: 14px 14px 4px;
     }
 
     /**
      * The name takes the width it needs on one line rather than an equal share with the spacer that centres the pill:
-     * a phone has no room for both, and "Galar & Hisui" would otherwise wrap behind the pill.
+     * a phone has no room for both, and "Galar & Hisui" would otherwise wrap behind the pill. Where the name and the
+     * pill still do not fit side by side, as with larger text or on a zoomed page, the pill goes under the name.
      */
     .dexhead h1 {
       flex: 0 1 auto;
-      overflow: hidden;
       font-size: 20px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
     .dexhead .top::after {
@@ -1390,8 +1394,10 @@ body[data-page='pokedex'] {
     }
 
     .dexhead .count {
+      flex-shrink: 1;
       padding-inline: 15px;
       font-size: 20px;
+      white-space: normal;
     }
 
     .dexhead .stats .figure {
@@ -1406,10 +1412,25 @@ body[data-page='pokedex'] {
       padding-inline: 10px;
     }
 
-    /* Four to a row, which is what the game itself fits across a phone. */
+    /**
+     * Four to a row, which is what the game itself fits across a phone, or fewer where larger text makes a number wider
+     * than that. A `grid` would keep its four columns and run off the screen. The pixel or so left over is for
+     * rounding.
+     */
     .grid {
-      grid-template-columns: repeat(4, 1fr);
+      display: flex;
+      flex-wrap: wrap;
       gap: 7px;
+    }
+
+    .grid li {
+      flex: 1 0 calc(25% - 5.5px);
+    }
+
+    /* Takes up the rest of the last row, whose tiles would otherwise be wider than those above them. */
+    .grid::after {
+      flex: 999 0 0;
+      content: '';
     }
 
     .tile {
@@ -1475,16 +1496,8 @@ body[data-page='pokedex'] {
     }
   }
 
-  /**
-   * The pill gives up some of its width on the narrowest phones, so "All regions" is drawn whole beside it. Where the
-   * two still do not fit, as on a phone at 150% page zoom, the pill goes under the name.
-   */
   @media (width <= 340px) {
-    .dexhead .top {
-      flex-wrap: wrap;
-      row-gap: 4px;
-    }
-
+    /* The pill gives up some of its width on the narrowest phones, so "All regions" is drawn whole beside it. */
     .dexhead .count {
       padding-inline: 8px;
       font-size: 18px;
@@ -1495,16 +1508,19 @@ body[data-page='pokedex'] {
   @media (width <= 280px) {
     .dexhead h1 {
       font-size: 18px;
-      white-space: normal;
     }
 
-    .dexhead .stats {
-      grid-auto-flow: row;
-      grid-template-columns: repeat(2, 1fr);
+    .dexhead .stats li {
+      flex-basis: 40%;
     }
 
-    .grid {
-      grid-template-columns: repeat(3, 1fr);
+    .grid li {
+      flex-basis: calc(100% / 3 - 5px);
+    }
+
+    /* So that the numbers of three still fit at 180px. */
+    .tile {
+      padding-inline: 1px;
     }
 
     .detail .picture .sprite {
