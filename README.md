@@ -584,7 +584,7 @@ file of a walk run with `--from` and `--to` changes only what it covered. [`src/
 reads it. A form the walk could not name, or one that could be either of two on the page, as the game's one Hippopotas
 could be the male or the female, changes no shiny mark, and the page names the species to check by hand. A file with a
 line that is not a species is refused whole, by the line's number, and where that is its first the page says which file
-Import takes.
+Import takes and what makes it.
 
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
 [`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS and 100% in it. It takes no mark off, since a
