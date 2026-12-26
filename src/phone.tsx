@@ -521,7 +521,7 @@ export function Phone() {
 
   const [open, setOpen] = useState(false);
 
-  /** What the last press of Connect has to say, and whether that it failed, or null with nothing to add. */
+  /** What the last press of Connect has to say, and whether it failed, or null with nothing to add. */
   const [status, setStatus] = useState<{ message: string; failed?: boolean } | null>(null);
   const [connecting, setConnecting] = useState(false);
   const plugged = usePluggedIn(open, connecting);

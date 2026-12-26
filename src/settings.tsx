@@ -21,8 +21,8 @@ export function Settings() {
   const root = useRef<HTMLDivElement>(null);
 
   /**
-   * What the last import or failed export had to say, and whether that it failed, or null with nothing to say. A line
-   * of its own rather than a toast, since a refusal is the one thing here a reader may need to read twice and act on.
+   * What the last import or failed export had to say, and whether it failed, or null with nothing to say. A line of its
+   * own rather than a toast, since a refusal is the one thing here a reader may need to read twice and act on.
    */
   const [status, setStatus] = useState<{ message: string; failed?: boolean } | null>(null);
 
