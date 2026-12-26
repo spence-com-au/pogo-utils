@@ -32376,7 +32376,7 @@
         { "name": "Flame Charge", "fast": false },
         { "name": "Flamethrower", "fast": false },
         { "name": "Focus Blast", "fast": false },
-        { "name": "Pyroball", "fast": false },
+        { "name": "Pyro Ball", "fast": false },
         { "name": "Blast Burn", "fast": false, "special": true }
       ],
       "family": "FAMILY_SCORBUNNY",
@@ -40961,14 +40961,14 @@
     { "name": "Beak Blast", "fast": false },
     { "name": "Mind Blown", "fast": false },
     { "name": "Drum Beating", "fast": false },
-    { "name": "Pyroball", "fast": false },
+    { "name": "Pyro Ball", "fast": false },
     { "name": "Gigaton Hammer", "fast": false },
     { "name": "Plasma Fists", "fast": false },
     { "name": "Glaive Rush", "fast": false },
     { "name": "Snipe Shot", "fast": false },
     { "name": "Dive", "fast": false },
-    { "name": "Gulp Missile Gulping", "fast": false },
-    { "name": "Gulp Missile Gorging", "fast": false },
+    { "name": "Gulp Missile", "fast": false },
+    { "name": "Gulp Missile", "fast": false },
     { "name": "Kowtow Cleave", "fast": false },
     { "name": "Soak", "fast": true },
     { "name": "Fell Stinger+", "fast": false },
@@ -41313,14 +41313,14 @@
     "490": "Beak Blast",
     "491": "Mind Blown",
     "492": "Drum Beating",
-    "493": "Pyroball",
+    "493": "Pyro Ball",
     "494": "Gigaton Hammer",
     "497": "Plasma Fists",
     "590": "Glaive Rush",
     "592": "Snipe Shot",
     "593": "Dive",
-    "594": "Gulp Missile Gulping",
-    "595": "Gulp Missile Gorging",
+    "594": "Gulp Missile",
+    "595": "Gulp Missile",
     "615": "Kowtow Cleave",
     "616": "Soak"
   },
@@ -47342,7 +47342,7 @@
       "turns": 1,
       "buffs": { "chance": 1, "theirAttack": -1 }
     },
-    "Pyroball": { "type": "Fire", "power": 75, "energy": -40, "turns": 1 },
+    "Pyro Ball": { "type": "Fire", "power": 75, "energy": -40, "turns": 1 },
     "Gigaton Hammer": { "type": "Steel", "power": 130, "energy": -60, "turns": 1 },
     "Plasma Fists": { "type": "Electric", "power": 60, "energy": -35, "turns": 1 },
     "Glaive Rush": {
@@ -47360,19 +47360,12 @@
       "buffs": { "chance": 0.125, "ownAttack": 2 }
     },
     "Dive": { "type": "Water", "power": 50, "energy": -40, "turns": 1 },
-    "Gulp Missile Gulping": {
+    "Gulp Missile": {
       "type": "Normal",
       "power": 0,
       "energy": 0,
       "turns": 1,
       "buffs": { "chance": 1, "theirDefense": -1 }
-    },
-    "Gulp Missile Gorging": {
-      "type": "Normal",
-      "power": 0,
-      "energy": 0,
-      "turns": 1,
-      "buffs": { "chance": 1, "theirAttack": -2 }
     },
     "Kowtow Cleave": { "type": "Dark", "power": 75, "energy": -40, "turns": 1 },
     "Soak": { "type": "Water", "power": 6, "energy": 8, "turns": 2 },

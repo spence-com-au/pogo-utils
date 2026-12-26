@@ -848,6 +848,34 @@ test('a move’s type is kept by its number, which moves of different types shar
   expect(moveTypes).toStrictEqual({ 292: 'Fire', 295: 'Water' });
 });
 
+test('a move the game’s text leaves out is named by its id, spelt as the games spell it', async () => {
+  const ids = [
+    ...['V0489_MOVE_SECRET_SWORD', 'V0493_MOVE_PYROBALL', 'V0594_MOVE_GULP_MISSILE_GULPING'],
+    ...['V0597_MOVE_MULTI_ATTACK_NORMAL', 'V0598_MOVE_MULTI_ATTACK_FIGHTING'],
+  ];
+  const templates = [
+    PLAYER_LEVEL,
+    ...ids.map((templateId) => ({ templateId, data: { moveSettings: {} } })),
+    ...ids.map((id) => ({ templateId: `COMBAT_${id}`, data: { combatMove: { type: 'POKEMON_TYPE_NORMAL' } } })),
+  ];
+  const { moves, moveNumbers, combat } = await load(templates);
+
+  expect(moveNumbers).toStrictEqual({
+    489: 'Secret Sword',
+    493: 'Pyro Ball',
+    594: 'Gulp Missile',
+    597: 'Multi-Attack',
+    598: 'Multi-Attack',
+  });
+  expect(moves.map(({ name }) => name)).toStrictEqual(Object.values(moveNumbers));
+  expect(Object.keys(combat)).toStrictEqual(['Secret Sword', 'Pyro Ball', 'Gulp Missile', 'Multi-Attack']);
+
+  const named = await load(templates, { strings: ['move_name_0493', 'Ball of Fire'] });
+
+  expect(named.moveNumbers[493]).toBe('Ball of Fire');
+  expect(named.combat).toHaveProperty('Ball of Fire');
+});
+
 /**
  * A Mega is no form of the game master's but an override on its species' ordinary form, which the bare template and the
  * `_NORMAL` one both carry, as a costume can, and its mega move is a `COMBAT_VM_MOVE_` template the string table names

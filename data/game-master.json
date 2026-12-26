@@ -30697,7 +30697,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Bug", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -30742,7 +30742,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Dark", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -30787,7 +30787,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Dragon", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -30832,7 +30832,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Electric", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -30877,7 +30877,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Fairy", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -30922,7 +30922,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Fighting", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -30967,7 +30967,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Fire", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31012,7 +31012,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Flying", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31057,7 +31057,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Ghost", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31102,7 +31102,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Grass", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31147,7 +31147,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Ground", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31192,7 +31192,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Ice", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31237,7 +31237,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Normal", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31282,7 +31282,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Poison", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31327,7 +31327,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Psychic", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31372,7 +31372,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Rock", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31417,7 +31417,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Steel", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -31462,7 +31462,7 @@
         { "name": "Tri Attack", "fast": false },
         { "name": "Crunch", "fast": false },
         { "name": "Aerial Ace", "fast": false },
-        { "name": "Multi Attack Water", "fast": false }
+        { "name": "Multi-Attack", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
@@ -33051,7 +33051,7 @@
         { "name": "Flame Charge", "fast": false },
         { "name": "Flamethrower", "fast": false },
         { "name": "Focus Blast", "fast": false },
-        { "name": "Pyroball", "fast": false },
+        { "name": "Pyro Ball", "fast": false },
         { "name": "Blast Burn", "fast": false, "special": true }
       ],
       "family": "FAMILY_SCORBUNNY",
@@ -41830,32 +41830,32 @@
     { "name": "Beak Blast", "fast": false },
     { "name": "Mind Blown", "fast": false },
     { "name": "Drum Beating", "fast": false },
-    { "name": "Pyroball", "fast": false },
+    { "name": "Pyro Ball", "fast": false },
     { "name": "Gigaton Hammer", "fast": false },
     { "name": "Plasma Fists", "fast": false },
     { "name": "Glaive Rush", "fast": false },
     { "name": "Snipe Shot", "fast": false },
     { "name": "Dive", "fast": false },
-    { "name": "Gulp Missile Gulping", "fast": false },
-    { "name": "Gulp Missile Gorging", "fast": false },
-    { "name": "Multi Attack Normal", "fast": false },
-    { "name": "Multi Attack Fighting", "fast": false },
-    { "name": "Multi Attack Flying", "fast": false },
-    { "name": "Multi Attack Poison", "fast": false },
-    { "name": "Multi Attack Ground", "fast": false },
-    { "name": "Multi Attack Rock", "fast": false },
-    { "name": "Multi Attack Bug", "fast": false },
-    { "name": "Multi Attack Ghost", "fast": false },
-    { "name": "Multi Attack Steel", "fast": false },
-    { "name": "Multi Attack Fire", "fast": false },
-    { "name": "Multi Attack Water", "fast": false },
-    { "name": "Multi Attack Grass", "fast": false },
-    { "name": "Multi Attack Electric", "fast": false },
-    { "name": "Multi Attack Psychic", "fast": false },
-    { "name": "Multi Attack Ice", "fast": false },
-    { "name": "Multi Attack Dragon", "fast": false },
-    { "name": "Multi Attack Dark", "fast": false },
-    { "name": "Multi Attack Fairy", "fast": false },
+    { "name": "Gulp Missile", "fast": false },
+    { "name": "Gulp Missile", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
+    { "name": "Multi-Attack", "fast": false },
     { "name": "Kowtow Cleave", "fast": false },
     { "name": "Soak", "fast": true },
     { "name": "Armor Cannon", "fast": false },
@@ -42205,32 +42205,32 @@
     "490": "Beak Blast",
     "491": "Mind Blown",
     "492": "Drum Beating",
-    "493": "Pyroball",
+    "493": "Pyro Ball",
     "494": "Gigaton Hammer",
     "497": "Plasma Fists",
     "590": "Glaive Rush",
     "592": "Snipe Shot",
     "593": "Dive",
-    "594": "Gulp Missile Gulping",
-    "595": "Gulp Missile Gorging",
-    "597": "Multi Attack Normal",
-    "598": "Multi Attack Fighting",
-    "599": "Multi Attack Flying",
-    "600": "Multi Attack Poison",
-    "601": "Multi Attack Ground",
-    "602": "Multi Attack Rock",
-    "603": "Multi Attack Bug",
-    "604": "Multi Attack Ghost",
-    "605": "Multi Attack Steel",
-    "606": "Multi Attack Fire",
-    "607": "Multi Attack Water",
-    "608": "Multi Attack Grass",
-    "609": "Multi Attack Electric",
-    "610": "Multi Attack Psychic",
-    "611": "Multi Attack Ice",
-    "612": "Multi Attack Dragon",
-    "613": "Multi Attack Dark",
-    "614": "Multi Attack Fairy",
+    "594": "Gulp Missile",
+    "595": "Gulp Missile",
+    "597": "Multi-Attack",
+    "598": "Multi-Attack",
+    "599": "Multi-Attack",
+    "600": "Multi-Attack",
+    "601": "Multi-Attack",
+    "602": "Multi-Attack",
+    "603": "Multi-Attack",
+    "604": "Multi-Attack",
+    "605": "Multi-Attack",
+    "606": "Multi-Attack",
+    "607": "Multi-Attack",
+    "608": "Multi-Attack",
+    "609": "Multi-Attack",
+    "610": "Multi-Attack",
+    "611": "Multi-Attack",
+    "612": "Multi-Attack",
+    "613": "Multi-Attack",
+    "614": "Multi-Attack",
     "615": "Kowtow Cleave",
     "616": "Soak",
     "617": "Armor Cannon",
@@ -48312,7 +48312,7 @@
       "turns": 1,
       "buffs": { "chance": 1, "theirAttack": -1 }
     },
-    "Pyroball": { "type": "Fire", "power": 75, "energy": -40, "turns": 1 },
+    "Pyro Ball": { "type": "Fire", "power": 75, "energy": -40, "turns": 1 },
     "Gigaton Hammer": { "type": "Steel", "power": 130, "energy": -60, "turns": 1 },
     "Plasma Fists": { "type": "Electric", "power": 60, "energy": -35, "turns": 1 },
     "Glaive Rush": {
@@ -48330,38 +48330,14 @@
       "buffs": { "chance": 0.125, "ownAttack": 2 }
     },
     "Dive": { "type": "Water", "power": 50, "energy": -40, "turns": 1 },
-    "Gulp Missile Gulping": {
+    "Gulp Missile": {
       "type": "Normal",
       "power": 0,
       "energy": 0,
       "turns": 1,
       "buffs": { "chance": 1, "theirDefense": -1 }
     },
-    "Gulp Missile Gorging": {
-      "type": "Normal",
-      "power": 0,
-      "energy": 0,
-      "turns": 1,
-      "buffs": { "chance": 1, "theirAttack": -2 }
-    },
-    "Multi Attack Normal": { "type": "Normal", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Fighting": { "type": "Fighting", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Flying": { "type": "Flying", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Poison": { "type": "Poison", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Ground": { "type": "Ground", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Rock": { "type": "Rock", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Bug": { "type": "Bug", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Ghost": { "type": "Ghost", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Steel": { "type": "Steel", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Fire": { "type": "Fire", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Water": { "type": "Water", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Grass": { "type": "Grass", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Electric": { "type": "Electric", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Psychic": { "type": "Psychic", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Ice": { "type": "Ice", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Dragon": { "type": "Dragon", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Dark": { "type": "Dark", "power": 75, "energy": -40, "turns": 1 },
-    "Multi Attack Fairy": { "type": "Fairy", "power": 75, "energy": -40, "turns": 1 },
+    "Multi-Attack": { "type": "Normal", "power": 75, "energy": -40, "turns": 1 },
     "Kowtow Cleave": { "type": "Dark", "power": 75, "energy": -40, "turns": 1 },
     "Soak": { "type": "Water", "power": 6, "energy": 8, "turns": 2 },
     "Armor Cannon": {
@@ -48478,24 +48454,7 @@
     "Behemoth Blade",
     "Behemoth Bash",
     "Dynamax Cannon",
-    "Multi Attack Normal",
-    "Multi Attack Fighting",
-    "Multi Attack Flying",
-    "Multi Attack Poison",
-    "Multi Attack Ground",
-    "Multi Attack Rock",
-    "Multi Attack Bug",
-    "Multi Attack Ghost",
-    "Multi Attack Steel",
-    "Multi Attack Fire",
-    "Multi Attack Water",
-    "Multi Attack Grass",
-    "Multi Attack Electric",
-    "Multi Attack Psychic",
-    "Multi Attack Ice",
-    "Multi Attack Dragon",
-    "Multi Attack Dark",
-    "Multi Attack Fairy",
+    "Multi-Attack",
     "Dynamic Punch+",
     "Future Sight+"
   ],
