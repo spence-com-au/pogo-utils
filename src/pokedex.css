@@ -847,8 +847,10 @@ body[data-page='pokedex'] {
 
   .listhead {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
+    column-gap: 12px;
     padding: 20px 22px 6px;
     color: var(--go-ink);
   }
@@ -906,14 +908,14 @@ body[data-page='pokedex'] {
     position: relative;
     z-index: 1;
     display: flex;
-    flex: 1 1 0;
+
+    /* A long name wraps rather than running onto the starters, who give way to a word too long for a line. */
+    flex: 0 0 46%;
     flex-direction: column;
     justify-content: center;
     gap: 4px;
-
-    /* Held to the light side of the panel's cut, so a long name wraps there rather than running onto the starters. */
-    max-width: 46%;
-    padding: 12px 18px;
+    min-width: min-content;
+    padding: 12px 4px 12px 18px;
   }
 
   .regioncard .name {
@@ -929,7 +931,7 @@ body[data-page='pokedex'] {
 
   .regioncard .bar {
     display: block;
-    width: 110px;
+    width: min(110px, 100%);
     height: 10px;
     overflow: hidden;
     border-radius: 999px;
@@ -951,13 +953,13 @@ body[data-page='pokedex'] {
 
   /**
    * The starters' panel: a diagonal cut of the game's blue, squared like the circuit pattern it draws, with the three
-   * of them crowded across it.
+   * of them crowded across it. It fills what the words leave of the card, and `contain` keeps its pictures from making
+   * the card taller.
    */
 
   .regioncard .art {
-    position: absolute;
-    inset: 0 0 0 46%;
     display: flex;
+    flex: 1;
     align-items: flex-end;
     justify-content: flex-end;
     padding-right: 6px;
@@ -966,6 +968,7 @@ body[data-page='pokedex'] {
       repeating-linear-gradient(90deg, var(--art-grid) 0 3px, transparent 3px 9px),
       linear-gradient(135deg, var(--art-from), var(--art-to));
     clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%);
+    contain: size;
   }
 
   .regioncard .art .sprite {
@@ -1571,6 +1574,15 @@ body[data-page='pokedex'] {
 
     .controls .meta .ghost {
       padding-inline: 14px;
+    }
+
+    /* The words take the whole card, as too little of it is left beside them to draw the starters in. */
+    .regioncard .words {
+      flex: 1;
+    }
+
+    .regioncard .art {
+      display: none;
     }
   }
 

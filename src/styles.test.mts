@@ -30,6 +30,19 @@ const sources = (ext: string) =>
     .filter((entry) => entry.isFile() && entry.name.endsWith(ext))
     .map((entry) => join(entry.parentPath, entry.name));
 
+/** What a page's sheet declares outside every `@media` block, each value by its selector and property. */
+function declaredIn(page: string) {
+  const declared = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (parent instanceof Rule && parent.parent?.type !== 'atrule') {
+      parent.selectors.forEach((selector) => declared.set(`${selector} ${prop}`, value));
+    }
+  });
+
+  return declared;
+}
+
 /**
  * The ids a stylesheet selects on, read out of selector text rather than out of the file whole: `#fff` is a colour and
  * `#1a1d25` is another, and both live in declarations. Walking the parsed rules leaves the selectors, including a rule
@@ -834,6 +847,15 @@ test('the Pokédex region list says what is open and how much is registered in a
   // The bar's outline is what the part filled is out of.
   expect(forced.get('.regioncard .bar border')).toBe('1px solid');
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
+});
+
+test('the words of the Pokédex region list keep clear of the starters and of each other, however large', () => {
+  const declared = declaredIn('pokedex');
+
+  // The starters have what the words leave of the card. A panel laid over it would have a long name running onto it.
+  expect(declared.get('.regioncard .words min-width')).toBe('min-content');
+  expect(declared.has('.regioncard .art position')).toBe(false);
+  expect(declared.get('.listhead flex-wrap')).toBe('wrap');
 });
 
 /**
