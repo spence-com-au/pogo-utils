@@ -634,8 +634,8 @@ const BUDDY_LEVELS: readonly string[] = [
 ];
 
 /**
- * The words a reader after what they caught lately may type, which find Age and Catch Date. The plurals, since a word
- * is found by its start, so `week` finds them as well as `weeks`.
+ * The words a reader after what they caught lately may type, which find Age and Catch Date. `days`, `weeks` and
+ * `months` are plural since `wanted` looks for what was typed anywhere in a word, so `week` finds `weeks`.
  */
 export const TIME_WORDS: readonly string[] = ['today', 'yesterday', 'days', 'weeks', 'months'];
 
