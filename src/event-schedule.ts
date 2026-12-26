@@ -319,7 +319,10 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
   return { allMonth, days: [...byDay.values()].sort((a, b) => a.day.getTime() - b.day.getTime()) };
 }
 
-/** The events `agendaOf` lists in `month`, which its count and `nextMonthOf` go by, so neither can disagree with it. */
+/**
+ * The events `agendaOf` lists in `month`, which its count, `nextMonthOf` and `earlierMonthOf` go by, so none can
+ * disagree with it.
+ */
 export function listedIn(events: readonly ParsedEvent[], month: Date, now: Date) {
   const { allMonth, days } = agendaOf(events, month, now);
 
@@ -339,6 +342,23 @@ export function nextMonthOf(events: readonly ParsedEvent[], month: Date, now: Da
   for (let next = after(month); next.getTime() <= last; next = after(next)) {
     if (listedIn(events, next, now).size > 0) {
       return next;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * The last month before `month` that `agendaOf` lists any of the events in, back to the one holding `now` and no
+ * further, or null where there is none.
+ */
+export function earlierMonthOf(events: readonly ParsedEvent[], month: Date, now: Date) {
+  const before = (from: Date) => new Date(from.getFullYear(), from.getMonth() - 1, 1);
+  const first = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  for (let earlier = before(month); earlier.getTime() >= first.getTime(); earlier = before(earlier)) {
+    if (listedIn(events, earlier, now).size > 0) {
+      return earlier;
     }
   }
 
