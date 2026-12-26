@@ -360,8 +360,8 @@ body[data-page='map'] {
   }
 
   .route .copy.done {
-    border-color: var(--start);
-    color: var(--start);
+    border-color: var(--done);
+    color: var(--done);
     opacity: 1;
   }
 
@@ -446,8 +446,8 @@ body[data-page='map'] {
   }
 
   .popup-copy.done {
-    border-color: var(--start);
-    color: var(--start);
+    border-color: var(--done);
+    color: var(--done);
   }
 
   #toast {
