@@ -2198,11 +2198,14 @@ body[data-page='search'] {
    * A Pokémon's detail: its card drawn large, between the arrows that step through the results, then the rest of what
    * the export holds of it in titled lists. The dialog scrolls rather than its body, and Close sticks to its foot, as
    * the help dialog's does. The card's own rules draw the top of it, so the head sheds the card's box.
+   *
+   * Its top is held where the tallest one has it rather than centred, so the arrows stay under a mouse held still.
    */
 
   .mon-detail {
     width: min(480px, calc(100vw - 32px));
     max-height: calc(100vh - 48px);
+    margin-top: 24px;
     overflow: hidden auto;
   }
 
@@ -2425,6 +2428,7 @@ body[data-page='search'] {
       max-width: none;
       height: 100dvh;
       max-height: none;
+      margin: 0;
       border-radius: 0;
     }
 
