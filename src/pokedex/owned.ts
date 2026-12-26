@@ -91,15 +91,6 @@ export function placeOf(entry: Entry, form: string | null): string | null {
   return claimants.length === 1 ? (claimants[0]?.key ?? null) : null;
 }
 
-/** Every name `formShown` can answer, each once: `Blue Flower` and `Blue Plumage` as well as `Plant Cloak`. */
-export const FORM_NAMES: readonly string[] = [
-  ...new Set(
-    [...ENTRY_BY_DEX.values()].flatMap(({ variants }) =>
-      variants.flatMap(({ form }) => (form === null ? [] : [formNameOf(form)])),
-    ),
-  ),
-];
-
 /** What `formShown` has answered, by dex number and form, since a search asks it of every Pokémon. */
 const SHOWN = new Map<string, string | null>();
 
