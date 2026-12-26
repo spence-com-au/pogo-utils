@@ -268,6 +268,45 @@ test('clear forgets what was read', async () => {
   expect(store.status).toStrictEqual({ state: 'idle' });
 });
 
+/** Holds `next` as the page does the phone a battle hands back, and drives it as Send to phone does. */
+async function battleAndSend(next: Phone) {
+  phones.lend();
+  await phones.hold(next);
+  await phones.using(async () => {});
+}
+
+test('a phone held or lent as it is forgotten is read again only when asked, and another one is read', async () => {
+  const store = new InventoryStore(phones);
+  const { asked, phone: device } = phone(async () => bytes('the export'));
+
+  await phones.hold(device);
+  await landed(store);
+  await store.clear();
+  await battleAndSend(device);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+
+  // An opened file leaves no phone named as the last one read.
+  await store.open(new Blob(['the export']));
+  await store.clear();
+  await battleAndSend(device);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+
+  phones.lend();
+  await store.clear();
+  await phones.hold(device);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(store.rows).toBeNull();
+  expect(asked).toHaveLength(1);
+
+  await store.read(device);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  await store.clear();
+
+  await phones.hold(phone(async () => bytes('the export'), 'B').phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+});
+
 test('a read a clear overtook does not land over the cleared inventory', async () => {
   const store = new InventoryStore(phones);
   const wait = held();
@@ -595,6 +634,20 @@ test('a read kept in one tab shows in another, and a Forget in one forgets in th
   await vi.waitFor(() => expect(first.rows).toBeNull());
   expect(first.readAt).toBeNull();
   expect(first.folder).toBeNull();
+});
+
+test('a Forget in one tab has the tab with the phone leave it unread through a battle and a send', async () => {
+  const { first, second } = tabs();
+  const { asked, phone: device } = phone(async () => bytes('the export'));
+
+  await phones.hold(device);
+  await vi.waitFor(() => expect(second.rows).toStrictEqual([{ dex: 25 }]));
+  await second.clear();
+  await vi.waitFor(() => expect(first.rows).toBeNull());
+  await battleAndSend(device);
+
+  expect(first.status).toStrictEqual({ state: 'idle' });
+  expect(asked).toHaveLength(1);
 });
 
 test('a kept copy a site backup restored in one tab shows in another, which tells nobody in turn', async () => {

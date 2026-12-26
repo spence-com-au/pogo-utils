@@ -133,8 +133,9 @@ export class InventoryStore extends Store {
   #presses = 0;
 
   /**
-   * The serial of the phone last read, so a phone held again with it is not read again: a battle hands the phone it
-   * borrowed back as a new connection to the same serial.
+   * The serial of the phone last read, or of the one held or lent as what was read was forgotten, so a phone held again
+   * with it is not read again: a battle hands the phone it borrowed back as a new connection to the same serial. A
+   * phone connected or plugged in again is read whatever its serial, the phone button calling `read` for it.
    */
   #serial: string | null = null;
 
@@ -173,8 +174,8 @@ export class InventoryStore extends Store {
   readonly #own: (rows: readonly Row[]) => void;
 
   /**
-   * Reads each phone `phones` comes to hold, unless it is the one last read. `own` is told the rows of each read that
-   * lands, and of the kept copy as it is restored, but never the demo phone's, which are nobody's.
+   * Reads each phone `phones` comes to hold, unless it is the one `#serial` names. `own` is told the rows of each read
+   * that lands, and of the kept copy as it is restored, but never the demo phone's, which are nobody's.
    */
   constructor(phones: PhoneStore, own: (rows: readonly Row[]) => void = () => {}) {
     super();
@@ -250,8 +251,6 @@ export class InventoryStore extends Store {
     // One under way, as after a Keep over the demo phone's rows, would bring back what has just gone.
     this.#restoring = null;
 
-    const serial = this.#serial;
-
     if (this.#madeUp) {
       this.emit();
     } else if (this.#reading !== 'file' && this.#reading?.serial === DEMO_SERIAL) {
@@ -260,12 +259,6 @@ export class InventoryStore extends Store {
       this.emit();
     } else {
       this.#forget();
-
-      // Still held, the demo phone would otherwise be read as a new one after its next battle, over whatever is on show
-      // by then.
-      if (serial === DEMO_SERIAL) {
-        this.#serial = serial;
-      }
     }
   }
 
@@ -730,10 +723,14 @@ export class InventoryStore extends Store {
     this.#madeUp = false;
   }
 
-  /** Back to before any read, the kept copy aside: drops a read under way and an open prompt, then emits. */
+  /**
+   * Back to before any read, the kept copy aside: drops a read under way and an open prompt, then emits. `#serial`
+   * names a phone still held or lent, which the end of its next battle would otherwise have read as a new one, bringing
+   * back what was forgotten.
+   */
   #forget(): void {
     this.#token++;
-    this.#serial = null;
+    this.#serial = (this.#phones.phone ?? this.#phones.lent)?.serial ?? null;
     this.#reading = null;
     this.#restoring = null;
     this.#blank();
