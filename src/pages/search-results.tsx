@@ -38,7 +38,7 @@ import { usePhone } from '../phone-store.js';
 import { useCanConnect } from '../phone-turn.js';
 import { wornTitles } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
-import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
+import { drawnBy, groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import {
   cardLabel,
   foundAgain,
@@ -1296,6 +1296,7 @@ export function Results({
   const found = useMemo(() => (rows && judge ? resultsOf(searched, rows, judge) : null), [searched, rows, judge]);
   const matches = useMemo(() => (found && 'matches' in found ? found.matches : null), [found]);
   const groups = useMemo(() => (matches && grouped ? groupsOf(matches, group, sort) : null), [matches, group, sort]);
+  const looks = useMemo(() => drawnBy(matches ?? [], group), [matches, group]);
   const ungrouped = useMemo(() => (matches && !grouped ? sorted(matches, sort) : []), [matches, grouped, sort]);
   const opened = groups?.find(({ key }) => key === openKey) ?? null;
 
@@ -1739,7 +1740,7 @@ export function Results({
             items={groups}
             keyOf={({ key }) => key}
             card={(one, place, of) => {
-              const sample = sampleOf(one, group);
+              const sample = sampleOf(one, looks);
 
               return (
                 <GroupCard
