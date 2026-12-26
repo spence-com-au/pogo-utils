@@ -162,7 +162,7 @@ export function Yours({
   lent: Held | null;
   onForget: (() => void) | null;
 }) {
-  const { rows: owned, trainer, exportedOn, readAt, unkept, status, restoring, folder } = useInventory();
+  const { rows: owned, trainer, exportedOn, readAt, unkept, marked, status, restoring, folder } = useInventory();
   const reading = status.state === 'reading';
   const phone = held ?? lent;
   const canConnect = useCanConnect();
@@ -199,7 +199,7 @@ export function Yours({
                   {' This browser could not save them, so they last until you close the page.'}
                 </span>
               )}
-              {phone?.serial !== DEMO_SERIAL && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
+              {marked && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
               {phone === null &&
                 (folder !== null
                   ? ` ${folderNote(folder)}`

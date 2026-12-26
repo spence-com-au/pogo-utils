@@ -131,8 +131,7 @@ test('what is held is added to the marks, taking none off, and an open page is t
   storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1', '25']));
   storage.setItem(MARK_KEYS.xxl, JSON.stringify(['1']));
 
-  markHeld(rows({ display: { shiny: true } }, XXL, PERFECT));
-
+  expect(markHeld(rows({ display: { shiny: true } }, XXL, PERFECT))).toBe(true);
   expect(loadMarks()).toEqual(marksOf({ shiny: ['1', '25'], xxl: ['1', '25'], perfect: ['25'] }));
   expect(saved).toEqual([MARK_KEYS.xxl, MARK_KEYS.perfect]);
 });
@@ -143,8 +142,7 @@ test('an export with nothing new to mark writes nothing', () => {
 
   const refused = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-  markHeld(rows({ display: { shiny: true } }));
-
+  expect(markHeld(rows({ display: { shiny: true } }))).toBe(true);
   expect(refused).not.toHaveBeenCalled();
   expect(saved).toEqual([]);
 });
@@ -181,8 +179,7 @@ test('marks the browser will not save are left as they were, and only the consol
 
   const refused = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-  markHeld(rows({ display: { shiny: true } }));
-
+  expect(markHeld(rows({ display: { shiny: true } }))).toBe(false);
   expect(refused).toHaveBeenCalledOnce();
   expect(loadMarks()).toEqual(marksOf({ shiny: ['1'] }));
   expect(saved).toEqual([]);
