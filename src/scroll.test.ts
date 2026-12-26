@@ -203,6 +203,16 @@ test.each([
   expect(scrollY).toBe(3000);
 });
 
+test('nothing is kept where the browser does not say which entry it is at', () => {
+  // As WebKitGTK after Back and Forward past a `pushState`, where `updateCurrentEntry` throws.
+  const update = vi.spyOn(navigation, 'updateCurrentEntry');
+
+  vi.spyOn(navigation, 'currentEntry', 'get').mockReturnValue(null as never);
+  navigation.dispatchEvent(new Event('navigate'));
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(update).not.toHaveBeenCalled();
+});
+
 test('going back from what a page opened over itself moves nothing, and going back further does', () => {
   follow();
   scroll(1000);
