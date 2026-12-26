@@ -1354,19 +1354,23 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                   {/*
                                    * The Search page's eye: open while the entry goes into the PGSharp backup, struck
                                    * through while it is hidden from it. The map draws it either way. Stopped short of
-                                   * the row for the reason Copy is. Disabled while the event is dismissed, since
-                                   * toggling the Map-page hide would not change what the PGSharp backup carries: the
-                                   * event has to be restored on the Events page first.
+                                   * the row for the reason Copy is. While the event is dismissed it only says why the
+                                   * entry is out, since toggling the Map-page hide would not change what the PGSharp
+                                   * backup carries: the event has to be restored on the Events page first.
                                    */}
                                   <button
                                     type="button"
                                     class="eye"
                                     title={action}
                                     aria-label={`${row.title}: ${action}`}
-                                    disabled={row.dismissed}
                                     onClick={(event) => {
                                       event.stopPropagation();
-                                      hide(row);
+
+                                      if (row.dismissed) {
+                                        say(action, true);
+                                      } else {
+                                        hide(row);
+                                      }
                                     }}
                                   >
                                     {icon(row.hidden ? EYE_OFF_ICON : EYE_ICON)}
