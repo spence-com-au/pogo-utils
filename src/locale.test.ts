@@ -71,7 +71,7 @@ test.for([
 
   expect(plain(timeRange(event, now))).toBe(range);
   expect(relative(new Date(2026, 11, 20, 18), now)).toBe('in 5 days');
-  expect(eventNotice(event).detail).toEqual([`Event · from ${range.split(',')[0]}`]);
+  expect(eventNotice(event, new Date(2026, 11, 9)).detail).toEqual([`Event · from ${range.split(',')[0]}`]);
 });
 
 /** German would have 123.456 and Egypt its own numerals, where India's English groups the digits its own way. */
