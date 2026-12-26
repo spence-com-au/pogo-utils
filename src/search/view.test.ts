@@ -17,6 +17,7 @@ import {
   SORTS,
   tailOf,
   viewOf,
+  withGroup,
   withKey,
   writeTail,
   type View,
@@ -39,6 +40,24 @@ test('a key added takes the place of the default Recent, and otherwise goes last
 
   // Oldest first is a sort somebody picked, so it stays, behind the new key.
   expect(withKey(keys('-recent'), 'cp')).toEqual(keys('cp,-recent'));
+});
+
+test('one field ticked in place of another keeps Count, and none ticked as the Group list shuts drops it', () => {
+  const was = view(['species'], 'number,count,recent');
+  const unticked = withGroup(was, [], was.sort);
+
+  // The link and the box go by the view as it is, so it never holds a Count with nothing to count.
+  expect(unticked).toEqual(view([], 'number,recent'));
+  expect(withGroup(unticked, ['family'], was.sort)).toEqual(view(['family'], 'number,count,recent'));
+
+  // The list opened again starts from the sort without it.
+  expect(withGroup(unticked, ['family'], unticked.sort)).toEqual(view(['family'], 'number,recent'));
+
+  const counted = view(['species'], '-count');
+  const alone = withGroup(counted, [], counted.sort);
+
+  expect(alone).toEqual(emptyView());
+  expect(withGroup(alone, ['form', 'family'], counted.sort)).toEqual(view(['family', 'form'], '-count'));
 });
 
 test('a tail groups and sorts the results, the search in front of it left as it was', () => {

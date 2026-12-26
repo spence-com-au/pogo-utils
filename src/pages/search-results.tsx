@@ -66,6 +66,7 @@ import {
 import { closeOnBackdrop, useDismiss } from '../popover.js';
 import type { Node } from '../search/tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { useHeld } from './search-hooks.js';
 
 /**
  * The table `build:sprites` writes of the species whose picture the dex number cannot derive, which the Pokédex draws
@@ -604,9 +605,18 @@ function GroupCard({
  * a group is one card whichever field was picked first. The button names what is picked, so the grouping is on screen
  * while the list is shut. A press outside, focus leaving or Escape shuts it, as the top bar's menus do. **(Nothing)**
  * is ticked while no field is, and ticking it unticks them all.
+ *
+ * Each field ticked is handed up with the sort as the list opened, for `withGroup` to keep.
  */
-function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (group: GroupField[]) => void }) {
+function Grouping({
+  view: { group, sort },
+  onGroup,
+}: {
+  view: View;
+  onGroup: (group: GroupField[], kept: readonly SortKey[]) => void;
+}) {
   const [open, setOpen] = useState(false);
+  const kept = useHeld(sort, open);
   const rootRef = useRef<HTMLDivElement>(null);
   const names = GROUP_FIELDS.filter(({ id }) => group.includes(id)).map(({ label }) => label);
   const says = names.length === 0 ? 'Group' : `Group: ${names.join(', ')}`;
@@ -616,7 +626,7 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
   /** Pressed while it is ticked already, **(Nothing)** stays so: only ticking a field takes its tick off. */
   function ungroup(event: TargetedEvent<HTMLInputElement>) {
     event.currentTarget.checked = true;
-    onGroup([]);
+    onGroup([], kept);
   }
 
   return (
@@ -643,7 +653,7 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
               type="checkbox"
               checked={group.includes(id)}
               onChange={(event) =>
-                onGroup(event.currentTarget.checked ? [...group, id] : group.filter((field) => field !== id))
+                onGroup(event.currentTarget.checked ? [...group, id] : group.filter((field) => field !== id), kept)
               }
             />
             {label}
@@ -1168,7 +1178,7 @@ export function Results({
 
   /** Whether Copy is on, and so whether to send the reader to the game with the search. */
   canCopy: boolean;
-  onGroup: (group: GroupField[]) => void;
+  onGroup: (group: GroupField[], kept: readonly SortKey[]) => void;
   onSort: (sort: SortKey[]) => void;
   folded: boolean;
   onFold: () => void;
@@ -1589,7 +1599,7 @@ export function Results({
          */}
         {!folded && (
           <div class="arrange">
-            <Grouping group={group} onGroup={onGroup} />
+            <Grouping view={view} onGroup={onGroup} />
             <Sorting sort={sort} grouped={grouped} onSort={onSort} />
           </div>
         )}
