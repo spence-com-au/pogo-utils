@@ -621,15 +621,37 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   usePinned(toolbarRef);
 
+  /** Where the timeline was before the search in the box, and where the search left it. */
+  const searched = useRef<{ from: number; to: number } | null>(null);
+
+  // Read before the timeline is drawn again, since one a search leaves shorter may not reach as far.
+  const scrolled = timelineRef.current?.scrollLeft ?? 0;
+
   /**
    * Scroll the timeline to the first bar a search finds, where none of them is in view: a bar can be months off, and
    * the reader would be told of matches over an empty grid. Only as the search or what it is held against changes, so
    * a reader who has since scrolled away is left there. By `scrollLeft`, as `scrollIntoView` could move the page too.
+   *
+   * Clearing the search puts the timeline back where it was, unless the reader has scrolled it since: Tracks has no
+   * Today button to lead back with.
    */
   useLayoutEffect(() => {
     const timeline = timelineRef.current;
 
-    if (timeline === null || search.trim() === '') {
+    if (timeline === null) {
+      searched.current = null;
+
+      return;
+    }
+
+    const own = searched.current?.to === scrolled ? searched.current.from : scrolled;
+
+    if (search.trim() === '') {
+      if (searched.current !== null) {
+        searched.current = null;
+        timeline.scrollLeft = own;
+      }
+
       return;
     }
 
@@ -645,6 +667,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     if (bars.length > 0 && !bars.some((bar) => bar.from < to && bar.to > from)) {
       timeline.scrollLeft = Math.min(...bars.map((bar) => bar.from));
     }
+
+    searched.current = { from: own, to: timeline.scrollLeft };
   }, [search, view, generation, unhidden]);
 
   /**
