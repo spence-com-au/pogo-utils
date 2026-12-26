@@ -40,9 +40,7 @@ test.each([new TypeError('Failed to fetch'), new SyntaxError('Unexpected end of 
   async (error) => {
     mocks.gameData.mockRejectedValue(error);
 
-    expect(await textRows(EXPORT)).toStrictEqual({
-      reason: `could not read the inventory: ${error.message}`,
-      corrupt: false,
-    });
+    await expect(textRows(EXPORT)).rejects.toBe(error);
+    expect(errors).not.toHaveBeenCalled();
   },
 );

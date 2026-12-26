@@ -48,11 +48,22 @@ const isKept = (value: unknown): value is Kept =>
   typeof (value as Kept).text === 'string' &&
   typeof (value as Kept).at === 'number';
 
-/** `inventory-read.ts`, fetched once a read starts, and what a failure to fetch it says in place of a read's result. */
+/**
+ * `inventory-read.ts`, fetched once a read starts. Where it or the game master does not load, the export is not at
+ * fault, so what the reader can do stands in place of a read's result and the reason goes to the console.
+ */
 const reader = (read: (module: typeof import('./inventory-read.js')) => Promise<Result>): Promise<Result> =>
   loadChunk(() => import('./inventory-read.js'))
     .then(read)
-    .catch((error: unknown) => ({ reason: `could not read the inventory: ${said(error)}` }));
+    .catch((error: unknown) => {
+      console.error(`could not load what reads the inventory: ${said(error)}`);
+
+      return {
+        reason:
+          'The site could not load what it needs to read your Pokémon. Check your connection and try again, or load ' +
+          'the page again.',
+      };
+    });
 
 /**
  * The folder kept to read the export in again, by its name, and whether the browser asks before reading it, which only
@@ -461,7 +472,9 @@ export class InventoryStore extends Store {
       file = granted ? await exportIn(folder) : null;
 
       if (granted && file === null) {
-        reason = `found no ${PGSTATS} in ${folder.name}`;
+        reason =
+          `The folder ${folder.name} has no ${PGSTATS}. Turn on PGSharp’s inventory export, or choose the folder it ` +
+          'saves in.';
       }
     } catch (error) {
       reason = `could not read ${PGSTATS}: ${said(error)}`;
@@ -479,7 +492,9 @@ export class InventoryStore extends Store {
     this.folder = { name: folder.name, asks: !granted };
 
     if (reason === null && !granted && pressed) {
-      reason = `the browser did not allow reading ${folder.name}`;
+      reason =
+        `This site was not allowed to read the folder ${folder.name}. Try again, and allow it when the browser ` +
+        'asks.';
     }
 
     // A read under way off a phone keeps its status: it says what is happening now, and its own outcome follows.
