@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { loadChunk, ReloadHeldOff } from './chunks.js';
 import { said } from './errors.js';
+import { greyed } from './focus.js';
 import { Nav } from './nav.js';
 import { PAGE_CHUNKS, type PageComponent } from './page-chunks.js';
 import { ReadBar } from './phone.js';
@@ -81,22 +82,27 @@ function useRoute(): Arrival {
  * otherwise name the next page beside the last one's error. Every arrival loads again, not only one at a new page, so a
  * page whose chunk failed is retried by arriving at it again rather than only by leaving it and coming back. A page
  * already loaded gets the same module straight back. A press of the page's own tab is an arrival only where it changes
- * the address, so a page that failed comes with a `retry` for that press.
+ * the address, so `retry` is there for that press as well as for Try again. The failure stays while the page is tried
+ * again, so that the button keeps the focus where it fails again.
  */
 function usePageComponent({ page, query, visit }: Arrival) {
   const [loaded, setLoaded] = useState<{ page: Page; Component: PageComponent } | null>(null);
-  const [failed, setFailed] = useState<{ page: Page; heldOff: boolean } | null>(null);
+  const [failed, setFailed] = useState<{ page: Page; heldOff: boolean; retrying: boolean } | null>(null);
   const [retries, setRetries] = useState(0);
+
+  const unloaded = failed?.page === page;
+  const retry = () => setRetries((was) => was + 1);
 
   useEffect(() => {
     let current = true;
 
-    setFailed(null);
+    setFailed((was) => (was?.page === page ? { ...was, retrying: true } : null));
 
     loadChunk(PAGE_CHUNKS[page])
       .then((module) => {
         if (current) {
           setLoaded({ page, Component: module.default });
+          setFailed(null);
         }
       })
       .catch((error: unknown) => {
@@ -104,7 +110,7 @@ function usePageComponent({ page, query, visit }: Arrival) {
         console.error(`${page}: ${said(error)}`);
 
         if (current) {
-          setFailed({ page, heldOff: error instanceof ReloadHeldOff });
+          setFailed({ page, heldOff: error instanceof ReloadHeldOff, retrying: false });
         }
       });
 
@@ -113,10 +119,34 @@ function usePageComponent({ page, query, visit }: Arrival) {
     };
   }, [page, query, visit, retries]);
 
+  // A page that failed loads by itself once the connection is back. Fetched first without `loadChunk`, which may reload
+  // the document where the chunk still does not come: `online` says only that there is a network, and a reload with no
+  // connection behind it would trade the site for the browser's own error.
+  useEffect(() => {
+    if (!unloaded) {
+      return;
+    }
+
+    let current = true;
+
+    const online = () =>
+      void PAGE_CHUNKS[page]().then(
+        () => current && retry(),
+        () => {},
+      );
+
+    addEventListener('online', online);
+
+    return () => {
+      current = false;
+      removeEventListener('online', online);
+    };
+  }, [page, unloaded]);
+
   return {
     Component: loaded?.page === page ? loaded.Component : null,
-    failed: failed?.page === page ? failed : null,
-    retry: failed?.page === page ? () => setRetries(retries + 1) : undefined,
+    failed: unloaded ? failed : null,
+    retry,
   };
 }
 
@@ -141,12 +171,17 @@ function useDocument(page: Page) {
 /**
  * Puts the focus on the heading of a page that a link on another one opened, which has a screen reader say which page
  * it is. The link went with its own page and took the focus along, where a tab in the bar keeps it. A page that gave
- * the focus to something as it was drawn is left alone, and so is the first page drawn, which no link here opened.
+ * the focus to something as it was drawn is left alone, and so is the first page drawn, which no link here opened. Not
+ * where that one `failed` to load, since Try again goes as the page is drawn and takes the focus along too.
  */
-function useHeading(page: Page, drawn: boolean) {
+function useHeading(page: Page, drawn: boolean, failed: boolean) {
   const first = useRef(true);
 
   useEffect(() => {
+    if (failed) {
+      first.current = false;
+    }
+
     if (!drawn) {
       return;
     }
@@ -159,7 +194,7 @@ function useHeading(page: Page, drawn: boolean) {
     }
 
     first.current = false;
-  }, [page, drawn]);
+  }, [page, drawn, failed]);
 }
 
 export function Shell() {
@@ -168,11 +203,11 @@ export function Shell() {
   const { Component, failed, retry } = usePageComponent(route);
 
   useDocument(page);
-  useHeading(page, Component !== null);
+  useHeading(page, Component !== null, failed !== null);
 
   return (
     <>
-      <Nav current={page} retry={retry} />
+      <Nav current={page} retry={failed ? retry : undefined} />
 
       {/* The read bar, on every page as the phone control it belongs to is. Nothing until a read waits for a press. */}
       <ReadBar />
@@ -193,6 +228,9 @@ export function Shell() {
         <p class="unloaded" role="alert">
           Could not load the {pageOf(page).label} page.{' '}
           {failed.heldOff ? 'Try again once the battle is over.' : 'Check your connection and try again.'}
+          <button type="button" class="run" {...greyed(failed.retrying, retry)}>
+            Try again
+          </button>
         </p>
       ) : Component ? (
         <Component key={`${page}#${visit}`} query={query} />
