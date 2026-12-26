@@ -746,6 +746,16 @@ test('a pill takes the same room while it is hovered or in use as it does at res
   expect(moves).toEqual([]);
 });
 
+test('the page behind an open window keeps its place, and does not move sideways as the window opens', () => {
+  const declared = declaredIn('theme');
+
+  // A swipe or the wheel goes on to the page once the window has no more to scroll (#2602).
+  expect(declared.get('html:has(dialog:modal) overflow')).toBe('hidden');
+
+  // The scrollbar goes with that. The Map never has one, so there its room would be an empty strip.
+  expect(declared.get("html:not(:has(> body[data-page='map'])) scrollbar-gutter")).toBe('stable');
+});
+
 test('the text of every box is large enough on a touch screen that an iPhone does not zoom in on it', () => {
   // Safari there zooms in on a box whose text is under 16px, and stays zoomed once the keyboard has gone (#2632).
   const sizes = new Map<string, string>();

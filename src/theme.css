@@ -76,6 +76,23 @@
   box-sizing: border-box;
 }
 
+/**
+ * A window opened over the page, whichever dialog it is, keeps the page behind it where it is. A swipe or the wheel
+ * would otherwise go on to the page once the window had no more to scroll. A page can still move itself under one, as
+ * Search and the Pokédex do while the reader steps through what the window shows.
+ */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+/**
+ * The scrollbar's room is kept where it takes any, so that the page does not move sideways as it goes with that, or
+ * between a page that scrolls and one that does not. The Map never scrolls, so there it would be an empty strip.
+ */
+html:not(:has(> body[data-page='map'])) {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
