@@ -40,12 +40,16 @@ function NameForm({
   renaming,
   onName,
   children,
+  onEdit,
 }: {
   start: string;
   others: readonly OwnFilter[];
   renaming?: boolean;
   onName: (name: string) => void;
   children?: ComponentChildren;
+
+  /** Called as the name is changed or asked about, either of which outdates what the sheet had said of it. */
+  onEdit: () => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState(start);
@@ -70,6 +74,7 @@ function NameForm({
 
         if (taken && !asking) {
           setAsking(true);
+          onEdit();
         } else {
           onName(name);
         }
@@ -85,6 +90,7 @@ function NameForm({
           onInput={(event) => {
             setTyped(event.currentTarget.value);
             setAsking(false);
+            onEdit();
           }}
         />
         <button type="submit" class="ghost done" disabled={name === '' || refused}>
@@ -163,6 +169,7 @@ export function FiltersSheet({
       ref.current?.querySelector('.meta')?.scrollIntoView({ block: 'nearest' });
     }
   }, [told]);
+
   useEffect(() => onSavedElsewhere(CHOICE_KEYS, () => setChoices(loadChoices())), []);
 
   /** Show what storage holds after a write, and say so where it was refused. */
@@ -223,6 +230,7 @@ export function FiltersSheet({
                     start={name}
                     others={choices.own.filter((one) => one !== own)}
                     onName={(next) => show(saveFilter({ ...own, name: next }, name))}
+                    onEdit={() => setTold(false)}
                   >
                     <button type="button" class="ghost" onClick={() => show(true)}>
                       Cancel
@@ -280,6 +288,7 @@ export function FiltersSheet({
               start={describe(state)}
               others={choices.own}
               onName={(name) => show(saveFilter({ name, search }))}
+              onEdit={() => setTold(false)}
             />
             <p>
               {hunt === null

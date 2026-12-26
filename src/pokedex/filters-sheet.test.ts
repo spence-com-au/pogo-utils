@@ -28,6 +28,10 @@ function sheet(query = 's=pgsharp') {
 const buttons = () =>
   [...sheet().getElementsByTagName('button')].map((one) => one.getAttribute('aria-label') ?? one.textContent);
 
+/** What the sheet says beside Done. */
+const saying = (open: Element) =>
+  [...open.getElementsByTagName('p')].findLast((one) => one.getAttribute('role') === 'status')?.textContent;
+
 /** Asks the sheet to close, as Escape, Done and a press beside it do, answering whether it does and what it says. */
 function close(open: Element) {
   const preventDefault = vi.fn();
@@ -36,10 +40,7 @@ function close(open: Element) {
 
   send(open, { type: 'cancel', currentTarget: { querySelector }, preventDefault });
 
-  return {
-    closes: preventDefault.mock.calls.length === 0,
-    says: [...open.getElementsByTagName('p')].findLast((one) => one.getAttribute('role') === 'status')?.textContent,
-  };
+  return { closes: preventDefault.mock.calls.length === 0, says: saying(open) };
 }
 
 test("each of the reader's own filters has its name on its buttons, so a list of buttons tells them apart", () => {
@@ -56,14 +57,16 @@ test("each of the reader's own filters has its name on its buttons, so a list of
 test('the sheet stays open once to say that a new name is not saved, and closes where it has nothing to say', () => {
   saveFilter({ name: 'Kanto', search: 'g=1' });
 
-  const typing = (name: string) => {
-    const from = sheet('g=2&s=pgsharp');
+  const typing = (name: string, from = sheet('g=2&s=pgsharp')) => {
     const [box] = [...from.getElementsByTagName('input')].filter((one) => one.getAttribute('type') === 'text');
 
     fill(box as Element, name);
 
     return from;
   };
+
+  const save = (from: Element) =>
+    send(from.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
 
   const open = typing('My hunt');
 
@@ -78,6 +81,16 @@ test('the sheet stays open once to say that a new name is not saved, and closes 
   // One of the reader's own, once Save has asked whether to replace it.
   const asked = typing('Kanto');
 
-  send(asked.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
+  save(asked);
   expect(close(asked)).toEqual({ closes: true, says: '' });
+
+  // Said of one name, it is not left beside another, nor beside the question Save asks.
+  const told = typing('My hunt');
+
+  expect(close(told).closes).toBe(false);
+  expect(saying(typing('XXL', told))).toBe('');
+  typing('Kanto', told);
+  expect(close(told).closes).toBe(false);
+  save(told);
+  expect(saying(told)).toBe('');
 });
