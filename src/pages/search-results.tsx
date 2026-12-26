@@ -13,8 +13,9 @@
  * **Grouped, each card is a group.** The Group list gathers the matches into one card per group, with how many it holds
  * where a Pokémon's CP would be, and pressing one opens it: the grid then holds that group's Pokémon, with a way back
  * to the groups. Which group is open is kept with the history entry and not in the link, so Back returns to it, and a
- * reload or a shared link arrives on the groups. A group card is as tall as a Pokémon's, whose moves make room for the
- * group's longer name.
+ * reload or a shared link arrives on the groups. A reload with a Pokémon's detail open is the exception, since its
+ * arrows step through the group. A group card is as tall as a Pokémon's, whose moves make room for the group's longer
+ * name.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -1180,11 +1181,17 @@ export function Detail({
   );
 }
 
-/** The Pokémon whose detail the current history entry has open, by the id the entry holds. */
-function monInEntry(): OpenMon | null {
-  const { mon } = (history.state ?? {}) as { mon?: unknown };
+/** The group open, by its key, and how far down the window its card sat when it was pressed. */
+interface OpenGroup {
+  key: string;
+  top: number;
+}
 
-  return typeof mon === 'string' ? { id: mon } : null;
+/** What the current history entry has open: a Pokémon's detail, by the id the entry holds, and the group it is in. */
+function openInEntry(): { mon: OpenMon | null; group: OpenGroup | null } {
+  const { mon, group = null } = (history.state ?? {}) as { mon?: unknown; group?: OpenGroup | null };
+
+  return typeof mon === 'string' ? { mon: { id: mon }, group } : { mon: null, group: null };
 }
 
 /**
@@ -1249,12 +1256,11 @@ export function Results({
   const held = rows !== null;
 
   /*
-   * The group open, by its key, and how far down the window its card sat when it was pressed, so going back to the
-   * groups lands on that card. A key rather than the group or its place, since every new search or order builds the
-   * groups afresh and can move the open one while it is open. `cameFrom` is the group being gone back from, until its
-   * card is found.
+   * The group open. A key rather than the group or its place, since every new search or order builds the groups afresh
+   * and can move the open one while it is open, and where its card sat, so going back to the groups lands on that card.
+   * `cameFrom` is the group being gone back from, until its card is found.
    */
-  const [openGroup, setOpenGroup] = useKept<{ key: string; top: number } | null>('openGroup', null);
+  const [openGroup, setOpenGroup] = useKept('openGroup', openInEntry().group);
   const openKey = openGroup?.key ?? null;
   const cameFrom = useRef<typeof openGroup>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -1305,7 +1311,7 @@ export function Results({
    * cards are not grouped. A new read of the export makes every row afresh, so it is found again among them. A new
    * search can take it out of the cards while it is open, which leaves it showing with nowhere to step.
    */
-  const [openMon, setOpenMon] = useState<OpenMon | null>(monInEntry);
+  const [openMon, setOpenMon] = useState(() => openInEntry().mon);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cards = opened?.rows ?? (groups === null ? ungrouped : []);
   const shown = openMon === null || rows === null ? null : foundAgain(openMon, rows);
@@ -1459,7 +1465,16 @@ export function Results({
 
   // The detail has a history entry of its own, so that Back closes it. One closed any other way takes the entry off.
   useEffect(() => {
-    const moved = () => setOpenMon(monInEntry);
+    const moved = () => {
+      const entry = openInEntry();
+
+      setOpenMon(entry.mon);
+
+      // Forward can come to a detail whose group was shut after it.
+      if (entry.mon !== null) {
+        setOpenGroup(entry.group);
+      }
+    };
 
     addEventListener('popstate', moved);
 
@@ -1550,7 +1565,7 @@ export function Results({
 
   function openDetail(row: Row) {
     setOpenMon(row);
-    addOpened({ mon: row.id });
+    addOpened({ mon: row.id, group: openGroup });
   }
 
   /** Step to the neighbouring card, so the arrows walk the cards in the order the reader sees them. */
@@ -1560,7 +1575,7 @@ export function Results({
 
     if (to !== null && target) {
       setOpenMon(target);
-      replaceOpened({ mon: target.id });
+      replaceOpened({ mon: target.id, group: openGroup });
       bringIntoView(to);
     }
   }
