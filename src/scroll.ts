@@ -37,6 +37,9 @@ export function keepScroll(root: HTMLElement) {
   /** Where the reader was last put, which is short of the place while the page is. */
   let put = 0;
 
+  /** Whether the reader is still put at the place as the page grows, which is until they take over. */
+  let watching = false;
+
   /** Whether the entry being left is one the page opened over the entry before it. */
   let over = false;
 
@@ -49,9 +52,20 @@ export function keepScroll(root: HTMLElement) {
     }
   });
 
+  const watch = () => {
+    watching = true;
+    growth.disconnect();
+    growth.observe(root);
+  };
+
+  const unwatch = () => {
+    watching = false;
+    growth.disconnect();
+  };
+
   const stop = () => {
     clearTimeout(patience);
-    growth.disconnect();
+    unwatch();
     place = null;
   };
 
@@ -63,7 +77,7 @@ export function keepScroll(root: HTMLElement) {
     if (typeof kept === 'number') {
       place = kept;
       patience = setTimeout(stop, PATIENCE_MS);
-      growth.observe(root);
+      watch();
     }
   };
 
@@ -92,7 +106,11 @@ export function keepScroll(root: HTMLElement) {
     }
   });
 
-  TAKING_OVER.forEach((type) => addEventListener(type, () => growth.disconnect(), { passive: true }));
+  // The shell draws the page as this comes, which can be a frame after the entry changed. A page as tall as the one
+  // before it never changes the height that is seen, so the watch starts again.
+  addEventListener('hashchange', () => watching && watch());
+
+  TAKING_OVER.forEach((type) => addEventListener(type, unwatch, { passive: true }));
 
   restore();
 }

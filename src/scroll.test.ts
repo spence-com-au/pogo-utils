@@ -46,17 +46,30 @@ class FakeNavigation extends EventTarget {
 
 let navigation: FakeNavigation;
 
-/** The furthest the page scrolls to, and what watches its height while something does. */
+/** The furthest the page scrolls to, and what watches its height while something does, with the height it saw last. */
 let furthest: number;
 let grown: (() => void) | null;
+let seen: number | null;
 
 const scroll = (top: number) => vi.stubGlobal('scrollY', Math.min(top, furthest));
 
-/** Draw the page at a height that scrolls as far as `to`. */
-function draw(to: number) {
+/** Draw the page at a height that scrolls as far as `to`, which nothing sees until the next frame. */
+function lay(to: number) {
   furthest = to;
   scroll(scrollY);
-  grown?.();
+}
+
+/** Paint a frame, where the browser says that the height is not the one last seen. */
+function frame() {
+  if (furthest !== seen) {
+    seen = furthest;
+    grown?.();
+  }
+}
+
+function draw(to: number) {
+  lay(to);
+  frame();
 }
 
 /** Open the document, as a first visit and a reload do. */
@@ -90,6 +103,7 @@ beforeEach(() => {
 
       observe() {
         grown = this.#callback;
+        seen = null;
       }
 
       disconnect() {
@@ -134,6 +148,27 @@ test('a page gone back to is scrolled to where the reader left it as it grows, a
   draw(0);
   draw(5000);
   expect(scrollY).toBe(1000);
+});
+
+test('a page gone back to is scrolled to its place where it is as tall as the one before it', () => {
+  follow();
+  navigation.traverse(-1);
+
+  // The page being left is painted once more before the shell hears of the address and draws the other in its place.
+  frame();
+  dispatchEvent(new Event('hashchange'));
+  lay(0);
+  draw(5000);
+  expect(scrollY).toBe(3000);
+
+  // Not for a reader who has scrolled since.
+  navigation.traverse(1);
+  frame();
+  dispatchEvent(new Event('wheel'));
+  scroll(500);
+  dispatchEvent(new Event('hashchange'));
+  frame();
+  expect(scrollY).toBe(500);
 });
 
 test('a reload returns to the same place', () => {
