@@ -36,6 +36,15 @@ export interface Collection {
   now: number;
 }
 
+/** `text` folded as `fold` has it but for a plus, which stays. */
+const plussed = (text: string) => text.split('+').map(fold).join('+');
+
+/**
+ * Whether a move's name starts with what was typed. `starts` drops a plus with the rest of the punctuation, and here it
+ * is all that tells Aeroblast, Aeroblast+ and Aeroblast++ apart.
+ */
+const moveStarts = (move: string, typed: string) => starts(move, typed) && plussed(move).startsWith(plussed(typed));
+
 const verdict = (answer: Answer): Verdict => (answer === null ? 'unsure' : answer ? 'yes' : 'no');
 
 type OriginTerm = 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 'postcard' | 'research';
@@ -983,7 +992,7 @@ export function judging({ rows, data, now }: Collection) {
       if (slot === 4) {
         const move = megaMoveOf(row);
 
-        return move === undefined ? null : move !== null && starts(move, rest);
+        return move === undefined ? null : move !== null && moveStarts(move, rest);
       }
 
       /*
@@ -1013,13 +1022,13 @@ export function judging({ rows, data, now }: Collection) {
       // six taught Future Sight (#1483).
       const mega = slot === null ? megaMoveOf(row) : null;
 
-      if (typeof mega === 'string' && starts(mega, rest)) {
+      if (typeof mega === 'string' && moveStarts(mega, rest)) {
         return true;
       }
 
       return (
-        asked.some((move) => typeof move === 'string' && starts(move, rest)) ||
-        (slot === 3 && row.slots[2] === null && starts(NO_SECOND_MOVE, rest)) ||
+        asked.some((move) => typeof move === 'string' && moveStarts(move, rest)) ||
+        (slot === 3 && row.slots[2] === null && moveStarts(NO_SECOND_MOVE, rest)) ||
         (unnamed(asked) || mega === undefined ? null : false)
       );
     }
