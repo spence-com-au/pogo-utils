@@ -24,7 +24,7 @@ import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
-import { greyed, keepFocus } from '../focus.js';
+import { greyed, isFocusLost, keepFocus } from '../focus.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
 import { copyHint } from '../platform.js';
@@ -1102,7 +1102,7 @@ export function Detail({
   useEffect(() => {
     const dialog = prevRef.current?.closest('dialog');
 
-    if (document.activeElement !== document.body || !dialog?.open) {
+    if (!isFocusLost() || !dialog?.open) {
       return;
     }
 
