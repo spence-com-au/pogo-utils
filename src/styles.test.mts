@@ -922,10 +922,12 @@ test('an answer on the Pokédex goes under its label where larger text leaves it
   expect(sides).toEqual(['(width <= 560px): minmax(0, 1fr)']);
   expect(declared.get('.facts > div flex-wrap')).toBe('wrap');
 
-  // A label as wide as the room kept for it leaves the answer just what it asks for.
-  const kept = declared.get('.facts dt min-width');
+  // A label as wide as the room kept for it leaves the answer just what it asks for, with a gap that no text closes.
+  const kept = parseFloat(declared.get('.facts dt min-width') ?? '');
+  const gap = parseFloat(declared.get('.facts > div gap')?.split(' ')[1] ?? '');
 
-  expect(declared.get('.facts dd flex')).toMatch(new RegExp(`^1 1 max\\(100% - ${kept}, \\d+px\\)$`));
+  expect(gap).toBeGreaterThan(0);
+  expect(declared.get('.facts dd flex')).toMatch(new RegExp(`^1 1 max\\(100% - ${kept + gap}px, \\d+px\\)$`));
 });
 
 /** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */

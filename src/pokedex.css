@@ -1188,12 +1188,12 @@ body[data-page='pokedex'] {
 
   /**
    * A label and its answer beside it, or under it where the two do not fit: larger text makes the label wider than the
-   * `120px` the answers stand clear of, and a phone at 200% page zoom leaves them less than the `130px` they ask for.
+   * `110px` kept for it, and a phone at 200% page zoom leaves the answer less than the `130px` it asks for.
    */
   .facts > div {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px 0;
+    gap: 2px 12px;
     padding: 8px 12px;
     border-bottom: 1px solid color-mix(in srgb, var(--go) 14%, transparent);
   }
@@ -1204,7 +1204,7 @@ body[data-page='pokedex'] {
 
   /* The page's ink rather than the theme's muted grey, which falls under 4.5:1 on the list's tint. */
   .facts dt {
-    min-width: 120px;
+    min-width: 110px;
     color: var(--go-ink);
     font-size: 11px;
     font-weight: 700;
@@ -1213,7 +1213,7 @@ body[data-page='pokedex'] {
   }
 
   .facts dd {
-    flex: 1 1 max(100% - 120px, 130px);
+    flex: 1 1 max(100% - 122px, 130px);
     margin: 0;
     color: var(--go-ink);
     font-weight: 600;
