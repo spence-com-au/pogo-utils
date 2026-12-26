@@ -371,8 +371,9 @@ Dropping those clauses afterwards cannot help, the cap being reached while they 
 Three costs are worth knowing. An `any` **multiplies** where an `all` adds, so a few groups with nothing in common buy a
 great many characters; the converter refuses past a thousand clauses rather than build a string no search box could
 hold. A clause that asks nothing is dropped — a pill with no bounds filled in yet, or a group with nothing in it, asks
-nothing and is read that way rather than guessed at. And the conversion only means what it says if a comma binds tighter
-than an ampersand, which is the one thing everything here rests on — and which the
+nothing and is read that way rather than guessed at. A term typed without the number it needs, as in `shiny & buddy`, is
+left out too, and a line under the box says so. And the conversion only means what it says if a comma binds tighter than
+an ampersand, which is the one thing everything here rests on — and which the
 [community phrase list](https://leidwesen.github.io/SearchPhrases/) states outright for this search box: "`&` and `,`
 can be used multiple times in one search. Ambiguity is resolved by always considering `,`s nested inside `&`s", with
 `meowth,alola&vulpix,galar` as the example. Niantic's own list never combines the two operators, so that is the source
@@ -584,7 +585,7 @@ file of a walk run with `--from` and `--to` changes only what it covered. [`src/
 reads it. A form the walk could not name, or one that could be either of two on the page, as the game's one Hippopotas
 could be the male or the female, changes no shiny mark, and the page names the species to check by hand. A file with a
 line that is not a species is refused whole, by the line's number, and where that is its first the page says which file
-Import takes.
+Import takes and what makes it.
 
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
 [`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS and 100% in it. It takes no mark off, since a
