@@ -34,6 +34,18 @@ function notes(search: string) {
     );
 }
 
+test('a note under the box names the first few and counts the rest, but for one alone', () => {
+  const named = (count: number) => {
+    const search = Array.from({ length: count }, (_, at) => `nickname(${at + 1})`).join(',');
+
+    return /^This search uses (.*), which only work locally/.exec(notes(search)[0] ?? '')?.[1];
+  };
+
+  expect(named(4)).toBe('[nickname(1)], [nickname(2)], [nickname(3)] and [nickname(4)]');
+  expect(named(5)).toBe('[nickname(1)], [nickname(2)], [nickname(3)] and 2 more');
+  expect(named(20)).toBe('[nickname(1)], [nickname(2)], [nickname(3)] and 17 more');
+});
+
 test('a backtick in a name leaves the notes under the box whole', () => {
   expect(notes('nickname(a`b) & costume(c),filter(d`e)')).toEqual([
     "This search uses [nickname(a`b)] and [costume(c)], which only work locally, on your PGSharp export, so it can't be " +
