@@ -1741,6 +1741,84 @@ test('letting the demo go while a prompt is pending drops the prompt', async () 
   expect(store.status).toStrictEqual({ state: 'idle' });
 });
 
+/** A store holding the demo phone over Alice's kept export, opening a file whose text is what `land` gives it. */
+async function openingOverDemo() {
+  parsed({ 'alice': 'Alice', 'a newer one': 'Alice', 'bob': 'Bob' });
+  rowsByAccount();
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['alice']));
+  await phones.hold(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 999 }]);
+
+  let land: (text: string | Promise<string>) => void = () => {};
+  const text = new Promise<string>((resolve) => (land = resolve));
+  const file = new Blob();
+  file.text = () => text;
+
+  return { store, land, opening: store.open(file) };
+}
+
+test('a file being read as the demo is let go lands and is kept, the demo’s rows going at once', async () => {
+  const { store, land, opening } = await openingOverDemo();
+
+  phones.release();
+  expect(store.rows).toBeNull();
+  expect(store.status).toStrictEqual({ state: 'reading' });
+
+  mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
+  land('a newer one');
+  await opening;
+
+  expect(store.rows).toStrictEqual([{ dex: 2 }]);
+  await kept([{ dex: 2 }]);
+});
+
+test('a file being compared with the kept copy as the demo is let go goes on to ask about its trainer', async () => {
+  const { store, land } = await openingOverDemo();
+
+  // The first the store asks of IndexedDB once the file is parsed is whose export is kept.
+  const { open } = indexedDB;
+
+  vi.spyOn(indexedDB, 'open').mockImplementationOnce((...asked) => {
+    phones.release();
+
+    return open.apply(indexedDB, asked);
+  });
+  land('bob');
+  await prompted(store);
+
+  expect(phones.phone).toBeNull();
+  expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
+});
+
+test('a file that fails once the demo has been let go falls back to the kept copy', async () => {
+  const { store, land, opening } = await openingOverDemo();
+
+  phones.release();
+  land(Promise.reject(new Error('permission denied')));
+  await opening;
+
+  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not open that file: permission denied' });
+});
+
+test('the reader’s own rows stay as the demo is let go, until the file being read lands', async () => {
+  const { first, second } = await askedOverDemo();
+
+  first.answerReplace(false);
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 1 }]));
+
+  mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
+  void first.open(new Blob(['alice']));
+  phones.release();
+  expect(first.rows).toStrictEqual([{ dex: 1 }]);
+
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 2 }]));
+  await vi.waitFor(() => expect(second.rows).toStrictEqual([{ dex: 2 }]));
+});
+
 test('clear forgets an open prompt and resolves it as declined', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
 
