@@ -447,7 +447,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * One pill. A term and a name say themselves; a range carries its two boxes, because a span is the only pill whose
-   * content the reader goes on editing after placing it.
+   * content the reader goes on editing after placing it. A browser translating the page leaves pills alone, as it does
+   * the search anywhere else in the box, since these are the words Copy writes.
    *
    * Called rather than rendered as `<Pill />`, as is the clause below it. A component declared inside this one is a new
    * component *type* on every render, so Preact would unmount and remount every pill each time, and a span box would
@@ -472,6 +473,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         key={pathAttribute(path)}
         class={`pill ${leaf.negated ? 'out' : 'in'}${missing ? ' unknown' : ''}`}
         data-kind={leaf.kind}
+        translate={false}
         title={missing ? `No filter is named ${reference}` : (leafText(leaf) ?? 'nothing yet')}
       >
         <button
@@ -569,7 +571,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                  * its value, so this holds the same text in the same face, transparent, and paints a background behind
                  * each word; `useTypeahead` keeps the two scrolled alike.
                  */}
-                <div ref={typing.tintsRef} class="tints" aria-hidden="true">
+                <div ref={typing.tintsRef} class="tints" aria-hidden="true" translate={false}>
                   {tinted(raw)}
                 </div>
                 <input
@@ -698,7 +700,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
              * typing — a live region on `raw` would read every keystroke back — and silent during a refusal, where the
              * refusal line below carries the news.
              */}
-            <code class="sr" aria-live="polite">
+            <code class="sr" aria-live="polite" translate={false}>
               {!editing && rawError === null && error === null ? unshortened : ''}
             </code>
             {/* A label that changes is not read out by itself. Filled once the dialog is shut, which would hide it. */}

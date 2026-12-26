@@ -355,7 +355,8 @@ function Detail({
       <div class="title">
         <span class="num">{numbered(entry.dex)}</span>
         <h2 id="detailName" aria-live="polite">
-          {entry.name}
+          {/* A new element for each name, as each count on Search is, so that a translated page shows it. */}
+          <span key={entry.name}>{entry.name}</span>
         </h2>
         {types.length > 0 && (
           <p class="types">
