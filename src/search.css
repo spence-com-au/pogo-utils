@@ -224,6 +224,11 @@ body[data-page='search'] {
     font-size: 14px;
     line-height: 1.5;
     white-space: pre;
+
+    /* As `theme.css` sizes every other box. */
+    @media (pointer: coarse) {
+      font-size: 16px;
+    }
   }
 
   .output .tints {
@@ -2536,6 +2541,11 @@ body[data-page='search'] {
     .pill .bounds input,
     .pill .bounds select {
       padding-block: 9px;
+
+      /* The larger text a touch screen gives them, in the same height. */
+      @media (pointer: coarse) {
+        padding-block: 5.5px;
+      }
     }
 
     .pill .bounds.shut > .dash {
