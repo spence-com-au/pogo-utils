@@ -225,11 +225,15 @@
   right: 6px;
   z-index: 2000;
   width: min(360px, calc(100vw - 12px));
-
-  /* 60px is the bar, the gap under it and a little room under the panel. */
-  max-height: min(calc(100dvh - 60px), 480px);
   overflow-y: auto;
   margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lift);
+  font-size: 13px;
+
+  /* `60px` is the bar, the gap under it and a little room under the panel. */
+  max-height: min(calc(100dvh - 60px), 480px);
 
   /**
    * Shaded along its foot while there is more below, since a panel cut between two rows looks complete. The first layer
@@ -240,10 +244,6 @@
     linear-gradient(transparent, var(--panel) 24px) bottom / 100% 48px no-repeat local,
     linear-gradient(transparent, color-mix(in srgb, var(--text) 20%, transparent)) bottom / 100% 16px no-repeat,
     var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--shadow-lift);
-  font-size: 13px;
 }
 
 /**
