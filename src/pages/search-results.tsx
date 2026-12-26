@@ -606,6 +606,10 @@ function GroupCard({
  * while the list is shut. A press outside, focus leaving or Escape shuts it, as the top bar's menus do. **(Nothing)**
  * is ticked while no field is, and ticking it unticks them all.
  *
+ * The list stays where it opened until it is shut, so the fields can be ticked one after another: each one ticked
+ * changes the words on the button and the count in the heading, which moves the button, at some widths to a line of its
+ * own.
+ *
  * Each field ticked is handed up with the sort as the list opened, for `withGroup` to keep.
  */
 function Grouping({
@@ -615,13 +619,42 @@ function Grouping({
   view: View;
   onGroup: (group: GroupField[], kept: readonly SortKey[]) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  /** Where the button's bottom left corner was in the heading as the list opened, or null while it is shut. */
+  const [place, setPlace] = useState<{ left: string; top: string } | null>(null);
+  const open = place !== null;
   const kept = useHeld(sort, open);
   const rootRef = useRef<HTMLDivElement>(null);
   const names = GROUP_FIELDS.filter(({ id }) => group.includes(id)).map(({ label }) => label);
   const says = names.length === 0 ? 'Group' : `Group: ${names.join(', ')}`;
 
-  useDismiss(open, () => setOpen(false), rootRef);
+  useDismiss(open, () => setPlace(null), rootRef);
+
+  /** Opens the list under the button as it is now, or moves one that is open there. */
+  function hangList() {
+    const root = rootRef.current;
+
+    setPlace(root && { left: `${root.offsetLeft}px`, top: `${root.offsetTop + root.offsetHeight}px` });
+  }
+
+  // A window of another width can leave no room for the list where it opened, so there it goes back under the button.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    let width = innerWidth;
+
+    const resized = () => {
+      if (innerWidth !== width) {
+        width = innerWidth;
+        hangList();
+      }
+    };
+
+    addEventListener('resize', resized);
+
+    return () => removeEventListener('resize', resized);
+  }, [open]);
 
   /** Pressed while it is ticked already, **(Nothing)** stays so: only ticking a field takes its tick off. */
   function ungroup(event: TargetedEvent<HTMLInputElement>) {
@@ -637,11 +670,11 @@ function Grouping({
         title={says}
         aria-expanded={open}
         aria-controls="groupFields"
-        onClick={() => setOpen((was) => !was)}
+        onClick={() => (open ? setPlace(null) : hangList())}
       >
         {says}
       </button>
-      <fieldset id="groupFields" class="group-fields" hidden={!open}>
+      <fieldset id="groupFields" class="group-fields" style={place ?? undefined} hidden={!open}>
         <legend>Group by</legend>
         <label>
           <input type="checkbox" checked={group.length === 0} onChange={ungroup} />
