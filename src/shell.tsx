@@ -6,12 +6,12 @@
  * events calendar. A dynamic import is a split point to esbuild.
  */
 
-import type { FunctionComponent } from 'preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 
-import { loadChunk } from './chunks.js';
+import { loadChunk, ReloadHeldOff } from './chunks.js';
 import { said } from './errors.js';
 import { Nav } from './nav.js';
+import { PAGE_CHUNKS, type PageComponent } from './page-chunks.js';
 import { ReadBar } from './phone.js';
 import {
   arrive,
@@ -24,23 +24,6 @@ import {
   type Arrival,
   type Page,
 } from './router.js';
-
-/** What every page exports: a component handed the query string it is to read its own state out of. */
-export type PageComponent = FunctionComponent<{ query: string }>;
-
-/**
- * Where each page's chunk comes from. A table of thunks rather than one `import(\`./pages/${name}.js\`)`, because a
- * template literal gives esbuild nothing to resolve at build time: it would bundle every file matching the pattern, or
- * fail, and either way the six names would no longer be checked against anything.
- */
-const PAGES: Record<Page, () => Promise<{ default: PageComponent }>> = {
-  events: () => loadChunk(() => import('./pages/events.js')),
-  map: () => loadChunk(() => import('./pages/map.js')),
-  search: () => loadChunk(() => import('./pages/search.js')),
-  pokedex: () => loadChunk(() => import('./pages/pokedex.js')),
-  battle: () => loadChunk(() => import('./pages/battle.js')),
-  integrations: () => loadChunk(() => import('./pages/integrations.js')),
-};
 
 /**
  * The route the address bar currently describes.
@@ -102,7 +85,7 @@ function useRoute(): Arrival {
  */
 function usePageComponent({ page, query, visit }: Arrival) {
   const [loaded, setLoaded] = useState<{ page: Page; Component: PageComponent } | null>(null);
-  const [failed, setFailed] = useState<Page | null>(null);
+  const [failed, setFailed] = useState<{ page: Page; heldOff: boolean } | null>(null);
   const [retries, setRetries] = useState(0);
 
   useEffect(() => {
@@ -110,7 +93,7 @@ function usePageComponent({ page, query, visit }: Arrival) {
 
     setFailed(null);
 
-    PAGES[page]()
+    loadChunk(PAGE_CHUNKS[page])
       .then((module) => {
         if (current) {
           setLoaded({ page, Component: module.default });
@@ -121,7 +104,7 @@ function usePageComponent({ page, query, visit }: Arrival) {
         console.error(`${page}: ${said(error)}`);
 
         if (current) {
-          setFailed(page);
+          setFailed({ page, heldOff: error instanceof ReloadHeldOff });
         }
       });
 
@@ -132,8 +115,8 @@ function usePageComponent({ page, query, visit }: Arrival) {
 
   return {
     Component: loaded?.page === page ? loaded.Component : null,
-    failed: failed === page,
-    retry: failed === page ? () => setRetries(retries + 1) : undefined,
+    failed: failed?.page === page ? failed : null,
+    retry: failed?.page === page ? () => setRetries(retries + 1) : undefined,
   };
 }
 
@@ -183,7 +166,8 @@ export function Shell() {
        */}
       {failed ? (
         <p class="unloaded" role="alert">
-          Could not load the {pageOf(page).label} page. Check your connection and try again.
+          Could not load the {pageOf(page).label} page.{' '}
+          {failed.heldOff ? 'Try again once the battle is over.' : 'Check your connection and try again.'}
         </p>
       ) : Component ? (
         <Component key={`${page}#${visit}`} query={query} />
