@@ -126,16 +126,28 @@ export const unquoted = (value: string): string => quoted(value) ?? value;
 /** The families a regional form splits, each as its lines, as `linesOf` in `core/game-master.mts` works them out. */
 const LINES = VENDED_LINES as Variant[][][];
 
+/** Every species in one of those families. */
+const SPLIT: ReadonlySet<string> = new Set(LINES.flat(2).map(([species]) => species));
+
+/** What `linesNamed` has answered, by the value, since a search asks it for every Pokémon and it folds every name. */
+const NAMED = new Map<string, readonly Variant[][][]>();
+
 /**
- * The lines of a split family holding a species that a `family(…)` value names: one whose name starts with the value
+ * The lines of each split family holding a species that a `family(…)` value names: one whose name starts with the value
  * or, for a value in quotes, is the value.
  */
-function linesNamed(value: string, lines: readonly Variant[][]) {
-  const exact = quoted(value);
+function linesNamed(value: string): readonly Variant[][][] {
+  let named = NAMED.get(value);
 
-  return lines.filter((line) =>
-    line.some(([species]) => (exact === null ? starts(species, value) : same(species, exact))),
-  );
+  if (named === undefined) {
+    const exact = quoted(value);
+    const names = ([species]: Variant) => (exact === null ? starts(species, value) : same(species, exact));
+
+    named = LINES.map((lines) => lines.filter((line) => line.some(names)));
+    NAMED.set(value, named);
+  }
+
+  return named;
 }
 
 /**
@@ -145,12 +157,11 @@ function linesNamed(value: string, lines: readonly Variant[][]) {
  */
 export function inLine(value: string, { species, form }: { species: string; form: string | null }): boolean {
   const region = regionOf(form);
-  const family = LINES.find((lines) => lines.flat().some(([one]) => one === species));
 
   return (
-    family === undefined ||
-    linesNamed(value, family)
-      .flat()
+    !SPLIT.has(species) ||
+    linesNamed(value)
+      .flat(2)
       .some(([one, where]) => one === species && where === region)
   );
 }
@@ -160,7 +171,7 @@ export function inLine(value: string, { species, form }: { species: string; form
  * of a split family and not in others.
  */
 const wholeFamilies = (value: string) =>
-  LINES.every((lines) => [0, lines.length].includes(linesNamed(value, lines).length));
+  linesNamed(value).every((named, at) => [0, LINES[at]?.length].includes(named.length));
 
 /** The punctuation that would mean something outside an atom, and so is refused inside one. */
 const OUTSIDE = /([,&|!;:])/u;
