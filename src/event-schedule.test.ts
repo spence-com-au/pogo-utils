@@ -712,6 +712,16 @@ test.for([
   expect(line.split(' – ').map((date) => /20\d\d/.exec(date)?.[0] ?? null)).toEqual(years);
 });
 
+/** Written twice, a shared day reads at a glance as two, so an event of one afternoon looks as if it lasts for days. */
+test.for([
+  { of: 'one afternoon', start: at(2026, 12, 24, 14), end: at(2026, 12, 24, 17), days: 1 },
+  { of: 'one day of another year', start: at(2027, 1, 2, 14), end: at(2027, 1, 2, 17), days: 1 },
+  { of: 'one evening past midnight', start: at(2026, 12, 24, 22), end: at(2026, 12, 25, 1), days: 2 },
+  { of: 'the same day of two months', start: at(2026, 11, 24, 14), end: at(2026, 12, 24, 17), days: 2 },
+])('the date line of an event of $of names $days day(s)', ({ start, end, days }) => {
+  expect(timeRange(parsed({ start, end }), at(2026, 12, 23)).match(/Nov|Dec|Jan/g)).toHaveLength(days);
+});
+
 /**
  * A start with a zone is converted to the reader's clock, which the venue's own reads differently from, so the line
  * says whose it is on. One with none is the same clock time everywhere and says nothing.
