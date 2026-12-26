@@ -42,11 +42,23 @@ export function drawn(page: ComponentChild): Element {
 }
 
 /**
- * Presses a button of a page already `drawn` and draws the page again. A `detail` of 2 is the second press of a double
- * one. The `useEffect`s of the drawing before run first, so a test mocks them where they want more of a browser.
+ * Presses a button or a link of a page already `drawn` and draws the page again, answering whether the press is left to
+ * the browser, which would follow the link. A `detail` of 2 is the second press of a double one, and `held` names the
+ * keys held. The `useEffect`s of the drawing before run first, so a test mocks them where they want more of a browser.
  */
-export function press(button: Element, detail = 1) {
+export function press(pressed: Element, detail = 1, held: Partial<MouseEvent> = {}): boolean {
+  let left = true;
+
+  const preventDefault = () => {
+    left = false;
+  };
+
   options.debounceRendering = (redraw) => redraw();
-  handlers.get(button)?.get('click')?.call(button, { type: 'click', detail });
+  handlers
+    .get(pressed)
+    ?.get('click')
+    ?.call(pressed, { type: 'click', detail, preventDefault, ...held });
   options.debounceRendering = () => {};
+
+  return left;
 }

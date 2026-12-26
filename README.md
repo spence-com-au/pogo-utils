@@ -565,8 +565,9 @@ search or a filter is on, its words are under the region's name.
 
 Picking a tile opens the species on a band of its type colour: its normal and shiny picture, its types, what is true of
 it, switches for what the reader has registered, each of its forms and regional variants with the same answers, and a
-link into the **Search** page for it or its family. The arrows step through the species the filters left, and the link
-carries the mode, the filters and the open species.
+link into the **Search** page for it or its family. The arrows step through the species the filters left, and the
+address carries the mode, the filters and the open species. A tile is a link to that address, so it opens in a new tab
+as any link does, except while a press on it marks it.
 
 A **Pokédex mark** says the reader has a species registered, and is made with those switches or, for many at once, with
 **Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it and another take the

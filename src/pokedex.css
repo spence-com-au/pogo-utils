@@ -281,6 +281,7 @@ body[data-page='pokedex'] {
     background: var(--tile);
     color: var(--number);
     font: inherit;
+    text-decoration: none;
     cursor: pointer;
     position: relative;
 
