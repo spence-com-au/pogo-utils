@@ -71,8 +71,16 @@ const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 
  */
 const DEFAULT_COLLAPSED: readonly string[] = ['filters'];
 
-/** Names run together as the page's English reads them: `a`, `b` and `c`. */
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
+
+/**
+ * Names run together as the page's English reads them, `a`, `b` and `c`, each set in `<code>` here rather than by
+ * `ticked`, which would pair a backtick in one with those round it.
+ */
+const listed = (names: readonly string[]) =>
+  LIST.formatToParts(names).map(({ type, value }, index) =>
+    type === 'element' ? <code key={index}>{value}</code> : value,
+  );
 
 /**
  * The state a link describes, laid out as the box draws it.
@@ -745,11 +753,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            * with its value, since `attack(15)` copies where `attack(14)` does not.
            */}
           <p class="help" hidden={localOnly.length === 0}>
-            {ticked(
-              `This search uses ${LIST.format(localOnly.map((atom) => `\`${atom}\``))}, which ` +
-                `${localOnly.length === 1 ? 'only works' : 'only work'} locally, on your PGSharp export, so it can't be ` +
-                'copied into Pokémon GO. You can still save it.',
-            )}
+            This search uses {listed(localOnly)}, which {localOnly.length === 1 ? 'only works' : 'only work'} locally,
+            on your PGSharp export, so it can't be copied into Pokémon GO. You can still save it.
           </p>
 
           {/*
@@ -757,11 +762,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            * Copy is off, as the game would be sent the search without it.
            */}
           <p class="broken" hidden={unknown.length === 0}>
-            {ticked(
-              `This browser has no ${unknown.length === 1 ? 'filter' : 'filters'} named ` +
-                `${LIST.format(unknown.map((name) => `\`${name}\``))}, so it can't be copied. Save ` +
-                `${unknown.length === 1 ? 'one' : 'them'} under that name, or take ${unknown.length === 1 ? 'it' : 'them'} out.`,
-            )}
+            This browser has no {unknown.length === 1 ? 'filter' : 'filters'} named {listed(unknown)}, so it can't be
+            copied. Save {unknown.length === 1 ? 'one' : 'them'} under that name, or take{' '}
+            {unknown.length === 1 ? 'it' : 'them'} out.
           </p>
 
           <p class="caveat" hidden={!partial}>
