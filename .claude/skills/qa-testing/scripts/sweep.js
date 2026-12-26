@@ -66,9 +66,9 @@ const JUDGED = {
 const { checkout, areas, export: file, note = '' } = args;
 
 const COMMON = [
-  `Read ${checkout}/.claude/skills/qa-testing/BRIEF.md first and work as it says.`,
-  `The checkout is ${checkout}.`,
-  file ? `The real export is ${file}.` : 'There is no real export this time, so use made-up ones.',
+  `Read \`${checkout}/.claude/skills/qa-testing/BRIEF.md\` first and work as it says.`,
+  `The checkout is \`${checkout}\`.`,
+  file ? `The real export is \`${file}\`.` : 'There is no real export this time, so use made-up ones.',
   note,
 ].join(' ');
 
@@ -86,7 +86,7 @@ async function ask(prompt, options) {
 /** Sends a tester to `area`, then a verifier over whatever it found. */
 async function sweep(area, title) {
   const found = await ask(
-    `${COMMON}\n\nYou are the tester of the area \`${area}\`, which AREAS.md beside the brief describes.`,
+    `${COMMON}\n\nYou are the tester of the area \`${area}\`, which \`AREAS.md\` beside the brief describes.`,
     { label: `test:${area}`, phase: title, schema: FOUND },
   );
 

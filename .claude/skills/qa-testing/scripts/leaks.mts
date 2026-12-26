@@ -12,8 +12,8 @@
  *     as `JSON.parse` rounds it. Prints the file, the line and the field of each one found, never the value, and fails
  *     where there is any.
  *
- *     What turns up by chance is left out: text under four characters, a word that `README.md`, `GLOSSARY.md` or the
- *     game master uses, and a number under ten digits, unless it says where a gym is or whose a Pokémon was. A nickname
+ *     What turns up by chance is left out: a word that `README.md`, `GLOSSARY.md` or the game master uses, text under
+ *     four characters and a number under ten digits, unless it says where a gym is or whose a Pokémon was. A nickname
  *     can be an ordinary word all the same, so read the line before calling it a leak. What is not seen is a date, as
  *     the export has only milliseconds, and a name of two words with a line break between them, so read for those
  *     yourself.
@@ -25,7 +25,7 @@ import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 import { contentsOf } from '../../../../src/core/node/files.mts';
-import { usageOf } from '../../../../src/core/node/usage.mts';
+import { refuse, usageOf } from '../../../../src/core/node/usage.mts';
 import { said } from '../../../../src/errors.ts';
 import { GAME_MASTER } from '../../../../src/generated.ts';
 import { parseSnapshot, type Snapshot } from '../../../../src/tools/inventory/snapshot.mts';
@@ -77,8 +77,12 @@ function identifying(mine: Snapshot): Map<string, string> {
       ? LONG_NUMBER.test(value) || (TELLING.test(field) && read !== 0)
       : value.length >= 4 && !GAMES_OWN.has(field);
 
+    if (!telling) {
+      continue;
+    }
+
     // An id is past what a number holds exactly, so a script that read the export with `JSON.parse` writes it rounded.
-    for (const written of telling ? [value, ...(isNumber ? [String(Number(value))] : [])] : []) {
+    for (const written of isNumber ? [value, String(Number(value))] : [value]) {
       if (!found.has(written)) {
         found.set(written, field);
       }
@@ -144,7 +148,7 @@ function run() {
   }
 
   if (mine === undefined || files.length === 0) {
-    throw new Error('name the export, then each file to look in');
+    refuse(usageOf(import.meta.url), 'name the export, then each file to look in');
   }
 
   const telling = [...identifying(exportIn(mine))];

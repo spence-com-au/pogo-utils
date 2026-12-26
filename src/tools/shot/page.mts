@@ -22,7 +22,7 @@ export function contextOf(size: Size, dark: boolean): BrowserContextOptions {
   };
 }
 
-/** How long the server and each page get to come up before the run gives up on them. */
+/** How long a script waits for the server, a page or what it pressed there before it gives up. */
 export const WAIT = 30_000;
 
 /** Hold the demo phone through the phone button, and wait for its Pokémon to be read before closing the panel. */
@@ -55,8 +55,8 @@ const PANELS = `[...document.querySelectorAll('button.fold[aria-controls$="Body"
   .map((fold) => fold.getAttribute('aria-controls').slice(0, -'Body'.length))`;
 
 /**
- * Open `panel` by pressing its fold button, as a reader would, unless it is open already, when a press would fold it.
- * A page drawn without the panel is refused rather than shot folded.
+ * Open `panel` by pressing its fold button, as a reader would, unless it is open already, when a press would fold it. A
+ * page drawn without the panel is refused rather than shot folded.
  */
 export async function open(page: Page, panel: string) {
   const fold = page.locator(foldOf(panel));

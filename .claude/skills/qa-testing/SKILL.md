@@ -68,9 +68,9 @@ Workflow({
 The `note` for a branch says what it changes and to start from what that touches.
 
 The workflow takes six areas at a time, in the order given, and `performance` after the rest and alone. A tester spends
-one to three hours on an area and a verifier about one more, so say how long it will be and start nothing heavy
-meanwhile, or its timings mean nothing. Put `events`, `layout`, `phone` and `search` first, which take longest. Without
-the Workflow tool, send the same prompts out of `sweep.js` as agents of your own, in the same order.
+one to four hours on an area and a verifier about one more, so say how long it will be and start nothing heavy
+meanwhile, or its timings mean nothing. Put `events`, `layout`, `map`, `phone` and `search` first, which take longest.
+Without the Workflow tool, send the same prompts out of `sweep.js` as agents of your own, in the same order.
 
 The sweep is done when every area has come back with findings or with none, and every finding with a verdict. Run an
 area marked `failed` again, and send the verifier's prompt again for findings that no verdict came back on.

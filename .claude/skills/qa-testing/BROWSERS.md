@@ -4,10 +4,19 @@
 `prepare.mts` checks every one it finds. WebKit is Safari's engine, and every browser's on an iPhone. `throttle`, `heap`
 and the blocks `timed` reports are Chromium's alone.
 
-In this build of WebKit a button, a link or a tick box takes the focus when it is pressed. In Safari it takes none, so
-whatever waits for a `focusout`, or for the next Tab, can go another way there. `SAFARI_FOCUS` from the harness has the
-build do as Safari does: `launch({ engine: 'webkit', before: SAFARI_FOCUS })`. Try anything that moves the focus with it
-and without it, and say in a finding which of the two it takes.
+In this build of WebKit a button, a link or a tick box takes the focus when it is pressed. In Safari it takes none, as
+`isMouseFocusable` in WebKit's source has it, so whatever waits for a `focusout`, or for the next Tab, can go another
+way there. `SAFARI_FOCUS` from the harness has the build do as Safari does:
+`launch({ engine: 'webkit', before: SAFARI_FOCUS })`. Try anything that moves the focus with it and without it, and say
+in a finding which of the two it takes.
+
+The builds part from what readers have in other ways too:
+
+- WebKit is [built from its main branch](https://playwright.dev/docs/browsers), ahead of any Safari.
+- Chromium and Firefox drop changes to the address past 200 in ten seconds, and Playwright lifts that. Give its own
+  `launch` `ignoreDefaultArgs: ['--disable-ipc-flooding-protection']` for the one, and the preference
+  `dom.navigation.navigationRateLimit.count` at 200 for the other, to have it back. WebKit throws past 100, here too.
+- None shows an iPhone's zoom on a focused box under 16 px, nor WebKit's printing, input methods and finger drags.
 
 A machine with an open network fetches both with one command:
 

@@ -17,11 +17,12 @@
  */
 
 import { execFile } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 
-import { usageOf } from '../../../../src/core/node/usage.mts';
+import { contentsOf } from '../../../../src/core/node/files.mts';
+import { refuse, usageOf } from '../../../../src/core/node/usage.mts';
 import { said } from '../../../../src/errors.ts';
 import { REFUSED, SETS } from './exports.mts';
 import { holdDemo, launch, openExport, pressFilter, results, search, SERVED, WORK, type Engine } from './harness.mts';
@@ -122,7 +123,7 @@ async function run() {
   const [site, mine] = positionals;
 
   if (site === undefined) {
-    throw new Error('name the address the build is served at, as `pnpm serve` prints it');
+    refuse(usageOf(import.meta.url), 'name the address the build is served at, as `pnpm serve` prints it');
   }
 
   writeExports();
@@ -131,7 +132,7 @@ async function run() {
   console.log(`issues: ${await fetchIssues()} in ${join(WORK, 'issues.jsonl')}`);
 
   const file = resolve(mine ?? join(EXPORTS, 'crowd-1k.json'));
-  const read = world(readFileSync(file, 'utf8'));
+  const read = world(contentsOf(file).toString());
 
   for (const engine of ['chromium', 'firefox', 'webkit'] as const) {
     try {

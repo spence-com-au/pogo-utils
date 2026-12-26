@@ -3,28 +3,29 @@
  * `prepare.mts` writes each set below to `.cache/qa/exports/`, under its name. A script that needs one of its own
  * builds it with `mon` and `written`:
  *
- *   import { mon, written } from 'CHECKOUT/.claude/skills/qa-testing/scripts/exports.mts';
+ * ```js
+ * import { mon, written } from 'CHECKOUT/.claude/skills/qa-testing/scripts/exports.mts';
  *
- *   writeFileSync('two.json', written({ pokemons: [mon({ cp: 10 }), mon({ cp: 500 }, { shiny: true })] }));
+ * writeFileSync('two.json', written({ pokemons: [mon({ cp: 10 }), mon({ cp: 500 }, { shiny: true })] }));
+ * ```
  */
 
 import { readFileSync } from 'node:fs';
 
-import type { GameData } from '../../../../src/core/game-master.mts';
-import { DEMO_STATS, GAME_MASTER } from '../../../../src/generated.ts';
+import type { Form } from '../../../../src/core/game-master.mts';
+import { DEMO_STATS } from '../../../../src/generated.ts';
+import { siteGameMaster } from '../../../../src/testing/game-master.mts';
 
 type Fields = Record<string, unknown>;
 
-const ROOT = new URL('../../../../', import.meta.url);
-const read = (path: string) => JSON.parse(readFileSync(new URL(path, ROOT), 'utf8')) as unknown;
-
-const { cpm, forms } = read(GAME_MASTER) as GameData;
+const { cpm, forms } = siteGameMaster();
+const demo = readFileSync(new URL(`../../../../${DEMO_STATS}`, import.meta.url), 'utf8');
 
 /**
  * The demo phone's first Pokémon, a plain Pikachu. It has every field the site needs, and of those an export may leave
  * out it lacks `preBoostedCp`, `preBoostedAdditionalCpMultiplier`, `megaEvolvedForms` and `originalOwnerNickname`.
  */
-const [PIKACHU] = (read(DEMO_STATS) as { pokemons: [Fields] }).pokemons;
+const [PIKACHU] = (JSON.parse(demo) as { pokemons: [Fields] }).pokemons;
 
 /** Past what a number holds exactly, as a real one's ids are. */
 let id = 1_000_000_000_000_000_001n;
@@ -71,8 +72,6 @@ export function seeded(seed: number): () => number {
     return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
   };
 }
-
-type Form = GameData['forms'][number];
 
 /** The name an export gives a form, `FlabebeBlue`, which is the game's own less its accents, spaces and signs. */
 const formName = ({ species, form }: Form) =>

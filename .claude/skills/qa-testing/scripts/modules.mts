@@ -2,22 +2,22 @@
  * The site's own modules under Node, which puts thousands of cases through the parser, the judge or the composer in the
  * time the page takes for one. Import it by its absolute path, then any module of the site through `site`:
  *
- *   import { judged, site, world } from 'CHECKOUT/.claude/skills/qa-testing/scripts/modules.mts';
+ * ```js
+ * import { judged, site, world } from 'CHECKOUT/.claude/skills/qa-testing/scripts/modules.mts';
  *
- *   const mine = world(readFileSync(file, 'utf8'));
+ * const mine = world(readFileSync(file, 'utf8'));
  *
- *   judged(mine, 'shiny & !shadow').matches?.length; // what the results panel counts, where it gives a count
+ * judged(mine, 'shiny & !shadow').matches?.length; // what the results panel counts, where it gives a count
  *
- *   const { compose } = await site('search/query.ts');
+ * const { compose } = await site('search/query.ts');
+ * ```
  *
  * What holds here still has to be seen once in the page: these are the modules alone, without the wiring between them.
  */
 
-import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
-import type { GameData } from '../../../../src/core/game-master.mts';
-import { GAME_MASTER } from '../../../../src/generated.ts';
+import { siteGameMaster } from '../../../../src/testing/game-master.mts';
 import { parseSnapshot, rowsOf, type Row } from '../../../../src/tools/inventory/snapshot.mts';
 import { ZONE } from '../../../../src/tools/shot/plan.mts';
 
@@ -60,8 +60,8 @@ const { readBox } = await site('search/complete.ts');
 const { expanded, lookup } = await site('search/filters.ts');
 const { emptyState } = await site('search/query.ts');
 
-/** What the site knows of the game, which several of its modules are handed. */
-export const DATA = JSON.parse(readFileSync(new URL(GAME_MASTER, ROOT), 'utf8')) as GameData;
+/** The site's game master, which several of its modules are handed. */
+export const DATA = siteGameMaster();
 
 /** An export read as the site reads it: its rows and the judge over them. */
 export interface World {

@@ -1,17 +1,19 @@
 /**
  * The site in a real browser, driven as a reader drives it. Import it by its absolute path from a script anywhere:
  *
- *   import { launch, openExport, results, search } from 'CHECKOUT/.claude/skills/qa-testing/scripts/harness.mts';
+ * ```js
+ * import { launch, openExport, results, search } from 'CHECKOUT/.claude/skills/qa-testing/scripts/harness.mts';
  *
- *   const session = await launch({ route: 'search', size: 'phone' });
+ * const session = await launch({ route: 'search', size: 'phone' });
  *
- *   try {
- *     await openExport(session.page, file);
- *     await search(session.page, 'shiny & !shadow');
- *     console.log(await results(session.page), session.log);
- *   } finally {
- *     await session.close();
- *   }
+ * try {
+ *   await openExport(session.page, file);
+ *   await search(session.page, 'shiny & !shadow');
+ *   console.log(await results(session.page), session.log);
+ * } finally {
+ *   await session.close();
+ * }
+ * ```
  *
  * It opens the build under test, at the address `prepare.mts` was given. `SITE` in the environment names another, such
  * as a changed copy of the build.
@@ -19,7 +21,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium, firefox, webkit, type BrowserContextOptions, type Page } from 'playwright';
+import { chromium, firefox, webkit, type BrowserContextOptions, type Locator, type Page } from 'playwright';
 
 import { contextOf, open, WAIT } from '../../../../src/tools/shot/page.mts';
 import { urlOf, ZONE, type Size } from '../../../../src/tools/shot/plan.mts';
@@ -62,6 +64,7 @@ const PIXEL = Buffer.from(
 /**
  * Script for `before` that has WebKit's Linux build give out the focus as Safari does. There a button, a link or a tick
  * box takes none when it is pressed, by mouse or through its label. The focus goes to what is around it, or to nothing.
+ * The builds part in WebKit's `HTMLFormControlElement::isMouseFocusable` and `HTMLAnchorElement::isMouseFocusable`.
  */
 export const SAFARI_FOCUS = `{
   const takesNone = 'button, a[href], input:is([type=checkbox], [type=radio], [type=file])';
@@ -98,7 +101,7 @@ export interface Log {
   /** Warnings and errors on the console. */
   console: string[];
 
-  /** Every request that left the site, stubbed or not. */
+  /** Every request for another host, whatever answered it. */
   external: string[];
 
   /** Every request that failed, and why. */
@@ -107,39 +110,40 @@ export interface Log {
 
 export interface Launch {
   engine?: Engine;
+  size?: Size;
+  dark?: boolean;
+  zone?: string;
+  args?: string[];
+  context?: BrowserContextOptions;
 
   /** The fragment route to open, `pokedex?q=pika`. The page is left blank where it is null. */
   route?: string | null;
 
-  size?: Size;
-  dark?: boolean;
-  zone?: string;
-
   /** The address to open in place of the build under test's. */
   site?: string;
 
-  /** What a request to another host gets: the real thing, a failure or one green pixel, which is quick and hermetic. */
+  /**
+   * What a request to another host gets: the real thing, a failure or one green pixel, which is quick and hermetic. The
+   * browser has its cache with the real thing alone, as Playwright turns it off wherever it answers a request itself.
+   */
   others?: 'stub' | 'real' | 'fail';
 
   /** Script the page runs before any of its own, for a stub such as `navigator.usb`. */
   before?: string;
-
-  args?: string[];
-  context?: BrowserContextOptions;
 }
 
 /** Opens a browser on one page of the site. Close it in a `finally`, as a script never ends while it has one open. */
 export async function launch({
   engine = 'chromium',
-  route = '',
   size = 'desktop',
   dark = false,
   zone = ZONE,
+  args = [],
+  context: options = {},
+  route = '',
   site = process.env.SITE ?? readFileSync(SERVED, 'utf8'),
   others = 'stub',
   before,
-  args = [],
-  context: options = {},
 }: Launch = {}) {
   const found = process.env.CHROMIUM || (existsSync(CLOUD_CHROMIUM) ? CLOUD_CHROMIUM : undefined);
   const browser = await ENGINES[engine].launch({ args, executablePath: engine === 'chromium' ? found : undefined });
@@ -155,24 +159,21 @@ export async function launch({
 
   const log: Log = { errors: [], console: [], external: [], failed: [] };
 
-  await context.route(
-    (url) => url.origin !== new URL(site).origin && /^https?:$/.test(url.protocol),
-    async (request) => {
-      log.external.push(request.request().url());
+  const leaves = (url: URL) => url.origin !== new URL(site).origin && /^https?:$/.test(url.protocol);
 
-      if (others === 'real') {
-        await request.continue();
-      } else if (others === 'fail') {
-        await request.abort();
-      } else {
-        await request.fulfill({ contentType: 'image/png', body: PIXEL });
-      }
-    },
-  );
+  if (others !== 'real') {
+    await context.route(leaves, (request) =>
+      others === 'fail' ? request.abort() : request.fulfill({ contentType: 'image/png', body: PIXEL }),
+    );
+  }
+
+  context.on('request', (request) => {
+    if (leaves(new URL(request.url()))) {
+      log.external.push(request.url());
+    }
+  });
 
   context.on('page', (opened) => {
-    // The stack is empty, not missing, for a promise rejected with text and in WebKit for a `fetch` that failed.
-    opened.on('pageerror', (error) => log.errors.push(error.stack || String(error)));
     opened.on('crash', () => log.errors.push('the page crashed'));
     opened.on('requestfailed', (request) => log.failed.push(`${request.url()} ${request.failure()?.errorText}`));
     opened.on('console', (message) => {
@@ -180,6 +181,9 @@ export async function launch({
         log.console.push(`${message.type()}: ${message.text()}`);
       }
     });
+
+    // The stack is empty, not missing, for a promise rejected with text and in WebKit for a `fetch` that failed.
+    opened.on('pageerror', (error) => log.errors.push(error.stack || String(error)));
   });
 
   if (before !== undefined) {
@@ -235,7 +239,7 @@ export async function panel(page: Page, shown = true) {
  *
  * `file` is best a path, as Playwright refuses a buffer of more than 50 MB.
  */
-export async function openExport(page: Page, file: Parameters<ReturnType<Page['locator']>['setInputFiles']>[0]) {
+export async function openExport(page: Page, file: Parameters<Locator['setInputFiles']>[0]) {
   await panel(page);
   await page.locator('.menu.phone input[type=file]').setInputFiles(file);
   await drawn(page);

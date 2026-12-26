@@ -35,7 +35,8 @@ under Node is quick, but it is not a finding until the page does it.
 
 **It is wrong by something you can name**: the README, a doc comment, a web standard or, for a search, the game's own
 search box. That is the reference for local search, through [SearchPhrases](https://leidwesen.github.io/SearchPhrases/),
-Niantic's help on niantic.helpshift.com and the checks against the game that doc comments record.
+[Niantic's help](https://niantic.helpshift.com/hc/en/6-pokemon-go/faq/1486-searching-filtering-your-pokemon-inventory/)
+and the checks against the game that doc comments record.
 
 **It is new.** Search `issues.jsonl` for it in several wordings. An open issue is known, so leave it out unless you add
 something that matters. One closed as completed that still happens is a regression, so say which. One closed as not
@@ -51,7 +52,7 @@ feature are left out.
 | medium   | A feature that misbehaves in a plausible case                                                                                                                               |
 | low      | A small fault or a rare one                                                                                                                                                 |
 
-An empty list is a fair answer and so is a long one. Report a small fault you have proven, and nothing you have not.
+An empty list is a fair answer and so is a long one, small faults included.
 
 ## The real export is somebody's account
 
@@ -83,7 +84,7 @@ Take each finding to be wrong and look for why.
 1. Read its script. Does it show what the finding says, or something the script itself brought about?
 2. Run it twice, then get to the same defect by a route of your own: other data, other steps, a script written afresh.
 3. Follow the cause through the source. Where it is right, changing that line in a copy of the build makes the defect
-   go.
+   go. Try the fix the finding suggests the same way, and look for what it breaks.
 4. Look for the decision that makes it intended, and for the issue that makes it known.
 5. Weigh its severity by who meets it and how often, and correct it where it is off.
 6. Read its text for anything out of the real export, and say if there is.
@@ -93,5 +94,5 @@ where you could not tell, **unproven**, and you say what is missing.
 
 ## Sharing the machine
 
-Several of you share it, so keep one browser open at a time and close it in a `finally`. Run each script under
-`timeout 90` and split what takes longer. Stop only what you started, and leave `adb` and any phone alone.
+Several of you share it, so keep one browser open at a time. Run each script under `timeout 90` and split what takes
+longer. Stop only what you started, and leave `adb` and any phone alone.

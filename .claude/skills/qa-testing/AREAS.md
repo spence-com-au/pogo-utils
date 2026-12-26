@@ -3,7 +3,7 @@
 What each tester covers, by the name it is sent under. The lists are where to start rather than where to stop: they hold
 what has gone wrong before or what a reader of one page would not think to try.
 
-## judge
+## `judge`
 
 Whether local search finds the right Pokémon. Write an oracle of your own from the export's raw JSON, importing none of
 the site's code, for every term, range, atom, move slot, type and weakness, region, generation, legacy move and built-in
@@ -22,7 +22,7 @@ Mind time: ages, years and dates from `Pacific/Kiritimati` to `America/Los_Angel
 what the export has and `data/game-master.json` or a hand-kept list lacks: forms, costumes, moves, balls, backgrounds,
 events.
 
-## language
+## `language`
 
 The search language: the parser, the composer, Compact, the stand-in search, links and completions. Fuzz it under Node
 from a seed, shrink what fails and show it in the page.
@@ -38,7 +38,7 @@ from a seed, shrink what fails and show it in the page.
 - Deep nesting, thousands of terms, products of wide groups and long single words, typed or in a link, take under a
   second and throw nothing.
 
-## search
+## `search`
 
 The Search page in use, mostly with the real export, by mouse, touch and keyboard, at both sizes.
 
@@ -52,7 +52,7 @@ The Search page in use, mostly with the real export, by mouse, touch and keyboar
 - **Copy** with the clipboard refused, and each example in the help dialog doing what it says.
 - `hostile`, `boundary`, `every-form` and `crowd-50k` drawn as cards, groups and details.
 
-## pokedex
+## `pokedex`
 
 The Pokédex page and the marks it keeps. Work out what the real export should mark from its raw JSON, for shiny by form,
 XXL, XXS and 100%, through costumes, regional forms, genders and the species whose forms are many (Unown, Spinda,
@@ -62,9 +62,10 @@ Vivillon, Furfrou), and compare both ways.
 - A mark taken off by hand, and what a later export does to it. **Mark what you have**.
 - A `pokedex.jsonl` that is good, partial, contradictory, huge or malformed, with **Match the game** and **Only add**.
 - The PGSharp filters sheet, and each link into Search finding what its entry says.
-- The entry dialog by keyboard, with Back and Forward. Every state of the link, valid and not. Two tabs marking at once.
+- The entry dialog by keyboard, its keys pressed and held down, with Back and Forward. Every state of the link, valid
+  and not. Two tabs marking at once.
 
-## events
+## `events`
 
 The Events page's three views, its calendar feed and the notifications. Set the clock with `page.clock`.
 
@@ -72,12 +73,12 @@ The Events page's three views, its calendar feed and the notifications. Set the 
   daylight saving change.
 - The page left open across a start, an end, midnight, new year and a laptop's sleep.
 - Cards, Calendar and Tracks agreeing on what is on, with events of a minute, of months, without an end and with bad
-  dates, from a feed you answer with `page.route`.
+  dates, from an event feed you answer with `page.route`.
 - Filters, dismissing, undoing, **New** and the notifications, across reloads and tabs.
-- The feed refused, empty, slow, cut short or carrying markup and `javascript:` links.
+- The event feed refused, empty, slow, cut short or carrying markup and `javascript:` links.
 - `events.ics` against RFC 5545 and against the page.
 
-## map
+## `map`
 
 The Map and Integrations pages.
 
@@ -85,11 +86,11 @@ The Map and Integrations pages.
   holds the same points.
 - The filter, popups, hiding and every state of the link. A GPX file or the tiles refused, slow or malformed.
 - Leaving and coming back many times, for maps and listeners left behind.
-- The PGSharp backup, with and without an export read, with filters switched off, entries hidden and awkward passwords,
-  opened with `pnpm pgsdata` and with a decryption of your own, against what the page says is in it.
+- The PGSharp backup, with and without an export read, with feed filters switched off, entries hidden and awkward
+  passwords, opened with `pnpm pgsdata` and with a decryption of your own, against what the page says is in it.
 - The Live PokeMap display filter against the Pokédex's marks, each time a mark changes in another tab.
 
-## import
+## `import`
 
 Reading, keeping and forgetting the export.
 
@@ -105,7 +106,7 @@ Reading, keeping and forgetting the export.
 - The kept folder, reached with an Android user agent and `showDirectoryPicker` answered from
   `navigator.storage.getDirectory()`.
 
-## backup
+## `backup`
 
 The site backup and everything the site keeps.
 
@@ -117,23 +118,24 @@ The site backup and everything the site keeps.
   good data written over because of one bad item.
 - `localStorage` and IndexedDB throwing on every call. Two tabs writing one key in turn.
 
-## phone
+## `phone`
 
 The phone panel, Send to phone and the Battle page. Use the demo phone, and a stub of `navigator.usb` where a real one
 is needed. The stub answers ADB itself, as `src/core/browser/webusb.ts` asks for it, both in the page and in the
-battle's Worker, which nothing given to `launch` as `before` reaches. The tests stand in a layer above it.
+battle's Worker, which nothing given to `launch` as `before` reaches. `webusb.test.ts` beside that file stands in for
+Tango, a layer above it.
 
 - The demo battle with every option, stopped at each stage, left and come back to, reloaded, run twice, hidden and with
-  each file it loads failing or slow. What it leaves running afterwards.
+  each file it loads failing, slow or never arriving. What it leaves running afterwards.
 - A stubbed phone unplugged at each stage, refusing, stalling, answering nonsense or claimed elsewhere, and two tabs
   taking turns with it, one of which closes holding it.
 - Send to phone with awkward names, too many, none that can go and filters changed meanwhile.
 - No WebUSB, and an iPhone. Every message the panel can show, read for whether it is true and says what to do.
 
-## security
+## `security`
 
 What a stranger controls: a link, a file the reader is talked into opening, another trainer's name inside a real export,
-the vended feeds, a page that frames or opens the site, another page on its origin and the hosts it fetches from. What
+the vended files, a page that frames or opens the site, another page on its origin and the hosts it fetches from. What
 is worth having: the account kept in IndexedDB, the saved state, the clipboard, the PGSharp backup and the phone. This
 is the owner's own site, tested on a local copy at the owner's request, so prove a hole and stop there.
 
@@ -145,7 +147,7 @@ is the owner's own site, tested on a local copy at the owner's request, so prove
 - Every request each page makes with a real export open, and what it tells its host.
 - `pnpm audit`, the deployed page's headers and what `dist/` publishes.
 
-## layout
+## `layout`
 
 Layout and accessibility on every page with real data in it. Run `npm install --prefix . axe-core` in your folder, the
 `--prefix` keeping it out of the checkout, and run axe on each page and each state worth the name, light and dark, at
@@ -157,7 +159,7 @@ both sizes, then judge each hit by what a reader would meet. Then what axe canno
 - Everything reached and used by keyboard, Escape closing one thing and the focus always visible and never lost.
 - What a screen reader is told: names, states and live regions that speak once.
 
-## journeys
+## `journeys`
 
 Whole visits that cross pages, since every other area stops at its own edge. Make readers up and follow each one through
 all they would do, changing their mind on the way:
@@ -165,29 +167,32 @@ all they would do, changing their mind on the way:
 - One who opens an export, looks for Pokémon to transfer, saves the search as a filter, sends it to the demo phone and
   comes back with a newer export.
 - One who has marked the Pokédex by hand for months and opens an export for the first time, then forgets it.
-- One who moves to a new browser by backup, with the site open in two tabs of the old one.
+- One who moves to a new browser by site backup, with the site open in two tabs of the old one.
 - One on a phone with a poor connection, who follows a link a friend sent, wanders and presses Back all the way out.
+- One who comes back to a tab left open, after a deploy has renamed the site's files or on a connection that is dead
+  while `navigator.onLine` says otherwise.
 
 After every step the pages agree about the same fact, be it a count, a mark, a filter, the search in the address or the
 phone held, and Back, a reload and a second tab each show what the reader left.
 
-## browsers
+## `browsers`
 
-The same journeys in Firefox and WebKit, set beside Chromium, and in WebKit at phone size too, as every browser on an
-iPhone is one: read an export, reload, search, press and edit pills, open a group and a card, copy, save a filter, mark
-a species, take a backup and put it back, open every dialog and close it by Escape, by a press outside and by Back.
-[`BROWSERS.md`](BROWSERS.md) says how to run each. Look hardest at what engines do differently: where the focus goes,
-what editing a text box fires, how many pictures a page asks for before anybody scrolls, the clipboard, storage in a
-private window, printing and the look of form controls.
+The same visit in Firefox and WebKit, set beside Chromium, and in WebKit at phone size too: read an export, reload,
+search, press and edit pills, open a group and a card, copy, save a filter, mark a species, take a site backup and put
+it back, open every dialog and close it by Escape, by a press outside and by Back. [`BROWSERS.md`](BROWSERS.md) says how
+to run each. Look hardest at what engines do differently: where the focus goes, what editing a text box fires, how many
+pictures a page asks for before anybody scrolls, the clipboard, storage in a private window and with cookies blocked,
+printing and the look of form controls.
 
-## performance
+## `performance`
 
 The time and memory each page takes, with the real export and the crowds. You run alone, so timings are yours to trust:
-take each three times and give the spread. Say what hardware a cost is felt on, 4 being a mid-range phone to `throttle`
-and 6 a slow one, and leave out one no reader would notice. A made-up Pokémon takes 0.9 KB of an export where a real one
-takes about 2.2.
+take each three times and give the spread. Say what hardware a cost is felt on, by the rates `throttle` names, and leave
+out one no reader would notice. Open pages with `others: 'real'`, as the browser has no cache otherwise. A made-up
+Pokémon takes 0.9 KB of an export where a real one takes about 2.2.
 
-- Loading each page, first and with an export kept: what is fetched, how big, what blocks, what the page never uses.
+- Loading each page, for the first time, again at once and with an export kept: what is fetched, how big, what blocks
+  and what the page never uses.
 - Opening an export: its time, and the peak memory of every process.
 - Each keystroke, press, filter, grouping, sort, group and step through details, by what `timed` gives as `press`.
 - Scrolling the grid with the pictures really loading: requests, bytes and pictures larger than they are drawn.
