@@ -1,11 +1,26 @@
 /**
- * What a script presses and types on a page as a reader would: the demo phone held, a search typed, a panel opened.
- * `pnpm shot` takes its screenshots with these, and the `qa-testing` skill's harness tests the site with them.
+ * How a script opens the site in a browser, and what it presses and types there as a reader would: the demo phone held,
+ * a search typed, a panel opened. `pnpm shot` takes its screenshots with these, and the `qa-testing` skill's harness
+ * tests the site with them.
  */
 
-import type { Page } from 'playwright';
+import type { BrowserContextOptions, Page } from 'playwright';
 
-import { foldOf } from './plan.mts';
+import { foldOf, LOCALE, SIZES, ZONE, type Size } from './plan.mts';
+
+/** A browser set up as every shot is taken: a screen of `size`, in `LOCALE` and `ZONE`. */
+export function contextOf(size: Size, dark: boolean): BrowserContextOptions {
+  const { width, height, mobile } = SIZES[size];
+
+  return {
+    viewport: { width, height },
+    isMobile: mobile,
+    hasTouch: mobile,
+    locale: LOCALE,
+    timezoneId: ZONE,
+    colorScheme: dark ? 'dark' : 'light',
+  };
+}
 
 /** How long the server and each page get to come up before the run gives up on them. */
 export const WAIT = 30_000;

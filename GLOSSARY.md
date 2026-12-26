@@ -270,3 +270,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Build step:** One of the `build:*` scripts `pnpm build` runs in order, from `build:clean` to `build:assemble`.
 - **Fixture:** A recorded capture or export a test reads from disk.
 - **Namespace:** The `pogo-utils:` prefix every storage key carries, so the site backup knows what is the site's.
+- **Proof:** The script that shows a tester's finding on the real page, and fails for as long as the defect is there.
+- **Round:** One run of the `qa-testing` skill over the site. Its **sweep** sends a tester to each area, then a
+  verifier.
+- **Tester:** An agent that looks for defects in one area of the site and proves each.
+- **Verifier:** An agent that tries to refute what a tester proved.
+- **Work folder:** `.cache/qa` in the checkout under test, where a round keeps what it makes. Nothing commits it.

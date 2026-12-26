@@ -18,8 +18,8 @@ is written there. Then hold the judge to what needs no oracle:
 - Each sort key, both ways and in combination, orders by the value the card shows.
 - What a Pokémon's details say agrees with the raw JSON and with the searches that find it.
 
-Mind time: ages, years and dates from Pacific/Kiritimati to America/Los_Angeles, at midnight and at new year. Then what
-the export has and `data/game-master.json` or a hand-kept list lacks: forms, costumes, moves, balls, backgrounds,
+Mind time: ages, years and dates from `Pacific/Kiritimati` to `America/Los_Angeles`, at midnight and at new year. Then
+what the export has and `data/game-master.json` or a hand-kept list lacks: forms, costumes, moves, balls, backgrounds,
 events.
 
 ## language
@@ -87,7 +87,7 @@ The Map and Integrations pages.
 - Leaving and coming back many times, for maps and listeners left behind.
 - The PGSharp backup, with and without an export read, with filters switched off, entries hidden and awkward passwords,
   opened with `pnpm pgsdata` and with a decryption of your own, against what the page says is in it.
-- The Live PokeMap list against the Pokédex's marks, each time a mark changes in another tab.
+- The Live PokeMap display filter against the Pokédex's marks, each time a mark changes in another tab.
 
 ## import
 
@@ -102,7 +102,7 @@ Reading, keeping and forgetting the export.
 - Storage refused or full, through a stub or a quota set by CDP.
 - The demo phone before, during and after a real export.
 - Every field of every row the converter makes against the raw JSON, with code of your own.
-- The folder Android keeps, reached with an Android user agent and `showDirectoryPicker` answered from
+- The kept folder, reached with an Android user agent and `showDirectoryPicker` answered from
   `navigator.storage.getDirectory()`.
 
 ## backup
@@ -120,7 +120,8 @@ The site backup and everything the site keeps.
 ## phone
 
 The phone panel, Send to phone and the Battle page. Use the demo phone, and a stub of `navigator.usb` where a real one
-is needed, as `src/battle/test-phone.ts` and the tests beside each module do.
+is needed. The stub answers ADB itself, as `src/core/browser/webusb.ts` asks for it, both in the page and in the
+battle's Worker, which nothing given to `launch` as `before` reaches. The tests stand in a layer above it.
 
 - The demo battle with every option, stopped at each stage, left and come back to, reloaded, run twice, hidden and with
   each file it loads failing or slow. What it leaves running afterwards.
@@ -146,9 +147,9 @@ is the owner's own site, tested on a local copy at the owner's request, so prove
 
 ## layout
 
-Layout and accessibility on every page with real data in it. Install axe-core from npm into your folder and run it on
-each page and each state worth the name, light and dark, at both sizes, then judge each hit by what a reader would meet.
-Then what axe cannot see:
+Layout and accessibility on every page with real data in it. Run `npm install --prefix . axe-core` in your folder, the
+`--prefix` keeping it out of the checkout, and run axe on each page and each state worth the name, light and dark, at
+both sizes, then judge each hit by what a reader would meet. Then what axe cannot see:
 
 - Overflow, clipping and overlap from 320 to 1920 wide, at 200% and 400% zoom, with text alone enlarged, on a phone held
   sideways and with the longest names there are.
@@ -175,7 +176,7 @@ phone held, and Back, a reload and a second tab each show what the reader left.
 The same journeys in Firefox and WebKit, set beside Chromium, and in WebKit at phone size too, as every browser on an
 iPhone is one: read an export, reload, search, press and edit pills, open a group and a card, copy, save a filter, mark
 a species, take a backup and put it back, open every dialog and close it by Escape, by a press outside and by Back.
-BROWSERS.md beside this file says how to run each. Look hardest at what engines do differently: where the focus goes,
+[`BROWSERS.md`](BROWSERS.md) says how to run each. Look hardest at what engines do differently: where the focus goes,
 what editing a text box fires, how many pictures a page asks for before anybody scrolls, the clipboard, storage in a
 private window, printing and the look of form controls.
 
@@ -183,12 +184,12 @@ private window, printing and the look of form controls.
 
 The time and memory each page takes, with the real export and the crowds. You run alone, so timings are yours to trust:
 take each three times and give the spread. Say what hardware a cost is felt on, 4 being a mid-range phone to `throttle`
-and 6 a slow one, and leave out one no reader would notice. A made-up Pokémon takes 0.8 KB of an export where a real one
+and 6 a slow one, and leave out one no reader would notice. A made-up Pokémon takes 0.9 KB of an export where a real one
 takes about 2.2.
 
 - Loading each page, first and with an export kept: what is fetched, how big, what blocks, what the page never uses.
 - Opening an export: its time, and the peak memory of every process.
-- Each keystroke, press, filter, grouping, sort, group and step through details, as time from the press to the paint.
+- Each keystroke, press, filter, grouping, sort, group and step through details, by what `timed` gives as `press`.
 - Scrolling the grid with the pictures really loading: requests, bytes and pictures larger than they are drawn.
 - The same over 20,000 and 50,000 Pokémon, for what grows faster than the data.
 - An export opened twenty times and the page changed two hundred, for what is left behind.

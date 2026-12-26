@@ -20,7 +20,10 @@ const read = (path: string) => JSON.parse(readFileSync(new URL(path, ROOT), 'utf
 
 const { cpm, forms } = read(GAME_MASTER) as GameData;
 
-/** The demo phone's first Pokémon, a plain Pikachu, which has every field the site reads and few of the rest. */
+/**
+ * The demo phone's first Pokémon, a plain Pikachu. It has every field the site needs, and of those an export may leave
+ * out it lacks `preBoostedCp`, `preBoostedAdditionalCpMultiplier`, `megaEvolvedForms` and `originalOwnerNickname`.
+ */
 const [PIKACHU] = (read(DEMO_STATS) as { pokemons: [Fields] }).pokemons;
 
 /** Past what a number holds exactly, as a real one's ids are. */
@@ -36,8 +39,8 @@ export function mon(over: Fields = {}, display: Fields = {}): Fields {
     favorite: false,
     originEvents: [],
     pokemonTagIds: [],
-    ...over,
     pokemonDisplay: { ...(PIKACHU.pokemonDisplay as Fields), ...display },
+    ...over,
   };
 }
 
@@ -71,10 +74,11 @@ export function seeded(seed: number): () => number {
 
 type Form = GameData['forms'][number];
 
-/** The name an export gives a form, `MarowakAlola`, which is the game's own with its spaces and signs dropped. */
-const formName = ({ species, form }: Form) => `${species}${form ?? 'Normal'}`.replace(/[^A-Za-z0-9]/g, '');
+/** The name an export gives a form, `FlabebeBlue`, which is the game's own less its accents, spaces and signs. */
+const formName = ({ species, form }: Form) =>
+  `${species}${form ?? 'Normal'}`.normalize('NFKD').replace(/[^A-Za-z0-9]/g, '');
 
-/** `count` Pokémon as varied as an account's, the same ones for the same seed. */
+/** `count` Pokémon as varied as an account's, the same ones for the same seed but for their ids. */
 export function crowd(count: number, seed = 1): Fields {
   const random = seeded(seed);
   const under = (limit: number) => Math.floor(random() * limit);
@@ -184,7 +188,7 @@ const boundary = () => {
 export const SETS: Record<string, () => string> = {
   'none': () => written({}),
   'one': () => written({ pokemons: [mon()] }),
-  'eggs': () => written({ pokemons: [mon({ isEgg: true }), mon({ isEgg: true })] }),
+  'eggs': () => written({ pokemons: [6n, 7n].map((egg) => ({ id: egg, isEgg: true, pokemonDisplay: null })) }),
   'another-trainer': () => written({ account: { name: 'AnotherTrainer' }, pokemons: [mon({ cp: 321 })] }),
   'same-id': () => written({ pokemons: [mon({ id: 5n, cp: 11 }), mon({ id: 5n, cp: 22 })] }),
   'every-form': () => {

@@ -14,16 +14,15 @@
  *   }
  *
  * It opens the build under test, at the address `prepare.mts` was given. `SITE` in the environment names another, such
- * as a changed copy of the build. `CHROMIUM` names a browser to run in place of the Chromium Playwright downloads, as
- * it does for `pnpm shot`, though a cloud session's own is found without it.
+ * as a changed copy of the build.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit, type BrowserContextOptions, type Page } from 'playwright';
 
-import { open, WAIT } from '../../../../src/tools/shot/page.mts';
-import { LOCALE, SIZES, urlOf, ZONE, type Size } from '../../../../src/tools/shot/plan.mts';
+import { contextOf, open, WAIT } from '../../../../src/tools/shot/page.mts';
+import { urlOf, ZONE, type Size } from '../../../../src/tools/shot/plan.mts';
 
 export { holdDemo, open, search } from '../../../../src/tools/shot/page.mts';
 
@@ -37,17 +36,59 @@ const ENGINES = { chromium, firefox, webkit };
 
 export type Engine = keyof typeof ENGINES;
 
-/** Where a Claude Code cloud session keeps its Chromium, which is not the build Playwright looks for. */
-const CLOUD_CHROMIUM = '/opt/pw-browsers/chromium';
+/** What each engine is opened with that the others are not. */
+const OWN: Record<Engine, BrowserContextOptions> = {
+  chromium: { permissions: ['clipboard-read', 'clipboard-write'] },
 
-/** The Chromium to run in place of Playwright's own, where there is one. */
-const CHROMIUM = process.env.CHROMIUM || (existsSync(CLOUD_CHROMIUM) ? CLOUD_CHROMIUM : undefined);
+  // As a phone it puts a warning of Playwright's own on the console. The clipboard needs no permission here.
+  firefox: { isMobile: false },
+
+  // Playwright knows no permission to write to the clipboard here, and a press needs none.
+  webkit: { permissions: ['clipboard-read'] },
+};
+
+/**
+ * Where a Claude Code cloud session keeps its Chromium, which is not the build Playwright looks for. `pnpm shot` is
+ * told of it through `CHROMIUM`. A round of testing runs hundreds of scripts, so here it is found without being named.
+ */
+const CLOUD_CHROMIUM = '/opt/pw-browsers/chromium';
 
 /** What a sprite, a map tile or a background answers while the network is stubbed: one opaque green pixel. */
 const PIXEL = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mNg+M8AAAICAQBF9FLUAAAAAElFTkSuQmCC',
   'base64',
 );
+
+/**
+ * Script for `before` that has WebKit's Linux build give out the focus as Safari does. There a button, a link or a tick
+ * box takes none when it is pressed, by mouse or through its label. The focus goes to what is around it, or to nothing.
+ */
+export const SAFARI_FOCUS = `{
+  const takesNone = 'button, a[href], input:is([type=checkbox], [type=radio], [type=file])';
+  const takes = '[tabindex], [contenteditable], dialog[open], summary';
+
+  addEventListener('mousedown', (event) => {
+    const pressed = event.target.closest(takesNone + ', ' + takes + ', input, select, textarea');
+
+    if (event.defaultPrevented || !pressed?.matches(takesNone) || pressed.matches(takes)) return;
+
+    event.preventDefault();
+
+    const around = pressed.closest(takes);
+
+    if (around) around.focus({ preventScroll: true });
+    else document.activeElement?.blur();
+  });
+
+  addEventListener('click', (event) => {
+    const control = event.target.closest('label')?.control;
+
+    if (event.defaultPrevented || !control?.matches(takesNone) || control.contains(event.target)) return;
+
+    event.preventDefault();
+    control.click();
+  });
+}`;
 
 /** What a page said and asked for while it was open. Empty `errors` and `console` are part of every pass. */
 export interface Log {
@@ -87,7 +128,7 @@ export interface Launch {
   context?: BrowserContextOptions;
 }
 
-/** Opens a browser on one page of the site. Close it in a `finally`, or a failed script leaves it running. */
+/** Opens a browser on one page of the site. Close it in a `finally`, as a script never ends while it has one open. */
 export async function launch({
   engine = 'chromium',
   route = '',
@@ -100,18 +141,12 @@ export async function launch({
   args = [],
   context: options = {},
 }: Launch = {}) {
-  const browser = await ENGINES[engine].launch({ args, executablePath: engine === 'chromium' ? CHROMIUM : undefined });
-  const { width, height, mobile } = SIZES[size];
+  const found = process.env.CHROMIUM || (existsSync(CLOUD_CHROMIUM) ? CLOUD_CHROMIUM : undefined);
+  const browser = await ENGINES[engine].launch({ args, executablePath: engine === 'chromium' ? found : undefined });
   const context = await browser.newContext({
-    viewport: { width, height },
-    hasTouch: mobile,
-    locale: LOCALE,
+    ...contextOf(size, dark),
     timezoneId: zone,
-    colorScheme: dark ? 'dark' : 'light',
-
-    // Firefox emulates no phone, and only Chromium grants the clipboard.
-    ...(engine === 'firefox' ? {} : { isMobile: mobile }),
-    ...(engine === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}),
+    ...OWN[engine],
     ...options,
   });
 
@@ -136,7 +171,8 @@ export async function launch({
   );
 
   context.on('page', (opened) => {
-    opened.on('pageerror', (error) => log.errors.push(error.stack ?? String(error)));
+    // The stack is empty, not missing, for a promise rejected with text and in WebKit for a `fetch` that failed.
+    opened.on('pageerror', (error) => log.errors.push(error.stack || String(error)));
     opened.on('crash', () => log.errors.push('the page crashed'));
     opened.on('requestfailed', (request) => log.failed.push(`${request.url()} ${request.failure()?.errorText}`));
     opened.on('console', (message) => {
@@ -162,7 +198,14 @@ export async function launch({
     return page;
   };
 
-  return { browser, context, page: await tab(route), tab, log, close: () => browser.close() };
+  try {
+    return { browser, context, page: await tab(route), tab, log, close: () => browser.close() };
+  } catch (error) {
+    // The caller has nothing to close yet.
+    await browser.close();
+
+    throw error;
+  }
 }
 
 /**
@@ -227,7 +270,10 @@ export async function pressFilter(page: Page, name: string) {
     .click();
 }
 
-/** What the Search page answers: the pills it read the search as, how many match, its notes and its first cards. */
+/**
+ * What the Search page answers: the pills it read the search as, how many match, its first cards and its `notes`, which
+ * are why a search was refused or cannot be copied as well as what it says in place of cards.
+ */
 export async function results(page: Page, cards = 5) {
   await drawn(page);
 
@@ -242,7 +288,7 @@ export async function results(page: Page, cards = 5) {
     pills: (await page.locator('.builder .pills').innerText()).replace(/\s+/g, ' ').trim(),
     matches: matches === undefined ? null : Number(matches.replaceAll(',', '')),
     heading,
-    notes: await page.locator('.results p.empty').allTextContents(),
+    notes: await page.locator('.builder .output > p:not([hidden]), .results p.empty').allTextContents(),
     cards: await Promise.all(buttons.slice(0, cards).map((card) => card.getAttribute('aria-label'))),
   };
 }
@@ -250,27 +296,37 @@ export async function results(page: Page, cards = 5) {
 const WATCH = `
   globalThis.qa ??= {};
   qa.blocks = [];
+  qa.presses = [];
   qa.watch?.disconnect();
   qa.watch = new PerformanceObserver((list) => {
-    qa.blocks.push(...list.getEntries().map(({ duration }) => Math.round(duration)));
+    for (const { entryType, duration } of list.getEntries()) {
+      (entryType === 'event' ? qa.presses : qa.blocks).push(Math.round(duration));
+    }
   });
-  qa.watch.observe({ type: 'longtask' });
+
+  // Firefox logs a warning when asked to watch for a type it does not know.
+  for (const type of ['longtask', 'event'].filter((one) => PerformanceObserver.supportedEntryTypes.includes(one))) {
+    qa.watch.observe({ type, durationThreshold: 16 });
+  }
+
   qa.start = performance.now();
 `;
 
 /**
- * How long `act` took to reach the screen, and each block of the main thread over 50 ms meanwhile. Chromium alone
- * reports the blocks. Timings mean something only with nothing else running on the machine.
+ * How long `act` took to reach the screen, and each block of the main thread over 50 ms meanwhile, which Chromium alone
+ * reports. `press` is what a reader waits for: the longest the browser took from a press or a key to its next frame, 0
+ * for one under 16 ms. `ms` is the whole of `act` with Playwright's own checks before each press, which come to 50 ms
+ * or more. It is for a press within a page, since a page that loads anew takes the watch with it. Timings mean
+ * something only with nothing else running on the machine.
  */
 export async function timed(page: Page, act: () => Promise<unknown>) {
   await page.evaluate(WATCH);
   await act();
   await drawn(page);
 
-  return (await page.evaluate('({ ms: Math.round(performance.now() - qa.start), blocks: qa.blocks })')) as {
-    ms: number;
-    blocks: number[];
-  };
+  return (await page.evaluate(
+    '({ ms: Math.round(performance.now() - qa.start), press: Math.max(0, ...qa.presses), blocks: qa.blocks })',
+  )) as { ms: number; press: number; blocks: number[] };
 }
 
 /** Slows the page's CPU by `rate`, as Chromium's DevTools do: 4 is a mid-range phone, 6 a slow one. */

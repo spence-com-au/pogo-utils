@@ -61,7 +61,8 @@ place or the date of one Pokémon. Where only the real export shows a defect, wo
 up a Pokémon that shows it too. Publish nothing from here: no upload, issue, comment or push. Reading public pages is
 fine.
 
-`scripts/leaks.mts` says whether a file holds anything out of the export. Run it over each proof you keep.
+`scripts/leaks.mts` says whether a file holds a name, an id or a place out of the export. Run it over each proof you
+keep, and read for dates yourself, which it does not see.
 
 ## As a tester
 

@@ -4,6 +4,11 @@
 `prepare.mts` checks every one it finds. WebKit is Safari's engine, and every browser's on an iPhone. `throttle`, `heap`
 and the blocks `timed` reports are Chromium's alone.
 
+In this build of WebKit a button, a link or a tick box takes the focus when it is pressed. In Safari it takes none, so
+whatever waits for a `focusout`, or for the next Tab, can go another way there. `SAFARI_FOCUS` from the harness has the
+build do as Safari does: `launch({ engine: 'webkit', before: SAFARI_FOCUS })`. Try anything that moves the focus with it
+and without it, and say in a finding which of the two it takes.
+
 A machine with an open network fetches both with one command:
 
 ```bash

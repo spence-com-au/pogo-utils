@@ -44,7 +44,10 @@ function writeExports() {
 const EACH = `.[] | {number, state, reason: .state_reason, title, body,
   kind: (if .pull_request then "pull request" else "issue" end)}`;
 
-/** Every issue and pull request, six pages at a time until one comes back empty. Answers how many there are. */
+/**
+ * Every issue and pull request, six pages at a time until one comes back empty, which takes a quarter of the time that
+ * `gh api --paginate` does. Answers how many there are.
+ */
 async function fetchIssues() {
   const gh = promisify(execFile);
   const pages: string[] = [];
@@ -76,7 +79,7 @@ async function check(engine: Engine, file: string, mine: World) {
 
     const agrees = async (asked: string) => {
       const { matches } = await results(page);
-      const found = judged(mine, asked).matches.length;
+      const found = judged(mine, asked).matches?.length;
 
       if (matches !== found) {
         throw new Error(`the page counts ${matches} for ${asked} where the judge finds ${found}`);
@@ -134,7 +137,7 @@ async function run() {
     try {
       console.log(`${engine}: ${await check(engine, file, read)}`);
     } catch (error) {
-      const missing = said(error).includes("Executable doesn't exist");
+      const missing = engine !== 'chromium' && said(error).includes("Executable doesn't exist");
 
       console.log(`${engine}: ${missing ? 'none to run here' : `FAILED: ${said(error)}`}`);
       process.exitCode ||= missing ? 0 : 1;

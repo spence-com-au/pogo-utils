@@ -6,7 +6,7 @@
  *
  *   const mine = world(readFileSync(file, 'utf8'));
  *
- *   judged(mine, 'shiny & !shadow').matches.length; // what the results panel counts
+ *   judged(mine, 'shiny & !shadow').matches?.length; // what the results panel counts, where it gives a count
  *
  *   const { compose } = await site('search/query.ts');
  *
@@ -18,8 +18,13 @@ import { registerHooks } from 'node:module';
 
 import type { GameData } from '../../../../src/core/game-master.mts';
 import { GAME_MASTER } from '../../../../src/generated.ts';
+import { parseSnapshot, rowsOf, type Row } from '../../../../src/tools/inventory/snapshot.mts';
+import { ZONE } from '../../../../src/tools/shot/plan.mts';
 
 const ROOT = new URL('../../../../', import.meta.url);
+
+// The one `launch` opens a page in, as `caught(2026)` goes by the reader's own calendar. Set it again for another.
+process.env.TZ = ZONE;
 
 /*
  * The browser's half of `src/` names its imports as they are once built, `./judge.js`, where Node reads the `.ts` file
@@ -39,37 +44,47 @@ registerHooks({
   },
 });
 
-/** Any module of the site by its path under `src/`, untyped, as this project has no DOM to check a page's types by. */
+/**
+ * A `.ts` or `.mts` module of the site by its path under `src/`. It is untyped, as this project has no DOM to check a
+ * page's types by.
+ */
 export const site = (path: string) => import(new URL(`src/${path}`, ROOT).href);
 
 // What the modules read on import, or on a call a check makes of them.
 (await site('testing/storage.ts')).installFakeStorage();
 Object.assign(globalThis, { addEventListener: () => undefined, document: { baseURI: 'http://localhost:8000/' } });
 
-const { parseSnapshot, rowsOf } = await site('tools/inventory/snapshot.mts');
 const { judging } = await site('search/judge.ts');
 const { resultsOf } = await site('search/results.ts');
 const { readBox } = await site('search/complete.ts');
 const { expanded, lookup } = await site('search/filters.ts');
 const { emptyState } = await site('search/query.ts');
 
-/** An export read as the site reads it: its rows, the game data they were read by and the judge over them. */
+/** What the site knows of the game, which several of its modules are handed. */
+export const DATA = JSON.parse(readFileSync(new URL(GAME_MASTER, ROOT), 'utf8')) as GameData;
+
+/** An export read as the site reads it: its rows and the judge over them. */
 export interface World {
-  rows: unknown[];
-  data: GameData;
+  rows: Row[];
   judge: unknown;
 }
 
 /** Reads the text of an export, judging ages and years as of `now`. */
 export function world(text: string, now = Date.now()): World {
-  const data = JSON.parse(readFileSync(new URL(GAME_MASTER, ROOT), 'utf8')) as GameData;
-  const rows = rowsOf(parseSnapshot(text), data) as unknown[];
+  const rows = rowsOf(parseSnapshot(text), DATA);
 
-  return { rows, data, judge: judging({ rows, data, now }) };
+  return { rows, judge: judging({ rows, data: DATA, now }) };
 }
 
-/** What the Search page finds for `text` typed in its box. A search that does not read throws what the box says. */
-export function judged({ rows, judge }: World, text: string) {
+/**
+ * What the Search page finds for `text` typed in its box. A search the export cannot settle, such as `evolve`, answers
+ * the pills that were `unchecked` and no matches, where the page gives no count. One that does not read throws what the
+ * box says.
+ */
+export function judged(
+  { rows, judge }: World,
+  text: string,
+): { matches: Row[] } | { matches?: undefined; unchecked: string[] } {
   const { error, tree } = readBox(text);
 
   if (error) {
@@ -77,5 +92,5 @@ export function judged({ rows, judge }: World, text: string) {
   }
 
   // An empty box, or one that only says a view such as `| sort by cp`, finds every Pokémon, as it does on the page.
-  return resultsOf(expanded(tree ?? emptyState().tree, lookup()), rows, judge) as { matches: unknown[] };
+  return resultsOf(expanded(tree ?? emptyState().tree, lookup()), rows, judge);
 }

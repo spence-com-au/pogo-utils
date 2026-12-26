@@ -34,8 +34,8 @@
  */
 
 import { said } from '../src/errors.ts';
-import { holdDemo, open, search, WAIT } from '../src/tools/shot/page.mts';
-import { DEPLOYED, foldOf, LOCALE, plan, SIZES, ZONE, type Shot } from '../src/tools/shot/plan.mts';
+import { contextOf, holdDemo, open, search, WAIT } from '../src/tools/shot/page.mts';
+import { DEPLOYED, foldOf, plan, type Shot } from '../src/tools/shot/plan.mts';
 import { newerThanBuild } from '../src/tools/shot/stale.mts';
 import { usageOf } from '../src/core/node/usage.mts';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -136,15 +136,7 @@ async function shoot(
   out: string,
   options: { demo: boolean; search?: string; open: string[]; dark: boolean; full: boolean },
 ) {
-  const { width, height, mobile } = SIZES[shot.size];
-  const context = await browser.newContext({
-    viewport: { width, height },
-    isMobile: mobile,
-    hasTouch: mobile,
-    locale: LOCALE,
-    timezoneId: ZONE,
-    colorScheme: options.dark ? 'dark' : 'light',
-  });
+  const context = await browser.newContext(contextOf(shot.size, options.dark));
 
   try {
     const page = await context.newPage();

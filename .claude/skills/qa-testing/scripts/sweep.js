@@ -48,12 +48,12 @@ const JUDGED = {
   properties: {
     verdicts: {
       type: 'array',
-      description: 'One for each finding, in the order they were given',
+      description: 'One for each finding, none left out',
       items: {
         type: 'object',
-        required: ['title', 'verdict', 'severity', 'why'],
+        required: ['number', 'verdict', 'severity', 'why'],
         properties: {
-          title: { type: 'string', description: 'The finding’s own title' },
+          number: { type: 'integer', description: 'The number of the finding it is on' },
           verdict: { type: 'string', enum: ['confirmed', 'refuted', 'known', 'intended', 'unproven'] },
           severity: SEVERITY,
           why: { type: 'string', description: 'What you did and saw, and what to correct in the finding' },
@@ -72,9 +72,20 @@ const COMMON = [
   note,
 ].join(' ');
 
+/** What an agent answers, or null where it could not go on, so that one lost costs its own area alone. */
+async function ask(prompt, options) {
+  try {
+    return await agent(prompt, options);
+  } catch (error) {
+    log(`${options.label}: ${error.message}`);
+
+    return null;
+  }
+}
+
 /** Sends a tester to `area`, then a verifier over whatever it found. */
 async function sweep(area, title) {
-  const found = await agent(
+  const found = await ask(
     `${COMMON}\n\nYou are the tester of the area \`${area}\`, which AREAS.md beside the brief describes.`,
     { label: `test:${area}`, phase: title, schema: FOUND },
   );
@@ -85,22 +96,23 @@ async function sweep(area, title) {
     return { area, failed: true };
   }
 
-  const { findings, ...rest } = found;
+  // By number, as a verdict that corrects a finding's title would no longer say which one it is on.
+  const findings = found.findings.map((finding, at) => ({ ...finding, number: at + 1 }));
 
   if (findings.length === 0) {
     log(`${area}: nothing found`);
 
-    return { area, findings, ...rest };
+    return { ...found, area };
   }
 
-  const judged = await agent(
-    `${COMMON}\n\nYou are the verifier of what the tester of the area \`${area}\` found:\n\n${JSON.stringify(findings)}`,
+  const judged = await ask(
+    `${COMMON}\n\nYou are the verifier of what the tester of \`${area}\` found:\n\n${JSON.stringify(findings)}`,
     { label: `verify:${area}`, phase: title, schema: JUDGED },
   );
   const verdicts = judged?.verdicts ?? [];
   const verified = findings.map((finding) => ({
     ...finding,
-    verdict: verdicts.find((one) => one.title === finding.title) ?? {
+    verdict: verdicts.find((one) => one.number === finding.number) ?? {
       verdict: 'unproven',
       why: 'no verdict came back',
     },
@@ -110,7 +122,7 @@ async function sweep(area, title) {
     `${area}: ${verified.filter((one) => one.verdict.verdict === 'confirmed').length} of ${findings.length} confirmed`,
   );
 
-  return { area, findings: verified, ...rest };
+  return { ...found, area, findings: verified };
 }
 
 phase('Test');
