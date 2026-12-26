@@ -90,6 +90,10 @@ export function withKey(sort: readonly SortKey[], by: Sort): SortKey[] {
   return sort.toSpliced(sort.at(-1)?.by === 'recent' ? -1 : sort.length, 0, key);
 }
 
+/** The sort with the key `by` turned the other way, or as it is where it does not hold that key. */
+export const turned = (sort: readonly SortKey[], by: Sort): SortKey[] =>
+  sort.map((key) => (key.by === by ? { ...key, reversed: !key.reversed } : key));
+
 /**
  * The fields the cards can be grouped by, in the order the Group list shows them and a group's label reads them. Each
  * is one a Pokémon has exactly one value of, so no Pokémon is ever in two groups: tags and types are left out for that

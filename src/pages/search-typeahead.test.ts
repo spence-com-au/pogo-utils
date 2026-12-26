@@ -140,6 +140,43 @@ test('a press elsewhere, held past the wait, keeps the pills back until it is le
   expect(seen.slice(-2)).toEqual(['click', 'pills']);
 });
 
+/** The box left by a press on Group or the sort, which has its text read ahead of the button. */
+const leaveToArrange = () =>
+  afterPress(
+    () => seen.push('pills'),
+    () => seen.push('list shut'),
+    () => seen.push('read'),
+  );
+
+test('a press on Group or the sort has the text read as it clicks, ahead of the button', async () => {
+  send('pointerdown', 1);
+  leaveToArrange();
+  await nextTask();
+  expect(seen).toEqual(['pointerdown']);
+
+  // Added last, since Node calls the listeners in the order they came and a browser calls the page's ahead of these.
+  page.addEventListener('click', () => seen.push('button'));
+
+  send('pointerup');
+  send('click');
+  await nextTask();
+  expect(seen.slice(1)).toEqual(['pointerup', 'click', 'read', 'button', 'list shut', 'pills']);
+
+  // A later click is another press's, so nothing is read again.
+  send('click');
+  expect(seen.slice(-2)).toEqual(['click', 'button']);
+});
+
+test('a press on Group or the sort dragged off it has the text read all the same', async () => {
+  send('pointerdown', 1);
+  leaveToArrange();
+  await nextTask();
+  send('pointerup');
+  await nextTask();
+
+  expect(seen).toEqual(['pointerdown', 'pointerup', 'read', 'list shut', 'pills']);
+});
+
 test('a page left during the wait is not changed', () => {
   holdClock();
   onButton = true;

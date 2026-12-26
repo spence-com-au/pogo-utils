@@ -57,6 +57,7 @@ import {
   isDefaultSort,
   SORTS,
   sortOf,
+  turned,
   withKey,
   type GroupField,
   type Sort,
@@ -769,6 +770,9 @@ function Adding({
  * first orders only what the keys before it leave level. Pressing a pill turns its key the other way, its arrow showing
  * which, and its ✕ takes it off, but for the default Recent, where there is nothing to take off. **+** adds a key from
  * the orders not in use, `withKey` saying where. Count is offered only while the cards are grouped.
+ *
+ * Each press is handed up as a change to the sort there is by then: one straight after typing in the Search box has the
+ * box read first, and is not to undo a sort typed there.
  */
 function Sorting({
   sort,
@@ -777,7 +781,7 @@ function Sorting({
 }: {
   sort: readonly SortKey[];
   grouped: boolean;
-  onSort: (sort: SortKey[]) => void;
+  onSort: (change: (sort: readonly SortKey[]) => SortKey[]) => void;
 }) {
   const unused = SORTS.filter(({ id }) => (grouped || id !== 'count') && !sort.some(({ by }) => by === id));
   const fresh = isDefaultSort(sort);
@@ -787,7 +791,7 @@ function Sorting({
       <span id="sortLabel" class="sort-label">
         Sort
       </span>
-      {sort.map((key, at) => {
+      {sort.map((key) => {
         const { label, ways } = sortOf(key.by);
         const way = ways[Number(key.reversed)];
         const other = ways[Number(!key.reversed)];
@@ -799,7 +803,7 @@ function Sorting({
               class="turn"
               aria-label={`${label}: ${way}`}
               title={`${way}. Press for ${other}.`}
-              onClick={() => onSort(sort.with(at, { ...key, reversed: !key.reversed }))}
+              onClick={() => onSort((was) => turned(was, key.by))}
             >
               {label}{' '}
               <span class="arrow" aria-hidden="true">
@@ -816,7 +820,7 @@ function Sorting({
                   // The default sort has no ✕, so the focus goes to the order itself.
                   keepFocus('.sort-key', 'button:last-child');
 
-                  onSort(sort.toSpliced(at, 1));
+                  onSort((was) => was.filter(({ by }) => by !== key.by));
                 }}
               >
                 ✕
@@ -826,7 +830,11 @@ function Sorting({
         );
       })}
       {unused.length > 0 && (
-        <Adding says={fresh ? 'Sort by' : 'Then sort by'} orders={unused} onAdd={(by) => onSort(withKey(sort, by))} />
+        <Adding
+          says={fresh ? 'Sort by' : 'Then sort by'}
+          orders={unused}
+          onAdd={(by) => onSort((was) => withKey(was, by))}
+        />
       )}
     </div>
   );
@@ -1212,7 +1220,7 @@ export function Results({
   /** Whether Copy is on, and so whether to send the reader to the game with the search. */
   canCopy: boolean;
   onGroup: (group: GroupField[], kept: readonly SortKey[]) => void;
-  onSort: (sort: SortKey[]) => void;
+  onSort: (change: (sort: readonly SortKey[]) => SortKey[]) => void;
   folded: boolean;
   onFold: () => void;
 
