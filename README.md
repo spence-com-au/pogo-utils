@@ -296,8 +296,9 @@ link, is a dashed pill that turns Copy off. A built-in works in any browser.
 
 **Pressing a built-in in the panel puts in `filter(Name)` for it**, one pill in place of a search that can run to
 dozens, as Legacy moves does. Where one of yours shares its name, the pill would find yours, so the built-in's search is
-put in instead. All Pokémon searches for nothing, so pressing it empties the box. The **…** on a `filter(…)` pill opens
-it up into the search it names, to change.
+put in instead. All Pokémon goes in as `filter(All Pokémon)` too, though it searches for nothing. The **…** on a
+`filter(…)` pill opens it up into the search it names, to change. The card of the filter whose search the box holds is
+outlined, and a screen reader calls it current, until the search changes.
 
 The pills are drawn as the search was arranged: pills in groups, each asking for all of its parts or any of them, a
 group inside another drawn inside it. So a typed query, a link or a built-in filter with brackets in it keeps them, and

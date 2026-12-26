@@ -872,7 +872,7 @@ body[data-page='search'] {
     color: var(--muted);
   }
 
-  .filters button:hover .note {
+  .filters button:is(:hover, [aria-current='true']) .note {
     color: inherit;
   }
 
@@ -893,6 +893,17 @@ body[data-page='search'] {
 
   .filters .saved:hover {
     border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  /**
+   * The filter whose search the box holds. The outline tells it from the card under the pointer, which takes the same
+   * colours, and is still there in a contrast theme, which takes them away.
+   */
+
+  .filters .saved:has([aria-current='true']) {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
     background: var(--accent-soft);
   }
 

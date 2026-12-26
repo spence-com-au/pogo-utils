@@ -839,6 +839,19 @@ test('the Pokédex region list says what is open and how much is registered in a
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
 });
 
+test('the filter in use is outlined on the Search page, which a contrast theme leaves', () => {
+  // Such a theme takes a fill and a shadow away, and draws every border in one colour.
+  const outlines: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls('outline', ({ parent, value }) => {
+    if (parent instanceof Rule && parent.selector === ".filters .saved:has([aria-current='true'])") {
+      outlines.push(value);
+    }
+  });
+
+  expect(outlines).toEqual(['2px solid var(--accent)']);
+});
+
 /**
  * The sheets under `src/` that `main.tsx` imports, resolved to paths. Only relative specifiers are this check's: a
  * package's sheet — `leaflet/dist/leaflet.css` — lives outside `src/` and is no file the walk would find.
