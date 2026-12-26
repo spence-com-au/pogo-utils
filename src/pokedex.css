@@ -998,12 +998,14 @@ body[data-page='pokedex'] {
 
   /**
    * The entry screen. Its picture sits on a band of the species' type colour, which is what the dialog's top is; the
-   * facts and forms follow on the ordinary panel, and the close button is pinned under all of it.
+   * facts and forms follow on the ordinary panel, and the close button is pinned under all of it. Its top is held where
+   * the tallest one has it rather than centred, so the arrows stay under a mouse held still.
    */
 
   .detail {
     width: min(560px, calc(100vw - 24px));
     max-height: calc(100vh - 48px);
+    margin-top: 24px;
     padding: 0;
     overflow: hidden auto;
     border: 0;
@@ -1512,6 +1514,7 @@ body[data-page='pokedex'] {
       max-width: none;
       height: 100dvh;
       max-height: none;
+      margin: 0;
       border-radius: 0;
     }
 
@@ -1542,6 +1545,7 @@ body[data-page='pokedex'] {
     .detail {
       @media (width > 560px) {
         max-height: calc(100dvh - 16px);
+        margin-top: 8px;
       }
     }
 
