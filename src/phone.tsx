@@ -518,8 +518,8 @@ export function Phone() {
 
   const forgetRef = useRef<HTMLDialogElement>(null);
 
-  // Not with the demo phone, whose Pokémon are kept nowhere: the export Forget would delete is the reader's own.
-  const canForget = (phone ?? lent)?.serial !== DEMO_SERIAL && (hasPokemon(inventory) || inventory.folder !== null);
+  // Not over the demo phone's Pokémon, since the export Forget would delete is the reader's own.
+  const canForget = !inventory.madeUp && (hasPokemon(inventory) || inventory.folder !== null);
 
   // Forget can go from the panel while its question is open, as when another tab forgets, and takes the question along.
   useLayoutEffect(() => {

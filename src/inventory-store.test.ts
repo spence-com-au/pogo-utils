@@ -1840,6 +1840,7 @@ test('declining over demo rows restores the kept copy rather than leaving the de
 
   await store.read(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
   expect(store.rows).toStrictEqual([{ dex: 999 }]);
+  expect(store.madeUp).toBe(true);
 
   const reading = store.read(phone(async () => bytes('bob'), 'bob-serial').phone);
   await prompted(store);
@@ -1847,6 +1848,7 @@ test('declining over demo rows restores the kept copy rather than leaving the de
   await reading;
 
   await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
+  expect(store.madeUp).toBe(false);
   expect(store.trainer).toEqual({ name: 'Alice' });
 });
 
