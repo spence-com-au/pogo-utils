@@ -4,10 +4,11 @@
  */
 
 import { h } from 'preact';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { saveFilter } from '../pgsharp/own-filters.js';
 import PokedexPage from '../pages/pokedex.js';
+import { UNSAVED } from '../stored-list.js';
 import { drawn, fill, send } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 
@@ -93,4 +94,15 @@ test('the sheet stays open once to say that a new name is not saved, and closes 
   expect(close(told).closes).toBe(false);
   save(told);
   expect(saying(told)).toBe('');
+
+  // It takes the place of what a write before it had to say, or nothing would tell why the sheet is still open.
+  Object.assign(installFakeStorage(), { refusesWrites: true });
+  vi.stubGlobal('document', { activeElement: null });
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  const refused = typing('My hunt');
+
+  save(refused);
+  expect(saying(refused)).toBe(UNSAVED);
+  expect(close(refused)).toEqual({ closes: false, says: expect.stringMatching(/^Press Save/) });
 });

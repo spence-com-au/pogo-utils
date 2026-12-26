@@ -237,6 +237,10 @@ test('a dialog that refuses to close, as one may on Escape, stays open at a clic
   expect(dialog.dispatchEvent).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'cancel', cancelable: true }));
   expect(dialog.close).not.toHaveBeenCalled();
 
+  // The second press of a double click is no answer to what it stayed open to say.
+  clickAt(at(OUTSIDE, dialog, 2));
+  expect(dialog.close).not.toHaveBeenCalled();
+
   clickAt(at(OUTSIDE, dialog));
   expect(dialog.close).toHaveBeenCalledOnce();
 });

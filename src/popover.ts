@@ -173,7 +173,8 @@ export const closeOnBackdrop = {
     fromBackdrop = onBackdrop(event);
   },
   onClick(event: TargetedMouseEvent<HTMLDialogElement>) {
-    if (fromBackdrop && onBackdrop(event)) {
+    // A dialog may have stayed open to say something, which the second press of a double one comes too soon to answer.
+    if (fromBackdrop && onBackdrop(event) && !isRepeated(event)) {
       askToClose(event.currentTarget);
     }
   },

@@ -301,7 +301,7 @@ export function FiltersSheet({
         )}
 
         <p role="status">
-          {unsaved ? UNSAVED : told ? 'Press Save to keep the new name, or Done again to leave without it.' : ''}
+          {told ? 'Press Save to keep the new name, or Done again to leave without it.' : unsaved ? UNSAVED : ''}
         </p>
         <div class="meta">
           <button
