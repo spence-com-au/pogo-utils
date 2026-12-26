@@ -224,6 +224,11 @@ body[data-page='search'] {
     font-size: 14px;
     line-height: 1.5;
     white-space: pre;
+
+    /* As `theme.css` sizes every other box. */
+    @media (pointer: coarse) {
+      font-size: 16px;
+    }
   }
 
   .output .tints {
@@ -563,7 +568,7 @@ body[data-page='search'] {
     flex-shrink: 0;
   }
 
-  /* A square for an icon, where the hold above is for a word. The clipboard fallback's words still widen Copy. */
+  /* A square for an icon, where the hold above is for a word. */
 
   .output button.copy,
   .output button.save,
@@ -573,6 +578,13 @@ body[data-page='search'] {
     justify-content: center;
     min-width: 40px;
     padding: 0 10px;
+  }
+
+  /* The search to copy by hand, where the browser would not copy it. */
+
+  .by-hand {
+    color: var(--muted);
+    font-size: 13px;
   }
 
   /**
@@ -1549,7 +1561,8 @@ body[data-page='search'] {
 
   /* Eight lines tall, or as tall as a shorter search where the browser can size a box to what it holds. */
 
-  .stand-in textarea {
+  .stand-in textarea,
+  .by-hand textarea {
     display: block;
     box-sizing: border-box;
     width: 100%;
@@ -1567,8 +1580,15 @@ body[data-page='search'] {
     field-sizing: content;
   }
 
+  /* Three lines in the card under the box, which is pinned over the results. */
+
+  .by-hand textarea {
+    max-height: calc(3lh + 10px);
+  }
+
   summary:focus-visible,
-  .stand-in textarea:focus-visible {
+  .stand-in textarea:focus-visible,
+  .by-hand textarea:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
   }
@@ -2242,7 +2262,7 @@ body[data-page='search'] {
     text-align: center;
   }
 
-  .mon-detail .lucky-word {
+  .mon-detail :is(.lucky-word, .place) {
     margin: 0;
     color: var(--muted);
     font-size: 12px;
@@ -2521,6 +2541,11 @@ body[data-page='search'] {
     .pill .bounds input,
     .pill .bounds select {
       padding-block: 9px;
+
+      /* The larger text a touch screen gives them, in the same height. */
+      @media (pointer: coarse) {
+        padding-block: 5.5px;
+      }
     }
 
     .pill .bounds.shut > .dash {

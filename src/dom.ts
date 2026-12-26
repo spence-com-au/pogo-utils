@@ -20,18 +20,25 @@ export async function copyText(text: string): Promise<boolean> {
   }
 
   try {
+    // An open dialog keeps the focus from what is outside it, and the browser would say it copied and copy nothing.
+    const holder = document.querySelector('dialog[open]') ?? document.body;
+
+    // Where a reader on the keyboard is, who goes on from there once the text is copied.
+    const focused = document.querySelector<HTMLElement>(':focus-visible');
+
     const ta = document.createElement('textarea');
 
     ta.value = text;
     ta.style.position = 'fixed';
     ta.style.opacity = '0';
-    document.body.appendChild(ta);
+    holder.appendChild(ta);
     ta.focus();
     ta.select();
 
     const ok = document.execCommand('copy');
 
-    document.body.removeChild(ta);
+    holder.removeChild(ta);
+    focused?.focus();
 
     return ok;
   } catch {

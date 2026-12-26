@@ -15,7 +15,7 @@ const LEFT_OUT = new Intl.ListFormat('en-AU', { type: 'conjunction' }).format(RE
 /** The dialog, closed until the page calls `showModal()` on `dialogRef`. */
 export function Subscribe({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | null> }) {
   const address = new URL(CALENDAR_FEED, document.baseURI).href;
-  const { label, ref, copy } = useCopy(address);
+  const { label, ref, copy } = useCopy<HTMLElement>(address);
 
   return (
     <dialog ref={dialogRef} class="modal subscribe" aria-labelledby="subscribeLabel" {...closeOnBackdrop}>

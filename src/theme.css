@@ -108,3 +108,14 @@ select,
 textarea {
   font-family: inherit;
 }
+
+/**
+ * Safari on an iPhone zooms the page in on a box whose text is under 16px as the reader goes to type in it, and leaves
+ * it zoomed once the keyboard has gone. So on a touch screen the text of every box is that size. `#root` is what
+ * outranks the pages' own sizes, all but the one of the Search box, which `search.css` gives it and its tints together.
+ */
+@media (pointer: coarse) {
+  #root :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}

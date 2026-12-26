@@ -2,11 +2,15 @@
  * Which rows of cards the results grid draws for where it sits against the window: the rows in view and a few past
  * each edge, and never none while it has a row, since a grid drawing no card has none to measure itself by. And that
  * measuring what it drew comes to an end, whatever heights its cards have. And that the card at the reader's place in
- * the grid is found again once its rows change.
+ * the grid is found again once its rows change, and what a step in the detail dialog says to a screen reader.
  */
 
+import { h } from 'preact';
 import { afterEach, expect, test, vi } from 'vitest';
-import { anchorAt, downTo, hasNeighbours, linesInView, nextLines, shapeOf } from './search-results.js';
+
+import { drawn } from '../testing/drawn.js';
+import { byForm } from '../testing/export.js';
+import { anchorAt, Detail, downTo, hasNeighbours, linesInView, nextLines, shapeOf } from './search-results.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -133,4 +137,25 @@ test('measures a row to the fraction of a pixel, by its tallest card', () => {
   vi.stubGlobal('getComputedStyle', () => ({ rowGap: '14px', gridTemplateColumns: '290px 290px 290px' }));
 
   expect(shapeOf({ querySelectorAll: () => cards } as never)).toEqual({ height: 271.78125, columns: 3 });
+});
+
+/** What the detail dialog has a screen reader say once a step comes to this Pokémon, its card `place` of `of`. */
+function saidAt(place: number, of: number) {
+  const detail = drawn(h(Detail, { row: byForm('UnownR'), sprite: null, step() {}, place, of }));
+
+  return [...detail.getElementsByTagName('*')]
+    .filter((element) => element.hasAttribute('aria-live'))
+    .map((element) => element.textContent);
+}
+
+test('a step to another Pokémon with the same name and CP says its place', () => {
+  const [cp, name] = saidAt(3, 12);
+
+  expect([cp, name]).toEqual([expect.stringMatching(/^CP \d+$/), 'Unown (R)']);
+  expect(saidAt(3, 12)).toEqual([cp, name, '3 of 12']);
+  expect(saidAt(4, 12)).toEqual([cp, name, '4 of 12']);
+  expect(saidAt(1203, 2000)).toEqual([cp, name, '1,203 of 2,000']);
+
+  // A new search left it out of the cards, so it is showing with no place among them.
+  expect(saidAt(0, 12)).toEqual([cp, name, '']);
 });

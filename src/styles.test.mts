@@ -738,6 +738,34 @@ test('the page behind an open window keeps its place, and does not move sideways
   expect(declared.get("html:not(:has(> body[data-page='map'])) scrollbar-gutter")).toBe('stable');
 });
 
+test('the text of every box is large enough on a touch screen that an iPhone does not zoom in on it', () => {
+  // Safari there zooms in on a box whose text is under 16px, and stays zoomed once the keyboard has gone (#2632).
+  const sizes = new Map<string, string>();
+  const outranking: string[] = [];
+
+  for (const sheet of sources('.css')) {
+    postcss.parse(readFileSync(sheet, 'utf8')).walkDecls('font-size', ({ parent, value }) => {
+      const media = [parent, parent?.parent].find((one) => one?.type === 'atrule') as AtRule | undefined;
+      const { selectors } = (parent === media ? parent?.parent : parent) as Rule;
+
+      for (const selector of selectors) {
+        if (media?.params === '(pointer: coarse)') {
+          sizes.set(selector, value);
+        } else if (/(input|select|textarea)#\S+$/.test(selector)) {
+          outranking.push(selector);
+        }
+      }
+    });
+  }
+
+  expect(sizes.get('#root :is(input, select, textarea)')).toBe('16px');
+
+  // A box sized by its id outranks that, so it has a size of its own there. The tints line up with the words over them.
+  expect(outranking).toEqual(['.output input#query']);
+  expect(sizes.get('.output input#query')).toBe('16px');
+  expect(sizes.get('.output .tints')).toBe('16px');
+});
+
 test('what grows while pinned is held to a share of the window and scrolls', () => {
   /*
    * The card holding the search stays at the top of the window, so whatever grows with the search has to stop short of

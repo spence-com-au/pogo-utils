@@ -143,6 +143,7 @@ body[data-page='pokedex'] {
   }
 
   .dexhead .top,
+  .dexhead .narrowed,
   .dexhead .stats {
     max-width: calc(var(--content-w) - 44px);
     margin: 0 auto;
@@ -189,6 +190,14 @@ body[data-page='pokedex'] {
   .dexhead .top::after {
     flex: 1 1 0;
     content: '';
+  }
+
+  /* The search and the filters that are on, against the region's name so the two are read as one. */
+  .dexhead .narrowed {
+    padding: 0 22px;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   .dexhead .stats {
@@ -383,6 +392,7 @@ body[data-page='pokedex'] {
     font-size: 15px;
     font-weight: 600;
     text-align: center;
+    overflow-wrap: anywhere;
   }
 
   .nomatch .elsewhere {
@@ -1412,6 +1422,10 @@ body[data-page='pokedex'] {
       flex-wrap: wrap;
       row-gap: 4px;
       padding: 14px 14px 4px;
+    }
+
+    .dexhead .narrowed {
+      padding-inline: 14px;
     }
 
     /**

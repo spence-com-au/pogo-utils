@@ -27,6 +27,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useBrieflySaid, useCopy } from '../copy.js';
 import { usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
+import { copyHint } from '../platform.js';
 import { pushQuery, replaceQuery } from '../router.js';
 import { unquoted } from '../search/atoms.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
@@ -195,7 +196,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const refused = typing.rawError !== null && typing.raw !== '';
   const canCopy = copyable(read) && !refused;
 
-  const copying = useCopy(query);
+  const copying = useCopy<HTMLTextAreaElement>(query);
+  const copied = copying.label === 'Copied';
   const [saveLabel, setSaveLabel] = useBrieflySaid('Save');
   const saved = saveLabel === 'Saved';
 
@@ -641,36 +643,21 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             <code class="sr" aria-live="polite">
               {!editing && rawError === null ? query : ''}
             </code>
-            {/*
-             * The node *Copy*'s clipboard fallback selects from, hidden. Holds `query` whatever the box is showing, so
-             * the reader copies the string the game reads rather than their own brackets.
-             * `aria-hidden` stops the screen reader naming it a second time — the live region above says it already.
-             */}
-            <code ref={copying.ref} class="sr" aria-hidden="true">
-              {query}
-            </code>
             {/* A label that changes is not read out by itself. Filled once the dialog is shut, which would hide it. */}
             <span class="sr" role="status">
               {saved && 'Saved'}
             </span>
             <span class="buttons">
-              {/*
-               * Icons rather than words, the label going to `aria-label` and `title` instead. The clipboard fallback
-               * keeps its words, being an instruction no icon gives.
-               */}
+              {/* Icons rather than words, the label going to `aria-label` and `title` instead. */}
               <button
                 type="button"
-                class={copying.label === 'Copy' ? 'copy' : 'copy done'}
-                aria-label={copying.label}
-                title={copying.label}
+                class={copied ? 'copy done' : 'copy'}
+                aria-label={copied ? 'Copied' : 'Copy'}
+                title={copied ? 'Copied' : 'Copy'}
                 disabled={!canCopy}
                 onClick={copying.copy}
               >
-                {copying.label === 'Copy'
-                  ? icon(COPY_ICON)
-                  : copying.label === 'Copied'
-                    ? icon(DONE_ICON)
-                    : copying.label}
+                {icon(copied ? DONE_ICON : COPY_ICON)}
               </button>
 
               <button
@@ -698,6 +685,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               </button>
             </span>
           </div>
+
+          {/*
+           * The search to copy by hand, where the browser would not copy it. `query` whatever the box is showing, so
+           * the reader copies the string the game reads rather than their own brackets. It sits in a text box so that
+           * Select All, by keys or a phone's menu, takes the search rather than the whole page.
+           */}
+          {copying.refused && canCopy && (
+            <label class="by-hand">
+              {copyHint(navigator)}.
+              <textarea ref={copying.ref} value={query} rows={3} readOnly spellcheck={false} />
+            </label>
+          )}
 
           <div class="meta">
             <label class="toggle" title="Write the same search in fewer characters">
@@ -822,7 +821,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           filters={known}
           view={{ group: state.group, sort: state.sort }}
           onGroup={(group, kept) => setState((was) => withGroup(was, group, kept))}
-          onSort={(sort) => setState((was) => settled({ ...was, sort }))}
+          onSort={(change) => setState((was) => settled({ ...was, sort: change(was.sort) }))}
           folded={collapsed.includes('results')}
           onFold={() => toggleCollapsed('results')}
           onPast={(back) => setBackToResults(() => back)}
