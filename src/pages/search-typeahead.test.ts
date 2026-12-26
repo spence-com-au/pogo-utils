@@ -1,19 +1,27 @@
 /**
  * When the Search box turns back into pills after a press leaves it: once the press has clicked, so the taller box
  * does not move the button out from under it, and once another has had time to follow it where it was on a button the
- * box would move. Played on a bare `EventTarget`, each event sent in the task a browser sends it in.
+ * box would move. And when text typed in it is read, which waits for a press on Group as well. Played on a bare
+ * `EventTarget`, each event sent in the task a browser sends it in.
  */
 
+import { h } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
-import { AGAIN, watchPresses } from './search-typeahead.js';
+import { drawn } from '../testing/drawn.js';
+import { AGAIN, useTypeahead, watchPresses, type TypeaheadInputs } from './search-typeahead.js';
+
+vi.mock('preact/hooks', async (original) => ({
+  ...(await original<object>()),
+  useEffect: (effect: () => void) => effect(),
+}));
 
 /** What happened, in order: the events the page was sent, and the change once it was made. */
 let seen: string[];
 
 let page: EventTarget;
 let leaving: AbortController;
-let afterPress: ReturnType<typeof watchPresses>;
+let afterPress: ReturnType<typeof watchPresses>['afterPress'];
 
 /** Whether the presses sent are on a button the change would move, as *Copy* is on a phone. */
 let onButton: boolean;
@@ -23,7 +31,7 @@ beforeEach(() => {
   page = new EventTarget();
   leaving = new AbortController();
   onButton = false;
-  afterPress = watchPresses(page, leaving.signal, () => onButton);
+  ({ afterPress } = watchPresses(page, leaving.signal, () => onButton));
 });
 
 /** A pointer event with the mouse buttons down that a browser says are, or a mouse event. */
@@ -185,4 +193,43 @@ test('a page left during the wait is not changed', () => {
   vi.advanceTimersByTime(AGAIN * 2);
 
   expect(seen).not.toContain('pills');
+});
+
+test('text typed is not read while a press is down on Group or the sort, which the results could move', () => {
+  const setTree = vi.fn();
+  const field = { value: 'shiny', selectionStart: 5, selectionEnd: 5 } as HTMLInputElement;
+  let box = {} as ReturnType<typeof useTypeahead>;
+
+  holdClock();
+
+  // The page stands for the button too, as what its events are sent to.
+  const closest = (selector: string) => (selector === '.arrange' ? page : null);
+
+  vi.stubGlobal('Element', EventTarget);
+  vi.stubGlobal('document', Object.assign(page, { getElementById: () => null, closest }));
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  drawn(
+    h(() => {
+      box = useTypeahead({
+        setTree,
+        dropTyped() {},
+        known: new Map(),
+        views: new Map(),
+        named: [],
+      } as unknown as TypeaheadInputs);
+
+      return null;
+    }, {}),
+  );
+
+  box.inputRef.current = field;
+  box.onInput();
+  send('pointerdown', 1);
+  vi.advanceTimersByTime(10_000);
+  expect(setTree).not.toHaveBeenCalled();
+
+  send('pointerup');
+  vi.advanceTimersByTime(10_000);
+  expect(setTree).toHaveBeenCalledOnce();
 });
