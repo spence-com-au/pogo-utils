@@ -9,7 +9,7 @@ import { eventStore } from '../event-store.js';
 import { drawn, press } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 
-// The page's want a browser, as a press would have them run.
+// The page's effects want a browser, and a press would run them.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
 
 let entry: { key: string };
