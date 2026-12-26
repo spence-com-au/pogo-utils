@@ -706,8 +706,28 @@ export class InventoryStore extends Store {
    * export the reader had opened or read off a real phone before trying the demo. Nothing kept leaves the panel reading
    * as it did before the demo. The write side is left alone, so within this store only `clear`'s delete takes a kept
    * copy out of IndexedDB.
+   *
+   * A file still being read goes on without the demo phone, to land or to ask whether to replace the kept copy. One
+   * that has already asked is dropped.
    */
   #dropDemo(): void {
+    // `#reading` is null once a file is parsed, while it is compared with the kept copy, which the demo phone's read is
+    // not.
+    const file = this.#reading === 'file' || this.#reading === null;
+
+    if (this.status.state === 'reading' && file && this.pendingReplace === null) {
+      this.#serial = null;
+
+      // The rows on show can be the reader's own, back as they turned down another trainer's export.
+      if (this.#madeUp) {
+        this.#blank();
+      }
+
+      this.emit();
+
+      return;
+    }
+
     this.#forget();
 
     void this.restore();
