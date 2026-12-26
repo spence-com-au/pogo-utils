@@ -30,6 +30,19 @@ const sources = (ext: string) =>
     .filter((entry) => entry.isFile() && entry.name.endsWith(ext))
     .map((entry) => join(entry.parentPath, entry.name));
 
+/** What a page's sheet declares outside every `@media` block, each value by its selector and property. */
+function declaredIn(page: string) {
+  const declared = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (parent instanceof Rule && parent.parent?.type !== 'atrule') {
+      parent.selectors.forEach((selector) => declared.set(`${selector} ${prop}`, value));
+    }
+  });
+
+  return declared;
+}
+
 /**
  * The ids a stylesheet selects on, read out of selector text rather than out of the file whole: `#fff` is a colour and
  * `#1a1d25` is another, and both live in declarations. Walking the parsed rules leaves the selectors, including a rule
@@ -793,6 +806,15 @@ test('every button and box on the Pokédex has an edge in a contrast theme', () 
 
   // The counts at the top have no fill or shadow to lose.
   expect([...bare]).toEqual(['.dexhead .stats button']);
+});
+
+test('which switches of a Pokédex entry are on is drawn by more than their colour', () => {
+  // A ring on each, whose edge is wide enough to fill it on one that is on.
+  const declared = declaredIn('pokedex');
+
+  expect(declared.get('.facts .chip::before border')).toBe('2px solid');
+  expect(declared.get('.facts .chip::before width')).toBe('10px');
+  expect(declared.get(".facts .chip[aria-pressed='true']::before border-width")).toBe('5px');
 });
 
 test('the Pokédex region list says what is open and how much is registered in a contrast theme', () => {
