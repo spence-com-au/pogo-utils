@@ -19,6 +19,7 @@ import { colourOf, inkOn, type Types } from '../pokedex/types.js';
 import {
   AVAILABILITY_LABELS,
   availabilityOf,
+  counted,
   emptyState,
   FLAGS,
   fromFragment,
@@ -617,6 +618,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const generation = GENERATIONS.find(({ number }) => number === state.generation);
   const region = generation === undefined ? ALL_REGIONS.name : regionsOf(generation);
   const held = visible.filter((entry) => registered(entry, state.mode, marks)).length;
+  const total = visible.filter((entry) => counted(entry, state.mode)).length;
 
   /** The species the search picks from: those of the region chosen, or every one. */
   const searched =
@@ -647,9 +649,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     <div class="dexroot" data-mode={state.mode}>
       {/*
        * The card the game heads a region's grid with: the region's name, how many of it are registered in this mode
-       * against how many there are, and beneath that the counts for every mode but the plain one. Pressing a count
-       * switches to its mode, and pressing the one already on goes back to the plain dex — a count is a toggle, where
-       * a tab along the foot only ever selects.
+       * against how many the mode counts, and beneath that the counts for every mode but the plain one. Pressing a
+       * count switches to its mode, and pressing the one already on goes back to the plain dex — a count is a toggle,
+       * where a tab along the foot only ever selects.
        *
        * The counts are over what the filters leave, which is also how the page says a filter did anything, so the card
        * carries the live region rather than a second line of text saying the same number again. The filters are named
@@ -664,7 +666,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           </h1>
           <p class="count" aria-live="polite">
             <span class="sr">{MODES.find(({ id }) => id === state.mode)?.label} registered: </span>
-            {held.toLocaleString(LOCALE)} / {visible.length.toLocaleString(LOCALE)}
+            {held.toLocaleString(LOCALE)} / {total.toLocaleString(LOCALE)}
           </p>
         </div>
         {searching && (
@@ -1016,7 +1018,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         <ul>
           {[null, ...GENERATIONS].map((row) => {
             const number = row?.number ?? null;
-            const of = ENTRIES.filter((entry) => number === null || entry.generation === number);
+            const of = ENTRIES.filter(
+              (entry) => (number === null || entry.generation === number) && counted(entry, state.mode),
+            );
             const got = of.filter((entry) => registered(entry, state.mode, marks)).length;
             const starters = row?.starters ?? ALL_REGIONS.starters;
 

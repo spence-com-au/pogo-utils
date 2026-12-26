@@ -79,6 +79,12 @@ export function registered(entry: Entry, mode: Mode, marks: Marks) {
   return mode === 'pokemon' ? entry.released : entry.slots[mode].some(({ key }) => marks[mode].has(key));
 }
 
+/**
+ * Whether a mode counts a species among those there are to register: every one in the plain dex, as the game does, and
+ * in a hunt's only what can be marked there, so that a region with nothing left to find is complete.
+ */
+export const counted = (entry: Entry, mode: Mode) => mode === 'pokemon' || entry.slots[mode].length > 0;
+
 export function emptyState(): State {
   return { mode: 'pokemon', q: '', generation: null, availability: '', flags: new Set(), open: null, pgsharp: false };
 }
