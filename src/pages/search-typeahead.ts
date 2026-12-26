@@ -23,6 +23,7 @@ import {
   joinerFor,
   joinerPast,
   keptBy,
+  numberAfter,
   offers,
   possible,
   readBox,
@@ -686,7 +687,7 @@ export function useTypeahead({
       setPicked(undefined);
     } else {
       const waiting = waitingAfter(after.text, after.caret, row);
-      const going = waiting === null ? NEXT_JOINED : NEXT;
+      const going = numberAfter(row) ?? (waiting === null ? NEXT_JOINED : NEXT);
 
       waitingRef.current = waiting;
       waitedRef.current.push(waiting);
