@@ -241,6 +241,25 @@ test('a mark that could not be saved is said until the reader moves on from it',
   }
 });
 
+test('a double press turns marking on or off once, and does nothing to the tile behind the button', () => {
+  const { page, tile, button } = grid('m=shiny');
+  const start = button('Mark what you have');
+
+  press(start);
+  press(start, 2);
+  expect(start.textContent).toBe('Done');
+
+  // Bulbasaur has one shiny form to mark, and Meowth three, for which its entry opens.
+  press(tile('0001'), 2);
+  press(tile('0052'), 2);
+  expect(localStorage.getItem(MARK_KEYS.shiny)).toBeNull();
+  expect([...page.getElementsByTagName('h2')].some((name) => name.textContent === 'Meowth')).toBe(false);
+
+  press(start);
+  press(start, 2);
+  expect(start.textContent).toBe('Mark what you have');
+});
+
 test('a marked tile goes once the reader changes what the grid shows', () => {
   const { tile, button, shown } = grid('m=xxl&q=saur&f=hunt-xxl');
 
