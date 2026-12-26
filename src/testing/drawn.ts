@@ -2,18 +2,33 @@
  * A page as it is first drawn, for a test of what it says to a reader. The tree is `@xmldom/xmldom`'s, as in `xml.ts`:
  * Preact asks a document for elements, attributes and text and for little else, so no browser has to stand behind it.
  *
- * Nothing in it is laid out, no press reaches a handler and no `useEffect` runs, so what a page does with its document
- * once drawn is not here to test.
+ * Nothing in it is laid out and its `useEffect`s do not run, so what a page does with its document once drawn is not
+ * here to test, but for what `press` has it draw.
  */
 
-import { DOMImplementation, Element as XmlElement } from '@xmldom/xmldom';
+import { DOMImplementation, Element as XmlElement, Node as XmlNode } from '@xmldom/xmldom';
 import { options, render, type ComponentChild } from 'preact';
+
+/** What Preact has each element call for an event, by the event's name. */
+const handlers = new WeakMap<object, Map<string, (event: object) => void>>();
 
 export function drawn(page: ComponentChild): Element {
   const root = new DOMImplementation().createDocument(null, 'root').documentElement as unknown as Element;
 
   // What Preact asks of an element that xmldom's has not got: a place for handlers, and one for a `style` given apart.
-  Object.assign(XmlElement.prototype, { addEventListener() {}, style: { setProperty() {} } });
+  Object.assign(XmlElement.prototype, {
+    addEventListener(this: object, type: string, handler: (event: object) => void) {
+      handlers.set(this, new Map(handlers.get(this)).set(type, handler));
+    },
+    style: { setProperty() {} },
+  });
+
+  // And, as something goes from the page that is drawn again, a node to take itself off it.
+  Object.assign(XmlNode.prototype, {
+    remove(this: XmlNode) {
+      this.parentNode?.removeChild(this);
+    },
+  });
 
   // Neither the effects nor a second drawing, which are for a page somebody has open.
   options.requestAnimationFrame = () => {};
@@ -24,4 +39,14 @@ export function drawn(page: ComponentChild): Element {
   render(page, root);
 
   return root;
+}
+
+/**
+ * Presses a button of a page already `drawn` and draws the page again. A `detail` of 2 is the second press of a double
+ * one. The `useEffect`s of the drawing before run first, so a test mocks them where they want more of a browser.
+ */
+export function press(button: Element, detail = 1) {
+  options.debounceRendering = (redraw) => redraw();
+  handlers.get(button)?.get('click')?.call(button, { type: 'click', detail });
+  options.debounceRendering = () => {};
 }
