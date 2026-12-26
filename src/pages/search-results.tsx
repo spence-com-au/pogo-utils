@@ -63,7 +63,7 @@ import {
   type SortKey,
   type View,
 } from '../search/view.js';
-import { closeOnBackdrop, useDismiss } from '../popover.js';
+import { closeOnBackdrop, isRepeated, useDismiss } from '../popover.js';
 import type { Node } from '../search/tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
@@ -223,7 +223,7 @@ function Card({
   sprite: string | null;
   place: number;
   of: number;
-  onOpen: () => void;
+  onOpen: (event: MouseEvent) => void;
 }) {
   const marks = badgesOf(row);
 
@@ -1640,7 +1640,18 @@ export function Results({
               items={opened.rows}
               keyOf={(row) => row.index}
               card={(row, place, of) => (
-                <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => openDetail(row)} />
+                <Card
+                  row={row}
+                  sprite={spriteOf(row)}
+                  place={place}
+                  of={of}
+                  onOpen={(event) => {
+                    // A double click on the group's card would otherwise open the Pokémon now in its place as well.
+                    if (!isRepeated(event)) {
+                      openDetail(row);
+                    }
+                  }}
+                />
               )}
               label={textOf(opened.label)}
             />
