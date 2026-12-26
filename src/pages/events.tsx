@@ -323,10 +323,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read
    * live rather than as a snapshot of the IDs, so a card opened or marked as seen drops out as its mark does.
    */
-  const [onlyNew, setOnlyNew] = useState(false);
+  const [onlyNew, setOnlyNew] = useKept('onlyNew', false);
 
   /** Whether the reader has narrowed the cards to the dismissed events, by pressing the summary's count of them. */
-  const [onlyDismissed, setOnlyDismissed] = useState(false);
+  const [onlyDismissed, setOnlyDismissed] = useKept('onlyDismissed', false);
 
   /**
    * The IDs of the events dismissed since the reader last changed what the page shows, whose cards give their places to
