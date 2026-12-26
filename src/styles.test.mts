@@ -898,6 +898,7 @@ test("every box the Search page draws a filter's own words in breaks a word too 
   const breaking = breakingSelectors(readFileSync(join(STYLES, 'search.css'), 'utf8'));
   const drawn = [
     '.filters button',
+    '.naming .help',
     '.sending .pick .name',
     ".pill:not([data-kind='range']) .face",
     '.help code',

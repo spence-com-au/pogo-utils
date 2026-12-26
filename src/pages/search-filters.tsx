@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { keepFocus } from '../focus.js';
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
-import { closeOnBackdrop } from '../popover.js';
+import { closeOnBackdrop, isRepeated } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import {
   allFilters,
@@ -829,6 +829,9 @@ export function FiltersPanel({
  * until the reader types in that box, which until then shows the description of the filter being replaced. A blank one
  * is `undefined`, which `JSON.stringify` leaves out of what is stored.
  *
+ * Names that differ only in case, signs or emoji are one filter's to `filter(…)`, though a reader can mean two by them,
+ * as by Nidoran♀ and Nidoran♂. So a filter whose name is written another way is named and asked about before it goes.
+ *
  * `onSaved` is called once a filter is saved, for the page to say so: the Filters panel it goes in can be folded.
  */
 export function SavingDialog({
@@ -845,14 +848,20 @@ export function SavingDialog({
   const [naming, setNaming] = useState('');
   const [describing, setDescribing] = useState<string | null>(null);
   const [looping, setLooping] = useState(false);
+  const [asking, setAsking] = useState(false);
   const { own, unsaved, changeOwnFilters } = filters;
   const unreadable = naming.trim() !== '' && !referable(naming);
   const replaced = own.find(({ label }) => sameName(label, naming.trim()));
   const description = describing ?? replaced?.description ?? '';
 
+  /** The name of the filter to be replaced where it is written another way, or null. */
+  const other = replaced === undefined || replaced.label === naming.trim() ? null : replaced.label;
+  const asked = asking && other !== null;
+
   /**
-   * The pills saved as a filter under the name typed, the dialog staying open on a refusal to say so. A filter that
-   * would refer to itself, directly or through others, is refused before anything is written.
+   * The pills saved as a filter under the name typed, the dialog staying open to ask about another it would replace, or
+   * on a refusal to say so. A filter that would refer to itself, directly or through others, is refused before anything
+   * is written.
    */
   function saveFilter(event: Event) {
     event.preventDefault();
@@ -862,7 +871,9 @@ export function SavingDialog({
 
     setLooping(loops);
 
-    if (!loops && changeOwnFilters((list) => withOwnFilter(list, filter))) {
+    if (!loops && other !== null && !asking) {
+      setAsking(true);
+    } else if (!loops && changeOwnFilters((list) => withOwnFilter(list, filter))) {
       dialogRef.current?.close();
       onSaved();
     }
@@ -878,6 +889,7 @@ export function SavingDialog({
         setNaming('');
         setDescribing(null);
         setLooping(false);
+        setAsking(false);
       }}
     >
       <form onSubmit={saveFilter}>
@@ -892,6 +904,7 @@ export function SavingDialog({
           onInput={(event) => {
             setNaming(event.currentTarget.value);
             setLooping(false);
+            setAsking(false);
           }}
         />
         <input
@@ -902,8 +915,12 @@ export function SavingDialog({
           autocomplete="off"
           onInput={(event) => setDescribing(event.currentTarget.value)}
         />
-        <p class="help" hidden={replaced === undefined}>
-          This replaces your filter with that name.
+        <p class="help" hidden={replaced === undefined || asked}>
+          This replaces your filter {other === null ? 'with that name' : `${other}, which counts as the same name`}.
+        </p>
+        {/* Drawn empty until there is a question, since a screen reader follows only a region already there. */}
+        <p class="help" role="status">
+          {asked && `Your filter ${other} counts as the same name. Replace it?`}
         </p>
         <p class="broken" role="alert" hidden={!unreadable}>
           A search can't name this filter. Leave out , &amp; | ! ; : and brackets.
@@ -919,8 +936,18 @@ export function SavingDialog({
           <button type="button" class="use" onClick={() => dialogRef.current?.close()}>
             Cancel
           </button>
-          <button type="submit" class="confirm" disabled={naming.trim() === '' || unreadable}>
-            Save
+          <button
+            type="submit"
+            class="confirm"
+            disabled={naming.trim() === '' || unreadable}
+            onClick={(event) => {
+              // The second press of a double click on Save is not an answer to the question the first one asked.
+              if (isRepeated(event)) {
+                event.preventDefault();
+              }
+            }}
+          >
+            {asked ? 'Replace' : 'Save'}
           </button>
         </div>
       </form>

@@ -290,10 +290,11 @@ reference, not a copy: the pill keeps the name, in the box and in the link, and 
 only when Copy writes the string and when the results are judged, multiplied into the rest as a bracketed group is. So
 saving a filter again changes every search that names it, rather than leaving copies of the old search behind.
 `!filter(Nundo)` rules a filter out. A filter may name another, and saving one that would come back round to itself is
-refused. Names are matched ignoring case and punctuation; where one of yours shares a built-in's name, yours wins, and a
-hidden filter still works. Typed in the box, a reference lays the results out as its filter does as well, where the view
-tail below does not say otherwise. A name this browser holds no filter under, such as one of a sender's own in a shared
-link, is a dashed pill that turns Copy off. A built-in works in any browser.
+refused. Names are matched ignoring case and punctuation, signs and emoji among it, so saving one as Nidoran♂ asks
+before it replaces your Nidoran♀; where one of yours shares a built-in's name, yours wins, and a hidden filter still
+works. Typed in the box, a reference lays the results out as its filter does as well, where the view tail below does not
+say otherwise. A name this browser holds no filter under, such as one of a sender's own in a shared link, is a dashed
+pill that turns Copy off. A built-in works in any browser.
 
 **Pressing a built-in in the panel puts in `filter(Name)` for it**, one pill in place of a search that can run to
 dozens, as Legacy moves does. Where one of yours shares its name, the pill would find yours, so the built-in's search is

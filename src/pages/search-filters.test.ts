@@ -1,16 +1,19 @@
 /**
  * Where a filter dragged by its grip lands in the Filters panel, from where the cards stood as the drag began: beside
  * the card the pointer is over or nearest, or in a column in the place of the nearest, and nowhere while that is its
- * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box.
+ * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box, and what the
+ * dialog that saves one asks before it replaces another.
  */
 
-import { expect, test } from 'vitest';
+import { h } from 'preact';
+import { expect, test, vi } from 'vitest';
 
 import { allFilters, type OwnFilter } from '../search/filters.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import { emptyTree } from '../search/tree.js';
+import { drawn, fill, send } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
-import { inUse, slideFor, spotAt, type Place } from './search-filters.js';
+import { inUse, SavingDialog, slideFor, spotAt, type Filters, type Place } from './search-filters.js';
 
 /**
  * Two rows of cards with 8 pixels between them: Apex and Nundo above, and Tradeable below, wider than Apex and
@@ -119,4 +122,82 @@ test('a built-in one of the reader’s filters shares a name with is in use wher
 
   expect(using('0attack & 0defense & 0hp', null, [nundo])).toEqual(['builtin:nundo']);
   expect(using('lucky', null, [nundo])).toEqual(['own:nundo']);
+});
+
+/** The saving dialog with the reader's filters `own`, for a name to be typed in and saved. */
+function saving(own: OwnFilter[]) {
+  let kept = own;
+
+  const changeOwnFilters = (change: (list: readonly OwnFilter[]) => OwnFilter[]) => {
+    kept = change(kept);
+
+    return true;
+  };
+
+  const filters = { own, unsaved: false, changeOwnFilters } as Filters;
+  const dialogRef = { current: null as HTMLDialogElement | null };
+  const page = drawn(h(SavingDialog, { dialogRef, filters, fragment: 'q=A1_Tlucky', onSaved() {} }));
+  const [name] = page.getElementsByTagName('input');
+  const save = page.getElementsByTagName('button')[1] as Element;
+
+  Object.assign(dialogRef.current as object, { close() {} });
+
+  return {
+    kept: () => kept.map(({ label, fragment }) => `${label} ${fragment}`),
+    type: (typed: string) => fill(name as Element, typed),
+    press: () => send(page.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} }),
+    save,
+
+    /** What the dialog says of the name, and what its last button is called. */
+    says: () => [
+      ...[...page.getElementsByTagName('p')]
+        .filter((line) => !line.hasAttribute('hidden') && line.textContent !== '')
+        .map((line) => line.textContent),
+      save.textContent,
+    ],
+  };
+}
+
+test('a filter whose name differs only by a sign is named and asked about before it is replaced', () => {
+  const dialog = saving([{ label: 'Nidoran♀', fragment: 'q=A1_Tshiny' }]);
+  const question = ['Your filter Nidoran♀ counts as the same name. Replace it?', 'Replace'];
+
+  dialog.type('Nidoran♂');
+  expect(dialog.says()).toEqual(['This replaces your filter Nidoran♀, which counts as the same name.', 'Save']);
+
+  dialog.press();
+  expect(dialog.says()).toEqual(question);
+  expect(dialog.kept()).toEqual(['Nidoran♀ q=A1_Tshiny']);
+
+  // Another name typed is a new save, asked about again where it needs to be.
+  dialog.type('Nidorina');
+  expect(dialog.says()).toEqual(['Save']);
+
+  dialog.type('nidoran');
+  dialog.press();
+  expect(dialog.says()).toEqual(question);
+
+  dialog.press();
+  expect(dialog.kept()).toEqual(['nidoran q=A1_Tlucky']);
+});
+
+test('a filter is saved over under the very name it has without a question', () => {
+  const dialog = saving([{ label: 'Nidoran♀', fragment: 'q=A1_Tshiny' }]);
+
+  dialog.type('Nidoran♀');
+  expect(dialog.says()).toEqual(['This replaces your filter with that name.', 'Save']);
+
+  dialog.press();
+  expect(dialog.kept()).toEqual(['Nidoran♀ q=A1_Tlucky']);
+});
+
+test('the second press of a double click on Save does not answer the question the first one asks', () => {
+  const { save } = saving([]);
+  const preventDefault = vi.fn();
+
+  send(save, { type: 'click', detail: 1, preventDefault });
+  expect(preventDefault).not.toHaveBeenCalled();
+
+  send(save, { type: 'click', detail: 2, preventDefault });
+  expect(preventDefault).toHaveBeenCalled();
 });
