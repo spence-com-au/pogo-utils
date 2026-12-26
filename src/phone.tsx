@@ -493,6 +493,10 @@ export function Phone() {
 
   // The <dialog> follows `pendingReplace`: opened as modal while a prompt is open, closed once the store has an
   // answer. Escape and a backdrop click close it, and `close` with no answer resolved means decline.
+  //
+  // Replace is answered by another prompt where another tab has kept somebody else's Pokémon meanwhile. The focus then
+  // goes back to Keep, as in a dialog just opened, so a screen reader says the new name and a second press of Enter
+  // replaces nothing.
   useEffect(() => {
     const dialog = replaceRef.current;
 
@@ -504,6 +508,8 @@ export function Phone() {
       dialog.showModal();
     } else if (pendingReplace === null && dialog.open) {
       dialog.close();
+    } else if (pendingReplace !== null) {
+      dialog.querySelector('button')?.focus();
     }
   }, [pendingReplace]);
 

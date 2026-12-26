@@ -145,6 +145,9 @@ export class InventoryStore extends Store {
    */
   #madeUp = false;
 
+  /** Whether another tab has kept an export since the one the rows came from. */
+  #behind = false;
+
   /** What the read under way is of, so a second read of the same phone is left to the first. */
   #reading: Phone | 'file' | null = null;
 
@@ -229,7 +232,8 @@ export class InventoryStore extends Store {
    * Tells the site's other browser tabs over `channel` each time the kept copy changes here, and follows them as they
    * tell this one: a read off the phone in the tab with the phone turn shows in every tab, and a Forget forgets in
    * every tab. A tab showing the demo phone's made-up rows keeps them, and one partway through a read or a prompt of
-   * its own lets that finish, its outcome being the newer.
+   * its own lets that finish, its outcome being the newer. Where that brings nothing, as a read that fails or a prompt
+   * turned down, the tab then shows what the other one kept.
    */
   share(channel: KeptChannel): void {
     this.#channel = channel;
@@ -239,6 +243,8 @@ export class InventoryStore extends Store {
   /** Another tab changed the kept copy: read it again, or forget what was read as that tab did. */
   #heard(notice: KeptNotice): void {
     if (notice.type === 'kept') {
+      this.#behind = true;
+
       if (!this.#madeUp && !this.#busy()) {
         void this.restore();
       }
@@ -345,6 +351,7 @@ export class InventoryStore extends Store {
       this.unread = null;
       this.unkept = false;
       this.#madeUp = false;
+      this.#behind = false;
 
       this.#own(landed.rows);
 
@@ -507,6 +514,9 @@ export class InventoryStore extends Store {
   /**
    * What the reader answered the prompt open over the kept copy: true to replace it with the new read, false to keep
    * the old one. Only meaningful while `pendingReplace` is set; a stray call is ignored.
+   *
+   * The prompt stays open after true until `#land` has looked again at whose copy is kept, since it may have to ask
+   * about somebody else's.
    */
   answerReplace(approved: boolean): void {
     const resolve = this.#pendingResolve;
@@ -515,9 +525,12 @@ export class InventoryStore extends Store {
       return;
     }
 
-    this.pendingReplace = null;
     this.#pendingResolve = null;
-    this.emit();
+
+    if (!approved) {
+      this.pendingReplace = null;
+      this.emit();
+    }
 
     resolve(approved);
   }
@@ -561,26 +574,17 @@ export class InventoryStore extends Store {
       // has set a mirror still sees it there. A null on either side cannot be compared (an older export without an
       // `account` block, or the demo's made-up rows), so it is passed through.
       if (willKeep && landed.trainer !== null) {
-        const existing = await this.#readKept();
+        const next = landed.trainer;
+        let previous = await this.#keptTrainer();
+        let asked: string | null = null;
 
-        if (this.#token !== token) {
-          return false;
-        }
+        // Looked at again after a yes, since another tab may have kept somebody else's while the prompt was open.
+        while (this.#token === token && previous !== null && previous.name !== next.name && previous.name !== asked) {
+          asked = previous.name;
 
-        const previous = existing === null ? null : await trainerOfKept(existing);
-
-        if (this.#token !== token) {
-          return false;
-        }
-
-        if (previous !== null && previous.name !== landed.trainer.name) {
-          const approved = await this.#ask(previous, landed.trainer);
-
-          if (this.#token !== token) {
-            return false;
-          }
-
-          if (!approved) {
+          if (await this.#ask(previous, next)) {
+            previous = await this.#keptTrainer();
+          } else if (this.#token === token) {
             this.status = { state: 'idle' };
             this.emit();
 
@@ -590,6 +594,12 @@ export class InventoryStore extends Store {
             return true;
           }
         }
+
+        if (this.#token !== token) {
+          return false;
+        }
+
+        this.pendingReplace = null;
       }
 
       const kept: Kept = { text: landed.text, at: Date.now(), trainer: landed.trainer };
@@ -601,6 +611,7 @@ export class InventoryStore extends Store {
       this.unread = null;
       this.unkept = false;
       this.#madeUp = !willKeep;
+      this.#behind = false;
       this.status = { state: 'idle' };
 
       // A file is no phone, so leave `#serial` at null — a kept file standing in for a phone must not be mistaken for
@@ -629,8 +640,9 @@ export class InventoryStore extends Store {
       }
 
       // A read that started while the kept copy was being parsed cancelled that restore, and one over the demo dropped
-      // its rows, so a failure with nothing on screen falls back to what is kept.
-      if (this.rows === null) {
+      // its rows, so a failure with nothing on screen falls back to what is kept. So does one after another tab kept a
+      // newer export meanwhile, unless the rows are the demo's.
+      if (this.rows === null || (this.#behind && !this.#madeUp)) {
         void this.#restore(false);
       }
     }
@@ -658,13 +670,9 @@ export class InventoryStore extends Store {
   #dropPending(): void {
     const resolve = this.#pendingResolve;
 
-    if (resolve === null) {
-      return;
-    }
-
     this.pendingReplace = null;
     this.#pendingResolve = null;
-    resolve(false);
+    resolve?.(false);
   }
 
   /** The kept record on IndexedDB, or null where there is none or the browser refused storage. */
@@ -678,6 +686,13 @@ export class InventoryStore extends Store {
     }
 
     return isKept(value) ? value : null;
+  }
+
+  /** Whose the kept copy is, or null with none kept or where it names nobody. */
+  async #keptTrainer(): Promise<Trainer | null> {
+    const kept = await this.#readKept();
+
+    return kept === null ? null : trainerOfKept(kept);
   }
 
   /**
@@ -721,6 +736,7 @@ export class InventoryStore extends Store {
     this.readAt = null;
     this.unkept = false;
     this.#madeUp = false;
+    this.#behind = false;
   }
 
   /**

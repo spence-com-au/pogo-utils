@@ -704,6 +704,119 @@ test('a tab holding the demo phone keeps its rows, and one partway through a rea
   await vi.waitFor(() => expect(second.rows).toStrictEqual([{ dex: 7 }]));
 });
 
+test('a tab whose own read fails shows what another tab kept meanwhile, but not over the demo phone’s rows', async () => {
+  const { first, second } = tabs();
+
+  /** Opens a file in the first tab that fails once the second has kept `rows` and the first has heard of it. */
+  const failsAfter = async (rows: object[]) => {
+    let fail = () => {};
+    const text = new Promise<string>((_, reject) => (fail = () => reject(new Error('permission denied'))));
+    const file = new Blob();
+
+    file.text = () => text;
+
+    const opening = first.open(file);
+
+    mocks.rowsOf.mockReturnValue(rows);
+    await second.open(new Blob(['a newer export']));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    fail();
+    await opening;
+    expect(first.status).toStrictEqual({ state: 'failed', reason: 'could not open that file: permission denied' });
+  };
+
+  await first.open(new Blob(['the export']));
+  await failsAfter([{ dex: 150 }]);
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 150 }]));
+  expect(first.readAt).toBe(second.readAt);
+
+  mocks.rowsOf.mockReturnValue([{ dex: 999 }]);
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(first);
+  await failsAfter([{ dex: 7 }]);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(first.rows).toStrictEqual([{ dex: 999 }]);
+
+  phones.release();
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 7 }]));
+});
+
+test('a read that fails over the restore of what another tab kept has it restored again', async () => {
+  const { first, second } = tabs();
+
+  await first.open(new Blob(['the export']));
+  await vi.waitFor(() => expect(second.rows).not.toBeNull());
+
+  const restoring = new Promise<void>((resolve) => {
+    const stop = first.subscribe(() => {
+      if (first.restoring) {
+        stop();
+        resolve();
+      }
+    });
+  });
+
+  mocks.rowsOf.mockReturnValue([{ dex: 150 }]);
+  await second.open(new Blob(['a newer export']));
+  await restoring;
+
+  const file = new Blob();
+  file.text = () => Promise.reject(new Error('permission denied'));
+  await first.open(file);
+
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 150 }]));
+});
+
+/**
+ * Two tabs, as `tabs`, the first asking whether Bob's export replaces Alice's as the second replaces them with
+ * Carol's.
+ */
+async function askedAsReplaced() {
+  const { first, second, told } = tabs();
+
+  parsed({ alice: 'Alice', bob: 'Bob', carol: 'Carol' });
+  await first.open(new Blob(['alice']));
+
+  const reading = first.open(new Blob(['bob']));
+  await prompted(first);
+
+  void second.open(new Blob(['carol']));
+  await prompted(second);
+  second.answerReplace(true);
+  await vi.waitFor(() => expect(told).toHaveLength(2));
+
+  return { first, second, reading };
+}
+
+test('Replace asks again where another tab kept somebody else’s meanwhile, the prompt staying open', async () => {
+  const { first, second, reading } = await askedAsReplaced();
+  const asked: unknown[] = [];
+
+  first.subscribe(() => asked.push(first.pendingReplace));
+  first.answerReplace(true);
+  await vi.waitFor(() => expect(asked).toHaveLength(1));
+  expect(asked).toStrictEqual([{ previous: { name: 'Carol' }, next: { name: 'Bob' } }]);
+  expect(first.trainer).toEqual({ name: 'Alice' });
+
+  first.answerReplace(true);
+  await reading;
+  expect(first.pendingReplace).toBeNull();
+  expect(first.trainer).toEqual({ name: 'Bob' });
+  await vi.waitFor(() => expect(second.trainer).toEqual({ name: 'Bob' }));
+});
+
+test('Keep, once Replace has asked again, shows what the other tab kept', async () => {
+  const { first, reading } = await askedAsReplaced();
+
+  first.answerReplace(true);
+  await vi.waitFor(() => expect(first.pendingReplace?.previous).toEqual({ name: 'Carol' }));
+  first.answerReplace(false);
+  await reading;
+
+  expect(first.pendingReplace).toBeNull();
+  await vi.waitFor(() => expect(first.trainer).toEqual({ name: 'Carol' }));
+});
+
 /** Two tabs, as `tabs`, the first asking whether Bob's export replaces Alice's while it holds the demo phone. */
 async function askedOverDemo() {
   const { first, second } = tabs();
@@ -1582,6 +1695,22 @@ test('a newer read supersedes an open prompt, so no stale prompt is left over', 
   expect(store.rows).toStrictEqual([{ dex: 999 }]);
   expect(store.trainer).toBeNull();
   expect(store.status).toStrictEqual({ state: 'idle' });
+});
+
+test('a Forget as Replace looks again at whose copy is kept drops the prompt and the read', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['alice']));
+
+  const opening = store.open(new Blob(['bob']));
+  await prompted(store);
+  store.answerReplace(true);
+  await store.clear();
+  await opening;
+
+  expect(store.pendingReplace).toBeNull();
+  expect(store.rows).toBeNull();
 });
 
 test('letting the demo go while a prompt is pending drops the prompt', async () => {
