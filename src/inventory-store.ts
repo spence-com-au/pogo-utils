@@ -337,13 +337,10 @@ export class InventoryStore extends Store {
    * anew, as it does any that uses WebUSB.
    */
   async broughtBack(): Promise<void> {
-    if (this.#unsaved !== null) {
-      return;
-    }
-
     const kept = await storedCopy().catch(() => undefined);
 
-    if (kept !== undefined && (kept?.at ?? null) !== this.readAt) {
+    // Asked once the look is over, as an export read here can land during it.
+    if (this.#unsaved === null && kept !== undefined && (kept?.at ?? null) !== this.readAt) {
       this.#heard({ type: kept === null ? 'forgot' : 'kept' });
     }
   }

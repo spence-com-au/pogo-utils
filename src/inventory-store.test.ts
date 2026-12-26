@@ -772,6 +772,18 @@ test('a page brought back keeps an export the browser would not, and the one sho
   expect(store.rows).toStrictEqual([{ dex: 1 }]);
 });
 
+test('a page brought back keeps an export that lands while it looks at the kept copy', async () => {
+  const store = new InventoryStore(phones);
+  const looked = store.broughtBack();
+
+  await store.open(new Blob(['the export']));
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  await looked;
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  await kept([{ dex: 25 }]);
+});
+
 test('a tab holding the demo phone keeps its rows, and one partway through a read lets the read land', async () => {
   const { first, second } = tabs();
   const demo = phone(async () => bytes('the demo export'), DEMO_SERIAL).phone;
