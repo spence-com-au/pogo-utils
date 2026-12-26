@@ -1254,6 +1254,23 @@ test.each(['light', 'dark'] as const)('the words in an empty box read at 4.5:1 i
   }
 });
 
+test.each(['light', 'dark'] as const)('the green words for what worked read at 4.5:1 in the %s theme', (theme) => {
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+  const words = [
+    { sheet: 'integrations', says: '.backup .status.ok', on: '.backup .body' },
+    { sheet: 'map', says: '.route .copy.done', on: '.route :is(.copy, .eye)' },
+    { sheet: 'map', says: '.popup-copy.done', on: '.popup-copy' },
+    { sheet: 'search', says: '.sending .pick.added .note', on: '.modal', from: 'chrome' },
+  ];
+
+  for (const { sheet, says, on, from = sheet } of words) {
+    const text = declaredIn(sheet).get(`${says} color`) ?? '';
+    const ground = declaredIn(from).get(`${on} background`) ?? '';
+
+    expect(contrast(colourOf(text, palette), colourOf(ground, palette)), says).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 /** `#rrggbb` as `filter: brightness()` draws it. */
 const brightened = (colour: string, by: number) => joined(channels(colour).map((channel) => channel * by));
 

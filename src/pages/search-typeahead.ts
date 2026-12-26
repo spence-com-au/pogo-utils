@@ -23,6 +23,7 @@ import {
   joinerFor,
   joinerPast,
   keptBy,
+  numberAfter,
   offers,
   possible,
   readBox,
@@ -341,10 +342,15 @@ export function useTypeahead({
       input.setSelectionRange(caretAt, caretAt);
       setCaretAt(null);
 
-      // Setting the caret does not scroll the box to it, so what a row wrote at the end of a search longer than the box
-      // would be cut off. An atom's row leaves its closing bracket after the caret, and an IV's its name.
-      if (/^[^\s,&]*$/.test(input.value.slice(caretAt))) {
-        input.scrollLeft = input.scrollWidth;
+      // Setting the caret does not scroll the box to it, so what a row or a paste wrote in a search longer than the box
+      // would be out of sight. Scrolled to the end of the word, as an atom's row leaves its closing bracket after the
+      // caret and an IV's its name, and told where that is by the characters before it, each as wide as the next.
+      const { value, scrollLeft, scrollWidth, clientWidth } = input;
+      const end = caretAt + value.slice(caretAt).search(/[\s,&]|$/);
+      const at = (scrollWidth * end) / value.length;
+
+      if (at < scrollLeft || at > scrollLeft + clientWidth) {
+        input.scrollLeft = at - clientWidth / 2;
       }
     }
   }, [caretAt]);
@@ -687,7 +693,7 @@ export function useTypeahead({
       setPicked(undefined);
     } else {
       const waiting = waitingAfter(after.text, after.caret, row);
-      const going = waiting === null ? NEXT_JOINED : NEXT;
+      const going = numberAfter(row) ?? (waiting === null ? NEXT_JOINED : NEXT);
 
       waitingRef.current = waiting;
       waitedRef.current.push(waiting);
@@ -804,7 +810,8 @@ export function useTypeahead({
     waitingRef.current = waited.find((one) => one !== null && stillWaits(one, text, undone)) ?? null;
     typeText(text);
 
-    if (text !== input.value) {
+    // Without an event, what is new was written from here, which Chrome and Safari do not scroll the box to.
+    if (text !== input.value || event === undefined) {
       setCaretAt(caret);
     }
 

@@ -21,6 +21,7 @@ import {
   joinerPast,
   keptBy,
   kindHelp,
+  numberAfter,
   offers,
   ownedBy,
   possible,
@@ -971,6 +972,17 @@ test('a word for time offers Age and Catch Date, and Age says that it counts day
   // On its row, and again beside what to type once it is taken.
   expect(age).toMatchObject({ help: expect.stringMatching(/days/), helpOn: 'row' });
   expect(hintAt(take('|', 'age'))).toBe(`Add a number or a span. ${age?.help}`);
+});
+
+test('Quantity says that it counts the whole species, on its row and again beside what to type', () => {
+  const row = completions('quantity').find(({ label }) => label === 'Quantity') as Completion;
+
+  expect(row).toMatchObject({ writes: 'count', help: expect.stringMatching(/shiny or not/), helpOn: 'row' });
+  expect(numberAfter(row)).toBe(`Add a number or a span. ${row.help}`);
+
+  // `mega` reads as a search without its number too, and a term takes none.
+  expect(numberAfter({ writes: 'mega', label: 'Mega Level', kind: '' })).toBe('Add a number or a span.');
+  expect(numberAfter({ writes: 'dynamax', label: 'Can Dynamax', kind: '' })).toBeUndefined();
 });
 
 test('every range phrase and move slot left without its value is dropped, the phrases that search on their own kept', () => {

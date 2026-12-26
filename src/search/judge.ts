@@ -999,9 +999,10 @@ export function judging({ rows, data, now }: Collection) {
        * A type, `special` or `weather` wins over a move of the same name, as the move slots' help (`SLOT_HELP` in
        * `complete.ts`) says of a type: `@3fire` asks for a Fire-type move in slot 3, not a move whose name starts with
        * Fire. A type (id `move<type>`) and `special` narrow to the picked slot; `weather` cannot be judged in any slot,
-       * so it goes to the term.
+       * so it goes to the term. None of them starts with a digit, so `@33move` asks for a move called `3move` and not
+       * for the term `@3move`.
        */
-      const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
+      const typeTerm = /^\d/.test(rest) ? undefined : IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
       const asked = slot === null ? row.slots : row.slots.slice(slot - 1, slot);
 
       if (typeTerm !== undefined) {
