@@ -12,6 +12,9 @@
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1a1d25" media="(prefers-color-scheme: dark)" />
 
+    <!-- `theme.css` says so too, but may be missing where the message below is all there is to see. -->
+    <meta name="color-scheme" content="light dark" />
+
     <!-- One stylesheet, which `scripts/bundle.mts` writes from everything `src/main.tsx` and the pages import. -->
     <link rel="stylesheet" href="src/main.css" />
   </head>
@@ -26,6 +29,59 @@
     <noscript>
       <p>These tools run in your browser, so they need JavaScript enabled.</p>
     </noscript>
+
+    <!-- Where `main.js` or a script it imports does not load, none of the site's own code runs, so this says so. -->
+    <template>
+      <p id="unstarted" class="unloaded" role="alert">
+        Could not load the site. Check your connection and try again.
+        <button type="button" class="run">Try again</button>
+      </p>
+    </template>
+
+    <script>
+      {
+        const root = document.getElementById('root');
+        const message = document.querySelector('template').content;
+
+        // The window loads once `main.js` has run or failed, and running it fills the root. So this holds however a
+        // script went wrong: missing, cut off partway or throwing.
+        addEventListener('load', () => {
+          if (!root.hasChildNodes()) {
+            root.append(message);
+          }
+        });
+
+        // Fetches every file again past the cache, where a bad copy, or a `main.js` older than the last deploy, stays
+        // for ten minutes. Where the page itself does not answer, or answers with an error, a reload would trade the
+        // message for the browser's error or the server's, so the button is given back instead. It is greyed rather
+        // than disabled, to keep the focus.
+        message.querySelector('button').addEventListener('click', async ({ currentTarget: button }) => {
+          if (button.ariaDisabled === 'true') {
+            return;
+          }
+
+          button.ariaDisabled = 'true';
+
+          const files = [location.href, ...performance.getEntriesByType('resource').map(({ name }) => name)];
+          const fresh = { cache: 'reload', signal: AbortSignal.timeout(10_000) };
+          const [page] = await Promise.allSettled(
+            files.map(async (file) => {
+              const answer = await fetch(file, fresh);
+
+              await answer.blob();
+
+              return answer.ok;
+            }),
+          );
+
+          if (page.value) {
+            location.reload();
+          } else {
+            button.ariaDisabled = 'false';
+          }
+        });
+      }
+    </script>
 
     <script type="module" src="src/main.js"></script>
   </body>

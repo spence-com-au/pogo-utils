@@ -144,6 +144,20 @@ footer a {
 }
 
 /**
+ * What `index.html` says where the site's scripts did not load. It wears `.unloaded`, whose margin goes by the content
+ * width a page sets, and there is no page here to set one.
+ */
+
+#unstarted {
+  margin: 14px 22px 0;
+}
+
+#unstarted .run {
+  display: block;
+  margin-top: 8px;
+}
+
+/**
  * The centred modal `<dialog>` box the Search page's `.naming` and `.sending` and the phone panel's `.replace` wear:
  * the panel border and radius, the lifted shadow, the dimmed backdrop and the form padding. Each dialog keeps its own
  * width and its own `h2` margin.
