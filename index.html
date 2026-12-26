@@ -51,10 +51,10 @@
           }
         });
 
-        // Fetches every file again past the cache, where a bad copy, or a `main.js` older than the last deploy, stays for
-        // ten minutes. Where the page itself does not answer, or answers with an error, a reload would trade the message
-        // for the browser's error or the server's, so the button is given back instead. It is greyed rather than
-        // disabled, to keep the focus.
+        // Fetches every file again past the cache, where a bad copy, or a `main.js` older than the last deploy, stays
+        // for ten minutes. Where the page itself does not answer, or answers with an error, a reload would trade the
+        // message for the browser's error or the server's, so the button is given back instead. It is greyed rather
+        // than disabled, to keep the focus.
         message.querySelector('button').addEventListener('click', async ({ currentTarget: button }) => {
           if (button.ariaDisabled === 'true') {
             return;
