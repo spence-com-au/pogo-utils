@@ -8,7 +8,8 @@
 import { h } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
-import { drawn } from '../testing/drawn.js';
+import { emptyView } from '../search/view.js';
+import { drawn, send as sendTo } from '../testing/drawn.js';
 import { AGAIN, useTypeahead, watchPresses, type TypeaheadInputs } from './search-typeahead.js';
 
 vi.mock('preact/hooks', async (original) => ({
@@ -195,6 +196,62 @@ test('a page left during the wait is not changed', () => {
   expect(seen).not.toContain('pills');
 });
 
+test('the box scrolls to the end of a paste that goes in after a waiting joiner, ahead of a view tail or not', () => {
+  // Ten characters fit in it, each 10 pixels wide.
+  const field = {
+    value: '',
+    selectionStart: 0,
+    selectionEnd: 0,
+    clientWidth: 100,
+    scrollLeft: 0,
+    get scrollWidth() {
+      return this.value.length * 10;
+    },
+    setSelectionRange(start: number, end: number) {
+      Object.assign(this, { selectionStart: start, selectionEnd: end });
+    },
+    focus() {},
+  };
+
+  const execCommand = (_: string, __: boolean, text: string) => {
+    const caret = field.selectionStart + text.length;
+
+    field.value = field.value.slice(0, field.selectionStart) + text + field.value.slice(field.selectionEnd);
+    field.setSelectionRange(caret, caret);
+  };
+
+  vi.stubGlobal('document', Object.assign(page, { getElementById: () => null, execCommand }));
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  for (const [group, tail] of [
+    [[], ''],
+    [['species'], ' | group by species'],
+  ]) {
+    const inputs = { unshortened: 'shiny', view: { ...emptyView(), group }, setEditing() {} };
+
+    const root = drawn(
+      h(() => {
+        const box = useTypeahead({ ...inputs, known: new Map(), views: new Map() } as unknown as TypeaheadInputs);
+
+        box.inputRef.current = field as unknown as HTMLInputElement;
+
+        return h('input', { onFocus: box.startTyping, onBeforeInput: box.onBeforeInput });
+      }, {}),
+    );
+
+    const input = root.getElementsByTagName('input')[0] as Element;
+    const names = 'pikachu,'.repeat(20).slice(0, -1);
+
+    Object.assign(field, { value: `shiny${tail}`, scrollLeft: 0 });
+    sendTo(input, { type: 'focus' });
+    sendTo(input, { type: 'beforeinput', data: names, cancelable: true, preventDefault() {} });
+
+    expect(field.value).toBe(`shiny & ${names}${tail}`);
+    expect(field.selectionEnd * 10).toBeGreaterThan(field.scrollLeft);
+    expect(field.selectionEnd * 10).toBeLessThanOrEqual(field.scrollLeft + field.clientWidth);
+  }
+});
+
 test('text typed is not read while a press is down on Group or the sort, which the results could move', () => {
   const setTree = vi.fn();
   const field = { value: 'shiny', selectionStart: 5, selectionEnd: 5 } as HTMLInputElement;
@@ -224,7 +281,7 @@ test('text typed is not read while a press is down on Group or the sort, which t
   );
 
   box.inputRef.current = field;
-  box.onInput();
+  box.onInput({} as InputEvent);
   send('pointerdown', 1);
   vi.advanceTimersByTime(10_000);
   expect(setTree).not.toHaveBeenCalled();
