@@ -77,17 +77,28 @@ export function tesseractWasm(options: WasmOptions): Engine & { terminate(): Pro
   let started = 0;
 
   const create = (cacheMethod: 'write' | 'refresh' | 'none') =>
-    createWorker('eng', OEM.LSTM_ONLY, {
-      langPath: options.langPath,
-      gzip: false,
-      cacheMethod,
-      ...(options.workerPath === undefined ? {} : { workerPath: options.workerPath }),
-      ...(options.corePath === undefined ? {} : { corePath: options.corePath }),
-      logger: (message: { status: string; progress: number }) => {
-        if (message.status === 'loading language traineddata') {
-          options.progress?.(message.progress);
-        }
-      },
+    new Promise<Worker>((resolve, reject) => {
+      createWorker('eng', OEM.LSTM_ONLY, {
+        langPath: options.langPath,
+        gzip: false,
+        cacheMethod,
+        ...(options.workerPath === undefined ? {} : { workerPath: options.workerPath }),
+        ...(options.corePath === undefined ? {} : { corePath: options.corePath }),
+        logger: (message: { status: string; progress: number }) => {
+          if (message.status === 'loading language traineddata') {
+            options.progress?.(message.progress);
+          }
+        },
+
+        // All that says a model did not load, `createWorker` then answering nothing. A read that fails is told here as
+        // well, to no effect with its worker made by then, and with no handler would be thrown past everything.
+        errorHandler: (why: unknown) =>
+          reject(
+            new Error('could not load what reads the phone’s screen. Check your connection and try again.', {
+              cause: new Error(String(why)),
+            }),
+          ),
+      }).then(resolve, reject);
     });
 
   /**
