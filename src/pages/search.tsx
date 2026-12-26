@@ -690,9 +690,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             <code class="sr" aria-live="polite">
               {!editing && rawError === null && error === null ? unshortened : ''}
             </code>
-            {/* A label that changes is not read out by itself. Filled once the dialog is shut, which would hide it. */}
+            {/*
+             * A button's label that changes is not read out by itself. **Save** fills this once its dialog is shut,
+             * which would hide it.
+             */}
             <span class="sr" role="status">
-              {saved && 'Saved'}
+              {copied ? 'Copied' : saved && 'Saved'}
             </span>
             <span class="buttons">
               {/* Icons rather than words, the label going to `aria-label` and `title` instead. */}
