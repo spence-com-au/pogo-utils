@@ -33,10 +33,13 @@ const event = (over: Partial<ParsedEvent>): ParsedEvent => ({
   ...over,
 });
 
+/** Before the event starts, on the reader's own clock. */
+const now = new Date(2026, 10, 10, 9);
+
 test('an event says when the site first vended it, after when it starts', () => {
   const added = new Date('2026-11-09T04:18:09.675Z');
 
-  expect(eventNotice(event({ added })).detail).toEqual([
+  expect(eventNotice(event({ added }), now).detail).toEqual([
     expect.stringMatching(/^Community Day · from \S/),
     ' · seen ',
     added,
@@ -44,17 +47,28 @@ test('an event says when the site first vended it, after when it starts', () => 
 });
 
 test('an event not yet stamped says nothing of when it was seen', () => {
-  expect(eventNotice(event({})).detail).toEqual([expect.stringMatching(/^Community Day · from \S/)]);
+  expect(eventNotice(event({}), now).detail).toEqual([expect.stringMatching(/^Community Day · from \S/)]);
 });
 
 test('an event with no start says so, and still says when it was seen', () => {
   const added = new Date('2026-11-09T04:18:09.675Z');
 
-  expect(eventNotice(event({ start: null, added })).detail).toEqual([
+  expect(eventNotice(event({ start: null, added }), now).detail).toEqual([
     'Community Day · date unknown',
     ' · seen ',
     added,
   ]);
+});
+
+/** With only a day and a month, a start gone by reads as one to come, and next year's as this year's. */
+test.each([
+  ['began last February and has no end', { start: new Date(2026, 1, 5, 10) }, /· on now$/],
+  ['began an hour ago', { start: new Date(2026, 10, 10, 8), end: new Date(2026, 10, 10, 11) }, /· on now$/],
+  ['starts in an hour', { start: new Date(2026, 10, 10, 10) }, /· from (?!.*20\d\d)/],
+  ['starts next year', { start: new Date(2027, 1, 19, 18) }, /· from .*2027/],
+  ['is over', { start: new Date(2026, 1, 5), end: new Date(2026, 10, 9) }, /· ended (?!.*20\d\d)/],
+])('the notice for an event that %s says so', (_, dates, said) => {
+  expect(eventNotice(event(dates), now).detail).toEqual([expect.stringMatching(said)]);
 });
 
 const release = (version: string, url: string): VendedRelease => ({

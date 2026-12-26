@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { coinBagReleaseStore } from './coin-bag/release-store.js';
-import { relative, type ParsedEvent } from './event-schedule.js';
+import { relative, statusOf, type ParsedEvent } from './event-schedule.js';
 import { eventStore, type EventStore } from './event-store.js';
 import { keepFocus } from './focus.js';
 import { LOCALE } from './locale.js';
@@ -48,27 +48,47 @@ export interface Notice {
 }
 
 const dayFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' });
+const dayYearFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric', year: 'numeric' });
+
+/** A day, with its year where that is not the current one, as `timeRange` writes the dates on a card. */
+const dayOf = (at: Date, now: Date) => (at.getFullYear() === now.getFullYear() ? dayFmt : dayYearFmt).format(at);
 
 /**
  * One notice per event the Events page would mark New. Choosing one opens that page on the event, through the same
  * `?event=` link the Map page's route cards use; clearing one marks the event seen, which takes the mark off its card.
  */
 function eventNotices(): Notice[] {
-  return eventStore.newlyVisible().map(eventNotice);
+  const now = new Date();
+
+  return eventStore.newlyVisible().map((ev) => eventNotice(ev, now));
+}
+
+/** Where an event sits relative to now, by the reader's own clock, as its card has it. */
+function standing(ev: ParsedEvent, now: Date) {
+  const status = statusOf(ev, now);
+
+  switch (status.kind) {
+    case 'upcoming':
+      return `from ${dayOf(status.at, now)}`;
+    case 'active':
+      return 'on now';
+    case 'ended':
+      return `ended ${dayOf(status.at, now)}`;
+    case 'tbd':
+      return 'date unknown';
+  }
 }
 
 /**
- * The notice for one event. Its start stays a date, being what a reader plans around; the relative time is when the
- * site first vended the event, as a release's is when it was first seen, and an event not yet stamped has none.
+ * The notice for one event. A start still to come is a date, being what a reader plans around; the relative time is
+ * when the site first vended the event, as a release's is when it was first seen, and an event not yet stamped has
+ * none.
  */
-export function eventNotice(ev: ParsedEvent): Notice {
+export function eventNotice(ev: ParsedEvent, now: Date): Notice {
   return {
     key: `event:${ev.eventID}`,
     title: ev.name,
-    detail: [
-      [ev.heading || ev.eventType, ev.start ? `from ${dayFmt.format(ev.start)}` : 'date unknown'].join(' · '),
-      ...(ev.added ? [' · seen ', ev.added] : []),
-    ],
+    detail: [`${ev.heading || ev.eventType} · ${standing(ev, now)}`, ...(ev.added ? [' · seen ', ev.added] : [])],
     href: toHash('events', `event=${encodeURIComponent(ev.eventID)}`),
     clear: () => eventStore.acknowledge([ev]),
   };
@@ -231,7 +251,7 @@ export function Notices() {
                       typeof part === 'string' ? (
                         part
                       ) : (
-                        <time dateTime={part.toISOString()} title={dayFmt.format(part)}>
+                        <time dateTime={part.toISOString()} title={dayOf(part, now)}>
                           {relative(part, now)}
                         </time>
                       ),
