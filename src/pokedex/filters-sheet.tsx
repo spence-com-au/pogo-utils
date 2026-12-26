@@ -234,7 +234,7 @@ export function FiltersSheet({
                   <NameForm
                     renaming
                     start={name}
-                    others={choices.own.filter((one) => one !== own)}
+                    others={choices.own.filter((one) => !sameName(one.name, name))}
                     onName={(next) => show(saveFilter({ ...own, name: next }, name))}
                   >
                     <button type="button" class="ghost" onClick={() => show(true, deleted)}>

@@ -45,12 +45,12 @@ test("each of the reader's own filters has its name on its buttons, so a list of
   ]);
 });
 
-test('a deleted filter leaves Undo in its place, which puts it back where it was, until another is changed', () => {
+/** Saves a filter for each of three regions and draws the sheet, answering it and what presses one of its buttons. */
+function regions() {
   for (const region of [1, 2, 3]) {
     saveFilter({ name: `Region ${region}`, search: `g=${region}` });
   }
 
-  const kept = () => loadChoices().own.map(({ name }) => name);
   const from = sheet();
 
   const press = (name: string) => {
@@ -58,6 +58,14 @@ test('a deleted filter leaves Undo in its place, which puts it back where it was
 
     send(button, { type: 'click', currentTarget: { closest: () => ({ offsetHeight: 80 }) } });
   };
+
+  return { from, press };
+}
+
+const kept = () => loadChoices().own.map(({ name }) => name);
+
+test('a deleted filter leaves Undo in its place, which puts it back where it was, until another is changed', () => {
+  const { from, press } = regions();
 
   press('Delete Region 2');
   expect(kept()).toEqual(['Region 1', 'Region 3']);
@@ -74,4 +82,16 @@ test('a deleted filter leaves Undo in its place, which puts it back where it was
     ...['Open Region 2', 'Rename Region 2', 'Delete Region 2'],
     'Undo deleting Region 3',
   ]);
+});
+
+test('a filter renamed while another can be put back is not asked about for its own name', () => {
+  const { from, press } = regions();
+
+  press('Delete Region 1');
+  press('Rename Region 2');
+  send(from.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
+
+  expect(from.textContent).not.toContain('Replace it?');
+  expect(buttons(from)).toContain('Rename Region 2');
+  expect(kept()).toEqual(['Region 2', 'Region 3']);
 });
