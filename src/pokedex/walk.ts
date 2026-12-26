@@ -10,6 +10,7 @@
 import { ENTRY_BY_DEX, HUNTS, type HuntId } from './entries.js';
 import type { MarkChanges, Marks } from './marks.js';
 import { placeOf } from './owned.js';
+import { otherFile } from '../site-files.js';
 import type { Entry as Line } from '../tools/inventory/pokedex-walk.mts';
 
 /** One species of the walk's record, as much of it as the marks are read from. */
@@ -44,6 +45,9 @@ function parsed(line: string): unknown {
   }
 }
 
+/** What the reader is told of a file with nothing of a walk's record in it, which may be any file at all. */
+const TAKES = 'Import takes a pokedex.jsonl.';
+
 /**
  * The species in a walk's record. Throws at the first line that is not one, naming it, so a file that is something else
  * or was cut short marks nothing. The last line for a species is the one kept, so two walks' files joined together read
@@ -58,14 +62,20 @@ export function readWalk(text: string): readonly WalkedSpecies[] {
     const species = parsed(line);
 
     if (!isSpecies(species)) {
-      throw new Error(`Line ${i + 1} does not read as a species.`);
+      const other = otherFile(text, 'walk');
+
+      throw new Error(
+        other === null
+          ? `Line ${i + 1} does not read as a species.${i === 0 ? ` ${TAKES}` : ''}`
+          : `Could not import that file: ${other}`,
+      );
     }
 
     return [species];
   });
 
   if (read.length === 0) {
-    throw new Error('That file has no species in it.');
+    throw new Error(`That file has no species in it. ${TAKES}`);
   }
 
   return [...new Map(read.map((species) => [species.dex, species])).values()];

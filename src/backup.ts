@@ -28,6 +28,7 @@
 
 import { byCodeUnit } from './code-unit.js';
 import { databaseNames, readDatabase, replaceDatabase, type Stores } from './indexed-db.js';
+import { otherFile } from './site-files.js';
 import { KEY_PREFIX, NAMESPACE } from './storage-namespace.js';
 
 /**
@@ -220,7 +221,8 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
  * The keys and databases a backup file carries, or a refusal naming which defect it has. Separate from the writes
  * `restoreBackup` makes, so that a file is judged whole before storage is touched at all, and a refusal can never leave
  * storage half-written. Separate messages rather than one because they ask different things of a reader: a backup file,
- * a file from this site, a version of the site that reads it, or one that has not been damaged.
+ * the button that takes the file they picked, a file from this site, a version of the site that reads it, or one that
+ * has not been damaged.
  *
  * A file carrying no keys is an empty answer rather than a refusal. The version, and from version 2 the namespace, is
  * what says a file is ours, so a reader who exported on a first visit has a legitimately empty backup — refusing that
@@ -232,7 +234,7 @@ export function parseBackup(text: string): Backup {
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    throw new Error(NOT_A_BACKUP, { cause: e });
+    throw new Error(otherFile(text, 'backup') ?? NOT_A_BACKUP, { cause: e });
   }
 
   if (!isObject(parsed)) {
@@ -259,7 +261,7 @@ export function parseBackup(text: string): Backup {
 
     // Every version writes one, so a file without it was never a backup at all.
     case undefined:
-      throw new Error(NOT_A_BACKUP);
+      throw new Error(otherFile(text, 'backup') ?? NOT_A_BACKUP);
 
     default:
       throw new Error('it comes from a different version of this site');

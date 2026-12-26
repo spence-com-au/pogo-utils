@@ -9,6 +9,7 @@ import { gameData } from './core/browser/fetch.js';
 import type { Phone } from './core/browser/webusb.js';
 import { type GameData } from './core/game-master.mts';
 import { said } from './errors.js';
+import { otherFile } from './site-files.js';
 import { PGSTATS, readExport, unreadExport } from './tools/inventory/pgstats.mts';
 import { SchemaError } from './tools/inventory/schema.mts';
 import { exportedOn, parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } from './tools/inventory/snapshot.mts';
@@ -74,7 +75,7 @@ export async function textRows(text: string): Promise<Result> {
     return { ...parsed, text };
   } catch (error) {
     // Only of the export: a game master cut short is no fault of it.
-    const wrong = corrupt ? wrongWith(error) : null;
+    const wrong = corrupt ? wrongWith(error, text) : null;
 
     if (wrong !== null) {
       console.error(`could not read the inventory: ${said(error)}`);
@@ -85,15 +86,18 @@ export async function textRows(text: string): Promise<Result> {
 }
 
 /**
- * What the reader can make of an export that does not parse, or null where `error` is neither of the two ways one is
- * known not to. Which character or field it broke on goes to the console, for whoever keeps the site.
+ * What the reader can make of an export's `text` that does not parse, or null where `error` is neither of the two ways
+ * one is known not to. Which character or field it broke on goes to the console, for whoever keeps the site.
  */
-function wrongWith(error: unknown): string | null {
-  if (error instanceof SyntaxError) {
-    return 'export: it is damaged or cut short.';
-  }
+function wrongWith(error: unknown, text: string): string | null {
+  const broke =
+    error instanceof SyntaxError
+      ? 'it is damaged or cut short.'
+      : error instanceof SchemaError
+        ? `it is not a ${PGSTATS} this site knows.`
+        : null;
 
-  return error instanceof SchemaError ? `export: it is not a ${PGSTATS} this site knows.` : null;
+  return broke && `export: ${otherFile(text, 'export') ?? broke}`;
 }
 
 /**
