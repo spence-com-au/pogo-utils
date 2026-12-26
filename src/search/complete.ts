@@ -174,6 +174,7 @@ const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '')
       ...(range.help === undefined ? { help: wants } : { help: range.help, helpOn: 'row' }),
       caret: range.prefix.length,
     },
+    aliases: range.aliases,
     wants,
   };
 });
@@ -294,7 +295,7 @@ const atomKind = (name: string): string => {
   return kind;
 };
 
-const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help, rowHelp }) => ({
+const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, aliases, help, rowHelp }) => ({
   row: {
     writes: `${name}()`,
     label,
@@ -302,6 +303,7 @@ const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help
     ...(rowHelp === undefined ? { help } : { help: rowHelp, helpOn: 'row' }),
     caret: name.length + 1,
   },
+  aliases,
 }));
 
 const termRows = (category: Category): Entry[] =>

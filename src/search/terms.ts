@@ -143,6 +143,9 @@ export interface Range {
   /** Why the page leaves the range to the game, as a term's `leftToGame` says. */
   leftToGame?: string;
 
+  /** Other words a reader may type to find the range, as a term's `aliases` are. */
+  aliases?: readonly string[];
+
   /** What its number means, where the label does not say, said on its row in the list as a term's `help` is. */
   help?: string;
 }
@@ -648,6 +651,12 @@ const BUDDY_LEVELS: readonly string[] = [
 ];
 
 /**
+ * The words a reader after what they caught lately may type, which find Age and Catch Date. `days`, `weeks` and
+ * `months` are plural since `wanted` looks for what was typed anywhere in a word, so `week` finds `weeks`.
+ */
+export const TIME_WORDS: readonly string[] = ['today', 'yesterday', 'days', 'weeks', 'months'];
+
+/**
  * What the rows of the three ranges of appraisal bars say, to tell each from the atom for the same IV: `4attack` is the
  * game's own search, where `attack(14)` is not one it has.
  */
@@ -785,6 +794,7 @@ const RANGE_TABLE = [
     prefix: 'age',
     label: 'Age',
     max: 99999,
+    aliases: TIME_WORDS,
     help: 'Counts the days since it was caught: `0` is the last 24 hours.',
   },
   {
@@ -863,8 +873,7 @@ export const SPAN = /^(\d+)?(?:(-)(\d+)?)?$/;
  * Whether a catalogue entry matches the word being typed into the Search box, by its label, one of its aliases or the
  * word the game reads. The aliases cover labels this one succeeds, so typing `alolan` still finds the `Alola` term.
  *
- * The entry is passed as an object so a caller cannot forget the aliases: a Term always carries them, where a Range has
- * none and the caller builds a bare `{ label, term }` for it.
+ * The entry is passed as an object so a caller cannot forget the aliases, which few entries have.
  */
 export const wanted = (
   sought: string,
