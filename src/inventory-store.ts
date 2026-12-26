@@ -69,7 +69,7 @@ export interface PendingReplace {
   next: Trainer;
 }
 
-/** What a tab tells the site's other tabs: another copy kept in place of the last, a Forget, or a folder picked. */
+/** What a tab tells the site's other tabs: another copy kept in place of the last, a Forget or a folder picked. */
 export type KeptNotice = { type: 'kept' } | { type: 'forgot' } | { type: 'folder' };
 
 /** What is used of a BroadcastChannel, so a test can pass its own. */
