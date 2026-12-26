@@ -148,7 +148,7 @@ function tab(id: string, { device, name }: ReturnType<typeof site>, { visible = 
 /** Lets a round of locks and messages go by, for a test that something did not happen. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-const PIXEL = { name: 'Pixel 8', lent: false };
+const PIXEL = { name: 'Pixel 8', lent: false, unread: null };
 
 test('the first tab has the turn and holds the phone, and the next waits, saying which phone the first holds', async () => {
   const shared = site();
@@ -267,7 +267,7 @@ test('a phone in a battle is told as lent, and a battle that lost the turn lets 
   await first.store.lend()?.close();
   shared.device.claim('worker');
 
-  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual({ name: 'Pixel 8', lent: true }));
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual({ ...PIXEL, lent: true }));
 
   // A press in a tab that had not yet heard of the battle: the phone stays the Worker's for the run.
   await second.turn.claim();
@@ -337,6 +337,40 @@ test('a tab coming into view takes the phone from one out of view, and two in vi
 
   expect(second.turn.mine).toBe(true);
   expect(shared.device.by).toBe('second');
+});
+
+test('a phone left unread stays so in each tab it goes to, until one of them has it read', async () => {
+  const shared = site();
+  const first = tab('first', shared);
+
+  await vi.waitFor(() => expect(first.store.phone).not.toBeNull());
+
+  const second = tab('second', shared);
+
+  // As a Forget does.
+  first.store.leaveUnread();
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual({ ...PIXEL, unread: 'pixel' }));
+
+  // A press in the second takes the phone there, and closing it brings the phone back.
+  await second.turn.claim();
+  await vi.waitFor(() => expect(second.store.phone).not.toBeNull());
+  expect(second.store.unread).toBe('pixel');
+
+  await vi.waitFor(() => expect(first.turn.elsewhere).toEqual({ ...PIXEL, unread: 'pixel' }));
+  expect(first.store.unread).toBeNull();
+  second.close();
+  await vi.waitFor(() => expect(first.store.phone).not.toBeNull());
+  expect(first.store.unread).toBe('pixel');
+
+  const third = tab('third', shared);
+
+  // As a Refresh does.
+  await vi.waitFor(() => expect(third.turn.elsewhere).toEqual({ ...PIXEL, unread: 'pixel' }));
+  first.store.leaveUnread(false);
+  await vi.waitFor(() => expect(third.turn.elsewhere).toEqual(PIXEL));
+  first.close();
+  await vi.waitFor(() => expect(third.store.phone).not.toBeNull());
+  expect(third.store.unread).toBeNull();
 });
 
 test('a tab out of view keeps the phone while a send is walking it, and hands it on once the send is over', async () => {

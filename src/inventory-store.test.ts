@@ -650,6 +650,22 @@ test('a Forget in one tab has the tab with the phone leave it unread through a b
   expect(asked).toHaveLength(1);
 });
 
+test('a phone another tab left unread is not read as it is held here, until asked', async () => {
+  const store = new InventoryStore(phones);
+  const { asked, phone: device } = phone(async () => bytes('the export'));
+
+  // As the phone turn does, coming here with the phone still in the other tab.
+  phones.unread = device.serial;
+  await phones.hold(device);
+  await battleAndSend(device);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(asked).toHaveLength(0);
+
+  await store.read(device);
+  expect(phones.unread).toBeNull();
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+});
+
 test('a kept copy a site backup restored in one tab shows in another, which tells nobody in turn', async () => {
   const { first, second, told } = tabs();
   const copy = { text: 'the export in the backup', at: 1_000 };
