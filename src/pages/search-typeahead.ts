@@ -27,6 +27,7 @@ import {
   possible,
   readBox,
   restOf,
+  speltOut,
   startsClause,
   stepped,
   steppedOver,
@@ -468,10 +469,12 @@ export function useTypeahead({
    * starts from a tail saying the view there is, so only deleting a part changes it.
    *
    * Not through `arrange`, which would wipe `raw` — the reader is the one driving the tree, so their typed form stays
-   * as it is and the next time they type it shows again.
+   * as it is and the next time they type it shows again. The pills have a species' name as the game spells it instead
+   * (`speltOut`).
    */
   function importTyped(text: string) {
-    const { tree, error: readError, view: wanted } = readBox(text, views);
+    const { tree: typed, error: readError, view: wanted } = readBox(text, views);
+    const tree = typed === null ? null : speltOut(typed, rows ?? []);
 
     if (tree === null && readError === null) {
       setRawError(null);

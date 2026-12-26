@@ -5,6 +5,7 @@
 
 import { expect, test } from 'vitest';
 
+import { fold } from '../pokemon/names.js';
 import { ATOMS } from './atoms.js';
 import {
   awaiting,
@@ -25,6 +26,7 @@ import {
   possible,
   readBox,
   restOf,
+  speltOut,
   startsClause,
   stepped,
   steppedOver,
@@ -44,7 +46,7 @@ import { arranged, isGroup, leafText } from './tree.js';
 import { emptyView, GROUP_FIELDS } from './view.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { keys as linkSort } from '../testing/search.js';
+import { keys as linkSort, treeOf } from '../testing/search.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 
 /** The rows a word is offered, as what each writes. */
@@ -1047,6 +1049,34 @@ test('a range phrase or a move slot with a bracket after it is refused, not drop
 
   // One inside the brackets is still half way.
   expect(finished('shiny & (cp)')).toBe('shiny');
+});
+
+test('a species typed without its signs, accents or spaces is written as the game spells it', () => {
+  const written = (text: string, rows: readonly Row[] = []) => arranged(speltOut(treeOf(text), rows));
+
+  expect(written('mrmime, mr mime, hooh, farfetchd, farfetch’d, flabebe, porygonz')).toBe(
+    "mr. mime,mr. mime,ho-oh,farfetch'd,farfetch'd,flabébé,porygon-z",
+  );
+  expect(written('legendary & !hooh & (+mimejr, family(mrmime))')).toBe(
+    'legendary & !ho-oh & +mime jr.,family(mr. mime)',
+  );
+
+  // Every species the box offers, from its name folded, but for the two that fold alike.
+  const folded = SPECIES_NAMES.filter((name) => written(fold(name)) !== name.toLowerCase());
+
+  expect(folded).toEqual(['Nidoran♀', 'Nidoran♂']);
+
+  // Nothing else is touched: a name spelt right, half a name, another mark's, a term and an exact atom.
+  for (const text of ['Mr. Mime', 'PIKACHU', 'mrmi', 'nidoran', '#hooh', '@mew', 'shiny', 'family("mrmime")']) {
+    expect(written(text)).toBe(arranged(treeOf(text)));
+  }
+
+  // Nor a word that a nickname starts with or a tag is, which the game finds by it.
+  const row = (own: Partial<Row>) => [{ ...ROWS[0], nickname: null, tags: [], ...own } as Row];
+
+  expect(written('hooh', row({ nickname: 'HoOh 100' }))).toBe('hooh');
+  expect(written('hooh, +hooh', row({ tags: ['Hooh'] }))).toBe('hooh,+ho-oh');
+  expect(written('hooh', row({ nickname: 'Ho-Oh', tags: ['Hoohs'] }))).toBe('ho-oh');
 });
 
 test('a joiner just typed starts a clause, where the kinds are offered unasked', () => {
