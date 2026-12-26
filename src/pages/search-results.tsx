@@ -30,7 +30,7 @@ import { LOCALE } from '../locale.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
-import { addOpened, isOpened } from '../router.js';
+import { addOpened, isOpened, replaceOpened } from '../router.js';
 import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
@@ -1179,7 +1179,7 @@ export function Detail({
   );
 }
 
-/** The Pokémon whose detail the current history entry has open, by the id `addOpened` was given. */
+/** The Pokémon whose detail the current history entry has open, by the id the entry holds. */
 function monInEntry(): OpenMon | null {
   const { mon } = (history.state ?? {}) as { mon?: unknown };
 
@@ -1541,7 +1541,7 @@ export function Results({
 
     if (to !== null && target) {
       setOpenMon(target);
-      history.replaceState({ ...history.state, mon: target.id }, '');
+      replaceOpened({ mon: target.id });
       bringIntoView(to);
     }
   }

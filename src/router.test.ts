@@ -32,6 +32,7 @@ import {
 } from './router.js';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -333,4 +334,79 @@ test('closing what a link opened stays on the site', () => {
 
   writeQuery('pokedex', '', (query) => query.includes('n='));
   expect(entries).toEqual([{ hash: '#/pokedex', state: null }]);
+});
+
+/** A router that has written nothing yet, on a clock a test moves, and a key held on it for some ten seconds. */
+async function heldKey() {
+  vi.useFakeTimers();
+  vi.resetModules();
+
+  const router = await import('./router.js');
+
+  const hold = (step: (to: number) => void) => {
+    for (let to = 1; to <= 300; to++) {
+      step(to);
+      vi.advanceTimersByTime(33);
+    }
+  };
+
+  return { router, hold };
+}
+
+test('a held arrow key writes the address as often as a browser takes, and leaves it at the last step', async () => {
+  const { router, hold } = await heldKey();
+  const { location, history, entries } = browse(toHash('pokedex'));
+  const written = vi.spyOn(history, 'replaceState');
+  const write = (query: string) => router.writeQuery('pokedex', query, (one) => one.includes('n='));
+
+  router.readFragment();
+  hold((to) => write(`n=${to}`));
+
+  // Safari's engine refuses the 101st in ten seconds. What the page was last at does not wait.
+  expect(written.mock.calls.length).toBeLessThanOrEqual(80);
+  expect(router.lastQuery('pokedex')).toBe('n=300');
+  vi.advanceTimersByTime(250);
+  expect(location.hash).toBe('#/pokedex?n=300');
+
+  // Closed before the last step had its turn, which leaves that entry at it and the next write to the one beneath.
+  write('n=301');
+  write('');
+  expect(entries.map(({ hash }) => hash)).toEqual(['#/pokedex', '#/pokedex?n=301']);
+  router.readFragment();
+  write('m=shiny');
+  vi.advanceTimersByTime(1000);
+  expect(entries.map(({ hash }) => hash)).toEqual(['#/pokedex?m=shiny', '#/pokedex?n=301']);
+});
+
+test('a write still waiting as the reader goes to another address is not made over that one', async () => {
+  const { router, hold } = await heldKey();
+  const { location } = browse(toHash('search'));
+
+  router.readFragment();
+  hold((to) => router.replaceQuery('search', `q=A1_Rcp.${to}`));
+  router.replaceQuery('search', 'q=A1_Tshiny');
+  location.hash = toHash('events');
+  router.readFragment();
+  vi.advanceTimersByTime(1000);
+  expect(location.hash).toBe('#/events');
+});
+
+test('stepping on from what a page opened leaves its entry at the last, and the one beneath as it was', async () => {
+  const { router, hold } = await heldKey();
+  const { history, entries } = browse(toHash('search'));
+  const written = vi.spyOn(history, 'replaceState');
+
+  router.readFragment();
+  router.addOpened({ mon: '0' });
+  hold((to) => router.replaceOpened({ mon: `${to}` }));
+  expect(written.mock.calls.length).toBeLessThanOrEqual(80);
+  vi.advanceTimersByTime(250);
+  expect(entries.map(({ state }) => state)).toEqual([null, { mon: '300', opened: true }]);
+
+  // Gone back from before the next has its turn, to an entry with the same address.
+  router.replaceOpened({ mon: '301' });
+  router.replaceOpened({ mon: '302' });
+  history.back();
+  vi.advanceTimersByTime(1000);
+  expect(entries[0]).toEqual({ hash: '#/search', state: null });
 });

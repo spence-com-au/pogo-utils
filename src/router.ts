@@ -109,8 +109,58 @@ const lastQueries = new Map<Page, string>();
 /** The query `page` was last at since the document loaded, or an empty one where it has not been opened. */
 export const lastQuery = (page: Page) => lastQueries.get(page) ?? '';
 
+/**
+ * How often the current history entry is written over: so many times at once, then one every so many milliseconds. Past
+ * 200 changes to the history in ten seconds, or 100 in Safari's engine, a browser refuses the rest, `history.back()`
+ * among them, and a held arrow key steps some 30 times a second. This comes to 80 in ten seconds, which leaves room for
+ * the entries a page adds. The ones at once are for all but a held key, so that a reload or a link right after a press
+ * finds the address written.
+ */
+const AT_ONCE = 40;
+const APART_MS = 250;
+
+/** When the writes made so far would end, with `APART_MS` for each. */
+let spaced = 0;
+
+/** The write waiting for its turn, and the timer that will make it. */
+let waiting: (() => void) | undefined;
+let turn: ReturnType<typeof setTimeout> | undefined;
+
+/** Lets go of the write that is waiting, whose entry the reader has left. */
+function drop() {
+  clearTimeout(turn);
+  waiting = undefined;
+}
+
+/** Makes the write that is waiting, as its turn comes or as a page is about to leave the entry it is for. */
+function settle() {
+  const write = waiting;
+
+  drop();
+
+  if (write && location.hash === known) {
+    spaced = Math.max(spaced, performance.now()) + APART_MS;
+    write();
+  }
+}
+
+/** Has `write` write over the current history entry, now or in its turn, in place of any write still waiting. */
+function overwrite(write: () => void) {
+  const wait = spaced - performance.now() - (AT_ONCE - 1) * APART_MS;
+
+  drop();
+  waiting = write;
+
+  if (wait > 0) {
+    turn = setTimeout(settle, wait);
+  } else {
+    settle();
+  }
+}
+
 /** The fragment in the address bar, read by the shell for the page it is about to show. */
 export function readFragment() {
+  drop();
   known = location.hash;
 
   const { page, query } = fromHash(known);
@@ -133,12 +183,18 @@ export const isOpened = () => (history.state as { opened?: unknown } | null)?.op
  * of the history, and the shell would read this page's address in its place. A page takes in the query it is handed and
  * calls this from layout effects, so that the browser cannot change the address between the two.
  *
+ * While a key is held, the address can be a moment behind the page (`APART_MS`). `lastQuery` never is.
+ *
  * The entry keeps its state, which is where the Events page holds the month open and `writeQuery` its mark.
  */
 export function replaceQuery(page: Page, query: string) {
   if (location.hash === known) {
-    history.replaceState(history.state, '', toHash(page, query));
-    readFragment();
+    lastQueries.set(page, query);
+
+    overwrite(() => {
+      history.replaceState(history.state, '', toHash(page, query));
+      readFragment();
+    });
   }
 }
 
@@ -151,6 +207,7 @@ export function replaceQuery(page: Page, query: string) {
  */
 export function pushQuery(page: Page, query: string) {
   if (location.hash === known) {
+    settle();
     history.pushState(null, '', toHash(page, query));
     readFragment();
   }
@@ -161,10 +218,20 @@ export function pushQuery(page: Page, query: string) {
  * What was opened is `held` in the entry's state, for the page to open again where the reader returns to the entry.
  */
 export function addOpened(held: Readonly<Record<string, unknown>>) {
+  settle();
+
   // For a browser that `keepScroll` leaves to its own restoration, as in `writeQuery`.
   history.scrollRestoration = 'manual';
   history.pushState({ ...held, opened: true }, '');
 }
+
+/** Has the entry `addOpened` added hold `held` instead, as the reader steps on from what was opened. */
+export const replaceOpened = (held: Readonly<Record<string, unknown>>) =>
+  overwrite(() => {
+    if (isOpened()) {
+      history.replaceState({ ...held, opened: true }, '');
+    }
+  });
 
 /**
  * How a page that opens something over itself is to write its address, from whether the address names something open
@@ -187,8 +254,11 @@ export function writeQuery(page: Page, query: string, names: (query: string) => 
     return;
   }
 
-  switch (howToWrite(names(fromHash(known).query), names(query), isOpened())) {
+  // By the query the page was last at, which the address may still be waiting for.
+  switch (howToWrite(names(lastQuery(page)), names(query), isOpened())) {
     case 'add':
+      settle();
+
       // For a browser that `keepScroll` leaves to its own restoration, which would take a reader who has stepped on
       // from what they opened back to where they opened it.
       history.scrollRestoration = 'manual';
@@ -198,6 +268,7 @@ export function writeQuery(page: Page, query: string, names: (query: string) => 
       break;
 
     case 'back':
+      settle();
       history.back();
 
       // It lands a moment later. Until the shell has read where, a write would be over the entry being left.
