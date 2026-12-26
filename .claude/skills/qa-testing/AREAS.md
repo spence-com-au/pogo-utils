@@ -158,11 +158,12 @@ Then what axe cannot see:
 
 ## browsers
 
-The same journeys in Firefox and WebKit, set beside Chromium: read an export, reload, search, press and edit pills, open
-a group and a card, copy, save a filter, mark a species, take a backup and put it back, open every dialog and close it
-by Escape, by a press outside and by Back. BROWSERS.md beside this file says how to run each. Look hardest at what
-engines do differently: where the focus goes, what editing a text box fires, the clipboard, storage in a private window,
-printing and the look of form controls.
+The same journeys in Firefox and WebKit, set beside Chromium, and in WebKit at phone size too, as every browser on an
+iPhone is one: read an export, reload, search, press and edit pills, open a group and a card, copy, save a filter, mark
+a species, take a backup and put it back, open every dialog and close it by Escape, by a press outside and by Back.
+BROWSERS.md beside this file says how to run each. Look hardest at what engines do differently: where the focus goes,
+what editing a text box fires, how many pictures a page asks for before anybody scrolls, the clipboard, storage in a
+private window, printing and the look of form controls.
 
 ## performance
 
