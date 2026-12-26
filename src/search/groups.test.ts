@@ -8,7 +8,7 @@ import { ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { groupsOf as grouped, labelOf, oneSpecies, sampleOf, type ResultsGroup } from './groups.js';
+import { drawnBy, groupsOf as grouped, labelOf, oneSpecies, sampleOf, type ResultsGroup } from './groups.js';
 import { sprites } from './results.js';
 import type { GroupField } from './view.js';
 import { expect, test } from 'vitest';
@@ -221,6 +221,34 @@ test('each background is a card of its own, even where two share a kind or a nam
     'Season 18 Might and Mastery 2025 (#110) ×1',
     'Season 18 Might and Mastery 2025 ×1',
   ]);
+});
+
+test('a background with the name of a costume says it is one, where a group in the costume is beside it', () => {
+  const machamp: Row = { ...row(1), species: 'Machamp', dex: 68, form: null };
+  const dressed: Row = { ...machamp, index: 20, costume: ['Wildarea 2026 01'] };
+  const shown: Row = { ...machamp, index: 21, background: 'special', backgroundName: 'GO Wild Area 2026' };
+  const both: Row = { ...dressed, index: 22, background: 'special', backgroundName: 'GO Wild Area 2026' };
+
+  const names = (rows: readonly Row[], fields: readonly GroupField[]) => groupsOf(rows, fields, 'recent').map(card);
+
+  expect(names([dressed, shown, both], ['species', 'costume', 'background'])).toEqual([
+    'Machamp · GO Wild Area 2026 ×1',
+    'Machamp · GO Wild Area 2026 background ×1',
+    'Machamp · GO Wild Area 2026 · GO Wild Area 2026 ×1',
+  ]);
+
+  expect(names([dressed, shown], ['costume', 'background'])).toEqual([
+    'GO Wild Area 2026 ×1',
+    'GO Wild Area 2026 background ×1',
+  ]);
+
+  // Beside no such group its name is enough, and with the backgrounds left together no group is called after one.
+  expect(names([machamp, shown], ['costume', 'background'])).toEqual([
+    'No costume · No background ×1',
+    'GO Wild Area 2026 ×1',
+  ]);
+
+  expect(names([dressed, shown], ['costume'])).toEqual(['GO Wild Area 2026 ×1', 'No costume ×1']);
 });
 
 test('what the export cannot settle is a group of its own rather than a guess', () => {
@@ -519,6 +547,19 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   expect(drawn(2, ['background'])).toMatchObject({ backgroundImage: 'lc_CitySafari2023_barcelona_2023' });
   expect(drawn(2, ['background'], mega)).toMatchObject(mega);
   expect(drawn(2, ['species'], mega)).toMatchObject({ backgroundImage: null, backgroundEffect: null });
+});
+
+test('groups are drawn shiny only where every Pokémon the search finds is shiny', () => {
+  const found = [row(1), row(2), { ...row(1), index: 20, shiny: true }, { ...row(5), index: 21, shiny: true }];
+
+  const shiny = (rows: readonly Row[], fields: readonly GroupField[]) =>
+    groupsOf(rows, fields, 'number').map((group) => sampleOf(group, drawnBy(rows, fields)).shiny);
+
+  // One of the two Pikachu found is not shiny, so the Charmander and Marowak are drawn in their ordinary colours too.
+  expect(shiny(found, ['species'])).toEqual([false, false, false]);
+
+  expect(shiny(found, ['species', 'shiny'])).toEqual([true, false, true, true]);
+  expect(shiny(found.slice(1), ['species'])).toEqual([true, true, true]);
 });
 
 test("a costume drawn on a form is drawn on its group's card, which does not name the form", () => {

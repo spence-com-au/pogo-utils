@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { closeOnBackdrop, useDismiss } from './popover.js';
+import { awaitNewPress, closeOnBackdrop, useDismiss } from './popover.js';
 
 vi.mock('preact/hooks', () => ({ useEffect: (effect: () => void) => effect() }));
 
@@ -255,7 +255,10 @@ test('the second press of the double click that opened a dialog does nothing in 
   expect(clickAt(at(INSIDE, child))).toBe(true);
   expect(clickAt(at(INSIDE, child, 2))).toBe(true);
 
-  // Opened again, it starts over.
-  showDialog();
-  expect(clickAt(at(OUTSIDE, dialog, 2))).toBe(false);
+  // Opened again, it starts over, as it does after a press that puts something else under the pointer.
+  for (const startOver of [showDialog, awaitNewPress]) {
+    startOver();
+    expect(clickAt(at(INSIDE, child, 2))).toBe(false);
+    expect(clickAt(at(INSIDE, child))).toBe(true);
+  }
 });

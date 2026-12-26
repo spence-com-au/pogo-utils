@@ -77,6 +77,9 @@ export const deleteFilter = (name: string): boolean =>
     load(OWN_KEY, isOwnFilter).filter((one) => !sameName(one.name, name)),
   );
 
+/** Puts the reader's own filters back as they were before one was deleted, answering whether storage took it. */
+export const restoreFilters = (own: readonly OwnFilter[]): boolean => store(OWN_KEY, own);
+
 /** What a filter keeps of the page: the mode and the search, and not which species or sheet is open over them. */
 export const searchOf = (state: State): string => toFragment({ ...state, open: null, pgsharp: false });
 

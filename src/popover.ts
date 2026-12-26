@@ -143,8 +143,16 @@ export function askToClose(dialog: HTMLDialogElement) {
  */
 export const isRepeated = ({ detail }: MouseEvent) => detail > 1;
 
-/** Whether the dialog on show has been pressed since it opened, by a press other than a repeated one. */
+/** Whether the dialog on show has been pressed since `awaitNewPress`, by a press other than a repeated one. */
 let pressedAnew = false;
+
+/**
+ * Has a repeated press count for nothing in the dialog on show until it has had one of its own, as when it opens. For a
+ * press that puts something else under the pointer, for the second press of a double one to land on.
+ */
+export function awaitNewPress() {
+  pressedAnew = false;
+}
 
 /**
  * Spread onto a modal `<dialog>`, closes it on a click on the backdrop. The press has to begin there too, since
@@ -158,7 +166,7 @@ let pressedAnew = false;
 export const closeOnBackdrop = {
   onBeforeToggle({ newState }: TargetedToggleEvent<HTMLDialogElement>) {
     if (newState === 'open') {
-      pressedAnew = false;
+      awaitNewPress();
     }
   },
   onClickCapture(event: TargetedMouseEvent<HTMLDialogElement>) {
