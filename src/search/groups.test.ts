@@ -229,6 +229,29 @@ test('what the export cannot settle is a group of its own rather than a guess', 
   expect(named(['gender'], { gender: null })).toBe('Unknown gender');
   expect(named(['species', 'form'], { species: null })).toBe('Unknown species');
 
+  // A new form, which is most often a costume, is apart from the Pikachu in none.
+  const formed: Row = { ...row(1), index: 100, unknownForm: true };
+
+  expect(groupsOf([row(1), formed], ['species', 'costume'], 'recent').map(card)).toEqual([
+    'Pikachu ×1',
+    'Pikachu · Unknown costume ×1',
+  ]);
+
+  expect(groupsOf([row(1), formed], ['species', 'form'], 'recent').map(card)).toEqual([
+    'Pikachu ×1',
+    'Pikachu · Unknown form ×1',
+  ]);
+
+  expect(named(['form'], { unknownForm: true })).toBe('Unknown form');
+
+  // The form a species with no ordinary one is filed under is only a stand-in, so it is not named.
+  expect(named(['species', 'form'], { species: 'Sinistea', form: 'Phony', unknownForm: true })).toBe(
+    'Sinistea · Unknown form',
+  );
+
+  // A costume given by its number is known whatever the form.
+  expect(named(['costume'], { unknownForm: true, costume: ['Holiday 2016'] })).toBe('Holiday 2016');
+
   // A background card too new for the game data to say which kind it is.
   expect(named(['background'], { background: null, backgroundName: null })).toBe('Unknown background');
 

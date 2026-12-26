@@ -319,8 +319,8 @@ const REGISTRY: readonly Atom[] = [
   /*
    * The form that is not a costume: Alola, Origin, an Unown's letter. A regional form is found by its region's noun or
    * adjective, `form(alola)` or `form(alolan)`, and one the game master has other words for by either, `form(hero)` or
-   * `form(hero of many battles)`. An ordinary form has no name and so is no, while a species the game master could not
-   * resolve has no form to look at either way.
+   * `form(hero of many battles)`. An ordinary form has no name and so is no, while a species or a form the game master
+   * could not resolve has no name to look in either way.
    */
   atom(
     {
@@ -330,14 +330,17 @@ const REGISTRY: readonly Atom[] = [
       example: 'form(alola)',
     },
     text,
-    (needle, row) => (row.species === null ? null : inForm(needle, row.species, row.form)),
-    { exact: (needle, row) => (row.species === null ? null : inForm(needle, row.species, row.form, true)) },
+    (needle, row) => (row.species === null || row.unknownForm ? null : inForm(needle, row.species, row.form)),
+    {
+      exact: (needle, row) =>
+        row.species === null || row.unknownForm ? null : inForm(needle, row.species, row.form, true),
+    },
   ),
 
   /*
    * The costume names on the row, including the costume forms such as Bulbasaur's `Fall 2019`, which the export files
    * under `costume` too, each found by its costume title as well. Several names are a costume the export numbered past
-   * the vended `costumes` table, and null one the game master has no name for at all.
+   * the vended `costumes` table, and null one the game master has no name for at all, as a form it lacks may be.
    */
   atom(
     {

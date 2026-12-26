@@ -10,12 +10,13 @@
  * names them, as `No costume` does when the costume is the one field picked. A value the export cannot settle is a
  * group of its own rather than a guess: a costume numbered past the vended `costumes` table, which could be any the
  * species has had, is grouped under all of them and reads them out as one choice, or as `Unknown costume` where they
- * are too many.
+ * are too many. A form the game data does not know is an `Unknown form` and, as it may be a costume, an `Unknown
+ * costume` too.
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { formTitle, formWords } from '../pokemon/forms.js';
-import { wornTitles } from './costumes.js';
+import { maybeCostumed, wornTitles } from './costumes.js';
 import { compare, sorted, withForm } from './results.js';
 import type { GroupField, SortKey } from './view.js';
 
@@ -61,12 +62,12 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
   species: (row) => (row.species === null ? unknown('species') : { key: row.species, word: said(row.species) }),
 
   /*
-   * A species the game data does not know has no form to read, as `atoms.ts`'s `form(…)` says. Grouped by title, as the
-   * game master's `S` is both an Unown's letter and the Apex form of Lugia, and by its words, as Unown's `?` is the key
-   * of a value the export cannot settle.
+   * A species or a form the game data does not know has no name to read, as `atoms.ts`'s `form(…)` says. Grouped by
+   * title, as the game master's `S` is both an Unown's letter and the Apex form of Lugia, and by its words, as Unown's
+   * `?` is the key of a value the export cannot settle.
    */
   form: (row) => {
-    if (row.species === null) {
+    if (row.species === null || row.unknownForm) {
       return unknown('form');
     }
 
@@ -80,14 +81,14 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
   },
 
   /*
-   * Null is a costume the game data has no name for, the empty list none worn, and more than one name a costume the
-   * export numbered past the vended `costumes` table: every costume the species could be wearing, which is a group of
-   * its own, apart from each one it might be, so a count never claims a Pokémon it is not sure of. Grouped by title,
-   * as the game master calls one costume `Halloween 2026` on Pikachu and `Halloween 2026 01` on Zubat, and two of
-   * Pikachu's `Gofest 2022`.
+   * Null is a costume the game data has no name for, the empty list none worn unless the form is unknown, and more than
+   * one name a costume the export numbered past the vended `costumes` table: every costume the species could be
+   * wearing, which is a group of its own, apart from each one it might be, so a count never claims a Pokémon it is not
+   * sure of. Grouped by title, as the game master calls one costume `Halloween 2026` on Pikachu and `Halloween 2026 01`
+   * on Zubat, and two of Pikachu's `Gofest 2022`.
    */
   costume: (row) => {
-    if (row.costume === null) {
+    if (row.costume === null || maybeCostumed(row)) {
       return unknown('costume');
     }
 
@@ -203,14 +204,15 @@ const keyOf = (row: Row, fields: readonly GroupField[]) => fields.map((field) =>
 
 /**
  * What the group `row` stands for is called. With the species picked, its form is worked into the name as the card
- * does it, `Alolan Raichu` rather than `Raichu · Alola`; without it, the form is a word like the rest.
+ * does it, `Alolan Raichu` rather than `Raichu · Alola`; without it, the form is a word like the rest, as one the game
+ * data does not know is either way, having no name to work in.
  */
 export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
   const values = fields.map((field) => [field, VALUES[field](row)] as const);
   const words: Word[] = [];
 
   for (const [field, { word }] of values) {
-    if (field === 'form' && fields.includes('species')) {
+    if (field === 'form' && fields.includes('species') && !row.unknownForm) {
       continue;
     }
 
@@ -220,7 +222,7 @@ export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
     }
 
     if (field === 'species' && row.species !== null) {
-      const form = fields.includes('form') ? row.form : null;
+      const form = fields.includes('form') && !row.unknownForm ? row.form : null;
 
       words.push(said(withForm(row.species, form), withForm(row.species, form, formWords)));
     } else if (word !== null) {
