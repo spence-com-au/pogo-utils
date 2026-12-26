@@ -20,6 +20,7 @@ import {
   loadHidden,
   loadOrder,
   loadOwnFilters,
+  loadPicked,
   moved,
   ORDER_KEY,
   OWN_FILTERS_KEY,
@@ -32,6 +33,7 @@ import {
   storeHidden,
   storeOrder,
   storeOwnFilters,
+  storePicked,
   toggled,
   withoutOwnFilter,
   withOwnFilter,
@@ -53,6 +55,14 @@ import type { View } from '../search/view.js';
 const countHidden = (hidden: readonly string[], own: readonly OwnFilter[]) =>
   BUILT_IN_FILTERS.filter(({ id }) => hidden.includes(id)).length + own.filter((one) => one.hidden).length;
 
+/** The reader's filter last removed, with the lists as they were before it went, and whether it was picked to send. */
+interface Removed {
+  label: string;
+  own: OwnFilter[];
+  order: string[];
+  picked: boolean;
+}
+
 /**
  * What the panel and the saving dialog share. The lists themselves are not state: they are read from storage on every
  * render and every write, as `release-store.ts` reads its version, so an import from Settings is what the next save
@@ -66,7 +76,7 @@ const countHidden = (hidden: readonly string[], own: readonly OwnFilter[]) =>
 export function useFilters() {
   const [unsaved, setUnsaved] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
-  const [removed, setRemoved] = useState<{ label: string; own: OwnFilter[]; order: string[] } | null>(null);
+  const [removed, setRemoved] = useState<Removed | null>(null);
   const [, redraw] = useState(0);
   const own = loadOwnFilters();
   const hidden = loadHidden();
@@ -134,13 +144,21 @@ export function useFilters() {
 
     /**
      * One of the reader's filters removed, and its place in the order with it, so one saved later under its name goes
-     * at the end as any new one does rather than back where this one stood.
+     * at the end as any new one does rather than back where this one stood. Out of the pick to send as well, where the
+     * key it leaves would read as a filter with a symbol beside the same name.
      */
     removeOwnFilter: (label: string) => {
-      const before = { label, own: loadOwnFilters(), order: loadOrder() };
+      const key = ownKey(label);
+      const picked = loadPicked();
+      const before = { label, own: loadOwnFilters(), order: loadOrder(), picked: picked.includes(key) };
 
       if (written(storeOwnFilters(withoutOwnFilter(before.own, label)))) {
-        storeOrderOf(before.order.filter((key) => key !== ownKey(label)));
+        storeOrderOf(before.order.filter((one) => one !== key));
+
+        if (before.picked) {
+          storePicked(picked.filter((one) => one !== key));
+        }
+
         setRemoved(before);
       }
     },
@@ -151,6 +169,10 @@ export function useFilters() {
     undoRemoval: () => {
       if (removed !== null && written(storeOwnFilters(removed.own))) {
         storeOrder(removed.order);
+
+        if (removed.picked) {
+          storePicked([...loadPicked(), ownKey(removed.label)]);
+        }
 
         if (removed.own.some(({ label, hidden: wasHidden }) => label === removed.label && wasHidden)) {
           setShowHidden(true);

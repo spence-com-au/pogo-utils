@@ -347,10 +347,11 @@ test('a place in the order and a pick kept before symbols counted are still thos
   expect(loadOrder()).toEqual(['own:nidoran♀', 'builtin:legacymoves', 'own:bigones']);
   expect(loadPicked()).toEqual(['own:nidoran♀', 'builtin:legacymoves', 'own:bigones']);
 
-  // The key is a filter's own again once one has just that name.
-  storeOwnFilters([own('Nidoran♀', 'shiny'), own('Nidoran', 'xxs')]);
+  // One saved later under just the name they were kept by takes neither.
+  storeOwnFilters([...loadOwnFilters(), own('Nidoran', 'xxs')]);
 
-  expect(loadOrder()).toEqual(['own:nidoran', 'builtin:legacymoves', 'own:bigones']);
+  expect(loadOrder()).toEqual(['own:nidoran♀', 'builtin:legacymoves', 'own:bigones']);
+  expect(loadPicked()).toEqual(['own:nidoran♀', 'builtin:legacymoves', 'own:bigones']);
 });
 
 test('a filter named in emoji alone keeps its place too, though its key held the spaces and invisible marks in it', () => {

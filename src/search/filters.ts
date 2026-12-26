@@ -93,8 +93,21 @@ export const loadOwnFilters = (): OwnFilter[] => load(OWN_FILTERS_KEY, isOwnFilt
 /**
  * Whether the list was written. A filter that fails to save is gone at the next load, which the reader has to be told
  * while they can still copy the link instead.
+ *
+ * The order and the pick go back first under the keys `loadKeys` reads them as, which it tells by the filters there
+ * are: a Nidoran♀ kept as `own:nidoran` would lose its place to a Nidoran saved beside it.
  */
-export const storeOwnFilters = (list: readonly OwnFilter[]): boolean => store(OWN_FILTERS_KEY, list);
+export function storeOwnFilters(list: readonly OwnFilter[]): boolean {
+  for (const key of [ORDER_KEY, PICKED_KEY]) {
+    const kept = loadKeys(key);
+
+    if (kept.length > 0) {
+      store(key, kept);
+    }
+  }
+
+  return store(OWN_FILTERS_KEY, list);
+}
 
 /**
  * Built-in ids since renamed, each to the id it became. Read through as the hidden set loads rather than rewritten in
