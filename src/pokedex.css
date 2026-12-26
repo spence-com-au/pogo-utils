@@ -1209,8 +1209,8 @@ body[data-page='pokedex'] {
 
   /**
    * A ring on each switch, filled in once it is on, as colour alone is lost on some readers and says nothing where all
-   * the switches are alike. Not a tick, which on a tile says that the reader has one now. The room for it comes out of
-   * the sides, so that two still fit side by side on the narrowest phones.
+   * the switches are alike. Not a tick, which on a tile says that the reader has one now. The sides are trimmed to make
+   * most of the room for it, so that two still fit side by side on the narrowest phones.
    */
   .facts .chip {
     gap: 5px;
