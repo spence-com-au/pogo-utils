@@ -288,12 +288,11 @@ export function costumeFormsOf(templates: Template[]): Set<string | number> {
 }
 
 /**
- * The moves whose id reads wrong as words, among those the game's text has no name for: it stops at `move_name_0487`. A
- * move that varies by type or by form has one name in all of them, as the text gives all five of Techno Blast.
+ * The moves whose id reads wrong as words, among those the game's text has no name for: it stops at `move_name_0487`.
+ * Not Multi-Attack, whose 18 ids each name a type. `combat` goes by the name, so one name would leave it one type.
  */
 const MOVE_SPELLINGS: readonly (readonly [RegExp, string])[] = [
   [/^PYROBALL$/, 'Pyro Ball'],
-  [/^MULTI_ATTACK_/, 'Multi-Attack'],
   [/^GULP_MISSILE_/, 'Gulp Missile'],
 ];
 
