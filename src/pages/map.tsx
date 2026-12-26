@@ -36,6 +36,7 @@ import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js'
 import { placeView, pressedView, routeView, type Pair, type View } from '../route-view.js';
 import { said } from '../errors.js';
 import { greyed, keepFocus } from '../focus.js';
+import { useKept, useKeptScroll } from '../kept.js';
 import { fromHash, replaceQuery, toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 
@@ -408,8 +409,20 @@ export default function MapPage({ query: fragment }: { query: string }) {
   /** The same list as of the last press, so that one waiting for the map to stop can tell it has been overtaken. */
   const latest = useRef<readonly string[]>([]);
 
-  /** Which groups are open. Everything starts closed, and the filter reopens whatever still has rows in it. */
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  /**
+   * Which groups are open, and the filter's term they were opened for. Everything starts closed, and the filter reopens
+   * whatever still has rows in it.
+   */
+  const [opened, setOpened] = useKept<{ term: string; keys: ReadonlySet<string> }>('opened', {
+    term: '',
+    keys: new Set(),
+  });
+
+  /** How far down the list was when the reader left it, where they have come back to it. */
+  const [left, keepPlace] = useKeptScroll('list');
+
+  /** Whether they have come back and the list is yet to be drawn as they left it. */
+  const returning = useRef(left !== undefined);
 
   /** The message at the foot of the map, and whether it stays longer, as one nothing else on the page explains does. */
   const [toast, setToast] = useState<{ text: string; longer: boolean } | null>(null);
@@ -458,17 +471,33 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   useEffect(() => onSavedElsewhere(Object.values(HIDDEN_KEYS), () => setHidden(loadHidden())), []);
 
+  /** Put the list back where the reader left it. The whole sidebar scrolls on a phone, and the list alone elsewhere. */
+  useLayoutEffect(() => {
+    if (loaded !== null) {
+      keepPlace(left ?? 0);
+
+      for (const box of document.querySelectorAll('#sidebar, #list')) {
+        box.scrollTop = left ?? 0;
+      }
+    }
+  }, [loaded]);
+
   /**
    * The first of a selection, scrolled to once the groups above it are open, which is the render this runs after. A
-   * frame later still, since a press that empties the filter then has every other group closed, moving the row.
+   * frame later still, since a press that empties the filter then has every other group closed, moving the row. Not
+   * for one the address had as the reader came back, who may have scrolled on from it.
    */
   useEffect(() => {
     const first = selected[0];
 
-    if (first !== undefined) {
+    if (first !== undefined && !returning.current) {
       requestAnimationFrame(() => rows.current.get(first)?.scrollIntoView({ block: 'nearest' }));
     }
-  }, [selected]);
+
+    if (loaded !== null) {
+      returning.current = false;
+    }
+  }, [selected, loaded]);
 
   useEffect(() => {
     if (toast === null) {
@@ -768,24 +797,18 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   /**
    * Select a set of entries, opening the groups above their rows and scrolling the first into view. Only one place can
-   * be scrolled to, so the first stands for the rest — which the groups being open is what makes reachable.
+   * be scrolled to, so the first stands for the rest — which the groups being open is what makes reachable. A reader
+   * who has come back to the page has the list as they left it instead.
    */
   function select(ids: readonly string[], { pan = true }: { pan?: boolean } = {}) {
     // A link still waiting for the events gives way to what has been selected meanwhile.
     pending.current = null;
 
     setSelected(ids);
-    setOpen((was) => {
-      const next = new Set(was);
 
-      for (const id of ids) {
-        for (const key of groupKeys(id)) {
-          next.add(key);
-        }
-      }
-
-      return next;
-    });
+    if (!returning.current) {
+      setOpened((was) => ({ ...was, keys: new Set([...was.keys, ...ids.flatMap(groupKeys)]) }));
+    }
 
     latest.current = ids;
 
@@ -1115,11 +1138,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * Every group reopened for the rows the filter leaves, and everything but what is selected closed again when the box
    * is emptied, so a reader's own collapsing lasts until the next keystroke. Keyed on the term, and on the entries for
    * one typed before they arrive, so it is those changing that resets them rather than any of the other reasons this
-   * component renders.
+   * component renders. Nor does coming back to the page, whose groups were opened for the term it still has.
    */
   useEffect(() => {
+    if (loaded === null || term === opened.term) {
+      return;
+    }
+
     if (term === '') {
-      setOpen(new Set(selected.flatMap(groupKeys)));
+      setOpened({ term, keys: new Set(selected.flatMap(groupKeys)) });
 
       return;
     }
@@ -1135,19 +1162,23 @@ export default function MapPage({ query: fragment }: { query: string }) {
       }
     }
 
-    setOpen(next);
+    setOpened({ term, keys: next });
   }, [term, loaded]);
 
+  const open = opened.keys;
+
   const toggle = (key: string) =>
-    setOpen((was) => {
-      const next = new Set(was);
+    setOpened((was) => {
+      const next = new Set(was.keys);
 
       if (!next.delete(key)) {
         next.add(key);
       }
 
-      return next;
+      return { ...was, keys: next };
     });
+
+  const onScroll = ({ currentTarget }: { currentTarget: HTMLElement }) => keepPlace(currentTarget.scrollTop);
 
   const routeCount = loaded?.routes.length ?? 0;
   const cityCount = loaded?.cities.length ?? 0;
@@ -1164,7 +1195,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   return (
     <div class="app">
-      <aside id="sidebar">
+      <aside id="sidebar" onScroll={onScroll}>
         <header>
           <h1 class="sr">Map</h1>
           <div class="sub" aria-live="polite">
@@ -1188,7 +1219,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
           />
         </div>
 
-        <div id="list">
+        <div id="list" onScroll={onScroll}>
           {continents.map(([continent, countries]) => {
             const shownHere = countries.reduce((sum, [, held]) => sum + held.filter((row) => row.hit).length, 0);
             const classes = ['continent-group'];
