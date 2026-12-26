@@ -1405,7 +1405,7 @@ test.each(['light', 'dark'] as const)('the weekday over a day gone by reads at 4
   expect(declared.get('.agenda-day.past .agenda-date .dn color')).toBe(declared.get('.agenda-date color'));
 });
 
-test('the row names in the Tracks view stay pinned, and off a bar the keyboard reaches', () => {
+test('the row names and the dates in the Tracks view stay pinned, and off a bar the keyboard reaches', () => {
   /*
    * A sticky element cannot leave the box that holds it, so the names stay at the left edge only in a grid as wide as
    * its columns, and a grid given no width is only as wide as the scroller. The view opens looking right either way:
@@ -1422,6 +1422,10 @@ test('the row names in the Tracks view stay pinned, and off a bar the keyboard r
   });
 
   expect(declared.get('.tracks-inner width')).toBe('max-content');
+
+  // The dates stick to the nearest box that scrolls, which `hidden` or `auto` would make of the one round the view.
+  expect(declared.get('.tracks overflow')).toBe('clip');
+  expect(declared.get('.tracks-dates top')).toBe('var(--pinned-h)');
 
   const padding = declared.get('.tracks-scroll scroll-padding-left');
 
