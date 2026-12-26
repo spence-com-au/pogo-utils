@@ -21,6 +21,9 @@
   align-items: stretch;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
+
+  /* Over the layer behind one of Search's lists, which covers the rest of the window. */
+  z-index: 2000;
 }
 
 .topnav {
@@ -256,8 +259,9 @@
 }
 
 /**
- * Behind an open panel at phone width, to take a press outside it. Below the bar, so one tap still goes from a panel to
- * another or to a tab, and over the whole window for a panel held to it, where the bar may be out of view.
+ * Behind an open panel or one of Search's lists at phone width, to take a press outside it. Below the bar, so one tap
+ * still goes from a panel to another or to a tab, and over the whole window for a panel held to it, where the bar may
+ * be out of view. A list has it over the whole window too, but under the bar where that is in view.
  */
 .menu-behind {
   display: none;
@@ -268,7 +272,7 @@
   z-index: 1999;
   height: calc(100dvh - 100%);
 
-  &:has(+ .floating) {
+  &:has(+ .floating, + fieldset) {
     position: fixed;
     top: 0;
     height: 100dvh;

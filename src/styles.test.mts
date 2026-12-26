@@ -828,6 +828,26 @@ test('a panel under the top bar takes the height the window has left, and shades
   expect(layers.map((layer) => layer.endsWith(' local'))).toEqual([true, false, false]);
 });
 
+test("the layer behind Search's lists covers the pinned search, and neither the lists nor the top bar", () => {
+  // It takes a press beside the list on a phone, but for one on a tab, which still goes to that page (#2605).
+  const bar = declaredIn('nav');
+  const layer = Number(bar.get('.menu-behind z-index'));
+  let lists = 0;
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls('z-index', ({ parent, value }) => {
+    if (
+      (parent as AtRule).params === '(width <= 740px)' &&
+      (parent?.parent as Rule).selector.includes('.sort-orders')
+    ) {
+      lists = Number(value);
+    }
+  });
+
+  expect(layer).toBeGreaterThan(Number(declaredIn('search').get('.output z-index')));
+  expect(layer).toBeLessThan(lists);
+  expect(layer).toBeLessThan(Number(bar.get('.topbar z-index')));
+});
+
 test('the Pokédex tabs show part of the next one beside the one they scroll to', () => {
   // A row that ends with the open tab looks complete, though more of them follow (#2682).
   const declared = declaredIn('pokedex');
