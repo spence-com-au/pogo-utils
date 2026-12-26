@@ -1504,7 +1504,6 @@ body[data-page='events'] {
    * A contrast theme takes shadows off, so the ring is an outline there. It gives way to the outline of a dismissed
    * event and to the one that shows where the keyboard is.
    */
-
   @media (forced-colors: active) {
     .bar.new:not(.dismissed, :focus-visible) {
       outline: 2px solid;
