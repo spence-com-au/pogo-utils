@@ -45,7 +45,7 @@ const DATA = siteGameMaster();
 const ticks = (text: string) => [...text].filter((character) => character === '`').length;
 
 test('every help sentence closes the backticks it opens', () => {
-  const helped = CATEGORIES.flatMap((category) => [category, ...category.terms]);
+  const helped = [...CATEGORIES.flatMap((category) => [category, ...category.terms]), ...RANGES];
   const open = helped.filter(({ help = '' }) => ticks(help) % 2 === 1);
 
   // Whether any of them quotes at all is the other half: this would pass just as quietly over a table of plain prose.

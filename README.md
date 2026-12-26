@@ -419,8 +419,8 @@ leaves time to type its value.
 The `?` beside Copy and Save opens **How to write a search**, [`src/pages/search-help.tsx`](src/pages/search-help.tsx):
 the operators, the spans, the `+ @ # < >` marks and what a bare word matches, then every atom in `ATOMS` with its
 description and example. Beside an example the game can take, it shows what Copy writes, got from the composer itself,
-so the dialog cannot promise a copy the page will not make. The terms stay in the list, where each already has its help,
-and the dialog points there rather than listing them twice.
+so the dialog cannot promise a copy the page will not make. The terms stay in the list, where one whose name does not
+explain it has a line under it, and the dialog points there rather than listing them twice.
 
 It is an **import rather than a second composer**. Nothing in it writes a string — it writes a tree, the box draws it,
 and the one composer takes it from there, so the pills it leaves can be pressed and edited like any others. A word the

@@ -64,6 +64,9 @@ export interface Atom {
   /** What goes between the brackets, which the Search box says under the atom's row. */
   help: string;
 
+  /** What the atom's row says in place of `help`, for one whose label alone does not tell it from another row. */
+  rowHelp?: string;
+
   /** What the atom finds, in a sentence, which the Search page's help dialog says beside its name. */
   description: string;
 
@@ -160,7 +163,7 @@ const wholeFamilies = (value: string) =>
 const OUTSIDE = /([,&|!;:])/u;
 
 /** What an atom says of itself, as against what its kind and judge do. Its `help` is its kind's where it gives none. */
-type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'> & Partial<Pick<Atom, 'help'>>;
+type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'> & Partial<Pick<Atom, 'help' | 'rowHelp'>>;
 
 /**
  * What an atom that can be left empty asks with no value, and the help that says so in place of its kind's. Empty
@@ -262,6 +265,9 @@ function atom<T>(
 const MOST_IV = 15;
 
 const IV = numberRangeUpTo(MOST_IV, 'One IV');
+
+/** What the rows of the three IVs say, to tell each from the range of appraisal bars the game has for it. */
+const IV_ROW_HELP = `The exact IV, from \`0\` to \`${MOST_IV}\`. Copy is off for most, as the game searches by bars.`;
 
 /** The names `background(…)` looks in: the one a row shows, none without a background, and null where it cannot say. */
 const backgroundsOf = ({ background, backgroundName }: Row) =>
@@ -433,6 +439,7 @@ const REGISTRY: readonly Atom[] = [
     {
       name: 'attack',
       label: 'Attack IV',
+      rowHelp: IV_ROW_HELP,
       description: `The Attack IV, from 0 to ${MOST_IV}.`,
       example: 'attack(0)',
     },
@@ -443,6 +450,7 @@ const REGISTRY: readonly Atom[] = [
     {
       name: 'defense',
       label: 'Defence IV',
+      rowHelp: IV_ROW_HELP,
       description: `The Defence IV, from 0 to ${MOST_IV}.`,
       example: 'defense(15)',
     },
@@ -453,6 +461,7 @@ const REGISTRY: readonly Atom[] = [
     {
       name: 'stamina',
       label: 'HP IV',
+      rowHelp: IV_ROW_HELP,
       description: `The HP IV, from 0 to ${MOST_IV}.`,
       example: 'stamina(15)',
     },
