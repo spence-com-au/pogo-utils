@@ -23,6 +23,12 @@ export function readBound(value: string, range: Range) {
   return Number.isNaN(parsed) ? null : bounded(parsed, range);
 }
 
+/**
+ * What a number box keeps of what is typed or pasted into it, so what it shows is what the search has: `1,500`,
+ * `1 500` and `1.500` are all 1500.
+ */
+export const digitsIn = (typed: string) => typed.replaceAll(/\D/gu, '');
+
 /** Which end of a span a box edits, which is the field it writes. */
 export type Edge = 'from' | 'to';
 

@@ -10,23 +10,34 @@ import { expect, test } from 'vitest';
 import { leafText } from './tree.js';
 import { type Range } from './terms.js';
 import { range } from '../testing/search.js';
-import { boxText, entered, isShut, outlives, pick, pickable, readBound, written, type Held } from './controls.js';
+import {
+  boxText,
+  digitsIn,
+  entered,
+  isShut,
+  outlives,
+  pick,
+  pickable,
+  readBound,
+  written,
+  type Held,
+} from './controls.js';
 
 /**
- * A number typed into one of a span pill's boxes, a digit at a time: what the box shows while the caret is in it, what
- * the tree took from the last keystroke, and what the box shows once the caret has left.
+ * A number typed into one of a span pill's boxes, a character at a time: what the box shows while the caret is in it,
+ * what the tree took from the last keystroke, and what the box shows once the caret has left.
  *
- * Each digit lands at the end of whatever the box is showing, which is where a controlled box just rewritten puts the
- * caret. What this cannot hold is that the page hands the digits in only for the box the caret is in — the render is
- * what does that, and a browser is where it was checked.
+ * Each character lands at the end of whatever the box is showing, which is where a controlled box just rewritten puts
+ * the caret. What this cannot hold is that the page hands the digits in only for the box the caret is in — the render
+ * is what does that, and a browser is where it was checked.
  */
-function typing(digits: string, which: Range) {
+function typing(typed: string, which: Range) {
   const path = [0];
   let text = '';
   let bound: number | null = null;
 
-  for (const digit of digits) {
-    text = boxText({ path, edge: 'from', text }, path, 'from', bound) + digit;
+  for (const character of typed) {
+    text = digitsIn(boxText({ path, edge: 'from', text }, path, 'from', bound) + character);
     bound = readBound(text, which);
   }
 
@@ -57,6 +68,17 @@ test('a box takes the digits of a bound its own floor is wider than', () => {
   // The ceiling never had the same trouble: no prefix of a number inside a range is above it, only the number itself.
   expect(typing('600', cp)).toEqual({ shown: '600', bound: 600, left: '600' });
   expect(typing('600000', cp)).toEqual({ shown: '600000', bound: 99999, left: '99999' });
+});
+
+test('a box shows and reads a number written with a comma, a space or a full stop as the number', () => {
+  const cp = range('cp');
+
+  for (const typed of ['1,500', '1 500', '1.500', '-1500']) {
+    expect(typing(typed, cp)).toEqual({ shown: '1500', bound: 1500, left: '1500' });
+  }
+
+  // With no digit in it there is no limit, and the box shows none.
+  expect(typing('any', cp)).toEqual({ shown: '', bound: null, left: '' });
 });
 
 test('the digits stay in the box they were typed into', () => {
