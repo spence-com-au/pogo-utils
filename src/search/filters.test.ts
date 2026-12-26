@@ -353,6 +353,13 @@ test('a place in the order and a pick kept before symbols counted are still thos
   expect(loadOrder()).toEqual(['own:nidoran', 'builtin:legacymoves', 'own:bigones']);
 });
 
+test('a filter named in emoji alone keeps its place too, though its key held the spaces and invisible marks in it', () => {
+  storeOwnFilters([own('❤\uFE0F', 'shiny'), own('🦄 🐉', 'lucky'), own('👩\u200D🚀', 'xxl')]);
+  storage.setItem(ORDER_KEY, JSON.stringify(['own:🦄 🐉', 'own:👩\u200D🚀', 'own:❤\uFE0F']));
+
+  expect(loadOrder()).toEqual(['🦄 🐉', '👩\u200D🚀', '❤\uFE0F'].map(ownKey));
+});
+
 /** Three built-ins and two of the reader's own, which the order tests put in every order. */
 const ordering: BuiltInFilter[] = ['Apex', 'Nundo', 'Tradeable'].map((label) => ({
   id: label.toLowerCase(),

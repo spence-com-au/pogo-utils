@@ -204,15 +204,25 @@ export const filterKey = (filter: Filter): string =>
 export const ownKey = (label: string): string => `own:${keyOf(label)}`;
 
 /**
- * Filter keys stored under `key`, a built-in stored under an id since renamed read as the one it became. So is one of
- * the reader's filters stored without the symbols in its name, as every key was before `keyOf` kept them.
+ * Where one of the reader's filters stood in their order before `keyOf` kept the symbols in its name: by its letters
+ * and digits alone, or by its own text where it has none, as `❤️` has not.
+ */
+const keyBefore = (label: string): string => {
+  const bare = unquoted(label);
+
+  return `own:${fold(bare) || bare.trim().toLowerCase()}`;
+};
+
+/**
+ * Filter keys stored under `key`, a built-in stored under an id since renamed read as the one it became, and one of the
+ * reader's filters stored under `keyBefore` as the one it is under now.
  */
 const loadKeys = (key: string): string[] => {
   const labels = loadOwnFilters().map(({ label }) => label);
 
   const renamed = new Map([
     ...[...RENAMED_BUILT_INS].map(([was, now]) => [`${BUILT_IN}${was}`, `${BUILT_IN}${now}`] as const),
-    ...labels.toReversed().map((label) => [`own:${fold(label)}`, ownKey(label)] as const),
+    ...labels.toReversed().map((label) => [keyBefore(label), ownKey(label)] as const),
 
     // A key that is a filter's own stays that filter's, whatever another's was.
     ...labels.map((label) => [ownKey(label), ownKey(label)] as const),

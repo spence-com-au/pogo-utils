@@ -1,7 +1,7 @@
 /**
- * The functions the search box and the Pokédex both read a name through, so a defect here is the same defect on
- * two pages. They close the gap between a constant and the name a game displays, and every way of getting that wrong
- * is quiet: a species shown under a name nobody recognises, or one a reader can see and cannot type.
+ * The functions the search box and the Pokédex both read a name through, so a defect here is the same defect on two
+ * pages. They close the gap between a constant and the name a game displays, and every way of getting that wrong is
+ * quiet: a species shown under a name nobody recognises, or one a reader can see and cannot type.
  *
  * `fold` is worth the most, both consumers only ever asking whether a folded name contains a folded query — so a
  * character it keeps that no keyboard writes is a species unreachable from the search box on a page that renders
