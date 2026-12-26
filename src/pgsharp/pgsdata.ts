@@ -29,6 +29,7 @@ import { applyTimezones, byName, dedupeByName, pointItems, routeItems, type Poin
 import { feedFilters, feedItems } from './filters.js';
 import type { Choices } from './own-filters.js';
 import type { Marks } from '../pokedex/marks.js';
+import type { Types } from '../pokedex/types.js';
 
 export { DEFAULT_BACKUP_PASSWORD } from './password.js';
 
@@ -81,10 +82,11 @@ export async function buildBackup(
   repo: RepoFavourites,
   marks: Marks,
   choices: Choices,
+  types: Types,
   password: string,
 ): Promise<Backup> {
   const notes: string[] = [];
-  const filters = feedItems(feedFilters(marks, choices));
+  const filters = feedItems(feedFilters(marks, choices, types));
 
   if (repo.hidden) {
     notes.push(`${repo.hidden} hidden or dismissed left out`);

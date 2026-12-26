@@ -6,8 +6,9 @@
 
 import { CATEGORIES, ENTRIES, GENERATION_NUMBERS, HUNTS, type Entry, type HuntId } from './entries.js';
 import { missingOf, type Marks } from './marks.js';
+import type { Types } from './types.js';
 import { GENERATIONS, regionsOf } from '../pokemon/generations.js';
-import { contains } from '../pokemon/names.js';
+import { contains, fold } from '../pokemon/names.js';
 
 export type Availability = '' | 'in' | 'out';
 
@@ -142,25 +143,30 @@ export function toFragment(state: State) {
  * `flabebe` still finds Flabébé and `alolan vulpix` finds Vulpix. The names are compared one at a time, so nothing
  * matches across the end of one and the start of the next.
  *
+ * A type's name finds the species whose entry shows that type, as well as the names with it in them: `dragon` finds
+ * both Dratini and Dragonair. Only the whole of it does, so that part of a name never brings up every species of a
+ * type.
+ *
  * The digits are bounded because `0*` and an unbounded `\d+` overlap, and a run of zeros that ends in anything but a
  * digit then backtracks quadratically — over a query read out of a shared link, for every entry in the grid. Seven is
  * already far past the end of the dex, so the bound turns nothing away that could have named a species.
  */
-export function matchesQuery(entry: Entry, query: string) {
+export function matchesQuery(entry: Entry, query: string, types: Types) {
   const number = query.trim().match(/^#?0*(\d{1,7})$/);
 
   return number
     ? entry.dex === Number(number[1])
-    : [entry, ...entry.variants].some(({ name }) => contains(name, query));
+    : [entry, ...entry.variants].some(({ name }) => contains(name, query)) ||
+        types[entry.dex]?.some((type) => fold(type) === fold(query)) === true;
 }
 
 /**
- * Whether an entry survives every control that is set. The state and the Pokédex marks are parameters rather than
- * module-scope, so the predicate is a function of what was asked for and nothing else — which is also what lets a test
- * ask it about a state no sequence of clicks would have to be replayed to reach.
+ * Whether an entry survives every control that is set. The state, the Pokédex marks and the types are parameters rather
+ * than module-scope, so the predicate is a function of what was asked for and nothing else — which is also what lets a
+ * test ask it about a state no sequence of clicks would have to be replayed to reach.
  */
-export function matches(entry: Entry, state: State, marks: Marks) {
-  if (!matchesQuery(entry, state.q)) {
+export function matches(entry: Entry, state: State, marks: Marks, types: Types) {
+  if (!matchesQuery(entry, state.q, types)) {
     return false;
   }
 

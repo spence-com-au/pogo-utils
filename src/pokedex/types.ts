@@ -5,7 +5,8 @@
 
 /**
  * Each species' types by dex number, which `build:sprites` reads off the same form as its picture. A species missing
- * from it — the table not yet arrived, or Basculegion, which the game master holds no form for — simply has none shown.
+ * from it — the table not yet arrived, or Basculegion, which the game master holds no form for — simply has none shown,
+ * and a search for a type finds it by name alone.
  */
 export type Types = Readonly<Record<string, readonly string[]>>;
 

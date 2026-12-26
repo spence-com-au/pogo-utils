@@ -13,11 +13,12 @@ import {
   TOGGLES,
   type State,
 } from './state.js';
+import type { Types } from './types.js';
 import { marksOf } from '../testing/marks.js';
 
 const state = (over: Partial<State>): State => ({ ...emptyState(), ...over });
-const admitted = (over: Partial<State>, marks = marksOf()) =>
-  ENTRIES.filter((entry) => matches(entry, state(over), marks));
+const admitted = (over: Partial<State>, marks = marksOf(), types: Types = {}) =>
+  ENTRIES.filter((entry) => matches(entry, state(over), marks, types));
 
 /** The entry a case is about, which has to be there for the case to be about anything. */
 const entryAt = (dex: number): Entry => {
@@ -137,7 +138,7 @@ test('a number means that dex number, however it was typed', () => {
   }
 
   expect(admitted({ q: '2' })).toEqual([entryAt(2)]);
-  expect(matchesQuery(pikachu, '2')).toBe(false);
+  expect(matchesQuery(pikachu, '2', {})).toBe(false);
 });
 
 /** A number past the end of the dex names nothing, rather than falling back to matching it as text. */
@@ -188,6 +189,22 @@ test('the name of a form or a regional variant finds its species', () => {
   expect(found('vulpix alolan')).toEqual([]);
 });
 
+/** Beside the names it is in, as Dragonair's is not all a reader typing `dragon` means. */
+test('the whole name of a type finds the species of that type', () => {
+  const types = { 6: ['Fire', 'Flying'], 147: ['Dragon'], 148: ['Dragon'], 149: ['Dragon', 'Flying'] };
+  const found = (q: string) => admitted({ q, generation: 1 }, marksOf(), types).map((entry) => entry.name);
+
+  expect(found('dragon')).toEqual(['Dratini', 'Dragonair', 'Dragonite']);
+  expect(found(' FLYING ')).toEqual(['Charizard', 'Dragonite']);
+
+  // Part of a type's name is part of a name still.
+  expect(found('drago')).toEqual(['Dragonair', 'Dragonite']);
+  expect(found('dragon flying')).toEqual([]);
+
+  // The types are a table of their own, which may not have come.
+  expect(admitted({ q: 'dragon', generation: 1 }).map((entry) => entry.name)).toEqual(['Dragonair', 'Dragonite']);
+});
+
 /**
  * Symbols alone fold to nothing, which every name holds, so they find the names that show them and no others. Beside
  * letters they fold away, so `Nidoran♀` finds both Nidoran.
@@ -227,7 +244,7 @@ test('a long run of zeros costs its length, not its square', () => {
 });
 
 test('an empty query admits everything', () => {
-  expect(matchesQuery(entryAt(25), '   ')).toBe(true);
+  expect(matchesQuery(entryAt(25), '   ', {})).toBe(true);
 });
 
 /**
