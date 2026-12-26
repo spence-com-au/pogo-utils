@@ -225,10 +225,21 @@
   right: 6px;
   z-index: 2000;
   width: min(360px, calc(100vw - 12px));
-  max-height: min(70vh, 480px);
+
+  /* 60px is the bar, the gap under it and a little room under the panel. */
+  max-height: min(calc(100dvh - 60px), 480px);
   overflow-y: auto;
   margin-top: 4px;
-  background: var(--panel);
+
+  /**
+   * Shaded along its foot while there is more below, since a panel cut between two rows looks complete. The first layer
+   * scrolls with what is in the panel and covers the shade once the end is in view. Both are under the words and the
+   * buttons, so neither hides one or takes its press.
+   */
+  background:
+    linear-gradient(transparent, var(--panel) 24px) bottom / 100% 48px no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--text) 20%, transparent)) bottom / 100% 16px no-repeat,
+    var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: var(--shadow-lift);
@@ -581,7 +592,8 @@
 /**
  * A contrast theme draws a transparent border in the text's colour, which would underline every tab as the open one,
  * and drops the fill the dot on the phone control is drawn with. The dot is only made to show: a theme has no colours
- * for whether a phone is held, which the control's label says in words.
+ * for whether a phone is held, which the control's label says in words. A gradient it leaves as drawn, so the shade in
+ * a panel goes, or the site's own ground would be behind the theme's text.
  */
 @media (forced-colors: active) {
   .topnav .tab {
@@ -594,5 +606,9 @@
 
   .phone-dot {
     background: LinkText;
+  }
+
+  .menu-panel {
+    background-image: none;
   }
 }
