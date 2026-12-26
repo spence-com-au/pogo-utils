@@ -14,7 +14,7 @@ import { siteGameMaster } from '../testing/game-master.mts';
 import { testEveryZone } from '../testing/zones.js';
 import { among, dateRange, holds, levelRange, numberRange, numberRangeUpTo, same, text } from './kinds.js';
 
-/** Local midnight on a day, as a date range bounds it. */
+/** Local midnight on a day, or its first moment where the clocks skip midnight, as a date range bounds it. */
 const day = (year: number, month: number, date = 1) => new Date(year, month - 1, date).getTime();
 
 /** An hour, in the milliseconds a date range is bounded in. */
@@ -213,6 +213,12 @@ testEveryZone('a day the clocks change on runs from its midnight to the next, ho
 
   expect(dateRange('2026-11-01')).toEqual({ from: day(2026, 11, 1), before: day(2026, 11, 1) + back });
   expect(dateRange('2026-10-04')).toEqual({ from: day(2026, 10, 4), before: day(2026, 10, 4) + forward });
+});
+
+testEveryZone('a span starting at 1 am, where the clocks skip its midnight, ends at midnight all the same', () => {
+  // Cairo's clocks went forward as 24 April 2026 began, and as August 2014 did.
+  expect(dateRange('2026-04-24')).toEqual({ from: day(2026, 4, 24), before: day(2026, 4, 25) });
+  expect(dateRange('2014-08')).toEqual({ from: day(2014, 8), before: day(2014, 9) });
 });
 
 test('a date range separated by `-` is refused with the `..` it wants', () => {

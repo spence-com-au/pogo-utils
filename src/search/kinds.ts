@@ -274,15 +274,13 @@ function period(date: string): [number, number] {
     throw new Error(`\`${date}\` is not a date`);
   }
 
-  const end = new Date(start);
-
-  if (day !== undefined) {
-    end.setDate(day + 1);
-  } else if (month !== undefined) {
-    end.setMonth(month);
-  } else {
-    end.setFullYear(year + 1);
-  }
+  // Made from the date and not from the start, which is 1 am where the clocks go forward at midnight that day.
+  const end =
+    month === undefined
+      ? new Date(year + 1, 0)
+      : day === undefined
+        ? new Date(year, month)
+        : new Date(year, month - 1, day + 1);
 
   return [start.getTime(), end.getTime()];
 }

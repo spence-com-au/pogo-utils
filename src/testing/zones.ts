@@ -1,5 +1,5 @@
 /**
- * The zone sweep, as a test rather than a CI matrix. `testEveryZone` runs one body once in each of four timezones, so
+ * The zone sweep, as a test rather than a CI matrix. `testEveryZone` runs one body once in each of five timezones, so
  * a date reading that happens to hold at one offset fails for whoever wrote it rather than on whichever runner is in a
  * different zone.
  *
@@ -9,15 +9,16 @@
 import { test, vi } from 'vitest';
 
 /**
- * Four zones, each answering something the others cannot. `UTC` for a zero offset, the only place a negated `-0` is a
+ * Five zones, each answering something the others cannot. `UTC` for a zero offset, the only place a negated `-0` is a
  * different number to `Object.is` than a subtraction's `+0`. `America/New_York` and `Australia/Sydney` because a zone
  * that changes its clocks is the only kind that can tell a calendar day from a fixed 86,400,000ms span, and two
- * hemispheres put the change on opposite sides of the year. `Asia/Kathmandu` for an offset that is not whole hours.
+ * hemispheres put the change on opposite sides of the year. `Africa/Cairo` because its clocks go forward at midnight,
+ * so once a year a day starts at 1 am there. `Asia/Kathmandu` for an offset that is not whole hours.
  *
  * Nothing singles Kathmandu out today, so that entry guards an assumption rather than a demonstrated failure.
- * `zones.test.ts` pins what each of the four reads, which says the list is four readings and not one repeated.
+ * `zones.test.ts` pins what each of the five reads, which says the list is five readings and not one repeated.
  */
-export const ZONES = ['America/New_York', 'Asia/Kathmandu', 'Australia/Sydney', 'UTC'] as const;
+export const ZONES = ['Africa/Cairo', 'America/New_York', 'Asia/Kathmandu', 'Australia/Sydney', 'UTC'] as const;
 
 export type Zone = (typeof ZONES)[number];
 
