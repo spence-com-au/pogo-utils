@@ -241,6 +241,7 @@ export const CATEGORIES: readonly Category[] = [
         term: 'languagetag',
         label: 'Language Tag',
         leftToGame: 'The export carries no language tag.',
+        help: 'Has a tag that gives its name in other languages, from Duolingo research.',
       },
       {
         id: 'candyxl',
@@ -342,7 +343,12 @@ export const CATEGORIES: readonly Category[] = [
       },
       { id: 'tradeevolve', term: 'tradeevolve', label: 'Evolves Free After Trade' },
       { id: 'evolvequest', term: 'evolvequest', label: 'Needs a Buddy Task' },
-      { id: 'fusion', term: 'fusion', label: 'Can Fuse' },
+      {
+        id: 'fusion',
+        term: 'fusion',
+        label: 'Can Fuse',
+        help: 'Can fuse with another Pokémon or already has, such as Kyurem.',
+      },
       { id: 'eggsonly', term: 'eggsonly', label: 'Baby' },
     ],
   },
@@ -351,13 +357,24 @@ export const CATEGORIES: readonly Category[] = [
     label: 'Moves',
     hue: 120,
     terms: [
-      { id: 'special', term: '@special', label: 'Exclusive Move' },
-      { id: 'adventureeffect', term: 'adventureeffect', label: 'Adventure Effect' },
+      {
+        id: 'special',
+        term: '@special',
+        label: 'Exclusive Move',
+        help: 'Has a move no regular TM teaches, such as Return or an Elite TM move.',
+      },
+      {
+        id: 'adventureeffect',
+        term: 'adventureeffect',
+        label: 'Adventure Effect',
+        help: 'Has a move with a power to use on the map, such as Roar of Time.',
+      },
       {
         id: 'weather',
         term: '@weather',
         label: 'Weather Boosted',
         leftToGame: 'Needs the weather where you are now, which the export does not carry.',
+        help: 'Has a move boosted by the weather where you are now.',
       },
 
       /**
@@ -413,7 +430,7 @@ export const CATEGORIES: readonly Category[] = [
           '`Purified` finds.',
       },
       { id: 'gbl', term: 'gbl', label: 'GO Battle League' },
-      { id: 'snapshot', term: 'snapshot', label: 'Photobomb' },
+      { id: 'snapshot', term: 'snapshot', label: 'Photobomb', help: 'Caught from a GO Snapshot.' },
     ],
   },
   {
@@ -634,6 +651,18 @@ const BUDDY_LEVELS: readonly string[] = [
 ];
 
 /**
+ * What the rows of the three ranges of appraisal bars say, to tell each from the atom for the same IV: `4attack` is the
+ * game's own search, where `attack(14)` is not one it has.
+ */
+const BARS_HELP = "The appraisal's bars, from `0` to `4`. The game can search by these.";
+
+/** What the rows of the two counts of unlocked Max moves say. */
+const UNLOCKED_HELP = 'How many of its three Max moves are unlocked, from `1` to `3`.';
+
+/** What the rows of the three Max move levels say. */
+const MAX_MOVE_HELP = 'The level of one of its three Max moves, from `1` to `3`.';
+
+/**
  * The words a reader after what they caught lately may type, which find Age and Catch Date. The plurals, since a word
  * is found by its start, so `week` finds them as well as `weeks`.
  */
@@ -690,9 +719,9 @@ const RANGE_TABLE = [
   { id: 'cp', prefix: 'cp', label: 'CP', max: 99999 },
   { id: 'hp', prefix: 'hp', label: 'HP', max: 500 },
   { id: 'dex', prefix: '', label: 'Dex Number', min: 1, max: LAST_DEX },
-  { id: 'ivattack', prefix: '', suffix: 'attack', label: 'Attack IV Bars', max: 4 },
-  { id: 'ivdefense', prefix: '', suffix: 'defense', label: 'Defence IV Bars', max: 4 },
-  { id: 'ivhp', prefix: '', suffix: 'hp', label: 'HP IV Bars', max: 4 },
+  { id: 'ivattack', prefix: '', suffix: 'attack', label: 'Attack IV Bars', max: 4, help: BARS_HELP },
+  { id: 'ivdefense', prefix: '', suffix: 'defense', label: 'Defence IV Bars', max: 4, help: BARS_HELP },
+  { id: 'ivhp', prefix: '', suffix: 'hp', label: 'HP IV Bars', max: 4, help: BARS_HELP },
   {
     id: 'buddylevel',
     prefix: 'buddy',
@@ -701,7 +730,14 @@ const RANGE_TABLE = [
     levels: BUDDY_LEVELS,
     leftToGame: 'The export marks a Best Buddy, not the levels below Best.',
   },
-  { id: 'candykm', prefix: 'candykm', label: 'Buddy Candy Distance', min: 1, max: 20 },
+  {
+    id: 'candykm',
+    prefix: 'candykm',
+    label: 'Buddy Candy Distance',
+    min: 1,
+    max: 20,
+    help: 'The kilometres you walk it as your buddy for a candy: `1`, `3`, `5` or `20`.',
+  },
   {
     id: 'megalevel',
     prefix: 'mega',
@@ -710,12 +746,35 @@ const RANGE_TABLE = [
     sparse: true,
     leftToGame: 'The export gives one Mega level however many Megas it has taken, and on some none.',
   },
-  { id: 'dynamaxmoves', prefix: 'dynamax', label: 'Dynamax Moves', min: 1, max: 3, sparse: true },
-  { id: 'gigantamaxmoves', prefix: 'gigantamax', label: 'Gigantamax Moves', min: 1, max: 3, sparse: true },
-  { id: 'maxmove', prefix: 'maxmove', label: 'Max Attack Level', min: 1, max: 3, sparse: true },
-  { id: 'maxguard', prefix: 'maxguard', label: 'Max Guard Level', min: 1, max: 3, sparse: true },
-  { id: 'maxspirit', prefix: 'maxspirit', label: 'Max Spirit Level', min: 1, max: 3, sparse: true },
-  { id: 'count', prefix: 'count', label: 'Quantity', min: 1, max: 99999 },
+  { id: 'dynamaxmoves', prefix: 'dynamax', label: 'Dynamax Moves', min: 1, max: 3, sparse: true, help: UNLOCKED_HELP },
+  {
+    id: 'gigantamaxmoves',
+    prefix: 'gigantamax',
+    label: 'Gigantamax Moves',
+    min: 1,
+    max: 3,
+    sparse: true,
+    help: UNLOCKED_HELP,
+  },
+  { id: 'maxmove', prefix: 'maxmove', label: 'Max Attack Level', min: 1, max: 3, sparse: true, help: MAX_MOVE_HELP },
+  { id: 'maxguard', prefix: 'maxguard', label: 'Max Guard Level', min: 1, max: 3, sparse: true, help: MAX_MOVE_HELP },
+  {
+    id: 'maxspirit',
+    prefix: 'maxspirit',
+    label: 'Max Spirit Level',
+    min: 1,
+    max: 3,
+    sparse: true,
+    help: MAX_MOVE_HELP,
+  },
+  {
+    id: 'count',
+    prefix: 'count',
+    label: 'Quantity',
+    min: 1,
+    max: 99999,
+    help: 'Counts how many you have of its species, whatever the form.',
+  },
   {
     id: 'countcandy',
     prefix: 'countcandy',

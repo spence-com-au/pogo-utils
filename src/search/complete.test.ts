@@ -37,6 +37,7 @@ import {
   type Owned,
 } from './complete.js';
 import { PUNCTUATION, read } from './parse.js';
+import { copiesAs } from './query.js';
 import { SPECIES_NAMES } from './species.js';
 import { CATEGORIES, RANGES, TERMS_BY_ID } from './terms.js';
 import { arranged, isGroup, leafText } from './tree.js';
@@ -548,7 +549,7 @@ test('an atom’s row carries its own label, sits with what it reads with, and s
   for (const atom of ATOMS.values()) {
     const row = homes.find((one) => one.writes === `${atom.name}()`);
 
-    expect(row, atom.name).toMatchObject({ label: atom.label, help: atom.help });
+    expect(row, atom.name).toMatchObject({ label: atom.label, help: atom.rowHelp ?? atom.help });
     expect(kinds, atom.name).toContain(row?.kind);
   }
 
@@ -937,11 +938,10 @@ const hintAt = (text: string) => hint(text.replace('|', ''), wordAt(text.replace
 
 test('a range or a move slot taken from the list says what goes with it, and has it given before it is read', () => {
   const cp = completions('cp').find((row) => row.label === 'CP');
-  const attack = completions('attack').find((row) => row.label === 'Attack IV Bars');
   const slot = completions('fast').find((row) => row.writes === '@1');
 
   expect(hintAt(take('shiny & |', 'cp'))).toBe(cp?.help);
-  expect(hintAt(take('|', 'attack'))).toBe(attack?.help);
+  expect(hintAt(take('|', 'attack'))).toMatch(/^Add a number or a span\. .*`3` is 11–14/);
   expect(hintAt(take('|', '@1'))).toBe(slot?.help);
   expect(awaiting('shiny & cp', 'shiny & cp'.length)).toBe(true);
   expect(awaiting('attack', 0)).toBe(true);
@@ -1545,7 +1545,8 @@ test('the list draws what is worth knowing about a term, and the keyboard is not
   expect(kindHelp(browse('Origin'))).toBeUndefined();
 
   for (const { label, help, terms } of CATEGORIES) {
-    const rows = browse(label).filter(({ helpOn }) => helpOn === 'row');
+    const own = new Set(terms.map((term) => term.label));
+    const rows = browse(label).filter((row) => row.helpOn === 'row' && own.has(row.label));
 
     expect(kindHelp(browse(label)), label).toBe(help);
     expect(
@@ -1553,6 +1554,28 @@ test('the list draws what is worth knowing about a term, and the keyboard is not
       label,
     ).toEqual(terms.filter((term) => term.help !== undefined).map((term) => term.label));
   }
+});
+
+test('a row whose name does not say what it means says it on the row, where a finger finds it as well', () => {
+  const rows = new Map(catalogue().map((row) => [row.label, row]));
+  const unclear = [
+    ...['Language Tag', 'Can Fuse', 'Exclusive Move', 'Adventure Effect', 'Weather Boosted', 'Photobomb', 'Plus Move'],
+    ...['Quantity', 'Age', 'Buddy Candy Distance', 'Dynamax Moves', 'Gigantamax Moves'],
+    ...['Max Attack Level', 'Max Guard Level', 'Max Spirit Level'],
+    ...['Attack IV Bars', 'Defence IV Bars', 'HP IV Bars', 'Attack IV', 'Defence IV', 'HP IV'],
+  ];
+
+  expect(unclear.filter((label) => rows.get(label)?.helpOn !== 'row')).toEqual([]);
+
+  // The two ways to ask for an IV are told apart by which of them the game can take, as Copy has it.
+  const copied = (searches: string[]) => searches.filter((search) => copiesAs(search) !== null);
+  const bars = Array.from({ length: 5 }, (_, bar) => `${bar}attack`);
+  const exact = Array.from({ length: 16 }, (_, iv) => `attack(${iv})`);
+
+  expect(rows.get('Attack IV Bars')?.help).toMatch(/from `0` to `4`\. The game can search by these/);
+  expect(copied(bars)).toEqual(bars);
+  expect(rows.get('Attack IV')?.help).toMatch(/from `0` to `15`\. Copy is off for most/);
+  expect(copied(exact)).toEqual(['attack(0)', 'attack(15)']);
 });
 
 test('every range with a phrase has a row', () => {

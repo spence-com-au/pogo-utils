@@ -2,9 +2,10 @@
  * The Search page's help dialog: how a search is written, opened from the `?` beside Copy and Save.
  *
  * It holds the grammar and nothing of the catalogue. Every term is a row in the list the box opens as the reader
- * types, each with its own help under it, so the dialog points there once rather than listing them a second time. The
- * functions are the exception, being grammar as much as catalogue: an atom is written in a shape nothing else takes, so
- * they are listed here, straight out of `ATOMS`, and one added there turns up here with nothing else to change.
+ * types, with a line under any whose name does not explain it, so the dialog points there once rather than listing them
+ * a second time. The functions are the exception, being grammar as much as catalogue: an atom is written in a shape
+ * nothing else takes, so they are listed here, straight out of `ATOMS`, and one added there turns up here with nothing
+ * else to change.
  *
  * Each function's example is shown with what Copy writes for it, as `copiesAs` gets it from the composer itself. So the
  * dialog cannot promise a copy the page will not make, and `atoms.test.ts` holds every function the game can copy any
@@ -62,7 +63,10 @@ export function SearchHelp({
        */}
       <form method="dialog">
         <h2 id="syntaxLabel">How to write a search</h2>
-        <p class="lead">Every term is in the list that opens as you type, with what it means.</p>
+        <p class="lead">
+          Every term is in the list that opens as you type. Where a name does not say what it means, a line under it
+          does.
+        </p>
 
         <h3>Combining</h3>
         <dl>
