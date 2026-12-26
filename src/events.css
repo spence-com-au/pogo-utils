@@ -1336,10 +1336,40 @@ body[data-page='events'] {
    * day-scaled timeline scrolls horizontally; each event is a bar positioned and sized by its date window, stacked into
    * sub-lanes where several overlap. --track-day (a day column's width) and --track-label (the left column's) are set
    * from JS so the gridline background and the scroll padding match the positions it computes.
+   *
+   * Its corners are cut by `clip`, as `hidden` would have the row of dates stick to this box rather than to the window.
    */
 
   .tracks {
     margin-top: 16px;
+    overflow: clip;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+  }
+
+  /**
+   * The dates, kept under the toolbar as the page scrolls. They have a box of their own, as in the rows' they would
+   * stick to that. The page scrolls the two together, so the scrollbar at the foot does for both.
+   */
+
+  .tracks-dates {
+    position: sticky;
+    top: var(--pinned-h);
+    z-index: 5;
+    overflow-x: auto;
+    background: var(--bg);
+    scrollbar-width: none;
+  }
+
+  .tracks-dates::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The room other links have over them, and the 28px of the row of dates, which is pinned over a bar as well. */
+
+  .tracks .bar {
+    scroll-margin-top: calc(var(--pinned-h) + 34px);
   }
 
   /* The left column covers this edge, so a bar the keyboard scrolls to here stops beside it rather than behind it. */
@@ -1347,9 +1377,6 @@ body[data-page='events'] {
   .tracks-scroll {
     overflow-x: auto;
     scroll-padding-left: var(--track-label);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: var(--shadow);
   }
 
   /**
@@ -1384,8 +1411,11 @@ body[data-page='events'] {
     color: var(--muted);
   }
 
+  /* Cut at the timeline's end, or a date wider than its last day would make this longer than the rows. */
+
   .track-axis {
     position: relative;
+    overflow: hidden;
     height: 28px;
     border-bottom: 1px solid var(--border);
     background: repeating-linear-gradient(90deg, var(--border) 0 1px, transparent 1px var(--track-day));
@@ -1518,8 +1548,9 @@ body[data-page='events'] {
   }
 
   /**
-   * A vertical accent line marking today, spanning the whole grid (axis included). Sits above the lanes but below the
-   * pinned labels, which have an opaque background and cover it once the timeline scrolls under them.
+   * A vertical accent line marking today, spanning the whole grid, once in the dates and once in the rows. Sits above
+   * the lanes but below the pinned labels, which have an opaque background and cover it once the timeline scrolls under
+   * them.
    */
 
   .track-today {

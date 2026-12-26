@@ -10,7 +10,7 @@
  * dismissals apply to all three.
  */
 
-import { Fragment, type ComponentChildren, type HTMLAttributes } from 'preact';
+import { Fragment, type ComponentChildren, type HTMLAttributes, type TargetedEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { byCodeUnit } from '../code-unit.js';
@@ -156,6 +156,9 @@ const TRACK_DAY_PX = 40;
 const TRACK_BAR_H = 22;
 const TRACK_LANE_GAP = 4;
 const TRACK_LABEL_PX = 132;
+
+/** How many days apart the dates are. A phone fits five days across, so two keeps a whole date in sight on one. */
+const TRACK_DATE_DAYS = 2;
 
 /** The size of the name on a bar, and the space either side of it, handed over as `--bar-text` and `--bar-pad`. */
 const TRACK_TEXT_PX = 11;
@@ -364,6 +367,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const subscribeRef = useRef<HTMLDialogElement>(null);
   const missedRef = useRef<HTMLParagraphElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
+  const datesRef = useRef<HTMLDivElement>(null);
 
   /** Whether the month about to be drawn was opened from the foot of the last one; spent as it is drawn. */
   const fromFoot = useRef(false);
@@ -621,6 +625,23 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   usePinned(toolbarRef);
 
+  /** How far along the timeline and the dates over it were last put. */
+  const along = useRef(0);
+
+  /**
+   * Keeps the timeline and the dates over it together, whichever of the two the reader scrolls. The one brought along
+   * then reports a scroll too, which is known by its place and left alone: the other may have moved on by then, and
+   * would be dragged back.
+   */
+  function scrollTogether({ currentTarget }: TargetedEvent<HTMLDivElement>) {
+    const other = currentTarget === datesRef.current ? timelineRef.current : datesRef.current;
+
+    if (other !== null && currentTarget.scrollLeft !== along.current) {
+      other.scrollLeft = currentTarget.scrollLeft;
+      along.current = other.scrollLeft;
+    }
+  }
+
   /** Where the timeline was before the search in the box, and where the search left it. */
   const searched = useRef<{ from: number; to: number } | null>(null);
 
@@ -640,6 +661,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
     if (timeline === null) {
       searched.current = null;
+      along.current = 0;
 
       return;
     }
@@ -1380,6 +1402,19 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       ];
     });
 
+    /** The columns, which the dates and the rows under them are each laid out in. */
+    const grid = {
+      class: 'tracks-inner',
+      style: {
+        'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`,
+        '--track-day': `${TRACK_DAY_PX}px`,
+        '--bar-text': `${TRACK_TEXT_PX}px`,
+        '--bar-pad': `${TRACK_PAD_PX}px`,
+      },
+    };
+
+    const today = <div class="track-today" style={{ left: `${TRACK_LABEL_PX + todayX}px` }} />;
+
     return {
       /** Against the longest the timeline gets rather than its length now, which a type let through can add to. */
       draws: (ev: ParsedEvent) =>
@@ -1392,32 +1427,30 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       ].join(' · '),
       body: (
         <div class="tracks">
+          <div class="tracks-dates" ref={datesRef} tabIndex={-1} onScroll={scrollTogether}>
+            <div {...grid}>
+              <div class="track-corner">Tracks</div>
+              <div class="track-axis" style={{ width: `${width}px` }}>
+                {/* The daily gridline comes from the CSS background. */}
+                {Array.from({ length: Math.ceil(span / TRACK_DATE_DAYS) }, (_, at) => (
+                  <span key={at} class="axis-tick" style={{ left: `${at * TRACK_DATE_DAYS * TRACK_DAY_PX}px` }}>
+                    {dayFmt.format(addDays(rangeStart, at * TRACK_DATE_DAYS))}
+                  </span>
+                ))}
+              </div>
+              {today}
+            </div>
+          </div>
           <div
             class="tracks-scroll"
             ref={timelineRef}
             style={{ '--track-label': `${TRACK_LABEL_PX}px` }}
             onKeyUp={showTabbedTo}
+            onScroll={scrollTogether}
           >
-            <div
-              class="tracks-inner"
-              style={{
-                'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`,
-                '--track-day': `${TRACK_DAY_PX}px`,
-                '--bar-text': `${TRACK_TEXT_PX}px`,
-                '--bar-pad': `${TRACK_PAD_PX}px`,
-              }}
-            >
-              <div class="track-corner">Tracks</div>
-              <div class="track-axis" style={{ width: `${width}px` }}>
-                {/* One date label per week down the axis; the daily gridline comes from the CSS background. */}
-                {Array.from({ length: Math.ceil(span / 7) }, (_, week) => (
-                  <span key={week} class="axis-tick" style={{ left: `${week * 7 * TRACK_DAY_PX}px` }}>
-                    {dayFmt.format(addDays(rangeStart, week * 7))}
-                  </span>
-                ))}
-              </div>
+            <div {...grid}>
               {drawnRows}
-              <div class="track-today" style={{ left: `${TRACK_LABEL_PX + todayX}px` }} />
+              {today}
             </div>
           </div>
         </div>
