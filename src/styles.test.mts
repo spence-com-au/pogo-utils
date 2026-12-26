@@ -864,6 +864,15 @@ test('every button and box on the Pokédex has an edge in a contrast theme', () 
   expect([...bare]).toEqual(['.dexhead .stats button']);
 });
 
+test('which switches of a Pokédex entry are on is drawn by more than their colour', () => {
+  // A ring on each, whose edge is wide enough to fill it on one that is on.
+  const declared = declaredIn('pokedex');
+
+  expect(declared.get('.facts .chip::before border')).toBe('2px solid');
+  expect(declared.get('.facts .chip::before width')).toBe('10px');
+  expect(declared.get(".facts .chip[aria-pressed='true']::before border-width")).toBe('5px');
+});
+
 test('the Pokédex region list says what is open and how much is registered in a contrast theme', () => {
   // Such a theme draws every border in its own colour and takes every fill that is not one of its own.
   const usual = new Map<string, string>();

@@ -6,6 +6,7 @@ import { h } from 'preact';
 import { beforeEach, expect, test } from 'vitest';
 
 import PokedexPage from './pokedex.js';
+import { MARK_KEYS } from '../pokedex/marks.js';
 import { drawn } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 
@@ -29,4 +30,35 @@ test('only the mark in an entry is called Shiny, and the button on the picture i
 
   expect(names.filter((name) => name === 'Shiny')).toHaveLength(1);
   expect(names).toContain('Show the shiny picture');
+});
+
+/** What an entry says beside each name in its table, a switch as its own name in brackets with a star if it is on. */
+function facts(query: string) {
+  const [table] = entry(query).getElementsByTagName('dl');
+  const names = [...(table?.getElementsByTagName('dt') ?? [])].map((name) => name.textContent);
+
+  const values = [...(table?.getElementsByTagName('dd') ?? [])].map((value) => {
+    const said = [...value.getElementsByTagName('p')].map((line) => line.textContent);
+    const switches = [...value.getElementsByTagName('button')].map(
+      (one) => `[${one.textContent}${one.getAttribute('aria-pressed') === 'true' ? '*' : ''}]`,
+    );
+
+    return [...said, ...switches].join(' ');
+  });
+
+  return new Map(names.map((name, at) => [name, values[at]]));
+}
+
+test('an entry with nothing registered says so beside its switches', () => {
+  expect(facts('n=25').get('Registered')).toBe('None yet [Shiny] [XXL] [XXS] [100%]');
+  expect(facts('n=52').get('Shiny forms')).toBe('None yet [Meowth] [Alolan Meowth] [Galarian Meowth]');
+});
+
+test('an entry says how many of each row are registered, and marks which', () => {
+  localStorage.setItem(MARK_KEYS.xxl, JSON.stringify(['25', '52']));
+  localStorage.setItem(MARK_KEYS.shiny, JSON.stringify(['52']));
+
+  expect(facts('n=25').get('Registered')).toBe('1 of 4 [Shiny] [XXL*] [XXS] [100%]');
+  expect(facts('n=52').get('Registered')).toBe('1 of 3 [XXL*] [XXS] [100%]');
+  expect(facts('n=52').get('Shiny forms')).toBe('1 of 3 [Meowth*] [Alolan Meowth] [Galarian Meowth]');
 });
