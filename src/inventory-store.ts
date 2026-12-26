@@ -754,7 +754,12 @@ async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
 /** Marks what the reader holds on the Pokédex, in a chunk of its own since it brings the whole dex with it. */
 async function markOwn(rows: readonly Row[]): Promise<void> {
   try {
-    (await loadChunk(() => import('./pokedex/held.js'))).markHeld(rows);
+    const { markHeld } = await loadChunk(() => import('./pokedex/held.js'));
+
+    // Not where they were forgotten as the chunk came in, in any tab, which may have taken their marks off.
+    if (inventoryStore.rows === rows) {
+      markHeld(rows);
+    }
   } catch (error) {
     console.error(`the Pokédex was not marked from the export: ${said(error)}`);
   }

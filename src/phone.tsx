@@ -240,11 +240,29 @@ function Yours({ held, lent, onForget }: { held: Held | null; lent: Held | null;
 
 /**
  * The question Forget asks before it deletes anything, in the words that fit what is kept: the Pokémon, the kept
- * folder or both. Keep comes first, so it is the button with the focus as the dialog opens.
+ * folder or both. Keep has the focus as the dialog opens.
+ *
+ * With Pokémon to forget it offers to take their Pokédex marks off as well, for an export that was not the reader's
+ * own: unticked, since what the reader has registered stays so, and a mark they made themselves for one of the same
+ * goes too. `tell` says so in the panel where the browser would not save that.
  */
-function ForgetDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | null> }) {
+function ForgetDialog({
+  dialogRef,
+  tell,
+}: {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  tell: (message: string) => void;
+}) {
   const inventory = useInventory();
-  const { rows: owned, trainer, folder } = inventory;
+  const { rows: owned, trainer, folder, restoring } = inventory;
+  const [unmarking, setUnmarking] = useState(false);
+
+  // An export still being read back goes too, though there may be nothing of it on show yet.
+  const anyPokemon = hasPokemon(inventory) || restoring;
+
+  // Not while one is read back, which may not be the one on show: the marks have to be those of the export that Forget
+  // deletes.
+  const canUnmark = owned !== null && !restoring;
 
   const count = owned?.length.toLocaleString(LOCALE);
   const pokemon =
@@ -254,29 +272,63 @@ function ForgetDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | 
         ? `these ${count} Pokémon`
         : `${trainer.name}’s ${count} Pokémon`;
 
-  function forget() {
+  async function forget() {
     // Closed first, which puts the focus back on the panel's Forget button for `keepFocus` to move on as that goes.
     dialogRef.current?.close();
-    void inventoryStore.clear();
+
+    if (!canUnmark || !unmarking) {
+      await inventoryStore.clear();
+      return;
+    }
+
+    try {
+      // Fetched before anything is deleted, since the marks cannot be told from the reader's others without the rows.
+      const { unmarkHeld } = await loadChunk(() => import('./pokedex/held.js'));
+
+      // The marks go once the other tabs are told, since one still reading the export back would mark them again.
+      await inventoryStore.clear();
+
+      if (!unmarkHeld(owned)) {
+        tell('This browser could not take the marks off the Pokédex.');
+      }
+    } catch (e) {
+      tell(`Could not forget these Pokémon: ${said(e)}`);
+    }
   }
 
   return (
-    <dialog ref={dialogRef} class="modal replace" aria-labelledby="forgetLabel" {...closeOnBackdrop}>
+    <dialog
+      ref={dialogRef}
+      class="modal replace"
+      aria-labelledby="forgetLabel"
+      onClose={() => setUnmarking(false)}
+      {...closeOnBackdrop}
+    >
       <form method="dialog">
-        <h2 id="forgetLabel">Forget {hasPokemon(inventory) ? pokemon : 'the folder PGSharp saves in'}?</h2>
+        <h2 id="forgetLabel">Forget {anyPokemon ? pokemon : 'the folder PGSharp saves in'}?</h2>
         <p>
-          {!hasPokemon(inventory)
+          {!anyPokemon
             ? `This site stops reading ${PGSTATS} from it, in every tab. You can choose the folder again.`
-            : folder === null
-              ? 'They go from this browser, in every tab. You can open the export again to bring them back.'
-              : 'They go from this browser, in every tab, and so does the folder PGSharp saves in. You can choose the ' +
-                'folder again to bring them back.'}
+            : (folder === null
+                ? 'They go from this browser, in every tab. You can open the export again to bring them back.'
+                : 'They go from this browser, in every tab, and so does the folder PGSharp saves in. You can choose ' +
+                  'the folder again to bring them back.') + ' The Pokédex keeps its marks.'}
         </p>
+        {canUnmark && (
+          <label class="menu-check">
+            <input
+              type="checkbox"
+              checked={unmarking}
+              onChange={(event) => setUnmarking(event.currentTarget.checked)}
+            />
+            Take off the marks for these Pokémon too, even ones you made yourself
+          </label>
+        )}
         <div class="replace-buttons">
-          <button type="submit" class="replace-cancel">
+          <button type="submit" class="replace-cancel" autofocus>
             Keep
           </button>
-          <button type="button" class="replace-accept" onClick={forget}>
+          <button type="button" class="replace-accept" onClick={() => void forget()}>
             Forget
           </button>
         </div>
@@ -916,7 +968,7 @@ export function Phone() {
       </dialog>
 
       {/* In the root too, since going to another page closes the panel and leaves the question up. */}
-      <ForgetDialog dialogRef={forgetRef} />
+      <ForgetDialog dialogRef={forgetRef} tell={tell} />
     </div>
   );
 }

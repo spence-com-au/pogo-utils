@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   pickFolder: vi.fn(),
   keptFolder: vi.fn(),
   keepFolder: vi.fn(),
+  markHeld: vi.fn(),
 }));
 
 vi.mock('./chunks.js', () => ({ loadChunk: mocks.loadChunk }));
@@ -33,13 +34,14 @@ vi.mock('./export-file.js', async (actual) => ({
   keptFolder: mocks.keptFolder,
   keepFolder: mocks.keepFolder,
 }));
+vi.mock('./pokedex/held.js', () => ({ markHeld: mocks.markHeld }));
 vi.mock('./tools/inventory/snapshot.mts', async (actual) => ({
   ...(await actual<typeof import('./tools/inventory/snapshot.mts')>()),
   parseSnapshot: mocks.parseSnapshot,
   rowsOf: mocks.rowsOf,
 }));
 
-const { InventoryStore } = await import('./inventory-store.js');
+const { InventoryStore, inventoryStore } = await import('./inventory-store.js');
 type KeptChannel = import('./inventory-store.js').KeptChannel;
 const EXPORT = '/storage/emulated/0/Download/PGSharp/PGSStats.json';
 
@@ -1232,6 +1234,34 @@ test('the demo phone’s rows, and a read turned down for its trainer, are not t
   store.answerReplace(false);
   await opening;
   await vi.waitFor(() => expect(own.mock.calls).toEqual([[[{ dex: 1 }]]]));
+});
+
+/** A Forget in another tab may have taken its marks off by then, which would only put them back. */
+test('an export forgotten before the Pokédex is marked from it marks nothing', async () => {
+  let mark = () => {};
+  const marking = new Promise<void>((resolve) => (mark = resolve));
+
+  mocks.loadChunk.mockImplementation(async (load: () => Promise<object>) => {
+    const chunk = await load();
+
+    if ('markHeld' in chunk) {
+      await marking;
+    }
+
+    return chunk;
+  });
+
+  await inventoryStore.open(new Blob(['the export']));
+  expect(inventoryStore.rows).toStrictEqual([{ dex: 25 }]);
+
+  await inventoryStore.clear();
+  mark();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(mocks.markHeld).not.toHaveBeenCalled();
+
+  await inventoryStore.open(new Blob(['the export']));
+  await vi.waitFor(() => expect(mocks.markHeld).toHaveBeenCalledExactlyOnceWith([{ dex: 25 }]));
+  await inventoryStore.clear();
 });
 
 test('a read for the same trainer does not prompt', async () => {

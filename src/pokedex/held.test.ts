@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { heldIn, markHeld } from './held.js';
+import { heldIn, markHeld, unmarkHeld } from './held.js';
 import { loadMarks, MARK_KEYS } from './marks.js';
 import { SNAPSHOT } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
@@ -146,6 +146,32 @@ test('an export with nothing new to mark writes nothing', () => {
   markHeld(rows({ display: { shiny: true } }));
 
   expect(refused).not.toHaveBeenCalled();
+  expect(saved).toEqual([]);
+});
+
+/** An export that was not the reader's own is forgotten with its marks, and theirs stay. */
+test('what is held can be taken off the marks again, and nothing else, and an open page is told', () => {
+  storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1']));
+  storage.setItem(MARK_KEYS.perfect, JSON.stringify(['150']));
+
+  const held = rows({ display: { shiny: true } }, XXL, PERFECT);
+  markHeld(held);
+  saved = [];
+
+  expect(unmarkHeld(held)).toBe(true);
+  expect(loadMarks()).toEqual(marksOf({ shiny: ['1'], perfect: ['150'] }));
+  expect(saved).toEqual([MARK_KEYS.shiny, MARK_KEYS.xxl, MARK_KEYS.perfect]);
+});
+
+test('marks the browser will not take off again are said to be there still', () => {
+  const held = rows({ display: { shiny: true } });
+  markHeld(held);
+
+  storage.refusesWrites = true;
+  saved = [];
+
+  expect(unmarkHeld(held)).toBe(false);
+  expect(loadMarks()).toEqual(marksOf({ shiny: ['25'] }));
   expect(saved).toEqual([]);
 });
 
