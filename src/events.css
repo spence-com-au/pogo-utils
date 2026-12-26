@@ -1211,10 +1211,13 @@ body[data-page='events'] {
     text-transform: none;
   }
 
-  /* A day gone by keeps its events at full strength, since some run on; only its date dims. */
+  /**
+   * A day gone by keeps its events at full strength, since some run on. Only its number dims, to the weekday's grey, as
+   * the weekday is too small to be fainter and still be read.
+   */
 
-  .agenda-day.past .agenda-date {
-    opacity: 0.6;
+  .agenda-day.past .agenda-date .dn {
+    color: var(--muted);
   }
 
   .agenda-list {
