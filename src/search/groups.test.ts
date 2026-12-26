@@ -521,13 +521,13 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   expect(drawn(2, ['species'], mega)).toMatchObject({ backgroundImage: null, backgroundEffect: null });
 });
 
-test('groups are drawn shiny where every Pokémon the search finds is, and in no search for others too', () => {
+test('groups are drawn shiny only where every Pokémon the search finds is shiny', () => {
   const found = [row(1), row(2), { ...row(1), index: 20, shiny: true }, { ...row(5), index: 21, shiny: true }];
 
   const shiny = (rows: readonly Row[], fields: readonly GroupField[]) =>
     groupsOf(rows, fields, 'number').map((group) => sampleOf(group, drawnBy(rows, fields)).shiny);
 
-  // Charmander, Pikachu and Marowak, all of whom but one Pikachu are shiny.
+  // One of the two Pikachu found is not shiny, so the Charmander and Marowak are drawn in their ordinary colours too.
   expect(shiny(found, ['species'])).toEqual([false, false, false]);
 
   expect(shiny(found, ['species', 'shiny'])).toEqual([true, false, true, true]);
