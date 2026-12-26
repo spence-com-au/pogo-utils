@@ -716,6 +716,25 @@ test.each(['events', 'search'])('the room the %s sheet keeps above what the focu
   expect(readFileSync(join(STYLES, 'pages', `${page}.tsx`), 'utf8')).toMatch(/^ {2}usePinned\(/m);
 });
 
+test('nothing on the Pokédex is held to one line or to a number of columns on a phone', () => {
+  // Larger text takes more room than either leaves it, so it is cut short or the page is wider than the phone (#2692).
+  const held: string[] = [];
+  let read = 0;
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (parent instanceof Rule && /\(width <=/.test((parent.parent as AtRule).params ?? '')) {
+      read += 1;
+
+      if (/^nowrap$|^ellipsis$|repeat\(\d/.test(value)) {
+        held.push(`${parent.selector} ${prop}: ${value}`);
+      }
+    }
+  });
+
+  expect(held).toEqual([]);
+  expect(read).toBeGreaterThan(0);
+});
+
 /** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */
 function breakingSelectors(css: string) {
   const breaking = new Set<string>();
