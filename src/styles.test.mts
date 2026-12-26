@@ -866,6 +866,31 @@ test('the Pokédex tabs show part of the next one beside the one they scroll to'
   expect(beside - parseInt(declared.get('.modes gap') ?? '', 10)).toBeGreaterThanOrEqual(24);
 });
 
+test('the Pokédex tabs fade where the row goes on, and nothing under them shows through', () => {
+  // With larger text the row can end between two tabs at any width (#2742).
+  const declared = declaredIn('pokedex');
+  const masks: string[] = [];
+
+  postcss
+    .parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8'))
+    .walkAtRules('keyframes', ({ params, nodes = [] }) => {
+      if (declared.get('.modes animation')?.startsWith(`${params} `)) {
+        nodes.forEach((stop) => (stop as Rule).walkDecls('mask', ({ value }) => void masks.push(value)));
+      }
+    });
+
+  // The mask is wider than the row by one of its two fades, so the end it is held to is the one that fades.
+  expect(declared.get('.modes animation-timeline')).toBe('scroll(self inline)');
+  expect(masks).toEqual([
+    'var(--ends) right / calc(100% + 40px) no-repeat',
+    'var(--ends) left / calc(100% + 40px) no-repeat',
+  ]);
+
+  // A mask on the row leaves a tab's own blur nothing to work on, and the tiles would read through its pill.
+  expect(declared.get('.mode backdrop-filter')).toBeUndefined();
+  expect(declared.get('.mode background')).toMatch(/ var\(--card\)$/);
+});
+
 test('what the shell draws over any page keeps a margin on the Map, which sets no content width', () => {
   // One `var()` with nothing to stand in for it drops the whole declaration, margin and all (#2720).
   const lined = [...declaredIn('chrome'), ...declaredIn('nav')].filter(([, value]) =>

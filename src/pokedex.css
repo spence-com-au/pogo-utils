@@ -9,6 +9,20 @@
  */
 
 /**
+ * Slides `--ends`, a mask that fades over 40px at either end, along a row as it scrolls: only the far end of the row
+ * fades at first, only the near one once it is scrolled to its end, and both by half in the middle.
+ */
+@keyframes fade-ends {
+  from {
+    mask: var(--ends) right / calc(100% + 40px) no-repeat;
+  }
+
+  to {
+    mask: var(--ends) left / calc(100% + 40px) no-repeat;
+  }
+}
+
+/**
  * Everything below is scoped to the open page.
  *
  * One document loads every page's sheet, and between them the same class names mean something different per page — this
@@ -470,9 +484,14 @@ body[data-page='pokedex'] {
    * all of it but the 4px above and below and the 2px at the sides that the tabs stand in from the bar.
    * `scroll-padding` is the gap and part of a tab, so the row still shows that it goes on beside one it scrolls to, for
    * the focus or by `showIn`.
+   *
+   * It fades at an end that hides more of it, since larger text can have that end fall between two tabs, where the row
+   * would look complete. With room for them all there is nothing to scroll, so the animation does nothing.
    */
 
   .modes {
+    --ends: linear-gradient(to right, transparent, #000 40px calc(100% - 40px), transparent);
+
     display: flex;
     gap: 6px;
     padding: 6px;
@@ -480,26 +499,28 @@ body[data-page='pokedex'] {
     overflow-x: auto;
     scroll-padding-inline: 40px;
     scrollbar-width: none;
+    animation: fade-ends linear;
+    animation-timeline: scroll(self inline);
   }
 
   .modes::-webkit-scrollbar {
     display: none;
   }
 
+  /* The pill on a solid ground, since the tiles scroll under it and the row's mask leaves a blur nothing to soften. */
   .mode {
     flex: 0 0 auto;
     min-width: 108px;
     padding: 11px 20px;
     border: 0;
     border-radius: 999px;
-    background: var(--pill);
+    background: linear-gradient(var(--pill), var(--pill)) var(--card);
     color: var(--pill-ink);
     font: inherit;
     font-size: 16px;
     font-weight: 700;
     text-transform: uppercase;
     box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
-    backdrop-filter: blur(6px);
     cursor: pointer;
   }
 
