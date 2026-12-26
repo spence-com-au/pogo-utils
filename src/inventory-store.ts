@@ -69,8 +69,8 @@ export interface PendingReplace {
   next: Trainer;
 }
 
-/** What a tab tells the site's other tabs of the kept copy: another kept in place of it, or a Forget. */
-export type KeptNotice = { type: 'kept' } | { type: 'forgot' };
+/** What a tab tells the site's other tabs: another copy kept in place of the last, a Forget, or a folder picked. */
+export type KeptNotice = { type: 'kept' } | { type: 'forgot' } | { type: 'folder' };
 
 /** What is used of a BroadcastChannel, so a test can pass its own. */
 export interface KeptChannel {
@@ -240,8 +240,17 @@ export class InventoryStore extends Store {
     channel.addEventListener('message', ({ data }) => this.#heard(data));
   }
 
-  /** Another tab changed the kept copy: read it again, or forget what was read as that tab did. */
+  /**
+   * Another tab changed the kept copy: read it again, or forget what was read as that tab did. Or it picked a folder,
+   * which is then the one to follow here too.
+   */
   #heard(notice: KeptNotice): void {
+    if (notice.type === 'folder') {
+      this.#picked = undefined;
+      void this.checkFile();
+      return;
+    }
+
     if (notice.type === 'kept') {
       this.#behind = true;
 
@@ -395,9 +404,14 @@ export class InventoryStore extends Store {
         // Kept as it is picked rather than once its export is read, so a folder PGSharp has not written one to yet is
         // still kept for the next visit.
         const picked = { folder, modified: Number.NaN };
-        void keepFolder(picked);
+        const keeping = keepFolder(picked);
 
         await this.#readFile(picked, token, true);
+        await keeping;
+
+        // Told only now, with when the export last changed kept too, so the other tabs do not read it as well, each
+        // asking about a different trainer.
+        this.#channel?.postMessage({ type: 'folder' });
       }
     });
   }
@@ -443,6 +457,11 @@ export class InventoryStore extends Store {
       await act(++this.#fileToken);
     } finally {
       this.#presses--;
+    }
+
+    // Still to be looked for, as where another tab picked one meanwhile, the check for it being held off.
+    if (this.#picked === undefined) {
+      await this.checkFile();
     }
   }
 
@@ -506,7 +525,7 @@ export class InventoryStore extends Store {
       // Kept for the next visit only once the export itself is, so one whose write was refused or cut off is read again
       // then.
       if (await this.#written) {
-        void keepFolder(this.#picked);
+        await keepFolder(this.#picked);
       }
     }
   }
