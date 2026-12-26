@@ -2,15 +2,17 @@
  * Which rows of cards the results grid draws for where it sits against the window: the rows in view and a few past
  * each edge, and never none while it has a row, since a grid drawing no card has none to measure itself by. And that
  * measuring what it drew comes to an end, whatever heights its cards have. And that the card at the reader's place in
- * the grid is found again once its rows change, and what a step in the detail dialog says to a screen reader.
+ * the grid is found again once its rows change, and what a step in the detail dialog says to a screen reader. And that
+ * a search typed before there are Pokémon to show has its history entry to itself.
  */
 
-import { h } from 'preact';
+import { h, render } from 'preact';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { drawn } from '../testing/drawn.js';
 import { byForm } from '../testing/export.js';
-import { anchorAt, Detail, downTo, hasNeighbours, linesInView, nextLines, shapeOf } from './search-results.js';
+import { all } from '../testing/search.js';
+import { anchorAt, Detail, downTo, hasNeighbours, linesInView, nextLines, Results, shapeOf } from './search-results.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -158,4 +160,41 @@ test('a step to another Pokémon with the same name and CP says its place', () =
 
   // A new search left it out of the cards, so it is showing with no place among them.
   expect(saidAt(0, 12)).toEqual([cp, name, '']);
+});
+
+test('a search changed with no export to show an opened Pokémon from takes over its history entry', () => {
+  const opened = { mon: '1', opened: true };
+  const history = { state: opened as unknown, replaceState: (state: unknown) => (history.state = state) };
+
+  vi.stubGlobal('history', history);
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('document', { activeElement: null });
+  vi.stubGlobal('addEventListener', () => {});
+
+  const results = (query: string) =>
+    h(Results, {
+      query,
+      tree: all(),
+      filters: new Map(),
+      view: { group: [], sort: [] },
+      onGroup() {},
+      onSort() {},
+      folded: false,
+      onFold() {},
+      local: false,
+      canCopy: true,
+      onPast() {},
+      data: null,
+      judge: null,
+    });
+
+  // As a reload draws it, and again with nothing changed.
+  const page = drawn(results('q=A1_Tshiny'));
+
+  render(results('q=A1_Tshiny'), page);
+  expect(page.textContent).toContain('No export open yet.');
+  expect(history.state).toEqual(opened);
+
+  render(results('q=A1_Rcp.10.'), page);
+  expect(history.state).toBeNull();
 });
