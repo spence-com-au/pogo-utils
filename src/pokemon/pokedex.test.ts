@@ -40,3 +40,15 @@ test('a species’ class reaches it, its forms and its regional variants', () =>
   expect(speciesNamed('DEOXYS').form('SPEED').mythical).toBe(true);
   expect(speciesNamed('ARTICUNO').region('Galarian').legendary).toBe(true);
 });
+
+test('a species that comes only from Eggs, research and the GO Pass does not spawn, in any form', () => {
+  const indeedee = speciesNamed('INDEEDEE');
+  const spawning = [
+    ...['SNOM', 'FROSMOTH', 'FLITTLE', 'ESPATHRA'].map(speciesNamed),
+    indeedee,
+    indeedee.form('MALE'),
+    indeedee.form('FEMALE'),
+  ].filter(({ spawns }) => spawns);
+
+  expect(spawning.map(String)).toEqual([]);
+});
