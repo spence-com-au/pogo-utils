@@ -47,7 +47,7 @@ import {
   type Kind,
   type Stretch,
 } from './kinds.js';
-import { type RangeId } from './terms.js';
+import { TIME_WORDS, type RangeId } from './terms.js';
 import { type AtomLeaf, isGroup, type Leaf, type Node } from './tree.js';
 
 /** True or false where the export settles the atom, null where the row cannot answer. */
@@ -60,6 +60,9 @@ export interface Atom {
 
   /** What the atom's row in the Search box's list is called. */
   label: string;
+
+  /** Other words a reader may type to find the atom, as a term's `aliases` in `terms.ts` are. */
+  aliases?: readonly string[];
 
   /** What goes between the brackets, which the Search box says under the atom's row. */
   help: string;
@@ -160,7 +163,7 @@ const wholeFamilies = (value: string) =>
 const OUTSIDE = /([,&|!;:])/u;
 
 /** What an atom says of itself, as against what its kind and judge do. Its `help` is its kind's where it gives none. */
-type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'> & Partial<Pick<Atom, 'help'>>;
+type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'> & Partial<Pick<Atom, 'aliases' | 'help'>>;
 
 /**
  * What an atom that can be left empty asks with no value, and the help that says so in place of its kind's. Empty
@@ -472,6 +475,7 @@ const REGISTRY: readonly Atom[] = [
     {
       name: 'caught',
       label: 'Catch Date',
+      aliases: TIME_WORDS,
       description: 'When you caught it: a year, a month or a day. Put `..` between two dates for a span.',
       example: 'caught(2024)',
     },

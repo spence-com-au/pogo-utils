@@ -956,6 +956,18 @@ test('a range or a move slot taken from the list says what goes with it, and has
   expect(awaiting('mega', 4)).toBe(false);
 });
 
+test('a word for time offers Age and Catch Date, and Age says that it counts days', () => {
+  for (const word of ['today', 'yesterday', 'day', 'days', 'week', 'month']) {
+    expect(writes(word), word).toEqual(['age', 'caught()']);
+  }
+
+  const age = completions('age').find((row) => row.label === 'Age');
+
+  // On its row, and again beside what to type once it is taken.
+  expect(age).toMatchObject({ help: expect.stringMatching(/days/), helpOn: 'row' });
+  expect(hintAt(take('|', 'age'))).toBe(`Add a number or a span. ${age?.help}`);
+});
+
 test('every range phrase and move slot left without its value is dropped, the phrases that search on their own kept', () => {
   // Some ranges are filed under another kind, as the Max ones are under Max, so every row is looked at.
   const dropped = catalogue().filter((row) => row.writes !== '' && finished(row.writes) === '');

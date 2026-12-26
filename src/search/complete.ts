@@ -99,10 +99,15 @@ const LIMIT = 8;
  */
 const MANY = 50;
 
-/** A row and the other words it answers to, which `wanted` reads and the page has no use for. */
+/** A row, and what the page has no use for. */
 interface Entry {
   row: Completion;
+
+  /** The other words the row answers to, which `wanted` reads. */
   aliases?: readonly string[];
+
+  /** What is said once the row is taken, where what it writes still wants a value. */
+  wants?: string;
 }
 
 const RANGE_HELP = 'Add a number or a span.';
@@ -158,15 +163,22 @@ const categoryLabel = (id: string | undefined) => CATEGORIES.find((one) => one.i
  * A range whose phrase is empty has no row, there being nothing for it to write: that is the dex, whose spans a reader
  * types as the numbers they are and whose common ones the Generation terms already are.
  */
-const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '') !== '').map((range) => ({
-  row: {
-    writes: spanned(range, ''),
-    label: range.label,
-    kind: range.levels === undefined ? (categoryLabel(FILED[range.id]) ?? RANGES_KIND) : range.label,
-    help: range.suffix === undefined ? RANGE_HELP : `${RANGE_HELP} ${IV_HELP}`,
-    caret: range.prefix.length,
-  },
-}));
+const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '') !== '').map((range) => {
+  const counted = range.suffix === undefined ? range.help : IV_HELP;
+  const wants = counted === undefined ? RANGE_HELP : `${RANGE_HELP} ${counted}`;
+
+  return {
+    row: {
+      writes: spanned(range, ''),
+      label: range.label,
+      kind: range.levels === undefined ? (categoryLabel(FILED[range.id]) ?? RANGES_KIND) : range.label,
+      ...(range.help === undefined ? { help: wants } : { help: range.help, helpOn: 'row' }),
+      caret: range.prefix.length,
+    },
+    aliases: range.aliases,
+    wants,
+  };
+});
 
 const LEVEL_ROWS: readonly Entry[] = RANGES.flatMap((range) =>
   (range.levels ?? []).map((name, level) => ({
@@ -219,6 +231,7 @@ function namedSpans(sought: string): Completion[] {
 
 const SLOT_ROWS: readonly Entry[] = SLOTS.map(([slot, label]) => ({
   row: { writes: `@${slot}`, label, kind: 'Move slots', help: SLOT_HELP },
+  wants: SLOT_HELP,
 }));
 
 /**
@@ -230,8 +243,8 @@ const UNFINISHED: ReadonlyMap<string, string> = new Map(
   [...RANGE_ROWS, ...SLOT_ROWS]
     .filter(({ row }) => words(row.writes).every(({ leaf }) => leaf.kind === 'name'))
 
-    // HP and the HP IV both write `hp`, and the IV's help, said last, says what the other's does and the bars too.
-    .map(({ row }) => [row.writes, row.help ?? ''] as const),
+    // HP and the HP IV both write `hp`, and what the IV wants, said last, is what the other does and the bars too.
+    .map(({ row, wants }) => [row.writes, wants ?? ''] as const),
 );
 
 /**
@@ -275,8 +288,9 @@ const atomKind = (name: string): string => {
   return kind;
 };
 
-const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help }) => ({
+const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, aliases, help }) => ({
   row: { writes: `${name}()`, label, kind: atomKind(name), help, caret: name.length + 1 },
+  aliases,
 }));
 
 const termRows = (category: Category): Entry[] =>

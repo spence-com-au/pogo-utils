@@ -142,6 +142,12 @@ export interface Range {
 
   /** Why the page leaves the range to the game, as a term's `leftToGame` says. */
   leftToGame?: string;
+
+  /** Other words a reader may type to find the range, as a term's `aliases` are. */
+  aliases?: readonly string[];
+
+  /** What its number means, where the label does not say, said on its row in the list as a term's `help` is. */
+  help?: string;
 }
 
 /**
@@ -628,6 +634,12 @@ const BUDDY_LEVELS: readonly string[] = [
 ];
 
 /**
+ * The words a reader after what they caught lately may type, which find Age and Catch Date. The plurals, since a word
+ * is found by its start, so `week` finds them as well as `weeks`.
+ */
+export const TIME_WORDS: readonly string[] = ['today', 'yesterday', 'days', 'weeks', 'months'];
+
+/**
  * The numeric ranges, each written as its prefix and a span: `cp100-2000`. A bound left empty is left open rather than
  * filled from the range's own `min` or `max`, so one box filled writes `cp3000-`; `tree.js` says why.
  *
@@ -718,7 +730,14 @@ const RANGE_TABLE = [
     max: 99999,
     leftToGame: 'Needs the Candy XL you have, which the export does not carry.',
   },
-  { id: 'age', prefix: 'age', label: 'Age', max: 99999 },
+  {
+    id: 'age',
+    prefix: 'age',
+    label: 'Age',
+    max: 99999,
+    aliases: TIME_WORDS,
+    help: 'Counts the days since it was caught: `0` is the last 24 hours.',
+  },
   {
     id: 'distance',
     prefix: 'distance',
@@ -795,8 +814,7 @@ export const SPAN = /^(\d+)?(?:(-)(\d+)?)?$/;
  * Whether a catalogue entry matches the word being typed into the Search box, by its label, one of its aliases or the
  * word the game reads. The aliases cover labels this one succeeds, so typing `alolan` still finds the `Alola` term.
  *
- * The entry is passed as an object so a caller cannot forget the aliases: a Term always carries them, where a Range has
- * none and the caller builds a bare `{ label, term }` for it.
+ * The entry is passed as an object so a caller cannot forget the aliases, which few entries have.
  */
 export const wanted = (
   sought: string,

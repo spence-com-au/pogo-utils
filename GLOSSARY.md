@@ -70,7 +70,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Span:** The bounds a range pill is written with, such as `cp100-2000` or `4attack`. A range is the kind; a span is
   one value of it.
 - **Spellings and aliases:** A term's spellings are other words in-game search reads as that term; its aliases are words
-  a reader might type to find it in the catalogue. In-game search reads only spellings.
+  a reader might type to find it in the catalogue, which a range and an atom can have too. In-game search reads only
+  spellings.
 - **Term:** A word the catalogue owns, such as `shiny` or `@fire`, with its label, aliases and spellings. A term in the
   catalogue places a pill when picked.
 - **Tree:** The query's structure: groups that hold pills and other groups, each node found by its index path such as
