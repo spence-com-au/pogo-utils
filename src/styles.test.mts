@@ -30,6 +30,19 @@ const sources = (ext: string) =>
     .filter((entry) => entry.isFile() && entry.name.endsWith(ext))
     .map((entry) => join(entry.parentPath, entry.name));
 
+/** What a page's sheet declares outside every `@media` block, each value by its selector and property. */
+function declaredIn(page: string) {
+  const declared = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (parent instanceof Rule && parent.parent?.type !== 'atrule') {
+      parent.selectors.forEach((selector) => declared.set(`${selector} ${prop}`, value));
+    }
+  });
+
+  return declared;
+}
+
 /**
  * The ids a stylesheet selects on, read out of selector text rather than out of the file whole: `#fff` is a colour and
  * `#1a1d25` is another, and both live in declarations. Walking the parsed rules leaves the selectors, including a rule
@@ -703,6 +716,14 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
 
     expect(style, selector).toMatchObject({ 'max-height': expect.stringContaining('dvh'), 'overflow-y': 'auto' });
   }
+});
+
+test('the Pokédex tabs show part of the next one beside the one they scroll to', () => {
+  // A row that ends with the open tab looks complete, though more of them follow (#2682).
+  const declared = declaredIn('pokedex');
+  const beside = parseInt(declared.get('.modes scroll-padding-inline') ?? '', 10);
+
+  expect(beside - parseInt(declared.get('.modes gap') ?? '', 10)).toBeGreaterThanOrEqual(24);
 });
 
 test.each(['events', 'search'])('the room the %s sheet keeps above what the focus goes to is measured', (page) => {
