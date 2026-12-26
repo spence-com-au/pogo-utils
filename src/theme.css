@@ -28,6 +28,12 @@
   --accent: #ce2f0b;
 
   /**
+   * The green of words that say a copy, a download or a send worked, which `--start` is too light for in the light
+   * theme: this reads at 4.5:1 on `--panel` and on `--bg`.
+   */
+  --done: #15803d;
+
+  /**
    * An entry added for an event takes this instead of --track or --city, so which of the map's lines and dots came from
    * a real-world event reads without clicking any of them. Far enough round the wheel from both to tell a 2px line
    * apart from a --track one, and from --accent so that "belongs to an event" cannot be mistaken for "selected".
@@ -59,6 +65,7 @@
     --accent-soft: #3a1f1a;
     --track: #6ea8ff;
     --start: #34d17b;
+    --done: #34d17b;
     --end: #ff5a3c;
     --city: #f59e0b;
     --event: #e879f9;

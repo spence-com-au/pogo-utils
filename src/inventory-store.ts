@@ -8,8 +8,9 @@
  * is the account itself, so it stays in the browser.
  *
  * On Android, where the browser can keep a folder the reader picked, as Chrome can, the export in the folder PGSharp
- * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since:
- * `export-file.ts` says why only there, why the folder rather than the file, and how and when the browser lets it.
+ * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since, and
+ * once a site backup is restored: `export-file.ts` says why only there, why the folder rather than the file, and how
+ * and when the browser lets it.
  */
 
 import { loadChunk } from './chunks.js';
@@ -143,6 +144,9 @@ export class InventoryStore extends Store {
    * so closing it brings the page back into view, and the check that sets off would otherwise overtake the pick.
    */
   #presses = 0;
+
+  /** Whether the browser's folder picker is open, or about to be. */
+  #picking = false;
 
   /**
    * The serial of the phone last read, so a phone held again with it is not read again: a battle hands the phone it
@@ -326,11 +330,21 @@ export class InventoryStore extends Store {
   /**
    * A site backup was restored in this tab, which may have replaced the kept copy: reads it again here, and tells the
    * other tabs to. They answer with `restore`, which tells nobody, so no two tabs go on telling each other.
+   *
+   * Then reads the kept folder's export over it, changed or not, since the backup's may be older. When that export last
+   * changed is dropped from what is kept first, so a visit after this one reads it where this one cannot.
    */
   async restored(): Promise<void> {
     this.#unsaved = null;
     this.#channel?.postMessage({ type: 'kept' });
+
+    if (this.#picked) {
+      this.#picked = { folder: this.#picked.folder, modified: Number.NaN };
+      void keepFolder(this.#picked);
+    }
+
     await this.restore();
+    await this.checkFile();
   }
 
   /**
@@ -434,12 +448,16 @@ export class InventoryStore extends Store {
     await this.#press(async (token) => {
       let folder: FileSystemDirectoryHandle | null;
 
+      this.#picking = true;
+
       try {
         folder = await pickFolder();
       } catch (error) {
         this.status = { state: 'failed', reason: `could not open that folder: ${said(error)}` };
         this.emit();
         return;
+      } finally {
+        this.#picking = false;
       }
 
       if (folder !== null && this.#fileToken === token) {
@@ -491,8 +509,16 @@ export class InventoryStore extends Store {
     }
   }
 
-  /** Runs a pick or a Refresh as the current one, with checks held off until it is done. */
+  /**
+   * Runs a pick or a Refresh as the current one, with checks held off until it is done. A press made before the
+   * browser's folder picker covers the page, as by a double tap, does nothing: it would have the folder then picked
+   * dropped, and the browser refuses a second picker.
+   */
   async #press(act: (token: number) => Promise<void>): Promise<void> {
+    if (this.#picking) {
+      return;
+    }
+
     this.#presses++;
 
     try {

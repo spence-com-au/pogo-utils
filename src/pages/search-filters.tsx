@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { keepFocus } from '../focus.js';
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
-import { closeOnBackdrop, isRepeated } from '../popover.js';
+import { closeOnBackdrop } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import {
   allFilters,
@@ -44,6 +44,7 @@ import { builtInTree, builtInView, emptyState, fromFragment, toFragment, type St
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import type { Node } from '../search/tree.js';
 import { SendToPhone } from './search-send.js';
+import { AGAIN } from './search-typeahead.js';
 import type { View } from '../search/view.js';
 
 /**
@@ -52,6 +53,33 @@ import type { View } from '../search/view.js';
  */
 const countHidden = (hidden: readonly string[], own: readonly OwnFilter[]) =>
   BUILT_IN_FILTERS.filter(({ id }) => hidden.includes(id)).length + own.filter((one) => one.hidden).length;
+
+/** How far apart two quick presses meant for one place can land, in pixels, a finger being less exact than a mouse. */
+const REACH = 40;
+
+/**
+ * Passes over a press that comes within `AGAIN` of this one and in the same place, on whatever is there by then. For a
+ * press that moves the page under the pointer: a filter's, which changes the height of the box over the list, or one
+ * that closes the saving dialog over it. Not told by `isRepeated`, since a phone can count a second tap as a first one
+ * while a reader still means the two as one. A press by the keyboard has no place, and stays on the button it is on.
+ */
+function passOverSecond({ clientX, clientY }: MouseEvent) {
+  const second = (event: MouseEvent) => {
+    if (event.detail > 0 && Math.hypot(event.clientX - clientX, event.clientY - clientY) < REACH) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      // A third can follow it.
+      stop();
+      passOverSecond(event);
+    }
+  };
+
+  const stop = () => removeEventListener('click', second, { capture: true });
+
+  addEventListener('click', second, { capture: true });
+  setTimeout(stop, AGAIN);
+}
 
 /**
  * What the panel and the saving dialog share. The lists themselves are not state: they are read from storage on every
@@ -689,7 +717,8 @@ export function FiltersPanel({
             const key = filterKey(entry);
             const search = searchOf(entry, own);
 
-            function press(view: View, text?: string) {
+            function press(event: MouseEvent, view: View, text?: string) {
+              passOverSecond(event);
               setPressed(key);
               onArrange(search, view, text);
             }
@@ -709,7 +738,7 @@ export function FiltersPanel({
                   <button
                     type="button"
                     aria-current={used.includes(key) || undefined}
-                    onClick={() => press(builtInView(state, builtIn), text)}
+                    onClick={(event) => press(event, builtInView(state, builtIn), text)}
                   >
                     <span>{builtIn.label}</span>
                     <span class="note">{builtIn.note}</span>
@@ -731,7 +760,7 @@ export function FiltersPanel({
                 <button
                   type="button"
                   aria-current={used.includes(key) || undefined}
-                  onClick={() => press({ group, sort })}
+                  onClick={(event) => press(event, { group, sort })}
                 >
                   <span>{label}</span>
                   {description !== undefined && <span class="note">{description}</span>}
@@ -933,21 +962,12 @@ export function SavingDialog({
         <p class="broken" role="alert" hidden={!unsaved}>
           This browser could not save it. To keep this search, bookmark the page: its link holds the search.
         </p>
-        <div class="buttons">
+        {/* The second press of a double click would press a filter behind the dialog, or answer what Save asks. */}
+        <div class="buttons" onClick={passOverSecond}>
           <button type="button" class="use" onClick={() => dialogRef.current?.close()}>
             Cancel
           </button>
-          <button
-            type="submit"
-            class="confirm"
-            disabled={naming.trim() === '' || unreadable}
-            onClick={(event) => {
-              // The second press of a double click on Save is not an answer to the question the first one asked.
-              if (isRepeated(event)) {
-                event.preventDefault();
-              }
-            }}
-          >
+          <button type="submit" class="confirm" disabled={naming.trim() === '' || unreadable}>
             {asked ? 'Replace' : 'Save'}
           </button>
         </div>

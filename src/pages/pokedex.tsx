@@ -39,7 +39,7 @@ import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
-import { pressOnce, showTabbedTo } from '../focus.js';
+import { isFocusLost, pressOnce, showTabbedTo } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { toHash, writeQuery } from '../router.js';
@@ -294,7 +294,7 @@ function Detail({
   useEffect(() => {
     const dialog = prevRef.current?.closest('dialog');
 
-    if (document.activeElement !== document.body || !dialog?.open) {
+    if (!isFocusLost() || !dialog?.open) {
       return;
     }
 
@@ -464,7 +464,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
    */
   const [marksBefore, setMarksBefore] = useState<Marks | null>(null);
 
-  /** The species marked last from its tile. */
+  /** The species marked last from its tile since marking was turned on. */
   const lastMarked = useRef<number | null>(null);
 
   /** The Pokédex walk's file the reader picked, until they choose what to do with it. */
@@ -729,7 +729,17 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 Import
               </JsonFileButton>
             )}
-            <button type="button" class={marking ? 'ghost done' : 'ghost'} onClick={() => setMarkingOn(!marking)}>
+            <button
+              type="button"
+              class={marking ? 'ghost done' : 'ghost'}
+              onClick={(event) => {
+                // The second press of a double one would turn marking back to what it was.
+                if (!isRepeated(event)) {
+                  lastMarked.current = null;
+                  setMarkingOn(!marking);
+                }
+              }}
+            >
               {marking ? 'Done' : 'Mark what you have'}
             </button>
           </div>
@@ -862,11 +872,16 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                     // Opened by the page rather than by the link, for Back to close it.
                     event.preventDefault();
 
+                    // The second press of a double tap would take the mark straight off again or, with none made yet,
+                    // is on whatever tile was behind the button that turned marking on. On another tile than the one
+                    // marked last it counts, since a phone counts quick taps on two neighbours as a double one too.
+                    if (marking && isRepeated(event) && (lastMarked.current ?? entry.dex) === entry.dex) {
+                      return;
+                    }
+
                     if (!only || state.mode === 'pokemon') {
                       setState((was) => ({ ...was, open: entry.dex }));
-                    } else if (!isRepeated(event) || lastMarked.current !== entry.dex) {
-                      // The second press of a double tap would take the mark straight off again. Only on the same tile,
-                      // since a phone counts quick taps on two neighbours as a double one too.
+                    } else {
                       lastMarked.current = entry.dex;
                       mark(state.mode, only.key);
                     }
@@ -1155,7 +1170,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </p>
         <p>
           Pictures are the game's own, from PokeMiners, or PokeAPI's sprite where the game has none. The link updates as
-          you filter, so you can share or bookmark a view.
+          you filter, so you can share or bookmark a view. A link holds the filters but not what you have marked, so
+          somebody you send a Missing list to sees their own.
         </p>
         <p>This site is unofficial.</p>
       </footer>
