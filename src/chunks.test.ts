@@ -14,6 +14,9 @@ const gone = () => Promise.reject(new TypeError('Failed to fetch dynamically imp
 let stored: Map<string, string>;
 let reload: ReturnType<typeof vi.fn>;
 
+/** The page as its tab is reloaded or closed. */
+let page: EventTarget;
+
 /** What was fetched, and how, in the order `reload` and `fetch` were called. */
 let calls: string[];
 
@@ -35,6 +38,8 @@ beforeEach(() => {
   });
   vi.stubGlobal('location', { reload });
   vi.stubGlobal('navigator', { onLine: true });
+  page = new EventTarget();
+  vi.stubGlobal('dispatchEvent', page.dispatchEvent.bind(page));
 });
 
 afterEach(() => {
@@ -42,11 +47,13 @@ afterEach(() => {
 });
 
 /** A fresh document's copy of the module, which reads the tab's storage as it starts. */
-async function load() {
+async function fresh() {
   vi.resetModules();
 
-  return (await import('./chunks.js')).loadChunk;
+  return import('./chunks.js');
 }
+
+const load = async () => (await fresh()).loadChunk;
 
 /** Whether `promise` has settled once everything already queued has run, which a never-settled one has not. */
 async function settled(promise: Promise<unknown>) {
@@ -109,6 +116,21 @@ test('a document after the reloaded one may reload for the next deploy', async (
   await settled((await load())(gone));
 
   expect(reload).toHaveBeenCalledTimes(2);
+});
+
+test('a chunk a deploy took away while the document would ask before it goes is reported, and reloaded for once it would not', async () => {
+  // As a battle on a phone has it ask. Reloading would end the battle, or leave the page loading for the rest of it
+  // where the reader told the browser to stay.
+  const ask = (event: Event) => event.preventDefault();
+  const { loadChunk, ReloadHeldOff } = await fresh();
+
+  page.addEventListener('beforeunload', ask);
+  await expect(loadChunk(gone)).rejects.toThrow(ReloadHeldOff);
+  expect(calls).toEqual([]);
+
+  page.removeEventListener('beforeunload', ask);
+  expect(await settled(loadChunk(gone))).toBe(false);
+  expect(reload).toHaveBeenCalledTimes(1);
 });
 
 test('offline, the failure is reported rather than reloaded for', async () => {

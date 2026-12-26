@@ -2,11 +2,13 @@
  * The Battle tab's run as the page renders from it, with `lend` and `loadBattle` stood in for: that a second start
  * while one is under way is ignored, that a failure to load the game data leaves the phone unlent, that what the run
  * tells is kept to the latest `KEPT` and that stopping goes once, before the run has begun as well as after, and how
- * each way a run can end reads. And that the browser asks before the page goes while a run is on a real phone.
+ * each way a run can end reads. And that for a run on a real phone alone, the browser asks before the page goes and the
+ * other pages are fetched ahead.
  */
 
 import { beforeEach, expect, test, vi } from 'vitest';
 
+import { fetchPages } from '../page-chunks.js';
 import { DEMO_SERIAL, type PhoneStore } from '../phone-store.js';
 import { type Reporter } from '../tools/battle/reporter.mts';
 import { type Tally } from '../tools/battle/run.mts';
@@ -16,6 +18,7 @@ import { Session } from './session.js';
 
 vi.mock('./client.js', () => ({ lend: vi.fn() }));
 vi.mock('./load.js', () => ({ loadBattle: vi.fn() }));
+vi.mock('../page-chunks.js', () => ({ fetchPages: vi.fn() }));
 
 const STORE = {} as PhoneStore;
 const PLAY = { mode: { mode: 'gbl', league: 'great' } as const, count: 3 };
@@ -273,6 +276,17 @@ test.each([
   end(run);
   await started;
   expect(asks()).toBe(false);
+});
+
+test('a run on a real phone fetches every page as it starts, for each to open whatever a deploy takes away', async () => {
+  vi.mocked(lend).mockResolvedValue({ ...aRun().run, ended: Promise.resolve(undefined) });
+
+  await new Session().start({ phone: { serial: DEMO_SERIAL } } as PhoneStore, PLAY);
+  expect(fetchPages).not.toHaveBeenCalled();
+
+  const started = new Session().start({ phone: { serial: 'pixel' } } as PhoneStore, PLAY);
+  expect(fetchPages, 'before the game data has loaded').toHaveBeenCalledTimes(1);
+  await started;
 });
 
 test('the browser never asks for a run on the demo phone', async () => {

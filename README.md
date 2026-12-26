@@ -27,7 +27,8 @@ already had: [`src/pokedex/state.ts`](src/pokedex/state.ts) and [`src/search/que
 query string and have no opinion about which page they are on.
 
 Each page is reached through `import()`, so the chunk holding Leaflet is fetched only by the tabs that need it rather
-than by every reader of the events calendar.
+than by every reader of the events calendar. A battle on a phone fetches the rest as it starts, since a deploy can take
+them away while it runs and the reload that would fetch the new ones would end it.
 
 The one exception is the notifications control in the top bar, which every tab shows: it lists the events the Events
 page would mark **New**, so it reads the two event files — `data/events-feed.json` and `data/events.json` — and the
