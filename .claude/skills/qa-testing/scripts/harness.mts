@@ -22,7 +22,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit, type BrowserContextOptions, type Page } from 'playwright';
 
-import { WAIT } from '../../../../src/tools/shot/page.mts';
+import { open, WAIT } from '../../../../src/tools/shot/page.mts';
 import { LOCALE, SIZES, urlOf, ZONE, type Size } from '../../../../src/tools/shot/plan.mts';
 
 export { holdDemo, open, search } from '../../../../src/tools/shot/page.mts';
@@ -217,13 +217,9 @@ export async function openExport(page: Page, file: Parameters<ReturnType<Page['l
 
 /** Presses the filter called `name` in the Search page's Filters panel, opening the panel first. */
 export async function pressFilter(page: Page, name: string) {
-  const body = page.locator('#filtersBody');
-
-  if (!(await body.isVisible())) {
-    await page.locator('button.fold[aria-controls="filtersBody"]').click();
-  }
-
-  await body
+  await open(page, 'filters');
+  await page
+    .locator('#filtersBody')
     .locator('.saved')
     .filter({ has: page.getByText(name, { exact: true }) })
     .locator('button:not(.grip):not(.drop)')
