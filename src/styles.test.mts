@@ -728,6 +728,16 @@ test('a pill takes the same room while it is hovered or in use as it does at res
   expect(moves).toEqual([]);
 });
 
+test('the page behind an open window keeps its place, and does not move sideways as the window opens', () => {
+  const declared = declaredIn('theme');
+
+  // A swipe or the wheel goes on to the page once the window has no more to scroll (#2602).
+  expect(declared.get('html:has(dialog:modal) overflow')).toBe('hidden');
+
+  // The scrollbar goes with that. The Map never has one, so there its room would be an empty strip.
+  expect(declared.get("html:not(:has(> body[data-page='map'])) scrollbar-gutter")).toBe('stable');
+});
+
 test('what grows while pinned is held to a share of the window and scrolls', () => {
   /*
    * The card holding the search stays at the top of the window, so whatever grows with the search has to stop short of
