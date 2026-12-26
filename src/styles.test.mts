@@ -881,6 +881,15 @@ test('which switches of a Pokédex entry are on is drawn by more than their colo
   expect(declared.get(".facts .chip[aria-pressed='true']::before border-width")).toBe('5px');
 });
 
+test('the words of the Pokédex region list keep clear of the starters and of each other, however large', () => {
+  const declared = declaredIn('pokedex');
+
+  // The starters have what the words leave of the card. A panel laid over it would have a long name running onto it.
+  expect(declared.get('.regioncard .words min-width')).toBe('min-content');
+  expect(declared.has('.regioncard .art position')).toBe(false);
+  expect(declared.get('.listhead flex-wrap')).toBe('wrap');
+});
+
 test('the Pokédex region list says what is open and how much is registered in a contrast theme', () => {
   // Such a theme draws every border in its own colour and takes every fill that is not one of its own.
   const usual = new Map<string, string>();
