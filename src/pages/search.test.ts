@@ -23,7 +23,9 @@ beforeEach(() => {
 function notes(search: string) {
   const page = drawn(h(SearchPage, { query: toFragment({ ...emptyState(), tree: treeOf(search) }) }));
 
-  return [...page.getElementsByTagName('p')]
+  const [box] = page.getElementsByTagName('section');
+
+  return [...(box?.getElementsByTagName('p') ?? [])]
     .filter((line) => ['help', 'broken'].includes(line.getAttribute('class') ?? '') && !line.hasAttribute('hidden'))
     .map((line) =>
       [...line.childNodes]

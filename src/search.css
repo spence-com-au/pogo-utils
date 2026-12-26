@@ -1054,6 +1054,12 @@ body[data-page='search'] {
     margin: 0 0 12px;
   }
 
+  /* A filter's name among it can be one long word. */
+
+  .naming .help {
+    overflow-wrap: anywhere;
+  }
+
   .naming .field {
     width: 100%;
   }
