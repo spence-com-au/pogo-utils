@@ -323,8 +323,9 @@ const REGISTRY: readonly Atom[] = [
   /*
    * The form that is not a costume: Alola, Origin, an Unown's letter. A regional form is found by its region's noun or
    * adjective, `form(alola)` or `form(alolan)`, and one the game master has other words for by either, `form(hero)` or
-   * `form(hero of many battles)`. An ordinary form has no name and so is no, while a species or a form the game master
-   * could not resolve has no name to look in either way.
+   * `form(hero of many battles)`. One the Pokédex page has a longer name for is found by that as well, `form(plant)` or
+   * `form(plant cloak)`. An ordinary form has a name only where that page gives it one, as in `Deoxys (Normal)`, and is
+   * no to anything else, while a species or a form the game master could not resolve has no name to look in either way.
    */
   atom(
     {
@@ -334,11 +335,8 @@ const REGISTRY: readonly Atom[] = [
       example: 'form(alola)',
     },
     text,
-    (needle, row) => (row.species === null || row.unknownForm ? null : inForm(needle, row.species, row.form)),
-    {
-      exact: (needle, row) =>
-        row.species === null || row.unknownForm ? null : inForm(needle, row.species, row.form, true),
-    },
+    (needle, row) => (row.unknownForm ? null : inForm(needle, row)),
+    { exact: (needle, row) => (row.unknownForm ? null : inForm(needle, row, true)) },
   ),
 
   /*
