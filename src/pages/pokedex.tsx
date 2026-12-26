@@ -717,7 +717,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
               <JsonFileButton
                 class="ghost"
                 accept=".jsonl"
-                title="Mark what the game has registered, from a pokedex.jsonl"
+                title="Mark what the game has registered, from the pokedex.jsonl this site’s command-line tool makes"
                 onFile={(file) => void pickWalk(file)}
               >
                 Import

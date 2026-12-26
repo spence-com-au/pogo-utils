@@ -1480,6 +1480,29 @@ test('the demo phone’s rows, and a read turned down for its trainer, are not t
   await vi.waitFor(() => expect(own.mock.calls).toEqual([[[{ dex: 1 }]]]));
 });
 
+test('the rows are said to be marked once they are, and not where the marks were not saved', async () => {
+  let mark: (saved: boolean) => void = () => {};
+  const store = new InventoryStore(phones, () => new Promise((resolve) => (mark = resolve)));
+
+  mocks.rowsOf.mockImplementation(() => [{ dex: 25 }]);
+  await store.open(new Blob(['the export']));
+  expect(store.marked).toBe(false);
+
+  const told = vi.fn();
+  store.subscribe(told);
+  mark(true);
+  await vi.waitFor(() => expect(told).toHaveBeenCalledOnce());
+  expect(store.marked).toBe(true);
+
+  // The next read is of rows of its own, whose marks the browser refuses.
+  await store.open(new Blob(['the export again']));
+  told.mockClear();
+  mark(false);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(told).not.toHaveBeenCalled();
+  expect(store.marked).toBe(false);
+});
+
 /** A Forget in another tab may have taken its marks off by then, which would only put them back. */
 test('an export forgotten before the Pokédex is marked from it marks nothing', async () => {
   let mark = () => {};
