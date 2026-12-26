@@ -48,6 +48,7 @@ import { behindPanel, closeOnBackdrop, useDismiss } from './popover.js';
 import { onSavedElsewhere } from './saved-elsewhere.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { useStore } from './store.js';
+import { tabChannel } from './tab-channel.js';
 import { ticked } from './ticked.js';
 import { PGSTATS } from './tools/inventory/pgstats.mts';
 
@@ -87,9 +88,11 @@ const autoHold = new AutoHold({
 
 autoHold.enabled = loadAutoHold();
 
-// What one tab reads off the phone, or forgets, every other tab shows too.
-if ('BroadcastChannel' in globalThis) {
-  inventoryStore.share(new BroadcastChannel(`${KEY_PREFIX}inventory`));
+// What one tab reads off the phone, or forgets, every other tab shows too, where the browser lets them talk.
+const channel = tabChannel(`${KEY_PREFIX}inventory`);
+
+if (channel !== null) {
+  inventoryStore.share(channel);
 }
 
 /** Answers once a phone is held, true, or once `ms` has gone by without one, false. */

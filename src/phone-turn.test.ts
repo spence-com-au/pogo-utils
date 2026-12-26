@@ -492,3 +492,16 @@ test('a browser with no Web Locks has every tab take a phone as it can, and tell
   expect(turn.mine).toBe(true);
   expect(channel).not.toHaveBeenCalled();
 });
+
+/** Firefox does, with cookies blocked, and refuses a Web Lock as well, so a tab in line would wait for good. */
+test('a browser that refuses the channel has every tab take a phone as it can', async () => {
+  const locks = { request: vi.fn() };
+  const page = { visible: () => true, watch: vi.fn() };
+  const turn = new PhoneTurn({ store: new PhoneStore(), locks, channel: () => null, page });
+
+  turn.start({ released: false, enabled: true, inFlight: null, run: vi.fn() });
+  await turn.claim();
+
+  expect(turn.mine).toBe(true);
+  expect(locks.request).not.toHaveBeenCalled();
+});
