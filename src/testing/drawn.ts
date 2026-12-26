@@ -41,6 +41,9 @@ export function drawn(page: ComponentChild): Element {
   return root;
 }
 
+/** Types `value` into a box in place of what it holds, as `send` does. */
+export const fill = (box: Element, value: string) => send(box, { type: 'input', currentTarget: { value } });
+
 /**
  * Sends `event` to an element of a page already `drawn` and draws the page again. The `useEffect`s of the drawing
  * before run first, so a test mocks them where they want more of a browser.

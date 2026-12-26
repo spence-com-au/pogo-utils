@@ -902,8 +902,9 @@ export function SavingDialog({
           autocomplete="off"
           onInput={(event) => setDescribing(event.currentTarget.value)}
         />
-        <p class="help" hidden={replaced === undefined}>
-          This replaces your filter with that name.
+        {/* Drawn empty until a name is taken, since a screen reader follows only a region already there. */}
+        <p class="help" role="status">
+          {replaced !== undefined && 'This replaces your filter with that name.'}
         </p>
         <p class="broken" role="alert" hidden={!unreadable}>
           A search can't name this filter. Leave out , &amp; | ! ; : and brackets.
