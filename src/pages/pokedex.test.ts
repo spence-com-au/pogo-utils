@@ -4,7 +4,7 @@
  */
 
 import { h } from 'preact';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import PokedexPage from './pokedex.js';
 import { inventoryStore } from '../inventory-store.js';
@@ -92,6 +92,8 @@ test('a grid with nothing on it says what was looked for, and in which region', 
 test('the button for the reader’s own Pokémon says that they are being read until it can count them', () => {
   const restoring = vi.spyOn(inventoryStore, 'restoring', 'get').mockReturnValue(true);
   const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => name?.startsWith('Yours'));
+
+  onTestFinished(() => restoring.mockRestore());
 
   expect(says()).toBe('Yours: Reading…');
 
