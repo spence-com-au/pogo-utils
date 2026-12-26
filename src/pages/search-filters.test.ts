@@ -1,16 +1,19 @@
 /**
  * Where a filter dragged by its grip lands in the Filters panel, from where the cards stood as the drag began: beside
  * the card the pointer is over or nearest, or in a column in the place of the nearest, and nowhere while that is its
- * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box.
+ * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box, and what the
+ * dialog that saves one says of a name already taken.
  */
 
+import { h } from 'preact';
 import { expect, test } from 'vitest';
 
 import { allFilters, type OwnFilter } from '../search/filters.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import { emptyTree } from '../search/tree.js';
+import { drawn, fill } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
-import { inUse, slideFor, spotAt, type Place } from './search-filters.js';
+import { inUse, SavingDialog, slideFor, spotAt, type Filters, type Place } from './search-filters.js';
 
 /**
  * Two rows of cards with 8 pixels between them: Apex and Nundo above, and Tradeable below, wider than Apex and
@@ -119,4 +122,22 @@ test('a built-in one of the reader’s filters shares a name with is in use wher
 
   expect(using('0attack & 0defense & 0hp', null, [nundo])).toEqual(['builtin:nundo']);
   expect(using('lucky', null, [nundo])).toEqual(['own:nundo']);
+});
+
+test('the saving dialog tells a screen reader that a name is taken, in a line it follows from the start', () => {
+  const filters = { own: OWN, unsaved: false } as Filters;
+  const dialog = drawn(h(SavingDialog, { dialogRef: { current: null }, filters, fragment: '', onSaved() {} }));
+  const [name] = dialog.getElementsByTagName('input');
+  const line = [...dialog.getElementsByTagName('p')].find((one) => one.getAttribute('role') === 'status');
+
+  const said = (typed: string) => {
+    fill(name as Element, typed);
+
+    return line?.textContent;
+  };
+
+  expect(line?.textContent).toBe('');
+  expect(line?.hasAttribute('hidden')).toBe(false);
+  expect(said('Shiny gifts')).toBe('This replaces your filter with that name.');
+  expect(said('Shiny gifts 2')).toBe('');
 });
