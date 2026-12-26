@@ -411,7 +411,10 @@
   cursor: default;
 }
 
-/** A setting under a panel's buttons, as the phone panel's Connect automatically: its box and label on one line. */
+/**
+ * A box to tick beside its label: a setting under a panel's buttons, as the phone panel's Connect automatically, or a
+ * choice in one of its prompts.
+ */
 .menu-check {
   display: flex;
   align-items: center;
@@ -466,6 +469,10 @@
   color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
+}
+
+.replace .menu-check {
+  font-size: 13px;
 }
 
 /**

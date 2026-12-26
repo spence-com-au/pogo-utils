@@ -239,7 +239,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
 - **Pokédex mark:** The reader's word that a Pokédex slot is registered, kept in the browser. **Marking** is making
   Pokédex marks from the grid, and **importing** is making them from a Pokédex walk's record. Reading the export makes
-  one for what is held.
+  one for what is held, and forgetting it can take those off again.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
 - **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
   what is in the game is one.
