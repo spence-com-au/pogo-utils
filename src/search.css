@@ -1455,6 +1455,7 @@ body[data-page='search'] {
   }
 
   .results-head {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
@@ -1617,7 +1618,6 @@ body[data-page='search'] {
   }
 
   .grouping {
-    position: relative;
     min-width: 0;
   }
 
@@ -1715,17 +1715,18 @@ body[data-page='search'] {
    * under the pinned `.output` as the cards do. It lines up with the button's left edge and runs over the sort beside
    * it, so it stays on screen when the heading wraps the button to the left of a phone. The list of orders hangs from
    * the end of the whole sort for that reason, since its **+** can wrap to either side.
+   *
+   * Where the button is comes from `Grouping` in `search-results.tsx`, as an offset in the heading read as the list
+   * opens, so the list stays there when the button moves.
    */
 
   .group-fields,
   .sort-orders {
     position: absolute;
     z-index: 1;
-    top: calc(100% + 6px);
-    left: 0;
     display: grid;
     gap: 2px;
-    margin: 0;
+    margin: 6px 0 0;
     padding: 8px 12px 10px;
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -1746,8 +1747,8 @@ body[data-page='search'] {
   /* No wider than the sort it hangs from the end of, which a zoomed page can leave less room than the list takes. */
 
   .sort-orders {
+    top: 100%;
     right: 0;
-    left: auto;
     min-width: min(13em, 100%);
   }
 
