@@ -583,10 +583,12 @@ export function useTypeahead({
    * The box back to pills: whatever is still waiting to be read is read now, or once a press on a result card has
    * opened it, as the new search can take the card away before the press clicks. It can move the Group button and the
    * sort's too, but they go by what was just typed, so a press on one has it read as it clicks, just ahead of the
-   * button. The `&` that was waiting for a clause that never came is dropped, as is a `cp` or an `@1` left without its
-   * number or its move. The pills themselves wait for the press that left the box, if one did, so that it clicks what
-   * it was aimed at and so does another straight after it, and `closing` has the notes under the box wait with them.
-   * The list waits for the first alone, as it floats over the page and closing it moves nothing.
+   * button. The pills themselves wait for the press that left the box, if one did, so that it clicks what it was aimed
+   * at and so does another straight after it, and `closing` has the notes under the box wait with them. The list waits
+   * for the first alone, as it floats over the page and closing it moves nothing.
+   *
+   * The text stays as it was typed, since what is refused is named under the box and kept to be mended. `startTyping`
+   * finishes any other as the box opens on it again.
    */
   function stopTyping(event: FocusEvent) {
     const mine = {};
@@ -610,7 +612,6 @@ export function useTypeahead({
       read();
     }
 
-    setRaw(finished(raw));
     setClosing(true);
     leftRef.current = mine;
 
