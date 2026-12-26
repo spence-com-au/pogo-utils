@@ -45,6 +45,11 @@ const { InventoryStore, inventoryStore } = await import('./inventory-store.js');
 type KeptChannel = import('./inventory-store.js').KeptChannel;
 const EXPORT = '/storage/emulated/0/Download/PGSharp/PGSStats.json';
 
+/** What a read says where the site could not load what it reads with, which is no fault of the export. */
+const NOT_LOADED =
+  'The site could not load what it needs to read your Pokémon. Check your connection and try again, or load the page ' +
+  'again.';
+
 /** A phone whose shell answers each `cat` through `shell`, recording what it was asked to read. */
 function phone(shell: (args: readonly string[]) => Promise<Uint8Array>, serial = 'A') {
   const asked: string[][] = [];
@@ -213,17 +218,19 @@ test('a file that cannot be opened fails with the reason', async () => {
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
 });
 
-test('a reader chunk that fails to load fails the read rather than throwing', async () => {
-  mocks.loadChunk.mockRejectedValue(new Error('Failed to fetch dynamically imported module'));
+test.each([
+  ['reader chunk', mocks.loadChunk],
+  ['game master', mocks.gameData],
+])('a %s that fails to load fails the read in plain words, and tells the console why', async (_, fetched) => {
+  const told = vi.spyOn(console, 'error').mockImplementation(() => {});
+  fetched.mockRejectedValue(new Error('Failed to fetch dynamically imported module'));
 
   const store = new InventoryStore(phones);
 
   await store.open(new Blob(['the export']));
 
-  expect(store.status).toStrictEqual({
-    state: 'failed',
-    reason: 'could not read the inventory: Failed to fetch dynamically imported module',
-  });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: NOT_LOADED });
+  expect(told).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Failed to fetch dynamically imported module'));
 });
 
 test('a failed read keeps the rows the last one landed', async () => {
@@ -395,6 +402,49 @@ test('the phone a battle hands back, the serial last read, is not read again', a
 
   expect(lent.asked).toHaveLength(1);
   expect(back.asked).toHaveLength(0);
+});
+
+test('a file opened over a phone held or lent stays through a send and a battle, till it is held anew', async () => {
+  const store = new InventoryStore(phones);
+  const { asked, phone: device } = phone(async () => bytes('off the phone'));
+
+  await phones.hold(device);
+  await landed(store);
+  mocks.rowsOf.mockReturnValue([{ dex: 150 }]);
+
+  await store.open(new Blob(['a file']));
+  await battleAndSend(device);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+
+  phones.lend();
+  await store.open(new Blob(['a file']));
+  await phones.hold(device);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(store.rows).toStrictEqual([{ dex: 150 }]);
+  expect(asked).toHaveLength(1);
+
+  // Unplugged, say, and plugged in again.
+  phones.release();
+  await phones.hold(device);
+  await landed(store);
+  expect(asked).toHaveLength(2);
+});
+
+test('a read asked for over an opened file, and cut off by a battle, is made as the phone is handed back', async () => {
+  const store = new InventoryStore(phones);
+  const { asked, phone: device } = phone(async () => bytes('off the phone'));
+
+  await phones.hold(device);
+  await landed(store);
+  await store.open(new Blob(['a file']));
+
+  mocks.gameData.mockRejectedValueOnce(new Error('the transport closed'));
+  const reading = store.read(device);
+  phones.lend();
+  await reading;
+  await phones.hold(device);
+  await landed(store);
+  expect(asked).toHaveLength(3);
 });
 
 test('a phone connected again through the phone button is read again, and a new one only once', async () => {
@@ -648,6 +698,22 @@ test('a Forget in one tab has the tab with the phone leave it unread through a b
 
   expect(first.status).toStrictEqual({ state: 'idle' });
   expect(asked).toHaveLength(1);
+});
+
+test('a phone another tab left unread is not read as it is held here, until asked', async () => {
+  const store = new InventoryStore(phones);
+  const { asked, phone: device } = phone(async () => bytes('the export'));
+
+  // As the phone turn does, coming here with the phone still in the other tab.
+  phones.unread = device.serial;
+  await phones.hold(device);
+  await battleAndSend(device);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(asked).toHaveLength(0);
+
+  await store.read(device);
+  expect(phones.unread).toBeNull();
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
 });
 
 test('a kept copy a site backup restored in one tab shows in another, which tells nobody in turn', async () => {
@@ -1125,7 +1191,7 @@ test('a restore that fails on the game master says the kept export went unread, 
 
   await next.retry();
   expect(next.unread).toBe('failed');
-  expect(next.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Failed to fetch' });
+  expect(next.status).toStrictEqual({ state: 'failed', reason: NOT_LOADED });
 
   mocks.gameData.mockResolvedValue({});
   await next.retry();
@@ -1346,6 +1412,120 @@ test('a read the browser did not keep is said to be so until one after it is kep
   expect(store.unkept).toBe(false);
 });
 
+/** Each export's text as the dex number of its one Pokémon, for a test to tell which of several is on show. */
+function numbered() {
+  mocks.parseSnapshot.mockImplementation((text: string) => text);
+  mocks.rowsOf.mockImplementation((text: string) => [{ dex: Number(text) }]);
+}
+
+/** Opens an export the browser has no room to keep, whatever it keeps after that. */
+async function openUnkept(store: InstanceType<typeof InventoryStore>, text: string) {
+  const storage = indexedDB;
+
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('indexedDB', undefined);
+  await store.open(new Blob([text]));
+  await vi.waitFor(() => expect(store.unkept).toBe(true));
+  vi.stubGlobal('indexedDB', storage);
+}
+
+/** Holds the demo phone, whose export is `7`, and lets it go, as Try the demo phone and Disconnect do. */
+async function tryDemo(store: InstanceType<typeof InventoryStore>) {
+  await phones.hold(phone(async () => bytes('7'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 7 }]);
+  phones.release();
+  await vi.waitFor(() => expect(store.restoring).toBe(false));
+}
+
+test.each([
+  ['with an older one kept', ['1']],
+  ['with nothing kept', []],
+])('an export the browser would not keep comes back after the demo phone, %s', async (_, older) => {
+  numbered();
+
+  const store = new InventoryStore(phones);
+
+  for (const text of older) {
+    await store.open(new Blob([text]));
+    await kept([{ dex: 1 }]);
+  }
+
+  await openUnkept(store, '2');
+  await tryDemo(store);
+  expect(store.rows).toStrictEqual([{ dex: 2 }]);
+  expect(store.unkept).toBe(true);
+
+  // One the browser keeps takes its place.
+  await store.open(new Blob(['3']));
+  await kept([{ dex: 3 }]);
+  await tryDemo(store);
+  expect(store.rows).toStrictEqual([{ dex: 3 }]);
+  expect(store.unkept).toBe(false);
+});
+
+test('an export read back while the browser is still saving it is not said to be unsaved', async () => {
+  numbered();
+
+  const store = new InventoryStore(phones);
+
+  await store.open(new Blob(['1']));
+  await store.restore();
+  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+  expect(store.unkept).toBe(false);
+  await kept([{ dex: 1 }]);
+  expect(store.unkept).toBe(false);
+});
+
+test('an export the browser would not keep comes back once another trainer’s is turned down for it', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  mocks.rowsOf.mockImplementation(({ account }: { account: { name: string } }) => [
+    { dex: account.name === 'Alice' ? 1 : 2 },
+  ]);
+
+  const store = new InventoryStore(phones);
+
+  await openUnkept(store, 'alice');
+
+  const opening = store.open(new Blob(['bob']));
+  await prompted(store);
+  expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
+
+  store.answerReplace(false);
+  await opening;
+  await vi.waitFor(() => expect(store.restoring).toBe(false));
+  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+  expect(store.unkept).toBe(true);
+});
+
+test('an export the browser would not keep is gone after a Forget, and once another is kept elsewhere', async () => {
+  numbered();
+
+  const { first, second } = tabs();
+
+  await openUnkept(first, '2');
+  await first.clear();
+  await tryDemo(first);
+  expect(first.rows).toBeNull();
+
+  await openUnkept(first, '3');
+  await second.clear();
+  await vi.waitFor(() => expect(first.rows).toBeNull());
+  await tryDemo(first);
+  expect(first.rows).toBeNull();
+
+  await openUnkept(first, '4');
+  await second.open(new Blob(['5']));
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 5 }]));
+  expect(first.unkept).toBe(false);
+
+  // As a site backup restored in this tab does, once it has replaced what is kept.
+  await openUnkept(first, '6');
+  await first.restored();
+  expect(first.rows).toStrictEqual([{ dex: 5 }]);
+  expect(first.unkept).toBe(false);
+});
+
 test('a kept export that no longer parses can still be forgotten', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the export']));
@@ -1478,6 +1658,29 @@ test('the demo phone’s rows, and a read turned down for its trainer, are not t
   store.answerReplace(false);
   await opening;
   await vi.waitFor(() => expect(own.mock.calls).toEqual([[[{ dex: 1 }]]]));
+});
+
+test('the rows are said to be marked once they are, and not where the marks were not saved', async () => {
+  let mark: (saved: boolean) => void = () => {};
+  const store = new InventoryStore(phones, () => new Promise((resolve) => (mark = resolve)));
+
+  mocks.rowsOf.mockImplementation(() => [{ dex: 25 }]);
+  await store.open(new Blob(['the export']));
+  expect(store.marked).toBe(false);
+
+  const told = vi.fn();
+  store.subscribe(told);
+  mark(true);
+  await vi.waitFor(() => expect(told).toHaveBeenCalledOnce());
+  expect(store.marked).toBe(true);
+
+  // The next read is of rows of its own, whose marks the browser refuses.
+  await store.open(new Blob(['the export again']));
+  told.mockClear();
+  mark(false);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(told).not.toHaveBeenCalled();
+  expect(store.marked).toBe(false);
 });
 
 /** A Forget in another tab may have taken its marks off by then, which would only put them back. */
@@ -1947,6 +2150,65 @@ test('a picker that fails says why', async () => {
   expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not open that folder: not from a press' });
 });
 
+test('a folder picked in one tab is followed in the others, which do not read its export again', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  await new InventoryStore(phones).open(new Blob(['alice']));
+
+  const { first, second } = tabs();
+  const { folder, write } = picked();
+  picker(folder);
+  write('bob', 2);
+  await first.checkFile();
+  expect(first.folder).toBeNull();
+
+  const picking = second.pick();
+  await prompted(second);
+  expect(first.folder).toBeNull();
+  second.answerReplace(false);
+  await picking;
+
+  await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'PGSharp', asks: false }));
+  expect(first.pendingReplace).toBeNull();
+  expect(mocks.parseSnapshot.mock.calls.filter(([text]) => text === 'bob')).toHaveLength(1);
+
+  // Coming back to the first tab, as PGSharp has exported since.
+  write('alice', 3);
+  await first.checkFile();
+  expect(first.trainer).toStrictEqual({ name: 'Alice' });
+
+  // Another folder in place of it, with no export in it yet.
+  const other = picked();
+  Object.assign(other.folder, { name: 'Other' });
+  other.file.present = false;
+  picker(other.folder);
+  await second.pick();
+  await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'Other', asks: false }));
+});
+
+test('a folder picked in another tab during a press here is followed once the press is done with', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  await new InventoryStore(phones).open(new Blob(['alice']));
+
+  const { first, second, told } = tabs();
+  picker(changed('bob'));
+
+  const pressing = first.pick();
+  await prompted(first);
+
+  const { folder } = picked();
+  Object.assign(folder, { name: 'Other' });
+  picker(folder);
+  mocks.parseSnapshot.mockReturnValue({});
+  await second.pick();
+  expect(second.folder).toStrictEqual({ name: 'Other', asks: false });
+  await vi.waitFor(() => expect(told).toContainEqual({ type: 'folder' }));
+
+  first.answerReplace(false);
+  await pressing;
+  await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'Other', asks: false }));
+  expect(keptPick).toStrictEqual({ folder, modified: 1 });
+});
+
 test("the next visit reads the kept folder's export again only once it has changed", async () => {
   const { file, folder } = picked();
   picker(folder);
@@ -2009,7 +2271,7 @@ test.each([
   await nextVisit();
   const store = await nextVisit();
 
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Failed to fetch' });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: NOT_LOADED });
 
   await store.checkFile();
 
@@ -2154,7 +2416,11 @@ test('a folder picked with no export says so, and is kept for when there is one'
   await store.pick();
 
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'found no PGSStats.json in PGSharp' });
+  expect(store.status).toStrictEqual({
+    state: 'failed',
+    reason:
+      'The folder PGSharp has no PGSStats.json. Turn on PGSharp’s inventory export, or choose the folder it saves in.',
+  });
   expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
   expect(keptPick).toStrictEqual({ folder, modified: Number.NaN });
 
@@ -2199,7 +2465,10 @@ test('a Refresh the browser does not allow says so, and reads nothing', async ()
   await store.refreshFile();
 
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'the browser did not allow reading PGSharp' });
+  expect(store.status).toStrictEqual({
+    state: 'failed',
+    reason: 'This site was not allowed to read the folder PGSharp. Try again, and allow it when the browser asks.',
+  });
   expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: true });
 });
 

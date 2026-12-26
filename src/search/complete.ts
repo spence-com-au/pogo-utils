@@ -28,9 +28,9 @@ import { referredViews, type Views } from './filters.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
-import { PUNCTUATION, read, words, type Read } from './parse.js';
+import { inGameWords, PUNCTUATION, read, words, type Read } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
-import { CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
+import { bounded, CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
 import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.js';
 import {
   GROUP_FIELDS,
@@ -1027,7 +1027,7 @@ function viewRows(part: 'group' | 'sort', typed: string, listed: readonly string
 const unfinished = (text: string, word: Word | null) =>
   word === null || word.atom !== undefined || word.view === 'group' || word.view === 'sort'
     ? undefined
-    : UNFINISHED.get(text.slice(word.start, word.end).toLowerCase());
+    : UNFINISHED.get(inGameWords(text.slice(word.start, word.end)).toLowerCase());
 
 /**
  * What the value the caret is at looks like, where no row is offered for it: between an atom's brackets, what a value
@@ -1078,16 +1078,22 @@ export interface Word {
 }
 
 /**
- * The joiner waiting at the end of a search for the next term: ` & ` after `shiny`, so a box opened on it holds no `&`
- * until a second term goes in.
+ * The joiner waiting at the end of a search for the next term: ` & ` after `shiny`, so a box opened on it or a `shiny`
+ * taken from the list has no `&` after it until a second term goes in.
  */
 export interface Waiting {
   /** Empty in a box that opened with no search, which wants nothing in front of its first term. */
   joiner: string;
 
-  /** The search the joiner goes in after, and what the box opened with behind it: the view tail, where there is one. */
+  /** The search the joiner goes in after, and what is behind it: the view tail, where there is one. */
   front: string;
   rest: string;
+
+  /**
+   * Whether the search ends in a row taken, which is all of its term: a letter after a `#keep` taken starts another,
+   * where one after a `#keep` typed could be the next of a longer tag.
+   */
+  taken?: boolean;
 }
 
 /**
@@ -1290,6 +1296,22 @@ export function taken(text: string, word: Word, completion: Completion) {
   };
 }
 
+/**
+ * What waits once `row` was taken and left `text` with the caret at `caret`: an `&`, so that the next term typed is one
+ * of its own, as it is after *Type to add*. Null in the middle of a search or in its view tail, and after a range's
+ * row, as a number goes after it: `mega` takes one as `cp` does, though it reads as a search without.
+ */
+export function waitingAfter(text: string, caret: number, row: Completion): Waiting | null {
+  const { start } = tailOf(text);
+  const ranged = RANGE_ROWS.some((range) => range.row.writes === row.writes && range.row.label === row.label);
+
+  if (caret > start || text.slice(caret, start).trim() !== '' || ranged) {
+    return null;
+  }
+
+  return { joiner: ' & ', front: text.slice(0, caret), rest: text.slice(caret).trimEnd(), taken: true };
+}
+
 /** The characters that join two parts of a query, `&` and `,` and the others the game reads as they do. */
 const JOINERS = Object.keys(PUNCTUATION).filter((key) => PUNCTUATION[key] === 'all' || PUNCTUATION[key] === 'any');
 
@@ -1344,7 +1366,7 @@ function joinerFrom(text: string, from: number, step: 1 | -1) {
  */
 export function finished(text: string) {
   const { start } = tailOf(text);
-  const done = finishedSearch(text.slice(0, start));
+  const { kept: done } = finishedSearch(text.slice(0, start));
   const search = tailOf(done).parts.length === 0 ? done : text.slice(0, start).trim();
 
   return [search, text.slice(start).trim()].filter((part) => part !== '').join(' ');
@@ -1355,17 +1377,70 @@ export function finished(text: string) {
  * searches are, and the view, each part from the tail where it says one and otherwise from the filters the search names
  * (`referredViews`). So `filter(All Pokémon) | sort by cp` is grouped as All Pokémon is, in CP order. The tail is found
  * on the text as typed, since finishing can turn a part it refused into one, as `| group by species & |` would be
- * without its `&`. A text holding only a tail reads as no tree and no error, as an empty one does.
+ * without its `&`. A text holding only a tail reads as no tree and no error, as an empty one does. `leftOut` is each
+ * phrase and move slot that finishing took out, once each.
  */
-export function readBox(text: string, filters: Views = new Map()): Read & { view: View } {
+export function readBox(text: string, filters: Views = new Map()): Read & { view: View; leftOut: string[] } {
   const { start, said } = tailOf(text);
-  const search = read(finishedSearch(text.slice(0, start)));
+  const { kept, leftOut } = finishedSearch(text.slice(0, start));
+  const search = read(kept, true);
 
-  return { ...search, view: viewOf(said, ...(search.tree === null ? [] : referredViews(search.tree, filters))) };
+  return {
+    ...search,
+    view: viewOf(said, ...(search.tree === null ? [] : referredViews(search.tree, filters))),
+    leftOut,
+  };
 }
 
-/** `finished` for the search alone, the text in front of any view tail. */
+/** Each species' name as a row writes it, by its fold, and null where two fold alike, as both Nidoran do. */
+const SPELLINGS = new Map<string, string | null>();
+
+for (const name of SPECIES_NAMES) {
+  SPELLINGS.set(fold(name), SPELLINGS.has(fold(name)) ? null : name.toLowerCase());
+}
+
+/** A species' name as the game spells it, or the text as it is where it is spelt so already or is no whole name. */
+function asSpelt(text: string) {
+  const name = SPELLINGS.get(fold(text)) ?? text;
+
+  return name === text.toLowerCase() ? text : name;
+}
+
+/**
+ * A typed search with each species' name spelt as the game spells it: `mrmime`, `flabebe` and `+hooh` find the species
+ * on the page, which folds the names it compares, and Copy would write a name the game does not know. A word stays as
+ * typed where a nickname in the export starts with it or a tag is it, as the game finds those by it.
+ */
+export function speltOut(node: Node, rows: readonly Row[]): Node {
+  if (isGroup(node)) {
+    return { ...node, parts: node.parts.map((part) => speltOut(part, rows)) };
+  }
+
+  // `family(…)` is copied as a `+` and its value.
+  if (node.kind === 'atom' && node.name === 'family' && quoted(node.value) === null) {
+    return { ...node, value: asSpelt(node.value) };
+  }
+
+  if (node.kind !== 'name' || MARKED.test(node.text)) {
+    return node;
+  }
+
+  if (node.text.startsWith('+')) {
+    return { ...node, text: `+${asSpelt(node.text.slice(1))}` };
+  }
+
+  const word = node.text.toLowerCase();
+  const own = rows.some(
+    ({ nickname, tags }) =>
+      nickname?.toLowerCase().startsWith(word) === true || tags.some((tag) => tag.toLowerCase() === word),
+  );
+
+  return own ? node : { ...node, text: asSpelt(node.text) };
+}
+
+/** `finished` for the search alone, the text in front of any view tail, and what it took out. */
 function finishedSearch(text: string) {
+  const leftOut = new Set<string>();
   let kept = text;
 
   for (const { start, end } of words(text).reverse()) {
@@ -1378,6 +1453,8 @@ function finishedSearch(text: string) {
     if (kept[beside(kept, end, 1)] === '(') {
       continue;
     }
+
+    leftOut.add(kept.slice(start, end).toLowerCase());
 
     let from = kept[start - 1] === '!' ? start - 1 : start;
     let to = end;
@@ -1418,7 +1495,16 @@ function finishedSearch(text: string) {
     last -= 1;
   }
 
-  return kept.slice(0, last);
+  return { kept: kept.slice(0, last), leftOut: [...leftOut].reverse() };
+}
+
+/** Why `readBox` left out a range's phrase or a move slot, for the line under the box that says so. */
+export function whyLeftOut(phrase: string) {
+  const range = RANGES.find((one) => spanned(one, '') === inGameWords(phrase));
+  const needs =
+    range === undefined ? 'a move after it' : `a number, as in \`${spanned(range, `${bounded(100, range)}`)}\``;
+
+  return `\`${phrase}\` needs ${needs}, so it was left out.`;
 }
 
 /**
@@ -1459,19 +1545,20 @@ function endsFinished(text: string) {
 /**
  * What goes in front of `added` where it is typed or pasted at the end of the search `front`: an `&` where it starts
  * another clause, making up the spaces around it that are not there already, and nothing where it goes on with the last
- * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`.
+ * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`, but not where
+ * the last clause is `done`, as one from a row taken is.
  *
  * Punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could have either
  * after them, so they say nothing yet (`stillWaits`).
  */
-export function joinerFor(front: string, added: string) {
+export function joinerFor(front: string, added: string, done = false) {
   const first = added.trimStart()[0];
 
-  if (first === undefined || first === '-' || breaks(first) || !endsFinished(front.trimEnd())) {
+  if (first === undefined || first === '-' || breaks(first)) {
     return '';
   }
 
-  if (/[\d-]$/.test(front) && /^\d/.test(added)) {
+  if (!done && (!endsFinished(front.trimEnd()) || (/[\d-]$/.test(front) && /^\d/.test(added)))) {
     return '';
   }
 
@@ -1517,8 +1604,8 @@ export function joinerPast(waiting: Waiting | null, text: string, caret: number,
 
 /**
  * Whether a joiner is still waiting once an edit has left `text` in the box: where it only put spaces after the search
- * or the view tail, or was an undo back to the text the box opened on. Reached any other way, that text is the end of
- * the search typed again, as the `w` of `mew` is on the way to `mewtwo`.
+ * or the view tail, or was an undo back to the text it waited in. Reached any other way, that text is the end of the
+ * search typed again, as the `w` of `mew` is on the way to `mewtwo`.
  */
 export function stillWaits({ front, rest }: Waiting, text: string, undone: boolean) {
   const kept = rest === '' ? text : text.trimEnd();
@@ -1581,8 +1668,8 @@ export function restOf(text: string, word: Word): Node | null {
   const start = word.start - word.atom.length - 1;
   const end = word.closed ? word.end + 1 : word.end;
   const standing = `${text.slice(0, start)}${HERE}${text.slice(end)}`;
-  const rest = finishedSearch(standing.slice(0, tailOf(standing).start));
-  const { tree } = read(rest + ')'.repeat(unclosed(rest)));
+  const { kept: rest } = finishedSearch(standing.slice(0, tailOf(standing).start));
+  const { tree } = read(rest + ')'.repeat(unclosed(rest)), true);
   const parts = tree === null ? null : around(tree);
 
   if (parts === null || parts.length === 0) {

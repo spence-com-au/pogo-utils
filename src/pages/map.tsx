@@ -26,7 +26,7 @@ import {
   type Route,
   type Waypoint,
 } from '../routes.js';
-import { copyText, el } from '../dom.js';
+import { copyText, el, isModified } from '../dom.js';
 import { eventStore, useEventStore } from '../event-store.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
@@ -353,6 +353,13 @@ const PARAMS: Readonly<Record<Kind, string>> = { routes: 'route', waypoints: 'wa
 
 /** Take whatever the fragment names out of it, leaving the filter. */
 const unname = (params: URLSearchParams) => ['event', ...Object.values(PARAMS)].forEach((name) => params.delete(name));
+
+/** The address with an entry selected under what is typed in the filter, as a press on its row leaves it. */
+function addressOf({ kind, fullName }: Row, filter: string) {
+  const q = filter.trim();
+
+  return toHash('map', `${new URLSearchParams({ ...(q && { q }), [PARAMS[kind]]: fullName })}`);
+}
 
 /** What a fragment names. Nothing for an empty `event=`, which every entry added for no event would match. */
 function namedIn(fragment: string): Named | null {
@@ -1333,13 +1340,25 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                 }}
                               >
                                 {/*
-                                 * The row is not a button itself, as it holds the Copy and eye buttons and a link, so
-                                 * the name is the one control a keyboard reaches. It takes no handler of its own: its
-                                 * click, from a pointer or Enter or Space, bubbles to the row's.
+                                 * The row is not a link itself, as it holds the Copy and eye buttons and another, so
+                                 * the name is the one control for it that a keyboard reaches. A press that has the
+                                 * browser open a new tab stops here. Any other bubbles to the row, whose handler
+                                 * selects the entry without a visit to the address.
                                  */}
-                                <button type="button" class="name" aria-current={chosen.has(row.id) || undefined}>
+                                <a
+                                  class="name"
+                                  href={addressOf(row, filter)}
+                                  aria-current={chosen.has(row.id) || undefined}
+                                  onClick={(event) => {
+                                    if (isModified(event)) {
+                                      event.stopPropagation();
+                                    } else {
+                                      event.preventDefault();
+                                    }
+                                  }}
+                                >
                                   {row.title}
-                                </button>
+                                </a>
                                 <span class="end">
                                   {!place && <span class="meta">{fmtDist(row.dist)}</span>}
                                   <CopyButton
@@ -1354,19 +1373,23 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                   {/*
                                    * The Search page's eye: open while the entry goes into the PGSharp backup, struck
                                    * through while it is hidden from it. The map draws it either way. Stopped short of
-                                   * the row for the reason Copy is. Disabled while the event is dismissed, since
-                                   * toggling the Map-page hide would not change what the PGSharp backup carries: the
-                                   * event has to be restored on the Events page first.
+                                   * the row for the reason Copy is. While the event is dismissed it only says why the
+                                   * entry is out, since toggling the Map-page hide would not change what the PGSharp
+                                   * backup carries: the event has to be restored on the Events page first.
                                    */}
                                   <button
                                     type="button"
                                     class="eye"
                                     title={action}
                                     aria-label={`${row.title}: ${action}`}
-                                    disabled={row.dismissed}
                                     onClick={(event) => {
                                       event.stopPropagation();
-                                      hide(row);
+
+                                      if (row.dismissed) {
+                                        say(action, true);
+                                      } else {
+                                        hide(row);
+                                      }
                                     }}
                                   >
                                     {icon(row.hidden ? EYE_OFF_ICON : EYE_ICON)}

@@ -67,6 +67,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Range:** A catalogue entry for a numeric span with its own prefix or suffix, such as `cp` or `attack`.
 - **Shortcut:** A word that is really a span: `mega`, `count`, `dynamax` or `gigantamax`. Read on the way in, never
   written.
+- **Site word:** A word the site uses for what in-game search calls something else: `genderless` for `genderunknown` and
+  `defence` for `defense`. The Search box reads both, and writes in-game search's.
 - **Span:** The bounds a range pill is written with, such as `cp100-2000` or `4attack`. A range is the kind; a span is
   one value of it.
 - **Spellings and aliases:** A term's spellings are other words in-game search reads as that term; its aliases are words

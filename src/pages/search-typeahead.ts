@@ -27,12 +27,14 @@ import {
   possible,
   readBox,
   restOf,
+  speltOut,
   startsClause,
   stepped,
   steppedOver,
   stillWaits,
   tabbed,
   taken,
+  waitingAfter,
   wordAt,
   type Completion,
   type Owned,
@@ -54,7 +56,10 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 const IDLE = 800;
 
 /** What the space under the box says once a row is taken: how to go on to another term. */
-const NEXT = 'Type `&` to add another term, or `,` to match either.';
+const NEXT = 'Type another term to add it, or `,` to match either.';
+
+/** What it says where no `&` is waiting to go in by itself, as in the middle of a search. */
+const NEXT_JOINED = 'Type `&` to add another term, or `,` to match either.';
 
 /** What it says once a field to group by is taken, in a view tail. */
 const NEXT_FIELD = 'Type `,` to group by something else as well.';
@@ -68,8 +73,11 @@ export interface TypeaheadInputs {
   editing: boolean;
   setEditing: (editing: boolean) => void;
 
-  /** The tree a typed query reads as, put in place of the one there, and the view its text says (`readBox`). */
-  setTree: (tree: Node, view: View) => void;
+  /**
+   * The tree a typed query reads as, put in place of the one there, the view its text says and what was left out of it
+   * (`readBox`).
+   */
+  setTree: (tree: Node, view: View, leftOut: readonly string[]) => void;
 
   /** The view the text of a refused query says, its search leaving the tree as it is. */
   setView: (view: View) => void;
@@ -116,8 +124,9 @@ const onCard = (target: EventTarget | null) => target instanceof Element && targ
 const onArrange = (target: EventTarget | null) => target instanceof Element && target.closest('.arrange') !== null;
 
 /**
- * Watches `page` for presses, and hands back what makes a change to the layout once the press behind it, if there is
- * one, has clicked, and no other is likely to follow it.
+ * Watches `page` for presses, and hands back whether one is `held`, by the last pointer event, and `afterPress`, which
+ * makes a change to the layout once the press behind it, if there is one, has clicked, and no other is likely to follow
+ * it.
  *
  * A press moves the focus as it goes down, so the box is left before the button pressed gets its click. Pills taller
  * than the line of text they take the place of would move the button out from under the press, and the click would miss
@@ -178,7 +187,7 @@ export function watchPresses(page: EventTarget, signal: AbortSignal, moves: (tar
     }
   };
 
-  return (change: () => void, clicked = () => {}, clicking = () => {}) => {
+  const afterPress = (change: () => void, clicked = () => {}, clicking = () => {}) => {
     const begun = new AbortController();
 
     const begin = () => {
@@ -218,6 +227,8 @@ export function watchPresses(page: EventTarget, signal: AbortSignal, moves: (tar
       setTimeout(click);
     }
   };
+
+  return { held: () => down, afterPress };
 }
 
 export function useTypeahead({
@@ -254,17 +265,16 @@ export function useTypeahead({
   const [active, setActive] = useState(-1);
 
   /**
-   * The joiner waiting for the next term, and the one the box opened with, which undoing back to that text brings back.
-   * Apart from `word`, which goes with the list: a reader who closes it, or presses in the box again, has still to type
-   * the term they opened the box for.
+   * The joiner waiting for the next term, and every one that has waited since the box opened, which undoing back to its
+   * text brings back. Apart from `word`, which goes with the list: a reader who closes it, or presses in the box again,
+   * has still to type the term they opened the box for.
    */
   const waitingRef = useRef<Waiting | null>(null);
-  const openedRef = useRef<Waiting | null>(null);
+  const waitedRef = useRef<(Waiting | null)[]>([]);
 
   /**
    * What the space under the box says once a row was just taken and nothing typed since: how to add another term or
-   * another field. The list has closed, and a reader who has not met `&` has nothing on screen to tell them what comes
-   * next.
+   * another field. The list has closed, and nothing else on screen tells a reader what comes next.
    */
   const [picked, setPicked] = useState<string>();
 
@@ -282,8 +292,11 @@ export function useTypeahead({
   /** Whether the box has been left and its text read, while the press that left it, if one did, has still to click. */
   const [closing, setClosing] = useState(false);
 
-  /** What holds the box as text until a press that leaves it has clicked (`watchPresses`). */
-  const afterPressRef = useRef<ReturnType<typeof watchPresses>>((change) => change());
+  /** What tells whether a press is down, and holds the box as text until one that leaves it has clicked. */
+  const pressesRef = useRef<ReturnType<typeof watchPresses>>({
+    held: () => false,
+    afterPress: (change) => change(),
+  });
 
   /** What the last press went down on. */
   const pressedRef = useRef<EventTarget | null>(null);
@@ -354,7 +367,7 @@ export function useTypeahead({
   useEffect(() => {
     const leaving = new AbortController();
 
-    afterPressRef.current = watchPresses(document, leaving.signal, roundBox);
+    pressesRef.current = watchPresses(document, leaving.signal, roundBox);
 
     document.addEventListener(
       'pointerdown',
@@ -468,14 +481,16 @@ export function useTypeahead({
    * starts from a tail saying the view there is, so only deleting a part changes it.
    *
    * Not through `arrange`, which would wipe `raw` — the reader is the one driving the tree, so their typed form stays
-   * as it is and the next time they type it shows again.
+   * as it is and the next time they type it shows again. The pills have a species' name as the game spells it instead
+   * (`speltOut`).
    */
   function importTyped(text: string) {
-    const { tree, error: readError, view: wanted } = readBox(text, views);
+    const { tree: typed, error: readError, view: wanted, leftOut } = readBox(text, views);
+    const tree = typed === null ? null : speltOut(typed, rows ?? []);
 
     if (tree === null && readError === null) {
       setRawError(null);
-      setTree(emptyState().tree, wanted);
+      setTree(emptyState().tree, wanted, leftOut);
       dropTyped();
 
       return;
@@ -490,7 +505,7 @@ export function useTypeahead({
     if (laid === null) {
       setView(wanted);
     } else {
-      setTree(layoutOf(laid, known), wanted);
+      setTree(layoutOf(laid, known), wanted, leftOut);
       dropTyped();
     }
   }
@@ -506,7 +521,8 @@ export function useTypeahead({
   /**
    * New text in the box, read once the reader pauses. A pause with the caret between the brackets of an empty atom
    * waits for the next one, the reader having taken an atom's row and not yet typed its value; leaving the box reads it
-   * all the same.
+   * all the same. A pause with a press down on a result card, the Group button or one of the sort's waits as well, as
+   * the new search could move those before the press clicks: a finger leaves the box only once it lifts.
    */
   function typeText(text: string) {
     setRaw(text);
@@ -515,7 +531,9 @@ export function useTypeahead({
 
     const pause = () => {
       idleRef.current = setTimeout(() => {
-        if (awaiting(text, inputRef.current?.selectionStart ?? text.length)) {
+        const held = pressesRef.current.held() && (onCard(pressedRef.current) || onArrange(pressedRef.current));
+
+        if (held || awaiting(text, inputRef.current?.selectionStart ?? text.length)) {
           pause();
         } else {
           idleRef.current = null;
@@ -552,8 +570,8 @@ export function useTypeahead({
 
     const joiner = rawError !== null ? '' : joined(search).slice(search.length);
 
-    openedRef.current = rawError !== null ? null : { joiner, front: search, rest: text.slice(search.length) };
-    waitingRef.current = openedRef.current;
+    waitingRef.current = rawError !== null ? null : { joiner, front: search, rest: text.slice(search.length) };
+    waitedRef.current = [waitingRef.current];
 
     setRaw(text);
     setEditing(true);
@@ -596,7 +614,7 @@ export function useTypeahead({
     setClosing(true);
     leftRef.current = mine;
 
-    afterPressRef.current(
+    pressesRef.current.afterPress(
       () => {
         if (leftRef.current === mine) {
           setClosing(false);
@@ -667,16 +685,21 @@ export function useTypeahead({
       setActive(-1);
       setPicked(undefined);
     } else {
+      const waiting = waitingAfter(after.text, after.caret, row);
+      const going = waiting === null ? NEXT_JOINED : NEXT;
+
+      waitingRef.current = waiting;
+      waitedRef.current.push(waiting);
       closeList();
-      setPicked(next?.view === 'group' ? NEXT_FIELD : next?.view === 'sort' ? NEXT_KEY : NEXT);
+      setPicked(next?.view === 'group' ? NEXT_FIELD : next?.view === 'sort' ? NEXT_KEY : going);
     }
   }
 
   /**
    * A `)` stepped over (`steppedOver`), or the waiting joiner put in ahead of what is about to be typed or pasted,
-   * where that starts another clause, so typing after *Type to add* adds one as taking a row does. Only at a bare
-   * caret, and for the joiner only where it is waiting or past the view tail (`joinerPast`): text going in over a
-   * selection or anywhere else in the box is the reader's own edit.
+   * where that starts another clause, so typing after *Type to add* or a row taken adds one as taking a row does. Only
+   * at a bare caret, and for the joiner only where it is waiting or past the view tail (`joinerPast`): text going in
+   * over a selection or anywhere else in the box is the reader's own edit.
    *
    * Written before the text goes in rather than from `onInput`, where a phone keyboard is still composing its first
    * letter and would add it again to a box that changed under it. Nor from `onKeyDown`, as such a keyboard often does
@@ -720,7 +743,7 @@ export function useTypeahead({
       return;
     }
 
-    const joiner = past ?? joinerFor(value.slice(0, caret), event.data);
+    const joiner = past ?? joinerFor(value.slice(0, caret), event.data, waiting.taken);
     const at = past === null ? caret : waiting.front.length;
 
     if (joiner === '' && past === null) {
@@ -761,8 +784,8 @@ export function useTypeahead({
   }
 
   /**
-   * What was typed, read once the reader pauses, and the rows for the word the caret is now in. An undo has the joiner
-   * the box opened with to go by, as what it takes back may have spent it. Composed text steps over a `)` here, as
+   * What was typed, read once the reader pauses, and the rows for the word the caret is now in. An undo has every
+   * joiner that has waited to go by, as what it takes back may have spent one. Composed text steps over a `)` here, as
    * `onBeforeInput` cannot cancel it.
    */
   function onInput(event?: InputEvent) {
@@ -775,9 +798,9 @@ export function useTypeahead({
     // The end of the selection, as undoing a row selects the word it puts back.
     const { text, caret } = steppedOver(raw, input.value, input.selectionEnd ?? input.value.length);
     const undone = event?.inputType === 'historyUndo';
-    const waiting = undone ? openedRef.current : waitingRef.current;
+    const waited = undone ? waitedRef.current : [waitingRef.current];
 
-    waitingRef.current = waiting !== null && stillWaits(waiting, text, undone) ? waiting : null;
+    waitingRef.current = waited.find((one) => one !== null && stillWaits(one, text, undone)) ?? null;
     typeText(text);
 
     if (text !== input.value) {
@@ -905,6 +928,17 @@ export function useTypeahead({
       waitingRef.current = null;
       closeList();
       settle();
+    },
+
+    /**
+     * Text the box could not read on an earlier visit put back in it, and read again to say what is wrong with it. The
+     * results stay laid out by `link`, the view of the link it was kept with: the Group list or the sort's buttons may
+     * have changed the view since the text was typed.
+     */
+    restore(text: string, link: View) {
+      setRaw(text);
+      importTyped(text);
+      setView(link);
     },
   };
 }

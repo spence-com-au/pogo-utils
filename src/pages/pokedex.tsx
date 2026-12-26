@@ -37,7 +37,7 @@ import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
 import { useTable } from '../pokedex/tables.js';
 import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
-import { isComposingKey, showIn, stepByArrow } from '../dom.js';
+import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
 import { showTabbedTo } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
@@ -439,14 +439,14 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   /** The page as the search sheet opened over it, for telling whether the sheet changed which species are shown. */
   const searchedFrom = useRef('');
 
-  /** Each tile's button by the species it stands for, so a closing dialog can hand the focus back to the right one. */
-  const tiles = useRef(new Map<number, HTMLButtonElement>());
+  /** Each tile by the species it stands for, so a closing dialog can hand the focus back to the right one. */
+  const tiles = useRef(new Map<number, HTMLElement>());
 
   /** The species the dialog last showed, which Back has taken out of the state by the time the dialog closes. */
   const lastOpen = useRef<number | null>(null);
 
   /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
-  const { rows } = useInventory();
+  const { rows, status, restoring } = useInventory();
 
   /** What the reader has marked as registered, and whether the last press was one storage refused. */
   const [marks, setMarks] = useState(loadMarks);
@@ -506,6 +506,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const openOwned = open !== null && rows !== null ? ownedForms(rows, open) : null;
 
   const mine = toFragment(state);
+
+  /** The address a species has once it is opened under the mode and the search. */
+  const addressOf = ({ dex }: Entry) => toHash('pokedex', toFragment({ ...state, open: dex, pgsharp: false }));
 
   // A link pasted into the address bar of a page already open changes the fragment without reloading; the shell hands
   // the new query down, and reading it here is what stops the controls describing the previous visit.
@@ -719,7 +722,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
               <JsonFileButton
                 class="ghost"
                 accept=".jsonl"
-                title="Mark what the game has registered, from a pokedex.jsonl"
+                title="Mark what the game has registered, from the pokedex.jsonl this site’s command-line tool makes"
                 onFile={(file) => void pickWalk(file)}
               >
                 Import
@@ -771,12 +774,25 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </svg>
             {searching && <span class="dot" />}
           </button>
-          {/* Read in the phone panel, which this opens; the tag counts what the grid shows of it once it is read. */}
+          {/*
+           * Read in the phone panel, which this opens. The tag counts what the grid shows of it once it is read, and
+           * says when a read is under way, as until then no tile has a tick.
+           */}
           <button type="button" class="round mine" onClick={(event) => openPhonePanel(event.currentTarget)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
-            <span class="tag">{mineHeld === null ? 'Yours' : `Yours ${mineHeld.toLocaleString(LOCALE)}`}</span>
+            <span class="tag">
+              {mineHeld !== null ? (
+                `Yours ${mineHeld.toLocaleString(LOCALE)}`
+              ) : restoring || status.state === 'reading' ? (
+                <>
+                  <span class="sr">Yours: </span>Reading…
+                </>
+              ) : (
+                'Yours'
+              )}
+            </span>
           </button>
           {searching && (
             <button
@@ -818,15 +834,19 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             const missing = filled || only ? '' : ', not registered';
             const yours = owned ? ', in your collection' : '';
 
+            // A link, so that the browser can open it in a new tab, but for while a press marks.
+            const Tile = marking ? 'button' : 'a';
+
             return (
               <li key={entry.dex} hidden={!shown.has(entry.dex)}>
-                <button
-                  type="button"
+                <Tile
+                  type={marking ? 'button' : undefined}
+                  href={marking ? undefined : addressOf(entry)}
                   class={filled ? 'tile' : 'tile empty'}
                   aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${yours}`}
                   aria-pressed={only && filled}
                   disabled={marking && slots.length === 0}
-                  ref={(node) => {
+                  ref={(node: HTMLElement | null) => {
                     if (node === null) {
                       tiles.current.delete(entry.dex);
                     } else {
@@ -834,6 +854,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                     }
                   }}
                   onClick={(event) => {
+                    if (!marking && isModified(event)) {
+                      return;
+                    }
+
+                    // Opened by the page rather than by the link, for Back to close it.
+                    event.preventDefault();
+
                     if (!only || state.mode === 'pokemon') {
                       setState((was) => ({ ...was, open: entry.dex }));
                     } else if (!isRepeated(event) || lastMarked.current !== entry.dex) {
@@ -864,7 +891,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                     </span>
                   )}
                   <span class="num">{tileNumber(entry.dex)}</span>
-                </button>
+                </Tile>
               </li>
             );
           })}
