@@ -1346,6 +1346,107 @@ test('a read the browser did not keep is said to be so until one after it is kep
   expect(store.unkept).toBe(false);
 });
 
+/** Each export's text as the dex number of its one Pokémon, for a test to tell which of several is on show. */
+function numbered() {
+  mocks.parseSnapshot.mockImplementation((text: string) => text);
+  mocks.rowsOf.mockImplementation((text: string) => [{ dex: Number(text) }]);
+}
+
+/** Opens an export the browser has no room to keep, whatever it keeps after that. */
+async function openUnkept(store: InstanceType<typeof InventoryStore>, text: string) {
+  const storage = indexedDB;
+
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('indexedDB', undefined);
+  await store.open(new Blob([text]));
+  await vi.waitFor(() => expect(store.unkept).toBe(true));
+  vi.stubGlobal('indexedDB', storage);
+}
+
+/** Holds the demo phone, whose export is `7`, and lets it go, as Try the demo phone and Disconnect do. */
+async function tryDemo(store: InstanceType<typeof InventoryStore>) {
+  await phones.hold(phone(async () => bytes('7'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 7 }]);
+  phones.release();
+  await vi.waitFor(() => expect(store.restoring).toBe(false));
+}
+
+test.each([
+  ['with an older one kept', ['1']],
+  ['with nothing kept', []],
+])('an export the browser would not keep comes back after the demo phone, %s', async (_, older) => {
+  numbered();
+
+  const store = new InventoryStore(phones);
+
+  for (const text of older) {
+    await store.open(new Blob([text]));
+    await kept([{ dex: 1 }]);
+  }
+
+  await openUnkept(store, '2');
+  await tryDemo(store);
+  expect(store.rows).toStrictEqual([{ dex: 2 }]);
+  expect(store.unkept).toBe(true);
+
+  // One the browser keeps takes its place.
+  await store.open(new Blob(['3']));
+  await kept([{ dex: 3 }]);
+  await tryDemo(store);
+  expect(store.rows).toStrictEqual([{ dex: 3 }]);
+  expect(store.unkept).toBe(false);
+});
+
+test('an export the browser would not keep comes back once another trainer’s is turned down for it', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  mocks.rowsOf.mockImplementation(({ account }: { account: { name: string } }) => [
+    { dex: account.name === 'Alice' ? 1 : 2 },
+  ]);
+
+  const store = new InventoryStore(phones);
+
+  await openUnkept(store, 'alice');
+
+  const opening = store.open(new Blob(['bob']));
+  await prompted(store);
+  expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
+
+  store.answerReplace(false);
+  await opening;
+  await vi.waitFor(() => expect(store.restoring).toBe(false));
+  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+  expect(store.unkept).toBe(true);
+});
+
+test('an export the browser would not keep is gone after a Forget, and once another is kept elsewhere', async () => {
+  numbered();
+
+  const { first, second } = tabs();
+
+  await openUnkept(first, '2');
+  await first.clear();
+  await tryDemo(first);
+  expect(first.rows).toBeNull();
+
+  await openUnkept(first, '3');
+  await second.clear();
+  await vi.waitFor(() => expect(first.rows).toBeNull());
+  await tryDemo(first);
+  expect(first.rows).toBeNull();
+
+  await openUnkept(first, '4');
+  await second.open(new Blob(['5']));
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 5 }]));
+  expect(first.unkept).toBe(false);
+
+  // As a site backup restored in this tab does, once it has replaced what is kept.
+  await openUnkept(first, '6');
+  await first.restored();
+  expect(first.rows).toStrictEqual([{ dex: 5 }]);
+  expect(first.unkept).toBe(false);
+});
+
 test('a kept export that no longer parses can still be forgotten', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the export']));
