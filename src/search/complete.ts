@@ -1371,6 +1371,12 @@ function finishedSearch(text: string) {
       continue;
     }
 
+    // With a bracket after it, as in `cp(1500-2500)`, it has its number, only not the way it is written. Dropped, it
+    // would leave a dex number, where the parser says how to write it.
+    if (kept[beside(kept, end, 1)] === '(') {
+      continue;
+    }
+
     let from = kept[start - 1] === '!' ? start - 1 : start;
     let to = end;
 

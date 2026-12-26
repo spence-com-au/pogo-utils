@@ -175,6 +175,33 @@ function atomPill(name: string, typed: string, negated: boolean): Leaf {
   return { kind: 'atom', name: atom.name, value: atom.value(typed), negated };
 }
 
+/** Whether an atom can hold a value, which its `value` throws on where it cannot. */
+function takes(atom: string, value: string) {
+  try {
+    ATOMS.get(atom)?.value(value);
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * How to write a span typed in brackets after a range's phrase, as an IV's is: `cp1500-2500` for `cp(1500-2500)`. Null
+ * where the word is no such phrase or the bracket holds no span. The Attack and Defence IVs are atoms by the names the
+ * game has for them, but the HP IV is `stamina(…)`, so `hp(15)` is told of that too.
+ */
+function unbracketed(word: string, value: Token | undefined): string | null {
+  const phrase = word.toLowerCase();
+  const span = value?.kind === 'term' ? value.text : '';
+
+  if (!RANGES.some(({ prefix }) => prefix === phrase) || !SPAN.test(span) || !/\d/.test(span)) {
+    return null;
+  }
+
+  return `\`${word}${span}\`${phrase === 'hp' && takes('stamina', span) ? `, or \`stamina(${span})\` for the HP IV` : ''}`;
+}
+
 /**
  * The query in pieces. A term is whatever sits between two bits of punctuation, trimmed — and kept in the reader's own
  * case, since the game is case-insensitive and a nickname they typed with capitals should read back as theirs.
@@ -381,17 +408,29 @@ function parse(all: readonly Token[]): Node {
      * A term is split only at punctuation, so it can hold spaces, and only its last word touches the `(`. Where that
      * word is a registered name, as in `shiny costume(pikachu)`, the atom is fine and what is missing is the operator
      * in front of it.
+     *
+     * A range's phrase with a span in the brackets is told how to write the two. So it is with a space between them
+     * where the phrase is no search by itself: `cp (1500)` can only be a CP, where `dynamax (1-151)` may be missing its
+     * operator.
      */
     const after = next();
 
-    if (after?.kind === 'open' && after.start === token.end) {
+    if (after?.kind === 'open') {
       const name = token.text.split(/\s+/).at(-1) ?? token.text;
+      const touching = after.start === token.end;
+      const meant = touching || pill(name, false).kind === 'name' ? unbracketed(name, all[at + 1]) : null;
 
-      throw new Error(
-        isAtomName(name)
-          ? `An \`&\` or a \`,\` is missing in front of \`${name}\``
-          : `There is no function called \`${name}\``,
-      );
+      if (meant !== null) {
+        throw new Error(`\`${name}\` takes no brackets. Try ${meant}`);
+      }
+
+      if (touching) {
+        throw new Error(
+          isAtomName(name)
+            ? `An \`&\` or a \`,\` is missing in front of \`${name}\``
+            : `There is no function called \`${name}\``,
+        );
+      }
     }
 
     return pill(token.text, negated);
