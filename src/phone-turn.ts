@@ -19,11 +19,13 @@
  * go of when the tab that let it go closes.
  *
  * A browser with no Web Locks, or that refuses the channel, has no line: every tab holds a phone as it can, and none
- * hears of the others.
+ * hears of the others. Chrome refuses the lock alone where it lets the site save nothing. The key a phone allows is
+ * saved as well, so no tab can hold one there, and a press says why.
  */
 
 import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone } from './core/browser/webusb.js';
+import { storageRefusal } from './errors.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { Store, useStore } from './store.js';
@@ -171,7 +173,7 @@ export class PhoneTurn extends Store {
 
   /**
    * Takes the turn at once, for a press of Connect or Use here, answering once it is this tab's. The tab that had it
-   * lets its phone go and gets back in line.
+   * lets its phone go and gets back in line. Throws why in the reader's words where the browser refuses the lock.
    */
   async claim(): Promise<void> {
     if (this.mine || this.#holder === null) {
@@ -180,17 +182,34 @@ export class PhoneTurn extends Store {
 
     this.#waiting?.abort();
     this.#waiting = null;
-    await this.#request(true);
+
+    try {
+      await this.#request(true);
+    } catch (error) {
+      if (storageRefusal(error) === null) {
+        throw error;
+      }
+
+      throw new Error(
+        'this browser is not letting the site save anything, which a phone’s connection needs. Allow it in the ' +
+          'browser’s settings, then load the page again.',
+        { cause: error },
+      );
+    }
   }
 
   /** Gets in line, unless this tab is in line already or has the turn. */
   #line(): void {
     if (this.#waiting === null && this.#release === null) {
-      void this.#request(false);
+      // Called off by a press, which asks for the turn itself, or refused, which a press says.
+      this.#request(false).catch(() => undefined);
     }
   }
 
-  /** Asks for the lock, in line or by stealing it, and answers once it is granted, which in line may be never. */
+  /**
+   * Asks for the lock, in line or by stealing it, and answers once it is granted, which in line may be never. Throws
+   * where it is called off or refused instead.
+   */
   #request(steal: boolean): Promise<void> {
     const { locks, name = NAME } = this.#options;
     const id = ++this.#current;
@@ -199,7 +218,7 @@ export class PhoneTurn extends Store {
 
     this.#waiting = waiting;
 
-    return new Promise((granted) => {
+    return new Promise((granted, refused) => {
       locks
         ?.request(name, waiting ? { signal: waiting.signal } : { steal: true }, () => {
           held = true;
@@ -209,10 +228,12 @@ export class PhoneTurn extends Store {
             granted();
           });
         })
-        .catch(() => {
-          // Stolen once granted, by a press in another tab; called off while in line, by a press in this one.
+        .catch((error: unknown) => {
+          // Stolen once granted, by a press in another tab.
           if (held) {
             this.#lost(id);
+          } else {
+            refused(error);
           }
         });
     });

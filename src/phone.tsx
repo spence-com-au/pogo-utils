@@ -761,6 +761,8 @@ export function Phone() {
       } else {
         tell('Could not move the phone to this tab. Press Connect to pick it.');
       }
+    } catch (e) {
+      tell(`Could not move the phone to this tab: ${said(e)}`);
     } finally {
       autoHold.asked = false;
       setConnecting(false);

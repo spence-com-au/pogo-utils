@@ -493,6 +493,21 @@ test('a browser with no Web Locks has every tab take a phone as it can, and tell
   expect(channel).not.toHaveBeenCalled();
 });
 
+/** Chrome does where it lets the site save nothing, though it gives out the channel. */
+test('a browser that refuses the lock says why at a press, and leaves the tab without the turn', async () => {
+  const locks = { request: vi.fn(() => Promise.reject(new DOMException('The request was denied.', 'SecurityError'))) };
+  const channel = { postMessage: vi.fn(), addEventListener: vi.fn() };
+  const page = { visible: () => true, watch: vi.fn() };
+  const turn = new PhoneTurn({ store: new PhoneStore(), locks, channel: () => channel, page });
+  const run = vi.fn();
+
+  turn.start({ released: false, enabled: true, inFlight: null, run });
+
+  await expect(turn.claim()).rejects.toThrow(/^this browser is not letting the site save anything/);
+  expect(turn.mine).toBe(false);
+  expect(run).not.toHaveBeenCalled();
+});
+
 /** Firefox does, with cookies blocked, and refuses a Web Lock as well, so a tab in line would wait for good. */
 test('a browser that refuses the channel has every tab take a phone as it can', async () => {
   const locks = { request: vi.fn() };
