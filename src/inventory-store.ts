@@ -138,13 +138,19 @@ export class InventoryStore extends Store {
    */
   #serial: string | null = null;
 
+  /**
+   * Whether the rows are the demo phone's made-up ones. `#serial` alone does not say so: the reader's own come back
+   * with the demo phone still held, as they turn down another trainer's export or restore a site backup.
+   */
+  #madeUp = false;
+
   /** What the read under way is of, so a second read of the same phone is left to the first. */
   #reading: Phone | 'file' | null = null;
 
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
 
-  /** The restore under way, or null with none, so one a newer restore or a clear overtook does not say when it ends. */
+  /** The restore under way, or null with none, so one a newer restore or a clear overtook neither lands nor ends it. */
   #restoring: object | null = null;
 
   /** Whether the browser kept what the last read had to keep, once it has answered: true where that is nothing. */
@@ -221,8 +227,8 @@ export class InventoryStore extends Store {
   /**
    * Tells the site's other browser tabs over `channel` each time the kept copy changes here, and follows them as they
    * tell this one: a read off the phone in the tab with the phone turn shows in every tab, and a Forget forgets in
-   * every tab. A tab holding the demo phone keeps its made-up rows, and one partway through a read or a prompt of its
-   * own lets that finish, its outcome being the newer.
+   * every tab. A tab showing the demo phone's made-up rows keeps them, and one partway through a read or a prompt of
+   * its own lets that finish, its outcome being the newer.
    */
   share(channel: KeptChannel): void {
     this.#channel = channel;
@@ -231,18 +237,35 @@ export class InventoryStore extends Store {
 
   /** Another tab changed the kept copy: read it again, or forget what was read as that tab did. */
   #heard(notice: KeptNotice): void {
-    const demo = this.#serial === DEMO_SERIAL;
-
-    if (notice.type === 'forgot') {
-      this.#dropFolder();
-
-      if (demo) {
-        this.emit();
-      } else {
-        this.#forget();
+    if (notice.type === 'kept') {
+      if (!this.#madeUp && !this.#busy()) {
+        void this.restore();
       }
-    } else if (!demo && !this.#busy()) {
-      void this.restore();
+
+      return;
+    }
+
+    this.#dropFolder();
+
+    // One under way, as after a Keep over the demo phone's rows, would bring back what has just gone.
+    this.#restoring = null;
+
+    const serial = this.#serial;
+
+    if (this.#madeUp) {
+      this.emit();
+    } else if (this.#reading !== 'file' && this.#reading?.serial === DEMO_SERIAL) {
+      // What the demo phone's read is about to land was never in the kept copy, so only what is on show goes.
+      this.#blank();
+      this.emit();
+    } else {
+      this.#forget();
+
+      // Still held, the demo phone would otherwise be read as a new one after its next battle, over whatever is on show
+      // by then.
+      if (serial === DEMO_SERIAL) {
+        this.#serial = serial;
+      }
     }
   }
 
@@ -289,7 +312,7 @@ export class InventoryStore extends Store {
     this.emit();
 
     try {
-      await this.#readBack(sayWhy);
+      await this.#readBack(sayWhy, mine);
     } finally {
       if (this.#restoring === mine) {
         this.#restoring = null;
@@ -299,12 +322,13 @@ export class InventoryStore extends Store {
     }
   }
 
-  /** Parses the kept export for `#restore`, which tells the store's readers once this is done. */
-  async #readBack(sayWhy: boolean): Promise<void> {
+  /** Parses the kept export for the `#restore` that goes by `mine`, which tells the store's readers once it is done. */
+  async #readBack(sayWhy: boolean, mine: object): Promise<void> {
     const token = this.#token;
+    const overtaken = () => this.#token !== token || this.#restoring !== mine;
     const kept = await this.#readKept();
 
-    if (this.#token !== token) {
+    if (overtaken()) {
       return;
     }
 
@@ -316,7 +340,7 @@ export class InventoryStore extends Store {
 
     const landed = await reader((module) => module.textRows(kept.text));
 
-    if (this.#token !== token) {
+    if (overtaken()) {
       return;
     }
 
@@ -327,6 +351,7 @@ export class InventoryStore extends Store {
       this.readAt = kept.at;
       this.unread = null;
       this.unkept = false;
+      this.#madeUp = false;
 
       this.#own(landed.rows);
 
@@ -582,6 +607,7 @@ export class InventoryStore extends Store {
       this.readAt = kept.at;
       this.unread = null;
       this.unkept = false;
+      this.#madeUp = !willKeep;
       this.status = { state: 'idle' };
 
       // A file is no phone, so leave `#serial` at null — a kept file standing in for a phone must not be mistaken for
@@ -701,6 +727,7 @@ export class InventoryStore extends Store {
     this.exportedOn = null;
     this.readAt = null;
     this.unkept = false;
+    this.#madeUp = false;
   }
 
   /** Back to before any read, the kept copy aside: drops a read under way and an open prompt, then emits. */
