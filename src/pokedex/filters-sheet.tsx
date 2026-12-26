@@ -209,6 +209,7 @@ export function FiltersSheet({
                       <button
                         type="button"
                         class="ghost"
+                        aria-label={`Open ${name}`}
                         onClick={() => {
                           ref.current?.close();
                           onOpen(own.search);
@@ -216,10 +217,20 @@ export function FiltersSheet({
                       >
                         Open
                       </button>
-                      <button type="button" class="ghost" onClick={() => setRenaming(name)}>
+                      <button
+                        type="button"
+                        class="ghost"
+                        aria-label={`Rename ${name}`}
+                        onClick={() => setRenaming(name)}
+                      >
                         Rename
                       </button>
-                      <button type="button" class="ghost" onClick={() => show(deleteFilter(name))}>
+                      <button
+                        type="button"
+                        class="ghost"
+                        aria-label={`Delete ${name}`}
+                        onClick={() => show(deleteFilter(name))}
+                      >
                         Delete
                       </button>
                     </span>
