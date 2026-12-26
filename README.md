@@ -54,10 +54,10 @@ key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed 
 [`src/backup.ts`](src/backup.ts) holds the format, which is versioned: it writes version 4 and still reads 1 to 3, since
 a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
 laid out bumps it and keeps a reader for the old one. [`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page
-already open when an import or another browser tab has written a key it reads. The backup is one of three files the site
-reads, beside PGSharp's export and a Pokédex walk's record, each at a button of its own.
-[`src/site-files.ts`](src/site-files.ts) tells them apart by what is in them, so a button given one of the others says
-which button takes it.
+already open when an import or another browser tab has written a key it reads, or may have while the browser had the
+page put away. The backup is one of three files the site reads, beside PGSharp's export and a Pokédex walk's record,
+each at a button of its own. [`src/site-files.ts`](src/site-files.ts) tells them apart by what is in them, so a button
+given one of the others says which button takes it.
 
 Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
