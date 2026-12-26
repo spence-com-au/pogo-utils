@@ -21,6 +21,7 @@ import POKEMON from '../pokemon/pokedex.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, inLine, quoted, tagged, type Answer } from './atoms.js';
+import { maybeCostumed } from './costumes.js';
 import { starts } from './kinds.js';
 import { dexOf } from './species.js';
 import { IDS_BY_TERM, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
@@ -465,7 +466,8 @@ export function judging({ rows, data, now }: Collection) {
   // enum leaves a list of candidates, or a single name the game master has no form for. Each non-form candidate gives
   // either `false` (if `_NOEVOLVE`) or the base form's answer (if evolvable), and the term settles whenever every
   // candidate agrees. A null `row.costume`, where `formName` named no form-costume and `enumCostumes` found no non-form
-  // candidate, is a costume the game master does not know, and nothing here can say what the game would do with it.
+  // candidate, is a costume the game master does not know, and nothing here can say what the game would do with it. Nor
+  // can it of a form the game master does not know, which may be one.
   //
   // A branch the game keeps to one gender is one only that gender takes: `item&361` finds the 18 female Snorunt that
   // can become Froslass and not the 10 male ones, checked in the game on 2026-12-11 (#1606). A `_NOEVOLVE` costume the
@@ -493,6 +495,10 @@ export function judging({ rows, data, now }: Collection) {
 
       return open.length > 0 && row.gender === null ? null : false;
     };
+
+    if (maybeCostumed(row)) {
+      return null;
+    }
 
     // A single known form-costume, or no costume at all: the form's own branches settle it.
     const settled =
@@ -745,7 +751,7 @@ export function judging({ rows, data, now }: Collection) {
         return row.lucky;
       case 'costume':
         // Null is a costume the export names by its enum alone, which is still a costume.
-        return row.costume === null || row.costume.length > 0;
+        return row.costume === null || row.costume.length > 0 || (maybeCostumed(row) ? null : false);
       case 'candyxl':
         return row.unboostedLevel > 40;
       case 'legendary':

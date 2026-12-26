@@ -41,7 +41,7 @@ test.each([
 
 test("Pikachu's two costumes called `Gofest 2022` are told apart by what is worn, and found by the name they share", () => {
   // The flowers are given by a number, which says whether they evolve, and the scarf is a form, which does not.
-  const flowers = { species: 'Pikachu', costume: ['Gofest 2022'], costumeEvolves: false };
+  const flowers = { species: 'Pikachu', costume: ['Gofest 2022'], costumeEvolves: false, unknownForm: false };
   const scarf = { ...flowers, costumeEvolves: null };
 
   expect(wornTitles(flowers)).toEqual(['GO Fest 2022 Flowers']);

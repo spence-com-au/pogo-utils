@@ -71,8 +71,19 @@ export function wornTitles({ species, costume, costumeEvolves }: Worn): string[]
     : titles;
 }
 
+/**
+ * Whether a Pokémon the export gives no costume may be wearing one all the same: its form is one the game master lacks,
+ * which could be a new costume or a new regional form.
+ */
+export const maybeCostumed = ({ costume, unknownForm }: Pick<Row, 'costume' | 'unknownForm'>): boolean =>
+  unknownForm && costume?.length === 0;
+
 /** What `costume(…)` finds each costume a Pokémon could be wearing by, or null where the game master names none. */
-export function wornSpellings(worn: Worn): string[][] | null {
+export function wornSpellings(worn: Worn & Pick<Row, 'unknownForm'>): string[][] | null {
+  if (maybeCostumed(worn)) {
+    return null;
+  }
+
   const titles = wornTitles(worn);
 
   return worn.costume?.map((name, at) => [titles[at] ?? name, ...costumeSpellings(name)]) ?? null;

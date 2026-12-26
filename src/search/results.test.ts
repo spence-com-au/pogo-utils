@@ -4,11 +4,11 @@
  */
 
 import { ICON_BASE } from '../pokedex/icons.js';
-import { byForm, holding, JUDGE as judge, ROWS } from '../testing/export.js';
+import { byForm, holding, JUDGE as judge, ROWS, SNAPSHOT } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import { rowsOf, type Display, type Row } from '../tools/inventory/snapshot.mts';
 import { cloudsOver, forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';
 import { expect, test } from 'vitest';
 
@@ -72,6 +72,41 @@ test('a Pokémon with a move the game data does not know is set aside the same w
   const found = resultsOf(treeOf('@special'), [...ROWS, fresh], judge);
 
   expect('unknown' in found && shown(found.unknown)).toEqual(['Unknown', 'Fresh']);
+});
+
+test('a Pokémon in a form the game data does not know is set aside where its costume or its form is asked', () => {
+  const pikachu = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'PikachuNormal');
+
+  if (!pikachu?.pokemonDisplay) {
+    throw new Error('the fixture has no PikachuNormal');
+  }
+
+  const shows = (nickname: string, display: Partial<Display>) => ({
+    ...pikachu,
+    nickname,
+    pokemonDisplay: { ...(pikachu.pokemonDisplay as Display), ...display },
+  });
+
+  // One in no costume, and one in each of two new ones, which the export gives by a number and as a form.
+  const pokemons = [
+    shows('Plain', {}),
+    shows('Numbered', { costume: 9999 }),
+    shows('Formed', { form: 9999, formName: 'PikachuNewYear2027' }),
+  ];
+  const rows = rowsOf({ ...SNAPSHOT, pokemons }, DATA);
+  const set = { unknown: ['Formed'], hiddenPower: [] };
+
+  expect(results('costume', rows)).toEqual({ matches: ['Numbered'], ...set });
+  expect(results('!costume', rows)).toEqual({ matches: ['Plain'], ...set });
+  expect(results('costume(new year)', rows)).toEqual({ matches: [], ...set });
+  expect(results('!form(alola)', rows)).toEqual({ matches: ['Plain', 'Numbered'], ...set });
+
+  // It is a Pikachu whatever it wears.
+  expect(results('pikachu', rows)).toEqual({
+    matches: ['Plain', 'Numbered', 'Formed'],
+    unknown: [],
+    hiddenPower: [],
+  });
 });
 
 /** A Pokémon with a Hidden Power, beside two whose moves the export gives the types of. */
