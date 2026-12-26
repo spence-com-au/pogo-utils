@@ -906,6 +906,28 @@ test('nothing on the Pokédex is held to one line or to a number of columns on a
   expect(read).toBeGreaterThan(0);
 });
 
+test('an answer on the Pokédex goes under its label where larger text leaves it no room beside it', () => {
+  // The import window cut off how many marks go, and a species' entry its facts (#2779).
+  const declared = declaredIn('pokedex');
+  const sides: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls('grid-template-columns', (decl) => {
+    const { parent, value } = decl;
+
+    if (parent instanceof Rule && parent.selector === '.ways' && parent.parent?.type === 'atrule') {
+      sides.push(`${(parent.parent as AtRule).params}: ${value}`);
+    }
+  });
+
+  expect(sides).toEqual(['(width <= 560px): minmax(0, 1fr)']);
+  expect(declared.get('.facts > div flex-wrap')).toBe('wrap');
+
+  // A label as wide as the room kept for it leaves the answer just what it asks for.
+  const kept = declared.get('.facts dt min-width');
+
+  expect(declared.get('.facts dd flex')).toMatch(new RegExp(`^1 1 max\\(100% - ${kept}, \\d+px\\)$`));
+});
+
 /** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */
 function breakingSelectors(css: string) {
   const breaking = new Set<string>();
