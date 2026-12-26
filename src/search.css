@@ -1731,9 +1731,9 @@ body[data-page='search'] {
 
   /**
    * The list of fields hangs under the button, over the cards, as the top bar's menus hang from theirs, and scrolls
-   * under the pinned `.output` as the cards do. It lines up with the button's left edge and runs over the sort beside
-   * it, so it stays on screen when the heading wraps the button to the left of a phone. The list of orders hangs from
-   * the end of the whole sort for that reason, since its **+** can wrap to either side.
+   * under the pinned `.output` as the cards do, but at phone width over it. It lines up with the button's left edge and
+   * runs over the sort beside it, so it stays on screen when the heading wraps the button to the left of a phone. The
+   * list of orders hangs from the end of the whole sort for that reason, since its **+** can wrap to either side.
    *
    * Where the button is comes from `Grouping` in `search-results.tsx`, as an offset in the heading read as the list
    * opens, so the list stays there when the button moves.
@@ -1751,6 +1751,11 @@ body[data-page='search'] {
     border-radius: 12px;
     background: var(--panel);
     box-shadow: var(--shadow);
+
+    /* Over the `.menu-behind` that takes a press beside the list there, which covers `.output` as well. */
+    @media (width <= 740px) {
+      z-index: 2000;
+    }
   }
 
   /**

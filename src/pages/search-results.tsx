@@ -64,7 +64,7 @@ import {
   type SortKey,
   type View,
 } from '../search/view.js';
-import { closeOnBackdrop, isRepeated, useDismiss } from '../popover.js';
+import { behindPanel, closeOnBackdrop, isRepeated, useDismiss } from '../popover.js';
 import type { Node } from '../search/tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { useHeld } from './search-hooks.js';
@@ -604,8 +604,8 @@ function GroupCard({
 /**
  * The Group button and the list it opens: the fields to group by, ticked in any order and kept in the list's own, since
  * a group is one card whichever field was picked first. The button names what is picked, so the grouping is on screen
- * while the list is shut. A press outside, focus leaving or Escape shuts it, as the top bar's menus do. **(Nothing)**
- * is ticked while no field is, and ticking it unticks them all.
+ * while the list is shut. A press outside, focus leaving or Escape shuts it, as the top bar's menus do, a press outside
+ * doing nothing more on a phone. **(Nothing)** is ticked while no field is, and ticking it unticks them all.
  *
  * The list stays where it opened until it is shut, so the fields can be ticked one after another: each one ticked
  * changes the words on the button and the count in the heading, which moves the button, at some widths to a line of its
@@ -613,7 +613,7 @@ function GroupCard({
  *
  * Each field ticked is handed up with the sort as the list opened, for `withGroup` to keep.
  */
-function Grouping({
+export function Grouping({
   view: { group, sort },
   onGroup,
 }: {
@@ -675,6 +675,7 @@ function Grouping({
       >
         {says}
       </button>
+      {open && <div {...behindPanel(() => setPlace(null))} />}
       <fieldset id="groupFields" class="group-fields" style={place ?? undefined} hidden={!open}>
         <legend>Group by</legend>
         <label>
@@ -753,6 +754,7 @@ function Adding({
       >
         +
       </button>
+      {open && <div {...behindPanel(() => setOpen(false))} />}
       <fieldset id="sortOrders" class="sort-orders" hidden={!open}>
         <legend>{says}</legend>
         {orders.map(({ id, label }) => (
@@ -774,7 +776,7 @@ function Adding({
  * Each press is handed up as a change to the sort there is by then: one straight after typing in the Search box has the
  * box read first, and is not to undo a sort typed there.
  */
-function Sorting({
+export function Sorting({
   sort,
   grouped,
   onSort,

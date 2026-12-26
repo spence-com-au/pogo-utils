@@ -2,15 +2,32 @@
  * Which rows of cards the results grid draws for where it sits against the window: the rows in view and a few past
  * each edge, and never none while it has a row, since a grid drawing no card has none to measure itself by. And that
  * measuring what it drew comes to an end, whatever heights its cards have. And that the card at the reader's place in
- * the grid is found again once its rows change, and what a step in the detail dialog says to a screen reader.
+ * the grid is found again once its rows change, that a press beside an open list goes no further than shutting it, and
+ * what a step in the detail dialog says to a screen reader.
  */
 
 import { h } from 'preact';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { drawn } from '../testing/drawn.js';
+import { drawn, press } from '../testing/drawn.js';
 import { byForm } from '../testing/export.js';
-import { anchorAt, Detail, downTo, hasNeighbours, linesInView, nextLines, shapeOf } from './search-results.js';
+import {
+  anchorAt,
+  Detail,
+  downTo,
+  Grouping,
+  hasNeighbours,
+  linesInView,
+  nextLines,
+  shapeOf,
+  Sorting,
+} from './search-results.js';
+
+// What else shuts a list listens to more of a page than `drawn` has.
+vi.mock('../popover.js', async (original) => ({
+  ...(await original<typeof import('../popover.js')>()),
+  useDismiss() {},
+}));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -137,6 +154,31 @@ test('measures a row to the fraction of a pixel, by its tallest card', () => {
   vi.stubGlobal('getComputedStyle', () => ({ rowGap: '14px', gridTemplateColumns: '290px 290px 290px' }));
 
   expect(shapeOf({ querySelectorAll: () => cards } as never)).toEqual({ height: 271.78125, columns: 3 });
+});
+
+test.each([
+  ['Group', () => h(Grouping, { view: { group: [], sort: [] }, onGroup() {} })],
+  ['+', () => h(Sorting, { sort: [], grouped: false, onSort() {} })],
+])('the list %s opens has a layer behind it, which a press shuts it on', (name, controls) => {
+  vi.stubGlobal('innerWidth', 390);
+  vi.stubGlobal('addEventListener', () => {});
+  vi.stubGlobal('removeEventListener', () => {});
+
+  const root = drawn(controls());
+  const list = root.getElementsByTagName('fieldset')[0] as Element;
+  const behind = () => list.previousSibling as Element;
+  const opens = [...root.getElementsByTagName('button')].find(({ textContent }) => textContent === name) as Element;
+
+  expect(list.hasAttribute('hidden')).toBe(true);
+  expect(behind()).toBe(opens);
+
+  press(opens);
+  expect(list.hasAttribute('hidden')).toBe(false);
+  expect(behind().getAttribute('class')).toBe('menu-behind');
+
+  press(behind());
+  expect(list.hasAttribute('hidden')).toBe(true);
+  expect(behind()).toBe(opens);
 });
 
 /** What the detail dialog has a screen reader say once a step comes to this Pokémon, its card `place` of `of`. */
