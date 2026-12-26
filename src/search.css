@@ -1371,20 +1371,11 @@ body[data-page='search'] {
    * Wide enough for the five digits of the longest limit at whatever size the browser draws them: a `ch` is measured
    * off the digits as drawn, where a pixel or an `em` stays small as the reader's browser enlarges the text. The
    * quarter over five is for a face whose 4 is wider than its 0, and the 10px is the box's padding and border.
-   *
-   * No arrows on a number box: on a desktop, Chromium keeps room for them even while they are hidden, which cuts a
-   * digit off a five-digit number. The up and down keys step it all the same. Firefox drops them for the `appearance`,
-   * and the other browsers for the pseudo-element's.
    */
 
   .pill .bounds input {
     width: max(54px, 5.25ch + 10px);
-    appearance: textfield;
     text-align: right;
-  }
-
-  .pill .bounds input::-webkit-inner-spin-button {
-    appearance: none;
   }
 
   /**

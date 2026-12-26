@@ -406,10 +406,10 @@ test('a bare span that a generation term already spells arrives as that term', (
 
 test('a typed span is bounded by the range, so it is a pill the number boxes could have made', () => {
   /*
-   * The bounds reach a `<input type="number" max="…">` and a link the page writes, so a pill outside the range's limits
-   * is one the rest of the page cannot hold — and the value then moves under the reader, `cp999999` composing itself
-   * and its own link reading back as `cp99999`. The last row is the sharp one: `Number` on a long enough digit run is
-   * a float, and `1e+21` went into the search box as a term the game cannot read at all.
+   * The bounds reach the pill's number boxes and a link the page writes, so a pill outside the range's limits is one
+   * the rest of the page cannot hold — and the value then moves under the reader, `cp999999` composing itself and its
+   * own link reading back as `cp99999`. The last row is the sharp one: `Number` on a long enough digit run is a float,
+   * and `1e+21` went into the search box as a term the game cannot read at all.
    */
   /*
    * The last row is the one where the clamp changes what is asked rather than only how it is spelled. A six-digit CP
