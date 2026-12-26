@@ -611,8 +611,9 @@ The reader makes others by narrowing the grid, to Kanto say, and saving it there
 search rather than the species it found, so each download works it out again. The tab it was saved from says what it
 looks for: from Shiny, XXL, XXS or 100% it takes that built-in filter's range, notification and priority and watches
 only what is missing, and from Pokémon it watches every match, whatever its size or IVs. **Open** puts its search back
-on the grid, to change and save again, and a name already in use is asked about before it is replaced. A filter with
-nothing to watch, every match being marked or none of them wild, says so and is left out of the backup.
+on the grid, to change and save again, and a name already in use is asked about before it is replaced. **Delete** leaves
+an **Undo** in the filter's place until something else in the sheet is changed. A filter with nothing to watch, every
+match being marked or none of them wild, says so and is left out of the backup.
 [`src/pgsharp/own-filters.ts`](src/pgsharp/own-filters.ts) keeps the switches and the reader's own filters in
 `localStorage`, beside the marks.
 
