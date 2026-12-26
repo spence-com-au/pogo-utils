@@ -506,9 +506,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   const mine = toFragment(state);
 
-  /** The mode and the search as the address has them, and the address a species has once it is opened under them. */
-  const asked = searchOf(state);
-  const addressOf = ({ dex }: Entry) => toHash('pokedex', `${asked && `${asked}&`}n=${dex}`);
+  /** The address a species has once it is opened under the mode and the search. */
+  const addressOf = ({ dex }: Entry) => toHash('pokedex', toFragment({ ...state, open: dex, pgsharp: false }));
 
   // A link pasted into the address bar of a page already open changes the fragment without reloading; the shell hands
   // the new query down, and reading it here is what stops the controls describing the previous visit.
@@ -522,7 +521,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     writeQuery('pokedex', mine, (query) => fromFragment(query).open !== null);
   }, [mine]);
 
-  useLayoutEffect(() => setMarksBefore(null), [asked, marking]);
+  useLayoutEffect(() => setMarksBefore(null), [searchOf(state), marking]);
 
   // A count at the top of the page and a link change the mode too, and the strip can have its tab out of sight.
   useEffect(() => showIn(modesRef.current, '[aria-pressed="true"]'), [state.mode]);
