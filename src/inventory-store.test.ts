@@ -649,6 +649,84 @@ test('a tab holding the demo phone keeps its rows, and one partway through a rea
   await vi.waitFor(() => expect(second.rows).toStrictEqual([{ dex: 7 }]));
 });
 
+/** Two tabs, as `tabs`, the first asking whether Bob's export replaces Alice's while it holds the demo phone. */
+async function askedOverDemo() {
+  const { first, second } = tabs();
+
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  mocks.rowsOf.mockImplementation(({ account }: { account?: { name: string } }) => [
+    { dex: account === undefined ? 999 : account.name === 'Alice' ? 1 : 25 },
+  ]);
+
+  await first.open(new Blob(['alice']));
+  await phones.hold(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
+  await landed(first);
+  expect(first.rows).toStrictEqual([{ dex: 999 }]);
+
+  void first.open(new Blob(['bob']));
+  await prompted(first);
+
+  return { first, second };
+}
+
+test('a tab back to the reader’s own Pokémon over the demo phone forgets them, and follows a newer export', async () => {
+  const { first, second } = await askedOverDemo();
+
+  first.answerReplace(false);
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 1 }]));
+
+  mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
+  await second.open(new Blob(['alice']));
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 2 }]));
+
+  await second.clear();
+  await vi.waitFor(() => expect(first.rows).toBeNull());
+
+  mocks.rowsOf.mockReturnValue([{ dex: 3 }]);
+  await second.open(new Blob(['alice']));
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 3 }]));
+
+  // The demo phone back from a battle is still the one read before, so its rows do not take their place.
+  mocks.rowsOf.mockReturnValue([{ dex: 999 }]);
+  phones.lend();
+  await phones.hold(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(first.rows).toStrictEqual([{ dex: 3 }]);
+});
+
+test('a Forget elsewhere while the reader’s own Pokémon come back over the demo phone keeps them away', async () => {
+  const { first, second } = await askedOverDemo();
+  const reads = mocks.gameData.mock.calls.length;
+  let release: (data: object) => void = () => {};
+
+  mocks.gameData.mockReturnValue(new Promise((resolve) => (release = resolve)));
+  first.answerReplace(false);
+  await vi.waitFor(() => expect(mocks.gameData.mock.calls.length).toBeGreaterThan(reads));
+
+  await second.clear();
+  await vi.waitFor(() => expect(first.restoring).toBe(false));
+  release({});
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(first.rows).toStrictEqual([{ dex: 999 }]);
+});
+
+test('a Forget elsewhere while the demo phone is read takes the reader’s own rows and lets the demo’s land', async () => {
+  const { first, second } = tabs();
+  const slow = held();
+  const { asked, phone: demo } = phone(slow.shell, DEMO_SERIAL);
+
+  await first.open(new Blob(['the real export']));
+  await phones.hold(demo);
+  await reached(asked);
+  await second.clear();
+  await vi.waitFor(() => expect(first.rows).toBeNull());
+
+  mocks.rowsOf.mockReturnValue([{ dex: 999 }]);
+  slow.release('the demo export');
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 999 }]));
+});
+
 test('the latest read is kept, and the next visit parses it again with when it was read', async () => {
   const store = new InventoryStore(phones);
   await store.read(phone(async () => bytes('the export')).phone);
