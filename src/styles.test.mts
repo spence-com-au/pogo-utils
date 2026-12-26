@@ -1361,6 +1361,18 @@ test.each(['light', 'dark'] as const)('the number beside a group reads at 4.5:1 
   }
 });
 
+test.each(['light', 'dark'] as const)('the weekday over a day gone by reads at 4.5:1 in the %s theme', (theme) => {
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+  const declared = declaredIn('events');
+  const strength = 100 * Number(declared.get('.agenda-day.past .agenda-date opacity') ?? 1);
+  const drawn = `color-mix(in srgb, ${declared.get('.agenda-date color')} ${strength}%, var(--panel))`;
+
+  expect(contrast(colourOf(drawn, palette), colourOf('var(--panel)', palette))).toBeGreaterThanOrEqual(4.5);
+
+  // Dimmed by the large number under it, which so says that the day is past.
+  expect(declared.get('.agenda-day.past .agenda-date .dn color')).toBe(declared.get('.agenda-date color'));
+});
+
 test('the row names in the Tracks view stay pinned, and off a bar the keyboard reaches', () => {
   /*
    * A sticky element cannot leave the box that holds it, so the names stay at the left edge only in a grid as wide as
