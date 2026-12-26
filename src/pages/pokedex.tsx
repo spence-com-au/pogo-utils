@@ -197,20 +197,42 @@ function Registered({
   const missing = HUNTS.filter(({ id }) => missingOf(entry, id, marks).length > 0);
   const silent = missing.filter(({ id }) => !missingOf(entry, id, marks).some(({ spawns }) => spawns));
 
-  const chip = (id: HuntId, key: string, label: string, rowKey: string) => (
-    <button key={rowKey} type="button" class="chip" aria-pressed={marks[id].has(key)} onClick={() => onMark(id, key)}>
-      {label}
-    </button>
-  );
+  /**
+   * A row's switches, under how many of them are on: with none on, their words alone read as a list of what is
+   * registered. The line is there either way, so that a press moves no switch from under the next one.
+   */
+  const switches = (labelId: string, slots: readonly { id: HuntId; key: string; label: string; rowKey: string }[]) => {
+    const on = slots.filter(({ id, key }) => marks[id].has(key)).length;
+
+    return (
+      <>
+        <p class="so-far">{on === 0 ? 'None yet' : `${on} of ${slots.length}`}</p>
+        <div class="chips" role="group" aria-labelledby={labelId}>
+          {slots.map(({ id, key, label, rowKey }) => (
+            <button
+              key={rowKey}
+              type="button"
+              class="chip"
+              aria-pressed={marks[id].has(key)}
+              onClick={() => onMark(id, key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  };
 
   return (
     <>
       <dt id="registeredLabel">Registered</dt>
       <dd>
-        <div class="chips" role="group" aria-labelledby="registeredLabel">
-          {/* Keyed by hunt, so stepping to the next species keeps the focus on the switch that was pressed. */}
-          {single.map(({ id, label, key }) => chip(id, key, label, id))}
-        </div>
+        {/* Keyed by hunt, so stepping to the next species keeps the focus on the switch that was pressed. */}
+        {switches(
+          'registeredLabel',
+          single.map((slot) => ({ ...slot, rowKey: slot.id })),
+        )}
         {silent.length > 0 && (
           <p class="note">
             {silent.length === missing.length
@@ -224,9 +246,10 @@ function Registered({
         <>
           <dt id="shiniesLabel">Shiny forms</dt>
           <dd>
-            <div class="chips" role="group" aria-labelledby="shiniesLabel">
-              {forms.map(({ key, name }) => chip('shiny', key, name, key))}
-            </div>
+            {switches(
+              'shiniesLabel',
+              forms.map(({ key, name }) => ({ id: 'shiny', key, label: name, rowKey: key })),
+            )}
           </dd>
         </>
       )}
