@@ -971,7 +971,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             type="button"
             class="new-mark"
             title="Mark as seen"
-            aria-label={`Mark “${ev.name}” as seen`}
+
+            // Leads with the word on the button, which is what a voice command names it by.
+            aria-label={`New: mark “${ev.name}” as seen`}
+
             onClick={() => {
               keepFocus('.card', '.card-link, .dismiss');
               store.acknowledge([ev]);
