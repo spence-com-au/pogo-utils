@@ -766,6 +766,21 @@ test('the page behind an open window keeps its place, and does not move sideways
   expect(declared.get("html:not(:has(> body[data-page='map'])) scrollbar-gutter")).toBe('stable');
 });
 
+test('what a sheet draws where nothing can hover is drawn on a phone that says it can', () => {
+  // Some Samsung phones say so in browsers built on Chromium 148 or earlier, and their pointer is a finger (#2767).
+  const queries = new Set<string>();
+
+  for (const sheet of sources('.css')) {
+    postcss.parse(readFileSync(sheet, 'utf8')).walkAtRules('media', ({ params }) => {
+      if (params.includes('hover')) {
+        queries.add(params);
+      }
+    });
+  }
+
+  expect(queries).toEqual(new Set(['(hover: none), (pointer: coarse)']));
+});
+
 test('the text of every box is large enough on a touch screen that an iPhone does not zoom in on it', () => {
   // Safari there zooms in on a box whose text is under 16px, and stays zoomed once the keyboard has gone (#2632).
   const sizes = new Map<string, string>();
