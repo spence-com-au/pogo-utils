@@ -1395,18 +1395,26 @@ body[data-page='search'] {
   /**
    * A shut span says its one number once, as `0` rather than `0 – 0`, and keeps saying it while the reader edits it.
    * Its second end is hidden visually rather than with `display: none`, so a screen reader still reads it and Tab
-   * still reaches it, which opens the pill out as it takes the focus. The dash shows while the pill is hovered or in
-   * use, as the way to that end by pointer.
+   * still reaches it, which opens the pill out as it takes the focus.
    */
 
-  .pill .bounds.shut > :last-child,
-  .pill:not(:hover, :focus-within) .bounds.shut > .dash {
+  .pill .bounds.shut > :last-child {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /**
+   * The dash shows while the pill is hovered or in use, as the way to a shut span's second end by pointer. It keeps its
+   * room the rest of the time, since a pill that changes width moves its own ✕, and on a phone Copy as well, from under
+   * the press that leaves it.
+   */
+
+  .pill:not(:hover, :focus-within) .bounds.shut > .dash {
+    visibility: hidden;
   }
 
   /**
@@ -2438,10 +2446,11 @@ body[data-page='search'] {
      * Two named ends will not sit either side of a label in a phone's column, so they stack. The direction is the
      * whole of the change: `.bounds` already sets `align-items: center`, which centres them across the column once
      * the main axis runs down it, and the dash keeps its place between the two ends it joins. The number boxes are
-     * narrower and go on sitting side by side where they fit, which is why this asks for the `select`.
+     * narrower and go on sitting side by side where they fit, which is why this asks for the `select`. A shut span
+     * shows one end, so it keeps to one line, with its dash beside the end rather than under it.
      */
 
-    .pill .bounds:has(select) {
+    .pill .bounds:not(.shut):has(select) {
       flex-direction: column;
     }
 
