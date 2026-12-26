@@ -145,6 +145,9 @@ export class InventoryStore extends Store {
    */
   #presses = 0;
 
+  /** Whether the browser's folder picker is open, or about to be. */
+  #picking = false;
+
   /**
    * The serial of the phone last read, so a phone held again with it is not read again: a battle hands the phone it
    * borrowed back as a new connection to the same serial. A phone connected or plugged in again is read whatever its
@@ -445,12 +448,16 @@ export class InventoryStore extends Store {
     await this.#press(async (token) => {
       let folder: FileSystemDirectoryHandle | null;
 
+      this.#picking = true;
+
       try {
         folder = await pickFolder();
       } catch (error) {
         this.status = { state: 'failed', reason: `could not open that folder: ${said(error)}` };
         this.emit();
         return;
+      } finally {
+        this.#picking = false;
       }
 
       if (folder !== null && this.#fileToken === token) {
@@ -502,8 +509,16 @@ export class InventoryStore extends Store {
     }
   }
 
-  /** Runs a pick or a Refresh as the current one, with checks held off until it is done. */
+  /**
+   * Runs a pick or a Refresh as the current one, with checks held off until it is done. A press made before the
+   * browser's folder picker covers the page, as by a double tap, does nothing: it would have the folder then picked
+   * dropped, and the browser refuses a second picker.
+   */
   async #press(act: (token: number) => Promise<void>): Promise<void> {
+    if (this.#picking) {
+      return;
+    }
+
     this.#presses++;
 
     try {
