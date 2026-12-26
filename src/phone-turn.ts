@@ -18,7 +18,8 @@
  * it does in its own until a phone is held again or Connect is pressed: a phone let go of for an `adb` server stays let
  * go of when the tab that let it go closes.
  *
- * A browser with no Web Locks has no line: every tab holds a phone as it can, and none hears of the others.
+ * A browser with no Web Locks, or that refuses the channel, has no line: every tab holds a phone as it can, and none
+ * hears of the others.
  */
 
 import { noWebUsb } from './core/browser/usb-support.js';
@@ -26,6 +27,7 @@ import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { Store, useStore } from './store.js';
+import { tabChannel } from './tab-channel.js';
 
 /** The phone another tab holds, by its name, and whether it is lent to a battle there. */
 export interface Elsewhere {
@@ -78,8 +80,8 @@ export interface PhoneTurnOptions {
   /** `navigator.locks`, or undefined where the browser has none. */
   locks: Pick<LockManager, 'request'> | undefined;
 
-  /** Opens the channel the site's tabs tell each other on, as `start` is called. */
-  channel: () => Channel;
+  /** Opens the channel the site's tabs tell each other on, as `start` is called, or null where the browser refuses. */
+  channel: () => Channel | null;
 
   page: Page;
 
@@ -95,7 +97,7 @@ const real = (phone: Phone | null): phone is Phone => phone !== null && phone.se
 
 /** A class rather than module state so a test can start several, one a tab; the document has the one instance below. */
 export class PhoneTurn extends Store {
-  /** Whether this tab has the turn, which a tab has from the start where the browser has no Web Locks. */
+  /** Whether this tab has the turn, which a tab has without waiting where the browser has no line for it. */
   mine: boolean;
 
   /** The phone the tab with the turn says it holds, where that is another tab, or null with none held or said. */
@@ -144,9 +146,16 @@ export class PhoneTurn extends Store {
       return;
     }
 
+    this.#channel = channel();
+
+    // Refused where the browser keeps nothing for the site, which refuses it a Web Lock as well.
+    if (this.#channel === null) {
+      this.mine = true;
+      return;
+    }
+
     this.#holder = holder;
     this.#id = crypto.randomUUID();
-    this.#channel = channel();
     this.#channel.addEventListener('message', ({ data }) => this.#heard(data));
     store.subscribe(() => this.#changed());
 
@@ -370,7 +379,7 @@ export class PhoneTurn extends Store {
 export const phoneTurn = new PhoneTurn({
   store: phoneStore,
   locks: 'locks' in navigator ? navigator.locks : undefined,
-  channel: () => new BroadcastChannel(NAME),
+  channel: () => tabChannel(NAME),
   page: {
     visible: () => document.visibilityState === 'visible',
     watch: (listener) => document.addEventListener('visibilitychange', listener),

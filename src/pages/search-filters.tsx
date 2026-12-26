@@ -39,7 +39,8 @@ import {
   type Filter,
   type OwnFilter,
 } from '../search/filters.js';
-import { builtInTree, builtInView, fromFragment, type State } from '../search/query.js';
+import { laidOut } from '../search/layout.js';
+import { builtInTree, builtInView, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import type { Node } from '../search/tree.js';
 import { SendToPhone } from './search-send.js';
@@ -179,6 +180,30 @@ function HideToggle({ label, isHidden, onToggle }: { label: string; isHidden: bo
       {icon(isHidden ? EYE_OFF_ICON : EYE_ICON)}
     </button>
   );
+}
+
+/** The search pressing a filter puts in the box: a built-in's as `filter(Name)`, unless that would not find it. */
+const searchOf = (filter: Filter, own: readonly OwnFilter[]): Node =>
+  'builtIn' in filter
+    ? (referenceTo(filter.builtIn, own) ?? builtInTree(filter.builtIn))
+    : ownPressed(filter.label, fromFragment(filter.own.fragment).tree);
+
+/**
+ * The keys of the filters whose search the box holds, `tree`, however it got there: the one last `pressed` where it is
+ * among them, and otherwise all of them, as two can hold one search and lay its finds out differently. None for an
+ * empty box, which asks for no filter.
+ */
+export function inUse(
+  tree: Node,
+  filters: readonly Filter[],
+  own: readonly OwnFilter[],
+  pressed: string | null,
+): string[] {
+  const linked = (search: Node) => toFragment({ ...emptyState(), tree: laidOut(search) });
+  const held = linked(tree);
+  const holding = filters.filter((filter) => held !== '' && linked(searchOf(filter, own)) === held).map(filterKey);
+
+  return pressed !== null && holding.includes(pressed) ? [pressed] : holding;
 }
 
 /** Six dots, the grip a filter is moved by. Only the Filters panel draws it, so it stays here, not in `icons.tsx`. */
@@ -562,7 +587,7 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
 /**
  * The built-in filters and the reader's own, each a button that lays its search out in the box through `onArrange`
  * and a grip to move it by. `state` is what a built-in's view is worked out against, being the grouping and order the
- * reader has now.
+ * reader has now, and holds the search that says which filter is in use.
  */
 export function FiltersPanel({
   filters,
@@ -601,6 +626,10 @@ export function FiltersPanel({
   const arranged = !inNameOrder(BUILT_IN_FILTERS, own, order);
   const moving = useMoving(every, shown, rearrange);
   const { lift } = moving;
+
+  /** The key of the filter last pressed, which tells it from another with the same search. */
+  const [pressed, setPressed] = useState<string | null>(null);
+  const used = inUse(state.tree, shown, own, pressed);
 
   /** The card a filter is drawn on, with the grip it is moved by ahead of whatever else it holds. */
   function card(entry: Filter, buttons: ComponentChildren) {
@@ -657,21 +686,31 @@ export function FiltersPanel({
         <SendToPhone own={own} hidden={hidden} order={order} />
         <div ref={moving.grid} class={lift === null ? 'filters' : 'filters moving'} onTouchMove={moving.still}>
           {shown.map((entry) => {
+            const key = filterKey(entry);
+            const search = searchOf(entry, own);
+
+            function press(view: View, text?: string) {
+              setPressed(key);
+              onArrange(search, view, text);
+            }
+
             if ('builtIn' in entry) {
               const { builtIn } = entry;
               const shut = hidden.includes(builtIn.id);
 
               // A built-in is the site's rather than the reader's, so it can be hidden but not removed: only one of the
-              // reader's has a ✕ beside its eye. It lands as `filter(Name)`, or as its search where that would not find
-              // it, and then as its query's text, brackets and all, for the box to show when it is typed in.
-              const reference = referenceTo(builtIn, own);
-              const search = reference ?? builtInTree(builtIn);
-              const text = reference === null ? builtIn.query : '';
+              // reader's has a ✕ beside its eye. Where it lands as its search rather than as `filter(Name)`, it does as
+              // its query's text, brackets and all, for the box to show when it is typed in.
+              const text = referenceTo(builtIn, own) === null ? builtIn.query : '';
 
               return card(
                 entry,
                 <>
-                  <button type="button" onClick={() => onArrange(search, builtInView(state, builtIn), text)}>
+                  <button
+                    type="button"
+                    aria-current={used.includes(key) || undefined}
+                    onClick={() => press(builtInView(state, builtIn), text)}
+                  >
                     <span>{builtIn.label}</span>
                     <span class="note">{builtIn.note}</span>
                   </button>
@@ -684,12 +723,16 @@ export function FiltersPanel({
             // It is a link, so it carries how its results were laid out as well, and one saved before links carried
             // that opens ungrouped in Recent.
             const { label, fragment: saved, description } = entry.own;
-            const { tree, group, sort } = fromFragment(saved);
+            const { group, sort } = fromFragment(saved);
 
             return card(
               entry,
               <>
-                <button type="button" onClick={() => onArrange(ownPressed(label, tree), { group, sort })}>
+                <button
+                  type="button"
+                  aria-current={used.includes(key) || undefined}
+                  onClick={() => press({ group, sort })}
+                >
                   <span>{label}</span>
                   {description !== undefined && <span class="note">{description}</span>}
                 </button>

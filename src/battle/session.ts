@@ -6,6 +6,7 @@
 
 import { DEMO_SERIAL } from '../demo-serial.js';
 import { said } from '../errors.js';
+import { fetchPages } from '../page-chunks.js';
 import { type PhoneStore } from '../phone-store.js';
 import { Store, useStore } from '../store.js';
 import { ending, type Reporter, type Status } from '../tools/battle/reporter.mts';
@@ -84,6 +85,11 @@ export class Session extends Store {
     this.told = [];
     this.#calledOff = new AbortController();
     this.#set({ kind: 'connecting', message: 'Loading the game data…', stopping: false });
+
+    // The reader can go round the site while a run goes on, which a reload for a page not opened before would end.
+    if (!this.#demo) {
+      void fetchPages();
+    }
 
     const { signal } = this.#calledOff;
 

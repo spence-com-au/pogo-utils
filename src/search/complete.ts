@@ -69,9 +69,8 @@ export interface Completion {
   /**
    * Where the list draws `help`, so that it shows to a finger or a mouse as well: on the `row` itself, or, for help the
    * terms of a kind share, once for the `kind`, under its name while its list is open and otherwise on the first of its
-   * rows (`helpAt`). Left out where the help is about what to type after the row, most of which is said again once the
-   * row is taken, or says no more than the label. That is said under the list while the keyboard is on the row
-   * (`footerHelp`).
+   * rows (`helpAt`). Left out where the name says what the row means and the help only what to type after it: that is
+   * said under the list while the keyboard is on the row (`footerHelp`), and again once the row is taken.
    */
   helpOn?: 'row' | 'kind';
 
@@ -229,8 +228,16 @@ function namedSpans(sought: string): Completion[] {
   return sought.includes('-') || from >= top ? [] : row(spanned(range, `${from}-`), `${name(from)} or better`);
 }
 
+/** What the row for slot 4 says in place of `SLOT_HELP`, *Plus Move* saying little to a reader who has not met one. */
+const PLUS_MOVE_HELP = 'The extra move some Pokémon have while Mega Evolved, such as Future Sight+.';
+
 const SLOT_ROWS: readonly Entry[] = SLOTS.map(([slot, label]) => ({
-  row: { writes: `@${slot}`, label, kind: 'Move slots', help: SLOT_HELP },
+  row: {
+    writes: `@${slot}`,
+    label,
+    kind: 'Move slots',
+    ...(slot === '4' ? { help: PLUS_MOVE_HELP, helpOn: 'row' } : { help: SLOT_HELP }),
+  },
   wants: SLOT_HELP,
 }));
 
@@ -288,8 +295,14 @@ const atomKind = (name: string): string => {
   return kind;
 };
 
-const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, aliases, help }) => ({
-  row: { writes: `${name}()`, label, kind: atomKind(name), help, caret: name.length + 1 },
+const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, aliases, help, rowHelp }) => ({
+  row: {
+    writes: `${name}()`,
+    label,
+    kind: atomKind(name),
+    ...(rowHelp === undefined ? { help } : { help: rowHelp, helpOn: 'row' }),
+    caret: name.length + 1,
+  },
   aliases,
 }));
 

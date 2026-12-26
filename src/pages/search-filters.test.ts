@@ -1,12 +1,16 @@
 /**
  * Where a filter dragged by its grip lands in the Filters panel, from where the cards stood as the drag began: beside
  * the card the pointer is over or nearest, or in a column in the place of the nearest, and nowhere while that is its
- * own. A column slides apart to make room for it.
+ * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box.
  */
 
 import { expect, test } from 'vitest';
 
-import { slideFor, spotAt, type Place } from './search-filters.js';
+import { allFilters, type OwnFilter } from '../search/filters.js';
+import { BUILT_IN_FILTERS } from '../search/terms.js';
+import { emptyTree } from '../search/tree.js';
+import { treeOf } from '../testing/search.js';
+import { inUse, slideFor, spotAt, type Place } from './search-filters.js';
 
 /**
  * Two rows of cards with 8 pixels between them: Apex and Nundo above, and Tradeable below, wider than Apex and
@@ -75,4 +79,44 @@ test('the rest of a column slide by the lifted card and the gap after it, and th
 
 test('there is nowhere to land among no cards', () => {
   expect(spotAt([], 'apex', 0, 0)).toBeNull();
+});
+
+/** Two that search for the same and lay it out differently, one that only lays the finds out, and one in brackets. */
+const OWN: OwnFilter[] = [
+  { label: 'Shiny gifts', fragment: 'q=A1_Tshiny' },
+  { label: 'Shiny by CP', fragment: 'q=A1_Tshiny&o=cp' },
+  { label: 'By species', fragment: 'g=species' },
+  { label: 'Lucky trades', fragment: 'q=A1_A1_Tlucky' },
+];
+
+/** The keys of the filters in use with `query` in the box, `own` being the reader's filters. */
+const using = (query: string, pressed: string | null = null, own = OWN) =>
+  inUse(query === '' ? emptyTree() : treeOf(query), allFilters(BUILT_IN_FILTERS, own), own, pressed);
+
+test('the filter in use is the one whose search the box holds, until the search changes', () => {
+  // A built-in goes in the box as its name, and one of the reader's as its search, tidied as the box tidies it.
+  expect(using('filter(Nundo)', 'builtin:nundo')).toEqual(['builtin:nundo']);
+  expect(using('filter(All Pokémon)', 'builtin:allpokemon')).toEqual(['builtin:allpokemon']);
+  expect(using('lucky', 'own:luckytrades')).toEqual(['own:luckytrades']);
+  expect(using('filter(By species)', 'own:byspecies')).toEqual(['own:byspecies']);
+
+  expect(using('filter(Nundo) & shiny', 'builtin:nundo')).toEqual([]);
+  expect(using('!lucky', 'own:luckytrades')).toEqual([]);
+  expect(using('', 'own:byspecies')).toEqual([]);
+
+  // However it got there, as by a link or typed over the one pressed.
+  expect(using('lucky')).toEqual(['own:luckytrades']);
+  expect(using('lucky', 'builtin:nundo')).toEqual(['own:luckytrades']);
+});
+
+test('of two filters with one search, the one pressed is the one in use, and both are where neither was', () => {
+  expect(using('shiny', 'own:shinybycp')).toEqual(['own:shinybycp']);
+  expect(using('shiny')).toEqual(['own:shinybycp', 'own:shinygifts']);
+});
+
+test('a built-in one of the reader’s filters shares a name with is in use where its own search is in the box', () => {
+  const nundo: OwnFilter = { label: 'Nundo', fragment: 'q=A1_Tlucky' };
+
+  expect(using('0attack & 0defense & 0hp', null, [nundo])).toEqual(['builtin:nundo']);
+  expect(using('lucky', null, [nundo])).toEqual(['own:nundo']);
 });

@@ -2,7 +2,8 @@
  * Pokédex marks from PGSharp's export: a Pokémon the reader holds is one their Pokédex has registered, so a shiny marks
  * its form's shiny and an XXL, an XXS or a 100% marks its species'.
  *
- * Marks are only ever added, since what is registered stays so once the Pokémon is transferred or traded away.
+ * Reading an export only ever adds marks, since what is registered stays so once the Pokémon is transferred or traded
+ * away. An export that was not the reader's own marks what they never registered, so Forget can take its marks off.
  */
 
 import { declaredAsForms, ENTRY_BY_DEX, HUNTS, type Entry, type HuntId } from './entries.js';
@@ -83,4 +84,25 @@ export function markHeld(rows: readonly Row[]): void {
   for (const { id } of fresh) {
     announceSave(MARK_KEYS[id]);
   }
+}
+
+/**
+ * Takes off every mark `rows` stands for, whoever made it, since a mark does not say, and tells an open page. Answers
+ * whether the browser saved that.
+ */
+export function unmarkHeld(rows: readonly Row[]): boolean {
+  const before = loadMarks();
+  const after = changeMarks({ shiny: [], xxl: [], xxs: [], perfect: [] }, heldIn(rows));
+
+  if (after === null) {
+    return false;
+  }
+
+  for (const { id } of HUNTS) {
+    if (after[id].size < before[id].size) {
+      announceSave(MARK_KEYS[id]);
+    }
+  }
+
+  return true;
 }

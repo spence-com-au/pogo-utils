@@ -30,6 +30,19 @@ const sources = (ext: string) =>
     .filter((entry) => entry.isFile() && entry.name.endsWith(ext))
     .map((entry) => join(entry.parentPath, entry.name));
 
+/** What a page's sheet declares outside every `@media` block, each value by its selector and property. */
+function declaredIn(page: string) {
+  const declared = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (parent instanceof Rule && parent.parent?.type !== 'atrule') {
+      parent.selectors.forEach((selector) => declared.set(`${selector} ${prop}`, value));
+    }
+  });
+
+  return declared;
+}
+
 /**
  * The ids a stylesheet selects on, read out of selector text rather than out of the file whole: `#fff` is a colour and
  * `#1a1d25` is another, and both live in declarations. Walking the parsed rules leaves the selectors, including a rule
@@ -662,6 +675,19 @@ test('a rule keyed on a shown element is not a hiding rule', () => {
   });
 });
 
+test('the filter in use is outlined on the Search page, which a contrast theme leaves', () => {
+  // Such a theme takes a fill and a shadow away, and draws every border in one colour.
+  const outlines: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls('outline', ({ parent, value }) => {
+    if (parent instanceof Rule && parent.selector === ".filters .saved:has([aria-current='true'])") {
+      outlines.push(value);
+    }
+  });
+
+  expect(outlines).toEqual(['2px solid var(--accent)']);
+});
+
 /**
  * Both are drawn in the one `.popup`. The list floats, so a key does not move the page. What is said once a row is
  * taken stays up with nothing left to pick, and floating it would hide Copy, Save and `?` on a phone and Compact on a
@@ -678,6 +704,28 @@ test('what the Search box says under its text covers no button, where its list f
 
   expect(positions.get('.output .popup')).toBe('absolute');
   expect(positions.get('.output .popup:has(.suggestions[hidden])')).toBe('static');
+});
+
+test('a pill takes the same room while it is hovered or in use as it does at rest', () => {
+  /*
+   * One that grows moves its own ✕ as the pointer reaches it, and one that shrinks as the focus leaves it moves Copy on
+   * a phone in the middle of the press, which then does nothing (#2608). So what depends on either state only paints.
+   */
+  const paints = new Set(['background', 'border-color', 'color', 'outline', 'outline-offset', 'visibility']);
+  const states: string[] = [];
+  const moves: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls(({ parent, prop }) => {
+    for (const selector of parent instanceof Rule ? parent.selectors : []) {
+      if (/\.pill\b.*:(?:hover|focus)/.test(selector)) {
+        states.push(selector);
+        moves.push(...(paints.has(prop) ? [] : [`${selector} { ${prop} }`]));
+      }
+    }
+  });
+
+  expect(states).toContain('.pill:not(:hover, :focus-within) .bounds.shut > .dash');
+  expect(moves).toEqual([]);
 });
 
 test('what grows while pinned is held to a share of the window and scrolls', () => {
@@ -705,6 +753,14 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
   }
 });
 
+test('the Pokédex tabs show part of the next one beside the one they scroll to', () => {
+  // A row that ends with the open tab looks complete, though more of them follow (#2682).
+  const declared = declaredIn('pokedex');
+  const beside = parseInt(declared.get('.modes scroll-padding-inline') ?? '', 10);
+
+  expect(beside - parseInt(declared.get('.modes gap') ?? '', 10)).toBeGreaterThanOrEqual(24);
+});
+
 test.each(['events', 'search'])('the room the %s sheet keeps above what the focus goes to is measured', (page) => {
   // A property nothing set would drop the room in silence, and tabbing back up the page would go behind what it keeps
   // pinned again (#1960, #2201).
@@ -714,6 +770,25 @@ test.each(['events', 'search'])('the room the %s sheet keeps above what the focu
   expect(measured).toBeDefined();
   expect(readFileSync(join(STYLES, 'focus.ts'), 'utf8')).toContain(`setProperty('${measured}'`);
   expect(readFileSync(join(STYLES, 'pages', `${page}.tsx`), 'utf8')).toMatch(/^ {2}usePinned\(/m);
+});
+
+test('nothing on the Pokédex is held to one line or to a number of columns on a phone', () => {
+  // Larger text takes more room than either leaves it, so it is cut short or the page is wider than the phone (#2692).
+  const held: string[] = [];
+  let read = 0;
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (parent instanceof Rule && /\(width <=/.test((parent.parent as AtRule).params ?? '')) {
+      read += 1;
+
+      if (/^nowrap$|^ellipsis$|repeat\(\d/.test(value)) {
+        held.push(`${parent.selector} ${prop}: ${value}`);
+      }
+    }
+  });
+
+  expect(held).toEqual([]);
+  expect(read).toBeGreaterThan(0);
 });
 
 /** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */
@@ -776,6 +851,40 @@ test('every box centred by `left: 50%` is given a width', () => {
   expect([...sized].filter(([, width]) => !width)).toEqual([]);
 });
 
+test.each([
+  { theme: 'light', dex: 'blue' },
+  { theme: 'dark', dex: 'blue' },
+  { theme: 'light', dex: 'gold' },
+  { theme: 'dark', dex: 'gold' },
+])('the marking row reads at 4.5:1 over any tile, on the $dex Pokédex in the $theme theme', ({ theme, dex }) => {
+  /*
+   * The tiles scroll under it, so what it is drawn on has to be a solid colour of its own rather than glass. The dark
+   * values stand after the light ones they replace and the gold after the blue, so reading the sheet in order leaves
+   * each property at what the cascade gives it.
+   */
+  const palette = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(/^--/, (declaration) => {
+    const { parent, prop, value } = declaration;
+    const { selector } = (parent?.type === 'atrule' ? parent.parent : parent) as Rule;
+
+    if ((theme === 'dark' || !inDark(declaration)) && (dex === 'gold' || !selector.includes('shiny'))) {
+      palette.set(prop, value);
+    }
+  });
+
+  const declared = declaredIn('pokedex');
+  const drawn = (property: string) => colourOf(declared.get(property) ?? `missing ${property}`, palette);
+
+  for (const [ink, ground] of [
+    ['.marking p color', '.marking p background'],
+    ['.ghost color', '.marking .ghost background'],
+    ['.ghost.done color', '.ghost.done background'],
+  ] as const) {
+    expect(contrast(drawn(ink), drawn(ground)), ground).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test('every button and box on the Pokédex has an edge in a contrast theme', () => {
   /*
    * A fill and a shadow are all that mark most of them, and such a theme takes both away. So one with no border of its
@@ -815,6 +924,15 @@ test('the Pokédex region list says what is open and how much is registered in a
   // The bar's outline is what the part filled is out of.
   expect(forced.get('.regioncard .bar border')).toBe('1px solid');
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
+});
+
+test('the words of the Pokédex region list keep clear of the starters and of each other, however large', () => {
+  const declared = declaredIn('pokedex');
+
+  // The starters have what the words leave of the card. A panel laid over it would have a long name running onto it.
+  expect(declared.get('.regioncard .words min-width')).toBe('min-content');
+  expect(declared.has('.regioncard .art position')).toBe(false);
+  expect(declared.get('.listhead flex-wrap')).toBe('wrap');
 });
 
 /**
@@ -860,8 +978,17 @@ test('the import check reads relative sheets and nothing else', () => {
   expect(imported).toEqual(new Set([join(STYLES, 'theme.css'), join(STYLES, 'nested/page.css')]));
 });
 
-/** `#rgb` or `#rrggbb` as lower-case `#rrggbb`, so `#fff` in one file and `#ffffff` in another compare equal. */
+/**
+ * `#rgb`, `#rrggbb` or `rgb(r g b)` as lower-case `#rrggbb`, so `#fff` in one file and `#ffffff` in another compare
+ * equal. A colour that lets some of what is behind it through has no such form, and comes out as one that equals none.
+ */
 function hex(colour: string) {
+  const solid = /^rgb\((\d+) (\d+) (\d+)\)$/.exec(colour);
+
+  if (solid) {
+    return joined(solid.slice(1).map(Number));
+  }
+
   const digits = colour.trim().toLowerCase().replace(/^#/, '');
 
   return `#${digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits}`;

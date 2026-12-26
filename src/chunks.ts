@@ -7,8 +7,11 @@
  * rather than tell a reader that a feature they did not touch is broken. The browsers word that failure three different
  * ways and Chrome alone names the file, so it is not told apart from any other: what stops a chunk that fails in the
  * new build too from reloading the page on every try is that the document the reload brings reports it instead.
+ *
+ * A battle on a phone ends with the document, so while one runs nothing is reloaded and the failure is reported.
  */
 
+import { said } from './errors.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 
 /** Set across the reload, for the document it brings to know it is that reload. */
@@ -32,10 +35,23 @@ const reloaded = (() => {
   }
 })();
 
+/** Why a chunk is not to be had while the document has something under way that a reload would end. */
+export class ReloadHeldOff extends Error {}
+
+/**
+ * Whether the browser would ask the reader before it lets the document go, as it does while a battle runs on a phone.
+ * Heard from whatever has asked it to, so that nothing has to tell this module as well.
+ */
+const wouldAsk = () => !dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
 export async function loadChunk<T>(load: () => Promise<T>): Promise<T> {
   try {
     return await load();
   } catch (e) {
+    if (wouldAsk()) {
+      throw new ReloadHeldOff(said(e), { cause: e });
+    }
+
     // Offline, a reload would trade the page for the browser's own error, and fetch nothing newer for it.
     if (reloaded || !navigator.onLine) {
       throw e;
