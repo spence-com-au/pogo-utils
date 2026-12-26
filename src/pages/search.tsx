@@ -817,6 +817,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         />
 
         <Results
+          query={mine}
           tree={state.tree}
           filters={known}
           view={{ group: state.group, sort: state.sort }}

@@ -1196,6 +1196,7 @@ function monInEntry(): OpenMon | null {
  * back up. Which group is open is this panel's alone.
  */
 export function Results({
+  query,
   tree,
   filters,
   view,
@@ -1209,6 +1210,8 @@ export function Results({
   data,
   judge,
 }: {
+  /** The query the search is linked as, which changes whenever the reader changes what the address holds of it. */
+  query: string;
   tree: Node;
   filters: Lookup;
   view: View;
@@ -1460,6 +1463,20 @@ export function Results({
 
     return () => removeEventListener('popstate', moved);
   }, []);
+
+  // After a reload the entry can have a Pokémon open that is not drawn until an export with it has been read. A search
+  // changed before then leaves that Pokémon behind and keeps the entry, or closing the detail would go back from it and
+  // lose the search. A layout effect, so that it is done before a card pressed straight after typing opens.
+  const queried = useRef(query);
+
+  useLayoutEffect(() => {
+    if (query !== queried.current && openMon !== null && !dialogRef.current?.open) {
+      history.replaceState(null, '');
+      setOpenMon(null);
+    }
+
+    queried.current = query;
+  }, [query]);
 
   useEffect(() => {
     if (openMon === null && isOpened()) {
