@@ -54,6 +54,7 @@ import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT } from '../generated.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
+import { isRepeated } from '../popover.js';
 import { replaceQuery, toHash } from '../router.js';
 
 import type { RouteIndex } from '../types.js';
@@ -416,7 +417,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const acknowledge = (event: MouseEvent) => {
       // The second press of a double one opens nothing: the first may have been on something else here, such as the
       // button at the calendar's foot, which moves the page and leaves a row under the pointer.
-      if (event.detail > 1) {
+      if (isRepeated(event)) {
         event.preventDefault();
 
         return;
