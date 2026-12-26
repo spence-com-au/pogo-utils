@@ -474,28 +474,36 @@ const texts = ({ row, aliases }: Entry) =>
   [row.writes, row.label, ...(aliases ?? [])].map((text) => text.toLowerCase());
 
 /**
- * How near the front an entry goes for what was typed: 0 where a text it answers to starts with it, 1 where a later
- * word of one does, and 2 where it is only somewhere inside. A word starts after a space or an operator's mark, so the
- * `<` of `<dragon` does not hide the word behind it. `dra` then offers all four Dragon terms ahead of a label carrying
- * the letters inside a word, and `raid` offers Remote Raid.
+ * How near the front an entry goes for what was typed: 0 where a text it answers to starts with it and its label has it
+ * too, 1 where only a text does, 2 where the first word of one does, 3 where a later word does and 4 where it is only
+ * somewhere inside. A word starts after a space or an operator's mark, so the `<` of `<dragon` does not hide the word
+ * behind it. `gen` then offers Gen 1 ahead of Unknown, which writes `genderunknown`, `dra` all four Dragon terms ahead
+ * of any later word, and `raid` Remote Raid ahead of a label carrying the letters inside a word.
  */
 function rank(entry: Entry, sought: string) {
   const all = texts(entry);
 
   if (all.some((text) => text.startsWith(sought))) {
-    return 0;
+    return entry.row.label.toLowerCase().includes(sought.replace(/^[<>@+#]/, '')) ? 0 : 1;
   }
 
-  return all.some((text) => text.split(/[\s<>@+#]+/).some((word) => word.startsWith(sought))) ? 1 : 2;
+  const worded = all.map((text) => text.split(/[\s<>@+#]+/).filter((word) => word !== ''));
+
+  if (worded.some(([first]) => first?.startsWith(sought))) {
+    return 2;
+  }
+
+  return worded.flat().some((word) => word.startsWith(sought)) ? 3 : 4;
 }
 
 /**
  * The rows a word is offered: a row per kind for a word not yet started, and otherwise the best few of the rows
  * matching it, each saying beside it which kind it is.
  *
- * Catalogue rows leading with the word come first, then the species, then the rest of the catalogue: a reader typing
- * `dra` is more likely after the Dragon type than a label holding those letters in the middle, and as likely after
- * Dratini as either. The species list has its own floor of two letters, both `species.js`'s to keep.
+ * Catalogue rows whose first word starts with what was typed come first, then the species that do, so `dra` offers the
+ * Dragon type and then Dratini, and `char` Charmander ahead of First Charged Move. The rows with it at the start of a
+ * later word follow, then the species and the rows with it inside a word. The species list has its own floor of two
+ * letters, both `species.js`'s to keep.
  *
  * A word starting with one of the `MARKED` marks asks for no species and is offered none. After a `#` the `tags` take
  * their place, all but Remote Trade, which is a term with a row already.
@@ -509,9 +517,12 @@ export function completions(typed: string, tags: readonly string[] = []): Comple
 
   const matched = CATALOGUE.filter(({ row, aliases }) =>
     wanted(sought, { label: row.label, term: row.writes, aliases }),
-  ).map((entry) => ({ entry, rank: rank(entry, sought) }));
+  )
+    .map((entry) => ({ row: entry.row, rank: rank(entry, sought) }))
+    .sort((a, b) => a.rank - b.rank);
 
-  const leading = matched.filter((one) => one.rank < 2).sort((a, b) => a.rank - b.rank);
+  const ranked = (from: number, to: number) =>
+    matched.filter((one) => one.rank >= from && one.rank <= to).map(({ row }) => row);
 
   const tagRows = (sought.startsWith('#') ? nearestFirst(tags, sought.slice(1)) : [])
     .map((name) => ({ writes: `#${atomValue(name)}`, label: name, kind: 'Tag' }))
@@ -532,11 +543,13 @@ export function completions(typed: string, tags: readonly string[] = []): Comple
   });
 
   return [
-    ...leading.map(({ entry }) => entry.row),
+    ...ranked(0, 2),
     ...namedSpans(sought),
     ...tagRows,
-    ...species,
-    ...matched.filter((one) => one.rank === 2).map(({ entry }) => entry.row),
+    ...species.filter(({ label }) => starts(label, sought)),
+    ...ranked(3, 3),
+    ...species.filter(({ label }) => !starts(label, sought)),
+    ...ranked(4, 4),
   ]
     .slice(0, LIMIT)
     .map((row) => ({ ...row, note: row.kind }));
