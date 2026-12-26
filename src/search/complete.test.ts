@@ -1082,6 +1082,7 @@ test('the box reads the site’s own words as the game’s, where a search from 
   }
 
   expect(readBox('shiny defence(15)').error).toBe('An `&` or a `,` is missing in front of `defence`');
+  expect(read('shiny defence(15)').error).toBe('There is no function called `defence`');
 });
 
 test('a joiner just typed starts a clause, where the kinds are offered unasked', () => {

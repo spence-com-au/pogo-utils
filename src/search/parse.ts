@@ -338,7 +338,7 @@ const joined = (junction: Junction, parts: readonly Node[]) =>
  * joined the way the junction around it is goes into that junction, `a & (b & c)` being `a & b & c` and `!(a, (b, c))`
  * being `!a & !b & !c`: it says nothing the junction does not, and `layout.ts` tidies it away in the box all the same.
  */
-function parse(all: readonly Token[]): Node {
+function parse(all: readonly Token[], inBox: boolean): Node {
   let at = 0;
 
   const next = () => all[at];
@@ -437,7 +437,7 @@ function parse(all: readonly Token[]): Node {
 
       if (touching) {
         throw new Error(
-          isAtomName(inGameWords(name))
+          isAtomName(inBox ? inGameWords(name) : name)
             ? `An \`&\` or a \`,\` is missing in front of \`${name}\``
             : `There is no function called \`${name}\``,
         );
@@ -494,7 +494,7 @@ export function read(text: string, inBox = false): Read {
   }
 
   try {
-    const node = parse(tokenise(text, inBox));
+    const node = parse(tokenise(text, inBox), inBox);
     const tree = node.kind === 'group' ? node : group('all', [node]);
 
     if (levels(tree) > NESTING) {
