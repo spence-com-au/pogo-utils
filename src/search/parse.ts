@@ -79,6 +79,10 @@ function inside(text: string, range: Range): string | null {
   return text.slice(range.prefix.length, text.length - suffix.length);
 }
 
+/** The number a bound's digits stand for. The phrase list says of a year: "Two digit yy is assumed 20yy." */
+const numberIn = (digits: string | undefined, { id }: Range) =>
+  Number(digits) + (id === 'year' && Number(digits) < 100 ? 2000 : 0);
+
 /**
  * The pill a word becomes.
  *
@@ -149,8 +153,8 @@ function pill(text: string, negated: boolean): Leaf {
      *
      * A top that is not opened is the bound after the dash, or the bare `{N}` where there is no dash.
      */
-    const from = low === undefined || ceiling ? null : bounded(Number(low), range);
-    const to = opened ? null : bounded(Number(high ?? low), range);
+    const from = low === undefined || ceiling ? null : bounded(numberIn(low, range), range);
+    const to = opened ? null : bounded(numberIn(high ?? low, range), range);
     const turned = from !== null && to !== null && from > to;
 
     return { kind: 'range', id: range.id, from: turned ? to : from, to: turned ? from : to, negated };

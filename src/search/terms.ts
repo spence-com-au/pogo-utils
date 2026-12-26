@@ -690,7 +690,8 @@ const MAX_MOVE_HELP = 'The level of one of its three Max moves, from `1` to `3`.
  * Zacian at level 50 is 5629 CP by the game master's own stats, and a Mega Mewtwo Y is past 7000.
  *
  * The year takes the same reading: a ceiling a few years out would turn `year2031` into `year2030` the day the game
- * reached it. 2099 is past any year a Pokémon is caught in, so the clamp never lands on a real search.
+ * reached it. 2099 is past any year a Pokémon is caught in, and `parse.ts` reads `year24` as 2024 before it is bounded,
+ * so the clamp never lands on a real search.
  *
  * `megalevel`'s ceiling of 4 is Super Max, the fourth and highest level, which the game added on 2026-02-20 and
  * Niantic's own [FAQ 3331] documents outright: "Super Max Level can only be unlocked by using the Pokémon's Mega

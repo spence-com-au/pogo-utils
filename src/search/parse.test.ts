@@ -434,6 +434,25 @@ test('a typed span is bounded by the range, so it is a pill the number boxes cou
   }
 });
 
+test('a year of two digits is one of this century, as the game reads it', () => {
+  for (const [typed, written] of [
+    ['year24-', 'year2024-'],
+    ['year20', 'year2020'],
+    ['year20-2021', 'year2020-2021'],
+    ['year2020-21', 'year2020-2021'],
+    ['year-18', 'year-2018'],
+    ['!year25', '!year2025'],
+
+    // Before the game was out, as `year2005` is.
+    ['year05', 'year2016'],
+  ] as const) {
+    expect({ typed, written: stringFor(typed) }).toEqual({ typed, written });
+  }
+
+  // Two digits are two digits in any other range.
+  expect(stringFor('cp24-')).toBe('cp24-');
+});
+
 test('an age a launch-day Pokémon has reached reads back as itself', () => {
   // Counted from the day the game launched rather than written down, since the oldest catch goes on getting older.
   const days = Math.floor((Date.now() - Date.UTC(2016, 6, 6)) / 86_400_000);
