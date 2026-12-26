@@ -718,6 +718,14 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
   }
 });
 
+test('the Pokédex tabs show part of the next one beside the one they scroll to', () => {
+  // A row that ends with the open tab looks complete, though more of them follow (#2682).
+  const declared = declaredIn('pokedex');
+  const beside = parseInt(declared.get('.modes scroll-padding-inline') ?? '', 10);
+
+  expect(beside - parseInt(declared.get('.modes gap') ?? '', 10)).toBeGreaterThanOrEqual(24);
+});
+
 test.each(['events', 'search'])('the room the %s sheet keeps above what the focus goes to is measured', (page) => {
   // A property nothing set would drop the room in silence, and tabbing back up the page would go behind what it keeps
   // pinned again (#1960, #2201).

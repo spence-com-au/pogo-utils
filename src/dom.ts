@@ -115,8 +115,9 @@ export function stepByArrow(event: KeyboardEvent, step: (by: number) => void) {
 }
 
 /**
- * Scrolls `strip`, where it scrolls sideways, as far as it takes to have all of the item matching `selector` in view.
- * By the strip's own `scrollLeft` rather than `scrollIntoView`, which would scroll the page too.
+ * Scrolls `strip`, where it scrolls sideways, as far as it takes to have all of the item matching `selector` in view,
+ * with the strip's `scroll-padding` beside it, as a browser keeps beside what it scrolls to. By the strip's own
+ * `scrollLeft` rather than `scrollIntoView`, which would scroll the page too.
  */
 export function showIn(strip: HTMLElement | null, selector: string) {
   const item = strip?.querySelector<HTMLElement>(selector);
@@ -125,12 +126,15 @@ export function showIn(strip: HTMLElement | null, selector: string) {
     return;
   }
 
-  const left = item.offsetLeft - strip.offsetLeft;
+  // A strip that sets none has `auto`, which is no number.
+  const { scrollPaddingLeft, scrollPaddingRight } = getComputedStyle(strip);
+  const left = item.offsetLeft - strip.offsetLeft - (parseFloat(scrollPaddingLeft) || 0);
+  const right = item.offsetLeft - strip.offsetLeft + item.offsetWidth + (parseFloat(scrollPaddingRight) || 0);
 
   if (left < strip.scrollLeft) {
     strip.scrollLeft = left;
-  } else if (left + item.offsetWidth > strip.scrollLeft + strip.clientWidth) {
-    strip.scrollLeft = left + item.offsetWidth - strip.clientWidth;
+  } else if (right > strip.scrollLeft + strip.clientWidth) {
+    strip.scrollLeft = right - strip.clientWidth;
   }
 }
 
