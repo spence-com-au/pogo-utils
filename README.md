@@ -557,7 +557,8 @@ The tabs along the foot — Pokémon, Shiny, XXL, XXS and 100% — redraw the gr
 for every species in the game; each of the others fills a tile once any form of the species is marked in that hunt, as
 the game does once any form is registered, and leaves the rest as an empty numbered tile, as the game shows a slot not
 yet registered. The Shiny dex turns the page gold. The card heading the grid counts what is registered in the open mode
-against what the filters leave, with the counts for the four hunt modes — Shiny, XXL, XXS and 100% — beneath.
+against what the filters leave, with the counts for the four hunt modes — Shiny, XXL, XXS and 100% — beneath. While a
+search or a filter is on, its words are under the region's name.
 
 Picking a tile opens the species on a band of its type colour: its normal and shiny picture, its types, what is true of
 it, switches for what the reader has registered, each of its forms and regional variants with the same answers, and a
