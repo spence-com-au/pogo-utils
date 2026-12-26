@@ -2313,6 +2313,36 @@ test('a read a newer one overtook is made again by the next check', async () => 
   expect(mocks.parseSnapshot).toHaveBeenCalledExactlyOnceWith('the newer export');
 });
 
+test("a site backup's export gives way to the kept folder's as soon as that may be read, changed or not", async () => {
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
+
+  const store = await nextVisit();
+
+  const imported = async () => {
+    const copy = { text: 'the export in the backup', at: 1_000 };
+
+    await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
+    await store.restored();
+  };
+
+  await imported();
+  expect(mocks.parseSnapshot.mock.calls).toEqual([['the export in the backup'], ['the export']]);
+  expect(store.readAt).toBeGreaterThan(1_000);
+  expect(keptPick).toStrictEqual({ folder, modified: 1 });
+
+  // The next import comes as the browser would ask before the folder is read, which only a press can have it do.
+  file.permission = 'prompt';
+  await imported();
+  expect(store.readAt).toBe(1_000);
+
+  file.permission = 'granted';
+  mocks.parseSnapshot.mockClear();
+  await nextVisit();
+  expect(mocks.parseSnapshot).toHaveBeenCalledExactlyOnceWith('the export');
+});
+
 test('a changed export that does not parse says why once, and is not read again on the next visit', async () => {
   changed('not json');
   mocks.parseSnapshot.mockImplementation(() => {
@@ -2554,6 +2584,36 @@ test('a check while the picker is open leaves the pick to read the export', asyn
   expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
   expect(keptPick).toStrictEqual({ folder, modified: 1 });
+});
+
+test('a press while the picker is open leaves the pick to finish, and the next opens a picker again', async () => {
+  const { folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
+
+  const store = new InventoryStore(phones);
+  await store.checkFile();
+
+  const other = picked();
+  Object.assign(other.folder, { name: 'Other' });
+
+  let choose: (picked: FileSystemDirectoryHandle | null) => void = () => {};
+  mocks.pickFolder.mockReturnValue(new Promise((resolve) => (choose = resolve)));
+
+  const presses = [store.pick(), store.pick(), store.refreshFile()];
+  expect(mocks.pickFolder).toHaveBeenCalledTimes(1);
+
+  choose(other.folder);
+  await Promise.all(presses);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(keptPick).toStrictEqual({ folder: other.folder, modified: 1 });
+
+  // One closed with nothing picked, and one that failed.
+  mocks.pickFolder.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('not from a press'));
+  await store.pick();
+  await store.pick();
+  await store.pick();
+  expect(mocks.pickFolder).toHaveBeenCalledTimes(4);
 });
 
 test('a check while Refresh asks the browser leaves the Refresh to read the export', async () => {

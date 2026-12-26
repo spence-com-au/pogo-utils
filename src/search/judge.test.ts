@@ -854,6 +854,12 @@ test('a second charged slot still locked holds the move the game fills it with',
   expect([PIKACHU, moonblast, MAROWAK].map((row) => ask('@3mo', row))).toEqual(['yes', 'yes', 'no']);
   expect(ask('@1mov, @2mov', holding(PIKACHU, 0, 0))).toBe('no');
 
+  // A slot typed twice asks for a move whose name starts with the second digit, which none does.
+  for (const text of ['@13move', '@23move', '@33move', '@33mov']) {
+    expect(ask(text, PIKACHU)).toBe('no');
+    expect(ask(`!${text}`, PIKACHU)).toBe('yes');
+  }
+
   // A move the game data does not number may be Moonblast, but fills the slot all the same.
   const unnamed = holding(PIKACHU, 'Quick Attack', 'Discharge', 99999);
 

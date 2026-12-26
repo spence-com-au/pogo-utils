@@ -24,7 +24,7 @@ import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
-import { greyed, keepFocus } from '../focus.js';
+import { greyed, isFocusLost, keepFocus } from '../focus.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
 import { copyHint } from '../platform.js';
@@ -38,7 +38,7 @@ import { usePhone } from '../phone-store.js';
 import { useCanConnect } from '../phone-turn.js';
 import { wornTitles } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
-import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
+import { drawnBy, groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import {
   cardLabel,
   foundAgain,
@@ -161,7 +161,8 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
  * background. Both cards draw it, so a group's card stays a Pokémon card's height.
  *
  * A null `sprite` is a species with no picture, drawn as a question mark; an undefined one is a group of many species,
- * which has no one Pokémon to draw and leaves the portrait empty.
+ * which has no one Pokémon to draw and leaves the portrait empty. The picture is keyed by what it shows, since an
+ * `<img>` given a new one goes on drawing the last until it has loaded: in the details, that of the Pokémon before.
  *
  * The art is what `backgroundArt` makes of the background's `image` and `effect`, and the stage's own background rather
  * than an image of its own: a picture `pogo_assets` lacks, of which the site has no copy, draws nothing, where an image
@@ -196,7 +197,7 @@ function Stage({
             ?
           </span>
         ) : (
-          sprite !== undefined && <Sprite src={sprite} size={256} />
+          sprite !== undefined && <Sprite key={sprite} src={sprite} size={256} />
         )}
       </span>
       <Overlays marks={marks} corner="bottom-right" />
@@ -1101,7 +1102,7 @@ export function Detail({
   useEffect(() => {
     const dialog = prevRef.current?.closest('dialog');
 
-    if (document.activeElement !== document.body || !dialog?.open) {
+    if (!isFocusLost() || !dialog?.open) {
       return;
     }
 
@@ -1295,6 +1296,7 @@ export function Results({
   const found = useMemo(() => (rows && judge ? resultsOf(searched, rows, judge) : null), [searched, rows, judge]);
   const matches = useMemo(() => (found && 'matches' in found ? found.matches : null), [found]);
   const groups = useMemo(() => (matches && grouped ? groupsOf(matches, group, sort) : null), [matches, group, sort]);
+  const looks = useMemo(() => drawnBy(matches ?? [], group), [matches, group]);
   const ungrouped = useMemo(() => (matches && !grouped ? sorted(matches, sort) : []), [matches, grouped, sort]);
   const opened = groups?.find(({ key }) => key === openKey) ?? null;
 
@@ -1738,7 +1740,7 @@ export function Results({
             items={groups}
             keyOf={({ key }) => key}
             card={(one, place, of) => {
-              const sample = sampleOf(one, group);
+              const sample = sampleOf(one, looks);
 
               return (
                 <GroupCard

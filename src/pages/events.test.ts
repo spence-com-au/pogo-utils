@@ -55,12 +55,27 @@ function opened(key: string, what: string) {
   };
 }
 
+test('the New button on a card has a name that starts with New, for a voice command to find it by', async () => {
+  vi.stubGlobal('fetch', async (url: string) =>
+    Response.json(url.endsWith('events-feed.json') ? [feedEvent('new')] : []),
+  );
+  localStorage.setItem(KEYS.seen, JSON.stringify({ through: null, ids: [] }));
+  await eventStore.load();
+  entry = { key: 'new' };
+
+  const buttons = [...drawn(h(EventsPage, { query: '' })).getElementsByTagName('button')];
+  const mark = buttons.find((button) => button.textContent === 'New');
+
+  expect(mark?.getAttribute('aria-label')).toBe('New: mark “Event new” as seen');
+});
+
 test('Back shows only the new or dismissed events where they were left so, and a new visit every one', async () => {
   const feed = ['seen', 'new', 'dismissed'].map(feedEvent);
 
   vi.stubGlobal('fetch', async (url: string) => Response.json(url.endsWith('events-feed.json') ? feed : []));
   localStorage.setItem(KEYS.seen, JSON.stringify({ through: null, ids: ['seen', 'dismissed'] }));
   localStorage.setItem(KEYS.dismissed, JSON.stringify(['dismissed']));
+  eventStore.restored();
   await eventStore.load();
 
   const all = ['Event seen', 'Event new'];

@@ -779,7 +779,9 @@ const RANGE_TABLE = [
     label: 'Quantity',
     min: 1,
     max: 99999,
-    help: 'Counts how many you have of its species, whatever the form.',
+    help:
+      'Counts every one you have of its species, shiny or not and in any form. To count only what a search finds, ' +
+      'group by Species.',
   },
   {
     id: 'countcandy',

@@ -12,7 +12,7 @@ import { ENTRIES, HUNTS } from '../pokedex/entries.js';
 import { MARK_KEYS } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import { UNSAVED } from '../stored-list.js';
-import { drawn, press } from '../testing/drawn.js';
+import { drawn, press, send } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 
 // A press would run the page's, which want a browser.
@@ -83,6 +83,12 @@ test('the page names the search and the filters that are on, and not the region 
     'Filtered by: char · In Pokémon GO · Spawns in the wild · Missing XXL',
   );
   expect(named('m=xxl&g=1')).toBeUndefined();
+});
+
+test('the foot of the page says that a link does not hold what the reader has marked', () => {
+  const [foot] = drawn(h(PokedexPage, { query: 'm=shiny&f=hunt-shiny' })).getElementsByTagName('footer');
+
+  expect(foot?.textContent).toMatch(/A link holds the filters but not what you have marked/);
 });
 
 test('a region is complete in a hunt with all there is to register, and the plain dex counts every species', () => {
@@ -200,6 +206,26 @@ test('a tile marked among the missing ones keeps its place until Done', () => {
   expect(shown()).toEqual(['0001', '0003']);
 });
 
+test('Enter held down is one press, on the marking buttons, on a tile and on an entry’s switches and Close', () => {
+  const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
+
+  for (const [attribute, value] of [
+    ['class', 'marking'],
+    ['class', 'grid'],
+    ['aria-labelledby', 'registeredLabel'],
+    ['class', 'close'],
+  ] as const) {
+    const box = everything.find((one) => one.getAttribute(attribute) === value) as Element;
+    const preventDefault = vi.fn();
+
+    send(box, { type: 'keydown', key: 'Enter', repeat: false, preventDefault });
+    expect(preventDefault, value).not.toHaveBeenCalled();
+
+    send(box, { type: 'keydown', key: 'Enter', repeat: true, preventDefault });
+    expect(preventDefault, value).toHaveBeenCalledOnce();
+  }
+});
+
 test('a mark that could not be saved is said until the reader moves on from it', () => {
   const { tile, button, status } = grid('m=xxl&q=saur');
 
@@ -213,6 +239,25 @@ test('a mark that could not be saved is said until the reader moves on from it',
     press(button(next));
     expect(status()).not.toBe(UNSAVED);
   }
+});
+
+test('a double press turns marking on or off once, and does nothing to the tile behind the button', () => {
+  const { page, tile, button } = grid('m=shiny');
+  const start = button('Mark what you have');
+
+  press(start);
+  press(start, 2);
+  expect(start.textContent).toBe('Done');
+
+  // Bulbasaur has one shiny form to mark, and Meowth three, for which its entry opens.
+  press(tile('0001'), 2);
+  press(tile('0052'), 2);
+  expect(localStorage.getItem(MARK_KEYS.shiny)).toBeNull();
+  expect([...page.getElementsByTagName('h2')].some((name) => name.textContent === 'Meowth')).toBe(false);
+
+  press(start);
+  press(start, 2);
+  expect(start.textContent).toBe('Mark what you have');
 });
 
 test('a marked tile goes once the reader changes what the grid shows', () => {
