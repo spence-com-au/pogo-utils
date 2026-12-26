@@ -43,6 +43,7 @@ import {
   cardLabel,
   foundAgain,
   movesOf,
+  moveWords,
   pokedexLink,
   sectionsOf,
   stepFrom,
@@ -95,10 +96,7 @@ function MovesLine({ row }: { row: Row }) {
   const moves = [...fast, ...charged];
 
   return (
-    <span
-      class={moves.length === 0 ? 'moves none' : 'moves'}
-      title={moves.map(({ name, legacy }) => (legacy ? `${name} (legacy)` : name)).join(' / ')}
-    >
+    <span class={moves.length === 0 ? 'moves none' : 'moves'} title={moveWords(row).join(' / ')}>
       <span class="list">
         {moves.map(({ name, legacy }, index) => (
           <span key={index} class="move">
@@ -212,7 +210,7 @@ const extraOf = (row: Row) =>
 
 /**
  * One Pokémon's card. The whole card is the button that opens its detail, its label telling a screen reader what the
- * pictures round the sprite show.
+ * card shows, the pictures round the sprite among it.
  */
 function Card({
   row,
