@@ -10,7 +10,7 @@
  * dismissals apply to all three.
  */
 
-import { Fragment, type ComponentChildren, type HTMLAttributes } from 'preact';
+import { Fragment, type ComponentChildren, type HTMLAttributes, type TargetedEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { byCodeUnit } from '../code-unit.js';
@@ -21,6 +21,7 @@ import {
   agendaOf,
   bySoonestEnd,
   DAY_MS,
+  earlierMonthOf,
   layoutTracks,
   listedIn,
   nextMonthOf,
@@ -54,6 +55,7 @@ import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT } from '../generated.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
+import { contains } from '../pokemon/names.js';
 import { isRepeated } from '../popover.js';
 import { replaceQuery, toHash } from '../router.js';
 
@@ -156,6 +158,9 @@ const TRACK_DAY_PX = 40;
 const TRACK_BAR_H = 22;
 const TRACK_LANE_GAP = 4;
 const TRACK_LABEL_PX = 132;
+
+/** How many days apart the dates are. A phone fits five days across, so two keeps a whole date in sight on one. */
+const TRACK_DATE_DAYS = 2;
 
 /** The size of the name on a bar, and the space either side of it, handed over as `--bar-text` and `--bar-pad`. */
 const TRACK_TEXT_PX = 11;
@@ -323,10 +328,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read
    * live rather than as a snapshot of the IDs, so a card opened or marked as seen drops out as its mark does.
    */
-  const [onlyNew, setOnlyNew] = useState(false);
+  const [onlyNew, setOnlyNew] = useKept('onlyNew', false);
 
   /** Whether the reader has narrowed the cards to the dismissed events, by pressing the summary's count of them. */
-  const [onlyDismissed, setOnlyDismissed] = useState(false);
+  const [onlyDismissed, setOnlyDismissed] = useKept('onlyDismissed', false);
 
   /**
    * The IDs of the events dismissed since the reader last changed what the page shows, whose cards give their places to
@@ -364,6 +369,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const subscribeRef = useRef<HTMLDialogElement>(null);
   const missedRef = useRef<HTMLParagraphElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
+  const datesRef = useRef<HTMLDivElement>(null);
 
   /** Whether the month about to be drawn was opened from the foot of the last one; spent as it is drawn. */
   const fromFoot = useRef(false);
@@ -621,6 +627,23 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   usePinned(toolbarRef);
 
+  /** How far along the timeline and the dates over it were last put. */
+  const along = useRef(0);
+
+  /**
+   * Keeps the timeline and the dates over it together, whichever of the two the reader scrolls. The one brought along
+   * then reports a scroll too, which is known by its place and left alone: the other may have moved on by then, and
+   * would be dragged back.
+   */
+  function scrollTogether({ currentTarget }: TargetedEvent<HTMLDivElement>) {
+    const other = currentTarget === datesRef.current ? timelineRef.current : datesRef.current;
+
+    if (other !== null && currentTarget.scrollLeft !== along.current) {
+      other.scrollLeft = currentTarget.scrollLeft;
+      along.current = other.scrollLeft;
+    }
+  }
+
   /** Where the timeline was before the search in the box, and where the search left it. */
   const searched = useRef<{ from: number; to: number } | null>(null);
 
@@ -640,6 +663,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
     if (timeline === null) {
       searched.current = null;
+      along.current = 0;
 
       return;
     }
@@ -1174,10 +1198,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const draws = (ev: ParsedEvent) => listed.has(ev);
     const inMonth = visible.filter(draws).length;
 
-    // Narrowing can empty a month that has events, so an empty one says that nothing matches and leads to the next
-    // month where something does.
-    const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month, now) : null;
-    const none = inMonth === 0 ? 'No match this month.' : 'No match today.';
+    // Narrowing can empty a month that has events, so an empty one leads to the next month where something matches, or
+    // back to the nearest where nothing later does.
+    const matchMonth =
+      narrowed && inMonth === 0 ? (nextMonthOf(visible, month, now) ?? earlierMonthOf(visible, month, now)) : null;
+
+    // Held against every event, so that one in a past month, or that the filters hide, is not said to be nowhere.
+    const found = events.some(({ name }) => contains(name, search));
+    const none = !found ? 'No event matches.' : inMonth === 0 ? 'No match this month.' : 'No match today.';
 
     /**
      * How many of the days come before today, which are the first that many since the days run in order. Counted in the
@@ -1294,17 +1322,18 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               <p class="agenda-none">{narrowed ? none : 'No events this month.'}</p>
             )}
 
-            {nextMatch !== null && (
+            {matchMonth !== null && (
               <button
                 type="button"
                 class="navbtn agenda-match"
                 onClick={() => {
                   // The button goes with the month, so the focus goes to Today, which leads back.
                   keepFocus('.calbar .navbtn');
-                  showMonth(nextMatch.getFullYear() * 12 + nextMatch.getMonth());
+                  showMonth(matchMonth.getFullYear() * 12 + matchMonth.getMonth());
                 }}
               >
-                Next match: {(nextMatch.getFullYear() === year ? monthNameFmt : monthFmt).format(nextMatch)}
+                {matchMonth < month ? 'Earlier' : 'Next'} match:{' '}
+                {(matchMonth.getFullYear() === year ? monthNameFmt : monthFmt).format(matchMonth)}
               </button>
             )}
 
@@ -1355,16 +1384,18 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             const bar = trackBar(item, rangeStartMs, rangeEndMs, TRACK_DAY_PX);
             const status = statusOf(item.ev, now).kind;
             const dismissed = isDismissed(prefs, item.ev);
+            const fresh = isNew(item.ev);
+            const marks = `${fresh ? ' · new' : ''}${dismissed ? ' · dismissed' : ''}`;
 
             return eventBar(
               item.ev,
               {
                 class: [
-                  `bar ${status}${isNew(item.ev) ? ' new' : ''}${typeClass(item.ev.eventType)}`,
+                  `bar ${status}${fresh ? ' new' : ''}${typeClass(item.ev.eventType)}`,
                   ...(dismissed ? ['dismissed'] : []),
                   ...(item.beside === null ? [] : ['short', item.beside]),
                 ].join(' '),
-                title: `${item.ev.name} — ${timeRange(item.ev, now)}${dismissed ? ' · dismissed' : ''}`,
+                title: `${item.ev.name} — ${timeRange(item.ev, now)}${marks}`,
                 style: {
                   left: `${bar.left}px`,
                   width: `${bar.width}px`,
@@ -1372,13 +1403,35 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                   height: `${TRACK_BAR_H}px`,
                 },
               },
-              item.beside === null ? item.ev.name : <span class="beside">{item.ev.name}</span>,
+              <>
+                {item.beside === null ? item.ev.name : <span class="beside">{item.ev.name}</span>}
+                {/* The ring is for the eye, and not every screen reader reads a title. */}
+                {fresh && (
+                  <>
+                    {' '}
+                    <span class="sr">New</span>
+                  </>
+                )}
+              </>,
               opening(item.ev),
             );
           })}
         </div>,
       ];
     });
+
+    /** The columns, which the dates and the rows under them are each laid out in. */
+    const grid = {
+      class: 'tracks-inner',
+      style: {
+        'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`,
+        '--track-day': `${TRACK_DAY_PX}px`,
+        '--bar-text': `${TRACK_TEXT_PX}px`,
+        '--bar-pad': `${TRACK_PAD_PX}px`,
+      },
+    };
+
+    const today = <div class="track-today" style={{ left: `${TRACK_LABEL_PX + todayX}px` }} />;
 
     return {
       /** Against the longest the timeline gets rather than its length now, which a type let through can add to. */
@@ -1392,32 +1445,30 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       ].join(' · '),
       body: (
         <div class="tracks">
+          <div class="tracks-dates" ref={datesRef} tabIndex={-1} onScroll={scrollTogether}>
+            <div {...grid}>
+              <div class="track-corner">Tracks</div>
+              <div class="track-axis" style={{ width: `${width}px` }}>
+                {/* The daily gridline comes from the CSS background. */}
+                {Array.from({ length: Math.ceil(span / TRACK_DATE_DAYS) }, (_, at) => (
+                  <span key={at} class="axis-tick" style={{ left: `${at * TRACK_DATE_DAYS * TRACK_DAY_PX}px` }}>
+                    {dayFmt.format(addDays(rangeStart, at * TRACK_DATE_DAYS))}
+                  </span>
+                ))}
+              </div>
+              {today}
+            </div>
+          </div>
           <div
             class="tracks-scroll"
             ref={timelineRef}
             style={{ '--track-label': `${TRACK_LABEL_PX}px` }}
             onKeyUp={showTabbedTo}
+            onScroll={scrollTogether}
           >
-            <div
-              class="tracks-inner"
-              style={{
-                'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`,
-                '--track-day': `${TRACK_DAY_PX}px`,
-                '--bar-text': `${TRACK_TEXT_PX}px`,
-                '--bar-pad': `${TRACK_PAD_PX}px`,
-              }}
-            >
-              <div class="track-corner">Tracks</div>
-              <div class="track-axis" style={{ width: `${width}px` }}>
-                {/* One date label per week down the axis; the daily gridline comes from the CSS background. */}
-                {Array.from({ length: Math.ceil(span / 7) }, (_, week) => (
-                  <span key={week} class="axis-tick" style={{ left: `${week * 7 * TRACK_DAY_PX}px` }}>
-                    {dayFmt.format(addDays(rangeStart, week * 7))}
-                  </span>
-                ))}
-              </div>
+            <div {...grid}>
               {drawnRows}
-              <div class="track-today" style={{ left: `${TRACK_LABEL_PX + todayX}px` }} />
+              {today}
             </div>
           </div>
         </div>

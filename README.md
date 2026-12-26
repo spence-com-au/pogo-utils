@@ -54,10 +54,10 @@ key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed 
 [`src/backup.ts`](src/backup.ts) holds the format, which is versioned: it writes version 4 and still reads 1 to 3, since
 a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
 laid out bumps it and keeps a reader for the old one. [`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page
-already open when an import or another browser tab has written a key it reads. The backup is one of three files the site
-reads, beside PGSharp's export and a Pokédex walk's record, each at a button of its own.
-[`src/site-files.ts`](src/site-files.ts) tells them apart by what is in them, so a button given one of the others says
-which button takes it.
+already open when an import or another browser tab has written a key it reads, or may have while the browser had the
+page put away. The backup is one of three files the site reads, beside PGSharp's export and a Pokédex walk's record,
+each at a button of its own. [`src/site-files.ts`](src/site-files.ts) tells them apart by what is in them, so a button
+given one of the others says which button takes it.
 
 Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
@@ -251,9 +251,9 @@ would expect.
 Floating time is where calendar apps differ, and it is worth knowing which one you are using. Apple Calendar and
 Thunderbird implement it, and show a local event at the hour it says. Google Calendar does not: with no calendar-level
 timezone in the file to anchor them to, it reads those times as UTC, so a 2pm Community Day arrives at 2pm UTC rather
-than 2pm where you are. Pinning them with `X-WR-TIMEZONE` would fix that for one timezone and break it for every
-subscriber outside that zone, so the calendar feed leaves them floating — correct by the spec, and correct in a reader
-that follows it.
+than 2pm where you are. The steps for it on the page warn of that. Pinning them with `X-WR-TIMEZONE` would fix that for
+one timezone and break it for every subscriber outside that zone, so the calendar feed leaves them floating — correct by
+the spec, and correct in a reader that follows it.
 
 ## Search strings
 
@@ -321,14 +321,15 @@ rather than beside them.
 
 A **term** is a word the table owns, which is most of them — `shiny`, `candyxl`, `party`, `kanto`, `@special`. Where the
 game takes a second spelling of one, the term lists it under `spellings`: `favourite` and `ultra beasts` are read as the
-`favorite` and `ultrabeast` terms, and the term still writes its own word. A **span** is a phrase and a range of values:
-`cp100-2000`, `countcandy248-`, `maxspirit1-`. A span's phrase sits _behind_ the numbers for the three IVs, `hp{N}`
-being the stat where `{N}hp` is the IV, which is the one shape a prefix alone could not write and the reason a range
-carries a `suffix` as well. Where the game names a range's values rather than counting them, the range carries those
-names as `levels` and the pill picks from them instead of taking digits: a buddy level is `0` for Not a Buddy through
-`5` for a Best Buddy, and `buddy2-` is Good Buddy or better. And anything else is the reader's **own text** — a name, a
-nickname, `@hydro pump`, `#keepers` — which is what the game does with a word it does not know, and so needs no kind of
-its own.
+`favorite` and `ultrabeast` terms, and the term still writes its own word. The Search box also reads two words that are
+the site's rather than the game's, `genderless` for `genderunknown` and `defence` for `defense`, and writes the game's.
+A **span** is a phrase and a range of values: `cp100-2000`, `countcandy248-`, `maxspirit1-`. A span's phrase sits
+_behind_ the numbers for the three IVs, `hp{N}` being the stat where `{N}hp` is the IV, which is the one shape a prefix
+alone could not write and the reason a range carries a `suffix` as well. Where the game names a range's values rather
+than counting them, the range carries those names as `levels` and the pill picks from them instead of taking digits: a
+buddy level is `0` for Not a Buddy through `5` for a Best Buddy, and `buddy2-` is Good Buddy or better. And anything
+else is the reader's **own text** — a name, a nickname, `@hydro pump`, `#keepers` — which is what the game does with a
+word it does not know, and so needs no kind of its own.
 
 The eighteen types are read four ways, which is four groups rather than a mode over one: `fire` is the type, `<fire`
 what hurts it, `>fire` what it can hurt and `@fire` a move it carries. The four share a hue, there being room on the
@@ -370,10 +371,11 @@ Water, or a shiny Grass_ is a natural thing to place, and it spreads to two to t
 Dropping those clauses afterwards cannot help, the cap being reached while they are built.
 
 Three costs are worth knowing. An `any` **multiplies** where an `all` adds, so a few groups with nothing in common buy a
-great many characters; the converter refuses past a thousand clauses rather than build a string no search box could
-hold. A clause that asks nothing is dropped — a pill with no bounds filled in yet, or a group with nothing in it, asks
-nothing and is read that way rather than guessed at. And the conversion only means what it says if a comma binds tighter
-than an ampersand, which is the one thing everything here rests on — and which the
+great many characters; the converter refuses past a thousand clauses, or past fifty thousand pills between them, rather
+than build a string no search box could hold. A clause that asks nothing is dropped — a pill with no bounds filled in
+yet, or a group with nothing in it, asks nothing and is read that way rather than guessed at. A term typed without the
+number it needs, as in `shiny & buddy`, is left out too, and a line under the box says so. And the conversion only means
+what it says if a comma binds tighter than an ampersand, which is the one thing everything here rests on — and which the
 [community phrase list](https://leidwesen.github.io/SearchPhrases/) states outright for this search box: "`&` and `,`
 can be used multiple times in one search. Ambiguity is resolved by always considering `,`s nested inside `&`s", with
 `meowth,alola&vulpix,galar` as the example. Niantic's own list never combines the two operators, so that is the source
@@ -394,15 +396,19 @@ brackets, and the page writes out something the game will take.
 
 The pills and the text are two views of one tree, and focus is the hinge: the box shows pills when nobody is typing in
 it, and the reader's own text, brackets and all, while they are. Nothing about focus is in the link or in storage — a
-link carries the arrangement, and the text seeds from it on the way in.
+link carries the arrangement, and the text seeds from it on the way in. Text the box cannot read, as with a bracket
+still open, is in no link, so [`src/search/unread.ts`](src/search/unread.ts) keeps it for the browser tab: after a look
+at another page, Back or a reload it is back in the box, with the line that says what is wrong with it.
 
 While the reader types, [`src/search/complete.ts`](src/search/complete.ts) tints each word by what it reads as — a term
 in its category's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
 terms whose label, word or alias it matches, each range by its phrase, each atom empty with the caret between its
 brackets, each named level, the move slots, the open export's tags behind a `#`, and the species, the first of them with
 its family. That list is eight rows at most, with each row's kind beside it, so a reader who has not found theirs types
-on rather than reads on. A word not yet started is offered the catalogue's kinds instead — Status, Type, Ranges and the
-rest — each opening its own rows, which is how a reader who does not know what to type finds out what there is.
+on rather than reads on. Once a row is taken at the end of the search, the next term typed gets an `&` in front of it by
+itself, as it does after _Type to add_. A word not yet started is offered the catalogue's kinds instead — Status, Type,
+Ranges and the rest — each opening its own rows, which is how a reader who does not know what to type finds out what
+there is.
 
 Between an atom's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
 and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one
@@ -430,7 +436,8 @@ and the one composer takes it from there, so the pills it leaves can be pressed 
 catalogue knows arrives as its own pill, so `shiny` arrives as the Status term and `cp1500-3000` as a span pill with its
 two ends set — boxes where the range counts, named dropdowns where it names, so `buddy2-5` arrives reading _Good Buddy_
 to _Best Buddy_; `1-151` arrives as _Gen 1_, that being the term which already spells it. Anything else is a name, which
-is what the game does with a word it does not know.
+is what the game does with a word it does not know. A species typed without its signs, accents or spaces arrives as the
+game spells it, `mrmime` as `mr. mime`, unless a nickname or a tag in the open export is spelt the way it was typed.
 
 Both of the game's spellings of each operator are read: `&` and `|` are _and_, `,` and `;` and `:` are _or_, and `!`
 rules out what follows — a bracket included, which arrives as the other junction with its pills turned, De Morgan being
@@ -566,8 +573,9 @@ search or a filter is on, its words are under the region's name.
 
 Picking a tile opens the species on a band of its type colour: its normal and shiny picture, its types, what is true of
 it, switches for what the reader has registered, each of its forms and regional variants with the same answers, and a
-link into the **Search** page for it or its family. The arrows step through the species the filters left, and the link
-carries the mode, the filters and the open species.
+link into the **Search** page for it or its family. The arrows step through the species the filters left, and the
+address carries the mode, the filters and the open species. A tile is a link to that address, so it opens in a new tab
+as any link does, except while a press on it marks it.
 
 A **Pokédex mark** says the reader has a species registered, and is made with those switches or, for many at once, with
 **Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it and another take the
@@ -585,7 +593,7 @@ file of a walk run with `--from` and `--to` changes only what it covered. [`src/
 reads it. A form the walk could not name, or one that could be either of two on the page, as the game's one Hippopotas
 could be the male or the female, changes no shiny mark, and the page names the species to check by hand. A file with a
 line that is not a species is refused whole, by the line's number, and where that is its first the page says which file
-Import takes.
+Import takes and what makes it.
 
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
 [`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS and 100% in it. It takes no mark off, since a

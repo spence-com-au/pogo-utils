@@ -746,6 +746,16 @@ test('a pill takes the same room while it is hovered or in use as it does at res
   expect(moves).toEqual([]);
 });
 
+test('a pill keeps to the box it is in at every width, so its ✕ stays in sight', () => {
+  // A window a little wider than a phone has less room for the box, with Copy and the rest beside it (#2776).
+  const declared = declaredIn('search');
+
+  expect(declared.get('.pill max-width')).toBe('100%');
+  expect(declared.get('.pill flex-wrap')).toBe('wrap');
+  expect(declared.get('.pill .face white-space')).toBe('normal');
+  expect(declared.get(".pill:not([data-kind='range']) .face overflow-wrap")).toBe('anywhere');
+});
+
 test('the page behind an open window keeps its place, and does not move sideways as the window opens', () => {
   const declared = declaredIn('theme');
 
@@ -908,6 +918,21 @@ test("every box the Search page draws a filter's own words in breaks a word too 
 
   // Named rather than counted, so a failure says which box a long word would run out of.
   expect(drawn.filter((selector) => !breaking.has(selector))).toEqual([]);
+});
+
+test("an event's name in the Calendar view has the date's room on a phone at 200% zoom, and breaks if it must", () => {
+  // Beside the date it had 34px of the 180 such a phone lays the page out in, and most words are wider than that.
+  const sheet = readFileSync(join(STYLES, 'events.css'), 'utf8');
+  const columns: string[] = [];
+
+  postcss.parse(sheet).walkDecls('grid-template-columns', ({ parent, value }) => {
+    if ((parent as Rule).selector === '.agenda-day' && (parent?.parent as AtRule).params === '(width <= 280px)') {
+      columns.push(value);
+    }
+  });
+
+  expect(columns).toEqual(['minmax(0, 1fr)']);
+  expect(breakingSelectors(sheet)).toContain('.agenda-name');
 });
 
 test('the breaking check reads the one value that narrows a box', () => {
@@ -1192,6 +1217,23 @@ function colourOf(value: string, palette: Map<string, string>): string {
   return name === undefined ? hex(value) : colourOf(palette.get(name) ?? `missing ${name}`, palette);
 }
 
+test.each(['light', 'dark'] as const)('the words in an empty box read at 4.5:1 in the %s theme', (theme) => {
+  // Left to the browser they are a grey of its own, as light as 2.2:1 in Safari's engine, and Firefox fades them.
+  const declared = declaredIn('theme');
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+
+  expect(declared.get('::placeholder opacity')).toBe('1');
+
+  for (const ground of ['--bg', '--panel']) {
+    const ratio = contrast(
+      colourOf(declared.get('::placeholder color') ?? '', palette),
+      colourOf(`var(${ground})`, palette),
+    );
+
+    expect(ratio, ground).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 /** `#rrggbb` as `filter: brightness()` draws it. */
 const brightened = (colour: string, by: number) => joined(channels(colour).map((channel) => channel * by));
 
@@ -1362,7 +1404,19 @@ test.each(['light', 'dark'] as const)('the number beside a group reads at 4.5:1 
   }
 });
 
-test('the row names in the Tracks view stay pinned, and off a bar the keyboard reaches', () => {
+test.each(['light', 'dark'] as const)('the weekday over a day gone by reads at 4.5:1 in the %s theme', (theme) => {
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+  const declared = declaredIn('events');
+  const strength = 100 * Number(declared.get('.agenda-day.past .agenda-date opacity') ?? 1);
+  const drawn = `color-mix(in srgb, ${declared.get('.agenda-date color')} ${strength}%, var(--panel))`;
+
+  expect(contrast(colourOf(drawn, palette), colourOf('var(--panel)', palette))).toBeGreaterThanOrEqual(4.5);
+
+  // Dimmed by the large number under it, which so says that the day is past.
+  expect(declared.get('.agenda-day.past .agenda-date .dn color')).toBe(declared.get('.agenda-date color'));
+});
+
+test('the row names and the dates in the Tracks view stay pinned, and off a bar the keyboard reaches', () => {
   /*
    * A sticky element cannot leave the box that holds it, so the names stay at the left edge only in a grid as wide as
    * its columns, and a grid given no width is only as wide as the scroller. The view opens looking right either way:
@@ -1379,6 +1433,10 @@ test('the row names in the Tracks view stay pinned, and off a bar the keyboard r
   });
 
   expect(declared.get('.tracks-inner width')).toBe('max-content');
+
+  // The dates stick to the nearest box that scrolls, which `hidden` or `auto` would make of the one round the view.
+  expect(declared.get('.tracks overflow')).toBe('clip');
+  expect(declared.get('.tracks-dates top')).toBe('var(--pinned-h)');
 
   const padding = declared.get('.tracks-scroll scroll-padding-left');
 

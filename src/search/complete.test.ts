@@ -5,6 +5,7 @@
 
 import { expect, test } from 'vitest';
 
+import { fold } from '../pokemon/names.js';
 import { ATOMS } from './atoms.js';
 import {
   awaiting,
@@ -25,6 +26,7 @@ import {
   possible,
   readBox,
   restOf,
+  speltOut,
   startsClause,
   stepped,
   steppedOver,
@@ -32,6 +34,8 @@ import {
   tabbed,
   taken,
   tints,
+  waitingAfter,
+  whyLeftOut,
   wordAt,
   type Completion,
   type Owned,
@@ -40,11 +44,11 @@ import { PUNCTUATION, read } from './parse.js';
 import { copiesAs } from './query.js';
 import { SPECIES_NAMES } from './species.js';
 import { CATEGORIES, RANGES, TERMS_BY_ID } from './terms.js';
-import { arranged, isGroup, leafText } from './tree.js';
+import { arranged, isGroup, leafText, spanned } from './tree.js';
 import { emptyView, GROUP_FIELDS } from './view.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { keys as linkSort } from '../testing/search.js';
+import { keys as linkSort, treeOf } from '../testing/search.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 
 /** The rows a word is offered, as what each writes. */
@@ -1039,6 +1043,59 @@ test('a range phrase or a move slot with nothing after it is dropped, with its `
   expect(finished('4attack & @1fire')).toBe('4attack & @1fire');
 });
 
+test('what is left out of a search for want of a number or a move is said, and what goes after it', () => {
+  const said = (text: string) => readBox(text).leftOut.map(whyLeftOut);
+
+  expect(said('!shiny & !buddy')).toEqual(['`buddy` needs a number, as in `buddy5`, so it was left out.']);
+  expect(said('Buddy | sort by cp')).toEqual(['`buddy` needs a number, as in `buddy5`, so it was left out.']);
+  expect(said('attack, hp & !(@1) & year & hp')).toEqual([
+    '`attack` needs a number, as in `4attack`, so it was left out.',
+    '`@1` needs a move after it, so it was left out.',
+    '`year` needs a number, as in `year2016`, so it was left out.',
+    '`hp` needs a number, as in `hp100`, so it was left out.',
+  ]);
+  expect(said('shiny & defence')).toEqual(['`defence` needs a number, as in `4defense`, so it was left out.']);
+
+  // Every example reads as the pill it is of. A joiner alone was no term, and a phrase that is one stays.
+  for (const range of RANGES) {
+    for (const [, example = ''] of said(spanned(range, ''))
+      .join()
+      .matchAll(/as in `(.*?)`/g)) {
+      expect(read(example).tree, example).toMatchObject({ parts: [{ kind: 'range' }] });
+    }
+  }
+
+  expect([...said('shiny & '), ...said('shiny & mega'), ...said('cp1500'), ...said('')]).toEqual([]);
+});
+
+test('a species typed without its signs, accents or spaces is written as the game spells it', () => {
+  const written = (text: string, rows: readonly Row[] = []) => arranged(speltOut(treeOf(text), rows));
+
+  expect(written('mrmime, mr mime, hooh, farfetchd, farfetch’d, flabebe, porygonz')).toBe(
+    "mr. mime,mr. mime,ho-oh,farfetch'd,farfetch'd,flabébé,porygon-z",
+  );
+  expect(written('legendary & !hooh & (+mimejr, family(mrmime))')).toBe(
+    'legendary & !ho-oh & +mime jr.,family(mr. mime)',
+  );
+
+  // Every species the box offers, from its name folded, but for the two that fold alike.
+  const folded = SPECIES_NAMES.filter((name) => written(fold(name)) !== name.toLowerCase());
+
+  expect(folded).toEqual(['Nidoran♀', 'Nidoran♂']);
+
+  // Nothing else is touched: a name spelt right, half a name, another mark's, a term and an exact atom.
+  for (const text of ['Mr. Mime', 'PIKACHU', 'mrmi', 'nidoran', '#hooh', '@mew', 'shiny', 'family("mrmime")']) {
+    expect(written(text)).toBe(arranged(treeOf(text)));
+  }
+
+  // Nor a word that a nickname starts with or a tag is, which the game finds by it.
+  const row = (own: Partial<Row>) => [{ ...ROWS[0], nickname: null, tags: [], ...own } as Row];
+
+  expect(written('hooh', row({ nickname: 'HoOh 100' }))).toBe('hooh');
+  expect(written('hooh, +hooh', row({ tags: ['Hooh'] }))).toBe('hooh,+ho-oh');
+  expect(written('hooh', row({ nickname: 'Ho-Oh', tags: ['Hoohs'] }))).toBe('ho-oh');
+});
+
 test('a range phrase or a move slot with a bracket after it is refused, not dropped to leave a dex number', () => {
   for (const text of ['cp(1500-2500)', 'shiny & !cp(1500-2500)', 'cp (1500)', 'attack (15)', '@1(fire)']) {
     expect(finished(text), text).toBe(text);
@@ -1047,6 +1104,42 @@ test('a range phrase or a move slot with a bracket after it is refused, not drop
 
   // One inside the brackets is still half way.
   expect(finished('shiny & (cp)')).toBe('shiny');
+});
+
+test('the box reads the site’s own words as the game’s, where a search from anywhere else does not', () => {
+  const pairs = {
+    'genderless': 'genderunknown',
+    '!Genderless, shiny': '!genderunknown, shiny',
+    '4attack & 4defence & 4hp': '4attack & 4defense & 4hp',
+    '!0-2defence': '!0-2defense',
+    'defence(15)': 'defense(15)',
+  };
+
+  for (const [mine, game] of Object.entries(pairs)) {
+    expect(readBox(mine), mine).toEqual(readBox(game));
+    expect(read(mine), mine).not.toEqual(read(game));
+  }
+
+  // Still wanting a number, so it is left out as `defense` is.
+  expect(readBox('shiny & defence').tree).toEqual(readBox('shiny').tree);
+
+  expect(tints('genderless, 4defence').map(({ kind }) => kind)).toEqual(['term', 'range']);
+  expect(completions('genderless').map(({ label }) => label)).toEqual(['Unknown']);
+
+  // What the rest asks of the Pokémon an atom's value is found on is read so too, and so is where that value starts.
+  const text = '!genderless & defence(15';
+  const word = wordAt(text, text.length);
+
+  expect(word).toMatchObject({ typed: '15', atom: 'defense' });
+  expect(word === null ? null : restOf(text, word)).toEqual({ kind: 'term', id: 'genderunknown', negated: true });
+
+  // A word that is part of a longer name, or another mark's, stays the reader's own.
+  for (const own of ['shiny genderless', 'genderlessness', '#genderless', '+defence', 'species(defence)']) {
+    expect(readBox(own).tree, own).toEqual(read(own).tree);
+  }
+
+  expect(readBox('shiny defence(15)').error).toBe('An `&` or a `,` is missing in front of `defence`');
+  expect(read('shiny defence(15)').error).toBe('There is no function called `defence`');
 });
 
 test('a joiner just typed starts a clause, where the kinds are offered unasked', () => {
@@ -1116,6 +1209,41 @@ test('a term typed or pasted after a finished search has an `&` put in front of 
   expect(joinerFor('pika', 'c')).toBe('');
   expect(joinerFor('#pikachu', 's')).toBe('');
   expect(joinerFor('species(pi', 'k')).toBe('');
+});
+
+test('a row taken at the end of a search leaves an `&` waiting, and a term typed after it is one of its own', () => {
+  const row = (term: string, label: string) => ({ writes: term, label, kind: '' });
+
+  expect(waitingAfter('shiny', 5, row('shiny', 'Shiny'))).toEqual({
+    joiner: ' & ',
+    front: 'shiny',
+    rest: '',
+    taken: true,
+  });
+
+  const text = 'lucky & species(mew) | group by family';
+
+  expect(waitingAfter(text, 20, row('mew)', 'Mew'))).toMatchObject({
+    front: 'lucky & species(mew)',
+    rest: ' | group by family',
+  });
+
+  // After a `|` that starts no tail, which joins as an `&` does.
+  expect(waitingAfter('shiny | lucky', 13, row('lucky', 'Lucky'))).toMatchObject({ front: 'shiny | lucky' });
+
+  // Not in the middle of a search or in its view tail.
+  expect(waitingAfter('shiny & lucky', 5, row('shiny', 'Shiny'))).toBe(null);
+  expect(waitingAfter(text, text.length, row('family', 'Family'))).toBe(null);
+
+  // A range wants a number next, `mega` too, though it reads as a term without one. A tag and a level are whole.
+  expect(waitingAfter('mega', 4, row('mega', 'Mega Level'))).toBe(null);
+  expect(joinerFor('#keep', 's', true)).toBe(' & ');
+  expect(joinerFor('buddy5', '4', true)).toBe(' & ');
+
+  // What the reader types to go on with the term taken is left to them.
+  for (const first of [',', '&', '-', ' ']) {
+    expect(joinerFor('buddy2', first, true)).toBe('');
+  }
 });
 
 test('a digit after a number or an open range goes on with it, where a letter starts a term', () => {
@@ -1443,13 +1571,14 @@ test('the box reads a view tail off the end, and the search in front of it as it
 
   expect(box.view).toEqual({ group: ['species', 'form'], sort: linkSort('-cp') });
   expect(box.tree).toEqual(read('shiny & 4*').tree);
-  expect(readBox('shiny | lucky')).toEqual({ ...read('shiny | lucky'), view: emptyView() });
+  expect(readBox('shiny | lucky')).toEqual({ ...read('shiny | lucky'), view: emptyView(), leftOut: [] });
 
   // A box holding a tail alone lays every Pokémon out its way, with nothing to put in the layout.
   expect(readBox(' | group by species')).toEqual({
     tree: null,
     error: null,
     view: { group: ['species'], sort: linkSort('recent') },
+    leftOut: [],
   });
 
   // A search refused is refused with its tail read all the same.
@@ -1457,12 +1586,14 @@ test('the box reads a view tail off the end, and the search in front of it as it
     tree: null,
     error: 'A `(` is never closed',
     view: { group: [], sort: linkSort('-cp') },
+    leftOut: [],
   });
 
   // A part the tail refused stays search, though finishing drops the `&` that made it so.
   expect(readBox('x | group by species & | sort by hp')).toEqual({
     ...read('x | group by species'),
     view: { group: [], sort: linkSort('-hp') },
+    leftOut: [],
   });
 
   // The game's own searches have no tail: there it is a name search, as `read` takes it.
@@ -1668,15 +1799,9 @@ test('a background whose name others hold is offered alone too, off the names th
   const owned = possible(DATA);
   const labels = (text: string) => everyAt(text, owned).map((row) => row.label);
 
-  expect(labels('background(world championships 2026|')).toEqual([
-    'World Championships 2026',
-    'Only "World Championships 2026"',
-    'San Francisco World Championships 2026',
-  ]);
+  expect(labels('background(lego 2026|')).toEqual(['LEGO 2026', 'Only "LEGO 2026"', 'LATW Nihilego 2026']);
   expect(labels('background(barcelona|')).toEqual(['Barcelona City Safari 2023']);
-  expect(take('background(world championships 2026|', '"World Championships 2026")', owned)).toBe(
-    'background("World Championships 2026")|',
-  );
+  expect(take('background(lego 2026|', '"LEGO 2026")', owned)).toBe('background("LEGO 2026")|');
 });
 
 test('a name is offered in quotes too where its atom, comparing as it searches, finds another by it', () => {

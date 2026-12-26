@@ -41,6 +41,9 @@ export function drawn(page: ComponentChild): Element {
   return root;
 }
 
+/** Types `value` into a box in place of what it holds, as `send` does. */
+export const fill = (box: Element, value: string) => send(box, { type: 'input', currentTarget: { value } });
+
 /**
  * Sends `event` to an element of a page already `drawn` and draws the page again. The `useEffect`s of the drawing
  * before run first, so a test mocks them where they want more of a browser.
@@ -51,8 +54,18 @@ export function send(element: Element, event: { type: string; [field: string]: u
   options.debounceRendering = () => {};
 }
 
-/** Presses a button, as `send` does. A `detail` of 2 is the second press of a double one. */
-export const press = (button: Element, detail = 1) => send(button, { type: 'click', detail });
+/**
+ * Presses a button or a link, as `send` does, answering whether the press is left to the browser, which would follow
+ * the link. A `detail` of 2 is the second press of a double one, and `held` names the keys held.
+ */
+export function press(pressed: Element, detail = 1, held: Partial<MouseEvent> = {}): boolean {
+  let left = true;
 
-/** Types `value` into a box in place of what it holds, as `send` does. */
-export const fill = (box: Element, value: string) => send(box, { type: 'input', currentTarget: { value } });
+  const preventDefault = () => {
+    left = false;
+  };
+
+  send(pressed, { type: 'click', detail, preventDefault, ...held });
+
+  return left;
+}

@@ -281,6 +281,7 @@ body[data-page='pokedex'] {
     background: var(--tile);
     color: var(--number);
     font: inherit;
+    text-decoration: none;
     cursor: pointer;
     position: relative;
 
@@ -603,6 +604,11 @@ body[data-page='pokedex'] {
     color: var(--go-ink);
     box-shadow: 0 -8px 30px rgb(0 0 0 / 25%);
 
+    /* The page dimmed behind it is as dark as the sheet is, and hides the shadow, so a light line marks the edge. */
+    @media (prefers-color-scheme: dark) {
+      box-shadow: 0 0 0 1px rgb(255 255 255 / 30%);
+    }
+
     /* A contrast theme takes the sky off, being a gradient, and would leave the page showing through. */
     @media (forced-colors: active) {
       border: 1px solid CanvasText;
@@ -647,13 +653,11 @@ body[data-page='pokedex'] {
   }
 
   /**
-   * In the ink of the magnifier beside it, as the browser's own grey is under 4.5:1 on the box, and `opacity` because
-   * Firefox fades a placeholder. In dark that ink is what typed text is drawn in too, so there it is faded, or an empty
-   * box would look filled in.
+   * In the ink of the magnifier beside it, as the grey `theme.css` gives a placeholder is under 4.5:1 on the box. In
+   * dark that ink is what typed text is drawn in too, so there it is faded, or an empty box would look filled in.
    */
   .controls .row input::placeholder {
     color: var(--pill-ink);
-    opacity: 1;
 
     @media (prefers-color-scheme: dark) {
       color: color-mix(in srgb, var(--pill-ink) 80%, transparent);
@@ -998,12 +1002,14 @@ body[data-page='pokedex'] {
 
   /**
    * The entry screen. Its picture sits on a band of the species' type colour, which is what the dialog's top is; the
-   * facts and forms follow on the ordinary panel, and the close button is pinned under all of it.
+   * facts and forms follow on the ordinary panel, and the close button is pinned under all of it. Its top is held where
+   * the tallest one has it rather than centred, so the arrows stay under a mouse held still.
    */
 
   .detail {
     width: min(560px, calc(100vw - 24px));
     max-height: calc(100vh - 48px);
+    margin-top: 24px;
     padding: 0;
     overflow: hidden auto;
     border: 0;
@@ -1512,6 +1518,7 @@ body[data-page='pokedex'] {
       max-width: none;
       height: 100dvh;
       max-height: none;
+      margin: 0;
       border-radius: 0;
     }
 
@@ -1542,6 +1549,7 @@ body[data-page='pokedex'] {
     .detail {
       @media (width > 560px) {
         max-height: calc(100dvh - 16px);
+        margin-top: 8px;
       }
     }
 
