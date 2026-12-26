@@ -15,8 +15,15 @@ const FILES = ['src/main.css', 'src/main.js', 'src/chunk-A.js'].map(
   (path) => `https://spence.com.au/pogo-utils/${path}`,
 );
 
-/** A page whose root holds `drawn` as its window loads, and whose files answer unless `gone` has them. */
-function loaded({ drawn = [], gone = [] }: { drawn?: unknown[]; gone?: string[] } = {}) {
+/**
+ * A page whose root holds `drawn` as its window loads, and whose files answer, those in `broken` with an error, unless
+ * `gone` has them.
+ */
+function loaded({
+  drawn = [],
+  gone = [],
+  broken = [],
+}: { drawn?: unknown[]; gone?: string[]; broken?: string[] } = {}) {
   const root = [...drawn];
   const button = Object.assign(new EventTarget(), { ariaDisabled: null as string | null });
   const message = { querySelector: () => button };
@@ -37,7 +44,7 @@ function loaded({ drawn = [], gone = [] }: { drawn?: unknown[]; gone?: string[] 
         throw new TypeError('Failed to fetch');
       }
 
-      return new Response('');
+      return new Response('', { status: broken.includes(url) ? 503 : 200 });
     },
     location: { href: PAGE, reload: () => calls.push('reload') },
     performance: { getEntriesByType: () => FILES.map((name) => ({ name })) },
@@ -67,8 +74,11 @@ test('Try again fetches every file past the cache and then reloads, whichever of
   expect(calls).toEqual([...[PAGE, ...FILES].map((url) => `reload ${url}`), 'reload']);
 });
 
-test('Try again keeps the message where the page itself does not answer', async () => {
-  const { button, calls } = loaded({ gone: [PAGE, ...FILES] });
+test.each([
+  ['does not answer', { gone: [PAGE, ...FILES] }],
+  ['answers with an error', { broken: [PAGE] }],
+])('Try again keeps the message where the page itself %s', async (_, files) => {
+  const { button, calls } = loaded(files);
 
   button.dispatchEvent(new Event('click'));
   expect(button.ariaDisabled).toBe('true');

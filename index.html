@@ -52,8 +52,9 @@
         });
 
         // Fetches every file again past the cache, where a bad copy, or a `main.js` older than the last deploy, stays for
-        // ten minutes. With no answer for the page itself a reload would trade the message for the browser's own error,
-        // so the button is given back instead. It is greyed rather than disabled, to keep the focus.
+        // ten minutes. Where the page itself does not answer, or answers with an error, a reload would trade the message
+        // for the browser's error or the server's, so the button is given back instead. It is greyed rather than
+        // disabled, to keep the focus.
         message.querySelector('button').addEventListener('click', async ({ currentTarget: button }) => {
           if (button.ariaDisabled === 'true') {
             return;
@@ -64,10 +65,16 @@
           const files = [location.href, ...performance.getEntriesByType('resource').map(({ name }) => name)];
           const fresh = { cache: 'reload', signal: AbortSignal.timeout(10_000) };
           const [page] = await Promise.allSettled(
-            files.map((file) => fetch(file, fresh).then((answer) => answer.blob())),
+            files.map(async (file) => {
+              const answer = await fetch(file, fresh);
+
+              await answer.blob();
+
+              return answer.ok;
+            }),
           );
 
-          if (page.status === 'fulfilled') {
+          if (page.value) {
             location.reload();
           } else {
             button.ariaDisabled = 'false';
