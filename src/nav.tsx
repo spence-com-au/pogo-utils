@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 
 import { showIn } from './dom.js';
+import { toolOf } from './integration-tools.js';
 import { Notices } from './notices.js';
 import { Phone } from './phone.js';
 import { lastQuery, PAGES, toHash, type Page } from './router.js';
@@ -37,6 +38,23 @@ export function Nav({ current, retry }: { current: Page; retry: (() => void) | u
     showIn(nav.current, '[aria-current="page"]');
   }, [current]);
 
+  /**
+   * Hears a press of the open page's tab. Integrations opens at the tool last picked, so where that is the one already
+   * open, a history entry for its bare fragment would be one that Back stops at with nothing to show for it. The
+   * fragment goes over the entry the page is at instead, which still puts the page back in its default state. A press
+   * with a key held opens the link elsewhere, which is the browser's to do.
+   */
+  const pressed = (event: MouseEvent) => {
+    const elsewhere = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+
+    if (current === 'integrations' && !elsewhere && toolOf(lastQuery(current)) === toolOf('')) {
+      event.preventDefault();
+      location.replace(toHash(current, ''));
+    }
+
+    retry?.();
+  };
+
   return (
     <div class="topbar">
       <nav class="topnav" ref={nav}>
@@ -47,7 +65,7 @@ export function Nav({ current, retry }: { current: Page; retry: (() => void) | u
             href={toHash(name, name === current ? '' : lastQuery(name))}
             title={label}
             aria-current={name === current ? 'page' : undefined}
-            onClick={name === current ? retry : undefined}
+            onClick={name === current ? pressed : undefined}
           >
             <span class="tab-icon" aria-hidden="true">
               {icon}
