@@ -79,7 +79,10 @@ const autoHold = new AutoHold({
   mine: () => phoneTurn.mine,
   take: async (serial) => (await loadChunk(() => import('./core/browser/webusb.js'))).reconnect(serial),
   held: async (picked) => {
-    void inventoryStore.read(picked);
+    // Left alone where it came from another tab that left it unread, as after a Forget.
+    if (picked.serial !== phoneStore.unread) {
+      void inventoryStore.read(picked);
+    }
 
     // Restore the stay-awake setting a battle that closed mid-run left changed, as `connectPhone` does on a press.
     await putBack(picked);

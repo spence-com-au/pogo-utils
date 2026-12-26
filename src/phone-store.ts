@@ -28,6 +28,12 @@ export class PhoneStore extends Store {
   lent: Phone | null = null;
 
   /**
+   * The serial of the phone held or lent where its export is left unread until the reader asks for it, or null. It goes
+   * with the phone, so one let go of or unplugged is read as any other once it is held again.
+   */
+  unread: string | null = null;
+
+  /**
    * How many pieces of work are driving the held phone over a while, as Send to phone's walk does, during which this
    * tab keeps the phone's turn out of view: handing it on would close the phone under the walk. A read that takes a
    * second is not counted.
@@ -47,6 +53,16 @@ export class PhoneStore extends Store {
     }
   }
 
+  /** Leaves the phone held or lent unread until the reader asks for it, or takes that back where `left` is false. */
+  leaveUnread(left = true): void {
+    const unread = left ? ((this.phone ?? this.lent)?.serial ?? null) : null;
+
+    if (unread !== this.unread) {
+      this.unread = unread;
+      this.emit();
+    }
+  }
+
   /**
    * Holds `next` in place of whatever was held, letting that one go. It may be unplugged by now and throw for it, which
    * is no reason to lose the one just connected.
@@ -60,6 +76,7 @@ export class PhoneStore extends Store {
     const gone = () => {
       if (this.phone === next) {
         this.phone = null;
+        this.unread = null;
         this.emit();
       }
     };
@@ -81,6 +98,7 @@ export class PhoneStore extends Store {
 
     if (was) {
       this.phone = null;
+      this.unread = null;
       this.emit();
     }
 
@@ -111,6 +129,7 @@ export class PhoneStore extends Store {
   returned(): void {
     if (this.lent !== null) {
       this.lent = null;
+      this.unread = null;
       this.emit();
     }
   }
