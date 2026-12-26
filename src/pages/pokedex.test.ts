@@ -8,6 +8,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 import PokedexPage from './pokedex.js';
 import { MARK_KEYS } from '../pokedex/marks.js';
+import { UNSAVED } from '../stored-list.js';
 import { drawn, press } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 
@@ -99,6 +100,7 @@ function grid(query: string) {
     tile: (number: string) => items.find((item) => numberOf(item) === number)?.firstChild as Element,
     button: (text: string) =>
       [...page.getElementsByTagName('button')].find((one) => one.textContent === text) as Element,
+    status: () => [...page.getElementsByTagName('p')].find((one) => one.getAttribute('role') === 'status')?.textContent,
     shown: () =>
       items
         .filter((item) => !item.hasAttribute('hidden'))
@@ -124,6 +126,21 @@ test('a tile marked among the missing ones keeps its place until Done', () => {
 
   press(button('Done'));
   expect(shown()).toEqual(['0001', '0003']);
+});
+
+test('a mark that could not be saved is said until the reader moves on from it', () => {
+  const { tile, button, status } = grid('m=xxl&q=saur');
+
+  press(button('Mark what you have'));
+  installFakeStorage().refusesWrites = true;
+
+  for (const next of ['100%', '✨ Has a shiny', 'Done']) {
+    press(tile('0001'));
+    expect(status()).toBe(UNSAVED);
+
+    press(button(next));
+    expect(status()).not.toBe(UNSAVED);
+  }
 });
 
 test('a marked tile goes once the reader changes what the grid shows', () => {
