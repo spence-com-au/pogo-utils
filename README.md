@@ -53,7 +53,10 @@ key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed 
 [`src/backup.ts`](src/backup.ts) holds the format, which is versioned: it writes version 4 and still reads 1 to 3, since
 a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
 laid out bumps it and keeps a reader for the old one. [`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page
-already open when an import or another browser tab has written a key it reads.
+already open when an import or another browser tab has written a key it reads. The backup is one of three files the site
+reads, beside PGSharp's export and a Pokédex walk's record, each at a button of its own.
+[`src/site-files.ts`](src/site-files.ts) tells them apart by what is in them, so a button given one of the others says
+which button takes it.
 
 Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
@@ -571,7 +574,8 @@ takes none off, for a file older than the marks. Either way a species the file h
 file of a walk run with `--from` and `--to` changes only what it covered. [`src/pokedex/walk.ts`](src/pokedex/walk.ts)
 reads it. A form the walk could not name, or one that could be either of two on the page, as the game's one Hippopotas
 could be the male or the female, changes no shiny mark, and the page names the species to check by hand. A file with a
-line that is not a species is refused whole, by the line's number.
+line that is not a species is refused whole, by the line's number, and where that is its first the page says which file
+Import takes.
 
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
 [`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS and 100% in it. It takes no mark off, since a
