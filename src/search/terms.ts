@@ -519,7 +519,7 @@ export const CATEGORIES: readonly Category[] = [
     terms: [
       { id: 'male', term: 'male', label: 'Male' },
       { id: 'female', term: 'female', label: 'Female' },
-      { id: 'genderunknown', term: 'genderunknown', label: 'Unknown' },
+      { id: 'genderunknown', term: 'genderunknown', label: 'Unknown', aliases: ['Genderless'] },
     ],
   },
   {
@@ -1176,6 +1176,19 @@ export const IDS_BY_TERM: ReadonlyMap<string, string> = new Map(
     [term.term, ...(term.spellings ?? [])].map((text) => [text, term.id] as const),
   ),
 );
+
+/**
+ * The words the site uses for what in-game search calls something else, each with the game's own: a Pokémon's details
+ * say "Genderless" and "Defence". They are kept apart from a term's `spellings`, as no source says that the game takes
+ * either, so only the Search box reads them, and it writes the game's word.
+ *
+ * `defence` has to be as long as `defense`, since `complete.ts` finds where an atom's value starts by the length of the
+ * atom's name.
+ */
+export const SITE_WORDS: ReadonlyMap<string, string> = new Map([
+  ['genderless', 'genderunknown'],
+  ['defence', 'defense'],
+]);
 
 /**
  * The move slots the game numbers after an `@`, and what each holds: the rows the completions offer for a move in one
