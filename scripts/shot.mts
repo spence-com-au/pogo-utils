@@ -34,8 +34,7 @@
  */
 
 import { said } from '../src/errors.ts';
-import { contextOf, holdDemo, open, search, WAIT } from '../src/tools/shot/page.mts';
-import { DEPLOYED, foldOf, plan, type Shot } from '../src/tools/shot/plan.mts';
+import { DEPLOYED, foldOf, LOCALE, plan, SIZES, ZONE, type Shot } from '../src/tools/shot/plan.mts';
 import { newerThanBuild } from '../src/tools/shot/stale.mts';
 import { usageOf } from '../src/core/node/usage.mts';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -44,13 +43,16 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { chromium, type Browser } from 'playwright';
+import { chromium, type Browser, type Page } from 'playwright';
 
 /** The synopsis out of this file's own header. */
 const USAGE = usageOf(import.meta.url);
 
 /** The local server, which prints the addresses it listens on once it is up. */
 const SERVE = fileURLToPath(new URL('serve.mts', import.meta.url));
+
+/** How long the server and each page get to come up before the run gives up on them. */
+const WAIT = 30_000;
 
 /** The local server while one is running. */
 let server: ChildProcess | undefined;
@@ -101,6 +103,58 @@ async function serve(): Promise<string> {
   });
 }
 
+/** Hold the demo phone through the phone button, and wait for its Pokémon to be read before closing the panel. */
+async function holdDemo(page: Page) {
+  const toggle = page.locator('.menu.phone .menu-toggle');
+
+  await toggle.click();
+  await page.getByRole('button', { name: 'Try the demo phone' }).click();
+  await page.getByRole('button', { name: 'Using the demo phone' }).waitFor({ timeout: WAIT });
+  await page
+    .locator('.menu.phone .menu-note')
+    .filter({ hasText: /Pokémon, read/ })
+    .waitFor({ timeout: WAIT });
+  await toggle.click();
+}
+
+/** Type `text` into the Search box and leave it, which reads it into pills as a reader's leaving it does. */
+async function search(page: Page, text: string) {
+  await page.locator('.builder .add').click();
+
+  const box = page.locator('#query');
+
+  await box.fill(text);
+  await box.blur();
+  await page.locator('#query').waitFor({ state: 'hidden', timeout: WAIT });
+}
+
+/** The panels the page draws a fold button for, by the name `--open` takes. */
+const PANELS = `[...document.querySelectorAll('button.fold[aria-controls$="Body"]')]
+  .map((fold) => fold.getAttribute('aria-controls').slice(0, -'Body'.length))`;
+
+/**
+ * Open `panel` by pressing its fold button, as a reader would, unless it is open already, when a press would fold it.
+ * A page drawn without the panel is refused rather than shot folded.
+ */
+async function open(page: Page, panel: string) {
+  const fold = page.locator(foldOf(panel));
+
+  if ((await fold.count()) === 0) {
+    const panels = (await page.evaluate(PANELS)) as string[];
+
+    throw new Error(
+      `the page has no panel called ${JSON.stringify(panel)}` +
+        (panels.length === 0 ? ', nor any other to open' : `, only ${panels.join(', ')}`),
+    );
+  }
+
+  if ((await fold.getAttribute('aria-expanded')) === 'false') {
+    await fold.click();
+  }
+
+  await page.locator(`${foldOf(panel)}[aria-expanded="true"]`).waitFor({ timeout: WAIT });
+}
+
 /*
  * Every picture on the page loaded and decoded before the shot, and two frames drawn after, a picture that cannot load
  * being left as the page leaves it. The network going quiet is not enough: a sprite is a lazy `<img>`, which a card
@@ -136,7 +190,15 @@ async function shoot(
   out: string,
   options: { demo: boolean; search?: string; open: string[]; dark: boolean; full: boolean },
 ) {
-  const context = await browser.newContext(contextOf(shot.size, options.dark));
+  const { width, height, mobile } = SIZES[shot.size];
+  const context = await browser.newContext({
+    viewport: { width, height },
+    isMobile: mobile,
+    hasTouch: mobile,
+    locale: LOCALE,
+    timezoneId: ZONE,
+    colorScheme: options.dark ? 'dark' : 'light',
+  });
 
   try {
     const page = await context.newPage();
