@@ -2556,6 +2556,36 @@ test('a check while the picker is open leaves the pick to read the export', asyn
   expect(keptPick).toStrictEqual({ folder, modified: 1 });
 });
 
+test('a press while the picker is open leaves the pick to finish, and the next opens a picker again', async () => {
+  const { folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
+
+  const store = new InventoryStore(phones);
+  await store.checkFile();
+
+  const other = picked();
+  Object.assign(other.folder, { name: 'Other' });
+
+  let choose: (picked: FileSystemDirectoryHandle | null) => void = () => {};
+  mocks.pickFolder.mockReturnValue(new Promise((resolve) => (choose = resolve)));
+
+  const presses = [store.pick(), store.pick(), store.refreshFile()];
+  expect(mocks.pickFolder).toHaveBeenCalledTimes(1);
+
+  choose(other.folder);
+  await Promise.all(presses);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(keptPick).toStrictEqual({ folder: other.folder, modified: 1 });
+
+  // One closed with nothing picked, and one that failed.
+  mocks.pickFolder.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('not from a press'));
+  await store.pick();
+  await store.pick();
+  await store.pick();
+  expect(mocks.pickFolder).toHaveBeenCalledTimes(4);
+});
+
 test('a check while Refresh asks the browser leaves the Refresh to read the export', async () => {
   const { file, folder } = picked();
   picker(folder);
