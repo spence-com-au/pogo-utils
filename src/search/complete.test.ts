@@ -1049,6 +1049,41 @@ test('a range phrase or a move slot with a bracket after it is refused, not drop
   expect(finished('shiny & (cp)')).toBe('shiny');
 });
 
+test('the box reads the site’s own words as the game’s, where a search from anywhere else does not', () => {
+  const pairs = {
+    'genderless': 'genderunknown',
+    '!Genderless, shiny': '!genderunknown, shiny',
+    '4attack & 4defence & 4hp': '4attack & 4defense & 4hp',
+    '!0-2defence': '!0-2defense',
+    'defence(15)': 'defense(15)',
+
+    // Still wanting a number, so it is dropped as `defense` is.
+    'shiny & defence': 'shiny & defense',
+  };
+
+  for (const [mine, game] of Object.entries(pairs)) {
+    expect(readBox(mine), mine).toEqual(readBox(game));
+    expect(read(mine), mine).not.toEqual(read(game));
+  }
+
+  expect(tints('genderless, 4defence').map(({ kind }) => kind)).toEqual(['term', 'range']);
+  expect(completions('genderless').map(({ label }) => label)).toEqual(['Unknown']);
+
+  // What the rest asks of the Pokémon an atom's value is found on is read so too, and so is where that value starts.
+  const text = '!genderless & defence(15';
+  const word = wordAt(text, text.length);
+
+  expect(word).toMatchObject({ typed: '15', atom: 'defense' });
+  expect(word === null ? null : restOf(text, word)).toEqual({ kind: 'term', id: 'genderunknown', negated: true });
+
+  // A word that is part of a longer name, or another mark's, stays the reader's own.
+  for (const own of ['shiny genderless', 'genderlessness', '#genderless', '+defence', 'species(defence)']) {
+    expect(readBox(own).tree, own).toEqual(read(own).tree);
+  }
+
+  expect(readBox('shiny defence(15)').error).toBe('An `&` or a `,` is missing in front of `defence`');
+});
+
 test('a joiner just typed starts a clause, where the kinds are offered unasked', () => {
   const at = (text: string) => startsClause(text, text.length);
 

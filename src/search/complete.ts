@@ -28,7 +28,7 @@ import { referredViews, type Views } from './filters.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
-import { PUNCTUATION, read, words, type Read } from './parse.js';
+import { inGameWords, PUNCTUATION, read, words, type Read } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
 import { CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
 import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.js';
@@ -1027,7 +1027,7 @@ function viewRows(part: 'group' | 'sort', typed: string, listed: readonly string
 const unfinished = (text: string, word: Word | null) =>
   word === null || word.atom !== undefined || word.view === 'group' || word.view === 'sort'
     ? undefined
-    : UNFINISHED.get(text.slice(word.start, word.end).toLowerCase());
+    : UNFINISHED.get(inGameWords(text.slice(word.start, word.end)).toLowerCase());
 
 /**
  * What the value the caret is at looks like, where no row is offered for it: between an atom's brackets, what a value
@@ -1359,7 +1359,7 @@ export function finished(text: string) {
  */
 export function readBox(text: string, filters: Views = new Map()): Read & { view: View } {
   const { start, said } = tailOf(text);
-  const search = read(finishedSearch(text.slice(0, start)));
+  const search = read(finishedSearch(text.slice(0, start)), true);
 
   return { ...search, view: viewOf(said, ...(search.tree === null ? [] : referredViews(search.tree, filters))) };
 }
@@ -1582,7 +1582,7 @@ export function restOf(text: string, word: Word): Node | null {
   const end = word.closed ? word.end + 1 : word.end;
   const standing = `${text.slice(0, start)}${HERE}${text.slice(end)}`;
   const rest = finishedSearch(standing.slice(0, tailOf(standing).start));
-  const { tree } = read(rest + ')'.repeat(unclosed(rest)));
+  const { tree } = read(rest + ')'.repeat(unclosed(rest)), true);
   const parts = tree === null ? null : around(tree);
 
   if (parts === null || parts.length === 0) {
