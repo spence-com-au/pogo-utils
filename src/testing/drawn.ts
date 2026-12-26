@@ -3,7 +3,7 @@
  * Preact asks a document for elements, attributes and text and for little else, so no browser has to stand behind it.
  *
  * Nothing in it is laid out and its `useEffect`s do not run, so what a page does with its document once drawn is not
- * here to test, but for what `press` has it draw.
+ * here to test, but for what `send` has it draw.
  */
 
 import { DOMImplementation, Element as XmlElement, Node as XmlNode } from '@xmldom/xmldom';
@@ -42,9 +42,18 @@ export function drawn(page: ComponentChild): Element {
 }
 
 /**
- * Presses a button or a link of a page already `drawn` and draws the page again, answering whether the press is left to
- * the browser, which would follow the link. A `detail` of 2 is the second press of a double one, and `held` names the
- * keys held. The `useEffect`s of the drawing before run first, so a test mocks them where they want more of a browser.
+ * Sends `event` to an element of a page already `drawn` and draws the page again. The `useEffect`s of the drawing
+ * before run first, so a test mocks them where they want more of a browser.
+ */
+export function send(element: Element, event: { type: string; [field: string]: unknown }) {
+  options.debounceRendering = (redraw) => redraw();
+  handlers.get(element)?.get(event.type)?.call(element, event);
+  options.debounceRendering = () => {};
+}
+
+/**
+ * Presses a button or a link, as `send` does, answering whether the press is left to the browser, which would follow
+ * the link. A `detail` of 2 is the second press of a double one, and `held` names the keys held.
  */
 export function press(pressed: Element, detail = 1, held: Partial<MouseEvent> = {}): boolean {
   let left = true;
@@ -53,12 +62,7 @@ export function press(pressed: Element, detail = 1, held: Partial<MouseEvent> = 
     left = false;
   };
 
-  options.debounceRendering = (redraw) => redraw();
-  handlers
-    .get(pressed)
-    ?.get('click')
-    ?.call(pressed, { type: 'click', detail, preventDefault, ...held });
-  options.debounceRendering = () => {};
+  send(pressed, { type: 'click', detail, preventDefault, ...held });
 
   return left;
 }
