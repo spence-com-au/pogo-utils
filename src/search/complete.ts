@@ -1078,16 +1078,22 @@ export interface Word {
 }
 
 /**
- * The joiner waiting at the end of a search for the next term: ` & ` after `shiny`, so a box opened on it holds no `&`
- * until a second term goes in.
+ * The joiner waiting at the end of a search for the next term: ` & ` after `shiny`, so a box opened on it or a `shiny`
+ * taken from the list has no `&` after it until a second term goes in.
  */
 export interface Waiting {
   /** Empty in a box that opened with no search, which wants nothing in front of its first term. */
   joiner: string;
 
-  /** The search the joiner goes in after, and what the box opened with behind it: the view tail, where there is one. */
+  /** The search the joiner goes in after, and what is behind it: the view tail, where there is one. */
   front: string;
   rest: string;
+
+  /**
+   * Whether the search ends in a row taken, which is all of its term: a letter after a `#keep` taken starts another,
+   * where one after a `#keep` typed could be the next of a longer tag.
+   */
+  taken?: boolean;
 }
 
 /**
@@ -1290,6 +1296,22 @@ export function taken(text: string, word: Word, completion: Completion) {
   };
 }
 
+/**
+ * What waits once `row` was taken and left `text` with the caret at `caret`: an `&`, so that the next term typed is one
+ * of its own, as it is after *Type to add*. Null in the middle of a search or in its view tail, and after a range's
+ * row, as a number goes after it: `mega` takes one as `cp` does, though it reads as a search without.
+ */
+export function waitingAfter(text: string, caret: number, row: Completion): Waiting | null {
+  const { start } = tailOf(text);
+  const ranged = RANGE_ROWS.some((range) => range.row.writes === row.writes && range.row.label === row.label);
+
+  if (caret > start || text.slice(caret, start).trim() !== '' || ranged) {
+    return null;
+  }
+
+  return { joiner: ' & ', front: text.slice(0, caret), rest: text.slice(caret).trimEnd(), taken: true };
+}
+
 /** The characters that join two parts of a query, `&` and `,` and the others the game reads as they do. */
 const JOINERS = Object.keys(PUNCTUATION).filter((key) => PUNCTUATION[key] === 'all' || PUNCTUATION[key] === 'any');
 
@@ -1459,19 +1481,20 @@ function endsFinished(text: string) {
 /**
  * What goes in front of `added` where it is typed or pasted at the end of the search `front`: an `&` where it starts
  * another clause, making up the spaces around it that are not there already, and nothing where it goes on with the last
- * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`.
+ * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`, but not where
+ * the last clause is `done`, as one from a row taken is.
  *
  * Punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could have either
  * after them, so they say nothing yet (`stillWaits`).
  */
-export function joinerFor(front: string, added: string) {
+export function joinerFor(front: string, added: string, done = false) {
   const first = added.trimStart()[0];
 
-  if (first === undefined || first === '-' || breaks(first) || !endsFinished(front.trimEnd())) {
+  if (first === undefined || first === '-' || breaks(first)) {
     return '';
   }
 
-  if (/[\d-]$/.test(front) && /^\d/.test(added)) {
+  if (!done && (!endsFinished(front.trimEnd()) || (/[\d-]$/.test(front) && /^\d/.test(added)))) {
     return '';
   }
 
@@ -1517,8 +1540,8 @@ export function joinerPast(waiting: Waiting | null, text: string, caret: number,
 
 /**
  * Whether a joiner is still waiting once an edit has left `text` in the box: where it only put spaces after the search
- * or the view tail, or was an undo back to the text the box opened on. Reached any other way, that text is the end of
- * the search typed again, as the `w` of `mew` is on the way to `mewtwo`.
+ * or the view tail, or was an undo back to the text it waited in. Reached any other way, that text is the end of the
+ * search typed again, as the `w` of `mew` is on the way to `mewtwo`.
  */
 export function stillWaits({ front, rest }: Waiting, text: string, undone: boolean) {
   const kept = rest === '' ? text : text.trimEnd();

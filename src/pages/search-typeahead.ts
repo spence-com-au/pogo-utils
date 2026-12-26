@@ -33,6 +33,7 @@ import {
   stillWaits,
   tabbed,
   taken,
+  waitingAfter,
   wordAt,
   type Completion,
   type Owned,
@@ -54,7 +55,10 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 const IDLE = 800;
 
 /** What the space under the box says once a row is taken: how to go on to another term. */
-const NEXT = 'Type `&` to add another term, or `,` to match either.';
+const NEXT = 'Type another term to add it, or `,` to match either.';
+
+/** What it says where no `&` is waiting to go in by itself, as in the middle of a search. */
+const NEXT_JOINED = 'Type `&` to add another term, or `,` to match either.';
 
 /** What it says once a field to group by is taken, in a view tail. */
 const NEXT_FIELD = 'Type `,` to group by something else as well.';
@@ -254,17 +258,16 @@ export function useTypeahead({
   const [active, setActive] = useState(-1);
 
   /**
-   * The joiner waiting for the next term, and the one the box opened with, which undoing back to that text brings back.
-   * Apart from `word`, which goes with the list: a reader who closes it, or presses in the box again, has still to type
-   * the term they opened the box for.
+   * The joiner waiting for the next term, and every one that has waited since the box opened, which undoing back to its
+   * text brings back. Apart from `word`, which goes with the list: a reader who closes it, or presses in the box again,
+   * has still to type the term they opened the box for.
    */
   const waitingRef = useRef<Waiting | null>(null);
-  const openedRef = useRef<Waiting | null>(null);
+  const waitedRef = useRef<(Waiting | null)[]>([]);
 
   /**
    * What the space under the box says once a row was just taken and nothing typed since: how to add another term or
-   * another field. The list has closed, and a reader who has not met `&` has nothing on screen to tell them what comes
-   * next.
+   * another field. The list has closed, and nothing else on screen tells a reader what comes next.
    */
   const [picked, setPicked] = useState<string>();
 
@@ -552,8 +555,8 @@ export function useTypeahead({
 
     const joiner = rawError !== null ? '' : joined(search).slice(search.length);
 
-    openedRef.current = rawError !== null ? null : { joiner, front: search, rest: text.slice(search.length) };
-    waitingRef.current = openedRef.current;
+    waitingRef.current = rawError !== null ? null : { joiner, front: search, rest: text.slice(search.length) };
+    waitedRef.current = [waitingRef.current];
 
     setRaw(text);
     setEditing(true);
@@ -667,16 +670,21 @@ export function useTypeahead({
       setActive(-1);
       setPicked(undefined);
     } else {
+      const waiting = waitingAfter(after.text, after.caret, row);
+      const going = waiting === null ? NEXT_JOINED : NEXT;
+
+      waitingRef.current = waiting;
+      waitedRef.current.push(waiting);
       closeList();
-      setPicked(next?.view === 'group' ? NEXT_FIELD : next?.view === 'sort' ? NEXT_KEY : NEXT);
+      setPicked(next?.view === 'group' ? NEXT_FIELD : next?.view === 'sort' ? NEXT_KEY : going);
     }
   }
 
   /**
    * A `)` stepped over (`steppedOver`), or the waiting joiner put in ahead of what is about to be typed or pasted,
-   * where that starts another clause, so typing after *Type to add* adds one as taking a row does. Only at a bare
-   * caret, and for the joiner only where it is waiting or past the view tail (`joinerPast`): text going in over a
-   * selection or anywhere else in the box is the reader's own edit.
+   * where that starts another clause, so typing after *Type to add* or a row taken adds one as taking a row does. Only
+   * at a bare caret, and for the joiner only where it is waiting or past the view tail (`joinerPast`): text going in
+   * over a selection or anywhere else in the box is the reader's own edit.
    *
    * Written before the text goes in rather than from `onInput`, where a phone keyboard is still composing its first
    * letter and would add it again to a box that changed under it. Nor from `onKeyDown`, as such a keyboard often does
@@ -720,7 +728,7 @@ export function useTypeahead({
       return;
     }
 
-    const joiner = past ?? joinerFor(value.slice(0, caret), event.data);
+    const joiner = past ?? joinerFor(value.slice(0, caret), event.data, waiting.taken);
     const at = past === null ? caret : waiting.front.length;
 
     if (joiner === '' && past === null) {
@@ -761,8 +769,8 @@ export function useTypeahead({
   }
 
   /**
-   * What was typed, read once the reader pauses, and the rows for the word the caret is now in. An undo has the joiner
-   * the box opened with to go by, as what it takes back may have spent it. Composed text steps over a `)` here, as
+   * What was typed, read once the reader pauses, and the rows for the word the caret is now in. An undo has every
+   * joiner that has waited to go by, as what it takes back may have spent one. Composed text steps over a `)` here, as
    * `onBeforeInput` cannot cancel it.
    */
   function onInput(event?: InputEvent) {
@@ -775,9 +783,9 @@ export function useTypeahead({
     // The end of the selection, as undoing a row selects the word it puts back.
     const { text, caret } = steppedOver(raw, input.value, input.selectionEnd ?? input.value.length);
     const undone = event?.inputType === 'historyUndo';
-    const waiting = undone ? openedRef.current : waitingRef.current;
+    const waited = undone ? waitedRef.current : [waitingRef.current];
 
-    waitingRef.current = waiting !== null && stillWaits(waiting, text, undone) ? waiting : null;
+    waitingRef.current = waited.find((one) => one !== null && stillWaits(one, text, undone)) ?? null;
     typeText(text);
 
     if (text !== input.value) {
