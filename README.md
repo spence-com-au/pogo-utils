@@ -444,14 +444,15 @@ function from [`src/search/atoms.ts`](src/search/atoms.ts) written `name(value)`
 `costume(go fest 2026)`, `form(alola)` — and asks the export what in-game search cannot spell; a `(` anywhere else still
 groups. An atom holds one value, so `, & | ! ; :` inside one is refused with the outside form suggested, as in
 `costume(a),costume(b)`, and _and_, _or_ and _not_ stay outside the brackets. An empty atom is refused, but for
-`nickname()`, which is any nickname, so `!nickname()` finds the Pokémon never given one. Each atom reads its value as a
-kind from [`src/search/kinds.ts`](src/search/kinds.ts) — part of a name, the start of one, a number range, a level range
-taking halves such as `level(20.5-)` or a date range — so a malformed value is refused as the query is read rather than
-judged unsure. Where the game has a term that finds exactly the same Pokémon, Copy writes that term instead — `iv(45)`
-is `4*` and `attack(11-15)` is `3-4attack`, the whole list being `NATIVE` in `atoms.ts`, and `tag(keep)` is always
-`#keep`, judged by the one function that judges a typed `#keep` — and the box keeps the atom as typed. `family(pikachu)`
-is `+pikachu`, but `family(mr. rime)` has no such term: the game's `+mr. rime` finds every Mr. Mime, and only the
-Galarian one becomes Mr. Rime. The families a regional form splits like that are in
+`nickname()`, which is any nickname, so `!nickname()` finds the Pokémon never given one. A span is no atom, so
+`cp(1500-2500)` is refused with `cp1500-2500` suggested. Each atom reads its value as a kind from
+[`src/search/kinds.ts`](src/search/kinds.ts) — part of a name, the start of one, a number range, a level range taking
+halves such as `level(20.5-)` or a date range — so a malformed value is refused as the query is read rather than judged
+unsure. Where the game has a term that finds exactly the same Pokémon, Copy writes that term instead — `iv(45)` is `4*`
+and `attack(11-15)` is `3-4attack`, the whole list being `NATIVE` in `atoms.ts`, and `tag(keep)` is always `#keep`,
+judged by the one function that judges a typed `#keep` — and the box keeps the atom as typed. `family(pikachu)` is
+`+pikachu`, but `family(mr. rime)` has no such term: the game's `+mr. rime` finds every Mr. Mime, and only the Galarian
+one becomes Mr. Rime. The families a regional form splits like that are in
 [`src/pokemon/lines.json`](src/pokemon/lines.json), which `pnpm vend:game-master` writes with the game master. Any other
 atom turns Copy off, the game having nowhere to put it. A looser term is never used in its place: `costume` for
 `costume(gofest)` would find more Pokémon where the atom is asked for and fewer where it is ruled out, on a page whose

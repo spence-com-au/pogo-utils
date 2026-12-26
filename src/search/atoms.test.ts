@@ -119,6 +119,24 @@ test('an unknown name touching `(` is refused as no such function, not as a miss
   expect(refusedFor('foo (x)')).toMatch(/missing in front of `\(`/);
 });
 
+test('a range with its span in brackets is refused with the way to write it', () => {
+  expect(refusedFor('cp(1500-2500)')).toBe('`cp` takes no brackets. Try `cp1500-2500`');
+  expect(refusedFor('shiny & !CP(1500-)')).toBe('`CP` takes no brackets. Try `CP1500-`');
+  expect(refusedFor('mega(2)')).toBe('`mega` takes no brackets. Try `mega2`');
+
+  // `attack(15)` is the Attack IV, so `hp(15)` may well be meant for the HP one, which goes no higher than 15.
+  expect(refusedFor('hp(15)')).toBe('`hp` takes no brackets. Try `hp15`, or `stamina(15)` for the HP IV');
+  expect(refusedFor('hp(100-)')).toBe('`hp` takes no brackets. Try `hp100-`');
+
+  // With a space the bracket is still the number's, but after a word that is a search by itself it may be a group.
+  expect(refusedFor('cp (1500)')).toBe('`cp` takes no brackets. Try `cp1500`');
+  expect(refusedFor('dynamax (1-151)')).toMatch(/missing in front of `\(`/);
+
+  // Nothing in the brackets that the range could be written with.
+  expect(refusedFor('cp()')).toBe('There is no function called `cp`');
+  expect(refusedFor('cp(shiny)')).toBe('There is no function called `cp`');
+});
+
 test('an explicit operator between the name and `(` keeps `(` as a grouping bracket', () => {
   // The companion case: with an operator between them, `costume` is the term and `(pikachu)` is a group — a
   // reader who wants both can combine them that way without triggering the atom rule.

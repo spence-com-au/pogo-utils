@@ -1026,6 +1026,16 @@ test('a range phrase or a move slot with nothing after it is dropped, with its `
   expect(finished('4attack & @1fire')).toBe('4attack & @1fire');
 });
 
+test('a range phrase or a move slot with a bracket after it is refused, not dropped to leave a dex number', () => {
+  for (const text of ['cp(1500-2500)', 'shiny & !cp(1500-2500)', 'cp (1500)', 'attack (15)', '@1(fire)']) {
+    expect(finished(text), text).toBe(text);
+    expect(readBox(text), text).toMatchObject({ tree: null, error: expect.any(String) });
+  }
+
+  // One inside the brackets is still half way.
+  expect(finished('shiny & (cp)')).toBe('shiny');
+});
+
 test('a joiner just typed starts a clause, where the kinds are offered unasked', () => {
   const at = (text: string) => startsClause(text, text.length);
 
