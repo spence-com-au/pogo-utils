@@ -1,0 +1,41 @@
+/**
+ * What the Search page says under its box of a search opened from a link, read off the page as it is drawn.
+ */
+
+import { h } from 'preact';
+import { beforeEach, expect, test, vi } from 'vitest';
+
+import { toFragment, emptyState } from '../search/query.js';
+import { drawn } from '../testing/drawn.js';
+import { treeOf } from '../testing/search.js';
+import { installFakeStorage } from '../testing/storage.js';
+import SearchPage from './search.js';
+
+// The panels below the box want more of a browser than the tree the page is drawn into.
+vi.mock('./search-filters.js', async (original) => ({ ...(await original<object>()), FiltersPanel: () => null }));
+vi.mock('./search-results.js', () => ({ Results: () => null }));
+
+beforeEach(() => {
+  installFakeStorage();
+});
+
+/** What the notes under the box say of `search`, each name they set as code in brackets. */
+function notes(search: string) {
+  const page = drawn(h(SearchPage, { query: toFragment({ ...emptyState(), tree: treeOf(search) }) }));
+
+  return [...page.getElementsByTagName('p')]
+    .filter((line) => ['help', 'broken'].includes(line.getAttribute('class') ?? '') && !line.hasAttribute('hidden'))
+    .map((line) =>
+      [...line.childNodes]
+        .map((part) => (part.nodeName === 'code' ? `[${part.textContent}]` : part.textContent))
+        .join(''),
+    );
+}
+
+test('a backtick in a name leaves the notes under the box whole', () => {
+  expect(notes('nickname(a`b) & costume(c),filter(d`e)')).toEqual([
+    "This search uses [nickname(a`b)] and [costume(c)], which only work locally, on your PGSharp export, so it can't be " +
+      'copied into Pokémon GO. You can still save it.',
+    "This browser has no filter named [d`e], so it can't be copied. Save one under that name, or take it out.",
+  ]);
+});
