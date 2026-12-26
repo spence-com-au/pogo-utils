@@ -28,7 +28,7 @@ import { useBrieflySaid, useCopy } from '../copy.js';
 import { usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { copyHint } from '../platform.js';
-import { pushQuery, replaceQuery } from '../router.js';
+import { lastQuery, pushQuery, replaceQuery } from '../router.js';
 import { unquoted } from '../search/atoms.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
@@ -273,7 +273,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * and the search is lost.
    */
   useLayoutEffect(() => {
+    const was = lastQuery('search');
+
     replaceQuery('search', mine);
+
+    // The search written over has no history entry left, so only a link would bring back the text kept with it.
+    if (lastQuery('search') !== was) {
+      keepUnread(was, null);
+    }
   }, [mine]);
 
   const left = refused ? typing.raw : null;
