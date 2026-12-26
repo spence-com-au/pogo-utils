@@ -1296,6 +1296,16 @@ export function taken(text: string, word: Word, completion: Completion) {
   };
 }
 
+/** The range a row taken is of, by what it writes and its label, as two ranges both write `hp`. */
+const rangeTaken = (row: Completion) =>
+  RANGE_ROWS.find((range) => range.row.writes === row.writes && range.row.label === row.label);
+
+/**
+ * What the number after a range's row looks like, for once the row is taken. `hint` says it of any phrase but one that
+ * reads as a search without its number, as `count` and `mega` do.
+ */
+export const numberAfter = (row: Completion) => rangeTaken(row)?.wants;
+
 /**
  * What waits once `row` was taken and left `text` with the caret at `caret`: an `&`, so that the next term typed is one
  * of its own, as it is after *Type to add*. Null in the middle of a search or in its view tail, and after a range's
@@ -1303,9 +1313,8 @@ export function taken(text: string, word: Word, completion: Completion) {
  */
 export function waitingAfter(text: string, caret: number, row: Completion): Waiting | null {
   const { start } = tailOf(text);
-  const ranged = RANGE_ROWS.some((range) => range.row.writes === row.writes && range.row.label === row.label);
 
-  if (caret > start || text.slice(caret, start).trim() !== '' || ranged) {
+  if (caret > start || text.slice(caret, start).trim() !== '' || rangeTaken(row) !== undefined) {
     return null;
   }
 

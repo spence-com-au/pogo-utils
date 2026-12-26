@@ -161,7 +161,8 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
  * background. Both cards draw it, so a group's card stays a Pokémon card's height.
  *
  * A null `sprite` is a species with no picture, drawn as a question mark; an undefined one is a group of many species,
- * which has no one Pokémon to draw and leaves the portrait empty.
+ * which has no one Pokémon to draw and leaves the portrait empty. The picture is keyed by what it shows, since an
+ * `<img>` given a new one goes on drawing the last until it has loaded: in the details, that of the Pokémon before.
  *
  * The art is what `backgroundArt` makes of the background's `image` and `effect`, and the stage's own background rather
  * than an image of its own: a picture `pogo_assets` lacks, of which the site has no copy, draws nothing, where an image
@@ -196,7 +197,7 @@ function Stage({
             ?
           </span>
         ) : (
-          sprite !== undefined && <Sprite src={sprite} size={256} />
+          sprite !== undefined && <Sprite key={sprite} src={sprite} size={256} />
         )}
       </span>
       <Overlays marks={marks} corner="bottom-right" />

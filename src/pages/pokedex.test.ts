@@ -12,7 +12,7 @@ import { ENTRIES, HUNTS } from '../pokedex/entries.js';
 import { MARK_KEYS } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import { UNSAVED } from '../stored-list.js';
-import { drawn, press } from '../testing/drawn.js';
+import { drawn, press, send } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 
 // A press would run the page's, which want a browser.
@@ -198,6 +198,26 @@ test('a tile marked among the missing ones keeps its place until Done', () => {
 
   press(button('Done'));
   expect(shown()).toEqual(['0001', '0003']);
+});
+
+test('Enter held down is one press, on the marking buttons, on a tile and on an entry’s switches and Close', () => {
+  const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
+
+  for (const [attribute, value] of [
+    ['class', 'marking'],
+    ['class', 'grid'],
+    ['aria-labelledby', 'registeredLabel'],
+    ['class', 'close'],
+  ] as const) {
+    const box = everything.find((one) => one.getAttribute(attribute) === value) as Element;
+    const preventDefault = vi.fn();
+
+    send(box, { type: 'keydown', key: 'Enter', repeat: false, preventDefault });
+    expect(preventDefault, value).not.toHaveBeenCalled();
+
+    send(box, { type: 'keydown', key: 'Enter', repeat: true, preventDefault });
+    expect(preventDefault, value).toHaveBeenCalledOnce();
+  }
 });
 
 test('a mark that could not be saved is said until the reader moves on from it', () => {

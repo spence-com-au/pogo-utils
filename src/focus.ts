@@ -38,15 +38,9 @@ export function keepFocus(items: string, within?: string) {
 
     ((within && next?.querySelector<HTMLElement>(within)) || next)?.focus();
 
-    // Enter held down presses whatever has the focus over and over, so one long press would take a whole list away.
-    const held = (event: KeyboardEvent) => {
-      if (event.repeat && event.key === 'Enter') {
-        event.preventDefault();
-      }
-    };
-
-    addEventListener('keydown', held);
-    addEventListener('keyup', () => removeEventListener('keydown', held), { once: true });
+    // Enter held down would press this one next, so one long press would take a whole list away.
+    addEventListener('keydown', pressOnce);
+    addEventListener('keyup', () => removeEventListener('keydown', pressOnce), { once: true });
   });
 }
 
@@ -59,6 +53,16 @@ export const isFocusLost = () => {
 
   return focused === document.body || focused?.matches(':disabled') === true;
 };
+
+/**
+ * As the `onKeyDown` of a button, or of what is around one, has Enter press it once however long it is held. A browser
+ * presses whatever has the focus over and over while Enter is down, and only once for the space bar.
+ */
+export function pressOnce(event: KeyboardEvent) {
+  if (event.repeat && event.key === 'Enter') {
+    event.preventDefault();
+  }
+}
 
 /**
  * What to spread on a button that is greyed out and does nothing while `when` holds. Not `disabled`, which drops the

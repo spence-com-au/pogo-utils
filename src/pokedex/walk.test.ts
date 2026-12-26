@@ -115,6 +115,17 @@ test('a form the walk could not name changes no shiny mark and is counted', () =
   });
 });
 
+test('a form named as what every object inherits is one that could not be matched', () => {
+  const forms = ['constructor', 'toString', '__proto__'].map((form) => ({ form, shiny: true }));
+
+  // Unown, whose `Exclamation Point` the Pokédex files under another word.
+  expect(changesFrom(readWalk(fileOf({ dex: 201, forms })), marksOf())).toEqual({
+    adds: NONE,
+    removes: NONE,
+    unplaced: ['Unown', 'Unown', 'Unown'],
+  });
+});
+
 /** The dex has a male and a female Hippopotas where the game master has one form, so its shiny could be either's. */
 test('a form that could be several changes no shiny mark, and its sizes and 100% are still the species’', () => {
   const walk = readWalk(fileOf({ dex: 449, forms: [{ form: null, shiny: true, xxl: true }] }));

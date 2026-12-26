@@ -226,6 +226,27 @@ test('a step to another Pokémon with the same name and CP says its place', () =
   expect(saidAt(0, 12)).toEqual([cp, name, '']);
 });
 
+test('a step to a Pokémon with another picture takes the last picture off at once', () => {
+  const detail = (sprite: string) =>
+    h(Detail, { row: byForm('UnownR'), sprite: `${sprite}.png`, step() {}, place: 3, of: 12 });
+
+  const page = drawn(detail('unown'));
+  const picture = () => page.getElementsByTagName('img')[0];
+  const unown = picture();
+
+  // Drawing again looks for the focus and the dialog round the arrows, and there is neither here.
+  vi.stubGlobal('document', {});
+  Object.assign(page.getElementsByTagName('button')[0] as Element, { closest: () => null });
+
+  // The next one can be another of the same, whose picture is there already.
+  render(detail('unown'), page);
+  expect(picture()).toBe(unown);
+
+  render(detail('mew'), page);
+  expect(picture()?.getAttribute('src')).toBe('mew.png');
+  expect(picture()).not.toBe(unown);
+});
+
 test('a search changed with no export to show an opened Pokémon from takes over its history entry', () => {
   const opened = { mon: '1', opened: true };
   const history = { state: opened as unknown, replaceState: (state: unknown) => (history.state = state) };
