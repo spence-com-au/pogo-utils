@@ -1071,6 +1071,10 @@ body[data-page='search'] {
     margin-top: 8px;
   }
 
+  .naming .help:empty {
+    margin: 0;
+  }
+
   .naming .buttons,
   .sending .buttons {
     display: flex;
