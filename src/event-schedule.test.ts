@@ -507,7 +507,7 @@ describe('layoutTracks', () => {
     expect(rangeEndMs - rangeStart.getTime()).toBe(TRACK_MIN_DAYS * DAY_MS);
   });
 
-  test('a bar of a day or less has its name beside it, before it where there is no room after', () => {
+  test('a bar shorter than its name has it beside it, before it where there is no room after', () => {
     const { rows, rangeEndMs, span } = layout([
       days('short', 1, 1.25),
       days('next', 3, 9),
@@ -524,7 +524,7 @@ describe('layoutTracks', () => {
       ['short', 'right', 1, 4.5],
       ['next', null, 3, 9],
       ['day', 'right', 10, 14],
-      ['longer', null, 14, 15.5],
+      ['longer', 'right', 14, 18.5],
       ['late', null, 25, 28],
       ['last', 'left', 26.75, 30.25],
     ]);

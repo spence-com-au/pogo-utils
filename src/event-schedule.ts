@@ -405,13 +405,13 @@ function barSpan({ startMs, endMs }: Omit<Tracked, 'ev'>, range: Span): Span {
 }
 
 /**
- * An event as it is drawn. A bar of a day or less has no room for a name, so that goes beside it, `nameMs` of the
- * timeline long: after it, or before it where it would run past the end of the range and widen the timeline.
+ * An event as it is drawn. A bar shorter than its name, which is `nameMs` of the timeline long, has the name beside it:
+ * after it, or before it where it would run past the end of the range and widen the timeline.
  */
 function placed(item: Tracked, range: Span, nameMs: number): TrackItem {
   const [from, to] = barSpan(item, range);
 
-  if (to - from > DAY_MS) {
+  if (to - from >= nameMs) {
     return { ...item, lane: 0, drawn: [from, to], beside: null };
   }
 

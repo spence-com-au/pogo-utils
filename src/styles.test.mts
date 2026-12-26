@@ -1483,6 +1483,16 @@ test('the row names and the dates in the Tracks view stay pinned, and off a bar 
   );
 });
 
+test('a name in the Tracks view goes along its bar as the timeline scrolls, and stops beside the row names', () => {
+  const declared = declaredIn('events');
+
+  expect(declared.get('.bar .name position')).toBe('sticky');
+  expect(declared.get('.bar .name left')).toBe('calc(var(--track-label) + var(--bar-pad))');
+
+  // It sticks to the nearest box that cuts what is outside it, which these are inside the one that scrolls.
+  expect(['.bar', '.track-lane', '.tracks-inner'].filter((box) => declared.has(`${box} overflow`))).toEqual([]);
+});
+
 test('the palette reader keeps the light and dark tokens apart', () => {
   // The same reason the others have one: a reader that found nothing would hold every copy against nothing.
   const both =
