@@ -12,9 +12,9 @@
  *
  * **Grouped, each card is a group.** The Group list gathers the matches into one card per group, with how many it holds
  * where a Pokémon's CP would be, and pressing one opens it: the grid then holds that group's Pokémon, with a way back
- * to the groups. Which group is open is kept with the history entry and not in the link, so Back returns to it, and a
- * reload or a shared link arrives on the groups. A group card is as tall as a Pokémon's, whose moves make room for the
- * group's longer name.
+ * to the groups. An open group has a history entry of its own and is not in the link, so Back shuts it, or returns to
+ * it from another page, and a reload or a shared link arrives on the groups. A group card is as tall as a Pokémon's,
+ * whose moves make room for the group's longer name.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -30,7 +30,7 @@ import { LOCALE } from '../locale.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
-import { addOpened, isOpened, replaceOpened } from '../router.js';
+import { addOpened, carryAddress, fromHash, replaceOpened, toHash } from '../router.js';
 import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
@@ -38,6 +38,7 @@ import { usePhone } from '../phone-store.js';
 import { useCanConnect } from '../phone-turn.js';
 import { wornTitles } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
+import { fromFragment } from '../search/query.js';
 import { drawnBy, groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import {
   cardLabel,
@@ -1180,11 +1181,25 @@ export function Detail({
   );
 }
 
-/** The Pokémon whose detail the current history entry has open, by the id the entry holds. */
-function monInEntry(): OpenMon | null {
-  const { mon } = (history.state ?? {}) as { mon?: unknown };
+/**
+ * The group open, by its key, how far down the window its card sat when it was pressed and the address then. `since` is
+ * when the document it was opened in was loaded, by `performance.timeOrigin`, which a reload changes.
+ */
+interface OpenGroup {
+  key: string;
+  top: number;
+  over: string;
+  since: number;
+}
 
-  return typeof mon === 'string' ? { id: mon } : null;
+/** The fields an address of Search groups its results by, as one string. */
+const groupingAt = (hash: string) => fromFragment(fromHash(hash).query).group.join(',');
+
+/** What the current history entry has open: a Pokémon's detail, by the id the entry holds, and a group. */
+function openInEntry() {
+  const { mon, group = null } = (history.state ?? {}) as { mon?: unknown; group?: OpenGroup | null };
+
+  return { mon: typeof mon === 'string' ? { id: mon } : null, group };
 }
 
 /**
@@ -1249,14 +1264,16 @@ export function Results({
   const held = rows !== null;
 
   /*
-   * The group open, by its key, and how far down the window its card sat when it was pressed, so going back to the
-   * groups lands on that card. A key rather than the group or its place, since every new search or order builds the
-   * groups afresh and can move the open one while it is open. `cameFrom` is the group being gone back from, until its
-   * card is found.
+   * The group open. A key rather than the group or its place, since every new search or order builds the groups afresh
+   * and can move the open one while it is open, and where its card sat, so going back to the groups lands on that card.
+   * `cameFrom` is the group being gone back from, until its card is found, and `inEntry` the one the current history
+   * entry holds, for once the reader has left that.
    */
-  const [openGroup, setOpenGroup] = useKept<{ key: string; top: number } | null>('openGroup', null);
+  const { group: entered } = openInEntry();
+  const [openGroup, setOpenGroup] = useKept('openGroup', entered?.since === performance.timeOrigin ? entered : null);
   const openKey = openGroup?.key ?? null;
-  const cameFrom = useRef<typeof openGroup>(null);
+  const cameFrom = useRef<OpenGroup | null>(null);
+  const inEntry = useRef(entered);
   const sectionRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
@@ -1305,7 +1322,7 @@ export function Results({
    * cards are not grouped. A new read of the export makes every row afresh, so it is found again among them. A new
    * search can take it out of the cards while it is open, which leaves it showing with nowhere to step.
    */
-  const [openMon, setOpenMon] = useState<OpenMon | null>(monInEntry);
+  const [openMon, setOpenMon] = useState<OpenMon | null>(() => openInEntry().mon);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cards = opened?.rows ?? (groups === null ? ungrouped : []);
   const shown = openMon === null || rows === null ? null : foundAgain(openMon, rows);
@@ -1314,23 +1331,56 @@ export function Results({
   /** Where the Pokémon last shown is among the cards, for handing its card the focus once its detail has closed. */
   const lastAt = useRef(-1);
 
-  // A new grouping is a new set of groups, none of them the one open. The page opens with the one Back returns to.
+  /**
+   * Shuts the group other than by the reader going back from it. Its history entry goes with it, or stays as an
+   * ordinary one where the search or its layout has changed, since going back would undo that.
+   */
+  function dropGroup() {
+    const { mon, group: shut } = openInEntry();
+
+    setOpenGroup(null);
+
+    if (shut === null || mon !== null) {
+      return;
+    }
+
+    if (location.hash === shut.over) {
+      history.back();
+    } else {
+      history.replaceState(null, '');
+      inEntry.current = null;
+    }
+  }
+
+  // A new grouping is a new set of groups, none of them the one open. The page opens with the one Back returns to, and
+  // one that Back or Forward brings along with its own grouping stays open too.
   const fields = group.join(',');
   const grouping = useRef(fields);
 
   useEffect(() => {
     if (fields !== grouping.current) {
       grouping.current = fields;
-      setOpenGroup(null);
+
+      if (inEntry.current === null || groupingAt(inEntry.current.over) !== fields) {
+        dropGroup();
+      }
     }
   }, [fields]);
 
-  // A new search keeps the group open while it still finds some of it, and shuts it once it finds none.
+  // A new search keeps the group open while it still finds some of it, and shuts it once it finds none. Not before the
+  // page has the search of an entry Back or Forward has just come to.
   useEffect(() => {
-    if (found !== null && openKey !== null && opened === null) {
-      setOpenGroup(null);
+    if (found !== null && openKey !== null && opened === null && location.hash === toHash('search', query)) {
+      dropGroup();
     }
   }, [found, openKey, opened]);
+
+  // A reload lands on the groups, so there the entry of the group that was open goes too.
+  useEffect(() => {
+    if (openGroup === null) {
+      dropGroup();
+    }
+  }, []);
 
   /** Scrolls the top of the panel into view, where the reader is past it. */
   function toStart() {
@@ -1457,14 +1507,32 @@ export function Results({
     }
   }, [found, matches, shown]);
 
-  // The detail has a history entry of its own, so that Back closes it. One closed any other way takes the entry off.
+  // An open group and the detail each have a history entry of their own, so that Back closes them one at a time.
   useEffect(() => {
-    const moved = () => setOpenMon(monInEntry);
+    const moved = () => {
+      const entry = openInEntry();
+      const left = inEntry.current;
+
+      inEntry.current = entry.group;
+
+      // Back to the groups, and not on to another page. The search or the sort can have changed since the group was
+      // opened, which shutting it is not to undo.
+      if (entry.group === null && left !== null && groupingAt(location.hash) === groupingAt(left.over)) {
+        cameFrom.current = openGroup;
+
+        if (location.hash === left.over) {
+          carryAddress();
+        }
+      }
+
+      setOpenMon(entry.mon);
+      setOpenGroup(entry.group);
+    };
 
     addEventListener('popstate', moved);
 
     return () => removeEventListener('popstate', moved);
-  }, []);
+  }, [openGroup]);
 
   // After a reload the entry can have a Pokémon open that is not drawn until an export with it has been read. A search
   // changed before then leaves that Pokémon behind and keeps the entry, or closing the detail would go back from it and
@@ -1474,14 +1542,16 @@ export function Results({
   useLayoutEffect(() => {
     if (query !== queried.current && openMon !== null && !dialogRef.current?.open) {
       history.replaceState(null, '');
+      inEntry.current = null;
       setOpenMon(null);
     }
 
     queried.current = query;
   }, [query]);
 
+  // A detail closed any other way than by Back takes its entry off.
   useEffect(() => {
-    if (openMon === null && isOpened()) {
+    if (openMon === null && openInEntry().mon !== null) {
       history.back();
     }
   }, [openMon]);
@@ -1548,9 +1618,27 @@ export function Results({
     }
   }, [rows]);
 
+  function enterGroup(key: string, card: HTMLElement) {
+    const { top } = card.getBoundingClientRect();
+    const pressed = { key, top, over: location.hash, since: performance.timeOrigin };
+
+    setOpenGroup(pressed);
+    inEntry.current = pressed;
+    addOpened({ group: pressed });
+  }
+
+  function leaveGroup() {
+    cameFrom.current = openGroup;
+    setOpenGroup(null);
+
+    if (openInEntry().group !== null) {
+      history.back();
+    }
+  }
+
   function openDetail(row: Row) {
     setOpenMon(row);
-    addOpened({ mon: row.id });
+    addOpened({ mon: row.id, group: openGroup });
   }
 
   /** Step to the neighbouring card, so the arrows walk the cards in the order the reader sees them. */
@@ -1560,7 +1648,7 @@ export function Results({
 
     if (to !== null && target) {
       setOpenMon(target);
-      replaceOpened({ mon: target.id });
+      replaceOpened({ mon: target.id, group: openGroup });
       bringIntoView(to);
     }
   }
@@ -1699,15 +1787,7 @@ export function Results({
       <div id="resultsBody" hidden={folded}>
         {!folded && opened !== null && (
           <>
-            <button
-              ref={backRef}
-              type="button"
-              class="back"
-              onClick={() => {
-                cameFrom.current = openGroup;
-                setOpenGroup(null);
-              }}
-            >
+            <button ref={backRef} type="button" class="back" onClick={leaveGroup}>
               ← All groups
             </button>
             {offered && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
@@ -1749,7 +1829,7 @@ export function Results({
                   sprite={oneSpecies(one) ? spriteOf(sample) : undefined}
                   place={place}
                   of={of}
-                  onOpen={(card) => setOpenGroup({ key: one.key, top: card.getBoundingClientRect().top })}
+                  onOpen={(card) => enterGroup(one.key, card)}
                 />
               );
             }}

@@ -228,10 +228,22 @@ export function addOpened(held: Readonly<Record<string, unknown>>) {
 /** Has the entry `addOpened` added hold `held` instead, as the reader steps on from what was opened. */
 export const replaceOpened = (held: Readonly<Record<string, unknown>>) =>
   overwrite(() => {
-    if (isOpened()) {
+    // The reader may have gone back since, to an entry that holds something else opened, as a group under a Pokémon.
+    if (isOpened() && Object.keys(held).every((name) => name in history.state)) {
       history.replaceState({ ...held, opened: true }, '');
     }
   });
+
+/**
+ * Has the entry gone back to, from one `addOpened` added over it, take the address that one was left with, so that Back
+ * takes away what was opened and not what the reader has changed since. For a `popstate`, which comes before the shell
+ * reads the address.
+ */
+export function carryAddress() {
+  if (known !== undefined && location.hash !== known) {
+    history.replaceState(history.state, '', known);
+  }
+}
 
 /**
  * How a page that opens something over itself is to write its address, from whether the address names something open
