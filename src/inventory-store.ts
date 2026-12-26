@@ -145,18 +145,11 @@ export class InventoryStore extends Store {
   #presses = 0;
 
   /**
-   * The serial of the phone last read, or of the one held or lent as what was read was forgotten, so a phone held again
-   * with it is not read again: a battle hands the phone it borrowed back as a new connection to the same serial. A
-   * phone connected or plugged in again is read whatever its serial, the phone button calling `read` for it.
+   * The serial of the phone last read, so a phone held again with it is not read again: a battle hands the phone it
+   * borrowed back as a new connection to the same serial. A phone connected or plugged in again is read whatever its
+   * serial, the phone button calling `read` for it.
    */
   #serial: string | null = null;
-
-  /**
-   * The serial of the phone held or lent as a file landed, which is not to be read over the file by a send, or by a
-   * battle handing it back. It lasts until a phone is read or none is held or lent, so one connected or plugged in
-   * again is read.
-   */
-  #passedOver: string | null = null;
 
   /**
    * Whether the rows are the demo phone's made-up ones. `#serial` alone does not say so: the reader's own come back
@@ -205,7 +198,7 @@ export class InventoryStore extends Store {
   readonly #own: (rows: readonly Row[]) => Promise<boolean>;
 
   /**
-   * Reads each phone `phones` comes to hold, unless it is one that `#serial` or `#passedOver` names. `own` is told the
+   * Reads each phone `phones` comes to hold, unless it is the one `#serial` names or one left unread. `own` is told the
    * rows of each read that lands, and of the kept copy as it is restored, but never the demo phone's, which are
    * nobody's. It answers whether it marked them on the Pokédex.
    */
@@ -217,16 +210,12 @@ export class InventoryStore extends Store {
     phones.subscribe(() => {
       const { phone, lent } = phones;
 
-      if (phone !== null && phone.serial !== this.#serial && phone.serial !== this.#passedOver) {
+      if (phone !== null && phone.serial !== this.#serial && phone.serial !== phones.unread) {
         void this.read(phone);
-      } else if (phone === null && lent === null) {
-        this.#passedOver = null;
-
+      } else if (phone === null && lent === null && this.#serial === DEMO_SERIAL) {
         // The demo's made-up rows go with the demo phone, but any real export the reader had kept before trying the
         // demo is restored from IndexedDB — a Forget would take it too, which the demo was never supposed to do.
-        if (this.#serial === DEMO_SERIAL) {
-          this.#dropDemo();
-        }
+        this.#dropDemo();
       }
     });
   }
@@ -271,7 +260,7 @@ export class InventoryStore extends Store {
     }
 
     this.#serial = phone.serial;
-    this.#passedOver = null;
+    this.#phones.leaveUnread(false);
     await this.#land(
       phone,
       reader((module) => module.phoneRows(phone)),
@@ -690,10 +679,12 @@ export class InventoryStore extends Store {
       this.#behind = false;
       this.status = { state: 'idle' };
 
-      // A file is no phone, so `#serial` is null: letting the demo phone go must not take a file's rows with it.
+      // A file is no phone, so `#serial` is left at null: letting the demo phone go must not take a file's rows with
+      // it. A phone here meanwhile is left unread, or a send, or a battle handing it back, would have it read over the
+      // file.
       if (source === 'file') {
         this.#serial = null;
-        this.#passedOver = (this.#phones.phone ?? this.#phones.lent)?.serial ?? null;
+        this.#phones.leaveUnread();
       }
 
       if (willKeep) {
@@ -846,19 +837,20 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Back to before any read, the kept copy aside: drops a read under way and an open prompt, then emits. `#serial`
-   * names a phone still held or lent, which the end of its next battle would otherwise have read as a new one, bringing
+   * Back to before any read, the kept copy aside: drops a read under way and an open prompt, then emits. A phone still
+   * held or lent is left unread, since the end of its next battle, or its move to another tab, would otherwise bring
    * back what was forgotten.
    */
   #forget(): void {
     this.#token++;
-    this.#serial = (this.#phones.phone ?? this.#phones.lent)?.serial ?? null;
+    this.#serial = null;
     this.#reading = null;
     this.#restoring = null;
     this.#blank();
     this.unread = null;
     this.status = { state: 'idle' };
     this.#dropPending();
+    this.#phones.leaveUnread();
     this.emit();
   }
 

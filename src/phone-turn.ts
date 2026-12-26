@@ -14,9 +14,10 @@
  * pull it back and forth, and with Connect automatically off, or after a Disconnect, no tab asks.
  *
  * Each tab tells the others over a BroadcastChannel what it holds, so a tab without the turn can say which phone is
- * connected in another tab, or in a battle there. A Disconnect is told as well, and holds off auto-hold in every tab as
- * it does in its own until a phone is held again or Connect is pressed: a phone let go of for an `adb` server stays let
- * go of when the tab that let it go closes.
+ * connected in another tab, or in a battle there. A phone whose Pokémon were forgotten is told as left unread, and the
+ * tab that takes it next leaves it so until Refresh is pressed. A Disconnect is told as well, and holds off auto-hold
+ * in every tab as it does in its own until a phone is held again or Connect is pressed: a phone let go of for an `adb`
+ * server stays let go of when the tab that let it go closes.
  *
  * A browser with no Web Locks, or that refuses the channel, has no line: every tab holds a phone as it can, and none
  * hears of the others.
@@ -33,6 +34,9 @@ import { tabChannel } from './tab-channel.js';
 export interface Elsewhere {
   name: string;
   lent: boolean;
+
+  /** Its serial where that tab leaves it unread, as after a Forget, for the next tab to hold it to do so too. */
+  unread: string | null;
 }
 
 /**
@@ -218,11 +222,20 @@ export class PhoneTurn extends Store {
     });
   }
 
-  /** The lock `id` asked for is granted: the turn is this tab's, unless that request has been overtaken since. */
+  /**
+   * The lock `id` asked for is granted: the turn is this tab's, unless that request has been overtaken since. A phone
+   * left unread in the tab that had the turn is left so here, where this tab holds none of its own.
+   */
   #take(id: number, release: () => void): void {
     if (id !== this.#current) {
       release();
       return;
+    }
+
+    const { store } = this.#options;
+
+    if (store.phone === null && store.lent === null) {
+      store.unread = this.elsewhere?.unread ?? null;
     }
 
     this.#release = release;
@@ -320,8 +333,9 @@ export class PhoneTurn extends Store {
 
   /** Tells the other tabs what this one holds: a real phone, one lent to a battle, or none. */
   #tell(): void {
-    const { phone, lent } = this.#options.store;
-    const held = real(phone) ? { name: phone.name, lent: false } : real(lent) ? { name: lent.name, lent: true } : null;
+    const { phone, lent, unread } = this.#options.store;
+    const here = phone ?? lent;
+    const held = real(here) ? { name: here.name, lent: phone === null, unread } : null;
 
     this.#channel?.postMessage({
       type: 'state',
