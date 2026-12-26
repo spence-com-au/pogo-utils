@@ -9,7 +9,7 @@ import { eventStore } from '../event-store.js';
 import { drawn, send } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 
-// They load the events and watch the window, which want a browser.
+// The page's effects load the events and watch the window, which want a browser, and a press or scroll would run them.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
 
 /** The view's dates and its rows, the two boxes that scroll sideways. */
