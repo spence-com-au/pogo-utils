@@ -45,6 +45,11 @@ const { InventoryStore, inventoryStore } = await import('./inventory-store.js');
 type KeptChannel = import('./inventory-store.js').KeptChannel;
 const EXPORT = '/storage/emulated/0/Download/PGSharp/PGSStats.json';
 
+/** What a read says where the site could not load what it reads with, which is no fault of the export. */
+const NOT_LOADED =
+  'The site could not load what it needs to read your Pokémon. Check your connection and try again, or load the page ' +
+  'again.';
+
 /** A phone whose shell answers each `cat` through `shell`, recording what it was asked to read. */
 function phone(shell: (args: readonly string[]) => Promise<Uint8Array>, serial = 'A') {
   const asked: string[][] = [];
@@ -213,17 +218,19 @@ test('a file that cannot be opened fails with the reason', async () => {
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
 });
 
-test('a reader chunk that fails to load fails the read rather than throwing', async () => {
-  mocks.loadChunk.mockRejectedValue(new Error('Failed to fetch dynamically imported module'));
+test.each([
+  ['reader chunk', mocks.loadChunk],
+  ['game master', mocks.gameData],
+])('a %s that fails to load fails the read in plain words, and tells the console why', async (_, fetched) => {
+  const told = vi.spyOn(console, 'error').mockImplementation(() => {});
+  fetched.mockRejectedValue(new Error('Failed to fetch dynamically imported module'));
 
   const store = new InventoryStore(phones);
 
   await store.open(new Blob(['the export']));
 
-  expect(store.status).toStrictEqual({
-    state: 'failed',
-    reason: 'could not read the inventory: Failed to fetch dynamically imported module',
-  });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: NOT_LOADED });
+  expect(told).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Failed to fetch dynamically imported module'));
 });
 
 test('a failed read keeps the rows the last one landed', async () => {
@@ -1125,7 +1132,7 @@ test('a restore that fails on the game master says the kept export went unread, 
 
   await next.retry();
   expect(next.unread).toBe('failed');
-  expect(next.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Failed to fetch' });
+  expect(next.status).toStrictEqual({ state: 'failed', reason: NOT_LOADED });
 
   mocks.gameData.mockResolvedValue({});
   await next.retry();
@@ -2009,7 +2016,7 @@ test.each([
   await nextVisit();
   const store = await nextVisit();
 
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Failed to fetch' });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: NOT_LOADED });
 
   await store.checkFile();
 
@@ -2154,7 +2161,11 @@ test('a folder picked with no export says so, and is kept for when there is one'
   await store.pick();
 
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'found no PGSStats.json in PGSharp' });
+  expect(store.status).toStrictEqual({
+    state: 'failed',
+    reason:
+      'The folder PGSharp has no PGSStats.json. Turn on PGSharp’s inventory export, or choose the folder it saves in.',
+  });
   expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
   expect(keptPick).toStrictEqual({ folder, modified: Number.NaN });
 
@@ -2199,7 +2210,10 @@ test('a Refresh the browser does not allow says so, and reads nothing', async ()
   await store.refreshFile();
 
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'the browser did not allow reading PGSharp' });
+  expect(store.status).toStrictEqual({
+    state: 'failed',
+    reason: 'This site was not allowed to read the folder PGSharp. Try again, and allow it when the browser asks.',
+  });
   expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: true });
 });
 

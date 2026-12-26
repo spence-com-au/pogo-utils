@@ -60,28 +60,27 @@ async function parseInWorker(...asked: Asked): Promise<Parsed> {
   }
 }
 
-/** The export's `text` parsed to rows, a trainer and the day it was written, or why it could not be. */
+/**
+ * The export's `text` parsed to rows, a trainer and the day it was written, or why it could not be. Throws where the
+ * game master does not load, which is no fault of the export.
+ */
 export async function textRows(text: string): Promise<Result> {
-  let corrupt = false;
+  const data = await gameData();
 
   try {
-    const data = await gameData();
-    corrupt = true;
-
     // Where the Worker fails, the page parses the export itself, so it still lands where no Worker could start, and one
     // that does not parse throws here, to say why.
     const parsed = await parseInWorker(text, data).catch(() => parse(text, data));
 
     return { ...parsed, text };
   } catch (error) {
-    // Only of the export: a game master cut short is no fault of it.
-    const wrong = corrupt ? wrongWith(error, text) : null;
+    const wrong = wrongWith(error, text);
 
     if (wrong !== null) {
       console.error(`could not read the inventory: ${said(error)}`);
     }
 
-    return { reason: `could not read the ${wrong ?? `inventory: ${said(error)}`}`, corrupt };
+    return { reason: `could not read the ${wrong ?? `inventory: ${said(error)}`}`, corrupt: true };
   }
 }
 
