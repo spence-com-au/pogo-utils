@@ -7,7 +7,7 @@
 
 import { useEffect, useRef } from 'preact/hooks';
 
-import { showIn } from './dom.js';
+import { isModified, showIn } from './dom.js';
 import { toolOf } from './integration-tools.js';
 import { Notices } from './notices.js';
 import { Phone } from './phone.js';
@@ -45,9 +45,7 @@ export function Nav({ current, retry }: { current: Page; retry: (() => void) | u
    * with a key held opens the link elsewhere, which is the browser's to do.
    */
   const pressed = (event: MouseEvent) => {
-    const elsewhere = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
-
-    if (current === 'integrations' && !elsewhere && toolOf(lastQuery(current)) === toolOf('')) {
+    if (current === 'integrations' && !isModified(event) && toolOf(lastQuery(current)) === toolOf('')) {
       event.preventDefault();
       location.replace(toHash(current, ''));
     }

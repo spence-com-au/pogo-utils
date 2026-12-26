@@ -51,5 +51,18 @@ export function send(element: Element, event: { type: string; [field: string]: u
   options.debounceRendering = () => {};
 }
 
-/** Presses a button, as `send` does. A `detail` of 2 is the second press of a double one. */
-export const press = (button: Element, detail = 1) => send(button, { type: 'click', detail });
+/**
+ * Presses a button or a link, as `send` does, answering whether the press is left to the browser, which would follow
+ * the link. A `detail` of 2 is the second press of a double one, and `held` names the keys held.
+ */
+export function press(pressed: Element, detail = 1, held: Partial<MouseEvent> = {}): boolean {
+  let left = true;
+
+  const preventDefault = () => {
+    left = false;
+  };
+
+  send(pressed, { type: 'click', detail, preventDefault, ...held });
+
+  return left;
+}
