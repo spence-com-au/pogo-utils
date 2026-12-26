@@ -22,9 +22,20 @@
 
 import { ATOMS, inLine, quoted, type Answer } from './atoms.js';
 import { costumeSpellings, costumeTitle } from './costumes.js';
-import { among, atomValue, folded, inForm, readings, sameValue, starts, text as textNeedle } from './kinds.js';
+import {
+  among,
+  atomValue,
+  folded,
+  inForm,
+  readings,
+  sameValue,
+  starts,
+  startsShown,
+  text as textNeedle,
+} from './kinds.js';
 import { eventTitle } from './events.js';
 import { referredViews, type Views } from './filters.js';
+import { formShown } from '../pokedex/owned.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
@@ -538,7 +549,23 @@ export function completions(typed: string, tags: readonly string[] = []): Comple
  * Where the rest of the query narrows an atom, the species of the Pokémon it finds are under `species`, in place of the
  * dex.
  */
-export type Owned = Readonly<Record<string, readonly string[]>>;
+export interface Owned {
+  readonly species?: readonly string[];
+  readonly costume?: readonly string[];
+  readonly form?: readonly string[];
+  readonly nickname?: readonly string[];
+  readonly tag?: readonly string[];
+  readonly event?: readonly string[];
+  readonly ball?: readonly string[];
+  readonly background?: readonly string[];
+  readonly filter?: readonly string[];
+
+  /**
+   * What the Pokédex page calls the forms each form title is of: `Plant Cloak` for `Plant`, and both `Blue Flower` and
+   * `Blue Plumage` for `Blue`.
+   */
+  readonly shown?: ReadonlyMap<string, ReadonlySet<string>>;
+}
 
 /**
  * The names, each with how many times it was met. Two that an atom would write alike are one name, spelt the way it was
@@ -576,12 +603,30 @@ const alphabetical = (names: readonly string[]) =>
     .map(({ name }) => name)
     .sort(alphabetically);
 
+/** What the Pokédex page calls the forms these Pokémon have, by form title. */
+function shownBy(forms: readonly Pick<Row, 'dex' | 'species' | 'form'>[]) {
+  const shown = new Map<string, Set<string>>();
+
+  for (const { dex, species, form } of forms) {
+    const name = dex === null || form === null ? null : formShown(dex, form);
+
+    if (name !== null && species !== null && form !== null) {
+      const title = formWords(species, form);
+
+      shown.set(title, (shown.get(title) ?? new Set()).add(name));
+    }
+  }
+
+  return shown;
+}
+
 /** What an export holds for the atoms that look for a name. */
 export const ownedBy = (rows: readonly Row[]): Owned => ({
   costume: tally(rows.flatMap((row) => (row.costume ?? []).map(costumeTitle))),
   form: tally(
     rows.flatMap(({ species, form }) => (species === null || form === null ? [] : [formWords(species, form)])),
   ),
+  shown: shownBy(rows),
   nickname: tally(rows.flatMap((row) => (row.nickname ? [row.nickname] : []))),
   tag: tally(rows.flatMap((row) => row.tags)),
 
@@ -795,6 +840,7 @@ export function possible(data: GameData | null, rest: Node | null = null): Owned
   return {
     costume: alphabetical(kept.flatMap(({ costume }) => (costume === null ? [] : [costumeTitle(costume)]))),
     form: alphabetical(kept.flatMap((guise) => (guise.form === null ? [] : [formWords(guise.species, guise.form)]))),
+    shown: shownBy(kept),
     ball: distinct(Object.values(BALLS)).map(({ name }) => name),
     background: alphabetical(Object.values(data?.backgroundNames ?? {})),
     ...(species.length < distinct(every.map((guise) => guise.species)).length && { species }),
@@ -813,7 +859,9 @@ export const keptBy = (rows: readonly Row[]): Owned => ({
 
 /** The names an atom's value is offered from: the dex for a species or a family, but where the rest has narrowed it. */
 const offeredFor = (atom: string, owned: Owned) =>
-  atom === 'family' || (atom === 'species' && owned.species === undefined) ? SPECIES_NAMES : (owned[atom] ?? []);
+  atom === 'family' || (atom === 'species' && owned.species === undefined)
+    ? SPECIES_NAMES
+    : (owned[atom as Exclude<keyof Owned, 'shown'>] ?? []);
 
 /** The atoms whose value is matched against the start of a name, as the game's `#` and `+` match one. */
 const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
@@ -878,6 +926,17 @@ function findingAmong(atom: string, names: readonly string[]) {
 }
 
 /**
+ * The names a form is offered by while `typed` is what there is of one, given its form title: its spellings and, once
+ * `inForm` finds it by that, its name on the Pokédex page.
+ */
+const formNames =
+  (typed: string, { shown }: Owned) =>
+  (title: string) => [
+    ...spellingsOf(title),
+    ...[...(shown?.get(title) ?? [])].filter((name) => startsShown(name, folded(typed))),
+  ];
+
+/**
  * The rows the value of an atom is offered, each closing the atom where it is still open and leaving the caret past
  * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
  * is, and the rest as the export spells them. With nothing typed every name is offered, which is how a reader finds
@@ -907,7 +966,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   // Two names written alike are offered once, the first met, as `distinct` keeps them in what an export holds.
   const offered = new Set<string>();
 
-  return nearestFirst(names, atomValue(typed), word.atom === 'form' ? spellingsOf : undefined)
+  return nearestFirst(names, atomValue(typed), word.atom === 'form' ? formNames(typed, owned) : undefined)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
       const plain = atomValue(name);

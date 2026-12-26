@@ -5,6 +5,8 @@
 
 import { expect, test } from 'vitest';
 
+import { formShown } from '../pokedex/owned.js';
+import { formWords } from '../pokemon/forms.js';
 import { fold } from '../pokemon/names.js';
 import { ATOMS } from './atoms.js';
 import {
@@ -41,6 +43,7 @@ import {
   type Completion,
   type Owned,
 } from './complete.js';
+import { inForm, text as textNeedle } from './kinds.js';
 import { PUNCTUATION, read } from './parse.js';
 import { copiesAs } from './query.js';
 import { SPECIES_NAMES } from './species.js';
@@ -649,6 +652,8 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
       backgroundName: 'Barcelona City Safari 2023',
     },
     {
+      species: 'Giratina',
+      dex: 487,
       costume: null,
       form: 'Origin',
       nickname: null,
@@ -664,6 +669,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
   expect(owned).toEqual({
     costume: ['Holiday 2022', 'GO Fest 2026 Cap Red'],
     form: ['Alola', 'Origin'],
+    shown: new Map([['Origin', new Set(['Origin Forme'])]]),
     nickname: ['Great PvP', 'pvp: ultra'],
     tag: ['Keepers', 'PvP:Great', 'Trade'],
     event: ['GO Fest 2026', 'Community Day Snivy'],
@@ -747,7 +753,7 @@ test('with no export open, the atoms are offered every costume, form, ball and b
   expect(labels('nickname(|')).toEqual([]);
   expect(labels('tag(|')).toEqual([]);
   expect(labels('event(|')).toEqual([]);
-  expect(possible(null)).toEqual({ costume: [], form: [], ball: owned.ball, background: [] });
+  expect(possible(null)).toEqual({ costume: [], form: [], shown: new Map(), ball: owned.ball, background: [] });
 });
 
 test('an atom is offered every costume, form, tag, event or ball, the list scrolling past what fits', () => {
@@ -1862,6 +1868,53 @@ test('a regional form is offered whichever way its region is typed', () => {
   // `form(n)` finds the `n` of Alolan too, so Unown's N is offered in quotes as well.
   expect(labels('form(n|').slice(0, 2)).toEqual(['N', 'Only "N"']);
   expect(everyAt('form(|', { form: ['N', 'Alola'] }).map((row) => row.label)).toEqual(['N', 'Only "N"', 'Alola']);
+});
+
+test('a form is offered while its name on the Pokédex page is typed, wherever the atom finds it by that', () => {
+  const named = ['Burmy', 'Giratina', 'Flabébé', 'Squawkabilly', 'Darmanitan', 'Tauros'];
+  const owned = possible({ ...DATA, forms: DATA.forms.filter(({ species }) => named.includes(species)) });
+  const labels = (text: string, from = owned) => everyAt(text, from).map((row) => row.label);
+
+  expect(labels('form(plant c|')).toEqual(['Plant']);
+  expect(labels('form(plant cloak|)')).toEqual(['Plant']);
+  expect(labels('form("Plant Cl|')).toEqual(['Only "Plant"']);
+  expect(labels('form(origin f|')).toEqual(['Origin']);
+  expect(labels('form(aqua b|')).toEqual(['Paldea Aqua']);
+  expect(labels('form(zen m|')).toEqual(['Galarian Zen', 'Zen', 'Only "Zen"']);
+
+  // One title is two names there, a flower's and a Squawkabilly's.
+  expect([labels('form(blue f|'), labels('form(blue pl|')]).toEqual([['Blue'], ['Blue']]);
+
+  // Nor is it offered by a word the atom would not find it by, or one that is not its name.
+  for (const typed of ['cl', 'cloak', 'forme', 'plant f', 'plants', 'origin c']) {
+    expect(labels(`form(${typed}|`), typed).toEqual([]);
+  }
+
+  const every = possible(DATA);
+
+  // Lycanroc's Dusk and Arceus's Ice are not what these begin, though each is their first word.
+  expect(labels('form(dusk m|', every)).toEqual(['Dusk Mane']);
+  expect(labels('form(ice r|', every)).toEqual(['Ice Rider']);
+
+  // Each form the game master has, by its own name there, and none that the atom does not find by that name.
+  const forms = DATA.forms.filter(({ form, costume }) => form !== null && !costume);
+  const titleOf = ({ species, form }: (typeof forms)[number]) => formWords(species, form ?? '');
+
+  for (const one of forms) {
+    const shown = formShown(one.dex, one.form) ?? '';
+
+    if (fold(shown) !== '') {
+      const found = forms.filter((form) => inForm(textNeedle(shown), form)).map(titleOf);
+      const offered = everyAt(`form(${shown}|`, every).filter((row) => !isExact(row));
+
+      expect(
+        offered.map((row) => row.label),
+        shown,
+      ).toContain(titleOf(one));
+
+      expect(found, shown).toEqual(expect.arrayContaining(offered.map((row) => row.label)));
+    }
+  }
 });
 
 test('an atom whose quote is open is offered only the names in quotes, and a filter is offered none', () => {

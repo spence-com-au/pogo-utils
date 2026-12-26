@@ -159,12 +159,18 @@ export function among(
 }
 
 /**
+ * Whether a needle starts `shown`, a form's name on the Pokédex page, with its first word whole. Many names there share
+ * a last word, so `form(r)` would otherwise find every `Form`, and an ordinary form can have one, so `form(n)` would
+ * find each `Normal`.
+ */
+export const startsShown = (shown: string, needle: string) =>
+  readings(shown).some((name) => name.startsWith(needle) && needle.startsWith(name.split(' ')[0] ?? ''));
+
+/**
  * Whether a needle is in a form's name, or with `exact` is the whole of it, in any of the form's spellings or its form
  * title. The game master's own name goes on finding it for a search saved before the titles were shown.
  *
- * Its name on the Pokédex page finds it too, as `Plant Cloak` does Burmy's `Plant`, but only typed from the start with
- * its first word whole. Many names there share a last word, so `form(r)` would otherwise find every `Form`, and an
- * ordinary form can have one, so `form(n)` would find each `Normal`.
+ * Its name on the Pokédex page finds it too, as `Plant Cloak` does Burmy's `Plant`, but only as `startsShown` reads it.
  */
 export function inForm(
   needle: string,
@@ -178,10 +184,7 @@ export function inForm(
   const names = form === null ? [] : [[formTitle(species, form), ...spellingsOf(form)]];
   const shown = formShown(dex, form) ?? '';
 
-  const fromStart = () =>
-    readings(shown).some((name) => name.startsWith(needle) && needle.startsWith(name.split(' ')[0] ?? ''));
-
-  return among(needle, names, exact) || (exact ? same(shown, needle) : fromStart());
+  return among(needle, names, exact) || (exact ? same(shown, needle) : startsShown(shown, needle));
 }
 
 /**
