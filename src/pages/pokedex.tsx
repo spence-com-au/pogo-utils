@@ -448,7 +448,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
   const { rows, status, restoring } = useInventory();
 
-  /** What the reader has marked as registered, and whether the last press was one storage refused. */
+  /** What the reader has marked as registered, and whether storage refused the press they have yet to move on from. */
   const [marks, setMarks] = useState(loadMarks);
   const [unsaved, setUnsaved] = useState(false);
 
@@ -524,6 +524,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   useLayoutEffect(() => setMarksBefore(null), [searchOf(state), marking]);
 
+  // It is about the one press, so it goes with the species, tab or grid the reader leaves or the import they close.
+  useLayoutEffect(() => setUnsaved(false), [mine, marking, picked]);
+
   // A count at the top of the page and a link change the mode too, and the strip can have its tab out of sight.
   useEffect(() => showIn(modesRef.current, '[aria-pressed="true"]'), [state.mode]);
 
@@ -584,8 +587,6 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   /** Read a Pokédex walk's file, for the sheet to say what it would change. */
   async function pickWalk(file: File) {
-    setUnsaved(false);
-
     try {
       setPicked({ walk: readWalk(await file.text()) });
     } catch (e) {

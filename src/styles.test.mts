@@ -746,6 +746,16 @@ test('a pill takes the same room while it is hovered or in use as it does at res
   expect(moves).toEqual([]);
 });
 
+test('a pill keeps to the box it is in at every width, so its ✕ stays in sight', () => {
+  // A window a little wider than a phone has less room for the box, with Copy and the rest beside it (#2776).
+  const declared = declaredIn('search');
+
+  expect(declared.get('.pill max-width')).toBe('100%');
+  expect(declared.get('.pill flex-wrap')).toBe('wrap');
+  expect(declared.get('.pill .face white-space')).toBe('normal');
+  expect(declared.get(".pill:not([data-kind='range']) .face overflow-wrap")).toBe('anywhere');
+});
+
 test('the page behind an open window keeps its place, and does not move sideways as the window opens', () => {
   const declared = declaredIn('theme');
 
