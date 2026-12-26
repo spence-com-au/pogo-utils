@@ -59,9 +59,9 @@ Workflow({
 The `note` for a branch says what it changes and to start from what that touches.
 
 The workflow takes six areas at a time, in the order given, and `performance` after the rest and alone. A tester spends
-an hour or more on an area and a verifier half that, so say how long it will be, and start nothing heavy meanwhile, or
-its timings mean nothing. Without the Workflow tool, send the same prompts out of `sweep.js` as agents of your own, in
-the same order.
+one to two hours on an area and a verifier most of another, so say how long it will be, and start nothing heavy
+meanwhile, or its timings mean nothing. Without the Workflow tool, send the same prompts out of `sweep.js` as agents of
+your own, in the same order.
 
 The sweep is done when every area has come back with findings or with none. One marked `failed` is run again.
 
@@ -84,9 +84,10 @@ Report in the chat, then wait:
 3. **What held**, a line for each area.
 4. **What went untested**, and why.
 
-Then file what the user picks with the `bug-report` skill. `CLAUDE.md` has a defect met on the way to something else
-filed unasked, but here the defects are the work, and dozens of issues at once are the user's call. A security finding
-is told to the user and goes in no issue, as the repository is public and an issue tells everybody at once.
+Then file what the user picks with the `bug-report` skill, their pick standing in for the wait it has over each draft.
+`CLAUDE.md` has a defect met on the way to something else filed unasked, but here the defects are the work, and dozens
+of issues at once are the user's call. A security finding is told to the user and goes in no issue, as the repository is
+public and an issue tells everybody at once.
 
 Before a text goes up, an issue's or anything else's, run it past the export it was found with:
 
