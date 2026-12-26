@@ -95,8 +95,11 @@ test('a clipboard write the browser refuses is copied again once the text is rea
   expect(copied).toEqual(['25&costume']);
 });
 
-/** A `document` whose `execCommand('copy')` answers `result`, and what it saw. */
-function stubLegacyCopy(result: boolean | Error) {
+/**
+ * A `document` whose `execCommand('copy')` answers `result`, and what it saw. `found` holds what the document has under
+ * a selector, such as an open dialog.
+ */
+function stubLegacyCopy(result: boolean | Error, found: Record<string, unknown> = {}) {
   const seen = { value: undefined as string | undefined, attached: false, removed: false };
 
   vi.stubGlobal('document', {
@@ -108,6 +111,7 @@ function stubLegacyCopy(result: boolean | Error) {
         seen.removed = true;
       },
     },
+    querySelector: (selector: string) => found[selector] ?? null,
     createElement: () => ({ focus() {}, select() {}, style: {}, value: '' }),
     execCommand(command: string) {
       expect(command).toBe('copy');
@@ -142,6 +146,22 @@ test.each([
 
   expect(await copyText('25&costume')).toBe(true);
   expect(seen.attached && seen.removed).toBe(true);
+});
+
+test('a legacy copy with a dialog open copies from inside it, and gives the focus back', async () => {
+  vi.stubGlobal('window', { isSecureContext: false });
+  vi.stubGlobal('navigator', {});
+
+  const order: string[] = [];
+
+  const seen = stubLegacyCopy(true, {
+    'dialog[open]': { appendChild: () => order.push('attached'), removeChild: () => order.push('removed') },
+    ':focus-visible': { focus: () => order.push('focused') },
+  });
+
+  expect(await copyText('25&costume')).toBe(true);
+  expect(order).toEqual(['attached', 'removed', 'focused']);
+  expect(seen.attached).toBe(false);
 });
 
 test('a legacy copy that is refused or throws copies nothing', async () => {
