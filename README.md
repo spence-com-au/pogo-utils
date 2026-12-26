@@ -566,10 +566,12 @@ link into the **Search** page for it or its family. The arrows step through the 
 carries the mode, the filters and the open species.
 
 A **Pokédex mark** says the reader has a species registered, and is made with those switches or, for many at once, with
-**Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it. A shiny is marked a
-form at a time, so in the Shiny dex a species with several opens on its switches rather than guess at one. The other
-three are marked for the species whole, as the game registers them: Alolan Meowth's entry has a SHINY tile and no other.
-What is not in the game, a shiny that is not out included, cannot be marked and is never missing.
+**Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it and another take the
+mark off. A tile marked on a grid of the missing ones keeps its place until **Done** or a change to what the grid shows,
+so the next press lands on the tile it was meant for. A shiny is marked a form at a time, so in the Shiny dex a species
+with several opens on its switches rather than guess at one. The other three are marked for the species whole, as the
+game registers them: Alolan Meowth's entry has a SHINY tile and no other. What is not in the game, a shiny that is not
+out included, cannot be marked and is never missing.
 
 **Import**, beside it, makes them from the game's own Pokédex: `pnpm inventory dex` writes what is registered there to
 [`pokedex.jsonl`](#the-pokédex), and the page reads that file, says how many marks it would add and remove, and stores

@@ -31,6 +31,7 @@ import {
   type State,
 } from '../pokedex/state.js';
 import { FiltersSheet } from '../pokedex/filters-sheet.js';
+import { searchOf } from '../pgsharp/own-filters.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
 import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
@@ -45,7 +46,7 @@ import { useInventory } from '../inventory-store.js';
 import { JsonFileButton } from '../json-file-button.js';
 import { LOCALE } from '../locale.js';
 import { openPhonePanel } from '../phone.js';
-import { closeOnBackdrop } from '../popover.js';
+import { closeOnBackdrop, isRepeated } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { Sprite } from '../sprite.js';
 import { UNSAVED } from '../stored-list.js';
@@ -474,6 +475,17 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const [markingOn, setMarkingOn] = useState(false);
   const marking = markingOn && state.mode !== 'pokemon';
 
+  /**
+   * The marks as they were before the first the reader made while marking, or null until there is one and again once
+   * they press Done or change what the grid shows. A species shown under these stays on the grid, so a tile marked in a
+   * grid of the missing keeps its place: the next press is on the tile it was meant for, and another takes the mark
+   * off.
+   */
+  const [marksBefore, setMarksBefore] = useState<Marks | null>(null);
+
+  /** The species marked last from its tile. */
+  const lastMarked = useRef<number | null>(null);
+
   /** The Pokédex walk's file the reader picked, until they choose what to do with it. */
   const [picked, setPicked] = useState<Picked | null>(null);
 
@@ -486,7 +498,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
    * link that changes the query and the open species together would otherwise place the entry in the list it is
    * replacing.
    */
-  const visible = ENTRIES.filter((entry) => matches(entry, state, marks));
+  const visible = ENTRIES.filter(
+    (entry) => matches(entry, state, marks) || (marksBefore !== null && matches(entry, state, marksBefore)),
+  );
   const shown = new Set(visible.map((entry) => entry.dex));
 
   /**
@@ -500,7 +514,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   /**
    * The species either side of the open one among those the filters leave. By number rather than by its own place among
-   * them, which it can lose while it is open: marking its XXL takes it out of a grid showing what is missing one.
+   * them, which it can lose while it is open: marking its XXL takes it out of a grid showing what is missing one,
+   * unless the reader is marking.
    */
   const previous = open === null ? undefined : visible.findLast((entry) => entry.dex < open.dex);
   const next = open === null ? undefined : visible.find((entry) => entry.dex > open.dex);
@@ -521,6 +536,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   useLayoutEffect(() => {
     writeQuery('pokedex', mine, (query) => fromFragment(query).open !== null);
   }, [mine]);
+
+  useLayoutEffect(() => setMarksBefore(null), [searchOf(state), marking]);
 
   // A count at the top of the page and a link change the mode too, and the strip can have its tab out of sight.
   useEffect(() => showIn(modesRef.current, '[aria-pressed="true"]'), [state.mode]);
@@ -570,6 +587,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
     setMarks(written);
 
+    if (marking) {
+      setMarksBefore(marksBefore ?? marks);
+    }
+
     return true;
   }
 
@@ -584,20 +605,6 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       setPicked({ walk: readWalk(await file.text()) });
     } catch (e) {
       setPicked({ refused: said(e) });
-    }
-  }
-
-  /**
-   * Mark a species from its tile. With the grid showing only what is missing, that takes the tile away and the focus
-   * with it, so the focus goes to the next one there is, which is where a reader working down the grid is headed.
-   */
-  function markTile(entry: Entry, hunt: HuntId, key: string) {
-    if (mark(hunt, key) && state.flags.has(`hunt-${hunt}`)) {
-      const neighbour = visible.find(({ dex }) => dex > entry.dex) ?? visible.findLast(({ dex }) => dex < entry.dex);
-
-      if (neighbour !== undefined) {
-        tiles.current.get(neighbour.dex)?.focus({ preventScroll: true });
-      }
     }
   }
 
@@ -843,11 +850,14 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                       tiles.current.set(entry.dex, node);
                     }
                   }}
-                  onClick={() => {
-                    if (only && state.mode !== 'pokemon') {
-                      markTile(entry, state.mode, only.key);
-                    } else {
+                  onClick={(event) => {
+                    if (!only || state.mode === 'pokemon') {
                       setState((was) => ({ ...was, open: entry.dex }));
+                    } else if (!isRepeated(event) || lastMarked.current !== entry.dex) {
+                      // The second press of a double tap would take the mark straight off again. Only on the same tile,
+                      // since a phone counts quick taps on two neighbours as a double one too.
+                      lastMarked.current = entry.dex;
+                      mark(state.mode, only.key);
                     }
                   }}
                 >
