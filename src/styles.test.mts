@@ -816,6 +816,40 @@ test('every box centred by `left: 50%` is given a width', () => {
   expect([...sized].filter(([, width]) => !width)).toEqual([]);
 });
 
+test.each([
+  { theme: 'light', dex: 'blue' },
+  { theme: 'dark', dex: 'blue' },
+  { theme: 'light', dex: 'gold' },
+  { theme: 'dark', dex: 'gold' },
+])('the marking row reads at 4.5:1 over any tile, on the $dex Pokédex in the $theme theme', ({ theme, dex }) => {
+  /*
+   * The tiles scroll under it, so what it is drawn on has to be a solid colour of its own rather than glass. The dark
+   * values stand after the light ones they replace and the gold after the blue, so reading the sheet in order leaves
+   * each property at what the cascade gives it.
+   */
+  const palette = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(/^--/, (declaration) => {
+    const { parent, prop, value } = declaration;
+    const { selector } = (parent?.type === 'atrule' ? parent.parent : parent) as Rule;
+
+    if ((theme === 'dark' || !inDark(declaration)) && (dex === 'gold' || !selector.includes('shiny'))) {
+      palette.set(prop, value);
+    }
+  });
+
+  const declared = declaredIn('pokedex');
+  const drawn = (property: string) => colourOf(declared.get(property) ?? `missing ${property}`, palette);
+
+  for (const [ink, ground] of [
+    ['.marking p color', '.marking p background'],
+    ['.ghost color', '.marking .ghost background'],
+    ['.ghost.done color', '.ghost.done background'],
+  ] as const) {
+    expect(contrast(drawn(ink), drawn(ground)), ground).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test('every button and box on the Pokédex has an edge in a contrast theme', () => {
   /*
    * A fill and a shadow are all that mark most of them, and such a theme takes both away. So one with no border of its
@@ -909,8 +943,17 @@ test('the import check reads relative sheets and nothing else', () => {
   expect(imported).toEqual(new Set([join(STYLES, 'theme.css'), join(STYLES, 'nested/page.css')]));
 });
 
-/** `#rgb` or `#rrggbb` as lower-case `#rrggbb`, so `#fff` in one file and `#ffffff` in another compare equal. */
+/**
+ * `#rgb`, `#rrggbb` or `rgb(r g b)` as lower-case `#rrggbb`, so `#fff` in one file and `#ffffff` in another compare
+ * equal. A colour that lets some of what is behind it through has no such form, and comes out as one that equals none.
+ */
 function hex(colour: string) {
+  const solid = /^rgb\((\d+) (\d+) (\d+)\)$/.exec(colour);
+
+  if (solid) {
+    return joined(solid.slice(1).map(Number));
+  }
+
   const digits = colour.trim().toLowerCase().replace(/^#/, '');
 
   return `#${digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits}`;
