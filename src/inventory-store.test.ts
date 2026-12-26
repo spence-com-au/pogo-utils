@@ -1947,6 +1947,65 @@ test('a picker that fails says why', async () => {
   expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not open that folder: not from a press' });
 });
 
+test('a folder picked in one tab is followed in the others, which do not read its export again', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  await new InventoryStore(phones).open(new Blob(['alice']));
+
+  const { first, second } = tabs();
+  const { folder, write } = picked();
+  picker(folder);
+  write('bob', 2);
+  await first.checkFile();
+  expect(first.folder).toBeNull();
+
+  const picking = second.pick();
+  await prompted(second);
+  expect(first.folder).toBeNull();
+  second.answerReplace(false);
+  await picking;
+
+  await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'PGSharp', asks: false }));
+  expect(first.pendingReplace).toBeNull();
+  expect(mocks.parseSnapshot.mock.calls.filter(([text]) => text === 'bob')).toHaveLength(1);
+
+  // Coming back to the first tab, as PGSharp has exported since.
+  write('alice', 3);
+  await first.checkFile();
+  expect(first.trainer).toStrictEqual({ name: 'Alice' });
+
+  // Another folder in place of it, with no export in it yet.
+  const other = picked();
+  Object.assign(other.folder, { name: 'Other' });
+  other.file.present = false;
+  picker(other.folder);
+  await second.pick();
+  await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'Other', asks: false }));
+});
+
+test('a folder picked in another tab during a press here is followed once the press is done with', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  await new InventoryStore(phones).open(new Blob(['alice']));
+
+  const { first, second, told } = tabs();
+  picker(changed('bob'));
+
+  const pressing = first.pick();
+  await prompted(first);
+
+  const { folder } = picked();
+  Object.assign(folder, { name: 'Other' });
+  picker(folder);
+  mocks.parseSnapshot.mockReturnValue({});
+  await second.pick();
+  expect(second.folder).toStrictEqual({ name: 'Other', asks: false });
+  await vi.waitFor(() => expect(told).toContainEqual({ type: 'folder' }));
+
+  first.answerReplace(false);
+  await pressing;
+  await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'Other', asks: false }));
+  expect(keptPick).toStrictEqual({ folder, modified: 1 });
+});
+
 test("the next visit reads the kept folder's export again only once it has changed", async () => {
   const { file, folder } = picked();
   picker(folder);
