@@ -24,14 +24,15 @@ import {
   toggleBuiltIn,
   type OwnFilter,
 } from '../pgsharp/own-filters.js';
-import { closeOnBackdrop } from '../popover.js';
+import { askToClose, closeOnBackdrop, isRepeated } from '../popover.js';
 import { toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { UNSAVED } from '../stored-list.js';
 
 /**
  * The name to keep a filter under. One of the reader's other filters having it already is asked about before the press
- * that replaces that one, and a built-in filter's is refused.
+ * that replaces that one, and a built-in filter's is refused. `data-unsaved` marks a new name that waits for Save with
+ * neither of those said of it.
  */
 function NameForm({
   start,
@@ -63,6 +64,7 @@ function NameForm({
 
   return (
     <form
+      data-unsaved={(name !== '' && name !== start && !refused && !asking) || undefined}
       onSubmit={(event) => {
         event.preventDefault();
 
@@ -150,7 +152,17 @@ export function FiltersSheet({
   /** The name of the filter being renamed. */
   const [renaming, setRenaming] = useState<string | null>(null);
 
+  /** Whether the reader has been told that closing the sheet leaves a new name unsaved, which they may then do. */
+  const [told, setTold] = useState(false);
+
   useEffect(() => ref.current?.showModal(), []);
+
+  // It is said beside Done, which a long list can have out of sight as Escape is pressed.
+  useEffect(() => {
+    if (told) {
+      ref.current?.querySelector('.meta')?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [told]);
   useEffect(() => onSavedElsewhere(CHOICE_KEYS, () => setChoices(loadChoices())), []);
 
   /** Show what storage holds after a write, and say so where it was refused. */
@@ -161,6 +173,7 @@ export function FiltersSheet({
     setUnsaved(!written);
     setChoices(loadChoices());
     setRenaming(null);
+    setTold(false);
   }
 
   const search = searchOf(state);
@@ -169,7 +182,19 @@ export function FiltersSheet({
   const count = watches.length.toLocaleString(LOCALE);
 
   return (
-    <dialog ref={ref} class="sheet pgsharp" aria-labelledby="pgsharpTitle" {...closeOnBackdrop} onClose={onClose}>
+    <dialog
+      ref={ref}
+      class="sheet pgsharp"
+      aria-labelledby="pgsharpTitle"
+      {...closeOnBackdrop}
+      onCancel={(event) => {
+        if (!told && event.currentTarget.querySelector('[data-unsaved]') !== null) {
+          event.preventDefault();
+          setTold(true);
+        }
+      }}
+      onClose={onClose}
+    >
       <section class="controls">
         <h2 id="pgsharpTitle">PGSharp filters</h2>
         <p>
@@ -266,9 +291,20 @@ export function FiltersSheet({
           </>
         )}
 
-        <p role="status">{unsaved ? UNSAVED : ''}</p>
+        <p role="status">
+          {unsaved ? UNSAVED : told ? 'Press Save to keep the new name, or Done again to leave without it.' : ''}
+        </p>
         <div class="meta">
-          <button type="button" class="ghost done" onClick={() => ref.current?.close()}>
+          <button
+            type="button"
+            class="ghost done"
+            onClick={(event) => {
+              // The second press of a double one comes too soon to be an answer to what the first had said.
+              if (ref.current !== null && !isRepeated(event)) {
+                askToClose(ref.current);
+              }
+            }}
+          >
             Done
           </button>
         </div>

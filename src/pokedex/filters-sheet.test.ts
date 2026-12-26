@@ -1,25 +1,45 @@
 /**
- * What the PGSharp filters sheet says, read off the Pokédex as it is drawn for a link to the sheet.
+ * What the PGSharp filters sheet says, read off the Pokédex as it is drawn for a link to the sheet, and what it does as
+ * it is closed with a name typed in it.
  */
 
 import { h } from 'preact';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
 import { saveFilter } from '../pgsharp/own-filters.js';
 import PokedexPage from '../pages/pokedex.js';
-import { drawn } from '../testing/drawn.js';
+import { drawn, fill, send } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
+
+// Typing would run the page's, which want a browser.
+vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
 
 beforeEach(() => {
   installFakeStorage();
 });
 
-/** What each button of the sheet is called, by its label where it has one and by its words otherwise. */
-function buttons() {
-  const dialogs = [...drawn(h(PokedexPage, { query: 's=pgsharp' })).getElementsByTagName('dialog')];
-  const sheet = dialogs.find((dialog) => dialog.getAttribute('class') === 'sheet pgsharp') as Element;
+function sheet(query = 's=pgsharp') {
+  const dialogs = [...drawn(h(PokedexPage, { query })).getElementsByTagName('dialog')];
 
-  return [...sheet.getElementsByTagName('button')].map((one) => one.getAttribute('aria-label') ?? one.textContent);
+  return dialogs.find((dialog) => dialog.getAttribute('class') === 'sheet pgsharp') as Element;
+}
+
+/** What each button of the sheet is called, by its label where it has one and by its words otherwise. */
+const buttons = () =>
+  [...sheet().getElementsByTagName('button')].map((one) => one.getAttribute('aria-label') ?? one.textContent);
+
+/** Asks the sheet to close, as Escape, Done and a press beside it do, answering whether it does and what it says. */
+function close(open: Element) {
+  const preventDefault = vi.fn();
+  const querySelector = () =>
+    [...open.getElementsByTagName('form')].find((form) => form.hasAttribute('data-unsaved')) ?? null;
+
+  send(open, { type: 'cancel', currentTarget: { querySelector }, preventDefault });
+
+  return {
+    closes: preventDefault.mock.calls.length === 0,
+    says: [...open.getElementsByTagName('p')].findLast((one) => one.getAttribute('role') === 'status')?.textContent,
+  };
 }
 
 test("each of the reader's own filters has its name on its buttons, so a list of buttons tells them apart", () => {
@@ -31,4 +51,33 @@ test("each of the reader's own filters has its name on its buttons, so a list of
     ...['Open Johto', 'Rename Johto', 'Delete Johto'],
     'Done',
   ]);
+});
+
+test('the sheet stays open once to say that a new name is not saved, and closes where it has nothing to say', () => {
+  saveFilter({ name: 'Kanto', search: 'g=1' });
+
+  const typing = (name: string) => {
+    const from = sheet('g=2&s=pgsharp');
+    const [box] = [...from.getElementsByTagName('input')].filter((one) => one.getAttribute('type') === 'text');
+
+    fill(box as Element, name);
+
+    return from;
+  };
+
+  const open = typing('My hunt');
+
+  expect(close(open)).toEqual({ closes: false, says: expect.stringMatching(/^Press Save to keep the new name/) });
+  expect(close(open).closes).toBe(true);
+
+  // The name it is offered under, none at all and a built-in filter's, which the box has refused already.
+  for (const name of ['Johto', ' ', 'XXL']) {
+    expect(close(typing(name)), name).toEqual({ closes: true, says: '' });
+  }
+
+  // One of the reader's own, once Save has asked whether to replace it.
+  const asked = typing('Kanto');
+
+  send(asked.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
+  expect(close(asked)).toEqual({ closes: true, says: '' });
 });
