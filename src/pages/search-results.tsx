@@ -24,6 +24,7 @@ import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
+import { addDays } from '../event-schedule.js';
 import { greyed, keepFocus } from '../focus.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
@@ -34,6 +35,7 @@ import { addOpened, isOpened, replaceOpened } from '../router.js';
 import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
+import { dayOf } from '../notices.js';
 import { usePhone } from '../phone-store.js';
 import { useCanConnect } from '../phone-turn.js';
 import { wornTitles } from '../search/costumes.js';
@@ -961,6 +963,16 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
   );
 }
 
+/**
+ * The day the count is from, once that is over a day ago: the Pokémon caught since are not in the export, so a search
+ * for recent ones finds fewer each day. Only the day of an export is known, and one from yesterday may be an hour old.
+ */
+function asOf(exportedOn: Date | null) {
+  const now = new Date();
+
+  return exportedOn !== null && addDays(exportedOn, 2) <= now ? `, as of ${dayOf(exportedOn, now)}` : '';
+}
+
 /** The pills that left a Pokémon unsure, as code in the heading that refuses the search. */
 function Unchecked({ terms }: { terms: readonly string[] }) {
   return (
@@ -1240,7 +1252,7 @@ export function Results({
    */
   onPast: (back: (() => void) | null) => void;
 }) {
-  const { rows, status, restoring, unread } = useInventory();
+  const { rows, exportedOn, status, restoring, unread } = useInventory();
   const phone = usePhone();
   const canConnect = useCanConnect();
   const [icons, setIcons] = useState<Icons>({});
@@ -1632,7 +1644,8 @@ export function Results({
     );
   }
 
-  const total = `${found.matches.length.toLocaleString(LOCALE)} of ${rows.length.toLocaleString(LOCALE)} match`;
+  const matching = `${found.matches.length.toLocaleString(LOCALE)} of ${rows.length.toLocaleString(LOCALE)} match`;
+  const total = `${matching}${asOf(exportedOn)}`;
 
   // A stand-in is offered for the Pokémon of an open group, which no search Copy writes finds alone, and for those of a
   // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.

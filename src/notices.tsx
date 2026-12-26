@@ -51,7 +51,7 @@ const dayFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' 
 const dayYearFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** A day, with its year where that is not the current one, as `timeRange` writes the dates on a card. */
-const dayOf = (at: Date, now: Date) => (at.getFullYear() === now.getFullYear() ? dayFmt : dayYearFmt).format(at);
+export const dayOf = (at: Date, now: Date) => (at.getFullYear() === now.getFullYear() ? dayFmt : dayYearFmt).format(at);
 
 /**
  * One notice per event the Events page would mark New. Choosing one opens that page on the event, through the same
