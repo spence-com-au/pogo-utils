@@ -2095,6 +2095,7 @@ function picked() {
     },
     queryPermission: async () => file.permission,
     requestPermission: async () => (file.permission = file.answer),
+    isSameEntry: async (other: unknown) => other === folder,
   } as unknown as FileSystemDirectoryHandle;
 
   const write = (text: string, modified: number) => {
@@ -2151,7 +2152,7 @@ test('a picker that fails says why', async () => {
 });
 
 test('a folder picked in one tab is followed in the others, which do not read its export again', async () => {
-  parsed({ alice: 'Alice', bob: 'Bob' });
+  parsed({ alice: 'Alice', bob: 'Bob', newer: 'Bob' });
   await new InventoryStore(phones).open(new Blob(['alice']));
 
   const { first, second } = tabs();
@@ -2164,17 +2165,20 @@ test('a folder picked in one tab is followed in the others, which do not read it
   const picking = second.pick();
   await prompted(second);
   expect(first.folder).toBeNull();
-  second.answerReplace(false);
+  second.answerReplace(true);
   await picking;
 
   await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'PGSharp', asks: false }));
+  await vi.waitFor(() => expect(first.trainer).toStrictEqual({ name: 'Bob' }));
   expect(first.pendingReplace).toBeNull();
-  expect(mocks.parseSnapshot.mock.calls.filter(([text]) => text === 'bob')).toHaveLength(1);
+
+  // Read in the second tab, and in the first off the copy that one kept.
+  expect(mocks.parseSnapshot.mock.calls.filter(([text]) => text === 'bob')).toHaveLength(2);
 
   // Coming back to the first tab, as PGSharp has exported since.
-  write('alice', 3);
+  write('newer', 3);
   await first.checkFile();
-  expect(first.trainer).toStrictEqual({ name: 'Alice' });
+  expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('newer');
 
   // Another folder in place of it, with no export in it yet.
   const other = picked();
@@ -2207,6 +2211,49 @@ test('a folder picked in another tab during a press here is followed once the pr
   await pressing;
   await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'Other', asks: false }));
   expect(keptPick).toStrictEqual({ folder, modified: 1 });
+});
+
+test('Keep over the export in a folder picked goes back to the folder kept before, and to none with none', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  await new InventoryStore(phones).open(new Blob(['alice']));
+
+  const mine = picked();
+  const theirs = picked();
+  Object.assign(theirs.folder, { name: 'Other' });
+  theirs.write('bob', 5);
+
+  const store = new InventoryStore(phones);
+
+  const turnDown = async ({ folder }: ReturnType<typeof picked>) => {
+    picker(folder);
+
+    const picking = store.pick();
+
+    await prompted(store);
+    store.answerReplace(false);
+    await picking;
+  };
+
+  await turnDown(theirs);
+  expect(store.folder).toBeNull();
+  expect(keptPick).toBeNull();
+
+  mine.write('alice', 1);
+  picker(mine.folder);
+  await store.pick();
+  await turnDown(theirs);
+  expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
+  expect(keptPick).toStrictEqual({ folder: mine.folder, modified: 1 });
+
+  // The one kept, picked again once another account has exported to it, is not asked about on each return.
+  mine.write('bob', 2);
+  await turnDown(mine);
+  expect(keptPick).toStrictEqual({ folder: mine.folder, modified: 2 });
+
+  mine.write('alice', 3);
+  await store.checkFile();
+  expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('alice');
+  expect(keptPick).toStrictEqual({ folder: mine.folder, modified: 3 });
 });
 
 test("the next visit reads the kept folder's export again only once it has changed", async () => {
