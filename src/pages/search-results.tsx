@@ -1060,24 +1060,27 @@ function FactValue({ fact }: { fact: Fact }) {
 
 /**
  * What the detail dialog shows of one Pokémon: its card drawn large at the top, between the arrows that step through
- * the results, then everything else the export holds of it, section by section.
+ * the results, then everything else the export holds of it, section by section. `place` is where its card is among the
+ * `of` there are, counted from 1, or 0 where a new search has left it out of them.
  *
- * The name and the CP are live, so a screen reader is told which Pokémon a step came to: the CP as well, since the next
- * card is often another of the same species and its name no change.
+ * The name, the CP and the place are live, so a screen reader is told which Pokémon a step came to. The next card is
+ * often another of the same species, whose name is no change, and can have the same CP too, but never the same place.
  */
-function Detail({
+export function Detail({
   row,
   sprite,
   step,
-  first,
-  last,
+  place,
+  of,
 }: {
   row: Row;
   sprite: string | null;
   step: (by: number) => void;
-  first: boolean;
-  last: boolean;
+  place: number;
+  of: number;
 }) {
+  const first = place <= 1;
+  const last = place === 0 || place === of;
   const marks = badgesOf(row);
   const prevRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -1144,6 +1147,9 @@ function Detail({
           {shownName(row)}
         </h2>
         {row.lucky && <p class="lucky-word">Lucky</p>}
+        <p class="place" aria-live="polite">
+          {place > 0 && `${place.toLocaleString(LOCALE)} of ${of.toLocaleString(LOCALE)}`}
+        </p>
       </div>
 
       {sectionsOf(row).map(({ title, facts }) => (
@@ -1758,13 +1764,7 @@ export function Results({
         {shown !== null && (
           <>
             <div class="body">
-              <Detail
-                row={shown}
-                sprite={spriteOf(shown)}
-                step={step}
-                first={at <= 0}
-                last={at === -1 || at >= cards.length - 1}
-              />
+              <Detail row={shown} sprite={spriteOf(shown)} step={step} place={at + 1} of={cards.length} />
             </div>
             <div class="buttons">
               {shown.dex !== null && (
