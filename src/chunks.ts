@@ -6,7 +6,8 @@
  * there. Nothing short of a reload runs the `main.js` that names the new ones, so a failed import reloads the page
  * rather than tell a reader that a feature they did not touch is broken. The browsers word that failure three different
  * ways and Chrome alone names the file, so it is not told apart from any other: what stops a chunk that fails in the
- * new build too from reloading the page on every try is that the document the reload brings reports it instead.
+ * new build too from reloading the page on every try is that the document the reload brings reports it instead, unless
+ * another deploy has replaced that build meanwhile.
  *
  * A battle on a phone ends with the document, so while one runs nothing is reloaded and the failure is reported.
  */
@@ -14,24 +15,24 @@
 import { said } from './errors.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 
-/** Set across the reload, for the document it brings to know it is that reload. */
+/** Which build the reload is for, set across it for the document it brings to know. */
 const RELOADED = `${KEY_PREFIX}chunks:reloaded`;
 
 /**
- * Whether this document is a reload a failed import asked for. Read once as it starts and cleared, so that the document
- * after it, reloaded by the reader or opened in a new tab, gets another try. This one reports every failure for as long
- * as it stays open, a later deploy's included. Where storage is blocked `sessionStorage` throws rather than answer, and
- * a reload that could not be marked is never made.
+ * The build a failed import reloaded this document into, empty where that could not be told, or null where the document
+ * is no such reload. Read once as it starts and cleared, so that the document after it, reloaded by the reader or
+ * opened in a new tab, gets another try. Where storage is blocked `sessionStorage` throws rather than answer, and a
+ * reload that could not be marked is never made.
  */
-const reloaded = (() => {
+const reloadedInto = (() => {
   try {
-    const was = sessionStorage.getItem(RELOADED) !== null;
+    const build = sessionStorage.getItem(RELOADED);
 
     sessionStorage.removeItem(RELOADED);
 
-    return was;
+    return build;
   } catch {
-    return true;
+    return null;
   }
 })();
 
@@ -44,6 +45,25 @@ export class ReloadHeldOff extends Error {}
  */
 const wouldAsk = () => !dispatchEvent(new Event('beforeunload', { cancelable: true }));
 
+/**
+ * Fetches what the document names past the cache, and answers which build it is of: the `ETag` Pages sends with
+ * `main.js`, which each deploy changes, or null where there is none to be had.
+ *
+ * A plain reload revalidates only the document, and the entries it names are not named for their contents: Pages serves
+ * them with `max-age=600`, so for ten minutes after this tab fetched them the reload would run the same `main.js`
+ * again, asking for the same chunks. Fetched past the cache first, the reload finds the new ones there.
+ */
+async function latestBuild(): Promise<string | null> {
+  const entries = [
+    ...[...document.querySelectorAll<HTMLScriptElement>('script[src]')].map((script) => script.src),
+    ...[...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((link) => link.href),
+  ];
+
+  const [main] = await Promise.allSettled(entries.map((url) => fetch(url, { cache: 'reload' })));
+
+  return main?.status === 'fulfilled' && main.value.ok ? main.value.headers.get('ETag') : null;
+}
+
 export async function loadChunk<T>(load: () => Promise<T>): Promise<T> {
   try {
     return await load();
@@ -53,25 +73,23 @@ export async function loadChunk<T>(load: () => Promise<T>): Promise<T> {
     }
 
     // Offline, a reload would trade the page for the browser's own error, and fetch nothing newer for it.
-    if (reloaded || !navigator.onLine) {
+    if (!navigator.onLine) {
+      throw e;
+    }
+
+    const build = await latestBuild();
+
+    // Reloaded for once already, and nothing says that another reload would bring a newer build than that one did.
+    if (reloadedInto !== null && (build === null || build === reloadedInto)) {
       throw e;
     }
 
     try {
-      sessionStorage.setItem(RELOADED, '1');
+      sessionStorage.setItem(RELOADED, build ?? '');
     } catch {
       throw e;
     }
 
-    // A plain reload revalidates only the document, and the entries it names are not named for their contents: Pages
-    // serves them with `max-age=600`, so for ten minutes after this tab fetched them the reload would run the same
-    // `main.js` again, asking for the same chunks. Fetched past the cache first, the reload finds the new ones there.
-    const entries = [
-      ...[...document.querySelectorAll<HTMLScriptElement>('script[src]')].map((script) => script.src),
-      ...[...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((link) => link.href),
-    ];
-
-    await Promise.allSettled(entries.map((url) => fetch(url, { cache: 'reload' })));
     location.reload();
 
     // Never settled: the page is going, and a caller told of a failure would only say so to nobody.

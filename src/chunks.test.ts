@@ -1,7 +1,7 @@
 /**
- * `loadChunk` reloads a tab whose build a deploy has taken away, which matters only if it reloads exactly once: never
- * would leave the reader the raw "Failed to fetch dynamically imported module", and every time would reload the page
- * under them on each try at a chunk the new build cannot load either.
+ * `loadChunk` reloads a tab whose build a deploy has taken away, which matters only if it reloads exactly once a
+ * deploy: never would leave the reader the raw "Failed to fetch dynamically imported module", and every time would
+ * reload the page under them on each try at a chunk the new build cannot load either.
  */
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -20,11 +20,24 @@ let page: EventTarget;
 /** What was fetched, and how, in the order `reload` and `fetch` were called. */
 let calls: string[];
 
+/** What Pages answers a fetch with, for the build it serves: that build's `ETag`. */
+let served: () => Response;
+
+/** Puts another build in place of the one served, as a deploy does. */
+const deploy = (etag: string) => {
+  served = () => new Response('', { headers: { ETag: etag } });
+};
+
 beforeEach(() => {
   stored = new Map();
   calls = [];
+  deploy('"1"');
   reload = vi.fn(() => calls.push('reload'));
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => calls.push(`${init.cache} ${url}`));
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    calls.push(`${init.cache} ${url}`);
+
+    return served();
+  });
   vi.stubGlobal('document', {
     querySelectorAll: (selector: string) =>
       selector === 'script[src]'
@@ -87,6 +100,41 @@ test('a chunk a deploy took away reloads the page, and the reloaded page reports
   await reloaded(async () => 'page');
   await expect(reloaded(gone)).rejects.toThrow('Failed to fetch dynamically imported module');
   await expect(reloaded(gone)).rejects.toThrow();
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
+test('a reloaded page reloads again for a chunk that a later deploy took away', async () => {
+  await settled((await load())(gone));
+
+  for (const [index, etag] of ['"2"', '"3"'].entries()) {
+    const reloaded = await load();
+
+    await reloaded(async () => 'page');
+    deploy(etag);
+    expect(await settled(reloaded(gone))).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(index + 2);
+  }
+
+  // The newest build cannot load it either.
+  await expect((await load())(gone)).rejects.toThrow('Failed to fetch dynamically imported module');
+  expect(reload).toHaveBeenCalledTimes(3);
+});
+
+test('a reloaded page that cannot tell which build is served reports the failure', async () => {
+  await settled((await load())(gone));
+
+  const reloaded = await load();
+
+  // A connection lost, a server failing with an `ETag` of its own, and one that sends none, as `pnpm serve` does.
+  for (const answer of [
+    () => Promise.reject(new TypeError('Failed to fetch')),
+    () => Promise.resolve(new Response('', { status: 503, headers: { ETag: '"error"' } })),
+    () => Promise.resolve(new Response('')),
+  ]) {
+    vi.stubGlobal('fetch', answer);
+    await expect(reloaded(gone)).rejects.toThrow('Failed to fetch dynamically imported module');
+  }
+
   expect(reload).toHaveBeenCalledTimes(1);
 });
 
@@ -164,5 +212,4 @@ test('with storage that reads but refuses writes, the failure is reported rather
 
   await expect((await load())(gone)).rejects.toThrow('Failed to fetch dynamically imported module');
   expect(reload).not.toHaveBeenCalled();
-  expect(calls).toEqual([]);
 });
