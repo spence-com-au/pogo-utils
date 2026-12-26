@@ -9,15 +9,16 @@ import type { TargetedMouseEvent } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 import { showIn } from './dom.js';
+import { toolOf } from './integration-tools.js';
 import { Notices } from './notices.js';
 import { Phone } from './phone.js';
 import { lastQuery, PAGES, toHash, type Page } from './router.js';
 import { Settings } from './settings.js';
 
 /**
- * The open page's tab links its bare fragment, so clicking it puts that page back in its default state, all but
- * Integrations (`pressed`). Any other links the page as the reader last left it on this visit, so looking at another
- * page does not lose the search built on this one. The query is only ever the page's own: a `q` typed into the Pokédex
+ * The open page's tab links its bare fragment, so clicking it puts that page back in its default state (`pressed` has
+ * the one exception). Any other links the page as the reader last left it on this visit, so looking at another page
+ * does not lose the search built on this one. The query is only ever the page's own: a `q` typed into the Pokédex
  * filter means nothing on the Map. A link here is worked out as the open page changes, which is when the one left has
  * written its last.
  *
@@ -40,12 +41,12 @@ export function Nav({ current, retry }: { current: Page; retry: (() => void) | u
   }, [current]);
 
   /**
-   * Hears a press of the open page's tab. Integrations opens at the tool last picked, which is the one already open
-   * unless a link opened another, so its bare fragment would add a history entry that Back stops at with nothing to
-   * show for it. Its link goes to the address it is at instead, which adds none.
+   * Hears a press of the open page's tab. Integrations opens at the tool last picked, so where that is the one already
+   * open, its bare fragment would add a history entry that Back stops at with nothing to show for it. Its link then
+   * goes to the address it is at, which adds none.
    */
   const pressed = ({ currentTarget }: TargetedMouseEvent<HTMLAnchorElement>) => {
-    if (current === 'integrations') {
+    if (current === 'integrations' && toolOf(lastQuery(current)) === toolOf('')) {
       currentTarget.setAttribute('href', toHash(current, lastQuery(current)));
     }
 
