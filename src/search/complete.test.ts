@@ -1142,7 +1142,7 @@ test('an `&` put in goes by the spaces typed around it, and waits for what comes
   expect(joinerAt(null, 'shiny | group by family', 5)).toBe('');
 });
 
-test('a word typed past the view tail starts a clause, and a `,` or a `|` goes on with the tail', () => {
+test('a word or an `&` typed past the view tail starts a clause, and a `,` or a `|` goes on with the tail', () => {
   const text = 'shiny | group by family';
   const waiting = { joiner: ' & ', front: 'shiny', rest: ' | group by family' };
 
@@ -1151,17 +1151,23 @@ test('a word typed past the view tail starts a clause, and a `,` or a `|` goes o
     expect(joinerPast(waiting, `${text}  `, text.length + 1, added), added).toBe(' & ');
   }
 
-  for (const added of [',', ', species', '|', ' | sort by cp', '&', ')', ' ']) {
+  for (const added of [',', ', species', '|', ' | sort by cp', ')', ' ']) {
     expect(joinerPast(waiting, text, text.length, added), added).toBe(null);
   }
 
   // One space between the `&` and what is pasted with a space of its own.
   expect(joinerPast(waiting, text, text.length, ' pikachu')).toBe(' &');
 
+  // An `&` typed or pasted is the one there is, with a space in front of it.
+  expect(joinerPast(waiting, text, text.length, '&')).toBe(' ');
+  expect(joinerPast(waiting, text, text.length, '& pikachu')).toBe(' ');
+  expect(joinerPast(waiting, text, text.length, ' & pikachu')).toBe('');
+
   // Nothing in front of the first term.
   const first = { joiner: '', front: '', rest: '| group by family' };
 
   expect(joinerPast(first, first.rest, first.rest.length, 'p')).toBe('');
+  expect(joinerPast(first, first.rest, first.rest.length, '&')).toBe('');
 
   // Nor inside the tail, with no tail there, or once the reader has typed in the box.
   expect(joinerPast(waiting, text, text.length - 1, 'p')).toBe(null);
