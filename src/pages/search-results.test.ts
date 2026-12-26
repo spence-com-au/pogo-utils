@@ -184,6 +184,27 @@ test.each([
   expect(behind()).toBe(opens);
 });
 
+test('a step to the last Pokémon hands the focus to the arrow back, before the browser takes it off the other', () => {
+  const detail = (place: number) => h(Detail, { row: byForm('UnownR'), sprite: null, step() {}, place, of: 12 });
+  const page = drawn(detail(11));
+  const [back, on] = [...page.getElementsByTagName('button')];
+
+  for (const arrow of [back, on]) {
+    Object.assign(arrow as Element, {
+      closest: () => ({ open: true }),
+      matches: () => arrow?.hasAttribute('disabled'),
+      focus: () => Object.assign(document, { activeElement: arrow }),
+    });
+  }
+
+  // Each drawing has the page do what the one before it left to do.
+  vi.stubGlobal('document', { body: page, activeElement: on });
+  render(detail(12), page);
+  expect(document.activeElement).toBe(on);
+  render(detail(12), page);
+  expect(document.activeElement).toBe(back);
+});
+
 /** What the detail dialog has a screen reader say once a step comes to this Pokémon, its card `place` of `of`. */
 function saidAt(place: number, of: number) {
   const detail = drawn(h(Detail, { row: byForm('UnownR'), sprite: null, step() {}, place, of }));

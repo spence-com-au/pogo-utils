@@ -18,13 +18,14 @@ import {
   deleteFilter,
   describe,
   loadChoices,
+  restoreFilters,
   sameName,
   saveFilter,
   searchOf,
   toggleBuiltIn,
   type OwnFilter,
 } from '../pgsharp/own-filters.js';
-import { closeOnBackdrop } from '../popover.js';
+import { awaitNewPress, closeOnBackdrop } from '../popover.js';
 import { toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { UNSAVED } from '../stored-list.js';
@@ -150,17 +151,34 @@ export function FiltersSheet({
   /** The name of the filter being renamed. */
   const [renaming, setRenaming] = useState<string | null>(null);
 
-  useEffect(() => ref.current?.showModal(), []);
-  useEffect(() => onSavedElsewhere(CHOICE_KEYS, () => setChoices(loadChoices())), []);
+  /**
+   * The filter deleted last, how tall its row was and the reader's own as they were before it went. It ends with the
+   * next change to any of them, which putting those back would undo as well.
+   */
+  const [deleted, setDeleted] = useState<{ name: string; height: number; own: readonly OwnFilter[] } | null>(null);
 
-  /** Show what storage holds after a write, and say so where it was refused. */
-  function show(written: boolean) {
+  useEffect(() => ref.current?.showModal(), []);
+  useEffect(
+    () =>
+      onSavedElsewhere(CHOICE_KEYS, () => {
+        setChoices(loadChoices());
+        setDeleted(null);
+      }),
+    [],
+  );
+
+  /** Show what storage holds after a write, with what it `deleted`, and say so where it was refused. */
+  function show(written: boolean, gone: typeof deleted = null) {
     // What was pressed may go, and leaves the keyboard on the filter in its place, or on the one just saved.
-    keepFocus('.feeds > li', 'input');
+    keepFocus('.feeds > li', 'input, .undo');
 
     setUnsaved(!written);
     setChoices(loadChoices());
     setRenaming(null);
+
+    if (written) {
+      setDeleted(gone);
+    }
   }
 
   const search = searchOf(state);
@@ -179,7 +197,7 @@ export function FiltersSheet({
         </p>
 
         <ul class="feeds">
-          {feedFilters(marks, choices, types).map((filter) => {
+          {feedFilters(marks, { ...choices, own: deleted?.own ?? choices.own }, types).map((filter) => {
             const { hunt: builtIn, name, on, own } = filter;
 
             if (own === null) {
@@ -190,16 +208,36 @@ export function FiltersSheet({
               );
             }
 
+            // As tall as the filter was, so that the next one does not move up under the finger.
+            if (name === deleted?.name) {
+              return (
+                <li key={name} style={{ minHeight: `${deleted.height}px` }}>
+                  <span class="deleted">Deleted {name}.</span>
+                  <button
+                    type="button"
+                    class="ghost undo"
+                    aria-label={`Undo deleting ${name}`}
+                    onClick={() => {
+                      awaitNewPress();
+                      show(restoreFilters(deleted.own));
+                    }}
+                  >
+                    Undo
+                  </button>
+                </li>
+              );
+            }
+
             return (
               <li key={name}>
                 {renaming === name ? (
                   <NameForm
                     renaming
                     start={name}
-                    others={choices.own.filter((one) => one !== own)}
+                    others={choices.own.filter((one) => !sameName(one.name, name))}
                     onName={(next) => show(saveFilter({ ...own, name: next }, name))}
                   >
-                    <button type="button" class="ghost" onClick={() => show(true)}>
+                    <button type="button" class="ghost" onClick={() => show(true, deleted)}>
                       Cancel
                     </button>
                   </NameForm>
@@ -232,7 +270,12 @@ export function FiltersSheet({
                         type="button"
                         class="ghost"
                         aria-label={`Delete ${name}`}
-                        onClick={() => show(deleteFilter(name))}
+                        onClick={({ currentTarget }) => {
+                          const height = currentTarget.closest('li')?.offsetHeight ?? 0;
+
+                          awaitNewPress();
+                          show(deleteFilter(name), { name, height, own: choices.own });
+                        }}
                       >
                         Delete
                       </button>
@@ -266,6 +309,9 @@ export function FiltersSheet({
           </>
         )}
 
+        <p class="sr" role="status">
+          {deleted !== null && `Deleted ${deleted.name}.`}
+        </p>
         <p role="status">{unsaved ? UNSAVED : ''}</p>
         <div class="meta">
           <button type="button" class="ghost done" onClick={() => ref.current?.close()}>
