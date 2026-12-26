@@ -433,7 +433,7 @@ export class InventoryStore extends Store {
   }
 
   /** Reads a copy of PGSharp's export the reader opened, superseding any read under way. Answers as `#land` does. */
-  open(file: Blob): Promise<boolean> {
+  open(file: Blob): Promise<boolean | 'declined'> {
     return this.#land(
       'file',
       reader((module) => module.fileRows(file)),
@@ -442,7 +442,8 @@ export class InventoryStore extends Store {
 
   /**
    * Opens the browser's own folder picker, from a press, and reads the export in the folder picked, keeping the folder
-   * to read it again. A browser that cannot keep a folder has the plain file input and `open` in its place.
+   * to read it again, unless the reader turns down the trainer it is of. A browser that cannot keep a folder has the
+   * plain file input and `open` in its place.
    */
   async pick(): Promise<void> {
     await this.#press(async (token) => {
@@ -464,10 +465,25 @@ export class InventoryStore extends Store {
         // Kept as it is picked rather than once its export is read, so a folder PGSharp has not written one to yet is
         // still kept for the next visit.
         const picked = { folder, modified: Number.NaN };
+        const keptBefore = keptFolder();
         const keeping = keepFolder(picked);
+        const read = await this.#readFile(picked, token, true);
 
-        await this.#readFile(picked, token, true);
         await keeping;
+
+        const before = await keptBefore;
+
+        // Back to the folder kept before, or to none, unless that is the one picked again, or another tab has picked or
+        // forgotten one meanwhile. `#press` then looks for what is kept.
+        if (read === 'declined' && this.#picked?.folder === folder && !(await before?.folder.isSameEntry(folder))) {
+          await keepFolder(before);
+          this.#picked = undefined;
+
+          if (before === null) {
+            this.folder = null;
+            this.emit();
+          }
+        }
 
         // Told only now, with when the export last changed kept too, so the other tabs do not read it as well, each
         // asking about a different trainer.
@@ -514,7 +530,7 @@ export class InventoryStore extends Store {
    * browser's folder picker covers the page, as by a double tap, does nothing: it would have the folder then picked
    * dropped, and the browser refuses a second picker.
    */
-  async #press(act: (token: number) => Promise<void>): Promise<void> {
+  async #press(act: (token: number) => Promise<unknown>): Promise<void> {
     if (this.#picking) {
       return;
     }
@@ -527,7 +543,8 @@ export class InventoryStore extends Store {
       this.#presses--;
     }
 
-    // Still to be looked for, as where another tab picked one meanwhile, the check for it being held off.
+    // Still to be looked for, as after a pick turned down and where another tab picked one meanwhile, the check for it
+    // being held off.
     if (this.#picked === undefined) {
       await this.checkFile();
     }
@@ -535,9 +552,10 @@ export class InventoryStore extends Store {
 
   /**
    * Reads the export in `picked` where the browser allows it. A press reads it changed or not, and lets the browser ask
-   * first where it would; a check reads it only where it has changed since it was last read, and asks nothing.
+   * first where it would; a check reads it only where it has changed since it was last read, and asks nothing. Answers
+   * as `#land` does, and false where nothing was read.
    */
-  async #readFile(picked: Picked, token: number, pressed: boolean): Promise<void> {
+  async #readFile(picked: Picked, token: number, pressed: boolean): Promise<boolean | 'declined'> {
     const { folder } = picked;
     let granted = false;
     let file: File | null = null;
@@ -557,7 +575,7 @@ export class InventoryStore extends Store {
     }
 
     if (this.#fileToken !== token) {
-      return;
+      return false;
     }
 
     // A check that finds nothing new says nothing, since it runs each time the page comes back into view and every
@@ -586,12 +604,14 @@ export class InventoryStore extends Store {
         this.emit();
       }
 
-      return;
+      return false;
     }
+
+    const read = await this.open(file);
 
     // When the export last changed is kept only once the export is done with, so the next check reads it again where a
     // reload or a lost connection cut this read off, and not at all where a Forget let the folder go meanwhile.
-    if ((await this.open(file)) && this.#picked === picked) {
+    if (read !== false && this.#picked === picked) {
       this.#picked = { folder, modified: file.lastModified };
 
       // Kept for the next visit only once the export itself is, so one whose write was refused or cut off is read again
@@ -600,6 +620,8 @@ export class InventoryStore extends Store {
         await keepFolder(this.#picked);
       }
     }
+
+    return read;
   }
 
   /**
@@ -631,10 +653,10 @@ export class InventoryStore extends Store {
    * that fails once the phone is no longer held was cut off — lent to a battle or unplugged — rather than refused, so
    * it says nothing and leaves the phone to be read again when it is next held.
    *
-   * Answers whether the export is done with, as it is once its rows land, where it does not parse and where the reader
-   * turned its trainer down. Any other is worth reading again.
+   * Answers whether the export is done with, as it is once its rows land, where it does not parse and, by `declined`,
+   * where the reader turned its trainer down. Any other is worth reading again.
    */
-  async #land(source: Phone | 'file', result: Promise<Result>): Promise<boolean> {
+  async #land(source: Phone | 'file', result: Promise<Result>): Promise<boolean | 'declined'> {
     const token = ++this.#token;
 
     // A new read supersedes any open prompt from an older one, whose `#land` the token bump already fences off; the
@@ -682,7 +704,7 @@ export class InventoryStore extends Store {
             // Fall back to what the kept copy holds rather than leaving whatever is in memory on screen: a declined
             // read over the demo's rows would otherwise leave them showing with no demo phone held.
             void this.restore();
-            return true;
+            return 'declined';
           }
         }
 
