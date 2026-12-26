@@ -890,6 +890,25 @@ test('the words of the Pokédex region list keep clear of the starters and of ea
   expect(declared.get('.listhead flex-wrap')).toBe('wrap');
 });
 
+test('nothing on the Pokédex is held to one line or to a number of columns on a phone', () => {
+  // Larger text takes more room than either leaves it, so it is cut short or the page is wider than the phone (#2692).
+  const held: string[] = [];
+  let read = 0;
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (parent instanceof Rule && /\(width <=/.test((parent.parent as AtRule).params ?? '')) {
+      read += 1;
+
+      if (/^nowrap$|^ellipsis$|repeat\(\d/.test(value)) {
+        held.push(`${parent.selector} ${prop}: ${value}`);
+      }
+    }
+  });
+
+  expect(held).toEqual([]);
+  expect(read).toBeGreaterThan(0);
+});
+
 test('the Pokédex region list says what is open and how much is registered in a contrast theme', () => {
   // Such a theme draws every border in its own colour and takes every fill that is not one of its own.
   const usual = new Map<string, string>();
