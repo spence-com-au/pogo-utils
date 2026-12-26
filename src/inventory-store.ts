@@ -140,6 +140,13 @@ export class InventoryStore extends Store {
   #serial: string | null = null;
 
   /**
+   * The serial of the phone held or lent as a file landed, which is not to be read over the file by a send, or by a
+   * battle handing it back. It lasts until a phone is read or none is held or lent, so one connected or plugged in
+   * again is read.
+   */
+  #passedOver: string | null = null;
+
+  /**
    * Whether the rows are the demo phone's made-up ones. `#serial` alone does not say so: the reader's own come back
    * with the demo phone still held, as they turn down another trainer's export or restore a site backup.
    */
@@ -177,7 +184,7 @@ export class InventoryStore extends Store {
   readonly #own: (rows: readonly Row[]) => void;
 
   /**
-   * Reads each phone `phones` comes to hold, unless it is the one `#serial` names or one left unread. `own` is told the
+   * Reads each phone `phones` comes to hold, unless it is one that `#serial` or `#passedOver` names. `own` is told the
    * rows of each read that lands, and of the kept copy as it is restored, but never the demo phone's, which are
    * nobody's.
    */
@@ -189,12 +196,16 @@ export class InventoryStore extends Store {
     phones.subscribe(() => {
       const { phone, lent } = phones;
 
-      if (phone !== null && phone.serial !== this.#serial && phone.serial !== phones.unread) {
+      if (phone !== null && phone.serial !== this.#serial && phone.serial !== this.#passedOver) {
         void this.read(phone);
-      } else if (phone === null && lent === null && this.#serial === DEMO_SERIAL) {
+      } else if (phone === null && lent === null) {
+        this.#passedOver = null;
+
         // The demo's made-up rows go with the demo phone, but any real export the reader had kept before trying the
         // demo is restored from IndexedDB — a Forget would take it too, which the demo was never supposed to do.
-        this.#dropDemo();
+        if (this.#serial === DEMO_SERIAL) {
+          this.#dropDemo();
+        }
       }
     });
   }
@@ -223,7 +234,7 @@ export class InventoryStore extends Store {
     }
 
     this.#serial = phone.serial;
-    this.#phones.leaveUnread(false);
+    this.#passedOver = null;
     await this.#land(
       phone,
       reader((module) => module.phoneRows(phone)),
@@ -616,12 +627,10 @@ export class InventoryStore extends Store {
       this.#behind = false;
       this.status = { state: 'idle' };
 
-      // A file is no phone, so `#serial` is left at null: letting the demo phone go must not take a file's rows with
-      // it. A phone here meanwhile is left unread, or a send, or a battle handing it back, would have it read over the
-      // file.
+      // A file is no phone, so `#serial` is null: letting the demo phone go must not take a file's rows with it.
       if (source === 'file') {
         this.#serial = null;
-        this.#phones.leaveUnread();
+        this.#passedOver = (this.#phones.phone ?? this.#phones.lent)?.serial ?? null;
       }
 
       if (willKeep) {

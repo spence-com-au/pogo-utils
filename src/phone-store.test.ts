@@ -120,47 +120,6 @@ test('a phone lent is kept as lent until it is held again or the run says it is 
   expect(heard, 'a lend, a hold, a lend and the one return that changed anything').toHaveBeenCalledTimes(4);
 });
 
-test('a phone left unread stays so through a battle, and is read as any other once let go of, each told', async () => {
-  const store = new PhoneStore();
-  const heard = vi.fn();
-  const { phone, end } = fake('pixel');
-
-  store.leaveUnread();
-  expect(store.unread, 'no phone to leave').toBeNull();
-
-  await store.hold(phone);
-  store.subscribe(heard);
-  store.leaveUnread();
-  store.leaveUnread();
-  expect(store.unread).toBe('pixel');
-  expect(heard).toHaveBeenCalledOnce();
-
-  store.leaveUnread(false);
-  expect(store.unread).toBeNull();
-  expect(heard).toHaveBeenCalledTimes(2);
-
-  store.leaveUnread();
-  store.lend();
-  await store.hold(phone);
-  expect(store.unread).toBe('pixel');
-
-  store.release();
-  expect(store.unread).toBeNull();
-
-  await store.hold(phone);
-  store.lend();
-  store.leaveUnread();
-  expect(store.unread, 'lent to a battle').toBe('pixel');
-  store.returned();
-  expect(store.unread).toBeNull();
-
-  await store.hold(phone);
-  store.leaveUnread();
-  end(true);
-  await settle();
-  expect(store.unread).toBeNull();
-});
-
 test('work the phone is busy with is counted until it ends however it ends, and no battle can borrow it meanwhile', async () => {
   const store = new PhoneStore();
   const heard = vi.fn();
