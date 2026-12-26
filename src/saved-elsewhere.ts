@@ -6,6 +6,9 @@
  * The browser's `storage` event carries them all. It fires in every tab but the one that wrote, so a page never hears
  * its own saves, and two tabs cannot go on answering each other as long as what hears one only reads. What writes in
  * this tab the browser does not tell it of, so `announceImport` and `announceSave` do.
+ *
+ * A browser can put a page away as the reader goes to another site, and bring it back as it was for Back, as Firefox
+ * and Safari do. The page hears nothing meanwhile, so coming back counts as a write to every key.
  */
 
 /** Calls `changed` whenever a key in `keys` may have been written elsewhere, until the function answered is called. */
@@ -17,9 +20,19 @@ export function onSavedElsewhere(keys: readonly string[], changed: () => void): 
     }
   };
 
-  addEventListener('storage', listener);
+  const shown = ({ persisted }: PageTransitionEvent) => {
+    if (persisted) {
+      changed();
+    }
+  };
 
-  return () => removeEventListener('storage', listener);
+  addEventListener('storage', listener);
+  addEventListener('pageshow', shown);
+
+  return () => {
+    removeEventListener('storage', listener);
+    removeEventListener('pageshow', shown);
+  };
 }
 
 /** Tell this tab that something other than the page has written `key`, which the browser tells only the others. */

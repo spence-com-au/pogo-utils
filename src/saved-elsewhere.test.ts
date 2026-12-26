@@ -22,6 +22,9 @@ class FakeStorageEvent extends Event {
 /** Another tab saving under `key`, as this one hears it. */
 const savedInAnotherTab = (key: string | null) => dispatchEvent(new StorageEvent('storage', { key }));
 
+/** The page being shown: loaded, or `persisted` by the browser from before the reader went to another site. */
+const pageShown = (persisted: boolean) => dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+
 beforeEach(() => {
   const target = new EventTarget();
 
@@ -61,6 +64,18 @@ test('a save under one of the keys, there or here, a clear and an import are hea
   expect(changed).toHaveBeenCalledTimes(5);
 });
 
+test('a page brought back as it was before another site reads again, and one just loaded does not', () => {
+  const changed = vi.fn();
+
+  onSavedElsewhere(Object.values(HIDDEN_KEYS), changed);
+
+  pageShown(false);
+  expect(changed).not.toHaveBeenCalled();
+
+  pageShown(true);
+  expect(changed).toHaveBeenCalledTimes(1);
+});
+
 test('a page that has closed hears nothing more', () => {
   const changed = vi.fn();
   const stop = onSavedElsewhere(Object.values(HIDDEN_KEYS), changed);
@@ -68,6 +83,7 @@ test('a page that has closed hears nothing more', () => {
   stop();
   savedInAnotherTab(HIDDEN_KEYS.routes);
   announceImport();
+  pageShown(true);
 
   expect(changed).not.toHaveBeenCalled();
 });
