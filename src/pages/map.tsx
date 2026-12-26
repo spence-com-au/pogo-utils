@@ -37,7 +37,7 @@ import { placeView, pressedView, routeView, type Pair, type View } from '../rout
 import { said } from '../errors.js';
 import { greyed, keepFocus } from '../focus.js';
 import { useKept, useKeptScroll } from '../kept.js';
-import { fromHash, replaceQuery, toHash } from '../router.js';
+import { lastQuery, replaceQuery, toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 
 /**
@@ -377,9 +377,9 @@ function namedIn(fragment: string): Named | null {
 /** The filter a fragment carries, which is typed into the box as the page opens. */
 const filterIn = (fragment: string) => new URLSearchParams(fragment).get('q') ?? '';
 
-/** Change the page's query in the address, leaving the rest of it as it was. */
+/** Change the page's query, which the address can be a moment behind, leaving the rest of it as it was. */
 function write(change: (params: URLSearchParams) => void) {
-  const params = new URLSearchParams(fromHash(location.hash).query);
+  const params = new URLSearchParams(lastQuery('map'));
 
   change(params);
   replaceQuery('map', `${params}`);
@@ -908,8 +908,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
   function press(entry: RouteEntry | CityEntry, kind: Kind, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
     const ids = [entry.id];
 
-    // The address rather than `filter`, which is still as it was when the layers were drawn.
-    if (!matchesFilter(entry, termOf(filterIn(fromHash(location.hash).query)))) {
+    // The page's query rather than `filter`, which is still as it was when the layers were drawn.
+    if (!matchesFilter(entry, termOf(filterIn(lastQuery('map'))))) {
       setFilter('');
       write((params) => params.delete('q'));
     }
