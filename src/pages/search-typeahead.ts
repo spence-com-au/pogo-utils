@@ -907,10 +907,15 @@ export function useTypeahead({
       settle();
     },
 
-    /** Text the box could not read on an earlier visit put back in it, and read again to say what is wrong with it. */
-    restore(text: string) {
+    /**
+     * Text the box could not read on an earlier visit put back in it, and read again to say what is wrong with it. The
+     * results stay laid out by `link`, the view of the link it was kept with: the Group list or the sort's buttons may
+     * have changed the view since the text was typed.
+     */
+    restore(text: string, link: View) {
       setRaw(text);
       importTyped(text);
+      setView(link);
     },
   };
 }

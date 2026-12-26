@@ -112,6 +112,11 @@ test('text goes with its search to a new address, and stays with one that Back r
   expect(keptUnread(mew)).toBeNull();
   expect(keptUnread(sorted)).toBe(TEXT);
 
+  // Opened again there, the text says nothing of the sort, which is the link's to say.
+  expect(opened(sorted).refusal()).toContain(TEXT);
+  expect(lastQuery('search')).toBe(sorted);
+  expect(keptUnread(sorted)).toBe(TEXT);
+
   // Cleared over an entry of its own.
   page.clear();
   expect(lastQuery('search')).not.toBe(sorted);

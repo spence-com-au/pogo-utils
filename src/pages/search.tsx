@@ -261,7 +261,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const kept = keptUnread(toFragment(next));
 
     if (kept !== null) {
-      typing.restore(kept);
+      typing.restore(kept, { group: next.group, sort: next.sort });
     }
   }, [fragment]);
 
