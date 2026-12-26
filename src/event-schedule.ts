@@ -139,17 +139,23 @@ const dateYearFmt = new Intl.DateTimeFormat(LOCALE, { ...DATE_TIME, year: 'numer
  * taking it on trust.
  *
  * A date outside the current year says which it is in, without which 12 September to 11 September reads as a range that
- * ends before it starts.
+ * ends before it starts. An event over within a day says it once, so that it does not read as one that lasts for days.
  *
  * A start with a zone is one instant, drawn here on the reader's clock rather than the venue's, so the line says so.
  * One with none is the same clock time everywhere, so there is nothing to say.
  */
 export function timeRange(ev: ParsedEvent, now: Date) {
   const converted = ev.start && ev.startHasZone ? ' (in your time zone)' : '';
-  const date = (at: Date) => (at.getFullYear() === now.getFullYear() ? dateFmt : dateYearFmt).format(at);
+  const fmtOf = (at: Date) => (at.getFullYear() === now.getFullYear() ? dateFmt : dateYearFmt);
+  const date = (at: Date) => fmtOf(at).format(at);
 
   if (ev.start && ev.end) {
-    return `${date(ev.start)} – ${date(ev.end)}${converted}`;
+    const range =
+      daysTo(ev.end, ev.start) === 0
+        ? fmtOf(ev.start).formatRange(ev.start, ev.end)
+        : `${date(ev.start)} – ${date(ev.end)}`;
+
+    return `${range}${converted}`;
   }
 
   if (ev.start) {
