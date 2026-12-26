@@ -93,7 +93,10 @@ test('the button for the reader’s own Pokémon says that they are being read u
   const restoring = vi.spyOn(inventoryStore, 'restoring', 'get').mockReturnValue(true);
   const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => name?.startsWith('Yours'));
 
-  onTestFinished(() => restoring.mockRestore());
+  onTestFinished(() => {
+    restoring.mockRestore();
+    inventoryStore.status = { state: 'idle' };
+  });
 
   expect(says()).toBe('Yours: Reading…');
 
