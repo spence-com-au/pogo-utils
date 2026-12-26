@@ -761,6 +761,16 @@ test('the Pokédex tabs show part of the next one beside the one they scroll to'
   expect(beside - parseInt(declared.get('.modes gap') ?? '', 10)).toBeGreaterThanOrEqual(24);
 });
 
+test('what the shell draws over any page keeps a margin on the Map, which sets no content width', () => {
+  // One `var()` with nothing to stand in for it drops the whole declaration, margin and all (#2720).
+  const lined = [...declaredIn('chrome'), ...declaredIn('nav')].filter(([, value]) =>
+    /calc\(.*--content-w/.test(value),
+  );
+
+  expect(lined.map(([declaration]) => declaration)).toContain('.unloaded margin');
+  expect(lined.filter(([, value]) => value.includes('var(--content-w)'))).toEqual([]);
+});
+
 test.each(['events', 'search'])('the room the %s sheet keeps above what the focus goes to is measured', (page) => {
   // A property nothing set would drop the room in silence, and tabbing back up the page would go behind what it keeps
   // pinned again (#1960, #2201).

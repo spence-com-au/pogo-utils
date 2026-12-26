@@ -84,13 +84,13 @@ footer a {
 
 /**
  * The banner over a page still being built, and what stands in for one whose code did not load. Here rather than in a
- * page's sheet because the shell draws them, on whichever page it is. The second brings a ground of its own to be read
- * on, since the page's can be any colour.
+ * page's sheet because the shell draws them, on whichever page it is, and 22px in on the Map for the reason above. The
+ * second brings a ground of its own to be read on, since the page's can be any colour.
  */
 
 .construction,
 .unloaded {
-  margin: 14px max(22px, calc((100% - var(--content-w)) / 2 + 22px)) 0;
+  margin: 14px max(22px, calc((100% - var(--content-w, 100%)) / 2 + 22px)) 0;
   padding: 8px 12px;
   border: 1px solid var(--city);
   border-radius: 8px;
@@ -103,6 +103,11 @@ footer a {
 .unloaded {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.unloaded .run {
+  display: block;
+  margin-top: 8px;
 }
 
 /**
