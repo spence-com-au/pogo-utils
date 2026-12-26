@@ -4,9 +4,10 @@
  */
 
 import { h } from 'preact';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import PokedexPage from './pokedex.js';
+import { inventoryStore } from '../inventory-store.js';
 import { MARK_KEYS } from '../pokedex/marks.js';
 import { drawn, press } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
@@ -88,14 +89,34 @@ test('a grid with nothing on it says what was looked for, and in which region', 
   expect(said('g=1&q=zzz&f=hunt-xxl')).toBe('No species in Kanto match zzz · Missing XXL.');
 });
 
+test('the button for the reader’s own Pokémon says that they are being read until it can count them', () => {
+  const restoring = vi.spyOn(inventoryStore, 'restoring', 'get').mockReturnValue(true);
+  const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => name?.startsWith('Yours'));
+
+  onTestFinished(() => {
+    restoring.mockRestore();
+    inventoryStore.status = { state: 'idle' };
+  });
+
+  expect(says()).toBe('Yours: Reading…');
+
+  restoring.mockReturnValue(false);
+  inventoryStore.status = { state: 'reading' };
+  expect(says()).toBe('Yours: Reading…');
+
+  inventoryStore.status = { state: 'idle' };
+  expect(says()).toBe('Yours');
+});
+
 /** The page for `query`: its tiles by number, those on the grid with a star after the marked ones, and its buttons. */
 function grid(query: string) {
   const page = drawn(h(PokedexPage, { query }));
   const [list] = [...page.getElementsByTagName('ul')].filter((one) => one.getAttribute('class') === 'grid');
   const items = [...(list?.getElementsByTagName('li') ?? [])];
-  const numberOf = (item: Element) => item.getElementsByTagName('button')[0]?.textContent.slice(-4) ?? '';
+  const numberOf = (item: Element) => item.textContent.slice(-4);
 
   return {
+    page,
     tile: (number: string) => items.find((item) => numberOf(item) === number)?.firstChild as Element,
     button: (text: string) =>
       [...page.getElementsByTagName('button')].find((one) => one.textContent === text) as Element,
@@ -105,6 +126,30 @@ function grid(query: string) {
         .map((item) => numberOf(item) + ((item.firstChild as Element).getAttribute('class') === 'tile' ? '*' : '')),
   };
 }
+
+test('a tile is a link to its species under the search that is on, which only a plain press opens here', () => {
+  const { page, tile } = grid('m=xxl&q=saur');
+  const opened = () => [...page.getElementsByTagName('h2')].some((name) => name.textContent === 'Bulbasaur');
+
+  expect(tile('0001').getAttribute('href')).toBe('#/pokedex?m=xxl&q=saur&n=1');
+  expect(grid('').tile('0001').getAttribute('href')).toBe('#/pokedex?n=1');
+
+  expect(press(tile('0001'), 1, { ctrlKey: true })).toBe(true);
+  expect(opened()).toBe(false);
+
+  expect(press(tile('0001'))).toBe(false);
+  expect(opened()).toBe(true);
+});
+
+test('a tile is a button while marking', () => {
+  const { tile, button } = grid('m=xxl');
+
+  press(button('Mark what you have'));
+  expect(tile('0001').tagName).toBe('button');
+
+  press(tile('0001'), 1, { ctrlKey: true });
+  expect(marked()).toEqual(['1']);
+});
 
 const marked = () => JSON.parse(localStorage.getItem(MARK_KEYS.xxl) ?? '[]');
 

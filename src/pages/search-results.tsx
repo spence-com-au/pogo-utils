@@ -30,7 +30,7 @@ import { LOCALE } from '../locale.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
-import { addOpened, isOpened } from '../router.js';
+import { addOpened, isOpened, replaceOpened } from '../router.js';
 import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
@@ -1181,7 +1181,7 @@ export function Detail({
   );
 }
 
-/** The Pokémon whose detail the current history entry has open, by the id `addOpened` was given. */
+/** The Pokémon whose detail the current history entry has open, by the id the entry holds. */
 function monInEntry(): OpenMon | null {
   const { mon } = (history.state ?? {}) as { mon?: unknown };
 
@@ -1198,6 +1198,7 @@ function monInEntry(): OpenMon | null {
  * back up. Which group is open is this panel's alone.
  */
 export function Results({
+  query,
   tree,
   filters,
   view,
@@ -1211,6 +1212,8 @@ export function Results({
   data,
   judge,
 }: {
+  /** The query the search is linked as, which changes whenever the reader changes what the address holds of it. */
+  query: string;
   tree: Node;
   filters: Lookup;
   view: View;
@@ -1463,6 +1466,20 @@ export function Results({
     return () => removeEventListener('popstate', moved);
   }, []);
 
+  // After a reload the entry can have a Pokémon open that is not drawn until an export with it has been read. A search
+  // changed before then leaves that Pokémon behind and keeps the entry, or closing the detail would go back from it and
+  // lose the search. A layout effect, so that it is done before a card pressed straight after typing opens.
+  const queried = useRef(query);
+
+  useLayoutEffect(() => {
+    if (query !== queried.current && openMon !== null && !dialogRef.current?.open) {
+      history.replaceState(null, '');
+      setOpenMon(null);
+    }
+
+    queried.current = query;
+  }, [query]);
+
   useEffect(() => {
     if (openMon === null && isOpened()) {
       history.back();
@@ -1543,7 +1560,7 @@ export function Results({
 
     if (to !== null && target) {
       setOpenMon(target);
-      history.replaceState({ ...history.state, mon: target.id }, '');
+      replaceOpened({ mon: target.id });
       bringIntoView(to);
     }
   }

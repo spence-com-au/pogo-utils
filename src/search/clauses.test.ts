@@ -19,7 +19,7 @@
 import { expect, test } from 'vitest';
 
 import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
-import { CLAUSES, clausesOf, readsAsSpecies } from './clauses.js';
+import { CLAUSES, clausesOf, PILLS, readsAsSpecies } from './clauses.js';
 import { RANGES_BY_ID } from './terms.js';
 import { isGroup, leafText, spanned, type Leaf, type Node } from './tree.js';
 
@@ -455,6 +455,26 @@ test('the cap bounds the whole tree rather than the one node it is checked in', 
 
     expect({ count, clauses, says: error?.includes('too long') }).toEqual({ count, clauses: [], says: true });
   }
+});
+
+test('the pills the clauses repeat are bounded too, as a few clauses can each repeat hundreds of names', () => {
+  // Brackets of 20 and 25 are 500 clauses, each holding a pill of either and every name beside them, in either order.
+  const product = 20 * 25;
+  const most = PILLS / product - 2;
+  const listed = (prefix: string, count: number) => Array.from({ length: count }, (_, at) => named(`${prefix}${at}`));
+  const brackets = [all(...listed('a', 20)), all(...listed('b', 25))];
+
+  for (const arranged of [
+    (count: number) => any(...listed('n', count), ...brackets),
+    (count: number) => any(...brackets, ...listed('n', count)),
+  ]) {
+    expect(clausesFor(arranged(most))).toHaveLength(product);
+    expect(clausesOf(arranged(most + 1)).error).toMatch(/too long/);
+  }
+
+  // A long list alone is one clause, and the widest two of the site's own filters come to stays well inside.
+  expect(clausesFor(any(...listed('n', 1000)))).toHaveLength(1);
+  expect(clausesOf(treeOf('!filter(Legacy moves), !filter(Safe to transfer)')).error).toBeNull();
 });
 
 /*

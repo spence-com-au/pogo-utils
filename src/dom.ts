@@ -103,14 +103,18 @@ export function download(part: BlobPart, name: string, type: string) {
  */
 export const isComposingKey = ({ keyCode }: KeyboardEvent) => keyCode === 229;
 
+/** Whether a modifier is held, which makes a press or a key the browser's, as Ctrl opens a link in a new tab. */
+export const isModified = ({ altKey, ctrlKey, metaKey, shiftKey }: KeyboardEvent | MouseEvent) =>
+  altKey || ctrlKey || metaKey || shiftKey;
+
 /**
  * Steps an open dialog to the one before on the left arrow key and to the next on the right. An arrow with a modifier
  * held is the browser's, as Alt and left goes back a page, and one pressed in a `.scroll` box scrolls it sideways.
  */
 export function stepByArrow(event: KeyboardEvent, step: (by: number) => void) {
-  const { key, altKey, ctrlKey, metaKey, shiftKey, target } = event;
+  const { key, target } = event;
 
-  if (altKey || ctrlKey || metaKey || shiftKey || (target as Element).closest('.scroll')) {
+  if (isModified(event) || (target as Element).closest('.scroll')) {
     return;
   }
 

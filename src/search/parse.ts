@@ -22,7 +22,7 @@
 
 import { said } from '../errors.js';
 import { ATOMS, isAtomName } from './atoms.js';
-import { bounded, IDS_BY_TERM, RANGES, RANGES_BY_ID, SHORTCUTS, SPAN, type Range } from './terms.js';
+import { bounded, IDS_BY_TERM, RANGES, RANGES_BY_ID, SHORTCUTS, SITE_WORDS, SPAN, type Range } from './terms.js';
 import { group, isGroup, NESTING, type Junction, type Leaf, type Node } from './tree.js';
 
 /** A punctuation character's role: the operators, the negation and the grouping brackets. Term and atom are what the
@@ -46,11 +46,11 @@ export const PUNCTUATION: Record<string, Punctuation> = {
  * One piece of a typed query, and where it sits in the text: `start` and `end` count UTF-16 units, as a caret does, so
  * the box can tint the very characters a token came from. An atom whose `(` is never closed is still a token, running
  * to the end of the text, and it is the parser that refuses it — so a box half way through typing one still has every
- * other word to tint.
+ * other word to tint. A term `reads` as what was typed, or as the game's word for one of the site's own.
  */
 type Token = { start: number; end: number } & (
   | { kind: Punctuation; text: string }
-  | { kind: 'term'; text: string }
+  | { kind: 'term'; text: string; reads: string }
   | { kind: 'atom'; text: string; name: string; value: string; closed: boolean }
 );
 
@@ -159,6 +159,10 @@ function pill(text: string, negated: boolean): Leaf {
   return { kind: 'name', text, negated };
 }
 
+/** What was typed, with one of the site's own words at its end as the game's: `4defense` for `4defence`. */
+export const inGameWords = (typed: string) =>
+  typed.replace(/[a-z]+$/i, (word) => SITE_WORDS.get(word.toLowerCase()) ?? word);
+
 /**
  * The atom pill a `name(value)` reads as, or the refusal the reader is owed when the value does not fit. An unknown
  * name reaches here only through a tokeniser that treats the identifier as an atom, which it only does for registered
@@ -213,8 +217,12 @@ function unbracketed(word: string, value: Token | undefined): string | null {
  *
  * Iterated by codepoint via `[...text]` so an astral character inside an atom's value (or inside a nickname past
  * it) is one step rather than two, matching how the rest of the parser reads a `for...of` string.
+ *
+ * With `inBox` the site's own words (`SITE_WORDS`) are read as the game's where that makes them a term, a range or an
+ * atom. Any other text is a name, which keeps the reader's own spelling.
  */
-function tokenise(text: string): Token[] {
+function tokenise(text: string, inBox: boolean): Token[] {
+  const understood = inBox ? inGameWords : (typed: string) => typed;
   const found: Token[] = [];
   const chars = [...text];
   let word = '';
@@ -233,7 +241,10 @@ function tokenise(text: string): Token[] {
     word = '';
 
     if (term) {
-      found.push({ kind: 'term', text: term, start, end: start + term.length });
+      const game = understood(term);
+      const reads = pill(game, false).kind === 'name' ? term : game;
+
+      found.push({ kind: 'term', text: term, reads, start, end: start + term.length });
     }
   };
 
@@ -249,8 +260,8 @@ function tokenise(text: string): Token[] {
      * between name and paren leaves the word with trailing whitespace, which `word === word.trimEnd()` refuses, so
      * the name falls through as a term and the `(` opens a group.
      */
-    if (character === '(' && word.length > 0 && word === word.trimEnd() && isAtomName(word.trim())) {
-      const name = word.trim().toLowerCase();
+    if (character === '(' && word.length > 0 && word === word.trimEnd() && isAtomName(understood(word.trim()))) {
+      const name = understood(word.trim()).toLowerCase();
       const start = trimmedAt();
 
       word = '';
@@ -327,7 +338,7 @@ const joined = (junction: Junction, parts: readonly Node[]) =>
  * joined the way the junction around it is goes into that junction, `a & (b & c)` being `a & b & c` and `!(a, (b, c))`
  * being `!a & !b & !c`: it says nothing the junction does not, and `layout.ts` tidies it away in the box all the same.
  */
-function parse(all: readonly Token[]): Node {
+function parse(all: readonly Token[], inBox: boolean): Node {
   let at = 0;
 
   const next = () => all[at];
@@ -426,14 +437,14 @@ function parse(all: readonly Token[]): Node {
 
       if (touching) {
         throw new Error(
-          isAtomName(name)
+          isAtomName(inBox ? inGameWords(name) : name)
             ? `An \`&\` or a \`,\` is missing in front of \`${name}\``
             : `There is no function called \`${name}\``,
         );
       }
     }
 
-    return pill(token.text, negated);
+    return pill(token.reads, negated);
   }
 
   const node = conjunction(false, 0);
@@ -473,14 +484,17 @@ const levels = (node: Node): number =>
  *
  * The root is a group whatever arrives, the layout having to have something to be the parts of — a query that is one
  * term is wrapped in the `all` that an arrangement of one pill would have been.
+ *
+ * `inBox` is for what a reader types in the Search box, which can be in the site's own words. A search from anywhere
+ * else is read as the game reads it.
  */
-export function read(text: string): Read {
+export function read(text: string, inBox = false): Read {
   if (text.trim() === '') {
     return { tree: null, error: null };
   }
 
   try {
-    const node = parse(tokenise(text));
+    const node = parse(tokenise(text, inBox), inBox);
     const tree = node.kind === 'group' ? node : group('all', [node]);
 
     if (levels(tree) > NESTING) {
@@ -502,9 +516,9 @@ export function read(text: string): Read {
  * tint's. Whether it has its `)` yet is said beside it, which is where the box's completions find a value's end.
  */
 export const words = (text: string): { start: number; end: number; leaf: Leaf; closed?: boolean }[] =>
-  tokenise(text).flatMap((token) => {
+  tokenise(text, true).flatMap((token) => {
     if (token.kind === 'term') {
-      return [{ start: token.start, end: token.end, leaf: pill(token.text, false) }];
+      return [{ start: token.start, end: token.end, leaf: pill(token.reads, false) }];
     }
 
     if (token.kind === 'atom') {
