@@ -270,6 +270,22 @@ test('the rows leading with the word come first, then the species, then the rest
   expect(writes('ch')).not.toContain('psychic');
 });
 
+test('the first word of a name goes ahead of a later one, for a Pokémon and a term alike', () => {
+  // The charged moves have the letters at the start of a later word, which goes ahead of the end of Chimchar.
+  expect(writes('char').slice(0, 4)).toEqual(['charmander', '+charmander', 'charmeleon', 'charizard']);
+  expect(writes('char').slice(-2)).toEqual(['@3move', '@2']);
+
+  // Remoraid only has inside its name what Remote Raid has a word of.
+  const raids = writes('raid');
+
+  expect(raids[0]).toBe('raid');
+  expect(raids.indexOf('remoteraid')).toBeLessThan(raids.indexOf('remoraid'));
+
+  // Unknown answers to the game's `genderunknown`, which its label does not say.
+  expect(writes('gen')[0]).toBe('1-151');
+  expect(writes('gend')[0]).toBe('genderunknown');
+});
+
 test('a word begun is offered a few rows at most, each saying its kind beside it', () => {
   for (const typed of ['s', 'a', '@', 'ch', '<']) {
     expect(completions(typed).length, typed).toBeLessThanOrEqual(8);
