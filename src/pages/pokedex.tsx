@@ -39,7 +39,7 @@ import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
-import { showTabbedTo } from '../focus.js';
+import { pressOnce, showTabbedTo } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { toHash, writeQuery } from '../router.js';
@@ -187,7 +187,7 @@ function Registered({
     return (
       <>
         <p class="so-far">{on === 0 ? 'None yet' : `${on} of ${slots.length}`}</p>
-        <div class="chips" role="group" aria-labelledby={labelId}>
+        <div class="chips" role="group" aria-labelledby={labelId} onKeyDown={pressOnce}>
           {slots.map(({ id, key, label, rowKey }) => (
             <button
               key={rowKey}
@@ -712,7 +712,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        */}
       <nav class="dexbar" aria-label="Pokédex">
         {state.mode !== 'pokemon' && (
-          <div class="marking">
+          <div class="marking" onKeyDown={pressOnce}>
             <p role="status">
               {unsaved
                 ? UNSAVED
@@ -823,7 +823,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       </nav>
 
       <main class="dex">
-        <ul class="grid">
+        <ul class="grid" onKeyDown={pressOnce}>
           {ENTRIES.map((entry) => {
             const filled = registered(entry, state.mode, marks);
             const owned = ownedDex.has(entry.dex);
@@ -1138,6 +1138,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 class="close"
                 aria-label="Close"
                 autofocus
+                onKeyDown={pressOnce}
                 onClick={() => dialogRef.current?.close()}
               >
                 ✕
