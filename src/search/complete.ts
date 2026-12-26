@@ -22,9 +22,20 @@
 
 import { ATOMS, inLine, quoted, type Answer } from './atoms.js';
 import { costumeSpellings, costumeTitle } from './costumes.js';
-import { among, atomValue, folded, inForm, readings, sameValue, starts, text as textNeedle } from './kinds.js';
+import {
+  among,
+  atomValue,
+  folded,
+  inForm,
+  readings,
+  sameValue,
+  starts,
+  startsShown,
+  text as textNeedle,
+} from './kinds.js';
 import { eventTitle } from './events.js';
 import { referredViews, type Views } from './filters.js';
+import { FORM_NAMES } from '../pokedex/owned.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
@@ -878,6 +889,20 @@ function findingAmong(atom: string, names: readonly string[]) {
 }
 
 /**
+ * The names a form is offered by while `typed` is what there is of one, given its form title: its spellings and, once
+ * `inForm` finds it by that, its name on the Pokédex page. The page adds a word to the end of the title, but for the
+ * region it leaves out: `Plant Cloak` is `Plant` and `Aqua Breed` is `Paldea Aqua`.
+ */
+function formNames(typed: string) {
+  const shown = FORM_NAMES.filter((name) => startsShown(name, folded(typed)));
+
+  return (title: string) => [
+    ...spellingsOf(title),
+    ...shown.filter((name) => ` ${title}`.endsWith(` ${name.split(' ').slice(0, -1).join(' ')}`)),
+  ];
+}
+
+/**
  * The rows the value of an atom is offered, each closing the atom where it is still open and leaving the caret past
  * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
  * is, and the rest as the export spells them. With nothing typed every name is offered, which is how a reader finds
@@ -907,7 +932,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   // Two names written alike are offered once, the first met, as `distinct` keeps them in what an export holds.
   const offered = new Set<string>();
 
-  return nearestFirst(names, atomValue(typed), word.atom === 'form' ? spellingsOf : undefined)
+  return nearestFirst(names, atomValue(typed), word.atom === 'form' ? formNames(typed) : undefined)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
       const plain = atomValue(name);
