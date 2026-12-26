@@ -397,6 +397,49 @@ test('the phone a battle hands back, the serial last read, is not read again', a
   expect(back.asked).toHaveLength(0);
 });
 
+test('a file opened over a phone held or lent stays through a send and a battle, till it is held anew', async () => {
+  const store = new InventoryStore(phones);
+  const { asked, phone: device } = phone(async () => bytes('off the phone'));
+
+  await phones.hold(device);
+  await landed(store);
+  mocks.rowsOf.mockReturnValue([{ dex: 150 }]);
+
+  await store.open(new Blob(['a file']));
+  await battleAndSend(device);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+
+  phones.lend();
+  await store.open(new Blob(['a file']));
+  await phones.hold(device);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(store.rows).toStrictEqual([{ dex: 150 }]);
+  expect(asked).toHaveLength(1);
+
+  // Unplugged, say, and plugged in again.
+  phones.release();
+  await phones.hold(device);
+  await landed(store);
+  expect(asked).toHaveLength(2);
+});
+
+test('a read asked for over an opened file, and cut off by a battle, is made as the phone is handed back', async () => {
+  const store = new InventoryStore(phones);
+  const { asked, phone: device } = phone(async () => bytes('off the phone'));
+
+  await phones.hold(device);
+  await landed(store);
+  await store.open(new Blob(['a file']));
+
+  mocks.gameData.mockRejectedValueOnce(new Error('the transport closed'));
+  const reading = store.read(device);
+  phones.lend();
+  await reading;
+  await phones.hold(device);
+  await landed(store);
+  expect(asked).toHaveLength(3);
+});
+
 test('a phone connected again through the phone button is read again, and a new one only once', async () => {
   const store = new InventoryStore(phones);
   const first = phone(async () => bytes('the export'), 'A');

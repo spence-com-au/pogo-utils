@@ -177,8 +177,9 @@ export class InventoryStore extends Store {
   readonly #own: (rows: readonly Row[]) => void;
 
   /**
-   * Reads each phone `phones` comes to hold, unless it is the one `#serial` names. `own` is told the rows of each read
-   * that lands, and of the kept copy as it is restored, but never the demo phone's, which are nobody's.
+   * Reads each phone `phones` comes to hold, unless it is the one `#serial` names or one left unread. `own` is told the
+   * rows of each read that lands, and of the kept copy as it is restored, but never the demo phone's, which are
+   * nobody's.
    */
   constructor(phones: PhoneStore, own: (rows: readonly Row[]) => void = () => {}) {
     super();
@@ -188,7 +189,7 @@ export class InventoryStore extends Store {
     phones.subscribe(() => {
       const { phone, lent } = phones;
 
-      if (phone !== null && phone.serial !== this.#serial) {
+      if (phone !== null && phone.serial !== this.#serial && phone.serial !== phones.unread) {
         void this.read(phone);
       } else if (phone === null && lent === null && this.#serial === DEMO_SERIAL) {
         // The demo's made-up rows go with the demo phone, but any real export the reader had kept before trying the
@@ -222,6 +223,7 @@ export class InventoryStore extends Store {
     }
 
     this.#serial = phone.serial;
+    this.#phones.leaveUnread(false);
     await this.#land(
       phone,
       reader((module) => module.phoneRows(phone)),
@@ -614,10 +616,12 @@ export class InventoryStore extends Store {
       this.#behind = false;
       this.status = { state: 'idle' };
 
-      // A file is no phone, so leave `#serial` at null — a kept file standing in for a phone must not be mistaken for
-      // the demo when the demo is let go, and must not block the next phone handed back from being read.
+      // A file is no phone, so `#serial` is left at null: letting the demo phone go must not take a file's rows with
+      // it. A phone here meanwhile is left unread, or a send, or a battle handing it back, would have it read over the
+      // file.
       if (source === 'file') {
         this.#serial = null;
+        this.#phones.leaveUnread();
       }
 
       if (willKeep) {
