@@ -400,8 +400,10 @@ in its category's hue, a span in blue, a name in grey — and offers the word at
 terms whose label, word or alias it matches, each range by its phrase, each atom empty with the caret between its
 brackets, each named level, the move slots, the open export's tags behind a `#`, and the species, the first of them with
 its family. That list is eight rows at most, with each row's kind beside it, so a reader who has not found theirs types
-on rather than reads on. A word not yet started is offered the catalogue's kinds instead — Status, Type, Ranges and the
-rest — each opening its own rows, which is how a reader who does not know what to type finds out what there is.
+on rather than reads on. Once a row is taken at the end of the search, the next term typed gets an `&` in front of it by
+itself, as it does after _Type to add_. A word not yet started is offered the catalogue's kinds instead — Status, Type,
+Ranges and the rest — each opening its own rows, which is how a reader who does not know what to type finds out what
+there is.
 
 Between an atom's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
 and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one

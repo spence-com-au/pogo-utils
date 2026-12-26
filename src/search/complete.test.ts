@@ -32,6 +32,7 @@ import {
   tabbed,
   taken,
   tints,
+  waitingAfter,
   wordAt,
   type Completion,
   type Owned,
@@ -1116,6 +1117,41 @@ test('a term typed or pasted after a finished search has an `&` put in front of 
   expect(joinerFor('pika', 'c')).toBe('');
   expect(joinerFor('#pikachu', 's')).toBe('');
   expect(joinerFor('species(pi', 'k')).toBe('');
+});
+
+test('a row taken at the end of a search leaves an `&` waiting, and a term typed after it is one of its own', () => {
+  const row = (term: string, label: string) => ({ writes: term, label, kind: '' });
+
+  expect(waitingAfter('shiny', 5, row('shiny', 'Shiny'))).toEqual({
+    joiner: ' & ',
+    front: 'shiny',
+    rest: '',
+    taken: true,
+  });
+
+  const text = 'lucky & species(mew) | group by family';
+
+  expect(waitingAfter(text, 20, row('mew)', 'Mew'))).toMatchObject({
+    front: 'lucky & species(mew)',
+    rest: ' | group by family',
+  });
+
+  // After a `|` that starts no tail, which joins as an `&` does.
+  expect(waitingAfter('shiny | lucky', 13, row('lucky', 'Lucky'))).toMatchObject({ front: 'shiny | lucky' });
+
+  // Not in the middle of a search or in its view tail.
+  expect(waitingAfter('shiny & lucky', 5, row('shiny', 'Shiny'))).toBe(null);
+  expect(waitingAfter(text, text.length, row('family', 'Family'))).toBe(null);
+
+  // A range wants a number next, `mega` too, though it reads as a term without one. A tag and a level are whole.
+  expect(waitingAfter('mega', 4, row('mega', 'Mega Level'))).toBe(null);
+  expect(joinerFor('#keep', 's', true)).toBe(' & ');
+  expect(joinerFor('buddy5', '4', true)).toBe(' & ');
+
+  // What the reader types to go on with the term taken is left to them.
+  for (const first of [',', '&', '-', ' ']) {
+    expect(joinerFor('buddy2', first, true)).toBe('');
+  }
 });
 
 test('a digit after a number or an open range goes on with it, where a letter starts a term', () => {
