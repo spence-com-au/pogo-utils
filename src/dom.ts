@@ -25,6 +25,7 @@ export async function copyText(text: string): Promise<boolean> {
 
     // Where a reader on the keyboard is, who goes on from there once the text is copied.
     const focused = document.querySelector<HTMLElement>(':focus-visible');
+
     const ta = document.createElement('textarea');
 
     ta.value = text;
