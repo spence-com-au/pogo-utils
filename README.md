@@ -371,8 +371,9 @@ Dropping those clauses afterwards cannot help, the cap being reached while they 
 Three costs are worth knowing. An `any` **multiplies** where an `all` adds, so a few groups with nothing in common buy a
 great many characters; the converter refuses past a thousand clauses rather than build a string no search box could
 hold. A clause that asks nothing is dropped — a pill with no bounds filled in yet, or a group with nothing in it, asks
-nothing and is read that way rather than guessed at. And the conversion only means what it says if a comma binds tighter
-than an ampersand, which is the one thing everything here rests on — and which the
+nothing and is read that way rather than guessed at. A term typed without the number it needs, as in `shiny & buddy`, is
+left out too, and a line under the box says so. And the conversion only means what it says if a comma binds tighter than
+an ampersand, which is the one thing everything here rests on — and which the
 [community phrase list](https://leidwesen.github.io/SearchPhrases/) states outright for this search box: "`&` and `,`
 can be used multiple times in one search. Ambiguity is resolved by always considering `,`s nested inside `&`s", with
 `meowth,alola&vulpix,galar` as the example. Niantic's own list never combines the two operators, so that is the source

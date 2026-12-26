@@ -68,8 +68,11 @@ export interface TypeaheadInputs {
   editing: boolean;
   setEditing: (editing: boolean) => void;
 
-  /** The tree a typed query reads as, put in place of the one there, and the view its text says (`readBox`). */
-  setTree: (tree: Node, view: View) => void;
+  /**
+   * The tree a typed query reads as, put in place of the one there, the view its text says and what was left out of it
+   * (`readBox`).
+   */
+  setTree: (tree: Node, view: View, leftOut: readonly string[]) => void;
 
   /** The view the text of a refused query says, its search leaving the tree as it is. */
   setView: (view: View) => void;
@@ -471,11 +474,11 @@ export function useTypeahead({
    * as it is and the next time they type it shows again.
    */
   function importTyped(text: string) {
-    const { tree, error: readError, view: wanted } = readBox(text, views);
+    const { tree, error: readError, view: wanted, leftOut } = readBox(text, views);
 
     if (tree === null && readError === null) {
       setRawError(null);
-      setTree(emptyState().tree, wanted);
+      setTree(emptyState().tree, wanted, leftOut);
       dropTyped();
 
       return;
@@ -490,7 +493,7 @@ export function useTypeahead({
     if (laid === null) {
       setView(wanted);
     } else {
-      setTree(layoutOf(laid, known), wanted);
+      setTree(layoutOf(laid, known), wanted, leftOut);
       dropTyped();
     }
   }

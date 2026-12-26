@@ -31,7 +31,7 @@ import { copyHint } from '../platform.js';
 import { pushQuery, replaceQuery } from '../router.js';
 import { unquoted } from '../search/atoms.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
-import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
+import { helpAt, inKind, kindHelp, tints, whyLeftOut } from '../search/complete.js';
 import {
   allFilters,
   isReference,
@@ -119,6 +119,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const [readInPart, setReadInPart] = useState<State['tree']>();
 
+  /** What was left out of the search last typed, and the tree it left, so the note on it goes with the first change. */
+  const [leftOut, setLeftOut] = useState<{ tree: State['tree']; phrases: readonly string[] }>();
+
   /** Whether the box is being typed in, which is the text field rather than the pills. */
   const [editing, setEditing] = useState(false);
 
@@ -173,7 +176,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const typing = useTypeahead({
     editing,
     setEditing,
-    setTree: (tree, view) => setState((was) => settled({ ...was, ...view, tree })),
+    setTree: (tree, view, phrases) => {
+      setState((was) => settled({ ...was, ...view, tree }));
+      setLeftOut({ tree, phrases });
+    },
     setView: (view) => setState((was) => settled({ ...was, ...view })),
     view: { group: state.group, sort: state.sort },
     dropTyped: bounds.dropTyped,
@@ -219,11 +225,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
       /** Whether the search is still what was left of a link that could be read only in part. */
       partial: state.tree === readInPart,
+
+      /** What was left out of the search as typed, said once the box is back to pills and the reader has finished. */
+      incomplete: !editing && !refused && state.tree === leftOut?.tree ? leftOut.phrases : [],
     },
     typing.closing,
   );
 
-  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, unread, asSpecies, partial } = notes;
+  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, unread, asSpecies, partial, incomplete } =
+    notes;
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -736,6 +746,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               </>
             )}
             {ticked(rawError ?? error ?? '')}
+          </p>
+
+          <p class="caveat" hidden={incomplete.length === 0}>
+            {ticked(incomplete.map(whyLeftOut).join(' '))}
           </p>
 
           {/*
