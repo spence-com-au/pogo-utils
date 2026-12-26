@@ -63,13 +63,13 @@ const JUDGED = {
   },
 };
 
-const { checkout, areas, export: file, change } = args;
+const { checkout, areas, export: file, note = '' } = args;
 
 const COMMON = [
   `Read ${checkout}/.claude/skills/qa-testing/BRIEF.md first and work as it says.`,
   `The checkout is ${checkout}.`,
   file ? `The real export is ${file}.` : 'There is no real export this time, so use made-up ones.',
-  change ? `Under test is this change: ${change}. Start from what it touches, then go on to what leans on that.` : '',
+  note,
 ].join(' ');
 
 /** Sends a tester to `area`, then a verifier over whatever it found. */

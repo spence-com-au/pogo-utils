@@ -51,14 +51,17 @@ Workflow({
     checkout: 'WORKTREE',
     areas: ['judge', 'search', 'performance'],
     export: '/path/to/PGSStats.json', // left out where there is none
-    change: 'the branch my-branch, which …', // left out unless a change is what is under test
+    note: 'Under test is …', // left out unless there is something every tester should know
   },
 });
 ```
 
-It works six areas at a time, in the order given, and `performance` after the rest and alone. From then on start nothing
-heavy yourself, or its timings mean nothing. Without the Workflow tool, send the same prompts out of `sweep.js` as
-agents of your own, in the same order.
+The `note` for a branch says what it changes and to start from what that touches.
+
+The workflow takes six areas at a time, in the order given, and `performance` after the rest and alone. A tester spends
+an hour or more on an area and a verifier half that, so say how long it will be, and start nothing heavy meanwhile, or
+its timings mean nothing. Without the Workflow tool, send the same prompts out of `sweep.js` as agents of your own, in
+the same order.
 
 The sweep is done when every area has come back with findings or with none. One marked `failed` is run again.
 
@@ -68,7 +71,8 @@ The sweep is done when every area has come back with findings or with none. One 
 2. Run the proof of every critical and high finding yourself. A verdict is an agent's word until you have seen it.
 3. Fetch `master`. Where it has moved on, serve a build of its tip as well, run the proofs with `SITE` naming it and
    drop what is already fixed.
-4. Read each `notCovered`. Send another tester for what matters, and keep the rest for the report.
+4. Read each `notCovered`. Sweep again for what matters, with a `note` of what to look at and what is found already, and
+   keep the rest for the report.
 
 ## 4. Report
 
