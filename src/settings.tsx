@@ -21,10 +21,10 @@ export function Settings() {
   const root = useRef<HTMLDivElement>(null);
 
   /**
-   * What the last import or failed export had to say, or null with nothing to say. A line of its own rather than a
-   * toast, since a refusal is the one thing here a reader may need to read twice and act on.
+   * What the last import or failed export had to say, and whether that it failed, or null with nothing to say. A line
+   * of its own rather than a toast, since a refusal is the one thing here a reader may need to read twice and act on.
    */
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ message: string; failed?: boolean } | null>(null);
 
   /**
    * Whether an import is waiting on another tab that has a database open. Only then does Import look busy: one that is
@@ -52,7 +52,7 @@ export function Settings() {
       download(await writeBackup(), backupName(new Date()), 'application/json');
       setStatus(null);
     } catch (e) {
-      setStatus(storageRefusal(e) ?? `Could not save a backup: ${said(e)}`);
+      setStatus({ message: storageRefusal(e) ?? `Could not save a backup: ${said(e)}`, failed: true });
     }
   }
 
@@ -75,17 +75,20 @@ export function Settings() {
         },
         () => {
           setWaiting(true);
-          setStatus('Another tab of this site is using its saved data. Close it and the import will finish.');
+          setStatus({
+            message: 'Another tab of this site is using its saved data. Close it and the import will finish.',
+          });
         },
       );
 
-      setStatus(
-        written === null
-          ? 'That backup has nothing saved, so nothing changed.'
-          : `Restored ${written} saved item${written === 1 ? '' : 's'}.`,
-      );
+      setStatus({
+        message:
+          written === null
+            ? 'That backup has nothing saved, so nothing changed.'
+            : `Restored ${written} saved item${written === 1 ? '' : 's'}.`,
+      });
     } catch (e) {
-      setStatus(storageRefusal(e) ?? `Could not restore that file: ${said(e)}`);
+      setStatus({ message: storageRefusal(e) ?? `Could not restore that file: ${said(e)}`, failed: true });
     } finally {
       setWaiting(false);
     }
@@ -134,8 +137,8 @@ export function Settings() {
            * whose contents changed, and the refusal goes unannounced to the reader who most needs it. Empty rather than
            * `hidden`, and `:empty` is what keeps it from costing a gap.
            */}
-          <p class="menu-status" aria-live="polite">
-            {status}
+          <p class={status?.failed ? 'menu-status menu-failed' : 'menu-status'} aria-live="polite">
+            {status?.message}
           </p>
         </section>
       </div>

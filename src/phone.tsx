@@ -153,7 +153,15 @@ const hasPokemon = ({ rows: owned, unread }: InventoryStore) => owned !== null |
  *
  * The two ages are left out of what is announced to a screen reader as it changes, which would be each minute.
  */
-function Yours({ held, lent, onForget }: { held: Held | null; lent: Held | null; onForget: (() => void) | null }) {
+export function Yours({
+  held,
+  lent,
+  onForget,
+}: {
+  held: Held | null;
+  lent: Held | null;
+  onForget: (() => void) | null;
+}) {
   const { rows: owned, trainer, exportedOn, readAt, unkept, status, restoring, folder } = useInventory();
   const reading = status.state === 'reading';
   const phone = held ?? lent;
@@ -178,7 +186,7 @@ function Yours({ held, lent, onForget }: { held: Held | null; lent: Held | null;
         {/* The Pokémon read before are still the ones in use where a read fails. */}
         <span aria-live="polite">{reading ? 'Reading your Pokémon…' : landed?.count}</span>
         {!reading && landed?.ages}
-        <span aria-live="polite">
+        <span aria-live="polite" class={status.state === 'failed' ? 'menu-failed' : undefined}>
           {reading ? null : status.state === 'failed' ? (
             <>
               {landed !== null && <br />}
@@ -186,7 +194,11 @@ function Yours({ held, lent, onForget }: { held: Held | null; lent: Held | null;
             </>
           ) : landed !== null ? (
             <>
-              {unkept && ' This browser could not save them, so they last until you close the page.'}
+              {unkept && (
+                <span class="menu-failed">
+                  {' This browser could not save them, so they last until you close the page.'}
+                </span>
+              )}
               {phone?.serial !== DEMO_SERIAL && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
               {phone === null &&
                 (folder !== null
@@ -386,7 +398,7 @@ export function ReadBar() {
     <div class="read-bar">
       <p>
         {age !== null && `Your Pokémon were read ${age}.`}
-        <span aria-live="polite">
+        <span aria-live="polite" class={status.state === 'failed' ? 'menu-failed' : undefined}>
           {status.state === 'failed'
             ? status.reason
             : age !== null
@@ -509,8 +521,8 @@ export function Phone() {
 
   const [open, setOpen] = useState(false);
 
-  /** What the last press of Connect has to say, or null with nothing to add. */
-  const [status, setStatus] = useState<string | null>(null);
+  /** What the last press of Connect has to say, and whether that it failed, or null with nothing to add. */
+  const [status, setStatus] = useState<{ message: string; failed?: boolean } | null>(null);
   const [connecting, setConnecting] = useState(false);
   const plugged = usePluggedIn(open, connecting);
 
@@ -637,12 +649,12 @@ export function Phone() {
   }, []);
 
   /**
-   * Says `message` in the panel, opening it again where it was closed meanwhile: the page is live again once the
-   * chooser has gone, while the phone waits for USB debugging to be allowed, and why it did not connect is worth
-   * reading.
+   * Says in the panel that something failed, opening it again where it was closed meanwhile: the page is live again
+   * once the chooser has gone, while the phone waits for USB debugging to be allowed, and why it did not connect is
+   * worth reading.
    */
   function tell(message: string) {
-    setStatus(message);
+    setStatus({ message, failed: true });
     setOpen(true);
   }
 
@@ -665,7 +677,7 @@ export function Phone() {
       // settles the story is clear — a held phone means success and the status goes away, no phone means the attempt
       // ended without one and the chooser is the next thing to offer.
       if (autoHold.inFlight) {
-        setStatus('A phone was plugged in — allow USB debugging on it to finish connecting.');
+        setStatus({ message: 'A phone was plugged in — allow USB debugging on it to finish connecting.' });
         await autoHold.inFlight.catch(() => undefined);
 
         if (phoneStore.phone !== null) {
@@ -674,7 +686,7 @@ export function Phone() {
         }
       }
 
-      setStatus('Pick the phone in the browser’s chooser, then allow USB debugging on it…');
+      setStatus({ message: 'Pick the phone in the browser’s chooser, then allow USB debugging on it…' });
       const { connect } = await loadChunk(() => import('./core/browser/webusb.js'));
       const picked = await connect();
 
@@ -712,7 +724,11 @@ export function Phone() {
   function turnAutoHold(on: boolean) {
     autoHold.enabled = on;
     setAutoOn(on);
-    setStatus(storeAutoHold(on) ? null : 'This browser could not save that, so it lasts until you close the page.');
+    setStatus(
+      storeAutoHold(on)
+        ? null
+        : { message: 'This browser could not save that, so it lasts until you close the page.', failed: true },
+    );
 
     if (on) {
       void autoHold.run();
@@ -727,7 +743,7 @@ export function Phone() {
     autoHold.released = false;
     autoHold.asked = true;
     setConnecting(true);
-    setStatus('Moving the phone to this tab…');
+    setStatus({ message: 'Moving the phone to this tab…' });
 
     try {
       // Run here too, the claim running it only where the turn was another tab's.
@@ -868,7 +884,7 @@ export function Phone() {
                 ))}
               </dl>
             ) : (
-              <p class="menu-note">
+              <p class={known?.failed === undefined ? 'menu-note' : 'menu-note menu-failed'}>
                 {known?.failed === undefined
                   ? 'Asking the phone for its details…'
                   : `Could not read the phone’s details: ${known.failed}`}
@@ -923,8 +939,8 @@ export function Phone() {
              * open the panel with its message already in it, where an empty region would have had no time to wait.
              */}
             {status && (
-              <p class="menu-status" role="alert">
-                {ticked(status)}
+              <p class={status.failed ? 'menu-status menu-failed' : 'menu-status'} role="alert">
+                {ticked(status.message)}
               </p>
             )}
           </section>
