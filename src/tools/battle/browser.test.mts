@@ -88,6 +88,9 @@ test.each(ENTRIES)('%s bundles for a browser without reaching Node', async (entr
     external: ['node:*', ...builtinModules],
     metafile: true,
     logLevel: 'silent',
+
+    // The page reaches every other one, as a run fetches them all ahead, and Search holds a dex for the phone.
+    loader: { '.dex': 'binary' },
   });
 
   expect(chains(metafile, entry)).toEqual([]);

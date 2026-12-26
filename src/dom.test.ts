@@ -2,12 +2,13 @@
  * `copyWhenReady` asks the clipboard while the press is fresh and hands it the text once it is worked out, and copies
  * the text once it is ready where the browser cannot take it that way. `copyText` falls back to a hidden textarea and
  * `execCommand` where the async Clipboard API is missing or refuses. `stepByArrow` takes a bare arrow alone, and leaves
- * the ones pressed in a box that scrolls to it.
+ * the ones pressed in a box that scrolls to it. `showIn` scrolls a strip no further than it takes, with the strip's
+ * `scroll-padding` beside the item.
  */
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { copyText, copyWhenReady, stepByArrow } from './dom.js';
+import { copyText, copyWhenReady, showIn, stepByArrow } from './dom.js';
 
 /** What reached the clipboard, through either way of writing to it. */
 let copied: string[];
@@ -174,4 +175,41 @@ test.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('an arrow with `%s` held
 
 test('an arrow pressed in a box that scrolls is left to scroll it', () => {
   expect(steps('ArrowRight', {}, '.scroll')).toEqual([]);
+});
+
+/**
+ * How far a strip 300 pixels wide is scrolled once it shows the tab at `left`, 100 pixels wide, having been scrolled
+ * `from` there and keeping `padding` beside what it scrolls to.
+ */
+function scrolled(left: number, { from = 0, padding = 'auto' } = {}) {
+  // Both are placed by the page around them, so the strip's own place counts for nothing.
+  const strip = {
+    clientWidth: 300,
+    offsetLeft: 8,
+    scrollLeft: from,
+    querySelector: () => ({ offsetLeft: 8 + left, offsetWidth: 100 }),
+  };
+
+  vi.stubGlobal('getComputedStyle', () => ({ scrollPaddingLeft: padding, scrollPaddingRight: padding }));
+  showIn(strip as unknown as HTMLElement, '.tab');
+
+  return strip.scrollLeft;
+}
+
+test('a tab in view already leaves its strip where it is', () => {
+  expect(scrolled(150)).toBe(0);
+  expect(scrolled(150, { from: 60 })).toBe(60);
+});
+
+test('a tab past either edge is scrolled to, and no further', () => {
+  expect(scrolled(400)).toBe(200);
+  expect(scrolled(100, { from: 250 })).toBe(100);
+});
+
+test('a strip with a `scroll-padding` shows that much of what is beside the tab as well', () => {
+  expect(scrolled(400, { padding: '40px' })).toBe(240);
+  expect(scrolled(100, { from: 250, padding: '40px' })).toBe(60);
+
+  // In view as it is, but at the very end of what is.
+  expect(scrolled(200, { padding: '40px' })).toBe(40);
 });

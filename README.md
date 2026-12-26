@@ -27,7 +27,8 @@ already had: [`src/pokedex/state.ts`](src/pokedex/state.ts) and [`src/search/que
 query string and have no opinion about which page they are on.
 
 Each page is reached through `import()`, so the chunk holding Leaflet is fetched only by the tabs that need it rather
-than by every reader of the events calendar.
+than by every reader of the events calendar. A battle on a phone fetches the rest as it starts, since a deploy can take
+them away while it runs and the reload that would fetch the new ones would end it.
 
 The one exception is the notifications control in the top bar, which every tab shows: it lists the events the Events
 page would mark **New**, so it reads the two event files — `data/events-feed.json` and `data/events.json` — and the
@@ -292,8 +293,9 @@ link, is a dashed pill that turns Copy off. A built-in works in any browser.
 
 **Pressing a built-in in the panel puts in `filter(Name)` for it**, one pill in place of a search that can run to
 dozens, as Legacy moves does. Where one of yours shares its name, the pill would find yours, so the built-in's search is
-put in instead. All Pokémon searches for nothing, so pressing it empties the box. The **…** on a `filter(…)` pill opens
-it up into the search it names, to change.
+put in instead. All Pokémon goes in as `filter(All Pokémon)` too, though it searches for nothing. The **…** on a
+`filter(…)` pill opens it up into the search it names, to change. The card of the filter whose search the box holds is
+outlined, and a screen reader calls it current, until the search changes.
 
 The pills are drawn as the search was arranged: pills in groups, each asking for all of its parts or any of them, a
 group inside another drawn inside it. So a typed query, a link or a built-in filter with brackets in it keeps them, and
@@ -512,11 +514,12 @@ from [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared l
 group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the sort
 picked, except that **Name** goes by the species or, without it, the words on the card, never by a nickname. **Count**,
 offered only while the cards are grouped, puts the biggest first in its place among the keys, so Pokédex then Count puts
-each species' most common variant first. Groups the sort leaves level, as **Pokédex** leaves Raichu and Alolan Raichu,
-put no form, no costume and no background first. A built-in filter can name a grouping and a sort of its own, and one
-that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped by species, form, costume,
-shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used to be kept in storage
-under `pogo-utils:search:sort`, and the page clears that key.
+each species' most common variant first. **Count** goes once no field is ticked, and is back if another is ticked before
+the Group list shuts. Groups the sort leaves level, as **Pokédex** leaves Raichu and Alolan Raichu, put no form, no
+costume and no background first. A built-in filter can name a grouping and a sort of its own, and one that names neither
+leaves the reader's. All Pokémon is only that: every Pokémon grouped by species, form, costume, shiny, shadow or
+purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used to be kept in storage under
+`pogo-utils:search:sort`, and the page clears that key.
 
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:
 `shiny | group by species, form | sort by pokedex, !cp`. A `|` is the game's AND everywhere else, so only a part that is
