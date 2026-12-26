@@ -77,20 +77,22 @@ body[data-page='search'] {
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--panel);
-    box-shadow: var(--shadow-lift);
+    box-shadow: var(--shadow);
   }
 
   /**
    * The column's gap below this card is a band the page scrolls through on its way under it, which reads as content
    * leaking out from behind the card. Painting the band in the page background closes it, so the panels below
    * disappear under an edge rather than surfacing for 14px first. The height is that gap, and the two want changing
-   * together.
+   * together. The band starts 1px past the 100%, which ends inside the card's border, so the border stays in sight. It
+   * covers the shadow under the card too, so the card has the flat one: the ends of a longer one would show beside its
+   * lower corners.
    */
 
   .output::after {
     content: '';
     position: absolute;
-    inset: 100% 0 auto;
+    inset: calc(100% + 1px) 0 auto;
     height: 14px;
     background: var(--bg);
   }

@@ -706,6 +706,15 @@ test('the filter in use is outlined on the Search page, which a contrast theme l
   expect(outlines).toEqual(['2px solid var(--accent)']);
 });
 
+test('the card that holds the Search box has its lower edge in sight, and the shadow of the cards below it', () => {
+  // The band under it, which hides what scrolls there, painted over that edge and over a longer shadow (#2639).
+  const declared = declaredIn('search');
+
+  expect(declared.get('.output border')).toMatch(/^1px /);
+  expect(declared.get('.output::after inset')).toBe('calc(100% + 1px) 0 auto');
+  expect(declared.get('.output box-shadow')).toBe(declared.get('.panel box-shadow'));
+});
+
 /**
  * Both are drawn in the one `.popup`. The list floats, so a key does not move the page. What is said once a row is
  * taken stays up with nothing left to pick, and floating it would hide Copy, Save and `?` on a phone and Compact on a
