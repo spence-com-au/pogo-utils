@@ -44,13 +44,14 @@ export function mon(over: Fields = {}, display: Fields = {}): Fields {
 /** The id of a made-up tag. An export writes a tag's own as text, and as a bare number on each Pokémon with the tag. */
 const tagId = (at: number) => 900_000_000_000_000_001n + BigInt(at);
 
-/** An export as PGSharp writes one, its 64-bit ids as bare numbers. */
-export function written(fields: Fields): string {
-  const whole = { account: { name: 'MadeUpTrainer' }, tags: [], pokemons: [], ...fields };
-  const marked = JSON.stringify(whole, (_, value: unknown) => (typeof value === 'bigint' ? `@@${value}@@` : value));
+/** `JSON.rawJSON`, which TypeScript's own library does not declare yet. */
+const { rawJSON } = JSON as unknown as { rawJSON: (text: string) => unknown };
 
-  return marked.replaceAll(/"@@(\d+)@@"/g, '$1');
-}
+/** An export as PGSharp writes one, its 64-bit ids as bare numbers. */
+export const written = (fields: Fields): string =>
+  JSON.stringify({ account: { name: 'MadeUpTrainer' }, tags: [], pokemons: [], ...fields }, (_, value: unknown) =>
+    typeof value === 'bigint' ? rawJSON(String(value)) : value,
+  );
 
 /** Numbers from 0 to 1 that come out the same for the same seed, so a random case can be run again. */
 export function seeded(seed: number): () => number {

@@ -8,7 +8,7 @@ description: >-
   already known.
 ---
 
-# Testing the site
+# Testing the Site
 
 Testers drive the built site as its readers do, an area each, and a verifier then tries to refute whatever a tester
 proved. The job ends on a report and a wait, as what to fix and what to file are the user's to say.
@@ -59,7 +59,7 @@ Workflow({
 The `note` for a branch says what it changes and to start from what that touches.
 
 The workflow takes six areas at a time, in the order given, and `performance` after the rest and alone. A tester spends
-one to two hours on an area and a verifier most of another, so say how long it will be, and start nothing heavy
+one to two hours on an area and a verifier most of another, so say how long it will be and start nothing heavy
 meanwhile, or its timings mean nothing. Without the Workflow tool, send the same prompts out of `sweep.js` as agents of
 your own, in the same order.
 
@@ -79,8 +79,8 @@ The sweep is done when every area has come back with findings or with none. One 
 Report in the chat, then wait:
 
 1. **What was tested**: the commit, the browsers, the exports and how many findings stand.
-2. **Each finding that stands, worst first**: what the reader meets and how to get there, the cause with its file and
-   line, and the path of its proof. Say which are security findings.
+2. **Each finding that stands, worst first**: what the reader meets, how to get there, the path of its proof and the
+   cause with its file and line. Say which are security findings.
 3. **What held**, a line for each area.
 4. **What went untested**, and why.
 

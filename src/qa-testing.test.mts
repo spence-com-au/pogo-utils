@@ -50,10 +50,14 @@ test('finds under Node what the Search page finds', async () => {
   const found = await tester(`
     const two = world(written({ pokemons: [mon(), mon({}, { shiny: true })] }));
 
-    log(['pikachu', 'shiny', 'shiny & !shiny', 'filter(Tradeable)'].map((asked) => judged(two, asked).matches.length));
+    log(
+      ['pikachu', 'shiny', 'shiny & !shiny', 'filter(Tradeable)', '', '| sort by cp'].map(
+        (asked) => judged(two, asked).matches.length,
+      ),
+    );
   `);
 
-  expect(found).toEqual([2, 1, 0, 2]);
+  expect(found).toEqual([2, 1, 0, 2, 2, 2]);
 });
 
 test('finds a name or an id out of the export in a text, and says where without repeating it', async () => {

@@ -1,4 +1,4 @@
-# Other browsers
+# Other Browsers
 
 `launch({ engine: 'firefox' })` and `launch({ engine: 'webkit' })` drive Playwright's own build of each, and
 `prepare.mts` checks every one it finds. WebKit is Safari's engine, and every browser's on an iPhone. `throttle`, `heap`

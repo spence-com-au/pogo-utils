@@ -9,9 +9,9 @@
  *   node .claude/skills/qa-testing/scripts/prepare.mts SITE [EXPORT]
  *     Note SITE, the address the build is served at, for every script to open. Write the made-up exports to
  *     `.cache/qa/exports/`, and every issue and pull request there has been to `.cache/qa/issues.jsonl`. Then open
- *     EXPORT, or a made-up one, in each browser there is here, type a search and press a filter, and compare what the
- *     page counts with what the site's own judge finds under Node. Prints a line for each step, and fails where a
- *     browser does not agree.
+ *     EXPORT, or a made-up one, in each browser there is here, type a search, press a filter and compare what the page
+ *     counts with what the site's own judge finds under Node. Prints a line for each step, and fails where a browser
+ *     does not agree.
  *
  * `--help` or `-h` prints this.
  */

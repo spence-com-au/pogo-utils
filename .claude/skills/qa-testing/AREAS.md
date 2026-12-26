@@ -13,8 +13,8 @@ is written there. Then hold the judge to what needs no oracle:
 
 - `X` and `!X` split the Pokémon it is sure of, `&` is the intersection and `,` the union.
 - An atom the game has a word for finds what that word finds.
-- The values of one exclusive category do not overlap, an exhaustive one covers everybody, and a grouping's counts add
-  up to the matches.
+- The values of one exclusive category do not overlap, an exhaustive one covers everybody and a grouping's counts add up
+  to the matches.
 - Each sort key, both ways and in combination, orders by the value the card shows.
 - What a Pokémon's details say agrees with the raw JSON and with the searches that find it.
 
@@ -42,12 +42,12 @@ from a seed, shrink what fails and show it in the page.
 
 The Search page in use, mostly with the real export, by mouse, touch and keyboard, at both sizes.
 
-- The box: typing, pausing, picking, undoing, pasting, an input method's composition, and every way of leaving it.
+- The box: typing, pausing, picking, undoing, pasting, an input method's composition and every way of leaving it.
 - Pills pressed, removed, opened up and edited, and number boxes emptied, reversed and overrun.
 - Back and Forward through edits, filters, groups and details, and a reload at each.
 - Groups and details: stepping to both ends, and closing one after the search or the export changed under it.
 - The grid scrolled fast, jumped to its end, resized and turned, with no blank or repeated card.
-- Filters saved, replaced, removed, undone, hidden, sorted and reordered by mouse, touch and keys, under awkward names,
+- Filters saved, replaced, removed, undone, hidden, sorted and reordered by mouse, touch and keys, under awkward names
   and from two tabs at once.
 - **Copy** with the clipboard refused, and each example in the help dialog doing what it says.
 - `hostile`, `boundary`, `every-form` and `crowd-50k` drawn as cards, groups and details.
@@ -74,7 +74,7 @@ The Events page's three views, its calendar feed and the notifications. Set the 
 - Cards, Calendar and Tracks agreeing on what is on, with events of a minute, of months, without an end and with bad
   dates, from a feed you answer with `page.route`.
 - Filters, dismissing, undoing, **New** and the notifications, across reloads and tabs.
-- The feed refused, empty, slow or cut short, or carrying markup and `javascript:` links.
+- The feed refused, empty, slow, cut short or carrying markup and `javascript:` links.
 - `events.ics` against RFC 5545 and against the page.
 
 ## map
@@ -83,7 +83,7 @@ The Map and Integrations pages.
 
 - Every entry counted against the GPX files with code of your own. A copied one is valid by `resources/gpx.xsd` and
   holds the same points.
-- The filter, popups, hiding, and every state of the link. A GPX file or the tiles refused, slow or malformed.
+- The filter, popups, hiding and every state of the link. A GPX file or the tiles refused, slow or malformed.
 - Leaving and coming back many times, for maps and listeners left behind.
 - The PGSharp backup, with and without an export read, with filters switched off, entries hidden and awkward passwords,
   opened with `pnpm pgsdata` and with a decryption of your own, against what the page says is in it.
@@ -96,7 +96,7 @@ Reading, keeping and forgetting the export.
 - Every made-up file, what the panel says of it and what is held afterwards, a refused file over a good one included.
 - A second file while the first is being read. The prompt over a different trainer answered each way, by Escape, by
   another read arriving and across two tabs.
-- Every button the panel offers, pressed twice, and pressed while a read, a picker or the prompt is still up.
+- Every button the panel offers, pressed twice and pressed while a read, a picker or the prompt is still up.
 - **Forget** during a read, under the prompt and in another tab. A reload part-way through a read or a write.
 - The game data refused, cut short or slow at the first read and on the way back in. A kept export that is damaged.
 - Storage refused or full, through a stub or a quota set by CDP.
@@ -122,11 +122,11 @@ The site backup and everything the site keeps.
 The phone panel, Send to phone and the Battle page. Use the demo phone, and a stub of `navigator.usb` where a real one
 is needed, as `src/battle/test-phone.ts` and the tests beside each module do.
 
-- The demo battle with every option, stopped at each stage, left and come back to, reloaded, run twice and hidden, and
-  with each file it loads failing or slow. What it leaves running afterwards.
+- The demo battle with every option, stopped at each stage, left and come back to, reloaded, run twice, hidden and with
+  each file it loads failing or slow. What it leaves running afterwards.
 - A stubbed phone unplugged at each stage, refusing, stalling, answering nonsense or claimed elsewhere, and two tabs
   taking turns with it, one of which closes holding it.
-- Send to phone with awkward names, too many, none that can go, and filters changed meanwhile.
+- Send to phone with awkward names, too many, none that can go and filters changed meanwhile.
 - No WebUSB, and an iPhone. Every message the panel can show, read for whether it is true and says what to do.
 
 ## security
@@ -138,7 +138,7 @@ is the owner's own site, tested on a local copy at the owner's request, so prove
 
 - Markup, styles, `url()` and `javascript:` through every one of those into every page, title and link.
 - Prototype pollution from any JSON or query string, and what it reaches.
-- A link that freezes a page, or whose state is kept and breaks the next visit, or that changes saved state unasked.
+- A link that freezes a page, leaves a state behind that breaks the next visit or changes saved state unasked.
 - A site backup writing outside its own namespace.
 - Each value that reaches a shell on the phone, its exact string handed to a local `sh -c` over every ASCII character.
 - Every request each page makes with a real export open, and what it tells its host.
@@ -153,8 +153,8 @@ Then what axe cannot see:
 - Overflow, clipping and overlap from 320 to 1920 wide, at 200% and 400% zoom, with text alone enlarged, on a phone held
   sideways and with the longest names there are.
 - Forced colours, reduced motion, dark and print.
-- Everything reached and used by keyboard, the focus always visible and never lost, and Escape closing one thing.
-- What a screen reader is told: names, states, and live regions that speak once.
+- Everything reached and used by keyboard, Escape closing one thing and the focus always visible and never lost.
+- What a screen reader is told: names, states and live regions that speak once.
 
 ## journeys
 
@@ -189,7 +189,7 @@ takes about 2.2.
 - Loading each page, first and with an export kept: what is fetched, how big, what blocks, what the page never uses.
 - Opening an export: its time, and the peak memory of every process.
 - Each keystroke, press, filter, grouping, sort, group and step through details, as time from the press to the paint.
-- Scrolling the grid with the pictures really loading: requests, bytes, and pictures larger than they are drawn.
+- Scrolling the grid with the pictures really loading: requests, bytes and pictures larger than they are drawn.
 - The same over 20,000 and 50,000 Pokémon, for what grows faster than the data.
 - An export opened twenty times and the page changed two hundred, for what is left behind.
 - Three tabs while one reads an export. The demo battle running, and after it stops.

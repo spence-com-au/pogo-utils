@@ -77,7 +77,7 @@ export interface Launch {
   /** The address to open in place of the build under test's. */
   site?: string;
 
-  /** What a request to another host gets: one green pixel, so a run is quick and hermetic, the host, or a failure. */
+  /** What a request to another host gets: the real thing, a failure or one green pixel, which is quick and hermetic. */
   others?: 'stub' | 'real' | 'fail';
 
   /** Script the page runs before any of its own, for a stub such as `navigator.usb`. */
@@ -171,41 +171,6 @@ export async function launch({
  */
 export async function drawn(page: Page) {
   await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))');
-}
-
-const KEPT = `(async () => {
-  const answer = (request) =>
-    new Promise((done, fail) => {
-      request.onsuccess = () => done(request.result);
-      request.onerror = () => fail(request.error);
-    });
-  const databases = {};
-
-  for (const { name } of await indexedDB.databases()) {
-    const database = await answer(indexedDB.open(name));
-
-    for (const store of database.objectStoreNames) {
-      const kept = database.transaction(store).objectStore(store);
-      const [keys, values] = await Promise.all([answer(kept.getAllKeys()), answer(kept.getAll())]);
-
-      databases[name + ' ' + store] = Object.fromEntries(keys.map((key, at) => [key, values[at]]));
-    }
-
-    database.close();
-  }
-
-  return { localStorage: { ...localStorage }, indexedDB: databases };
-})()`;
-
-/**
- * Everything the site keeps in this browser, by `localStorage` key and by IndexedDB database and store. The whole text
- * of the export is in it, so print a length or a count out of it.
- */
-export async function kept(page: Page) {
-  return (await page.evaluate(KEPT)) as {
-    localStorage: Record<string, string>;
-    indexedDB: Record<string, Record<string, unknown>>;
-  };
 }
 
 /** Opens the 📱 panel, or shuts it, unless it already is. */

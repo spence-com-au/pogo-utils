@@ -51,6 +51,7 @@ const { judging } = await site('search/judge.ts');
 const { resultsOf } = await site('search/results.ts');
 const { readBox } = await site('search/complete.ts');
 const { expanded, lookup } = await site('search/filters.ts');
+const { emptyState } = await site('search/query.ts');
 
 /** An export read as the site reads it: its rows, the game data they were read by and the judge over them. */
 export interface World {
@@ -75,5 +76,6 @@ export function judged({ rows, judge }: World, text: string) {
     throw new Error(error);
   }
 
-  return resultsOf(expanded(tree, lookup()), rows, judge) as { matches: unknown[] };
+  // An empty box, or one that only says a view such as `| sort by cp`, finds every Pokémon, as it does on the page.
+  return resultsOf(expanded(tree ?? emptyState().tree, lookup()), rows, judge) as { matches: unknown[] };
 }

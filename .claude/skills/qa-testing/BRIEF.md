@@ -12,10 +12,12 @@ export where there is one. The work folder is `.cache/qa` in the checkout. Nobod
 - **The site** is that checkout's build, served at the address in the work folder's `site`, which the harness opens by
   itself. Everyone reads the one checkout and the one server, so leave both as they are: no edits, builds or installs,
   no run of the whole test suite and no `git` command that changes anything. For a changed or instrumented copy, copy
-  `dist/` into a folder of your own, run `node CHECKOUT/scripts/serve.mts` from there, which takes the next free port
-  and prints it, and name that address in `SITE`.
+  `dist/` into a folder of your own and run `node CHECKOUT/scripts/serve.mts` from there, which takes the next free port
+  and prints it. Name that address in `SITE`.
 - **`scripts/harness.mts`** beside this file drives the site in a real browser: read an export, type a search, press a
   filter, read the results, time a press. Read it before writing a script, as its doc comments say what to wait for.
+  What the site keeps comes from Playwright itself, `session.context.storageState({ indexedDB: true })`. The whole text
+  of the export is in that, so print a length or a count out of it.
 - **`scripts/modules.mts`** runs the site's own modules under Node, for putting cases through by the thousand.
 - **`scripts/exports.mts`** makes exports up, and says what is in each of the sets already in the work folder's
   `exports/`.
