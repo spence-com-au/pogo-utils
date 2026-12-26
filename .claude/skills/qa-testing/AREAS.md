@@ -156,6 +156,20 @@ Then what axe cannot see:
 - Everything reached and used by keyboard, the focus always visible and never lost, and Escape closing one thing.
 - What a screen reader is told: names, states, and live regions that speak once.
 
+## journeys
+
+Whole visits that cross pages, since every other area stops at its own edge. Make readers up and follow each one through
+all they would do, changing their mind on the way:
+
+- One who opens an export, looks for Pokémon to transfer, saves the search as a filter, sends it to the demo phone and
+  comes back with a newer export.
+- One who has marked the Pokédex by hand for months and opens an export for the first time, then forgets it.
+- One who moves to a new browser by backup, with the site open in two tabs of the old one.
+- One on a phone with a poor connection, who follows a link a friend sent, wanders and presses Back all the way out.
+
+After every step the pages agree about the same fact, be it a count, a mark, a filter, the search in the address or the
+phone held, and Back, a reload and a second tab each show what the reader left.
+
 ## browsers
 
 The same journeys in Firefox and WebKit, set beside Chromium, and in WebKit at phone size too, as every browser on an
