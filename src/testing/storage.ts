@@ -1,9 +1,10 @@
 /**
  * A `localStorage` for a test: the members the preference readers and the site backup's transport use, over a Map, plus
- * two ways to fail — `throws`, which makes every call raise as a browser in private mode does, and `refusesWrites`,
- * which raises on `setItem` alone while reads still answer. The two are not interchangeable: quota is per origin, so a
- * store another site on the origin has filled is one this app can read for good but never write, and a reader whose
- * preferences are only readable is the case a migration that moves rather than reads through would lose.
+ * the ways it fails — `throws`, which makes every call raise as a browser in private mode does, `refusesWrites`, which
+ * raises on `setItem` alone while reads still answer, and `room`, which does so for what does not fit. The first two
+ * are not interchangeable: quota is per origin, so a store another site on the origin has filled is one this app can
+ * read for good but never write, and a reader whose preferences are only readable is the case a migration that moves
+ * rather than reads through would lose.
  *
  * Installed as the global rather than injected, because `localStorage` being a global is the thing under test: a
  * parameter would let a test reach a state the page cannot.
@@ -20,6 +21,9 @@ export class FakeStorage {
    * Mutable so a test can free the space again, the interesting states being the ones a single refusal leaves behind.
    */
   readonly refusesWritesTo = new Set<string>();
+
+  /** How many characters there is room for, keys and values together, as a browser counts them against its quota. */
+  room = Infinity;
 
   /** With `key`, what lets a reader enumerate the store rather than name what it is looking for. */
   get length() {
@@ -41,7 +45,12 @@ export class FakeStorage {
   setItem(key: string, value: string) {
     this.#check();
 
-    if (this.refusesWrites || this.refusesWritesTo.has(key)) {
+    const taken = [...this.#entries].reduce(
+      (total, [name, held]) => (name === key ? total : total + name.length + held.length),
+      key.length + String(value).length,
+    );
+
+    if (this.refusesWrites || this.refusesWritesTo.has(key) || taken > this.room) {
       throw new DOMException('the quota has been exceeded', 'QuotaExceededError');
     }
 

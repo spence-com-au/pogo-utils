@@ -356,20 +356,26 @@ export function applyBackup(owned: readonly [string, unknown][]) {
  * invent a value, and for `seen` an empty record is a reader who has acknowledged nothing, every event marked new,
  * rather than one who has not been here.
  *
- * Each key catches for itself. The write that failed is commonly a full store, where putting a shorter value back
- * succeeds for some keys and not others, and the keys that can be recovered are worth recovering even so. Nothing is
- * thrown from here: the caller is about to be handed the failure that started this, which is the one it needs.
+ * Values shorter than what the file wrote over them go back first, since the write that failed is commonly a full
+ * store: a longer one finds no room while the file's still take it. Removing the file's first would make that room too,
+ * but lose for good a value that is then refused.
+ *
+ * Each key catches for itself, since the keys that can be recovered are worth recovering even where another tab has
+ * taken the room meanwhile. Nothing is thrown from here: the caller is about to be handed the failure that started
+ * this, which is the one it needs.
  */
 function putBack(before: readonly (readonly [string, string | null])[]) {
-  for (const [key, stored] of before) {
-    try {
-      if (stored === null) {
-        localStorage.removeItem(key);
-      } else {
-        localStorage.setItem(key, stored);
+  for (const longer of [false, true]) {
+    for (const [key, stored] of before) {
+      try {
+        if (stored === null) {
+          localStorage.removeItem(key);
+        } else if (stored.length > (localStorage.getItem(key)?.length ?? 0) === longer) {
+          localStorage.setItem(key, stored);
+        }
+      } catch {
+        /* What is left of the rollback is still worth attempting. */
       }
-    } catch {
-      /* Storage has stopped answering altogether; what is left of the rollback is still worth attempting. */
     }
   }
 }
