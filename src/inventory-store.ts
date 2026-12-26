@@ -166,7 +166,10 @@ export class InventoryStore extends Store {
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
 
-  /** The restore under way, or null with none, so one a newer restore or a clear overtook neither lands nor ends it. */
+  /**
+   * The restore under way, or null with none, so one that a newer restore, a clear or a read that landed overtook
+   * neither lands nor ends it.
+   */
   #restoring: object | null = null;
 
   /**
@@ -678,6 +681,9 @@ export class InventoryStore extends Store {
       this.#madeUp = !willKeep;
       this.#behind = false;
       this.status = { state: 'idle' };
+
+      // A restore under way, as of a site backup imported during this read, would show what was kept before it.
+      this.#restoring = null;
 
       // A file is no phone, so `#serial` is left at null: letting the demo phone go must not take a file's rows with
       // it. A phone here meanwhile is left unread, or a send, or a battle handing it back, would have it read over the
