@@ -1191,6 +1191,23 @@ function colourOf(value: string, palette: Map<string, string>): string {
   return name === undefined ? hex(value) : colourOf(palette.get(name) ?? `missing ${name}`, palette);
 }
 
+test.each(['light', 'dark'] as const)('the words in an empty box read at 4.5:1 in the %s theme', (theme) => {
+  // Left to the browser they are a grey of its own, as light as 2.2:1 in Safari's engine, and Firefox fades them.
+  const declared = declaredIn('theme');
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+
+  expect(declared.get('::placeholder opacity')).toBe('1');
+
+  for (const ground of ['--bg', '--panel']) {
+    const ratio = contrast(
+      colourOf(declared.get('::placeholder color') ?? '', palette),
+      colourOf(`var(${ground})`, palette),
+    );
+
+    expect(ratio, ground).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 /** `#rrggbb` as `filter: brightness()` draws it. */
 const brightened = (colour: string, by: number) => joined(channels(colour).map((channel) => channel * by));
 

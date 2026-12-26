@@ -252,15 +252,6 @@ body[data-page='search'] {
   }
 
   /**
-   * Nothing built yet is a state worth showing as words rather than as an empty box the reader wonders about. Keyed
-   * on the input itself rather than on a class, since `::placeholder` only draws when the field is empty anyway.
-   */
-
-  .output input#query::placeholder {
-    color: var(--muted);
-  }
-
-  /**
    * A word's tint: the colour its category is known by, faint enough to read the word through. A range has no category,
    * so it falls back on 220, `--track`'s own hue and what this page already means by a value the reader has set; a
    * name, an atom or a view tail takes the page's grey, being words the catalogue does not own.
@@ -1388,10 +1379,9 @@ body[data-page='search'] {
   }
 
   /**
-   * An end asking nothing is muted, which is where a number box has the browser's own grey: the only `::placeholder`
-   * rule on the page is on the top input itself, so an end box relies on the browser's default grey where a `select`
-   * showing its blank option would read at full strength — as a level that had been chosen rather than as one that
-   * had not.
+   * An end asking nothing is muted. An empty number box is already, by `theme.css`'s rule for a placeholder, but a
+   * `select` showing its blank option would read at full strength — as a level that had been chosen rather than as one
+   * that had not.
    */
 
   .pill .bounds select:has(option[value='']:checked) {
