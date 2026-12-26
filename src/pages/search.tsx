@@ -821,7 +821,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           tree={state.tree}
           filters={known}
           view={{ group: state.group, sort: state.sort }}
-          onGroup={(group) => setState((was) => withGroup(was, group))}
+          onGroup={(group, kept) => setState((was) => withGroup(was, group, kept))}
           onSort={(sort) => setState((was) => settled({ ...was, sort }))}
           folded={collapsed.includes('results')}
           onFold={() => toggleCollapsed('results')}
