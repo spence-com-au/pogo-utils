@@ -311,8 +311,16 @@ export function groupsOf(
 export const oneSpecies = ({ rows: [first, ...rest] }: ResultsGroup) => rest.every(({ dex }) => dex === first.dex);
 
 /**
- * The Pokémon a group's card is drawn as: its first, with what the fields picked do not share taken off, so the picture
- * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even
+ * The fields a group's card is drawn by: those picked, and shiny too where every Pokémon found is, as in a search for
+ * shinies. By all of them rather than group by group, or one that happens to hold only shinies would be drawn shiny in
+ * any search.
+ */
+export const drawnBy = (found: readonly Row[], fields: readonly GroupField[]): readonly GroupField[] =>
+  found.every(({ shiny }) => shiny) ? [...fields, 'shiny'] : fields;
+
+/**
+ * The Pokémon a group's card is drawn as: its first, with what the fields it is drawn by do not share taken off, so the
+ * picture shows what the group has in common. A group of Pikachu not drawn by shiny is in its ordinary colours even
  * when a shiny one sorts first, one not grouped by costume wears none, and one not grouped by gender is drawn as the
  * male where the female looks different. One grouped by gender keeps a form that is the gender, as the female's of
  * Frillish is, since the whole group has it. One in a costume keeps the form wearing it, since some costumes are only
