@@ -7,6 +7,7 @@ import { h } from 'preact';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import PokedexPage from './pokedex.js';
+import { inventoryStore } from '../inventory-store.js';
 import { MARK_KEYS } from '../pokedex/marks.js';
 import { drawn, press } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
@@ -86,6 +87,20 @@ test('a grid with nothing on it says what was looked for, and in which region', 
 
   expect(said('q=zzz')).toBe('No species match zzz.');
   expect(said('g=1&q=zzz&f=hunt-xxl')).toBe('No species in Kanto match zzz · Missing XXL.');
+});
+
+test('the button for the reader’s own Pokémon says that they are being read until it can count them', () => {
+  const restoring = vi.spyOn(inventoryStore, 'restoring', 'get').mockReturnValue(true);
+  const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => name?.startsWith('Yours'));
+
+  expect(says()).toBe('Yours: Reading…');
+
+  restoring.mockReturnValue(false);
+  inventoryStore.status = { state: 'reading' };
+  expect(says()).toBe('Yours: Reading…');
+
+  inventoryStore.status = { state: 'idle' };
+  expect(says()).toBe('Yours');
 });
 
 /** The page for `query`: its tiles by number, those on the grid with a star after the marked ones, and its buttons. */

@@ -445,7 +445,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const lastOpen = useRef<number | null>(null);
 
   /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
-  const { rows } = useInventory();
+  const { rows, status, restoring } = useInventory();
 
   /** What the reader has marked as registered, and whether the last press was one storage refused. */
   const [marks, setMarks] = useState(loadMarks);
@@ -769,12 +769,25 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </svg>
             {searching && <span class="dot" />}
           </button>
-          {/* Read in the phone panel, which this opens; the tag counts what the grid shows of it once it is read. */}
+          {/*
+           * Read in the phone panel, which this opens. The tag counts what the grid shows of it once it is read, and
+           * says when a read is under way, as until then no tile has a tick.
+           */}
           <button type="button" class="round mine" onClick={(event) => openPhonePanel(event.currentTarget)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
-            <span class="tag">{mineHeld === null ? 'Yours' : `Yours ${mineHeld.toLocaleString(LOCALE)}`}</span>
+            <span class="tag">
+              {mineHeld !== null ? (
+                `Yours ${mineHeld.toLocaleString(LOCALE)}`
+              ) : restoring || status.state === 'reading' ? (
+                <>
+                  <span class="sr">Yours: </span>Reading…
+                </>
+              ) : (
+                'Yours'
+              )}
+            </span>
           </button>
           {searching && (
             <button
