@@ -158,27 +158,37 @@ function saving(own: OwnFilter[]) {
   };
 }
 
-test('a filter whose name differs only by a sign is named and asked about before it is replaced', () => {
-  const dialog = saving([{ label: 'Nidoran♀', fragment: 'q=A1_Tshiny' }]);
-  const question = ['Your filter Nidoran♀ counts as the same name. Replace it?', 'Replace'];
+test('a filter whose name differs only in its punctuation is named and asked about before it is replaced', () => {
+  const dialog = saving([{ label: 'Mr. Mime', fragment: 'q=A1_Tshiny' }]);
+  const question = ['Your filter Mr. Mime counts as the same name. Replace it?', 'Replace'];
 
-  dialog.type('Nidoran♂');
-  expect(dialog.says()).toEqual(['This replaces your filter Nidoran♀, which counts as the same name.', 'Save']);
+  dialog.type('Mr Mime');
+  expect(dialog.says()).toEqual(['This replaces your filter Mr. Mime, which counts as the same name.', 'Save']);
 
   dialog.press();
   expect(dialog.says()).toEqual(question);
-  expect(dialog.kept()).toEqual(['Nidoran♀ q=A1_Tshiny']);
+  expect(dialog.kept()).toEqual(['Mr. Mime q=A1_Tshiny']);
 
   // Another name typed is a new save, asked about again where it needs to be.
-  dialog.type('Nidorina');
+  dialog.type('Mime Jr.');
   expect(dialog.says()).toEqual(['Save']);
 
-  dialog.type('nidoran');
+  dialog.type('mr mime');
   dialog.press();
   expect(dialog.says()).toEqual(question);
 
   dialog.press();
-  expect(dialog.kept()).toEqual(['nidoran q=A1_Tlucky']);
+  expect(dialog.kept()).toEqual(['mr mime q=A1_Tlucky']);
+});
+
+test('a filter whose name differs by a symbol is saved beside the other without a question', () => {
+  const dialog = saving([{ label: 'Nidoran♀', fragment: 'q=A1_Tshiny' }]);
+
+  dialog.type('Nidoran♂');
+  expect(dialog.says()).toEqual(['Save']);
+
+  dialog.press();
+  expect(dialog.kept()).toEqual(['Nidoran♀ q=A1_Tshiny', 'Nidoran♂ q=A1_Tlucky']);
 });
 
 test('a filter is saved over under the very name it has without a question', () => {

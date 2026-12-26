@@ -829,8 +829,9 @@ export function FiltersPanel({
  * until the reader types in that box, which until then shows the description of the filter being replaced. A blank one
  * is `undefined`, which `JSON.stringify` leaves out of what is stored.
  *
- * Names that differ only in case, signs or emoji are one filter's to `filter(…)`, though a reader can mean two by them,
- * as by Nidoran♀ and Nidoran♂. So a filter whose name is written another way is named and asked about before it goes.
+ * Names that differ only in case, spaces or punctuation are one filter's to `filter(…)`, though a reader can mean two
+ * by them, as by `IV 4*` and `IV 4`. So a filter whose name is written another way is named and asked about before it
+ * goes.
  *
  * `onSaved` is called once a filter is saved, for the page to say so: the Filters panel it goes in can be folded.
  */

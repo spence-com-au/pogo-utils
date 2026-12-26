@@ -1,5 +1,5 @@
 /**
- * The three functions the search box and the Pokédex both read a name through, so a defect here is the same defect on
+ * The functions the search box and the Pokédex both read a name through, so a defect here is the same defect on
  * two pages. They close the gap between a constant and the name a game displays, and every way of getting that wrong
  * is quiet: a species shown under a name nobody recognises, or one a reader can see and cannot type.
  *
@@ -12,7 +12,7 @@ import { expect, test } from 'vitest';
 
 import POKEMON, { speciesNamed } from './pokedex.js';
 import type Pokemon from './pokemon.js';
-import { fold, formNameOf } from './names.js';
+import { fold, foldKeepingSymbols, formNameOf } from './names.js';
 import { nameOf } from './species.js';
 
 /** Every species' constant, which is all `nameOf` is asked for but the odd one the game master names ahead of it. */
@@ -163,4 +163,17 @@ test('no species calls one of its forms a Form and another a Forme', () => {
 
   expect(CONSTANTS.filter((constant) => suffixes(speciesNamed(constant)).size > 1)).toEqual([]);
   expect([formNameOf('PIROUETTE_FORME'), formNameOf('CORE_FORM')]).toEqual(['Pirouette Forme', 'Core Form']);
+});
+
+test('a name folded with its symbols kept is told from one with other symbols, and from nothing else', () => {
+  expect(foldKeepingSymbols('Nidoran♂')).toBe('nidoran♂');
+  expect(foldKeepingSymbols('CP <1500')).toBe('cp<1500');
+  expect(foldKeepingSymbols('🔥 Flabébé!')).toBe('🔥flabebe');
+
+  // A phone's keyboard can write a sign as its emoji, which is the sign with an invisible mark after it.
+  expect(foldKeepingSymbols('Nidoran♀\uFE0F')).toBe(foldKeepingSymbols('Nidoran♀'));
+
+  for (const name of CONSTANTS.map((constant) => nameOf(constant)).filter((one) => !/\p{Symbol}/u.test(one))) {
+    expect(foldKeepingSymbols(name), name).toBe(fold(name));
+  }
 });
