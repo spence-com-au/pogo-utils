@@ -5,14 +5,14 @@
  */
 
 import { said } from '../../errors.js';
-import { fetchOk as fetchStatus } from '../fetch-ok.mts';
+import { fetchOk as fetchStatus, PATIENCE_MS } from '../fetch-ok.mts';
 import { GAME_MASTER } from '../../generated.js';
 import { type GameData } from '../game-master.mts';
 
 /** The shared `fetchOk`, naming the URL in whatever it throws: the readers that call it report a failure as thrown. */
-export async function fetchOk(url: string): Promise<Response> {
+export async function fetchOk(url: string, init?: RequestInit): Promise<Response> {
   try {
-    return await fetchStatus(url);
+    return await fetchStatus(url, init);
   } catch (e) {
     throw new Error(`${url}: ${said(e)}`, { cause: e });
   }
@@ -52,4 +52,8 @@ export function once<Args extends unknown[], Value>(
  * The vended game master, fetched once for every page that needs it: the battle tool reads the screen against it, and
  * the export's rows and the Search page's pictures are named from it.
  */
-export const gameData = once(async (): Promise<GameData> => (await fetchOk(GAME_MASTER)).json() as Promise<GameData>);
+export const gameData = once(async (): Promise<GameData> => {
+  const response = await fetchOk(GAME_MASTER, { signal: AbortSignal.timeout(PATIENCE_MS) });
+
+  return response.json() as Promise<GameData>;
+});

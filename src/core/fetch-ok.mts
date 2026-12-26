@@ -39,6 +39,12 @@ export async function fetchJson(url: string): Promise<unknown> {
 }
 
 /**
+ * How long a page that has nothing to show until a file has arrived or failed gives that file. All of the Map's files
+ * together took 8.5 seconds on an emulated slow 3G connection.
+ */
+export const PATIENCE_MS = 15_000;
+
+/**
  * `fetchOk`, or, where that fails, the browser's own copy from the last time, however old. For what a page fetches each
  * time it is built, so that one built again with no connection still has it. A page that says when a refresh has failed
  * needs `fetchOk`, as this hides it.
