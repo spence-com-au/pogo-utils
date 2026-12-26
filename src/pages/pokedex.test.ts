@@ -85,6 +85,12 @@ test('the page names the search and the filters that are on, and not the region 
   expect(named('m=xxl&g=1')).toBeUndefined();
 });
 
+test('the foot of the page says that a link does not hold what the reader has marked', () => {
+  const [foot] = drawn(h(PokedexPage, { query: 'm=shiny&f=hunt-shiny' })).getElementsByTagName('footer');
+
+  expect(foot?.textContent).toMatch(/A link holds the filters but not what you have marked/);
+});
+
 test('a region is complete in a hunt with all there is to register, and the plain dex counts every species', () => {
   for (const { id } of HUNTS) {
     localStorage.setItem(

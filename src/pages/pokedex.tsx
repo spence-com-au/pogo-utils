@@ -1155,7 +1155,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </p>
         <p>
           Pictures are the game's own, from PokeMiners, or PokeAPI's sprite where the game has none. The link updates as
-          you filter, so you can share or bookmark a view.
+          you filter, so you can share or bookmark a view. A link holds the filters but not what you have marked, so
+          somebody you send a Missing list to sees their own.
         </p>
         <p>This site is unofficial.</p>
       </footer>
