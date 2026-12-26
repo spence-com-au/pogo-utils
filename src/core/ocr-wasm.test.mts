@@ -70,6 +70,39 @@ test('a model that is not the pinned one is refused before anything is read with
   ]);
 });
 
+/** What tesseract.js is given to tell of a failure, as well as the promise it rejects, where there is one. */
+type Handled = { errorHandler: (why: string) => void };
+
+/** A model that cannot be downloaded is told to `errorHandler` alone, `createWorker` then never settling. */
+test('a model that cannot be downloaded fails the read, and the next read tries again', async () => {
+  vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(digestOf(MODEL_SHA256));
+  createWorker
+    .mockImplementationOnce((_langs: string, _oem: number, { errorHandler }: Handled) => {
+      errorHandler('TypeError: Failed to fetch');
+
+      return new Promise(() => {});
+    })
+    .mockResolvedValueOnce(worker(() => Promise.resolve({ data: { tsv: 'read' } })));
+
+  const engine = tesseractWasm({ langPath: '.', workers: 1, cache: true });
+
+  await expect(engine.tsv(image, 7)).rejects.toThrow(/^could not load what reads the phone’s screen/);
+  await expect(engine.tsv(image, 7)).resolves.toBe('read');
+});
+
+/** With no handler to tell of a read that failed, tesseract.js throws it where nothing can catch it. */
+test('a read that traps is told to a handler, and still reads as nothing read', async () => {
+  vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(digestOf(MODEL_SHA256));
+  createWorker.mockImplementationOnce(async (_langs: string, _oem: number, { errorHandler }: Handled) =>
+    worker(async () => {
+      errorHandler('RuntimeError: divide by zero');
+      throw new Error('RuntimeError: divide by zero');
+    }),
+  );
+
+  await expect(tesseractWasm({ langPath: '.', workers: 1, cache: false }).tsv(image, 7)).resolves.toBe('');
+});
+
 /**
  * Every read queued behind a worker that cannot be had, rather than the one at the front: a first spawn that fails
  * leaves no worker alive or starting, and nothing would ever hand the rest of the queue one.
