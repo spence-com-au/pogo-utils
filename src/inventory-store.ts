@@ -3,8 +3,9 @@
  * which the Pokédex marks against. Read off each phone the `phoneStore` comes to hold, or from a copy of the export the
  * reader opens. The export itself is kept in IndexedDB, the latest read alone, and parsed again as the next visit
  * starts, so the Pokédex is marked before a phone is connected; only Forget, or restoring a site backup, deletes it.
- * Letting the demo phone go drops the demo's made-up rows, which are kept nowhere, and brings back the kept copy. Never
- * published — the export is the account itself, so it stays in the browser.
+ * Letting the demo phone go drops the demo's made-up rows, which are kept nowhere, and brings back the kept copy. An
+ * export the browser would not keep stands in for the kept copy until the page is closed. Never published — the export
+ * is the account itself, so it stays in the browser.
  *
  * On Android, where the browser can keep a folder the reader picked, as Chrome can, the export in the folder PGSharp
  * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since:
@@ -157,6 +158,12 @@ export class InventoryStore extends Store {
   /** The restore under way, or null with none, so one a newer restore or a clear overtook neither lands nor ends it. */
   #restoring: object | null = null;
 
+  /**
+   * The last export read here while the browser has not kept it, which then comes back in place of the kept copy. Null
+   * once it is kept, after a Forget and where another tab or a site backup has kept one since.
+   */
+  #unsaved: Kept | null = null;
+
   /** Whether the browser kept what the last read had to keep, once it has answered: true where that is nothing. */
   #written = Promise.resolve(true);
 
@@ -243,6 +250,7 @@ export class InventoryStore extends Store {
   /** Another tab changed the kept copy: read it again, or forget what was read as that tab did. */
   #heard(notice: KeptNotice): void {
     if (notice.type === 'kept') {
+      this.#unsaved = null;
       this.#behind = true;
 
       if (!this.#madeUp && !this.#busy()) {
@@ -252,6 +260,7 @@ export class InventoryStore extends Store {
       return;
     }
 
+    this.#unsaved = null;
     this.#dropFolder();
 
     // One under way, as after a Keep over the demo phone's rows, would bring back what has just gone.
@@ -278,6 +287,7 @@ export class InventoryStore extends Store {
    * other tabs to. They answer with `restore`, which tells nobody, so no two tabs go on telling each other.
    */
   async restored(): Promise<void> {
+    this.#unsaved = null;
     this.#channel?.postMessage({ type: 'kept' });
     await this.restore();
   }
@@ -349,7 +359,7 @@ export class InventoryStore extends Store {
       this.exportedOn = landed.exportedOn;
       this.readAt = kept.at;
       this.unread = null;
-      this.unkept = false;
+      this.unkept = kept === this.#unsaved;
       this.#madeUp = false;
       this.#behind = false;
 
@@ -622,9 +632,14 @@ export class InventoryStore extends Store {
 
       if (willKeep) {
         this.#own(landed.rows);
+        this.#unsaved = kept;
         this.#written = this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
 
         void this.#written.then((written) => {
+          if (written && this.#unsaved === kept) {
+            this.#unsaved = null;
+          }
+
           if (!written && this.#token === token) {
             this.unkept = true;
             this.emit();
@@ -675,17 +690,21 @@ export class InventoryStore extends Store {
     resolve?.(false);
   }
 
-  /** The kept record on IndexedDB, or null where there is none or the browser refused storage. */
+  /**
+   * The export read here that the browser has not kept, or else the kept record on IndexedDB, or null with neither.
+   * IndexedDB is asked even where the first is there, as it answers only once a write under way has ended, which is
+   * what tells whether that export is kept.
+   */
   async #readKept(): Promise<Kept | null> {
     let value: unknown;
 
     try {
       value = await inStore(DATABASE, STORE, 'readonly', (store) => store.get(LATEST));
     } catch {
-      return null;
+      /* Storage the browser refuses holds nothing. */
     }
 
-    return isKept(value) ? value : null;
+    return this.#unsaved ?? (isKept(value) ? value : null);
   }
 
   /** Whose the kept copy is, or null with none kept or where it names nobody. */
@@ -700,6 +719,7 @@ export class InventoryStore extends Store {
    * under way. Answers once both are gone.
    */
   async clear(): Promise<void> {
+    this.#unsaved = null;
     this.#dropFolder();
     this.#forget();
 
@@ -710,10 +730,10 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Drops the demo phone's made-up rows and whatever came with it, then reads the kept copy back off IndexedDB — a real
-   * export the reader had opened or read off a real phone before trying the demo. Nothing kept leaves the panel reading
-   * as it did before the demo. The write side is left alone, so within this store only `clear`'s delete takes a kept
-   * copy out of IndexedDB.
+   * Drops the demo phone's made-up rows and whatever came with it, then reads the kept copy back: a real export the
+   * reader had opened or read off a real phone before trying the demo. Nothing kept leaves the panel reading as it did
+   * before the demo. The write side is left alone, so within this store only `clear`'s delete takes a kept copy out of
+   * IndexedDB.
    *
    * A file still being read goes on without the demo phone, to land or to ask whether to replace the kept copy. One
    * that has already asked is dropped.
