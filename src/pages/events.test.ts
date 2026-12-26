@@ -1,0 +1,81 @@
+/** What the Events page shows a reader who comes back to it, read off the page as it is drawn. */
+
+import { h } from 'preact';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+
+import EventsPage from './events.js';
+import { KEYS } from '../event-prefs.js';
+import { eventStore } from '../event-store.js';
+import { drawn, press } from '../testing/drawn.js';
+import { installFakeStorage } from '../testing/storage.js';
+
+// The page's effects want a browser, and a press would run them.
+vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
+
+let entry: { key: string };
+
+beforeEach(() => {
+  installFakeStorage();
+
+  vi.stubGlobal('document', { baseURI: 'https://example.invalid/' });
+  vi.stubGlobal('history', { state: null });
+  vi.stubGlobal('window', { navigation: true });
+  vi.stubGlobal('navigation', {
+    get currentEntry() {
+      return entry;
+    },
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** A feed entry that is upcoming, and new to a reader whose seen record starts before it. */
+const feedEvent = (eventID: string) => ({
+  eventID,
+  name: `Event ${eventID}`,
+  eventType: 'event',
+  heading: 'Events',
+  link: 'https://example.invalid/',
+  image: '',
+  start: '2099-01-01T10:00:00.000',
+  end: '2099-01-02T10:00:00.000',
+});
+
+/** The page opened at the history entry `key`: the button counting `what`, and the names on its cards. */
+function opened(key: string, what: string) {
+  entry = { key };
+
+  const page = drawn(h(EventsPage, { query: '' }));
+
+  return {
+    count: [...page.getElementsByTagName('button')].find((one) => one.textContent.includes(what)) as Element,
+    cards: () => [...page.getElementsByTagName('h3')].map((name) => name.textContent),
+  };
+}
+
+test('Back shows only the new or dismissed events where they were left so, and a new visit every one', async () => {
+  const feed = ['seen', 'new', 'dismissed'].map(feedEvent);
+
+  vi.stubGlobal('fetch', async (url: string) => Response.json(url.endsWith('events-feed.json') ? feed : []));
+  localStorage.setItem(KEYS.seen, JSON.stringify({ through: null, ids: ['seen', 'dismissed'] }));
+  localStorage.setItem(KEYS.dismissed, JSON.stringify(['dismissed']));
+  await eventStore.load();
+
+  const all = ['Event seen', 'Event new'];
+
+  const newly = opened('a', '1 new event');
+  expect(newly.cards()).toEqual(all);
+  press(newly.count);
+  expect(newly.cards()).toEqual(['Event new']);
+
+  const dismissed = opened('b', '1 dismissed');
+  expect(dismissed.cards()).toEqual(all);
+  press(dismissed.count);
+  expect(dismissed.cards()).toEqual(['Event dismissed']);
+
+  expect(opened('a', '1 new event').cards()).toEqual(['Event new']);
+  expect(opened('b', '1 dismissed').cards()).toEqual(['Event dismissed']);
+  expect(opened('c', '1 dismissed').cards()).toEqual(all);
+});

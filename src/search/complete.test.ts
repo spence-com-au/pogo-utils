@@ -34,6 +34,7 @@ import {
   tabbed,
   taken,
   tints,
+  whyLeftOut,
   wordAt,
   type Completion,
   type Owned,
@@ -42,7 +43,7 @@ import { PUNCTUATION, read } from './parse.js';
 import { copiesAs } from './query.js';
 import { SPECIES_NAMES } from './species.js';
 import { CATEGORIES, RANGES, TERMS_BY_ID } from './terms.js';
-import { arranged, isGroup, leafText } from './tree.js';
+import { arranged, isGroup, leafText, spanned } from './tree.js';
 import { emptyView, GROUP_FIELDS } from './view.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
@@ -1041,14 +1042,28 @@ test('a range phrase or a move slot with nothing after it is dropped, with its `
   expect(finished('4attack & @1fire')).toBe('4attack & @1fire');
 });
 
-test('a range phrase or a move slot with a bracket after it is refused, not dropped to leave a dex number', () => {
-  for (const text of ['cp(1500-2500)', 'shiny & !cp(1500-2500)', 'cp (1500)', 'attack (15)', '@1(fire)']) {
-    expect(finished(text), text).toBe(text);
-    expect(readBox(text), text).toMatchObject({ tree: null, error: expect.any(String) });
+test('what is left out of a search for want of a number or a move is said, and what goes after it', () => {
+  const said = (text: string) => readBox(text).leftOut.map(whyLeftOut);
+
+  expect(said('!shiny & !buddy')).toEqual(['`buddy` needs a number, as in `buddy5`, so it was left out.']);
+  expect(said('Buddy | sort by cp')).toEqual(['`buddy` needs a number, as in `buddy5`, so it was left out.']);
+  expect(said('attack, hp & !(@1) & year & hp')).toEqual([
+    '`attack` needs a number, as in `4attack`, so it was left out.',
+    '`@1` needs a move after it, so it was left out.',
+    '`year` needs a number, as in `year2016`, so it was left out.',
+    '`hp` needs a number, as in `hp100`, so it was left out.',
+  ]);
+
+  // Every example reads as the pill it is of. A joiner alone was no term, and a phrase that is one stays.
+  for (const range of RANGES) {
+    for (const [, example = ''] of said(spanned(range, ''))
+      .join()
+      .matchAll(/as in `(.*?)`/g)) {
+      expect(read(example).tree, example).toMatchObject({ parts: [{ kind: 'range' }] });
+    }
   }
 
-  // One inside the brackets is still half way.
-  expect(finished('shiny & (cp)')).toBe('shiny');
+  expect([...said('shiny & '), ...said('shiny & mega'), ...said('cp1500'), ...said('')]).toEqual([]);
 });
 
 test('a species typed without its signs, accents or spaces is written as the game spells it', () => {
@@ -1077,6 +1092,16 @@ test('a species typed without its signs, accents or spaces is written as the gam
   expect(written('hooh', row({ nickname: 'HoOh 100' }))).toBe('hooh');
   expect(written('hooh, +hooh', row({ tags: ['Hooh'] }))).toBe('hooh,+ho-oh');
   expect(written('hooh', row({ nickname: 'Ho-Oh', tags: ['Hoohs'] }))).toBe('ho-oh');
+});
+
+test('a range phrase or a move slot with a bracket after it is refused, not dropped to leave a dex number', () => {
+  for (const text of ['cp(1500-2500)', 'shiny & !cp(1500-2500)', 'cp (1500)', 'attack (15)', '@1(fire)']) {
+    expect(finished(text), text).toBe(text);
+    expect(readBox(text), text).toMatchObject({ tree: null, error: expect.any(String) });
+  }
+
+  // One inside the brackets is still half way.
+  expect(finished('shiny & (cp)')).toBe('shiny');
 });
 
 test('a joiner just typed starts a clause, where the kinds are offered unasked', () => {
@@ -1473,13 +1498,14 @@ test('the box reads a view tail off the end, and the search in front of it as it
 
   expect(box.view).toEqual({ group: ['species', 'form'], sort: linkSort('-cp') });
   expect(box.tree).toEqual(read('shiny & 4*').tree);
-  expect(readBox('shiny | lucky')).toEqual({ ...read('shiny | lucky'), view: emptyView() });
+  expect(readBox('shiny | lucky')).toEqual({ ...read('shiny | lucky'), view: emptyView(), leftOut: [] });
 
   // A box holding a tail alone lays every Pokémon out its way, with nothing to put in the layout.
   expect(readBox(' | group by species')).toEqual({
     tree: null,
     error: null,
     view: { group: ['species'], sort: linkSort('recent') },
+    leftOut: [],
   });
 
   // A search refused is refused with its tail read all the same.
@@ -1487,12 +1513,14 @@ test('the box reads a view tail off the end, and the search in front of it as it
     tree: null,
     error: 'A `(` is never closed',
     view: { group: [], sort: linkSort('-cp') },
+    leftOut: [],
   });
 
   // A part the tail refused stays search, though finishing drops the `&` that made it so.
   expect(readBox('x | group by species & | sort by hp')).toEqual({
     ...read('x | group by species'),
     view: { group: [], sort: linkSort('-hp') },
+    leftOut: [],
   });
 
   // The game's own searches have no tail: there it is a name search, as `read` takes it.

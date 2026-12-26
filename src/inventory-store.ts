@@ -174,13 +174,17 @@ export class InventoryStore extends Store {
   /** Where a change to the kept copy is told to the site's other browser tabs, once `share` has given one. */
   #channel: KeptChannel | null = null;
 
-  readonly #own: (rows: readonly Row[]) => void;
+  /** The rows whose Pokémon are marked on the Pokédex, as `#own` answered of them. */
+  readonly #marked = new WeakSet<readonly Row[]>();
+
+  readonly #own: (rows: readonly Row[]) => Promise<boolean>;
 
   /**
    * Reads each phone `phones` comes to hold, unless it is the one `#serial` names. `own` is told the rows of each read
-   * that lands, and of the kept copy as it is restored, but never the demo phone's, which are nobody's.
+   * that lands, and of the kept copy as it is restored, but never the demo phone's, which are nobody's. It answers
+   * whether it marked them on the Pokédex.
    */
-  constructor(phones: PhoneStore, own: (rows: readonly Row[]) => void = () => {}) {
+  constructor(phones: PhoneStore, own: (rows: readonly Row[]) => Promise<boolean> = () => Promise.resolve(false)) {
     super();
     this.#phones = phones;
     this.#own = own;
@@ -204,6 +208,22 @@ export class InventoryStore extends Store {
    */
   get restoring(): boolean {
     return this.#restoring !== null;
+  }
+
+  /**
+   * Whether the rows on show are marked on the Pokédex. False until they are, as a moment after they land, where the
+   * browser would not save the marks and for the demo phone's.
+   */
+  get marked(): boolean {
+    return this.rows !== null && this.#marked.has(this.rows);
+  }
+
+  /** Has `rows` marked on the Pokédex, and tells the store's readers once they are. */
+  async #mark(rows: readonly Row[]): Promise<void> {
+    if (await this.#own(rows)) {
+      this.#marked.add(rows);
+      this.emit();
+    }
   }
 
   /**
@@ -353,7 +373,7 @@ export class InventoryStore extends Store {
       this.#madeUp = false;
       this.#behind = false;
 
-      this.#own(landed.rows);
+      void this.#mark(landed.rows);
 
       if (this.status === this.#restoreFailure) {
         this.status = { state: 'idle' };
@@ -621,7 +641,7 @@ export class InventoryStore extends Store {
       }
 
       if (willKeep) {
-        this.#own(landed.rows);
+        void this.#mark(landed.rows);
         this.#written = this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
 
         void this.#written.then((written) => {
@@ -811,22 +831,24 @@ async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
   return 'rows' in landed ? landed.trainer : null;
 }
 
-/** Marks what the reader holds on the Pokédex, in a chunk of its own since it brings the whole dex with it. */
-async function markOwn(rows: readonly Row[]): Promise<void> {
+/**
+ * Marks what the reader holds on the Pokédex, in a chunk of its own since it brings the whole dex with it. Answers
+ * whether it is marked.
+ */
+async function markOwn(rows: readonly Row[]): Promise<boolean> {
   try {
     const { markHeld } = await loadChunk(() => import('./pokedex/held.js'));
 
     // Not where they were forgotten as the chunk came in, in any tab, which may have taken their marks off.
-    if (inventoryStore.rows === rows) {
-      markHeld(rows);
-    }
+    return inventoryStore.rows === rows && markHeld(rows);
   } catch (error) {
     console.error(`the Pokédex was not marked from the export: ${said(error)}`);
+    return false;
   }
 }
 
 /** The document's store, which outlives any one tab. */
-export const inventoryStore = new InventoryStore(phoneStore, (rows) => void markOwn(rows));
+export const inventoryStore = new InventoryStore(phoneStore, markOwn);
 
 void inventoryStore.restore();
 
