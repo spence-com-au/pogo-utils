@@ -561,11 +561,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
     const gone = new AbortController();
 
     // Leaflet leaves a tile that failed blank until a zoom, so each is asked for again once the browser is back online.
-    // One off the page by then, as the map has moved on from it, is not.
-    tiles.on('tileerror', ({ tile, coords }) => {
+    // One off the page by then, as the map has moved on from it, is not. It is asked for by the address it had, as past
+    // the edge of the world the event's `coords` are not wrapped, and there is no tile at the address they give.
+    tiles.on('tileerror', ({ tile }) => {
+      const image = tile as HTMLImageElement;
+      const { src } = image;
+
       const ask = () => {
-        if (tile.isConnected) {
-          (tile as HTMLImageElement).src = tiles.getTileUrl(coords);
+        if (image.isConnected) {
+          image.src = src;
         }
       };
 
