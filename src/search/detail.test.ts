@@ -253,31 +253,45 @@ test('links the species’ Pokédex entry', () => {
 });
 
 test('tells a screen reader what the card shows, the marks included', () => {
-  expect(cardLabel(row(2), ['Shiny', 'Background'])).toBe('Alolan Marowak, CP 1203, Shiny, Background');
-  expect(cardLabel(row(1), [])).toBe('Pikachu, CP 764, Favourite');
+  const bare = (index: number) => holding(row(index), 0, 0);
+
+  expect(cardLabel(bare(2), ['Shiny', 'Background'])).toBe('Alolan Marowak, CP 1203, Shiny, Background');
+  expect(cardLabel(bare(1), [])).toBe('Pikachu, CP 764, Favourite');
 
   // The label replaces the card's text, so it names the costume, and the species a nickname leaves to the picture.
   const costume = ['Gofest 2026 Cap Red'];
 
-  expect(cardLabel({ ...row(2), nickname: 'Bramble' }, ['Shiny'])).toBe('Bramble, Alolan Marowak, CP 1203, Shiny');
-  expect(cardLabel({ ...row(1), costume }, [])).toBe('Pikachu, GO Fest 2026 Cap Red, CP 764, Favourite');
-  expect(cardLabel({ ...row(1), nickname: 'Sparky', costume }, [])).toBe(
+  expect(cardLabel({ ...bare(2), nickname: 'Bramble' }, ['Shiny'])).toBe('Bramble, Alolan Marowak, CP 1203, Shiny');
+  expect(cardLabel({ ...bare(1), costume }, [])).toBe('Pikachu, GO Fest 2026 Cap Red, CP 764, Favourite');
+  expect(cardLabel({ ...bare(1), nickname: 'Sparky', costume }, [])).toBe(
     'Sparky, Pikachu, GO Fest 2026 Cap Red, CP 764, Favourite',
   );
 
   // Two of Pikachu's costumes share the game master's name, so the label and the dialog say which this is.
-  const scarf: Row = { ...row(1), costume: ['Gofest 2022'], costumeEvolves: null };
+  const scarf: Row = { ...bare(1), costume: ['Gofest 2022'], costumeEvolves: null };
 
   expect(cardLabel(scarf, [])).toBe('Pikachu, GO Fest 2022 Scarf, CP 764, Favourite');
   expect(dialog(scarf)['Identity']).toContain('Costume: GO Fest 2022 Scarf');
 
   // Neither a species the game data does not know nor a costume it cannot settle on is guessed at.
-  expect(cardLabel({ ...row(1), nickname: 'Sparky', species: null }, [])).toBe('Sparky, CP 764, Favourite');
-  expect(cardLabel({ ...row(1), costume: ['Jan 2020', 'Party Hat'] }, [])).toBe('Pikachu, CP 764, Favourite');
+  expect(cardLabel({ ...bare(1), nickname: 'Sparky', species: null }, [])).toBe('Sparky, CP 764, Favourite');
+  expect(cardLabel({ ...bare(1), costume: ['Jan 2020', 'Party Hat'] }, [])).toBe('Pikachu, CP 764, Favourite');
 
   // A form shown as a mark is said in words, or Unown's `!` and `?` would sound alike.
-  const unown = { ...row(1), species: 'Unown', form: 'Question Mark' };
+  const unown = { ...bare(1), species: 'Unown', form: 'Question Mark' };
 
   expect(cardLabel(unown, [])).toBe('Unown (Question Mark), CP 764, Favourite');
   expect(cardLabel({ ...unown, nickname: 'Why' }, [])).toBe('Why, Unown (Question Mark), CP 764, Favourite');
+});
+
+test('tells a screen reader the moves on the card after everything else, and which are legacy', () => {
+  const moves = (...held: [string | number, string | number, string?]) =>
+    cardLabel(holding(row(1), ...held), ['Shiny']);
+
+  expect(moves('Thunder Shock', 'Grass Knot', 'Thunderbolt')).toBe(
+    'Pikachu, CP 764, Shiny, Favourite, Thunder Shock, Grass Knot (legacy), Thunderbolt',
+  );
+
+  // One the game data does not know yet is said as the card has it, and an empty slot not at all.
+  expect(moves(99999, 0)).toBe('Pikachu, CP 764, Shiny, Favourite, Unknown move');
 });
