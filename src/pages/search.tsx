@@ -636,12 +636,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               </div>
             )}
             {/*
-             * The string under a screen reader, read out when it changes. Silent while the reader is typing — a live
-             * region on `raw` would read every keystroke back — and silent during a refusal, where the refusal line
-             * below carries the news.
+             * The search under a screen reader, read out when it changes. As the box holds it, a filter by its name,
+             * and not as Copy writes it, which can be hundreds of characters for one pill. Silent while the reader is
+             * typing — a live region on `raw` would read every keystroke back — and silent during a refusal, where the
+             * refusal line below carries the news.
              */}
             <code class="sr" aria-live="polite">
-              {!editing && rawError === null ? query : ''}
+              {!editing && rawError === null && error === null ? unshortened : ''}
             </code>
             {/* A label that changes is not read out by itself. Filled once the dialog is shut, which would hide it. */}
             <span class="sr" role="status">
@@ -726,7 +727,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           {/*
            * One refusal line for both the read of the typed text and the compose of the pills — either blocks the
            * string. `role="alert"` makes a screen reader say it when it appears, which is what the aria-live region
-           * above keeps quiet for: the refusal is more useful than a composed string that no longer composes.
+           * above keeps quiet for: the refusal is more useful than a search that no longer composes.
            */}
           <p class="broken" role="alert" hidden={error === null && rawError === null}>
             {/* Not through `ticked`, which would pair a backtick typed in the text with one in the refusal. */}
