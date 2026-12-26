@@ -112,6 +112,9 @@ const roundBox = (target: EventTarget | null) =>
 /** Whether `target` is in a result card, which a new search can take off the page. */
 const onCard = (target: EventTarget | null) => target instanceof Element && target.closest('.mons') !== null;
 
+/** Whether `target` is the Group button or one of the sort's, which a new search can move. */
+const onArrange = (target: EventTarget | null) => target instanceof Element && target.closest('.arrange') !== null;
+
 /**
  * Watches `page` for presses, and hands back what makes a change to the layout once the press behind it, if there is
  * one, has clicked, and no other is likely to follow it.
@@ -120,7 +123,8 @@ const onCard = (target: EventTarget | null) => target instanceof Element && targ
  * than the line of text they take the place of would move the button out from under the press, and the click would miss
  * it. The second of two quick taps would miss it too, and land on a pill that came up in its place, so after a press on
  * a target `moves` picks out, the change waits until `AGAIN` has gone by without one. `clicked` is called ahead of it,
- * as soon as the first press has clicked.
+ * as soon as the first press has clicked, and `clicking` as that press clicks, ahead of the button it is on, or just
+ * before `clicked` where there was no click.
  *
  * A mouse moves the focus in the same task as its `pointerdown`, and clicks once it is let go: at the first pointer
  * event with no button down, since a drag or a menu can take the `pointerup` for itself. A finger moves the focus after
@@ -174,7 +178,16 @@ export function watchPresses(page: EventTarget, signal: AbortSignal, moves: (tar
     }
   };
 
-  return (change: () => void, clicked = () => {}) => {
+  return (change: () => void, clicked = () => {}, clicking = () => {}) => {
+    const begun = new AbortController();
+
+    const begin = () => {
+      begun.abort();
+      clicking();
+    };
+
+    page.addEventListener('click', begin, { capture: true, signal: AbortSignal.any([signal, begun.signal]) });
+
     const settle = () => {
       const left = until - Date.now();
 
@@ -191,6 +204,10 @@ export function watchPresses(page: EventTarget, signal: AbortSignal, moves: (tar
     };
 
     const click = () => {
+      if (!begun.signal.aborted) {
+        begin();
+      }
+
       clicked();
       settle();
     };
@@ -546,11 +563,12 @@ export function useTypeahead({
 
   /**
    * The box back to pills: whatever is still waiting to be read is read now, or once a press on a result card has
-   * opened it, as the new search can take the card away before the press clicks. The `&` that was waiting for a clause
-   * that never came is dropped, as is a `cp` or an `@1` left without its number or its move. The pills themselves wait
-   * for the press that left the box, if one did, so that it clicks what it was aimed at and so does another straight
-   * after it, and `closing` has the notes under the box wait with them. The list waits for the first alone, as it
-   * floats over the page and closing it moves nothing.
+   * opened it, as the new search can take the card away before the press clicks. It can move the Group button and the
+   * sort's too, but they go by what was just typed, so a press on one has it read as it clicks, just ahead of the
+   * button. The `&` that was waiting for a clause that never came is dropped, as is a `cp` or an `@1` left without its
+   * number or its move. The pills themselves wait for the press that left the box, if one did, so that it clicks what
+   * it was aimed at and so does another straight after it, and `closing` has the notes under the box wait with them.
+   * The list waits for the first alone, as it floats over the page and closing it moves nothing.
    */
   function stopTyping(event: FocusEvent) {
     const mine = {};
@@ -558,7 +576,9 @@ export function useTypeahead({
     const unread = idleRef.current !== null;
 
     // Safari does not focus a button that is pressed, so there the event names nothing the focus went to.
-    const pressing = onCard(event.relatedTarget ?? pressedRef.current);
+    const target = event.relatedTarget ?? pressedRef.current;
+    const openingCard = onCard(target);
+    const arranging = onArrange(target);
 
     const read = () => {
       if (unread) {
@@ -568,7 +588,7 @@ export function useTypeahead({
 
     settle();
 
-    if (!pressing) {
+    if (!openingCard && !arranging) {
       read();
     }
 
@@ -585,12 +605,17 @@ export function useTypeahead({
         }
       },
       () => {
-        if (pressing) {
+        if (openingCard) {
           read();
         }
 
         if (listed && leftRef.current === mine) {
           closeList();
+        }
+      },
+      () => {
+        if (arranging) {
+          read();
         }
       },
     );

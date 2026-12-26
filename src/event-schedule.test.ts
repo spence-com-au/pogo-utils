@@ -104,14 +104,16 @@ test('addDays steps calendar days across a month and year boundary', () => {
  * Walking a whole year is what reaches that, since the two readings agree on every other day — so in a zone with no DST
  * at all they cannot be told apart, and this passes for a reason rather than catching anything. `testEveryZone` is what
  * puts it in a zone that does change its clocks whatever zone the machine is in: the fixed-span reading passes at
- * `Asia/Kathmandu` and at `UTC`, and fails at both `America/New_York` and `Australia/Sydney`.
+ * `Asia/Kathmandu` and at `UTC`, and fails at the other three.
+ *
+ * Each step is held to the first moment of its day, which is 1 am and not midnight in Cairo on 24 April 2026.
  */
-testEveryZone('addDays keeps the wall clock across every day of a year', () => {
+testEveryZone('addDays lands on the start of every day of a year', () => {
   let day = at(2026, 1, 1);
 
   for (let i = 0; i < 365; i += 1) {
     day = addDays(day, 1);
-    expect(day.getHours()).toBe(0);
+    expect(new Date(day.getTime() - 1).getDate()).not.toBe(day.getDate());
   }
 
   expect([day.getFullYear(), day.getMonth(), day.getDate()]).toEqual([2027, 0, 1]);

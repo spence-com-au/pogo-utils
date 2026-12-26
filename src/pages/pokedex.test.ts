@@ -1,14 +1,18 @@
 /**
- * What an entry of the Pokédex says of a species, read off the page as it is drawn for a link to it.
+ * What the Pokédex says of a species in its entry and of the search that is on, read off the page as it is drawn for a
+ * link to it, and what marking from the grid leaves on it.
  */
 
 import { h } from 'preact';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
 import PokedexPage from './pokedex.js';
 import { MARK_KEYS } from '../pokedex/marks.js';
-import { drawn } from '../testing/drawn.js';
+import { drawn, press } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
+
+// A press would run the page's, which want a browser.
+vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
 
 beforeEach(() => {
   installFakeStorage();
@@ -61,4 +65,87 @@ test('only the mark in an entry is called Shiny, and the button on the picture i
 
   expect(names.filter((name) => name === 'Shiny')).toHaveLength(1);
   expect(names).toContain('Show the shiny picture');
+});
+
+/** The text of the one paragraph with this class, or undefined where the page draws none. */
+const textOf = (page: Element, name: string) =>
+  [...page.getElementsByTagName('p')].find((one) => one.getAttribute('class') === name)?.textContent.trim();
+
+test('the page names the search and the filters that are on, and not the region or the tab', () => {
+  const named = (query: string) => textOf(drawn(h(PokedexPage, { query })), 'narrowed');
+
+  expect(named('q=char')).toBe('Filtered by: char');
+  expect(named('m=xxl&g=1&q=char&a=in&f=wild.hunt-xxl')).toBe(
+    'Filtered by: char · In Pokémon GO · Spawns in the wild · Missing XXL',
+  );
+  expect(named('m=xxl&g=1')).toBeUndefined();
+});
+
+test('a grid with nothing on it says what was looked for, and in which region', () => {
+  const said = (query: string) => textOf(drawn(h(PokedexPage, { query })), 'nomatch');
+
+  expect(said('q=zzz')).toBe('No species match zzz.');
+  expect(said('g=1&q=zzz&f=hunt-xxl')).toBe('No species in Kanto match zzz · Missing XXL.');
+});
+
+/** The page for `query`: its tiles by number, those on the grid with a star after the marked ones, and its buttons. */
+function grid(query: string) {
+  const page = drawn(h(PokedexPage, { query }));
+  const [list] = [...page.getElementsByTagName('ul')].filter((one) => one.getAttribute('class') === 'grid');
+  const items = [...(list?.getElementsByTagName('li') ?? [])];
+  const numberOf = (item: Element) => item.getElementsByTagName('button')[0]?.textContent.slice(-4) ?? '';
+
+  return {
+    tile: (number: string) => items.find((item) => numberOf(item) === number)?.firstChild as Element,
+    button: (text: string) =>
+      [...page.getElementsByTagName('button')].find((one) => one.textContent === text) as Element,
+    shown: () =>
+      items
+        .filter((item) => !item.hasAttribute('hidden'))
+        .map((item) => numberOf(item) + ((item.firstChild as Element).getAttribute('class') === 'tile' ? '*' : '')),
+  };
+}
+
+const marked = () => JSON.parse(localStorage.getItem(MARK_KEYS.xxl) ?? '[]');
+
+test('a tile marked among the missing ones keeps its place until Done', () => {
+  const { tile, button, shown } = grid('m=xxl&q=saur&f=hunt-xxl');
+
+  press(button('Mark what you have'));
+  press(tile('0001'));
+  expect(shown()).toEqual(['0001*', '0002', '0003']);
+
+  press(tile('0002'));
+  expect(shown()).toEqual(['0001*', '0002*', '0003']);
+
+  press(tile('0001'));
+  expect(shown()).toEqual(['0001', '0002*', '0003']);
+  expect(marked()).toEqual(['2']);
+
+  press(button('Done'));
+  expect(shown()).toEqual(['0001', '0003']);
+});
+
+test('a marked tile goes once the reader changes what the grid shows', () => {
+  const { tile, button, shown } = grid('m=xxl&q=saur&f=hunt-xxl');
+
+  press(button('Mark what you have'));
+  press(tile('0001'));
+  press(button('✨ Has a shiny'));
+  expect(shown()).toEqual(['0002', '0003']);
+
+  press(button('✨ Has a shiny'));
+  expect(shown()).toEqual(['0002', '0003']);
+});
+
+test('a double tap marks one tile and leaves it marked, and as quick a tap on the next marks that', () => {
+  const { tile, button } = grid('m=xxl&q=saur&f=hunt-xxl');
+
+  press(button('Mark what you have'));
+  press(tile('0001'));
+  press(tile('0001'), 2);
+  expect(marked()).toEqual(['1']);
+
+  press(tile('0002'), 2);
+  expect(marked()).toEqual(['1', '2']);
 });

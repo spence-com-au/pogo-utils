@@ -471,11 +471,17 @@ test.each([
   ['a group with fewer parts than it declared', 'q=A3_Tshiny_T!legendary', true],
   ['a nested group with fewer parts', 'q=A2_Tshiny_O2_Tlucky', true],
   ['a nested group with a dropped token', 'q=A2_O2_Tlucky_Tsparkly_Tshiny', true],
+  ['a group cut before its number', 'q=A2_Tshiny_O', true],
+  ['a root cut before its number', 'q=A', true],
+  ['a span cut before its second end', 'q=A2_Tshiny_Rcp.1500', true],
+  ['a span cut before its first end', 'q=A2_Tshiny_Rcp', true],
   ['a token past the end of the root', 'q=Tshiny_Tlucky', true],
   ['no token it knows', 'q=garbage', true],
   ['every token read', 'q=A2_Tshiny_O2_Tlucky_T!legendary', false],
   ['a name', 'q=A1_Npikachu', false],
-  ['a span with one end open', 'q=A1_Rcp.1500.', false],
+  ['a span', 'q=A2_Tshiny_Rcp.1500.2500', false],
+  ['a span with its second end open', 'q=A1_Rcp.1500.', false],
+  ['a span with its first end open', 'q=A1_Rcp..1500', false],
   ['no search', 'g=species', false],
 ])('a link with %s is read in part: %s is %s', (_, fragment, partial) => {
   expect(isPartial(fragment)).toBe(partial);

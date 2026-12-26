@@ -558,7 +558,8 @@ The tabs along the foot — Pokémon, Shiny, XXL, XXS and 100% — redraw the gr
 for every species in the game; each of the others fills a tile once any form of the species is marked in that hunt, as
 the game does once any form is registered, and leaves the rest as an empty numbered tile, as the game shows a slot not
 yet registered. The Shiny dex turns the page gold. The card heading the grid counts what is registered in the open mode
-against what the filters leave, with the counts for the four hunt modes — Shiny, XXL, XXS and 100% — beneath.
+against what the filters leave, with the counts for the four hunt modes — Shiny, XXL, XXS and 100% — beneath. While a
+search or a filter is on, its words are under the region's name.
 
 Picking a tile opens the species on a band of its type colour: its normal and shiny picture, its types, what is true of
 it, switches for what the reader has registered, each of its forms and regional variants with the same answers, and a
@@ -566,10 +567,12 @@ link into the **Search** page for it or its family. The arrows step through the 
 carries the mode, the filters and the open species.
 
 A **Pokédex mark** says the reader has a species registered, and is made with those switches or, for many at once, with
-**Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it. A shiny is marked a
-form at a time, so in the Shiny dex a species with several opens on its switches rather than guess at one. The other
-three are marked for the species whole, as the game registers them: Alolan Meowth's entry has a SHINY tile and no other.
-What is not in the game, a shiny that is not out included, cannot be marked and is never missing.
+**Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it and another take the
+mark off. A tile marked on a grid of the missing ones keeps its place until **Done** or a change to what the grid shows,
+so the next press lands on the tile it was meant for. A shiny is marked a form at a time, so in the Shiny dex a species
+with several opens on its switches rather than guess at one. The other three are marked for the species whole, as the
+game registers them: Alolan Meowth's entry has a SHINY tile and no other. What is not in the game, a shiny that is not
+out included, cannot be marked and is never missing.
 
 **Import**, beside it, makes them from the game's own Pokédex: `pnpm inventory dex` writes what is registered there to
 [`pokedex.jsonl`](#the-pokédex), and the page reads that file, says how many marks it would add and remove, and stores
