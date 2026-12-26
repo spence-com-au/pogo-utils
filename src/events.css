@@ -1500,6 +1500,18 @@ body[data-page='events'] {
       0 1px 2px rgb(0 0 0 / 20%);
   }
 
+  /**
+   * A contrast theme takes shadows off, so the ring is an outline there. It gives way to the outline of a dismissed
+   * event and to the one that shows where the keyboard is.
+   */
+
+  @media (forced-colors: active) {
+    .bar.new:not(.dismissed, :focus-visible) {
+      outline: 2px solid;
+      outline-offset: 1px;
+    }
+  }
+
   /* Towards the page's own ink, which is dark where the bar's text is white and pale where it is dark. */
   .bar:hover {
     z-index: 2;
@@ -1519,6 +1531,11 @@ body[data-page='events'] {
     width: 2px;
     background: var(--accent);
     pointer-events: none;
+
+    /* A contrast theme takes off every fill that is not one of its own. */
+    @media (forced-colors: active) {
+      background: CanvasText;
+    }
   }
 
   /**

@@ -234,6 +234,19 @@ body[data-page='battle'] {
     border-style: dashed;
   }
 
+  /* A contrast theme takes off the fills, which are all that says what is left, so each has one of the theme's own. */
+  @media (forced-colors: active) {
+    .hp {
+      border: 1px solid;
+    }
+
+    .hp span,
+    .shields i.on,
+    .balls i.on {
+      background: CanvasText;
+    }
+  }
+
   /**
    * What each side did, ours at the left and theirs at the right, laid out from the foot up so the latest stays in
    * view.

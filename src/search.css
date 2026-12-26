@@ -2073,6 +2073,11 @@ body[data-page='search'] {
 
   .mon.lucky .portrait {
     background: radial-gradient(circle, #fff3c4 0%, #f6cf5a 50%, rgb(246 207 90 / 0%) 71%);
+
+    /* A contrast theme takes the gold off. */
+    @media (forced-colors: active) {
+      outline: 2px solid;
+    }
   }
 
   .mon .name {
