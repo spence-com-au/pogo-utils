@@ -662,6 +662,19 @@ test('a rule keyed on a shown element is not a hiding rule', () => {
   });
 });
 
+test('the filter in use is outlined on the Search page, which a contrast theme leaves', () => {
+  // Such a theme takes a fill and a shadow away, and draws every border in one colour.
+  const outlines: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls('outline', ({ parent, value }) => {
+    if (parent instanceof Rule && parent.selector === ".filters .saved:has([aria-current='true'])") {
+      outlines.push(value);
+    }
+  });
+
+  expect(outlines).toEqual(['2px solid var(--accent)']);
+});
+
 /**
  * Both are drawn in the one `.popup`. The list floats, so a key does not move the page. What is said once a row is
  * taken stays up with nothing left to pick, and floating it would hide Copy, Save and `?` on a phone and Compact on a
