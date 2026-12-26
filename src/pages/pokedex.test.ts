@@ -7,7 +7,9 @@ import { h } from 'preact';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import PokedexPage from './pokedex.js';
+import { ENTRIES, HUNTS } from '../pokedex/entries.js';
 import { MARK_KEYS } from '../pokedex/marks.js';
+import { GENERATIONS } from '../pokemon/generations.js';
 import { drawn, press } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 
@@ -79,6 +81,31 @@ test('the page names the search and the filters that are on, and not the region 
     'Filtered by: char · In Pokémon GO · Spawns in the wild · Missing XXL',
   );
   expect(named('m=xxl&g=1')).toBeUndefined();
+});
+
+test('a region is complete in a hunt with all there is to register, and the plain dex counts every species', () => {
+  for (const { id } of HUNTS) {
+    localStorage.setItem(
+      MARK_KEYS[id],
+      JSON.stringify(ENTRIES.flatMap(({ slots }) => slots[id].map(({ key }) => key))),
+    );
+  }
+
+  for (const { id, label } of HUNTS) {
+    const page = drawn(h(PokedexPage, { query: `m=${id}` }));
+    const complete = [...page.getElementsByTagName('span')].filter((one) => one.getAttribute('class') === 'done');
+
+    // Every region and the whole dex.
+    expect(complete, label).toHaveLength(GENERATIONS.length + 1);
+    expect(textOf(page, 'count')).toMatch(/registered: ([\d,]+) \/ \1$/);
+  }
+
+  const paldea = ENTRIES.filter(({ generation }) => generation === 9);
+  const inTheGame = paldea.filter(({ released }) => released);
+
+  expect(textOf(drawn(h(PokedexPage, { query: 'g=9' })), 'count')).toBe(
+    `Pokémon registered: ${inTheGame.length} / ${paldea.length}`,
+  );
 });
 
 test('a grid with nothing on it says what was looked for, and in which region', () => {
