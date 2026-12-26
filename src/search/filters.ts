@@ -229,8 +229,9 @@ export const storePicked = (keys: readonly string[]): boolean => store(PICKED_KE
  * The built-in filters and the reader's own as one list, which is how the Filters panel lays them out: in `order`, the
  * one the reader has put them in, and by name before they have, since a reader looks for a filter by its name whoever
  * wrote it. One `order` does not hold, as one saved since, goes after those it does, by name again. `localeCompare`
- * rather than `<`, which would put every name typed in lower case after the last one starting with a capital. Both
- * sorts are stable, so one of the reader's saved under a built-in's name sits after that built-in.
+ * rather than `<`, which would put every name typed in lower case after the last one starting with a capital, and with
+ * a number in a name counted as one, so `CP 500` is before `CP 1500`. Both sorts are stable, so one of the reader's
+ * saved under a built-in's name sits after that built-in.
  */
 export function allFilters(
   builtIns: readonly BuiltInFilter[],
@@ -240,7 +241,7 @@ export function allFilters(
   const byName = [
     ...builtIns.map((builtIn) => ({ label: builtIn.label, builtIn })),
     ...own.map((one) => ({ label: one.label, own: one })),
-  ].toSorted((one, two) => one.label.localeCompare(two.label));
+  ].toSorted((one, two) => one.label.localeCompare(two.label, undefined, { numeric: true }));
 
   const rank = new Map<string, number>();
 
