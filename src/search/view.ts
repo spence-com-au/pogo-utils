@@ -149,9 +149,13 @@ export const viewOf = (...views: readonly Partial<View>[]): View =>
  */
 export const settled = <T extends View>(view: T): T => ({ ...view, sort: sortKeys(view.sort, view.group.length > 0) });
 
-/** The view with the grouping set to `group`, in the list's order. */
-export const withGroup = <T extends View>(view: T, group: Iterable<unknown>): T =>
-  settled({ ...view, group: groupFields(group) });
+/**
+ * The view with the grouping set to `group`, in the list's order. `kept` is the sort as the Group list opened, so that
+ * one field ticked in place of another keeps Count whichever is pressed first: with none ticked in between, the view
+ * has lost it.
+ */
+export const withGroup = <T extends View>(view: T, group: Iterable<unknown>, kept: View['sort']): T =>
+  settled({ ...view, group: groupFields(group), sort: kept });
 
 /** A field or an order, as the lists above hold one. */
 interface Entry {
