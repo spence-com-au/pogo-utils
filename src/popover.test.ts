@@ -181,20 +181,61 @@ const child = {};
 const OUTSIDE = [50, 200] as const;
 const INSIDE = [200, 200] as const;
 
-/** An event at `[x, y]` that landed on `target`, as the dialog hears it. */
-const at = ([clientX, clientY]: readonly [number, number], target: object) =>
-  ({ target, currentTarget: dialog, clientX, clientY }) as never;
+/** An event at `[x, y]` that landed on `target`, as the dialog hears it, the `detail`th press of a run of them. */
+const at = ([clientX, clientY]: readonly [number, number], target: object, detail = 1) => ({
+  target,
+  currentTarget: dialog,
+  clientX,
+  clientY,
+  detail,
+  preventDefault: vi.fn(),
+  stopPropagation: vi.fn(),
+});
+
+/** A click that begins at `down` and ends at `up`, and whether what is under it in the dialog hears of it. */
+function clickAt(down: ReturnType<typeof at>, up = down) {
+  closeOnBackdrop.onPointerDown(down as never);
+  closeOnBackdrop.onClickCapture(up as never);
+
+  if (up.stopPropagation.mock.calls.length > 0) {
+    return false;
+  }
+
+  closeOnBackdrop.onClick(up as never);
+
+  return true;
+}
+
+const showDialog = () => closeOnBackdrop.onBeforeToggle({ newState: 'open' } as never);
+
+beforeEach(() => {
+  dialog.close.mockClear();
+});
 
 test.each([
   ['a click on the backdrop closes it', at(OUTSIDE, dialog), at(OUTSIDE, dialog), 1],
   ['selecting text past the edge leaves it open', at(INSIDE, child), at(OUTSIDE, dialog), 0],
   ['a press on the backdrop let go inside leaves it open', at(OUTSIDE, dialog), at(INSIDE, dialog), 0],
   ['a click between its parts, or on its padding, leaves it open', at(INSIDE, dialog), at(INSIDE, dialog), 0],
-  ['a key pressing a button in it, which clicks nowhere, leaves it open', at(OUTSIDE, dialog), at([0, 0], child), 0],
-])('a dialog: %s', (_name, down, click, closed) => {
-  dialog.close.mockClear();
-  closeOnBackdrop.onPointerDown(down);
-  closeOnBackdrop.onClick(click);
+  ['a key pressing a button in it, which clicks nowhere, leaves it open', at(OUTSIDE, dialog), at([0, 0], child, 0), 0],
+])('a dialog: %s', (_name, down, up, closed) => {
+  showDialog();
+  clickAt(down, up);
 
   expect(dialog.close).toHaveBeenCalledTimes(closed);
+});
+
+test('the second press of the double click that opened a dialog does nothing in it, on its backdrop or on a button', () => {
+  showDialog();
+  expect(clickAt(at(OUTSIDE, dialog, 2))).toBe(false);
+  expect(clickAt(at(INSIDE, child, 2))).toBe(false);
+  expect(dialog.close).not.toHaveBeenCalled();
+
+  // A press of its own counts, and so does each after it, as on an arrow pressed fast.
+  expect(clickAt(at(INSIDE, child))).toBe(true);
+  expect(clickAt(at(INSIDE, child, 2))).toBe(true);
+
+  // Opened again, it starts over.
+  showDialog();
+  expect(clickAt(at(OUTSIDE, dialog, 2))).toBe(false);
 });

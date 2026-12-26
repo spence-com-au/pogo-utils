@@ -9,10 +9,11 @@
  *
  * With a finger the layer behind a panel closes it, and keeps the press from what is under it.
  *
- * And what the modal dialogs share, which the browser closes on Escape: a click on the backdrop closes one.
+ * And what the modal dialogs share, which the browser closes on Escape: a click on the backdrop closes one, and the
+ * second press of a double click that opened one does nothing in it.
  */
 
-import type { RefObject, TargetedMouseEvent } from 'preact';
+import type { RefObject, TargetedMouseEvent, TargetedToggleEvent } from 'preact';
 import { useEffect } from 'preact/hooks';
 
 import { arrive, fromHash, isOpened, type Arrival } from './router.js';
@@ -127,11 +128,37 @@ function onBackdrop({ target, currentTarget, clientX: x, clientY: y }: TargetedM
 }
 
 /**
+ * Whether a click is the second press of a double one, which lands on whatever the first has just put under the
+ * pointer, or a later one of the same run.
+ */
+export const isRepeated = ({ detail }: MouseEvent) => detail > 1;
+
+/** Whether the dialog on show has been pressed since it opened, by a press other than a repeated one. */
+let pressedAnew = false;
+
+/**
  * Spread onto a modal `<dialog>`, closes it on a click on the backdrop. The press has to begin there too, since
  * selecting text past the edge of the dialog ends in the same click. `closedby="any"` has the browser do this, but
  * Safari only from 27.3.
+ *
+ * A double click on what opens the dialog has its second press land on the backdrop, or on whatever part of the dialog
+ * is there, such as a sheet's Done. So a repeated press counts for nothing until the dialog has had one of its own,
+ * after which a button in it can be pressed as fast as the reader likes.
  */
 export const closeOnBackdrop = {
+  onBeforeToggle({ newState }: TargetedToggleEvent<HTMLDialogElement>) {
+    if (newState === 'open') {
+      pressedAnew = false;
+    }
+  },
+  onClickCapture(event: TargetedMouseEvent<HTMLDialogElement>) {
+    if (!isRepeated(event)) {
+      pressedAnew = true;
+    } else if (!pressedAnew) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },
   onPointerDown(event: TargetedMouseEvent<HTMLDialogElement>) {
     fromBackdrop = onBackdrop(event);
   },
