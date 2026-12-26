@@ -1031,17 +1031,19 @@ test('every box centred by `left: 50%` is given a width', () => {
   expect([...sized].filter(([, width]) => !width)).toEqual([]);
 });
 
-test.each([
+/** Each way the Pokédex is coloured: the blue one and the shiny one's gold, in each theme. */
+const DEXES = [
   { theme: 'light', dex: 'blue' },
   { theme: 'dark', dex: 'blue' },
   { theme: 'light', dex: 'gold' },
   { theme: 'dark', dex: 'gold' },
-])('the marking row reads at 4.5:1 over any tile, on the $dex Pokédex in the $theme theme', ({ theme, dex }) => {
-  /*
-   * The tiles scroll under it, so what it is drawn on has to be a solid colour of its own rather than glass. The dark
-   * values stand after the light ones they replace and the gold after the blue, so reading the sheet in order leaves
-   * each property at what the cascade gives it.
-   */
+] as const;
+
+/**
+ * The custom properties `pokedex.css` sets, as one of `DEXES` has them. The dark values stand after the light ones they
+ * replace and the gold after the blue, so reading the sheet in order leaves each at what the cascade gives it.
+ */
+function dexPalette({ theme, dex }: (typeof DEXES)[number]) {
   const palette = new Map<string, string>();
 
   postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(/^--/, (declaration) => {
@@ -1053,6 +1055,12 @@ test.each([
     }
   });
 
+  return palette;
+}
+
+test.each(DEXES)('the marking row reads at 4.5:1 over any tile, on the $dex Pokédex in the $theme theme', (shown) => {
+  // The tiles scroll under it, so what it is drawn on has to be a solid colour of its own rather than glass.
+  const palette = dexPalette(shown);
   const declared = declaredIn('pokedex');
   const drawn = (property: string) => colourOf(declared.get(property) ?? `missing ${property}`, palette);
 
@@ -1062,6 +1070,36 @@ test.each([
     ['.ghost.done color', '.ghost.done background'],
   ] as const) {
     expect(contrast(drawn(ink), drawn(ground)), ground).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test.each(DEXES)('the small words on the sky and on a tile read at 4.5:1 on the $dex Pokédex, $theme', (shown) => {
+  const palette = dexPalette(shown);
+  const declared = declaredIn('pokedex');
+
+  // The sky stays put as the page scrolls, so any of its colours can be behind the words.
+  const skies = palette.get('--sky')?.match(/#[\da-f]{6}/g) ?? [];
+
+  expect(skies).toHaveLength(3);
+
+  for (const sky of skies) {
+    // The words, and what is drawn under them from the sky up.
+    for (const [ink, ...grounds] of [
+      ['footer a color'],
+      ['.pgsharp a color'],
+      [".sheet [role='group'] > h2 color"],
+      ['.tile color', '.tile background'],
+      ['.tile:hover color', '.tile:hover background'],
+      ['.tile .forms color', '.tile:hover background', '.tile .forms background'],
+      ['.ghost color', '.feeds > li background', '.feeds .ghost background'],
+    ] as const) {
+      const drawn = (property: string, behind: string) =>
+        colourOf(declared.get(property) ?? `missing ${property}`, palette, behind);
+
+      const under = grounds.reduce((behind, ground) => drawn(ground, behind), sky);
+
+      expect(contrast(drawn(ink, under), under), `${ink} on ${sky}`).toBeGreaterThanOrEqual(4.5);
+    }
   }
 });
 
@@ -1271,19 +1309,35 @@ const channels = (colour: string) => [1, 3, 5].map((at) => parseInt(colour.slice
 const joined = (parts: readonly number[]) =>
   `#${parts.map((part) => Math.min(255, Math.round(part)).toString(16).padStart(2, '0')).join('')}`;
 
-/** The colour `value` paints under `palette`, followed through each custom property and each mix of two it names. */
-function colourOf(value: string, palette: Map<string, string>): string {
+/**
+ * The colour `value` paints under `palette`, followed through each custom property and each mix of two it names. One
+ * that lets some of what is behind it through is drawn over `behind`, where that is given, and one laid over another as
+ * a gradient of itself is drawn over that other.
+ */
+function colourOf(value: string, palette: Map<string, string>, behind?: string): string {
+  const [, laid, below] = /^linear-gradient\((.+), \1\) (.+)$/.exec(value) ?? [];
+
+  if (laid !== undefined && below !== undefined) {
+    return colourOf(laid, palette, colourOf(below, palette, behind));
+  }
+
+  const [, tint, strength] = /^(rgb\(.+) \/ ([\d.]+)%\)$/.exec(value) ?? [];
+
+  if (behind !== undefined && tint !== undefined) {
+    return colourOf(`color-mix(in srgb, ${tint}) ${strength}%, ${behind})`, palette);
+  }
+
   const [, one, share, other] = /^color-mix\(in srgb, (.+) ([\d.]+)%, (.+)\)$/.exec(value) ?? [];
 
   if (one !== undefined && other !== undefined) {
-    const [from, to] = [channels(colourOf(other, palette)), channels(colourOf(one, palette))];
+    const [from, to] = [channels(colourOf(other, palette, behind)), channels(colourOf(one, palette, behind))];
 
     return joined(from.map((channel, at) => channel + (((to[at] ?? NaN) - channel) * Number(share)) / 100));
   }
 
   const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
 
-  return name === undefined ? hex(value) : colourOf(palette.get(name) ?? `missing ${name}`, palette);
+  return name === undefined ? hex(value) : colourOf(palette.get(name) ?? `missing ${name}`, palette, behind);
 }
 
 test.each(['light', 'dark'] as const)('the words in an empty box read at 4.5:1 in the %s theme', (theme) => {
@@ -1329,8 +1383,9 @@ const FILLS = ['var(--accent)', 'var(--track)'];
 test.each(['light', 'dark'] as const)('the accent and the text on a fill read at 4.5:1 in the %s theme', (theme) => {
   /*
    * The accent is one red both to read, as words on the page, on a panel and on its own pale tint, and to read words
-   * on, as the fill of a button. The blue of `--track` fills a button as well. A hover that brightens the button takes
-   * white closer to it, and one that mixes another colour in may too, so a fill is weighed that way as well.
+   * on, as the fill of a button. The blue of `--track` is a link's colour, and fills a button as well. A hover that
+   * brightens the button takes white closer to it, and one that mixes another colour in may too, so a fill is weighed
+   * that way as well.
    */
   const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const faint: string[] = [];
@@ -1346,6 +1401,10 @@ test.each(['light', 'dark'] as const)('the accent and the text on a fill read at
 
   for (const ground of ['--panel', '--bg', '--accent-soft']) {
     weigh(`--accent on ${ground}`, colourOf('var(--accent)', palette), colourOf(`var(${ground})`, palette));
+  }
+
+  for (const ground of ['--panel', '--bg']) {
+    weigh(`--track on ${ground}`, colourOf('var(--track)', palette), colourOf(`var(${ground})`, palette));
   }
 
   for (const sheet of sources('.css')) {
