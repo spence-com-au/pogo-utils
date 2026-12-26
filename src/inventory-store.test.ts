@@ -1398,6 +1398,19 @@ test.each([
   expect(store.unkept).toBe(false);
 });
 
+test('an export read back while the browser is still saving it is not said to be unsaved', async () => {
+  numbered();
+
+  const store = new InventoryStore(phones);
+
+  await store.open(new Blob(['1']));
+  await store.restore();
+  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+  expect(store.unkept).toBe(false);
+  await kept([{ dex: 1 }]);
+  expect(store.unkept).toBe(false);
+});
+
 test('an export the browser would not keep comes back once another trainer’s is turned down for it', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
   mocks.rowsOf.mockImplementation(({ account }: { account: { name: string } }) => [

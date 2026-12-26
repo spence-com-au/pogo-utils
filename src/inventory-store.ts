@@ -690,7 +690,11 @@ export class InventoryStore extends Store {
     resolve?.(false);
   }
 
-  /** The export read here that the browser has not kept, or else the kept record on IndexedDB, or null with neither. */
+  /**
+   * The export read here that the browser has not kept, or else the kept record on IndexedDB, or null with neither.
+   * IndexedDB is asked even where the first is there, as it answers only once a write under way has ended, which is
+   * what tells whether that export is kept.
+   */
   async #readKept(): Promise<Kept | null> {
     let value: unknown;
 
