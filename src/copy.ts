@@ -3,8 +3,9 @@
  * and the Search page's *Save* with them.
  */
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+import { copyText } from './dom.js';
 import { copyHint } from './platform.js';
 
 /** A button's label, which goes back to `rest` a moment after it is set to say how a press went. */
@@ -27,33 +28,38 @@ export function useBrieflySaid(rest: string) {
 /**
  * The *Copy* button: its label, which says how the copy went for a moment, and the copy itself.
  *
- * Where the clipboard refuses, the text of `ref` is selected and the label says how to copy it, so `ref` has to hold
- * `text` itself.
+ * Where nothing could be copied, `refused` is set for as long as `text` stays as it is, and the reader is left to copy
+ * by hand what `ref` is on, which is selected: `text` where the page shows it anyway, or a text box drawn for it.
  */
-export function useCopy(text: string) {
+export function useCopy<Shown extends HTMLElement>(text: string) {
   const [label, setLabel] = useBrieflySaid('Copy');
-  const ref = useRef<HTMLElement>(null);
+  const [refusal, setRefusal] = useState<{ text: string } | null>(null);
+  const ref = useRef<Shown>(null);
+
+  useLayoutEffect(() => {
+    const node = ref.current;
+
+    if (refusal === null || node === null) {
+      return;
+    }
+
+    if (node instanceof HTMLTextAreaElement) {
+      // Focused first, since a text box shows its selection and copies it only while focused, and scrolled back after,
+      // since selecting a long text scrolls to its end.
+      node.focus();
+      node.setSelectionRange(0, node.value.length);
+      node.scrollTop = 0;
+    } else {
+      getSelection()?.selectAllChildren(node);
+    }
+  }, [refusal]);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setLabel('Copied');
-    } catch {
-      const node = ref.current;
+    const copied = await copyText(text);
 
-      if (node !== null) {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-
-        const selection = getSelection();
-
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      }
-
-      setLabel(copyHint(navigator));
-    }
+    setRefusal(copied ? null : { text });
+    setLabel(copied ? 'Copied' : copyHint(navigator));
   }
 
-  return { label, ref, copy };
+  return { label, refused: refusal?.text === text, ref, copy };
 }
