@@ -465,6 +465,11 @@
   margin: 0;
 }
 
+/** What failed, in a panel or on the read bar, in the red a page's `.status.err` has, so it is not taken for done. */
+.menu-failed {
+  color: var(--accent);
+}
+
 /**
  * The phone panel's prompts over losing the kept export: to one for another trainer, and to Forget. Each is a modal
  * <dialog> over the document so the choice interrupts whatever else is open, and a backdrop click closes it as a
