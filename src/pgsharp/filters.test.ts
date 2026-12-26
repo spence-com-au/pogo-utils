@@ -10,11 +10,12 @@ import { BUILT_IN_NAMES, feedFilters, feedItems, isWritten } from './filters.js'
 import type { Choices, OwnFilter } from './own-filters.js';
 import { ENTRIES } from '../pokedex/entries.js';
 import type { Marks } from '../pokedex/marks.js';
+import type { Types } from '../pokedex/types.js';
 import { allMarked, marksOf } from '../testing/marks.js';
 
 /** The feed filters a backup carries for these marks, with every built-in one on unless `choices` says otherwise. */
-const itemsFor = (marks: Marks, choices: Partial<Choices> = {}) =>
-  feedItems(feedFilters(marks, { off: new Set(), own: [], ...choices }));
+const itemsFor = (marks: Marks, choices: Partial<Choices> = {}, types: Types = {}) =>
+  feedItems(feedFilters(marks, { off: new Set(), own: [], ...choices }, types));
 
 /** What a backup carries for one filter of the reader's own, or undefined where it is left out. */
 const ownItem = (search: string, marks = marksOf(), rest: Partial<OwnFilter> = {}) =>
@@ -142,7 +143,7 @@ test('a filter switched off is left out of the backup, and still listed with wha
 
   expect(itemsFor(marksOf(), { off, own }).map(({ name }) => name)).toEqual(['Shiny Hunting', '100%', 'XXS']);
 
-  const listed = feedFilters(marksOf(), { off, own });
+  const listed = feedFilters(marksOf(), { off, own }, {});
 
   expect(listed.map(({ name }) => name)).toEqual([...BUILT_IN_NAMES, 'Mine']);
   expect(listed.filter((filter) => !isWritten(filter)).map(({ name }) => name)).toEqual(['XXL', 'Mine']);
@@ -192,6 +193,13 @@ test('a filter saved from the Pokémon tab watches every match the wild turns up
 
   // A toggle for what is missing still reads the marks.
   expect(ownItem('g=1&f=hunt-xxl', marksOf({ xxl: ['25'] }))?.pokemons).not.toContain(25);
+});
+
+test('a filter saved from a search for a type watches the species of that type', () => {
+  const own = [{ name: 'Mine', search: 'm=xxl&q=water' }];
+  const marks = marksOf({ xxl: ['8'] });
+
+  expect(itemsFor(marks, { own }, { 7: ['Water'], 8: ['Water'], 25: ['Electric'] }).at(-1)?.pokemons).toEqual([7]);
 });
 
 test('every filter writes the same fields in the same order, the reader’s own among them', () => {

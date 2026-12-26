@@ -8,6 +8,7 @@
 import { ENTRIES, type HuntId } from '../pokedex/entries.js';
 import { watchedFor, type Marks } from '../pokedex/marks.js';
 import { fromFragment, matches } from '../pokedex/state.js';
+import type { Types } from '../pokedex/types.js';
 import { type Choices, type OwnFilter } from './own-filters.js';
 
 const baseFilter = {
@@ -63,9 +64,9 @@ export interface FeedFilter {
  * What a Pokédex search watches: in a hunt's mode what it finds that is missing from that hunt, and in the Pokémon mode
  * everything it finds. Either way only what the wild turns up, since the nearby feed shows nothing else.
  */
-export function watchedBy(search: string, marks: Marks): Pick<FeedFilter, 'hunt' | 'watches'> {
+export function watchedBy(search: string, marks: Marks, types: Types): Pick<FeedFilter, 'hunt' | 'watches'> {
   const state = fromFragment(search);
-  const found = ENTRIES.filter((entry) => matches(entry, state, marks));
+  const found = ENTRIES.filter((entry) => matches(entry, state, marks, types));
 
   return state.mode === 'pokemon'
     ? { hunt: null, watches: found.filter(({ spawns }) => spawns).map(({ dex }) => dex) }
@@ -73,7 +74,7 @@ export function watchedBy(search: string, marks: Marks): Pick<FeedFilter, 'hunt'
 }
 
 /** Every feed filter there is, the built-in ones first, whether or not it goes in the backup. */
-export const feedFilters = (marks: Marks, { off, own }: Choices): FeedFilter[] => [
+export const feedFilters = (marks: Marks, { off, own }: Choices, types: Types): FeedFilter[] => [
   ...BUILT_IN.map(({ hunt, name }) => ({
     name,
     hunt,
@@ -81,7 +82,7 @@ export const feedFilters = (marks: Marks, { off, own }: Choices): FeedFilter[] =
     on: !off.has(hunt),
     own: null,
   })),
-  ...own.map((one) => ({ name: one.name, ...watchedBy(one.search, marks), on: one.off !== true, own: one })),
+  ...own.map((one) => ({ name: one.name, ...watchedBy(one.search, marks, types), on: one.off !== true, own: one })),
 ];
 
 /**

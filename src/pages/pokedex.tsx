@@ -31,11 +31,11 @@ import {
 } from '../pokedex/state.js';
 import { FiltersSheet } from '../pokedex/filters-sheet.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
+import { useTable } from '../pokedex/tables.js';
 import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, showIn, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
-import { fetchOk } from '../core/fetch-ok.mts';
 import { showTabbedTo } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
@@ -55,29 +55,6 @@ const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
 
 /** The whole dex, as the header names it and the region list draws it: under Pikachu, Eevee and Mew, as in the game. */
 const ALL_REGIONS = { name: 'All regions', starters: [25, 133, 151] } as const;
-
-/**
- * One of the tables `build:sprites` writes, empty until it arrives.
- *
- * The icons are most of a page visit's wait on anything. A fetch that fails leaves the derived name on every tile —
- * right for most of the dex, and the rest keep their number — and an entry without its types loses only its colour and
- * badges, so neither missing table is worth withholding the grid over.
- */
-function useTable<T extends object>(path: string, without: string): T | Record<string, never> {
-  const [table, setTable] = useState<T | Record<string, never>>({});
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        setTable(await (await fetchOk(path)).json());
-      } catch (e) {
-        console.error(`${path}: ${said(e)} — ${without}`);
-      }
-    })();
-  }, [path, without]);
-
-  return table;
-}
 
 /**
  * A type as the game's entry screen draws one: its round icon in a pill of its own colour, with its name beside it. An
@@ -444,7 +421,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const [state, setState] = useState<State>(() => fromFragment(fragment));
 
   const icons: Icons = useTable<Icons>(POKEMON_ICONS, 'some species will show no picture');
-  const types: Types = useTable<Types>(POKEMON_TYPES, 'entries will show no types');
+  const types: Types = useTable<Types>(
+    POKEMON_TYPES,
+    'entries will show no types, and a search for one will not find them',
+  );
 
   const modesRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -485,7 +465,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
    * link that changes the query and the open species together would otherwise place the entry in the list it is
    * replacing.
    */
-  const visible = ENTRIES.filter((entry) => matches(entry, state, marks));
+  const visible = ENTRIES.filter((entry) => matches(entry, state, marks, types));
   const shown = new Set(visible.map((entry) => entry.dex));
 
   /**
@@ -635,7 +615,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const elsewhere =
     generation !== undefined &&
     visible.length === 0 &&
-    ENTRIES.some((entry) => matches(entry, { ...state, generation: null }, marks));
+    ENTRIES.some((entry) => matches(entry, { ...state, generation: null }, marks, types));
 
   /** The button that offers it, which goes once pressed, so the focus moves on to `to`. */
   const searchAllRegions = (to: { current: HTMLElement | null }) =>
@@ -893,10 +873,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             <input
               ref={queryRef}
               type="search"
-              placeholder="Name or number"
+              placeholder="Name, type or number"
               autocomplete="off"
               spellcheck={false}
-              aria-label="Name or dex number"
+              aria-label="Name, type or dex number"
               value={state.q}
               onInput={(event) => setState((was) => ({ ...was, q: event.currentTarget.value }))}
 
@@ -991,6 +971,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         <FiltersSheet
           state={state}
           marks={marks}
+          types={types}
           onOpen={(search) => {
             setState(fromFragment(search));
             window.scrollTo({ top: 0 });

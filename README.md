@@ -550,8 +550,9 @@ differently in a browser holding a filter of the same name.
 The **Pokédex** page ([`src/pages/pokedex.tsx`](src/pages/pokedex.tsx)) is the whole national dex drawn as the game's
 own Pokédex: a grid of glass tiles, each the species' picture over its number, under a card naming the region. A
 **Regions** sheet picks a region — every generation's card carries its starters and how much of it is registered — and a
-search sheet narrows the grid by name or number, by whether a species is in the game yet, and by toggles for a shiny, a
-wild spawn, a category (Legendary, Mythical, Ultra Beast, Baby, Regional) or what is not yet marked as registered.
+search sheet narrows the grid by name, type or number, by whether a species is in the game yet, and by toggles for a
+shiny, a wild spawn, a category (Legendary, Mythical, Ultra Beast, Baby, Regional) or what is not yet marked as
+registered. The whole name of a type finds the species whose entry shows it, beside those with the word in a name.
 
 The tabs along the foot — Pokémon, Shiny, XXL, XXS and 100% — redraw the grid as that dex. The Pokémon tab fills a tile
 for every species in the game; each of the others fills a tile once any form of the species is marked in that hunt, as
@@ -634,11 +635,12 @@ The pictures are the game's own, hotlinked from [PokeMiners' `pogo_assets`](http
 the same 256×256 renders [`src/core/game-master.mts`](src/core/game-master.mts) matches a screenshot against, so the two
 cannot disagree about what a species looks like. Most of the dex is `pm{dex}.icon.png`, which the number alone derives;
 `build:sprites` ([`scripts/build-sprites.mts`](scripts/build-sprites.mts)) writes the ones it does not — and beside
-them, in `data/pokemon-types.json`, each species' types off the same form, which colour its entry — read out of the
-committed game master so the build reaches no network, and prints how many species that leaves drawing a render.
-Scatterbug and Spewpa draw the species' render though none of their patterns has one. The rest have no artwork in the
-game at all, being species it has not released, and fall back to [PokeAPI](https://github.com/PokeAPI/sprites), which
-covers the dex by number. A species whose picture does not load keeps its number.
+them, in `data/pokemon-types.json`, each species' types off the same form, which colour its entry and which a search for
+a type goes by — read out of the committed game master so the build reaches no network, and prints how many species that
+leaves drawing a render. Scatterbug and Spewpa draw the species' render though none of their patterns has one. The rest
+have no artwork in the game at all, being species it has not released, and fall back to
+[PokeAPI](https://github.com/PokeAPI/sprites), which covers the dex by number. A species whose picture does not load
+keeps its number.
 
 A species the game draws only as a form — Unown, Burmy, Mimikyu — has no picture of its own, so the table names one of
 its forms. Which one comes from [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts): `addForms` lists a species' forms in

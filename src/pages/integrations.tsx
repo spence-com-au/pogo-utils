@@ -21,13 +21,15 @@ import { said } from '../errors.js';
 import { eventStore } from '../event-store.js';
 import { greyed, keepFocus } from '../focus.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
-import { GPX_PATHS } from '../generated.js';
+import { GPX_PATHS, POKEMON_TYPES } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
 import { storeTool, toolOf, TOOLS, type Tool } from '../integration-tools.js';
 import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filter.js';
 import { LOCALE } from '../locale.js';
 import { loadMarks, MARK_KEYS } from '../pokedex/marks.js';
+import { loadTable, useTable } from '../pokedex/tables.js';
+import type { Types } from '../pokedex/types.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
 import { feedFilters, isWritten } from '../pgsharp/filters.js';
 import { CHOICE_KEYS, loadChoices } from '../pgsharp/own-filters.js';
@@ -127,15 +129,22 @@ const COIN_BAG_BUILDS = {
 
 const PLATFORM_NAMES = { ios: 'iOS', android: 'Android' } as const;
 
-/** The feed filters a backup built now would carry. */
-const writtenFilters = () => feedFilters(loadMarks(), loadChoices()).filter(isWritten);
+/** What the reader has marked and chosen, which the feed filters are built from. */
+const loadSaved = () => ({ marks: loadMarks(), choices: loadChoices() });
 
 export default function IntegrationsPage({ query }: { query: string }) {
   const [tool, setTool] = useState(() => toolOf(query));
   const [status, setStatus] = useState<Status | null>(null);
   const [running, setRunning] = useState(false);
   const [filterStatus, setFilterStatus] = useState<Status | null>(null);
-  const [filters, setFilters] = useState(writtenFilters);
+  const [{ marks, choices }, setSaved] = useState(loadSaved);
+
+  // Without the types a filter that searches for one is short of species here. In the file it never is: `run` asks for
+  // them again, and builds nothing without them.
+  const types: Types = useTable<Types>(POKEMON_TYPES, 'a filter for a type will be missing or watch too few here');
+
+  /** The feed filters a backup built now would carry. */
+  const filters = feedFilters(marks, choices, types).filter(isWritten);
 
   // Read once: a device does not change platform while the page is open.
   const [platform] = useState(currentPlatform);
@@ -159,10 +168,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
     }
   }, [query]);
 
-  useEffect(
-    () => onSavedElsewhere([...Object.values(MARK_KEYS), ...CHOICE_KEYS], () => setFilters(writtenFilters())),
-    [],
-  );
+  useEffect(() => onSavedElsewhere([...Object.values(MARK_KEYS), ...CHOICE_KEYS], () => setSaved(loadSaved())), []);
 
   /**
    * Take the word of a copy that worked down again, so that the next press has something to say. A failure stays until
@@ -220,7 +226,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
     try {
       const repo = await buildRepoFavourites();
-      const backup = await buildBackup(repo, loadMarks(), loadChoices(), DEFAULT_BACKUP_PASSWORD);
+      const known = await loadTable<Types>(POKEMON_TYPES);
+      const backup = await buildBackup(repo, loadMarks(), loadChoices(), known, DEFAULT_BACKUP_PASSWORD);
 
       download(backup.bytes, 'PGSBackup.dat', 'application/octet-stream');
       setStatus({ message: backupSummary(backup), kind: 'ok' });

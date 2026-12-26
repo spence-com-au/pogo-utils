@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { HUNTS } from './entries.js';
 import type { Marks } from './marks.js';
 import { fromFragment, narrowing, type State } from './state.js';
+import type { Types } from './types.js';
 import { keepFocus } from '../focus.js';
 import { LOCALE } from '../locale.js';
 import { BUILT_IN_NAMES, feedFilters, isWritten, watchedBy, type FeedFilter } from '../pgsharp/filters.js';
@@ -130,11 +131,13 @@ function Row({
 export function FiltersSheet({
   state,
   marks,
+  types,
   onOpen,
   onClose,
 }: {
   state: State;
   marks: Marks;
+  types: Types;
   onClose: () => void;
 
   /** Puts a saved search back on the grid. */
@@ -162,7 +165,7 @@ export function FiltersSheet({
 
   const search = searchOf(state);
   const saved = choices.own.find((one) => one.search === search);
-  const { hunt, watches } = watchedBy(search, marks);
+  const { hunt, watches } = watchedBy(search, marks, types);
   const count = watches.length.toLocaleString(LOCALE);
 
   return (
@@ -176,7 +179,7 @@ export function FiltersSheet({
         </p>
 
         <ul class="feeds">
-          {feedFilters(marks, choices).map((filter) => {
+          {feedFilters(marks, choices, types).map((filter) => {
             const { hunt: builtIn, name, on, own } = filter;
 
             if (own === null) {
