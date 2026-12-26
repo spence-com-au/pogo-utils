@@ -180,7 +180,7 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'AIRADVENTURES': 'Air Adventures',
   'BUENOSAIRES': 'Buenos Aires',
   'CAR': 'Car',
-  'CHA': 'World Championships',
+  'CHA': 'Pokémon Champions',
   'CITYSAFARI': 'City Safari',
   'COMICCON': 'Comic Con',
   'COMMUNITYDAY': 'Community Day',
@@ -341,7 +341,7 @@ const CARD_NAMES: Readonly<Record<string, string>> = {
   LC_2027_BR_CARNIVAL: 'Brazil Carnival 2027',
   LC_2027_FR_CARNIVAL: 'France Carnival 2027',
 
-  // Read `World Championships 2026` off `WCS` too, as the CHA card does. Its picture is `sb_WorldSpecial_Blue`.
+  // `Special`, from its picture, `sb_WorldSpecial_Blue`, tells it from the costume titled `World Championships 2026`.
   LC_SPECIALBACKGROUND_2026_WCS: 'World Championships Special 2026',
 };
 
