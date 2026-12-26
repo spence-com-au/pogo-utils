@@ -116,8 +116,9 @@ const onCard = (target: EventTarget | null) => target instanceof Element && targ
 const onArrange = (target: EventTarget | null) => target instanceof Element && target.closest('.arrange') !== null;
 
 /**
- * Watches `page` for presses, and hands back what makes a change to the layout once the press behind it, if there is
- * one, has clicked, and no other is likely to follow it.
+ * Watches `page` for presses, and hands back whether one is `held`, by the last pointer event, and `afterPress`, which
+ * makes a change to the layout once the press behind it, if there is one, has clicked, and no other is likely to follow
+ * it.
  *
  * A press moves the focus as it goes down, so the box is left before the button pressed gets its click. Pills taller
  * than the line of text they take the place of would move the button out from under the press, and the click would miss
@@ -178,7 +179,7 @@ export function watchPresses(page: EventTarget, signal: AbortSignal, moves: (tar
     }
   };
 
-  return (change: () => void, clicked = () => {}, clicking = () => {}) => {
+  const afterPress = (change: () => void, clicked = () => {}, clicking = () => {}) => {
     const begun = new AbortController();
 
     const begin = () => {
@@ -218,6 +219,8 @@ export function watchPresses(page: EventTarget, signal: AbortSignal, moves: (tar
       setTimeout(click);
     }
   };
+
+  return { held: () => down, afterPress };
 }
 
 export function useTypeahead({
@@ -282,8 +285,11 @@ export function useTypeahead({
   /** Whether the box has been left and its text read, while the press that left it, if one did, has still to click. */
   const [closing, setClosing] = useState(false);
 
-  /** What holds the box as text until a press that leaves it has clicked (`watchPresses`). */
-  const afterPressRef = useRef<ReturnType<typeof watchPresses>>((change) => change());
+  /** What tells whether a press is down, and holds the box as text until one that leaves it has clicked. */
+  const pressesRef = useRef<ReturnType<typeof watchPresses>>({
+    held: () => false,
+    afterPress: (change) => change(),
+  });
 
   /** What the last press went down on. */
   const pressedRef = useRef<EventTarget | null>(null);
@@ -354,7 +360,7 @@ export function useTypeahead({
   useEffect(() => {
     const leaving = new AbortController();
 
-    afterPressRef.current = watchPresses(document, leaving.signal, roundBox);
+    pressesRef.current = watchPresses(document, leaving.signal, roundBox);
 
     document.addEventListener(
       'pointerdown',
@@ -506,7 +512,8 @@ export function useTypeahead({
   /**
    * New text in the box, read once the reader pauses. A pause with the caret between the brackets of an empty atom
    * waits for the next one, the reader having taken an atom's row and not yet typed its value; leaving the box reads it
-   * all the same.
+   * all the same. A pause with a press down on a result card, the Group button or one of the sort's waits as well, as
+   * the new search could move those before the press clicks: a finger leaves the box only once it lifts.
    */
   function typeText(text: string) {
     setRaw(text);
@@ -515,7 +522,9 @@ export function useTypeahead({
 
     const pause = () => {
       idleRef.current = setTimeout(() => {
-        if (awaiting(text, inputRef.current?.selectionStart ?? text.length)) {
+        const held = pressesRef.current.held() && (onCard(pressedRef.current) || onArrange(pressedRef.current));
+
+        if (held || awaiting(text, inputRef.current?.selectionStart ?? text.length)) {
           pause();
         } else {
           idleRef.current = null;
@@ -596,7 +605,7 @@ export function useTypeahead({
     setClosing(true);
     leftRef.current = mine;
 
-    afterPressRef.current(
+    pressesRef.current.afterPress(
       () => {
         if (leftRef.current === mine) {
           setClosing(false);
