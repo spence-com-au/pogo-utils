@@ -1272,11 +1272,32 @@ test('a digit after a number or an open range goes on with it, where a letter st
   expect(joinerFor('cp1500-', 's')).toBe(' & ');
 });
 
-test('punctuation typed after a finished search has nothing put in front of it', () => {
-  for (const first of [...Object.keys(PUNCTUATION), '-']) {
+test('punctuation typed after a finished search has nothing put in front of it, but for a `(` or a `!`', () => {
+  const starting = ['(', '!'];
+
+  for (const first of [...Object.keys(PUNCTUATION).filter((key) => !starting.includes(key)), '-']) {
     expect(joinerFor('shiny', first)).toBe('');
     expect(joinerFor('shiny', ` ${first}pikachu`)).toBe('');
   }
+
+  // Either starts another term, typed or pasted.
+  for (const first of starting) {
+    expect(joinerFor('shiny', first)).toBe(' & ');
+    expect(joinerFor('cp1500-', `${first}pikachu, eevee)`)).toBe(' & ');
+    expect(joinerFor('(shiny, lucky)', ` ${first}pikachu`)).toBe(' &');
+    expect(joinerFor('buddy2', first, true)).toBe(' & ');
+
+    // Not after a word still being typed, or where one already starts.
+    for (const front of ['cp', 'pika', 'shiny &', 'shiny & (', 'shiny & !', '']) {
+      expect(joinerFor(front, first), front).toBe('');
+    }
+  }
+
+  // Right after an atom's name a `(` opens its brackets, unless the name is a row taken, which is a whole term.
+  expect(joinerFor('shiny & costume', '(')).toBe('');
+  expect(joinerFor('shiny & costume', '!')).toBe(' & ');
+  expect(joinerFor('shiny & costume ', '(')).toBe('& ');
+  expect(joinerFor('costume', '(', true)).toBe(' & ');
 
   // Nor does anything after an `&` or a bracket already there, or in an empty box.
   expect(joinerFor('shiny &', 'p')).toBe('');
