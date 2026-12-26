@@ -28,7 +28,7 @@ import { useBrieflySaid, useCopy } from '../copy.js';
 import { usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { copyHint } from '../platform.js';
-import { pushQuery, replaceQuery } from '../router.js';
+import { lastQuery, pushQuery, replaceQuery } from '../router.js';
 import { unquoted } from '../search/atoms.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
@@ -49,6 +49,7 @@ import { copyable, emptyState, fromFragment, isPartial, toFragment, type State }
 import { forgetStoredSort } from '../search/results.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
+import { keepUnread, keptUnread } from '../search/unread.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import { ticked } from '../ticked.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
@@ -248,6 +249,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * A link pasted into the address bar of a page already open changes the fragment without reloading, and the shell
    * hands the new query down as a prop. Reading it again here is what stops the pills describing the previous visit.
+   * Text left unread at this search comes back with it.
    */
   useLayoutEffect(() => {
     const next = arrived(fragment);
@@ -255,6 +257,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     setState(next);
     setReadInPart(isPartial(fragment) ? next.tree : undefined);
     resetBoxes();
+
+    const kept = keptUnread(toFragment(next));
+
+    if (kept !== null) {
+      typing.restore(kept, { group: next.group, sort: next.sort });
+    }
   }, [fragment]);
 
   /**
@@ -265,8 +273,28 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * and the search is lost.
    */
   useLayoutEffect(() => {
+    const was = lastQuery('search');
+
     replaceQuery('search', mine);
+
+    // The search written over has no history entry left, so only a link would bring back the text kept with it.
+    if (lastQuery('search') !== was) {
+      keepUnread(was, null);
+    }
   }, [mine]);
+
+  const left = refused ? typing.raw : null;
+
+  /**
+   * Text the box could not read, kept with the search the pills hold for as long as the box has it there. After Clear
+   * it is still kept with the search cleared, for Back to return to. A layout effect for the same reason.
+   *
+   * It has to come after the one that puts the text back. As the page opens there is no text in the box yet, so this
+   * drops what was kept, which that one has read by then, and keeps it again once the box has it.
+   */
+  useLayoutEffect(() => {
+    keepUnread(mine, left);
+  }, [mine, left]);
 
   // The sort an earlier visit kept in storage, which the link carries now.
   useEffect(forgetStoredSort, []);

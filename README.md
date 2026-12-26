@@ -393,7 +393,9 @@ brackets, and the page writes out something the game will take.
 
 The pills and the text are two views of one tree, and focus is the hinge: the box shows pills when nobody is typing in
 it, and the reader's own text, brackets and all, while they are. Nothing about focus is in the link or in storage — a
-link carries the arrangement, and the text seeds from it on the way in.
+link carries the arrangement, and the text seeds from it on the way in. Text the box cannot read, as with a bracket
+still open, is in no link, so [`src/search/unread.ts`](src/search/unread.ts) keeps it for the browser tab: after a look
+at another page, Back or a reload it is back in the box, with the line that says what is wrong with it.
 
 While the reader types, [`src/search/complete.ts`](src/search/complete.ts) tints each word by what it reads as — a term
 in its category's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
