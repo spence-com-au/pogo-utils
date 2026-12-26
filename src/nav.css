@@ -130,9 +130,10 @@
 }
 
 /**
- * On the phone control, red with no phone and green while one, the demo's included, is held or in a battle: the bar
- * says which from any page without opening the panel, the icon itself drawn the same either way. A green outline says
- * another browser tab holds one. A browser that cannot connect a phone has no red dot, only the green one.
+ * On the phone control, red and crossed by a bar with no phone and plain green while one, the demo's included, is held
+ * or in a battle: the top bar says which from any page without opening the panel, the icon itself drawn the same either
+ * way. A green outline says another browser tab holds one. A browser that cannot connect a phone has no red dot, only
+ * the green one.
  */
 .phone-dot {
   position: absolute;
@@ -143,6 +144,14 @@
   border-radius: 50%;
   background: var(--end);
   box-shadow: 0 0 0 2px var(--panel);
+}
+
+/* The bar across the red dot, which tells it from the green one for a reader who cannot tell the colours apart. */
+.phone-dot:not(.phone-held, .phone-elsewhere)::after {
+  content: '';
+  position: absolute;
+  inset: 3px 1px;
+  background: var(--panel);
 }
 
 .phone-held {
@@ -600,9 +609,9 @@
 
 /**
  * A contrast theme draws a transparent border in the text's colour, which would underline every tab as the open one,
- * and drops the fill the dot on the phone control is drawn with. The dot is only made to show: a theme has no colours
- * for whether a phone is held, which the control's label says in words. A gradient it leaves as drawn, so the shade in
- * a panel goes, or the site's own ground would be behind the theme's text.
+ * and drops the fill the dot on the phone control is drawn with. The dot is made to show in one colour, so the bar
+ * across it is what says that no phone is held. A gradient it leaves as drawn, so the shade in a panel goes, or the
+ * site's own ground would be behind the theme's text.
  */
 @media (forced-colors: active) {
   .topnav .tab {
