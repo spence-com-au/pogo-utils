@@ -43,6 +43,24 @@ function declaredIn(page: string) {
   return declared;
 }
 
+/** What a page's sheet declares for a contrast theme, each value by its selector and property. */
+function forcedIn(page: string) {
+  const forced = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
+    if (media.params.includes('forced-colors')) {
+      // The rules are inside the query, or the query is inside the rule.
+      media.walkDecls(({ parent, prop, value }) => {
+        const rule = (parent === media ? media.parent : parent) as Rule;
+
+        rule.selectors.forEach((selector) => forced.set(`${selector} ${prop}`, value));
+      });
+    }
+  });
+
+  return forced;
+}
+
 /**
  * The ids a stylesheet selects on, read out of selector text rather than out of the file whole: `#fff` is a colour and
  * `#1a1d25` is another, and both live in declarations. Walking the parsed rules leaves the selectors, including a rule
@@ -943,24 +961,35 @@ test('which switches of a Pokédex entry are on is drawn by more than their colo
 
 test('the Pokédex region list says what is open and how much is registered in a contrast theme', () => {
   // Such a theme draws every border in its own colour and takes every fill that is not one of its own.
-  const usual = new Map<string, string>();
-  const forced = new Map<string, string>();
-
-  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
-    if (parent instanceof Rule) {
-      const under = parent.parent?.type === 'atrule' && (parent.parent as AtRule).params.includes('forced-colors');
-
-      parent.selectors.forEach((selector) => (under ? forced : usual).set(`${selector} ${prop}`, value));
-    }
-  });
+  const forced = forcedIn('pokedex');
 
   // The open region's edge is as wide as ever, and the rest's narrower than that.
-  expect(usual.get('.regioncard border')).toMatch(/^4px /);
+  expect(declaredIn('pokedex').get('.regioncard border')).toMatch(/^4px /);
   expect(forced.get(".regioncard:not([aria-current='true']) border-width")).toBe('1px');
 
   // The bar's outline is what the part filled is out of.
   expect(forced.get('.regioncard .bar border')).toBe('1px solid');
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
+});
+
+test('Battle says how much is left in a contrast theme', () => {
+  // Such a theme takes every fill that is not one of its own, so a shield that is left looked used (#2731).
+  const forced = forcedIn('battle');
+
+  expect(forced.get('.shields i.on background')).toBe('CanvasText');
+  expect(forced.get('.balls i.on background')).toBe('CanvasText');
+  expect(forced.get('.hp span background')).toBe('CanvasText');
+
+  // The bar's outline is what the part filled is out of.
+  expect(forced.get('.hp border')).toBe('1px solid');
+});
+
+test('Tracks marks today and a new event, and Search a lucky Pokémon, in a contrast theme', () => {
+  const events = forcedIn('events');
+
+  expect(events.get('.track-today background')).toBe('CanvasText');
+  expect(events.get('.bar.new:not(.dismissed, :focus-visible) outline')).toBe('2px solid');
+  expect(forcedIn('search').get('.mon.lucky .portrait outline')).toBe('2px solid');
 });
 
 test('the words of the Pokédex region list keep clear of the starters and of each other, however large', () => {
