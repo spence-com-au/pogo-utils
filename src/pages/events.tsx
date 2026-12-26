@@ -1355,16 +1355,18 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             const bar = trackBar(item, rangeStartMs, rangeEndMs, TRACK_DAY_PX);
             const status = statusOf(item.ev, now).kind;
             const dismissed = isDismissed(prefs, item.ev);
+            const fresh = isNew(item.ev);
+            const marks = `${fresh ? ' · new' : ''}${dismissed ? ' · dismissed' : ''}`;
 
             return eventBar(
               item.ev,
               {
                 class: [
-                  `bar ${status}${isNew(item.ev) ? ' new' : ''}${typeClass(item.ev.eventType)}`,
+                  `bar ${status}${fresh ? ' new' : ''}${typeClass(item.ev.eventType)}`,
                   ...(dismissed ? ['dismissed'] : []),
                   ...(item.beside === null ? [] : ['short', item.beside]),
                 ].join(' '),
-                title: `${item.ev.name} — ${timeRange(item.ev, now)}${dismissed ? ' · dismissed' : ''}`,
+                title: `${item.ev.name} — ${timeRange(item.ev, now)}${marks}`,
                 style: {
                   left: `${bar.left}px`,
                   width: `${bar.width}px`,
@@ -1372,7 +1374,16 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                   height: `${TRACK_BAR_H}px`,
                 },
               },
-              item.beside === null ? item.ev.name : <span class="beside">{item.ev.name}</span>,
+              <>
+                {item.beside === null ? item.ev.name : <span class="beside">{item.ev.name}</span>}
+                {/* The ring is for the eye, and not every screen reader reads a title. */}
+                {fresh && (
+                  <>
+                    {' '}
+                    <span class="sr">New</span>
+                  </>
+                )}
+              </>,
               opening(item.ev),
             );
           })}
