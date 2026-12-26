@@ -69,7 +69,13 @@ export function keepScroll(root: HTMLElement) {
 
   // A place not reached yet is kept as it was, for a reader who leaves again before the page has loaded. Leaving can
   // take a key or a press, which is taking over, so what says they chose another place is having moved.
-  const keep = () => navigation.updateCurrentEntry({ state: place !== null && scrollY === put ? place : scrollY });
+  const keep = () => {
+    // WebKitGTK names no entry once the reader has gone Back and Forward past one `pushState` added, and throws for a
+    // state with no entry to go in.
+    if (navigation.currentEntry !== null) {
+      navigation.updateCurrentEntry({ state: place !== null && scrollY === put ? place : scrollY });
+    }
+  };
 
   history.scrollRestoration = 'manual';
 
