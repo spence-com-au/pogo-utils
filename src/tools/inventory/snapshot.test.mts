@@ -76,6 +76,7 @@ test('an ordinary Pokémon reads straight off the export', () => {
     height: 0.41,
     types: ['Electric'],
     notes: [],
+    unknownForm: false,
     costume: [],
   });
 });
@@ -263,16 +264,17 @@ test('a costume over a regional form keeps that form and its types, which its na
 test('a form the game master does not have is noted, with the base form kept, not filed silently under it', () => {
   const unmatched = rowFormed(25, 'PikachuNoSuchForm');
 
-  expect(unmatched).toMatchObject({ species: 'Pikachu', form: null, costume: [] });
+  expect(unmatched).toMatchObject({ species: 'Pikachu', form: null, unknownForm: true, costume: [] });
   expect(unmatched?.notes).toEqual(['The game data here doesn’t know form PikachuNoSuchForm yet']);
 });
 
 test('a species with no ordinary form falls back to its shortest-named one where no costume points at a base', () => {
   // Sinistea has only Antique and Phony; with no costume to name a base, the shorter Phony stands in, and a suffix it
   // does not have is noted all the same.
-  expect(rowFormed(854, 'SinisteaNormal')).toMatchObject({ form: 'Phony', notes: [] });
+  expect(rowFormed(854, 'SinisteaNormal')).toMatchObject({ form: 'Phony', unknownForm: false, notes: [] });
   expect(rowFormed(854, 'SinisteaNoSuchForm')).toMatchObject({
     form: 'Phony',
+    unknownForm: true,
     notes: ['The game data here doesn’t know form SinisteaNoSuchForm yet'],
   });
 });
@@ -343,7 +345,15 @@ test('a gender the export leaves unset is none of the three on a genderless form
 
 test('a species the game master does not know is left null with a note, not filed under a guess', () => {
   // Its number is the export's own, which is all a dex span, a generation or a count reads.
-  expect(byDex(9999)).toMatchObject({ species: null, dex: null, number: 9999, form: null, types: [] });
+  expect(byDex(9999)).toMatchObject({
+    species: null,
+    dex: null,
+    number: 9999,
+    form: null,
+    unknownForm: false,
+    types: [],
+  });
+
   expect(byDex(9999)?.notes).toContain('The game data here doesn’t know species 9999 yet');
 });
 

@@ -413,6 +413,12 @@ export interface Row {
   form: string | null;
 
   /**
+   * Whether the export names a form the game master lacks for a species it has. `form` is then the plainest the species
+   * has and `costume` can be empty for a Pokémon that wears one, since a new form is most often a costume.
+   */
+  unknownForm: boolean;
+
+  /**
    * The evolutionary family it is in, named after the species the game master's family id names, as `familyNames`
    * gives it: Pikachu for a Pichu, a Pikachu and a Raichu alike. Null for a species the game master does not know.
    */
@@ -773,7 +779,8 @@ function rowOf(
   const temporary = display.currentTempEvolution;
 
   // A form-named costume (`worn`) is exact, and so is one the game's costume enum numbers. One numbered past the vended
-  // enum is every costume the dex could be wearing, and the empty list is a Pokémon wearing none.
+  // enum is every costume the dex could be wearing, and the empty list is a Pokémon wearing none, or one whose form the
+  // game master lacks, as `unknownForm` says.
   const number = display.costume;
   const numbered = worn === null && number !== 0 ? data.costumes[number] : undefined;
   const costume =
@@ -808,6 +815,9 @@ function rowOf(
     dex: form?.dex ?? null,
     number: mon.pokemonId,
     form: form?.form ?? null,
+
+    // The only note on a species the game master has is of a form it lacks.
+    unknownForm: form !== null && note !== null,
     family: form === null ? null : (families.get(form.family) ?? null),
     gender: genderOf(display.gender, form),
     favourite: mon.favorite,

@@ -272,6 +272,18 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
     unsure: ['tradeevolve', 'evolvequest', 'costume(…)'],
   },
   {
+    // The export names a new costume as a form, which could be a new regional form instead.
+    what: 'a form the game master lacks',
+    row: { ...PIKACHU, unknownForm: true },
+    unsure: ['costume', 'tradeevolve', 'evolvequest', 'costume(…)', 'form(…)'],
+  },
+  {
+    // The number names the costume, whatever the form it is worn on.
+    what: 'a costume the export numbers, on a form the game master lacks',
+    row: { ...PIKACHU, unknownForm: true, costume: ['Holiday 2016'], costumeEvolves: true },
+    unsure: ['form(…)'],
+  },
+  {
     // One of the two can evolve and the other cannot, but Pikachu evolves by candy alone, so the evolutions settle.
     what: 'a costume numbered past the vended table, which could be either of two',
     row: { ...PIKACHU, costume: ['Holiday 2016', 'Jan 2020'], costumeEvolves: null },
