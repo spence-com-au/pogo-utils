@@ -1,6 +1,6 @@
 /**
- * What the Pokédex says of a species in its entry, read off the page as it is drawn for a link to it, and what marking
- * from the grid leaves on it.
+ * What the Pokédex says of a species in its entry and of the search that is on, read off the page as it is drawn for a
+ * link to it, and what marking from the grid leaves on it.
  */
 
 import { h } from 'preact';
@@ -65,6 +65,27 @@ test('only the mark in an entry is called Shiny, and the button on the picture i
 
   expect(names.filter((name) => name === 'Shiny')).toHaveLength(1);
   expect(names).toContain('Show the shiny picture');
+});
+
+/** The text of the one paragraph with this class, or undefined where the page draws none. */
+const textOf = (page: Element, name: string) =>
+  [...page.getElementsByTagName('p')].find((one) => one.getAttribute('class') === name)?.textContent.trim();
+
+test('the page names the search and the filters that are on, and not the region or the tab', () => {
+  const named = (query: string) => textOf(drawn(h(PokedexPage, { query })), 'narrowed');
+
+  expect(named('q=char')).toBe('Filtered by: char');
+  expect(named('m=xxl&g=1&q=char&a=in&f=wild.hunt-xxl')).toBe(
+    'Filtered by: char · In Pokémon GO · Spawns in the wild · Missing XXL',
+  );
+  expect(named('m=xxl&g=1')).toBeUndefined();
+});
+
+test('a grid with nothing on it says what was looked for, and in which region', () => {
+  const said = (query: string) => textOf(drawn(h(PokedexPage, { query })), 'nomatch');
+
+  expect(said('q=zzz')).toBe('No species match zzz.');
+  expect(said('g=1&q=zzz&f=hunt-xxl')).toBe('No species in Kanto match zzz · Missing XXL.');
 });
 
 /** The page for `query`: its tiles by number, those on the grid with a star after the marked ones, and its buttons. */

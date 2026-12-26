@@ -337,6 +337,12 @@ test('the filters are in order by name before the reader moves any', () => {
   expect(ordered([])).toEqual(['Apex', 'Big ones', 'Nundo', 'Trade bait', 'Tradeable']);
 });
 
+test('a number in a filter’s name counts as one, so 500 is before 1500', () => {
+  const numbered = ['CP 1500', 'CP 2500', 'CP 500', '4* 10', '4* 9'].map((label) => ({ label, fragment: '' }));
+
+  expect(allFilters([], numbered).map(({ label }) => label)).toEqual(['4* 9', '4* 10', 'CP 500', 'CP 1500', 'CP 2500']);
+});
+
 test('the filters are in the reader’s order once they move one, with any it does not hold after the rest by name', () => {
   expect(ordered(['builtin:tradeable', 'own:tradebait', 'own:gone', 'builtin:apex'])).toEqual([
     'Tradeable',

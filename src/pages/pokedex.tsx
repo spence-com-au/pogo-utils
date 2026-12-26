@@ -25,6 +25,7 @@ import {
   HUNT_FLAGS,
   matches,
   MODES,
+  narrowing,
   registered,
   toFragment,
   type State,
@@ -625,10 +626,12 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * A search, the availability control or a toggle narrowing the grid. The region and the mode are not among them:
-   * they are where the reader is rather than what they asked to hide, and clearing a search leaves both alone.
+   * What the search, the availability control and the toggles narrow the grid to, in words. The region and the mode are
+   * not among them: they are where the reader is rather than what they asked to hide, and clearing a search leaves both
+   * alone.
    */
-  const searching = state.q.trim() !== '' || state.availability !== '' || state.flags.size > 0;
+  const narrowedTo = narrowing({ ...state, generation: null }).join(' · ');
+  const searching = narrowedTo !== '';
 
   const generation = GENERATIONS.find(({ number }) => number === state.generation);
   const region = generation === undefined ? ALL_REGIONS.name : regionsOf(generation);
@@ -668,7 +671,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        * a tab along the foot only ever selects.
        *
        * The counts are over what the filters leave, which is also how the page says a filter did anything, so the card
-       * carries the live region rather than a second line of text saying the same number again.
+       * carries the live region rather than a second line of text saying the same number again. The filters are named
+       * under the region, since they stay on while the reader is on another page.
        */}
       <header class="page dexhead">
         <div class="top">
@@ -682,6 +686,12 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             {held.toLocaleString(LOCALE)} / {visible.length.toLocaleString(LOCALE)}
           </p>
         </div>
+        {searching && (
+          <p class="narrowed">
+            <span class="sr">Filtered by: </span>
+            {narrowedTo}
+          </p>
+        )}
         <ul class="stats" aria-label="Registered in each mode">
           {MODES.filter(({ id }) => id !== 'pokemon').map(({ id, label }) => (
             <li key={id}>
@@ -878,7 +888,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </ul>
 
         <p class="nomatch" hidden={visible.length > 0}>
-          No species match those filters{generation === undefined ? '' : ` in ${region}`}.{' '}
+          No species{generation === undefined ? '' : ` in ${region}`} match {narrowedTo}.{' '}
           {searchAllRegions(searchButtonRef)}
         </p>
       </main>

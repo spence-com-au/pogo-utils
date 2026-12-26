@@ -16,6 +16,7 @@ import {
   settled,
   SORTS,
   tailOf,
+  turned,
   viewOf,
   withGroup,
   withKey,
@@ -40,6 +41,12 @@ test('a key added takes the place of the default Recent, and otherwise goes last
 
   // Oldest first is a sort somebody picked, so it stays, behind the new key.
   expect(withKey(keys('-recent'), 'cp')).toEqual(keys('cp,-recent'));
+});
+
+test('a key turned runs the other way in its place, and one the sort does not hold turns nothing', () => {
+  expect(turned(keys('number,cp'), 'cp')).toEqual(keys('number,-cp'));
+  expect(turned(keys('number,-cp'), 'cp')).toEqual(keys('number,cp'));
+  expect(turned(keys('name'), 'recent')).toEqual(keys('name'));
 });
 
 test('one field ticked in place of another keeps Count, and none ticked as the Group list shuts drops it', () => {

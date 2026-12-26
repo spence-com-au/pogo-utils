@@ -233,7 +233,7 @@ function arity(token: string) {
   return Number.isNaN(declared) ? 0 : Math.max(0, declared);
 }
 
-/** How far a read has got through a fragment's tokens, and whether any it came to was dropped or not there. */
+/** How far a read has got through a fragment's tokens, and whether any it came to was dropped, cut or not there. */
 interface Cursor {
   index: number;
   lost: boolean;
@@ -289,7 +289,8 @@ function read(all: readonly string[], at: Cursor, depth: number): Node | null {
 
     const parts = Array.from({ length: count }, () => read(all, at, depth + 1));
 
-    at.lost ||= count < arity(token) || parts.includes(null);
+    // A link always says how many parts a group has, so one with no number was cut after its letter.
+    at.lost ||= !/^\d/.test(rest) || count < arity(token) || parts.includes(null);
 
     return group(
       kind === 'A' ? 'all' : 'any',
@@ -311,6 +312,9 @@ function read(all: readonly string[], at: Cursor, depth: number): Node | null {
 
   if (kind === 'R') {
     const [id, from, to] = body.split('.');
+
+    // An end left open still has its `.` in a link, so one without was cut before it and may have held a number.
+    at.lost ||= to === undefined;
 
     return id !== undefined && RANGES_BY_ID.has(id)
       ? { kind: 'range', id, from: bound(from, id), to: bound(to, id), negated }
