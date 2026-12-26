@@ -161,6 +161,16 @@ test('the second spelling the game takes of a term arrives as that term, and is 
   ]);
 });
 
+test('the phrase list’s searches for a second charged move arrive as the term, which the pill names', () => {
+  for (const text of ['!@3mov', '!@3move', '!@3move_name_0000', '!@3Mov']) {
+    expect(onlyPill(text)).toEqual({ kind: 'term', id: 'secondmove', negated: true });
+    expect(stringFor(text)).toBe('!@3move');
+  }
+
+  // Moonblast starts with this much, so it stays the start of a move's name.
+  expect(onlyPill('@3mo')).toEqual({ kind: 'name', text: '@3mo', negated: false });
+});
+
 test('the Remote Trade tag arrives as its term with or without the `#`, and is written with it', () => {
   /*
    * Niantic's FAQ 5312 names the tag the game makes for Remote Trades, and the community phrase list reads a tag by its
