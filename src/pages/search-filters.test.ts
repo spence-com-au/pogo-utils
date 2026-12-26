@@ -2,7 +2,7 @@
  * Where a filter dragged by its grip lands in the Filters panel, from where the cards stood as the drag began: beside
  * the card the pointer is over or nearest, or in a column in the place of the nearest, and nowhere while that is its
  * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box, and what the
- * dialog that saves one asks before it replaces another.
+ * dialog that saves one says and asks of a name already taken.
  */
 
 import { h } from 'preact';
@@ -200,4 +200,22 @@ test('the second press of a double click on Save does not answer the question th
 
   send(save, { type: 'click', detail: 2, preventDefault });
   expect(preventDefault).toHaveBeenCalled();
+});
+
+test('the saving dialog tells a screen reader that a name is taken, in a line it follows from the start', () => {
+  const filters = { own: OWN, unsaved: false } as Filters;
+  const dialog = drawn(h(SavingDialog, { dialogRef: { current: null }, filters, fragment: '', onSaved() {} }));
+  const [name] = dialog.getElementsByTagName('input');
+  const line = [...dialog.getElementsByTagName('p')].find((one) => one.getAttribute('role') === 'status');
+
+  const said = (typed: string) => {
+    fill(name as Element, typed);
+
+    return line?.textContent;
+  };
+
+  expect(line?.textContent).toBe('');
+  expect(line?.hasAttribute('hidden')).toBe(false);
+  expect(said('Shiny gifts')).toBe('This replaces your filter with that name.');
+  expect(said('Shiny gifts 2')).toBe('');
 });

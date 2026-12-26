@@ -108,9 +108,9 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
 }
 
 /**
- * Spread onto the layer drawn behind an open panel at phone width, where nearly all the page beside a panel does
- * something when pressed: it closes the panel and takes the press. On the click, since a layer gone any sooner would
- * let that through to the page, or once the press turns into a scroll, which ends in no click.
+ * Spread onto the layer drawn behind an open panel, or one of Search's lists, at phone width, where nearly all the page
+ * beside one does something when pressed: it closes the panel and takes the press. On the click, since a layer gone any
+ * sooner would let that through to the page, or once the press turns into a scroll, which ends in no click.
  */
 export const behindPanel = (close: () => void) => ({ class: 'menu-behind', onClick: close, onPointerCancel: close });
 

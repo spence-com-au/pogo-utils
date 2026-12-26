@@ -142,6 +142,13 @@ export function movesOf({ dex, form, slots: [fast, ...charged] }: Row): { fast: 
   return { fast: listed([fast]), charged: listed(charged) };
 }
 
+/** Those moves in words, the fast ones first, each legacy one marked as in `Grass Knot (legacy)`. */
+export function moveWords(row: Row): string[] {
+  const { fast, charged } = movesOf(row);
+
+  return [...fast, ...charged].map(({ name, legacy }) => (legacy ? `${name} (legacy)` : name));
+}
+
 const moves = (label: string, held: Move[]): Fact[] =>
   held.length === 0 ? [] : [{ kind: 'moves', label, moves: held }];
 
@@ -249,7 +256,7 @@ export const pokedexLink = (dex: number) => toHash('pokedex', `n=${dex}`);
 /**
  * What a screen reader is told a Pokémon's card is, the card being the button that opens the dialog: the name, the
  * species and form where a nickname hides them, the costume where the export settled on one, the CP and the marks drawn
- * as pictures round the sprite.
+ * as pictures round the sprite. The moves come last, so a listener can go on to the next card before them.
  */
 export const cardLabel = (row: Row, marks: readonly string[]) =>
   [
@@ -260,4 +267,5 @@ export const cardLabel = (row: Row, marks: readonly string[]) =>
     ...(row.lucky ? ['Lucky'] : []),
     ...marks,
     ...(row.favourite ? ['Favourite'] : []),
+    ...moveWords(row),
   ].join(', ');

@@ -915,12 +915,13 @@ export function SavingDialog({
           autocomplete="off"
           onInput={(event) => setDescribing(event.currentTarget.value)}
         />
-        <p class="help" hidden={replaced === undefined || asked}>
-          This replaces your filter {other === null ? 'with that name' : `${other}, which counts as the same name`}.
-        </p>
-        {/* Drawn empty until there is a question, since a screen reader follows only a region already there. */}
+        {/* Drawn empty until a name is taken, since a screen reader follows only a region already there. */}
         <p class="help" role="status">
-          {asked && `Your filter ${other} counts as the same name. Replace it?`}
+          {asked
+            ? `Your filter ${other} counts as the same name. Replace it?`
+            : other !== null
+              ? `This replaces your filter ${other}, which counts as the same name.`
+              : replaced !== undefined && 'This replaces your filter with that name.'}
         </p>
         <p class="broken" role="alert" hidden={!unreadable}>
           A search can't name this filter. Leave out , &amp; | ! ; : and brackets.

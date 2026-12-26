@@ -822,6 +822,16 @@ test('a move typed behind a slot is asked of that slot', () => {
   expect(ask('@1disch', UNKNOWN)).toBe('no');
 });
 
+test('a plus in a move’s name counts, as it is all that tells some of them apart', () => {
+  const lugia = ['Aeroblast', 'Aeroblast+', 'Aeroblast++'].map((move) => holding(PIKACHU, 'Quick Attack', move));
+  const asked = (text: string) => lugia.map((row) => ask(text, row));
+
+  expect(asked('@aeroblast')).toEqual(['yes', 'yes', 'yes']);
+  expect(asked('@aeroblast+')).toEqual(['no', 'yes', 'yes']);
+  expect(asked('@2aeroblast++')).toEqual(['no', 'no', 'yes']);
+  expect(asked('!@aeroblast+')).toEqual(['yes', 'no', 'no']);
+});
+
 /*
  * The community phrase list gives `!@3mov` and `!@3move_name_0000` for a Pokémon with a second charged move unlocked,
  * and says to "use at least 'mov' to avoid losing moonblast et al."
@@ -1037,6 +1047,9 @@ test('the fourth slot holds the mega move while the Mega Evolution lasts', () =>
 
   // A bare `@` asks it too, as `@future&mewtwo` finds it beside those taught Future Sight; slot 3 keeps to its own.
   expect(ask('@future', megaY)).toBe('yes');
+  expect(ask('@future sight+', megaY)).toBe('yes');
+  expect(ask('@future sight++', megaY)).toBe('no');
+  expect(ask('@4future sight++', megaY)).toBe('no');
   expect(ask('@3future', megaY)).toBe('no');
 
   // But not by its type, which a Mega Clefable showed: `@fairy&clefable` passed over it and its Moonblast+ (#1588).
