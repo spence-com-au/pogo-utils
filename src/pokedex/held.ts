@@ -65,25 +65,27 @@ export function heldIn(rows: readonly Row[]): MarkChanges {
 /**
  * Marks what `rows` holds and is not marked, and tells an open page. Nothing is written where there is nothing to add,
  * as on most visits. A refusal is told on the console alone, since nobody pressed anything and the next read tries
- * again.
+ * again. Answers whether everything `rows` holds is marked, which the phone panel says only then.
  */
-export function markHeld(rows: readonly Row[]): void {
+export function markHeld(rows: readonly Row[]): boolean {
   const held = heldIn(rows);
   const marks = loadMarks();
   const fresh = HUNTS.filter(({ id }) => held[id].some((key) => !marks[id].has(key)));
 
   if (fresh.length === 0) {
-    return;
+    return true;
   }
 
   if (changeMarks(held) === null) {
     console.error('the browser would not save the Pokédex marks made from the export');
-    return;
+    return false;
   }
 
   for (const { id } of fresh) {
     announceSave(MARK_KEYS[id]);
   }
+
+  return true;
 }
 
 /**
