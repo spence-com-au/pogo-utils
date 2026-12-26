@@ -1364,6 +1364,52 @@ export function readBox(text: string, filters: Views = new Map()): Read & { view
   return { ...search, view: viewOf(said, ...(search.tree === null ? [] : referredViews(search.tree, filters))) };
 }
 
+/** Each species' name as a row writes it, by its fold, and null where two fold alike, as both Nidoran do. */
+const SPELLINGS = new Map<string, string | null>();
+
+for (const name of SPECIES_NAMES) {
+  SPELLINGS.set(fold(name), SPELLINGS.has(fold(name)) ? null : name.toLowerCase());
+}
+
+/** A species' name as the game spells it, or the text as it is where it is spelt so already or is no whole name. */
+function asSpelt(text: string) {
+  const name = SPELLINGS.get(fold(text)) ?? text;
+
+  return name === text.toLowerCase() ? text : name;
+}
+
+/**
+ * A typed search with each species' name spelt as the game spells it: `mrmime`, `flabebe` and `+hooh` find the species
+ * on the page, which folds the names it compares, and Copy would write a name the game does not know. A word stays as
+ * typed where a nickname in the export starts with it or a tag is it, as the game finds those by it.
+ */
+export function speltOut(node: Node, rows: readonly Row[]): Node {
+  if (isGroup(node)) {
+    return { ...node, parts: node.parts.map((part) => speltOut(part, rows)) };
+  }
+
+  // `family(…)` is copied as a `+` and its value.
+  if (node.kind === 'atom' && node.name === 'family' && quoted(node.value) === null) {
+    return { ...node, value: asSpelt(node.value) };
+  }
+
+  if (node.kind !== 'name' || MARKED.test(node.text)) {
+    return node;
+  }
+
+  if (node.text.startsWith('+')) {
+    return { ...node, text: `+${asSpelt(node.text.slice(1))}` };
+  }
+
+  const word = node.text.toLowerCase();
+  const own = rows.some(
+    ({ nickname, tags }) =>
+      nickname?.toLowerCase().startsWith(word) === true || tags.some((tag) => tag.toLowerCase() === word),
+  );
+
+  return own ? node : { ...node, text: asSpelt(node.text) };
+}
+
 /** `finished` for the search alone, the text in front of any view tail. */
 function finishedSearch(text: string) {
   let kept = text;
