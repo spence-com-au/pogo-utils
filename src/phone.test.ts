@@ -3,7 +3,7 @@
  */
 
 import { h } from 'preact';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { inventoryStore } from './inventory-store.js';
 import { ReadBar, Yours } from './phone.js';
@@ -25,6 +25,17 @@ beforeEach(() => {
     unkept: false,
     folder: { name: 'PGSharp', asks: true },
   });
+});
+
+test('the Pokédex is said to be marked from them only once it is', () => {
+  const MARKED = 'Shiny, XXL, XXS and 100% ones are marked on the Pokédex.';
+  const marked = vi.spyOn(inventoryStore, 'marked', 'get').mockReturnValue(false);
+
+  onTestFinished(() => marked.mockRestore());
+  expect(yours().textContent).not.toContain(MARKED);
+
+  marked.mockReturnValue(true);
+  expect(yours().textContent).toContain(MARKED);
 });
 
 test('Pokémon that were read are not drawn as a failure', () => {
