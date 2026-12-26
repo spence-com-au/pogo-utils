@@ -1213,7 +1213,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
           : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
 
   return (
-    <div class="app">
+    <main class="app">
       <aside id="sidebar" onScroll={onScroll}>
         <header>
           <h1 class="sr">Map</h1>
@@ -1504,6 +1504,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
         <div id="map" ref={mapNode} />
       </div>
-    </div>
+    </main>
   );
 }
