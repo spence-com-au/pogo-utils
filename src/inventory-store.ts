@@ -8,8 +8,9 @@
  * is the account itself, so it stays in the browser.
  *
  * On Android, where the browser can keep a folder the reader picked, as Chrome can, the export in the folder PGSharp
- * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since:
- * `export-file.ts` says why only there, why the folder rather than the file, and how and when the browser lets it.
+ * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since, and
+ * once a site backup is restored: `export-file.ts` says why only there, why the folder rather than the file, and how
+ * and when the browser lets it.
  */
 
 import { loadChunk } from './chunks.js';
@@ -326,11 +327,21 @@ export class InventoryStore extends Store {
   /**
    * A site backup was restored in this tab, which may have replaced the kept copy: reads it again here, and tells the
    * other tabs to. They answer with `restore`, which tells nobody, so no two tabs go on telling each other.
+   *
+   * Then reads the kept folder's export over it, changed or not, since the backup's may be older. When that export last
+   * changed is dropped from what is kept first, so a visit after this one reads it where this one cannot.
    */
   async restored(): Promise<void> {
     this.#unsaved = null;
     this.#channel?.postMessage({ type: 'kept' });
+
+    if (this.#picked) {
+      this.#picked = { folder: this.#picked.folder, modified: Number.NaN };
+      void keepFolder(this.#picked);
+    }
+
     await this.restore();
+    await this.checkFile();
   }
 
   /**
