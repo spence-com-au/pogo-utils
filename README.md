@@ -251,9 +251,9 @@ would expect.
 Floating time is where calendar apps differ, and it is worth knowing which one you are using. Apple Calendar and
 Thunderbird implement it, and show a local event at the hour it says. Google Calendar does not: with no calendar-level
 timezone in the file to anchor them to, it reads those times as UTC, so a 2pm Community Day arrives at 2pm UTC rather
-than 2pm where you are. Pinning them with `X-WR-TIMEZONE` would fix that for one timezone and break it for every
-subscriber outside that zone, so the calendar feed leaves them floating — correct by the spec, and correct in a reader
-that follows it.
+than 2pm where you are. The steps for it on the page warn of that. Pinning them with `X-WR-TIMEZONE` would fix that for
+one timezone and break it for every subscriber outside that zone, so the calendar feed leaves them floating — correct by
+the spec, and correct in a reader that follows it.
 
 ## Search strings
 
