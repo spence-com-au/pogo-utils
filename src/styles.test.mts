@@ -706,6 +706,28 @@ test('what the Search box says under its text covers no button, where its list f
   expect(positions.get('.output .popup:has(.suggestions[hidden])')).toBe('static');
 });
 
+test('a pill takes the same room while it is hovered or in use as it does at rest', () => {
+  /*
+   * One that grows moves its own ✕ as the pointer reaches it, and one that shrinks as the focus leaves it moves Copy on
+   * a phone in the middle of the press, which then does nothing (#2608). So what depends on either state only paints.
+   */
+  const paints = new Set(['background', 'border-color', 'color', 'outline', 'outline-offset', 'visibility']);
+  const states: string[] = [];
+  const moves: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls(({ parent, prop }) => {
+    for (const selector of parent instanceof Rule ? parent.selectors : []) {
+      if (/\.pill\b.*:(?:hover|focus)/.test(selector)) {
+        states.push(selector);
+        moves.push(...(paints.has(prop) ? [] : [`${selector} { ${prop} }`]));
+      }
+    }
+  });
+
+  expect(states).toContain('.pill:not(:hover, :focus-within) .bounds.shut > .dash');
+  expect(moves).toEqual([]);
+});
+
 test('what grows while pinned is held to a share of the window and scrolls', () => {
   /*
    * The card holding the search stays at the top of the window, so whatever grows with the search has to stop short of
