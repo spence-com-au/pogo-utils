@@ -440,8 +440,10 @@ body[data-page='pokedex'] {
     box-shadow: none;
   }
 
+  /* On a solid ground, as the words beside it are, since the tiles scroll under it and a pill lets them through. */
   .marking .ghost {
     flex: 0 0 auto;
+    background: var(--card);
     pointer-events: auto;
   }
 
