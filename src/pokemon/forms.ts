@@ -36,8 +36,12 @@ const FILED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 };
 
 /** The constant a form is filed under, or would be, from the game master's name for it: `La Reine` is `LA_REINE`. */
-export const formConstant = (species: string, form: string): string =>
-  FILED[species]?.[form] ?? form.toUpperCase().replaceAll(' ', '_');
+export function formConstant(species: string, form: string): string {
+  const filed = FILED[species] ?? {};
+
+  // The form can be read from a file, which may name what every object inherits, such as `constructor`.
+  return (Object.hasOwn(filed, form) ? filed[form] : undefined) ?? form.toUpperCase().replaceAll(' ', '_');
+}
 
 /**
  * The title of the form the game master calls `form`: the Pokédex's name for it without the `Form`, `Forme` or `Style`,
