@@ -6,7 +6,7 @@
  * events calendar. A dynamic import is a split point to esbuild.
  */
 
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { loadChunk, ReloadHeldOff } from './chunks.js';
 import { said } from './errors.js';
@@ -138,12 +138,37 @@ function useDocument(page: Page) {
   }, [page]);
 }
 
+/**
+ * Puts the focus on the heading of a page that a link on another one opened, which has a screen reader say which page
+ * it is. The link went with its own page and took the focus along, where a tab in the bar keeps it. A page that gave
+ * the focus to something as it was drawn is left alone, and so is the first page drawn, which no link here opened.
+ */
+function useHeading(page: Page, drawn: boolean) {
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (!drawn) {
+      return;
+    }
+
+    const heading = document.querySelector<HTMLElement>('h1');
+
+    if (!first.current && heading && document.activeElement === document.body) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+
+    first.current = false;
+  }, [page, drawn]);
+}
+
 export function Shell() {
   const route = useRoute();
   const { page, query, visit } = route;
   const { Component, failed, retry } = usePageComponent(route);
 
   useDocument(page);
+  useHeading(page, Component !== null);
 
   return (
     <>
