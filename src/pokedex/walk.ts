@@ -45,8 +45,8 @@ function parsed(line: string): unknown {
   }
 }
 
-/** What the reader is told of a file with nothing of a walk's record in it, which may be any file at all. */
-const TAKES = 'Import takes a pokedex.jsonl.';
+/** What the reader is told, beside why, where a file with nothing of a walk's record in it is refused. */
+const TAKES = 'Import takes the pokedex.jsonl this site’s command-line tool makes.';
 
 /**
  * The species in a walk's record. Throws at the first line that is not one, naming it, so a file that is something else
@@ -67,7 +67,7 @@ export function readWalk(text: string): readonly WalkedSpecies[] {
       throw new Error(
         other === null
           ? `Line ${i + 1} does not read as a species.${i === 0 ? ` ${TAKES}` : ''}`
-          : `Could not import that file: ${other}`,
+          : `Could not import that file: ${other} ${TAKES}`,
       );
     }
 

@@ -56,13 +56,14 @@ afterEach(() => {
 const TO_PHONE = 'it is PGSharp’s export. Open it with 📱 in the top bar.';
 const TO_SETTINGS = 'it is a backup of this site. Import it with ⚙️ in the top bar.';
 const TO_POKEDEX = 'it is a pokedex.jsonl. Import it on the Pokédex page, under Shiny.';
+const TAKES = 'Import takes the pokedex.jsonl this site’s command-line tool makes.';
 
 test('an export is sent to the phone panel', async () => {
   expect(await SAYS.backup(EXPORT)).toBe(TO_PHONE);
-  expect(await SAYS.walk(EXPORT)).toBe(`Could not import that file: ${TO_PHONE}`);
+  expect(await SAYS.walk(EXPORT)).toBe(`Could not import that file: ${TO_PHONE} ${TAKES}`);
 
   // As PGSharp writes it, on one line.
-  expect(await SAYS.walk(JSON.stringify(JSON.parse(EXPORT)))).toBe(`Could not import that file: ${TO_PHONE}`);
+  expect(await SAYS.walk(JSON.stringify(JSON.parse(EXPORT)))).toBe(`Could not import that file: ${TO_PHONE} ${TAKES}`);
 });
 
 /** The panel there has no button that opens a file, only the one that chooses a folder. */
@@ -78,7 +79,7 @@ test('a site backup is sent to Settings, whichever version it is', async () => {
 
   for (const backup of [await writeBackup(), first]) {
     expect(await SAYS.export(backup)).toBe(`could not read the export: ${TO_SETTINGS}`);
-    expect(await SAYS.walk(backup)).toBe(`Could not import that file: ${TO_SETTINGS}`);
+    expect(await SAYS.walk(backup)).toBe(`Could not import that file: ${TO_SETTINGS} ${TAKES}`);
   }
 });
 
@@ -99,6 +100,6 @@ test('a file that is none of them is told so, and the Pokédex says which one Im
   for (const text of ['hello there', '{"a":1}', '[]', 'null', '']) {
     expect(await SAYS.backup(text), text).toBe('it is not a backup file');
     expect(await SAYS.export(text), text).toMatch(/^could not read the export: it is (damaged|not a PGSStats)/);
-    expect(await SAYS.walk(text), text).toMatch(/ species(\.| in it\.) Import takes a pokedex\.jsonl\.$/);
+    expect(await SAYS.walk(text), text).toMatch(/ species(\.| in it\.) Import takes the pokedex\.jsonl .* makes\.$/);
   }
 });
