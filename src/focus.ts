@@ -51,6 +51,16 @@ export function keepFocus(items: string, within?: string) {
 }
 
 /**
+ * Whether the focus is on nothing, as it is once the button that had it is disabled. The browser takes it off such a
+ * button only as it next draws the page, so one that is disabled and still has it counts as well.
+ */
+export const isFocusLost = () => {
+  const focused = document.activeElement;
+
+  return focused === document.body || focused?.matches(':disabled') === true;
+};
+
+/**
  * What to spread on a button that is greyed out and does nothing while `when` holds. Not `disabled`, which drops the
  * focus and does not give it back once the button can be pressed again.
  */

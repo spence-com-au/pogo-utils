@@ -39,7 +39,7 @@ import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
-import { showTabbedTo } from '../focus.js';
+import { isFocusLost, showTabbedTo } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { toHash, writeQuery } from '../router.js';
@@ -294,7 +294,7 @@ function Detail({
   useEffect(() => {
     const dialog = prevRef.current?.closest('dialog');
 
-    if (document.activeElement !== document.body || !dialog?.open) {
+    if (!isFocusLost() || !dialog?.open) {
       return;
     }
 
