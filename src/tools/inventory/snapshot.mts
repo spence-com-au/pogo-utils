@@ -818,6 +818,7 @@ function rowOf(
 
     // The only note on a species the game master has is of a form it lacks.
     unknownForm: form !== null && note !== null,
+
     family: form === null ? null : (families.get(form.family) ?? null),
     gender: genderOf(display.gender, form),
     favourite: mon.favorite,
