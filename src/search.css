@@ -1154,7 +1154,7 @@ body[data-page='search'] {
   }
 
   .sending .pick.added .note {
-    color: var(--start);
+    color: var(--done);
     font-weight: 600;
   }
 
