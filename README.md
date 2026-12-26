@@ -520,6 +520,9 @@ so a group not split by shiny is drawn in its ordinary colours unless every Pok�
 not split by form as its species, in the picture the Pokédex draws it in, while a group of more than one species, as a
 family can be, draws none.
 
+The game gives some costumes and backgrounds one name, as GO Wild Area 2026. Where a group of each would read the same,
+the background's reads `GO Wild Area 2026 background`.
+
 **Sort** orders the cards by one key or several, each a pill in the heading: Pokédex, then Shiny, then CP puts each
 species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
 keys before it leave level. Pressing a pill turns its key the other way, as CP lowest first, its ✕ takes it off, and

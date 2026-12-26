@@ -11,7 +11,7 @@
  * group of its own rather than a guess: a costume numbered past the vended `costumes` table, which could be any the
  * species has had, is grouped under all of them and reads them out as one choice, or as `Unknown costume` where they
  * are too many. A form the game data does not know is an `Unknown form` and, as it may be a costume, an `Unknown
- * costume` too.
+ * costume` too. Where the game gives a costume and a background one name, the background's group says it is one.
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -265,6 +265,29 @@ function compareGroups(key: SortKey, fields: readonly GroupField[]): (one: Resul
 }
 
 /**
+ * `groups` with the word background after the name of each one's background where another group is called the same: the
+ * game has a costume and a background both called GO Wild Area 2026. The background is the last word of a label, as it
+ * is the last of the fields.
+ */
+function toldApart(groups: readonly ResultsGroup[]): ResultsGroup[] {
+  const called = ({ label }: ResultsGroup) => label.map(({ text }) => text).join('\n');
+  const once = new Set<string>();
+  const again = new Set<string>();
+
+  for (const group of groups) {
+    (once.has(called(group)) ? again : once).add(called(group));
+  }
+
+  return groups.map((group) => {
+    const { backgroundName } = group.rows[0];
+
+    return backgroundName !== null && again.has(called(group))
+      ? { ...group, label: [...group.label.slice(0, -1), said(`${backgroundName} background`)] }
+      : group;
+  });
+}
+
+/**
  * `rows` in groups by `fields`, in the order `sort` puts them. A group stands where its first Pokémon would under that
  * order, so Pokédex puts them in dex order and Recent puts the newest catch's group first; Name goes by what each group
  * is called, never by a nickname; Count puts the biggest group first, in its place among the keys, so Pokédex then
@@ -293,7 +316,8 @@ export function groupsOf(
     }
   }
 
-  const groups = [...byKey].map(([key, members]) => ({ key, rows: members, label: labelOf(members[0], fields) }));
+  const labelled = [...byKey].map(([key, members]) => ({ key, rows: members, label: labelOf(members[0], fields) }));
+  const groups = fields.includes('background') ? toldApart(labelled) : labelled;
 
   // Compared key by key so Count and Name take their places among them. A pair the keys leave level keeps the order the
   // groups were met in, which is the order without either.

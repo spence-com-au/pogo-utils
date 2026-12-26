@@ -223,6 +223,34 @@ test('each background is a card of its own, even where two share a kind or a nam
   ]);
 });
 
+test('a background with the name of a costume says it is one, where a group in the costume is beside it', () => {
+  const machamp: Row = { ...row(1), species: 'Machamp', dex: 68, form: null };
+  const dressed: Row = { ...machamp, index: 20, costume: ['Wildarea 2026 01'] };
+  const shown: Row = { ...machamp, index: 21, background: 'special', backgroundName: 'GO Wild Area 2026' };
+  const both: Row = { ...dressed, index: 22, background: 'special', backgroundName: 'GO Wild Area 2026' };
+
+  const names = (rows: readonly Row[], fields: readonly GroupField[]) => groupsOf(rows, fields, 'recent').map(card);
+
+  expect(names([dressed, shown, both], ['species', 'costume', 'background'])).toEqual([
+    'Machamp · GO Wild Area 2026 ×1',
+    'Machamp · GO Wild Area 2026 background ×1',
+    'Machamp · GO Wild Area 2026 · GO Wild Area 2026 ×1',
+  ]);
+
+  expect(names([dressed, shown], ['costume', 'background'])).toEqual([
+    'GO Wild Area 2026 ×1',
+    'GO Wild Area 2026 background ×1',
+  ]);
+
+  // Beside no such group its name is enough, and with the backgrounds left together no group is called after one.
+  expect(names([machamp, shown], ['costume', 'background'])).toEqual([
+    'No costume · No background ×1',
+    'GO Wild Area 2026 ×1',
+  ]);
+
+  expect(names([dressed, shown], ['costume'])).toEqual(['GO Wild Area 2026 ×1', 'No costume ×1']);
+});
+
 test('what the export cannot settle is a group of its own rather than a guess', () => {
   // The game master has no name for this costume.
   expect(named(['costume'], { costume: null })).toBe('Unknown costume');
