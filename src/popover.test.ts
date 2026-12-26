@@ -176,7 +176,11 @@ test('going back from a species leaves the menu behind it open, and going back a
   expect(menu.closed()).toBe(true);
 });
 
-const dialog = { getBoundingClientRect: () => ({ left: 100, right: 300, top: 100, bottom: 300 }), close: vi.fn() };
+const dialog = {
+  getBoundingClientRect: () => ({ left: 100, right: 300, top: 100, bottom: 300 }),
+  dispatchEvent: vi.fn<(event: Event) => boolean>(() => true),
+  close: vi.fn(),
+};
 const child = {};
 const OUTSIDE = [50, 200] as const;
 const INSIDE = [200, 200] as const;
@@ -223,6 +227,22 @@ test.each([
   clickAt(down, up);
 
   expect(dialog.close).toHaveBeenCalledTimes(closed);
+});
+
+test('a dialog that refuses to close, as one may on Escape, stays open at a click on the backdrop', () => {
+  dialog.dispatchEvent.mockReturnValueOnce(false);
+  showDialog();
+  clickAt(at(OUTSIDE, dialog));
+
+  expect(dialog.dispatchEvent).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'cancel', cancelable: true }));
+  expect(dialog.close).not.toHaveBeenCalled();
+
+  // The second press of a double click is no answer to what it stayed open to say.
+  clickAt(at(OUTSIDE, dialog, 2));
+  expect(dialog.close).not.toHaveBeenCalled();
+
+  clickAt(at(OUTSIDE, dialog));
+  expect(dialog.close).toHaveBeenCalledOnce();
 });
 
 test('the second press of the double click that opened a dialog does nothing in it, on its backdrop or on a button', () => {

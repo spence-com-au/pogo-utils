@@ -1,6 +1,6 @@
 /**
- * What the PGSharp filters sheet says, read off the Pokédex as it is drawn for a link to the sheet, and what deleting a
- * filter leaves in it.
+ * What the PGSharp filters sheet says, read off the Pokédex as it is drawn for a link to the sheet, what deleting a
+ * filter leaves in it and what it does as it is closed with a name typed in it.
  */
 
 import { h } from 'preact';
@@ -8,10 +8,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { loadChoices, saveFilter } from '../pgsharp/own-filters.js';
 import PokedexPage from '../pages/pokedex.js';
-import { drawn, send } from '../testing/drawn.js';
+import { UNSAVED } from '../stored-list.js';
+import { drawn, fill, send } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 
-// A press would run the page's, which want a browser.
+// Typing or a press would run the page's, which want a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
 
 beforeEach(() => {
@@ -23,10 +24,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function sheet() {
-  const dialogs = [...drawn(h(PokedexPage, { query: 's=pgsharp' })).getElementsByTagName('dialog')];
+function sheet(query = 's=pgsharp') {
+  const dialogs = [...drawn(h(PokedexPage, { query })).getElementsByTagName('dialog')];
 
   return dialogs.find((dialog) => dialog.getAttribute('class') === 'sheet pgsharp') as Element;
+}
+
+/** What the sheet says beside Done. */
+const saying = (open: Element) =>
+  [...open.getElementsByTagName('p')].findLast((one) => one.getAttribute('role') === 'status')?.textContent;
+
+/** Asks the sheet to close, as Escape, Done and a press beside it do, answering whether it does and what it says. */
+function close(open: Element) {
+  const preventDefault = vi.fn();
+  const querySelector = () =>
+    [...open.getElementsByTagName('form')].find((form) => form.hasAttribute('data-unsaved')) ?? null;
+
+  send(open, { type: 'cancel', currentTarget: { querySelector }, preventDefault });
+
+  return { closes: preventDefault.mock.calls.length === 0, says: saying(open) };
 }
 
 const nameOf = (button: Element) => button.getAttribute('aria-label') ?? button.textContent;
@@ -94,4 +110,54 @@ test('a filter renamed while another can be put back is not asked about for its 
   expect(from.textContent).not.toContain('Replace it?');
   expect(buttons(from)).toContain('Rename Region 2');
   expect(kept()).toEqual(['Region 2', 'Region 3']);
+});
+
+test('the sheet stays open once to say that a new name is not saved, and closes where it has nothing to say', () => {
+  saveFilter({ name: 'Kanto', search: 'g=1' });
+
+  const typing = (name: string, from = sheet('g=2&s=pgsharp')) => {
+    const [box] = [...from.getElementsByTagName('input')].filter((one) => one.getAttribute('type') === 'text');
+
+    fill(box as Element, name);
+
+    return from;
+  };
+
+  const save = (from: Element) =>
+    send(from.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
+
+  const open = typing('My hunt');
+
+  expect(close(open)).toEqual({ closes: false, says: expect.stringMatching(/^Press Save to keep the new name/) });
+  expect(close(open).closes).toBe(true);
+
+  // The name it is offered under, none at all and a built-in filter's, which the box has refused already.
+  for (const name of ['Johto', ' ', 'XXL']) {
+    expect(close(typing(name)), name).toEqual({ closes: true, says: '' });
+  }
+
+  // One of the reader's own, once Save has asked whether to replace it.
+  const asked = typing('Kanto');
+
+  save(asked);
+  expect(close(asked)).toEqual({ closes: true, says: '' });
+
+  // Said of one name, it is not left beside another, nor beside the question Save asks.
+  const told = typing('My hunt');
+
+  expect(close(told).closes).toBe(false);
+  expect(saying(typing('XXL', told))).toBe('');
+  typing('Kanto', told);
+  expect(close(told).closes).toBe(false);
+  save(told);
+  expect(saying(told)).toBe('');
+
+  // It takes the place of what a write before it had to say, or nothing would tell why the sheet is still open.
+  Object.assign(installFakeStorage(), { refusesWrites: true });
+
+  const refused = typing('My hunt');
+
+  save(refused);
+  expect(saying(refused)).toBe(UNSAVED);
+  expect(close(refused)).toEqual({ closes: false, says: expect.stringMatching(/^Press Save/) });
 });

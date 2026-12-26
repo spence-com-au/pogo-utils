@@ -25,14 +25,15 @@ import {
   toggleBuiltIn,
   type OwnFilter,
 } from '../pgsharp/own-filters.js';
-import { awaitNewPress, closeOnBackdrop } from '../popover.js';
+import { askToClose, awaitNewPress, closeOnBackdrop, isRepeated } from '../popover.js';
 import { toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { UNSAVED } from '../stored-list.js';
 
 /**
  * The name to keep a filter under. One of the reader's other filters having it already is asked about before the press
- * that replaces that one, and a built-in filter's is refused.
+ * that replaces that one, and a built-in filter's is refused. `data-unsaved` marks a new name that waits for Save with
+ * neither of those said of it.
  */
 function NameForm({
   start,
@@ -40,12 +41,16 @@ function NameForm({
   renaming,
   onName,
   children,
+  onEdit,
 }: {
   start: string;
   others: readonly OwnFilter[];
   renaming?: boolean;
   onName: (name: string) => void;
   children?: ComponentChildren;
+
+  /** Called as the name is changed or asked about, either of which outdates what the sheet had said of it. */
+  onEdit: () => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState(start);
@@ -64,11 +69,13 @@ function NameForm({
 
   return (
     <form
+      data-unsaved={(name !== '' && name !== start && !refused && !asking) || undefined}
       onSubmit={(event) => {
         event.preventDefault();
 
         if (taken && !asking) {
           setAsking(true);
+          onEdit();
         } else {
           onName(name);
         }
@@ -84,6 +91,7 @@ function NameForm({
           onInput={(event) => {
             setTyped(event.currentTarget.value);
             setAsking(false);
+            onEdit();
           }}
         />
         <button type="submit" class="ghost done" disabled={name === '' || refused}>
@@ -151,6 +159,9 @@ export function FiltersSheet({
   /** The name of the filter being renamed. */
   const [renaming, setRenaming] = useState<string | null>(null);
 
+  /** Whether the reader has been told that closing the sheet leaves a new name unsaved, which they may then do. */
+  const [told, setTold] = useState(false);
+
   /**
    * The filter deleted last, how tall its row was and the reader's own as they were before it went. It ends with the
    * next change to any of them, which putting those back would undo as well.
@@ -158,6 +169,14 @@ export function FiltersSheet({
   const [deleted, setDeleted] = useState<{ name: string; height: number; own: readonly OwnFilter[] } | null>(null);
 
   useEffect(() => ref.current?.showModal(), []);
+
+  // It is said beside Done, which a long list can have out of sight as Escape is pressed.
+  useEffect(() => {
+    if (told) {
+      ref.current?.querySelector('.meta')?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [told]);
+
   useEffect(
     () =>
       onSavedElsewhere(CHOICE_KEYS, () => {
@@ -175,6 +194,7 @@ export function FiltersSheet({
     setUnsaved(!written);
     setChoices(loadChoices());
     setRenaming(null);
+    setTold(false);
 
     if (written) {
       setDeleted(gone);
@@ -187,7 +207,19 @@ export function FiltersSheet({
   const count = watches.length.toLocaleString(LOCALE);
 
   return (
-    <dialog ref={ref} class="sheet pgsharp" aria-labelledby="pgsharpTitle" {...closeOnBackdrop} onClose={onClose}>
+    <dialog
+      ref={ref}
+      class="sheet pgsharp"
+      aria-labelledby="pgsharpTitle"
+      {...closeOnBackdrop}
+      onCancel={(event) => {
+        if (!told && event.currentTarget.querySelector('[data-unsaved]') !== null) {
+          event.preventDefault();
+          setTold(true);
+        }
+      }}
+      onClose={onClose}
+    >
       <section class="controls">
         <h2 id="pgsharpTitle">PGSharp filters</h2>
         <p>
@@ -236,6 +268,7 @@ export function FiltersSheet({
                     start={name}
                     others={choices.own.filter((one) => !sameName(one.name, name))}
                     onName={(next) => show(saveFilter({ ...own, name: next }, name))}
+                    onEdit={() => setTold(false)}
                   >
                     <button type="button" class="ghost" onClick={() => show(true, deleted)}>
                       Cancel
@@ -298,6 +331,7 @@ export function FiltersSheet({
               start={describe(state)}
               others={choices.own}
               onName={(name) => show(saveFilter({ name, search }))}
+              onEdit={() => setTold(false)}
             />
             <p>
               {hunt === null
@@ -312,9 +346,20 @@ export function FiltersSheet({
         <p class="sr" role="status">
           {deleted !== null && `Deleted ${deleted.name}.`}
         </p>
-        <p role="status">{unsaved ? UNSAVED : ''}</p>
+        <p role="status">
+          {told ? 'Press Save to keep the new name, or Done again to leave without it.' : unsaved ? UNSAVED : ''}
+        </p>
         <div class="meta">
-          <button type="button" class="ghost done" onClick={() => ref.current?.close()}>
+          <button
+            type="button"
+            class="ghost done"
+            onClick={(event) => {
+              // The second press of a double one comes too soon to be an answer to what the first had said.
+              if (ref.current !== null && !isRepeated(event)) {
+                askToClose(ref.current);
+              }
+            }}
+          >
             Done
           </button>
         </div>

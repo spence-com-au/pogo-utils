@@ -128,6 +128,16 @@ function onBackdrop({ target, currentTarget, clientX: x, clientY: y }: TargetedM
 }
 
 /**
+ * Closes a dialog as Escape does, which asks it first: an `onCancel` that prevents the event keeps it open. The
+ * browser's own `requestClose()` does this, but Safari's only from 18.4.
+ */
+export function askToClose(dialog: HTMLDialogElement) {
+  if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) {
+    dialog.close();
+  }
+}
+
+/**
  * Whether a click is the second press of a double one, which lands on whatever the first has just put under the
  * pointer, or a later one of the same run.
  */
@@ -171,8 +181,9 @@ export const closeOnBackdrop = {
     fromBackdrop = onBackdrop(event);
   },
   onClick(event: TargetedMouseEvent<HTMLDialogElement>) {
-    if (fromBackdrop && onBackdrop(event)) {
-      event.currentTarget.close();
+    // A dialog may have stayed open to say something, which the second press of a double one comes too soon to answer.
+    if (fromBackdrop && onBackdrop(event) && !isRepeated(event)) {
+      askToClose(event.currentTarget);
     }
   },
 };
