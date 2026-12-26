@@ -2,12 +2,14 @@
  * Pokédex marks from PGSharp's export: a Pokémon the reader holds is one their Pokédex has registered, so a shiny marks
  * its form's shiny and an XXL, an XXS or a 100% marks its species'.
  *
- * Marks are only ever added, since what is registered stays so once the Pokémon is transferred or traded away.
+ * Reading an export only ever adds marks, since what is registered stays so once the Pokémon is transferred or traded
+ * away. An export that was not the reader's own marks what they never registered, so Forget can take its marks off.
  */
 
 import { declaredAsForms, ENTRY_BY_DEX, HUNTS, type Entry, type HuntId } from './entries.js';
 import { changeMarks, loadMarks, MARK_KEYS, type MarkChanges } from './marks.js';
 import { FITS, placeOf } from './owned.js';
+import type { Unmark } from '../inventory-store.js';
 import { announceSave } from '../saved-elsewhere.js';
 import { squash, type Row } from '../tools/inventory/snapshot.mts';
 
@@ -31,6 +33,8 @@ function formOf(entry: Entry, { form, gender, costume, notes, raw }: Row): strin
 
   return placeOf(entry, form) ?? (gender === null ? null : placeOf(entry, gender));
 }
+
+const NONE: MarkChanges = { shiny: [], xxl: [], xxs: [], perfect: [] };
 
 /** The Pokédex slots `rows` registers, whether or not they are marked already. */
 export function heldIn(rows: readonly Row[]): MarkChanges {
@@ -61,26 +65,44 @@ export function heldIn(rows: readonly Row[]): MarkChanges {
   return Object.fromEntries(HUNTS.map(({ id }) => [id, [...held[id]]])) as unknown as MarkChanges;
 }
 
+/** Marks `held` or takes its marks off, and tells an open page of each hunt changed. Answers whether that was saved. */
+function setMarked(held: MarkChanges, on: boolean): boolean {
+  const before = loadMarks();
+  const after = on ? changeMarks(held) : changeMarks(NONE, held);
+
+  if (after === null) {
+    return false;
+  }
+
+  // Marks either only came or only went, so a hunt that changed has more of them or fewer.
+  for (const { id } of HUNTS) {
+    if (before[id].size !== after[id].size) {
+      announceSave(MARK_KEYS[id]);
+    }
+  }
+
+  return true;
+}
+
 /**
- * Marks what `rows` holds and is not marked, and tells an open page. Nothing is written where there is nothing to add,
- * as on most visits. A refusal is told on the console alone, since nobody pressed anything and the next read tries
- * again.
+ * Marks what `rows` holds and is not marked. Nothing is written where there is nothing to add, as on most visits. A
+ * refusal is told on the console alone, since nobody pressed anything and the next read tries again.
+ *
+ * Answers what takes every mark `rows` stands for off again, whoever made it, since a mark does not say, or null where
+ * none of them is marked.
  */
-export function markHeld(rows: readonly Row[]): void {
+export function markHeld(rows: readonly Row[]): Unmark | null {
   const held = heldIn(rows);
-  const marks = loadMarks();
-  const fresh = HUNTS.filter(({ id }) => held[id].some((key) => !marks[id].has(key)));
 
-  if (fresh.length === 0) {
-    return;
-  }
+  const areMarked = () => {
+    const marks = loadMarks();
 
-  if (changeMarks(held) === null) {
+    return HUNTS.flatMap(({ id }) => held[id].map((key) => marks[id].has(key)));
+  };
+
+  if (areMarked().includes(false) && !setMarked(held, true)) {
     console.error('the browser would not save the Pokédex marks made from the export');
-    return;
   }
 
-  for (const { id } of fresh) {
-    announceSave(MARK_KEYS[id]);
-  }
+  return areMarked().includes(true) ? () => setMarked(held, false) : null;
 }

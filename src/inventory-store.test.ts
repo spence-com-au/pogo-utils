@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   pickFolder: vi.fn(),
   keptFolder: vi.fn(),
   keepFolder: vi.fn(),
+  markHeld: vi.fn(),
 }));
 
 vi.mock('./chunks.js', () => ({ loadChunk: mocks.loadChunk }));
@@ -33,13 +34,14 @@ vi.mock('./export-file.js', async (actual) => ({
   keptFolder: mocks.keptFolder,
   keepFolder: mocks.keepFolder,
 }));
+vi.mock('./pokedex/held.js', () => ({ markHeld: mocks.markHeld }));
 vi.mock('./tools/inventory/snapshot.mts', async (actual) => ({
   ...(await actual<typeof import('./tools/inventory/snapshot.mts')>()),
   parseSnapshot: mocks.parseSnapshot,
   rowsOf: mocks.rowsOf,
 }));
 
-const { InventoryStore } = await import('./inventory-store.js');
+const { InventoryStore, inventoryStore } = await import('./inventory-store.js');
 type KeptChannel = import('./inventory-store.js').KeptChannel;
 const EXPORT = '/storage/emulated/0/Download/PGSharp/PGSStats.json';
 
@@ -1271,7 +1273,7 @@ test('a read for a different trainer prompts, and accepted replaces the rows and
 });
 
 test('the rows of a read off a phone, of an opened file and of the kept copy are told as the reader’s own', async () => {
-  const own = vi.fn();
+  const own = vi.fn(() => Promise.resolve(null));
   const store = new InventoryStore(phones, own);
 
   mocks.rowsOf.mockReturnValueOnce([{ dex: 1 }]).mockReturnValueOnce([{ dex: 2 }]);
@@ -1279,7 +1281,7 @@ test('the rows of a read off a phone, of an opened file and of the kept copy are
   await store.open(new Blob(['a file']));
   expect(own.mock.calls).toEqual([[[{ dex: 1 }]], [[{ dex: 2 }]]]);
 
-  const restored = vi.fn();
+  const restored = vi.fn(() => Promise.resolve(null));
   mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
   await new InventoryStore(new PhoneStore(), restored).restore();
   expect(restored.mock.calls).toEqual([[[{ dex: 2 }]]]);
@@ -1291,7 +1293,7 @@ test('the demo phone’s rows, and a read turned down for its trainer, are not t
     snapshot.account?.name === 'Alice' ? [{ dex: 1 }] : [{ dex: 25 }],
   );
 
-  const own = vi.fn();
+  const own = vi.fn(() => Promise.resolve(null));
   const store = new InventoryStore(phones, own);
 
   await phones.hold(phone(async () => bytes('bob'), DEMO_SERIAL).phone);
@@ -1310,6 +1312,72 @@ test('the demo phone’s rows, and a read turned down for its trainer, are not t
   store.answerReplace(false);
   await opening;
   await vi.waitFor(() => expect(own.mock.calls).toEqual([[[{ dex: 1 }]]]));
+});
+
+test('the marks a read made can be taken off for as long as its rows are on show', async () => {
+  const unmarks = new Map([
+    [1, () => true],
+    [2, () => true],
+  ]);
+  const own = (rows: readonly { dex: number | null }[]) => Promise.resolve(unmarks.get(rows[0]?.dex ?? 0) ?? null);
+  const store = new InventoryStore(phones, own);
+
+  mocks.rowsOf
+    .mockReturnValueOnce([{ dex: 1 }])
+    .mockReturnValueOnce([{ dex: 2 }])
+    .mockReturnValueOnce([{ dex: 3 }]);
+
+  await store.open(new Blob(['the export']));
+  await vi.waitFor(() => expect(store.unmark).toBe(unmarks.get(1)));
+
+  await store.open(new Blob(['a newer export']));
+  await vi.waitFor(() => expect(store.unmark).toBe(unmarks.get(2)));
+
+  await store.open(new Blob(['an export that marks nothing']));
+  expect(store.unmark).toBeNull();
+
+  mocks.rowsOf.mockReturnValue([{ dex: 1 }]);
+  await store.open(new Blob(['the export']));
+  await vi.waitFor(() => expect(store.unmark).toBe(unmarks.get(1)));
+
+  // The demo phone's rows mark nothing, so there is nothing of the reader's to take off with them.
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.unmark).toBeNull();
+
+  phones.release();
+  await vi.waitFor(() => expect(store.unmark).toBe(unmarks.get(1)));
+
+  await store.clear();
+  expect(store.unmark).toBeNull();
+});
+
+/** A Forget in another tab may have taken its marks off by then, which would only put them back. */
+test('an export forgotten before the Pokédex is marked from it marks nothing', async () => {
+  let mark = () => {};
+  const marking = new Promise<void>((resolve) => (mark = resolve));
+
+  mocks.loadChunk.mockImplementation(async (load: () => Promise<object>) => {
+    const chunk = await load();
+
+    if ('markHeld' in chunk) {
+      await marking;
+    }
+
+    return chunk;
+  });
+
+  await inventoryStore.open(new Blob(['the export']));
+  expect(inventoryStore.rows).toStrictEqual([{ dex: 25 }]);
+
+  await inventoryStore.clear();
+  mark();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(mocks.markHeld).not.toHaveBeenCalled();
+
+  await inventoryStore.open(new Blob(['the export']));
+  await vi.waitFor(() => expect(mocks.markHeld).toHaveBeenCalledExactlyOnceWith([{ dex: 25 }]));
+  await inventoryStore.clear();
 });
 
 test('a read for the same trainer does not prompt', async () => {
