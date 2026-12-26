@@ -787,6 +787,13 @@ body[data-page='pokedex'] {
     min-width: 0;
   }
 
+  /* What a deleted filter leaves, its name beside Undo however long it is. */
+  .feeds .deleted {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .pgsharp form p:not(:empty) {
     margin-top: 8px;
     font-size: 13px;
