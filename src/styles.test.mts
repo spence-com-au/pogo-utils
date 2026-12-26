@@ -809,6 +809,25 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
   }
 });
 
+test('a panel under the top bar takes the height the window has left, and shades its foot while there is more', () => {
+  // One that ends just above its last buttons with room left under it, or between two rows of the bell's list, looks
+  // complete (#2723).
+  const declared = declaredIn('nav');
+  const px = (name: string) => parseInt(declared.get(name) ?? '', 10);
+  const kept = Number(
+    /^min\(calc\(100dvh - (\d+)px\), \d+px\)$/.exec(declared.get('.menu-panel max-height') ?? '')?.[1],
+  );
+  const under = kept - px('.menu-panel.floating top') - px('.menu-panel margin-top');
+
+  expect(under).toBeGreaterThan(0);
+  expect(under).toBeLessThanOrEqual(12);
+
+  // What covers the shade at the end scrolls with the contents, and is painted over the shade, which stays put.
+  const layers = postcss.list.comma(declared.get('.menu-panel background') ?? '');
+
+  expect(layers.map((layer) => layer.endsWith(' local'))).toEqual([true, false, false]);
+});
+
 test('the Pokédex tabs show part of the next one beside the one they scroll to', () => {
   // A row that ends with the open tab looks complete, though more of them follow (#2682).
   const declared = declaredIn('pokedex');
