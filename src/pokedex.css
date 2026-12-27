@@ -639,6 +639,50 @@ body[data-page='pokedex'] {
   }
 
   /**
+   * The row once `makeRoom` finds a tag short of room: out to near the edges of the screen, with each button as wide as
+   * its tag and those that do not fit on another line. The tags of the last line hang into the bar's own padding, as
+   * they do while the buttons stand evenly apart.
+   */
+
+  .actions.roomy {
+    --under: 14px;
+
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-evenly;
+    gap: 10px 2px;
+    margin: 0 -8px -8px;
+    padding: 0;
+  }
+
+  .roomy .round {
+    margin: 0 var(--beside, 0) var(--below, 0);
+  }
+
+  /**
+   * A button with no tag has the tags beside it under its curve, so that fewer rows need another line. The clear button
+   * gives up none of its own room on the right, as it can end a line, at the edge of the screen.
+   */
+
+  .roomy .search {
+    margin-inline: calc(-1 * var(--under));
+  }
+
+  .roomy .clear {
+    margin-left: calc(-1 * var(--under));
+  }
+
+  .roomy .clear + .round {
+    margin-left: calc(var(--beside) - var(--under));
+  }
+
+  /* Its top stays where it is at the usual text size, so that larger words grow down and not up over the icon. */
+  .roomy .tag {
+    top: calc(100% - 9px);
+    bottom: auto;
+  }
+
+  /**
    * The search and the region list, which rise from the foot of the screen as the game's own panels do, on the same
    * sky as the page.
    */
@@ -1710,6 +1754,19 @@ body[data-page='pokedex'] {
       min-width: 0;
       height: auto;
       aspect-ratio: 1;
+    }
+
+    /* With the room they no longer give way to each other, and at this size the usual four mostly fit on one line. */
+    .actions.roomy {
+      --under: 8px;
+    }
+
+    .roomy .round {
+      flex: 0 0 32px;
+    }
+
+    .roomy .tag {
+      top: calc(100% - 5px);
     }
 
     .round .tag {
