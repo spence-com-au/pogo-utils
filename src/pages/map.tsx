@@ -1426,9 +1426,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                  * A link through to the event on the Events page. The click is stopped short of the
                                  * row, which would otherwise select the entry as the page changes under it.
                                  *
-                                 * The span has to be absent rather than empty: three stylesheet rules key off
-                                 * `:has(.eventline)`, and an empty one would still recolour the marker and wrap the
-                                 * row.
+                                 * The span has to be absent rather than empty: an empty one would still give the marker
+                                 * the colour of an event (`.route:has(.eventline)::before`) and take a line of its own.
                                  */}
                                 {row.event && (
                                   <span class="eventline">
