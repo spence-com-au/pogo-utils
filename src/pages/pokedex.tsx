@@ -856,7 +856,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 searchButtonRef.current?.focus();
               }}
             >
-              ✕
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 7l10 10M17 7L7 17" />
+              </svg>
             </button>
           )}
           <button type="button" class="round regions" onClick={() => regionsRef.current?.showModal()}>

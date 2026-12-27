@@ -592,8 +592,6 @@ body[data-page='pokedex'] {
     background: #fff;
     color: #3a3f44;
     font: inherit;
-    font-size: 22px;
-    font-weight: 700;
     box-shadow:
       0 0 0 4px rgb(255 255 255 / 55%),
       0 0 0 5px rgb(0 0 0 / 10%),
@@ -602,9 +600,11 @@ body[data-page='pokedex'] {
     pointer-events: auto;
   }
 
+  /* No wider than its button, or on a small phone at 200% page zoom it would stretch that into an oval. */
+
   .round svg {
-    width: 28px;
-    height: 28px;
+    width: min(28px, 100%);
+    height: auto;
     fill: none;
     stroke: currentcolor;
     stroke-width: 2.6;
