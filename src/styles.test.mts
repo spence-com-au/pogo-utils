@@ -788,7 +788,7 @@ test('the three buttons under the Search box share the row on a phone zoomed in 
   postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
     if (
       parent instanceof Rule &&
-      parent.selectors.includes('.output .buttons > button.guide') &&
+      ['.output .buttons > button', '.output .buttons > button.guide'].every((one) => parent.selectors.includes(one)) &&
       (parent.parent as AtRule).params === '(width <= 200px)'
     ) {
       declared.push(`${prop}: ${value}`);
