@@ -179,3 +179,15 @@ test('Back from another page returns to the open group', () => {
   expect(shown()).toEqual(['2 Pokémon', false]);
   expect(at).toBe(1);
 });
+
+test('a reload with the details open keeps the group behind them, for Back to close one at a time', () => {
+  choose('2Pikachu');
+  choose('CP 7');
+  open(1);
+  expect(shown()).toEqual(['2 Pokémon', true]);
+  back();
+  expect(shown()).toEqual(['2 Pokémon', false]);
+  back();
+  expect(shown()).toEqual(['11 groups', false]);
+  expect(at).toBe(0);
+});

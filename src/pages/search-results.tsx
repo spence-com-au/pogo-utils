@@ -13,8 +13,9 @@
  * **Grouped, each card is a group.** The Group list gathers the matches into one card per group, with how many it holds
  * where a Pokémon's CP would be, and pressing one opens it: the grid then holds that group's Pokémon, with a way back
  * to the groups. An open group has a history entry of its own and is not in the link, so Back shuts it, or returns to
- * it from another page, and a reload or a shared link arrives on the groups. A group card is as tall as a Pokémon's,
- * whose moves make room for the group's longer name.
+ * it from another page, and a reload or a shared link arrives on the groups. A reload with a Pokémon's detail open is
+ * the exception, since its arrows step through the group. A group card is as tall as a Pokémon's, whose moves make room
+ * for the group's longer name.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -1270,8 +1271,9 @@ export function Results({
    * `cameFrom` is the group being gone back from, until its card is found, and `inEntry` the one the current history
    * entry holds, for once the reader has left that.
    */
-  const { group: entered } = openInEntry();
-  const [openGroup, setOpenGroup] = useKept('openGroup', entered?.since === performance.timeOrigin ? entered : null);
+  const { mon: detailed, group: entered } = openInEntry();
+  const returns = detailed !== null || entered?.since === performance.timeOrigin;
+  const [openGroup, setOpenGroup] = useKept('openGroup', returns ? entered : null);
   const openKey = openGroup?.key ?? null;
   const cameFrom = useRef<OpenGroup | null>(null);
   const inEntry = useRef(entered);
