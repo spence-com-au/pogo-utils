@@ -334,6 +334,18 @@ test('a filter, a costume and a form are offered by name, each as the atom that 
     '#remote trade',
   ]);
 
+  // By any name one is offered by between its brackets, as Day Scarf is by GO Fest 2024, and as near as that name is.
+  const worn = { ...owned, filter: ['Old GO Fest', 'My plant cloak', 'Best Alolan'], costume: ['Day Scarf'] };
+  const written = (typed: string) => completions(typed, worn).map((row) => row.writes);
+
+  expect(written('go fest')).toEqual(['costume(Day Scarf)', 'filter(Old GO Fest)']);
+  expect(written('plant cloak')).toEqual(['form(Plant)', 'filter(My plant cloak)']);
+  expect(completions('alolan', { ...worn, form: ['Alola'] }).map((row) => row.writes)).toEqual([
+    'alola',
+    'form(Alola)',
+    'filter(Best Alolan)',
+  ]);
+
   // The year of a costume is a dex number typed alone, and a mark asks for something else.
   for (const typed of ['2016', '1-2016', 'f', '+fall', '#fall', '@fall']) {
     expect(

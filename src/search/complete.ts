@@ -563,17 +563,18 @@ export function completions(typed: string, owned: Owned = {}): Completion[] {
   });
 
   const names = called(sought, owned);
+  const leading = (leads: boolean) => names.filter((one) => one.leads === leads).map(({ row }) => row);
 
   const rows: Completion[] = [
     ...ranked(0, 2),
     ...namedSpans(sought),
     ...tagRows,
     ...species.filter(({ label }) => starts(label, sought)),
-    ...names.filter(({ label }) => starts(label, sought)),
+    ...leading(true),
     ...ranked(3, 3),
     ...species.filter(({ label }) => !starts(label, sought)),
     ...ranked(4, 4),
-    ...names.filter(({ label }) => !starts(label, sought)),
+    ...leading(false),
   ];
 
   return rows.slice(0, LIMIT).map((row) => (row.opens === undefined ? { ...row, note: row.kind } : row));
@@ -588,17 +589,21 @@ const BY_NAME = [
 
 /**
  * The filters, costumes and forms with what was typed in their name, each written as the atom that finds it, as
- * `filter(Tradeable)` for `tradeable`, and once where two are written alike. None for a single letter, for a word with
- * one of the game's marks in front, which asks for something else, or for a number, which is a dex number rather than
- * the year of a costume.
+ * `filter(Tradeable)` for `tradeable`, and once where two are written alike. One `leads` where any of the names it is
+ * offered by starts with what was typed, as `alolan` does one of Alola's. None for a single letter or a word with one
+ * of the game's marks in front, which asks for something else. None for a number either, which is a dex number rather
+ * than the year of a costume.
  */
-const called = (sought: string, owned: Owned): Completion[] =>
+const called = (sought: string, owned: Owned): { row: Completion; leads: boolean }[] =>
   sought.length < SHORTEST || /^[#@<>+]|^[\d\s-]+$/.test(sought)
     ? []
     : BY_NAME.flatMap(([atom, kind]) => {
-        const names = nearestFirst(offeredFor(atom, owned), sought, spellingsFor(atom, sought, owned));
+        const spellings = spellingsFor(atom, sought, owned);
 
-        return distinct(names).map(({ name }) => ({ writes: `${atom}(${atomValue(name)})`, label: name, kind }));
+        return distinct(nearestFirst(offeredFor(atom, owned), sought, spellings)).map(({ name }) => ({
+          row: { writes: `${atom}(${atomValue(name)})`, label: name, kind },
+          leads: spellings(name).some((one) => starts(one, sought)),
+        }));
       });
 
 /**
@@ -995,9 +1000,9 @@ const formNames =
     ...[...(shown?.get(title) ?? [])].filter((name) => startsShown(name, folded(typed))),
   ];
 
-/** What each name of an atom is offered by while `typed` is what there is of one, where that is more than itself. */
+/** What each name of an atom is offered by while `typed` is what there is of one: itself, for most atoms. */
 const spellingsFor = (atom: string, typed: string, owned: Owned) =>
-  atom === 'form' ? formNames(typed, owned) : atom === 'costume' ? titleSpellings : undefined;
+  atom === 'form' ? formNames(typed, owned) : atom === 'costume' ? titleSpellings : (name: string) => [name];
 
 /**
  * The rows the value of an atom is offered, each closing the atom where it is still open and leaving the caret past

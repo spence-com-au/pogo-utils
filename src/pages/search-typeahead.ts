@@ -316,6 +316,12 @@ export function useTypeahead({
    */
   const keptRef = useRef<{ judge: Judge; rest: string; owned: Owned } | null>(null);
 
+  /**
+   * The rows the word at the caret was last offered. Where the list holds others, or none, a row taken put them there:
+   * a kind's rows, the kinds again, or nothing while a range waits for its number.
+   */
+  const forWordRef = useRef<readonly Completion[]>([]);
+
   useEffect(() => {
     document.getElementById(`suggestion-${active}`)?.scrollIntoView({ block: 'nearest' });
   }, [active]);
@@ -323,12 +329,14 @@ export function useTypeahead({
   /**
    * The names offered again once what they come from changes under the caret: the game master landing after the reader
    * has already typed `costume(` or `fall 2022`, or an export opened while they type. Not for a word on its own once
-   * the keyboard is on a row, which is most often a term's and would be lost.
+   * the reader has moved on from it, to a row by the keyboard or to what a row taken put in the list, either of which
+   * would be lost.
    */
   useEffect(() => {
     const input = inputRef.current;
+    const movedOn = active !== -1 || offered !== forWordRef.current;
 
-    if (input !== null && word !== null && (word.atom !== undefined || (word.typed !== '' && active === -1))) {
+    if (input !== null && word !== null && (word.atom !== undefined || (word.typed !== '' && !movedOn))) {
       offer(input.value, input.selectionStart ?? input.value.length, false);
     }
   }, [owned]);
@@ -411,11 +419,12 @@ export function useTypeahead({
     const joiner = joinerAt(waitingRef.current, text, caret);
     const shown = text.slice(0, caret) + joiner + text.slice(caret);
     const at = wordAt(shown, caret + joiner.length);
+    const around = { ...ownedAround(shown, at), filter: named };
+
+    forWordRef.current = offers(at, around, asked || joiner !== '' || startsClause(shown, caret));
 
     setWord(at !== null && joiner !== '' ? { ...at, start: caret, end: caret, joiner } : at);
-    setOffered(
-      offers(at, { ...ownedAround(shown, at), filter: named }, asked || joiner !== '' || startsClause(shown, caret)),
-    );
+    setOffered(forWordRef.current);
     setActive(-1);
     setPicked(undefined);
   }
