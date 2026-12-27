@@ -250,9 +250,4 @@ test('a group whose every pill is ruled out is written as one `!( … )`, and re
   const unfinished: Leaf = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
 
   expect(arranged(all(no('shiny'), no('lucky'), unfinished))).toBe('!(shiny, lucky)');
-
-  // Safe to transfer, opened into its pills, comes back as one bracket behind a `!`.
-  const transfer = BUILT_IN_FILTERS.find(({ id }) => id === 'transfer');
-
-  expect(transfer && arranged(builtInTree(transfer))).toMatch(/^!\(shiny, xxl, xxs, .*, \(shadow & 3\*\), /);
 });

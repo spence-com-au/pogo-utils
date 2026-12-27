@@ -61,8 +61,8 @@ test('every help sentence closes the backticks it opens', () => {
 /**
  * A pill on the canvas is its label, with the category's name in front only where the category is `namedOnPill` — most
  * are not, and the four type categories share a hue, so neither position nor colour says which category a pill came
- * from. So a label that reads as a quantifier names nothing a reader can act on: *Safe to transfer* would draw
- * `!background` as a pill reading `Any`.
+ * from. So a label that reads as a quantifier names nothing a reader can act on: `background` would draw as a pill
+ * reading `Any`.
  */
 test('no label leans on the heading above it to say what it is', () => {
   const bare = new Set(['all', 'any', 'both', 'either', 'neither', 'none']);

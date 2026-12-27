@@ -532,7 +532,6 @@ test('an unfolded phone, squatter than 16:9, is refused before a tap, even with 
 
 test("a name is cut at the last word inside the game's 12 characters, and only cut mid-word where it must be", () => {
   expect(fitName('Legacy moves')).toBe('Legacy moves');
-  expect(fitName('Safe to transfer')).toBe('Safe to');
   expect(fitName('Special moves')).toBe('Special');
   expect(fitName('Legacy moves too')).toBe('Legacy moves');
   expect(fitName('Unbreakablestring')).toBe('Unbreakables');

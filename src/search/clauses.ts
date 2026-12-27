@@ -56,8 +56,7 @@ export const CLAUSES = 1000;
 /**
  * As many pills as those clauses are let hold between them, a pill counting once for each clause it is repeated in.
  * Clauses alone are not the length: `(a&b),(c&d),mew,mewtwo` is four clauses that each repeat both names, and with
- * brackets of 31 and 32 beside 300 names it is 992 clauses and a string of over a megabyte. Two of the site's own
- * filters ruled out, `!filter(Legacy moves), !filter(Safe to transfer)`, already come to more than 20,000 pills.
+ * brackets of 31 and 32 beside 300 names it is 992 clauses and a string of over a megabyte.
  */
 export const PILLS = 50_000;
 
@@ -112,7 +111,7 @@ const IGNORES_NEGATION = 'the game ignores a negation on an IV term, so this ask
  * The buddy level is the third and the one that is not a quirk of the term itself: the same reference records that a
  * level search "will only return current buddy" where the game has failed to load, citing `https://redd.it/1hdfboq`.
  * That is a state rather than a spelling, so it reaches the positive form too — it is named here because the negative
- * is where it costs something, *Safe to transfer* ruling out the one Pokémon in hand instead of every Best Buddy.
+ * is where it costs something, `!buddy5` ruling out the one Pokémon in hand instead of every Best Buddy.
  *
  * Which is a choice rather than an oversight, and the asymmetry is in what the reader can see. A positive `buddy2-`
  * under that state answers with the one Pokémon in hand, and a list of one where a reader expected their Good Buddies

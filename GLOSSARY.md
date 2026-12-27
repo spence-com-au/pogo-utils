@@ -111,8 +111,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   allows.
 - **Results group:** The results gathered by **Group by**, one card per group with a count.
 - **Results picture:** The PNG **Save picture** downloads, every card the results list on one image.
-- **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo, Safe
-  to transfer, Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one.
+- **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo,
+  Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one.
 - **Game favourite:** A search saved in the game, under Favorite in its storage search panel. **Send to phone** saves
   the search filters the reader picks as game favourites. Not a PGSharp favourite.
 - **Search view:** The sort and grouping of the results, carried in the link.
