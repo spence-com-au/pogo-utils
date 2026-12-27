@@ -61,9 +61,11 @@ import { cloudsOver, resultsOf, shownName, sorted, sprites, whyUnchecked } from 
 import type { PictureCard } from '../search/picture.js';
 import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import {
+  changedInGroup,
   falling,
   GROUP_FIELDS,
   isDefaultSort,
+  sortKeys,
   SORTS,
   sortOf,
   turned,
@@ -809,7 +811,7 @@ function Adding({
  * The sort as a row of pills beside the Group button, one to each key, in the order they apply: each key after the
  * first orders only what the keys before it leave level. Pressing a pill turns its key the other way, its arrow showing
  * which, and its ✕ takes it off, but for the default Recent, where there is nothing to take off. **+** adds a key from
- * the orders not in use, `withKey` saying where. Count is offered only while the cards are grouped.
+ * the orders not in use, `withKey` saying where. Count is offered only while the cards are groups.
  *
  * Each press is handed up as a change to the sort there is by then: one straight after typing in the Search box has the
  * box read first, and is not to undo a sort typed there.
@@ -1854,6 +1856,9 @@ export function Results({
   const heading = headingOf(total);
   const listed: readonly (Row | ResultsGroup)[] = opened?.rows ?? groups ?? ungrouped;
 
+  // Count orders groups, so the sort goes without it over the Pokémon of an open one, which it would leave as they are.
+  const ofGroups = groups !== null && opened === null;
+
   return (
     <section ref={sectionRef} class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
       <div class="results-head">
@@ -1874,7 +1879,11 @@ export function Results({
         {!folded && (
           <div class="arrange">
             <Grouping view={view} onGroup={onGroup} />
-            <Sorting sort={sort} grouped={grouped} onSort={onSort} />
+            <Sorting
+              sort={sortKeys(sort, ofGroups)}
+              grouped={ofGroups}
+              onSort={(change) => onSort(ofGroups ? change : (was) => changedInGroup(was, change))}
+            />
             {matches !== null && matches.length > 0 && (
               <SavePicture
                 listed={listed}

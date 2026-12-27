@@ -14,7 +14,7 @@ import { PUNCTUATION } from './parse.js';
 /**
  * The game's six orders, as its sort button lists them save that its Number reads Pokédex here, and two that are the
  * page's own: Shiny, and Count, the biggest results group first. Count orders results groups only, so the page offers
- * it while the results are grouped and nowhere else. Pokédex keeps the id `number`, which links already carry.
+ * it while it shows them and nowhere else. Pokédex keeps the id `number`, which links already carry.
  *
  * Each runs the first of its `ways`, the game's own for the game's six, or reversed, the second. `rising` is whether
  * the first runs from low to high, as Pokédex and Name do, and Recent, which counts the time since a Pokémon was
@@ -93,6 +93,25 @@ export function withKey(sort: readonly SortKey[], by: Sort): SortKey[] {
 /** The sort with the key `by` turned the other way, or as it is where it does not hold that key. */
 export const turned = (sort: readonly SortKey[], by: Sort): SortKey[] =>
   sort.map((key) => (key.by === by ? { ...key, reversed: !key.reversed } : key));
+
+/**
+ * The sort with `change` made to the keys that order the Pokémon of an open results group, which are all but Count.
+ * Count keeps its place among them, for the groups the reader goes back to. The default Recent stands in for no key
+ * there, so it is not written beside Count.
+ */
+export function changedInGroup(sort: readonly SortKey[], change: (sort: readonly SortKey[]) => SortKey[]): SortKey[] {
+  const keys = change(sortKeys(sort, false));
+  const at = sort.findIndex(({ by }) => by === 'count');
+  const count = sort[at];
+
+  if (count === undefined) {
+    return keys;
+  }
+
+  const before = sort.slice(0, at).filter(({ by }) => keys.some((key) => key.by === by));
+
+  return (isDefaultSort(keys) ? [] : keys).toSpliced(before.length, 0, count);
+}
 
 /**
  * The fields the cards can be grouped by, in the order the Group list shows them and a group's label reads them. Each

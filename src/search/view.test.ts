@@ -9,6 +9,7 @@ import { expect, test } from 'vitest';
 
 import { keys } from '../testing/search.js';
 import {
+  changedInGroup,
   DEFAULT_SORT,
   emptyView,
   falling,
@@ -21,6 +22,7 @@ import {
   withGroup,
   withKey,
   writeTail,
+  type SortKey,
   type View,
 } from './view.js';
 
@@ -47,6 +49,22 @@ test('a key turned runs the other way in its place, and one the sort does not ho
   expect(turned(keys('number,cp'), 'cp')).toEqual(keys('number,-cp'));
   expect(turned(keys('number,-cp'), 'cp')).toEqual(keys('number,cp'));
   expect(turned(keys('name'), 'recent')).toEqual(keys('name'));
+});
+
+test('a change to the sort in an open group is made to the keys but Count, which keeps its place among them', () => {
+  const changed = (sort: string, change: (was: readonly SortKey[]) => SortKey[]) => changedInGroup(keys(sort), change);
+
+  // Recent orders the Pokémon where Count is alone, and is a key of the sort only once the reader turns it.
+  expect(changed('count', (was) => turned(was, 'recent'))).toEqual(keys('count,-recent'));
+  expect(changed('count,-recent', (was) => turned(was, 'recent'))).toEqual(keys('count'));
+  expect(changed('count,-recent', (was) => was.filter(({ by }) => by !== 'recent'))).toEqual(keys('count'));
+  expect(changed('-count', (was) => withKey(was, 'cp'))).toEqual(keys('-count,cp'));
+
+  expect(changed('number,count,cp', (was) => turned(was, 'cp'))).toEqual(keys('number,count,-cp'));
+  expect(changed('number,count,cp', (was) => withKey(was, 'hp'))).toEqual(keys('number,count,cp,hp'));
+  expect(changed('number,count,cp', (was) => was.filter(({ by }) => by !== 'number'))).toEqual(keys('count,cp'));
+
+  expect(changed('cp', (was) => turned(was, 'cp'))).toEqual(keys('-cp'));
 });
 
 test('one field ticked in place of another keeps Count, and none ticked as the Group list shuts drops it', () => {
