@@ -1082,6 +1082,34 @@ test('a read that starts while the kept copy is parsed is not overwritten by it'
   expect(next.rows).toStrictEqual([{ dex: 1 }]);
 });
 
+test('a site backup restored during a read does not land over it, so what shows is what is kept', async () => {
+  mocks.parseSnapshot.mockImplementation((text: string) => ({ text }));
+  mocks.rowsOf.mockImplementation(({ text }: { text: string }) => [{ name: text }]);
+
+  // Each parse waits for the game master, the opened export's first.
+  const answers: ((gameMaster: object) => void)[] = [];
+  mocks.gameData.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+
+  const store = new InventoryStore(phones);
+  const opening = store.open(new Blob(['the opened export']));
+  await reached(answers);
+
+  const copy = { text: 'the export in the backup', at: 1_000 };
+  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
+  const restoring = store.restored();
+  await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+  answers[0]?.({});
+  await opening;
+  expect(store.restoring).toBe(false);
+  answers[1]?.({});
+  await restoring;
+
+  mocks.gameData.mockResolvedValue({});
+  expect(store.rows).toStrictEqual([{ name: 'the opened export' }]);
+  await kept(store.rows);
+});
+
 test('a read that fails while the kept copy is parsed falls back to the kept copy', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the old export']));
