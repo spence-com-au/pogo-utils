@@ -6,7 +6,7 @@
 import { XMLSerializer } from '@xmldom/xmldom';
 import { unzipSync } from 'fflate';
 import { h, options } from 'preact';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { download } from '../dom.js';
 import { inventoryStore } from '../inventory-store.js';
@@ -26,6 +26,9 @@ import { Results } from './search-results.js';
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useLayoutEffect() {} }));
 
 vi.mock('../dom.js', async (original) => ({ ...(await original<object>()), download: vi.fn() }));
+
+// So that the limit one test picks is not kept for the next.
+beforeEach(() => void installFakeStorage());
 
 /** The results of a search for all of `rows`, each picture they ask for answered with `status`. */
 function results(
@@ -161,6 +164,9 @@ function results(
 
 const pikachu = byForm('PikachuNormal');
 
+/** How long to wait for a save of hundreds of cards, which a busy machine can take over the usual second for. */
+const LARGE = { timeout: 4000 };
+
 test('saves every Pokémon found by its species, whatever the reader calls it, with its picture', async () => {
   const rows = Array.from({ length: 100 }, (_, index) => ({ ...pikachu, index, nickname: 'Sparky', cp: 1000 + index }));
   const { words, pictures, png, save, said } = results(rows);
@@ -215,7 +221,7 @@ test('goes on to more pictures past the limit picked, each saying which it is, a
   expect(download).toHaveBeenCalledOnce();
 
   const [zip, name, type] = vi.mocked(download).mock.lastCall ?? [];
-  const files = unzipSync(zip as Uint8Array);
+  const files = unzipSync(new Uint8Array(await (zip as Blob).arrayBuffer()));
 
   expect([name, type]).toEqual(['Trades_ Sam_Alex 2026-12-01.zip', 'application/zip']);
   expect(Object.keys(files)).toEqual(
@@ -248,6 +254,20 @@ test('keeps the limit picked for the next visit, and starts on none where it kep
 
   storage.setItem(COLUMNS_KEY, '12');
   expect(picked()).toBe('');
+});
+
+test('fills half the bar as the images are fetched and half as the pictures are drawn, never going back', async () => {
+  const { page, limit, save } = results(Array.from({ length: 70 }, (_, index) => ({ ...pikachu, index })));
+  const filled: (string | null | undefined)[] = [];
+
+  // Asked for once to each picture, as it is written.
+  vi.stubGlobal('requestAnimationFrame', () => {
+    filled.push(page.getElementsByTagName('progress')[0]?.getAttribute('value'));
+  });
+  send(limit as Element, { type: 'change', currentTarget: { value: '3' } });
+  save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+  expect(filled).toEqual(['0.5', '0.625', '0.75', '0.875']);
 });
 
 test('saves one picture as itself where all the cards are within the limit picked', async () => {
@@ -324,6 +344,15 @@ test('says so where some of the images did not load, but not of one the other si
   await vi.waitFor(() => expect(offline.said()).toMatch(/^Some of its images did not load\./));
   expect(download).toHaveBeenCalledOnce();
 
+  const unreadable = results([pikachu]);
+
+  vi.stubGlobal('createImageBitmap', async () => {
+    throw new Error('not an image');
+  });
+  unreadable.save();
+  await vi.waitFor(() => expect(unreadable.said()).toMatch(/^Some of its images did not load\./));
+  expect(download).toHaveBeenCalledOnce();
+
   const lacking = results([pikachu], { status: 404 });
 
   lacking.save();
@@ -362,14 +391,40 @@ test('cuts a long title short in the name of the file, but not in the picture', 
   expect(new TextEncoder().encode(name).length).toBeLessThan(244);
 });
 
-test('asks for no title for more cards than could be read, and says what to do', () => {
-  const { button, dialog, said } = results(
-    Array.from({ length: MOST_CARDS + 1 }, (_, index) => ({ ...pikachu, index })),
+test('goes on to another picture past the most cards that can be read on one, where no limit is picked', async () => {
+  const { words, form, save } = results(
+    Array.from({ length: MOST_CARDS + 1 }, (_, index) => ({ ...pikachu, index, cp: 1000 + index })),
   );
 
-  press(button as Element);
-  expect(said()).toBe('One picture holds 1,000 cards at most. Search for fewer, or group them.');
-  expect(dialog.showModal).not.toHaveBeenCalled();
+  expect(form?.textContent).toContain('1,000 (the most)');
+  expect(form?.textContent).not.toContain('No limit');
+  expect(form?.textContent).toContain('Save 2 in a ZIP');
+  save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalled(), LARGE);
+  expect(words.filter((word) => word.startsWith('CP '))).toHaveLength(MOST_CARDS + 1);
+  expect(words.filter((word) => word.endsWith(' of 2'))).toHaveLength(2);
+});
+
+test('has no more than 500 images coming at once, as Chromium refuses some of thousands', async () => {
+  const rows = Array.from({ length: 600 }, (_, index) => ({ ...pikachu, index, dex: 2000 + index }));
+  let coming = 0;
+  let most = 0;
+
+  const { asked, save, said } = results(rows, {
+    async answer() {
+      coming += 1;
+      most = Math.max(most, coming);
+      await new Promise((done) => setTimeout(done));
+      coming -= 1;
+    },
+  });
+
+  save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalled(), LARGE);
+  expect(most).toBe(500);
+  expect(new Set(asked.map(({ url }) => url)).size).toBe(600);
+  expect(asked).toHaveLength(600);
+  expect(said()).toBe('');
 });
 
 test('is not offered for a search that finds nothing', () => {
