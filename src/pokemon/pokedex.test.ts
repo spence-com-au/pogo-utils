@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 
 import { classesOf, type PokemonClass } from '../core/game-master.mts';
+import { ENTRY_BY_DEX } from '../pokedex/entries.js';
+import { placeOf } from '../pokedex/owned.js';
 import { siteGameMaster } from '../testing/game-master.mts';
 import CLASSES from './classes.json' with { type: 'json' };
 import { speciesNamed } from './pokedex.ts';
@@ -52,6 +54,27 @@ test('a species that comes only from Eggs, research and the GO Pass does not spa
   ].filter(({ spawns }) => spawns);
 
   expect(spawning.map(String)).toEqual([]);
+});
+
+test('a form made of a caught Pokémon does not spawn, and the one it is caught in does', () => {
+  // What the game master says a species turns into in battle alone.
+  const inBattle = DATA.forms
+    .filter(({ battleOnly }) => battleOnly)
+    .flatMap(({ dex, form }) => {
+      const entry = ENTRY_BY_DEX.get(dex);
+
+      return entry?.variants.filter(({ key }) => key === placeOf(entry, form)).map(({ pokemon }) => pokemon) ?? [];
+    });
+
+  expect(inBattle).toContain(speciesNamed('AEGISLASH').form('BLADE_FORME'));
+  expect(inBattle.filter(({ spawns }) => spawns).map(String)).toEqual([]);
+
+  // The news of Fashion Week 2021 has Furfrou in the wild in its Natural Form, and each trim as a change of form.
+  const caught = [speciesNamed('FURFROU').form('NATURAL_FORM'), speciesNamed('AEGISLASH').form('SHIELD_FORME')];
+  const trims = speciesNamed('FURFROU').variants.filter(({ form }) => form !== 'NATURAL_FORM');
+
+  expect(caught.map(({ spawns }) => spawns)).toEqual([true, true]);
+  expect(trims.map(({ pokemon }) => pokemon.spawns)).toEqual(Array(9).fill(false));
 });
 
 test('what spawns is what the game’s own news puts in the wild, in events alone or not', () => {

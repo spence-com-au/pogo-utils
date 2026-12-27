@@ -109,6 +109,13 @@ test('a species is watched until every form of it that spawns is marked', () => 
 
   expect(names(entry('Weezing'), weezing)).toEqual(['Galarian Weezing']);
   expect(watchedFor('shiny', weezing)).not.toContain(110);
+
+  // Nor do Furfrou's trims or Aegislash's Blade Forme, which are made of the one caught.
+  const caught = marksOf({ shiny: ['676/NATURAL_FORM', '681/SHIELD_FORME'] });
+
+  expect(names(entry('Aegislash'), caught)).toEqual(['Aegislash (Blade Forme)']);
+  expect(watchedFor('shiny', caught)).not.toContain(676);
+  expect(watchedFor('shiny', caught)).not.toContain(681);
 });
 
 test('with nothing marked every species that spawns is watched, and with everything marked none is', () => {
