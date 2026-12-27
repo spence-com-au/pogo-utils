@@ -34,6 +34,7 @@ import { eventTitle } from './events.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 import {
   among,
+  asCode,
   dateRange,
   holds,
   inForm,
@@ -250,7 +251,7 @@ function atom<T>(
           .map((piece) => (OUTSIDE.test(piece) ? piece : piece.trim() && `${name}(${wrap(piece.trim())})`))
           .join('');
 
-        throw new Error(`\`${name}(…)\` takes one value. Try \`${outside}\``);
+        throw new Error(`\`${name}(…)\` takes one value. Try ${asCode(outside)}`);
       }
 
       kind(body);

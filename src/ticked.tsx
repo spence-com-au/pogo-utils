@@ -1,18 +1,24 @@
-/**
- * A sentence split on its backticks: prose at the even positions and the quoted characters at the odd ones, the string
- * having begun outside a pair.
- *
- * **An unpaired tick is prose rather than markup**, so the tail it opens is rejoined and left as text. A refusal from
- * `search/parse.js` quotes a token the reader typed, and a reader can type a tick — in a name, where the box splits on
- * commas and leaves everything else alone. Pairing from the left and giving up on the last one is what keeps that from
- * setting the rest of the refusal in `<code>`: `terms.test.js` holds the help table to pairs, and this holds the
- * strings that arrive from outside any table.
- */
-export function spans(message: string): string[] {
-  const parts = message.split('`');
+/** Markdown's code: some backticks in a row, and the text from there to the next as many in a row. */
+const CODE = /(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/s;
 
-  return parts.length % 2 === 0 ? [...parts.slice(0, -2), parts.slice(-2).join('`')] : parts;
-}
+/**
+ * A sentence split on its code: prose at the even positions and the quoted characters at the odd ones, the string
+ * having begun outside a pair. A space inside each end of the code is no part of it, being there to hold a backtick of
+ * the text's own apart from those around it, as `asCode` puts one.
+ *
+ * **An unpaired tick is prose rather than markup**, so the rest of the sentence is left as text. `terms.test.js` holds
+ * the help table to pairs, and this holds the strings that arrive from outside any table, such as an error in the phone
+ * note.
+ */
+export const spans = (message: string): string[] =>
+  message.split(CODE).flatMap((part, index) => {
+    // Every third part from the second is the backticks in front of a piece of code.
+    if (index % 3 === 1) {
+      return [];
+    }
+
+    return index % 3 === 2 ? part.replace(/^ (.+) $/s, '$1') : part;
+  });
 
 /**
  * A sentence's backticked parts set in `<code>`, so that prose written in this repository's convention reads on screen

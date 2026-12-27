@@ -40,6 +40,17 @@ export interface Period {
 }
 
 /**
+ * What a reader typed, as a refusal quotes it: Markdown's code, which `ticked` draws. Text with backticks of its own
+ * goes between more of them than it has in a row, with a space inside each end, as `` a`b `` is written.
+ */
+export function asCode(typed: string): string {
+  const longest = Math.max(0, ...(typed.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = '`'.repeat(longest + 1);
+
+  return longest === 0 ? `${fence}${typed}${fence}` : `${fence} ${typed} ${fence}`;
+}
+
+/**
  * What parts one word from the next: a space, or the punctuation the query itself is read by, which the Search box
  * writes as a space. `PUNCTUATION` in `parse.ts` lists it, but that file reaches this one through `atoms.ts`.
  */
@@ -244,7 +255,7 @@ function spanOf(pattern: RegExp, value: string, what: string): Span {
   const [, low, dash, high] = pattern.exec(value) ?? [];
 
   if (low === undefined && high === undefined) {
-    throw new Error(`\`${value}\` is not ${what}`);
+    throw new Error(`${asCode(value)} is not ${what}`);
   }
 
   const from = low === undefined ? null : Number(low);
@@ -355,7 +366,7 @@ export function dateRange(value: string): Period {
     throw new Error(
       from !== undefined && to !== undefined
         ? `A date range takes \`..\` between its dates, as in \`${from}..${to}\``
-        : `\`${value}\` is not a date or a range of them, such as \`2024-06\` or \`2024-06-01..2024-06-15\``,
+        : `${asCode(value)} is not a date or a range of them, such as \`2024-06\` or \`2024-06-01..2024-06-15\``,
     );
   }
 
