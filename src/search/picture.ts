@@ -31,7 +31,7 @@ export interface PictureCard {
 }
 
 /**
- * The most cards one picture holds. This many fill `MOST_PIXELS` with the names some 10 pixels high, and more would be
+ * The most cards one picture holds. This many fill `MOST_PIXELS` with the names some 12 pixels high, and more would be
  * too small to read.
  */
 export const MOST_CARDS = 1000;
@@ -45,10 +45,9 @@ const MOST_SCALE = 2;
 /** The sizes the picture is laid out in, before it is scaled. */
 export const SIZES = {
   margin: 16,
-  gap: 8,
-  card: 136,
-  padding: 8,
-  stage: 84,
+  gap: 4,
+  card: 112,
+  padding: 6,
   nameLine: 16,
   extraLine: 14,
 
@@ -56,8 +55,16 @@ export const SIZES = {
   head: 56,
   titleLine: 26,
 
-  /** The line the number is on, and the corner mark beside it. */
-  top: 20,
+  /** The line the number is on, which a picture without numbers goes without. */
+  top: 14,
+
+  /**
+   * How tall a card's art is, and the height and width of the Pokémon over it. That stands on the bottom of the art and
+   * rises above its top, into the number's line, where its picture is blank: of 120 of the game's, 95% have nothing in
+   * the top tenth.
+   */
+  stage: 74,
+  sprite: 84,
 } as const;
 
 /** How wide a line of a card's text can be. */
@@ -71,6 +78,9 @@ export interface Placed {
   height: number;
   name: string[];
   extra: string[];
+
+  /** Where its art goes down from, under the number's line. */
+  stageY: number;
 }
 
 /** `text` in lines of whole words, `widthOf` each no more than `width` but for a word that is wider by itself. */
@@ -100,7 +110,8 @@ export function layOut(
   cards: readonly PictureCard[],
   widthOf: Record<'title' | 'name' | 'extra', (line: string) => number>,
 ): { heading: string[]; placed: Placed[]; width: number; height: number; scale: number } {
-  const { margin, gap, head, titleLine, card: across, padding, top, stage, nameLine, extraLine } = SIZES;
+  const { margin, gap, head, titleLine, card: across, padding, stage, nameLine, extraLine } = SIZES;
+  const top = cards.some(({ number }) => number !== '') ? SIZES.top : 0;
   const columns = Math.max(3, Math.ceil(Math.sqrt(cards.length)));
   const width = 2 * margin + columns * (across + gap) - gap;
   const heading = wrapped(title, width - 2 * margin, widthOf.title);
@@ -115,9 +126,12 @@ export function layOut(
     }));
 
     const text = Math.max(...row.map(({ name, extra }) => name.length * nameLine + extra.length * extraLine));
-    const tall = padding + top + stage + gap / 2 + text + padding;
+    const stageY = y + padding + top;
+    const tall = padding + top + stage + text + padding;
 
-    placed.push(...row.map((one, column) => ({ ...one, x: margin + column * (across + gap), y, height: tall })));
+    placed.push(
+      ...row.map((one, column) => ({ ...one, x: margin + column * (across + gap), y, height: tall, stageY })),
+    );
     y += tall + gap;
   }
 

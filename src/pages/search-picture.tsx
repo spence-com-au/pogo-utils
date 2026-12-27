@@ -22,7 +22,7 @@ import { CLOUDS, CORNERS, OVERLAYS } from './search-icons.js';
 
 /** The marks' height and width, and the clouds' width: twice what they are drawn at, for a picture at its sharpest. */
 const MARK = 16;
-const CLOUD = { width: SIZES.stage, height: (SIZES.stage * 15.5) / 59 };
+const CLOUD = { width: SIZES.sprite, height: (SIZES.sprite * 15.5) / 59 };
 
 /** One of the cards' icons as an image a canvas can draw, inked in `color`. */
 async function iconImage(icon: VNode, { width, height }: { width: number; height: number }, color?: string) {
@@ -100,15 +100,14 @@ interface Images {
 /** Draws one card where `layOut` put it. */
 function drawCard(
   context: CanvasRenderingContext2D,
-  { card, x, y, height, name, extra }: Placed,
+  { card, x, y, height, stageY, name, extra }: Placed,
   { pictures, marks, clouds }: Images,
   font: (size: number, weight?: number) => string,
 ) {
-  const { card: across, padding, top, stage, nameLine, extraLine, gap } = SIZES;
+  const { card: across, padding, top, stage, sprite: size, nameLine, extraLine } = SIZES;
   const middle = x + across / 2;
   const left = x + padding;
   const right = x + across - padding;
-  const head = y + padding + top;
   const art = card.art === null ? undefined : pictures.get(card.art);
   const sprite = card.sprite ? pictures.get(card.sprite) : undefined;
 
@@ -123,24 +122,20 @@ function drawCard(
   context.strokeStyle = COLOURS.border;
   context.stroke();
 
-  context.fillStyle = COLOURS.text;
-  context.font = font(14, 700);
-  context.fillText(card.number, middle, y + padding + top / 2);
-
   // The art fills the stage, cropped to its shape from the top, as the page's cards have it.
   if (art !== undefined) {
     const share = Math.min(art.width / TEXT_WIDTH, art.height / stage);
     const [width, tall] = [TEXT_WIDTH * share, stage * share];
 
     context.save();
-    box(left, head, TEXT_WIDTH, stage, 6);
+    box(left, stageY, TEXT_WIDTH, stage, 6);
     context.clip();
-    context.drawImage(art, (art.width - width) / 2, 0, width, tall, left, head, TEXT_WIDTH, stage);
+    context.drawImage(art, (art.width - width) / 2, 0, width, tall, left, stageY, TEXT_WIDTH, stage);
     context.restore();
   }
 
   if (card.lucky) {
-    const glow = context.createRadialGradient(middle, head + stage / 2, 0, middle, head + stage / 2, stage / 2);
+    const glow = context.createRadialGradient(middle, stageY + stage / 2, 0, middle, stageY + stage / 2, stage / 2);
     const [inner, gold, edge] = COLOURS.lucky;
 
     // The stylesheet's 50% and 71% are of the way to the portrait's corner, and these of the way to its side.
@@ -148,32 +143,37 @@ function drawCard(
     glow.addColorStop(0.7, gold);
     glow.addColorStop(1, edge);
     context.fillStyle = glow;
-    context.fillRect(middle - stage / 2, head, stage, stage);
+    context.fillRect(middle - stage / 2, stageY, stage, stage);
   }
 
   if (sprite !== undefined) {
-    context.drawImage(sprite, middle - stage / 2, head, stage, stage);
+    context.drawImage(sprite, middle - size / 2, stageY + stage - size, size, size);
   } else if (card.sprite === null) {
     context.fillStyle = COLOURS.muted;
     context.font = font(28);
-    context.fillText('?', middle, head + stage / 2);
+    context.fillText('?', middle, stageY + stage / 2);
   }
 
   if (card.clouds) {
-    context.drawImage(clouds, middle - CLOUD.width / 2, head, CLOUD.width, CLOUD.height);
+    context.drawImage(clouds, middle - CLOUD.width / 2, stageY, CLOUD.width, CLOUD.height);
   }
+
+  // Over the few pictures tall enough to reach it.
+  context.fillStyle = COLOURS.text;
+  context.font = font(14, 700);
+  context.fillText(card.number, middle, y + padding + top / 2);
 
   for (const corner of ['top-left', 'bottom-left', 'bottom-right'] as const) {
     const kinds = card.marks.filter((kind) => CORNERS[kind] === corner);
     const from = corner === 'bottom-right' ? right - kinds.length * (MARK + 3) + 3 : left;
-    const down = corner === 'top-left' ? y + padding : head + stage - MARK;
+    const down = corner === 'top-left' ? y + padding : stageY + stage - MARK;
 
     kinds.forEach((kind, index) => {
       const image = marks.get(kind);
       const at = from + index * (MARK + 3);
 
       // On a disc of the card's own colour over the art, so that a busy one does not hide it.
-      if (art !== undefined && corner !== 'top-left') {
+      if (art !== undefined) {
         box(at - 2, down - 2, MARK + 4, MARK + 4, MARK);
         context.fillStyle = COLOURS.panel;
         context.fill();
@@ -185,7 +185,7 @@ function drawCard(
     });
   }
 
-  let line = head + stage + gap / 2;
+  let line = stageY + stage;
 
   const write = (lines: readonly string[], tall: number) => {
     for (const words of lines) {

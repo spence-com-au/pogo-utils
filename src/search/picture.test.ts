@@ -41,12 +41,22 @@ test('the cards go in the results’ order, each row as tall as its tallest card
   expect(height).toBe((fourth?.y ?? 0) + (fourth?.height ?? 0) + SIZES.margin);
 });
 
+test('a picture without numbers goes without their line, on every row', () => {
+  const cards = Array.from({ length: 9 }, () => card());
+  const numbered = laidOut(cards);
+  const bare = laidOut(cards.map((one) => ({ ...one, number: '' })));
+
+  expect(numbered.height - bare.height).toBe(3 * SIZES.top);
+  expect(numbered.placed.map(({ y, stageY }) => stageY - y)).toEqual(Array(9).fill(SIZES.padding + SIZES.top));
+  expect(bare.placed.map(({ y, stageY }) => stageY - y)).toEqual(Array(9).fill(SIZES.padding));
+});
+
 test('a title too long for one line runs on to more, and the cards make way for it', () => {
   const short = laidOut([card()]);
   const long = laidOut([card()], 'Everything I can trade with you from far away before the season ends');
 
   expect(short.heading).toEqual(['5 Pokémon']);
-  expect(long.heading).toEqual(['Everything I can trade with you from far away before the', 'season ends']);
+  expect(long.heading).toEqual(['Everything I can trade with you from far away', 'before the season ends']);
   expect((long.placed[0]?.y ?? 0) - (short.placed[0]?.y ?? 0)).toBe(SIZES.titleLine);
   expect(long.height - short.height).toBe(SIZES.titleLine);
 });
@@ -59,5 +69,5 @@ test('a few cards are drawn sharp, and as many as it holds fit a canvas on an iP
   );
 
   expect(Math.floor(width * scale) * Math.floor(height * scale)).toBeLessThanOrEqual(4096 * 4096);
-  expect(13 * scale).toBeGreaterThan(9.5);
+  expect(13 * scale).toBeGreaterThan(11.5);
 });
