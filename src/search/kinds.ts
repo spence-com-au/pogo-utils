@@ -137,6 +137,14 @@ export function starts(name: string, typed: string) {
 }
 
 /**
+ * Whether a species' name, or what follows a space or a sign in it, starts with what was typed, so `mime` finds Mr.
+ * Mime beside Mime Jr. and `oh` finds Ho-Oh. The community phrase list says that the game finds a species so, under
+ * "Mid-name Search", but neither a nickname nor a family by its `+`.
+ */
+export const startsSpecies = (species: string, typed: string) =>
+  species.split(/[^\p{Letter}\p{Number}]+/u).some((_, at, parts) => starts(parts.slice(at).join(' '), typed));
+
+/**
  * Whether a name is what was typed, all of it, folded as `starts` folds both: an exact `tag("keep")` finds `Keep` and
  * not `Keepers`.
  */

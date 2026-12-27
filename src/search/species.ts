@@ -75,8 +75,10 @@ const NUMBERED = Object.entries(POKEMON).map(([constant, species]) => ({
  * `saur` and `mime` their reductions and leaves every reduction that is taken true whichever reading is right.
  *
  * The community phrase list looks like it settles this and does not: both its rows saying a name matches "anywhere"
- * are *Pokédex* rows, where its storage row for `{name}` gives `vulpix` and `vulp` — two prefixes. Widening this on
- * those quotations would trade every shortened name for a search that finds nothing.
+ * are *Pokédex* rows, where its storage row for `{name}` gives `vulpix` and `vulp` — two prefixes. Its other storage
+ * row on part of a name, "Mid-name Search", reaches only the text after a space or a sign, as `koko` does in Tapu Koko.
+ * The judge reads a name so (`startsSpecies`), but `saur` is still in doubt. Widening this on those quotations would
+ * trade every shortened name for a search that finds nothing.
  */
 export function dexOf(fragment: string): number[] | null {
   const contains = holding(fragment);
