@@ -766,6 +766,21 @@ test('a pill keeps to the box it is in at every width, so its ✕ stays in sight
   expect(declared.get(".pill:not([data-kind='range']) .face overflow-wrap")).toBe('anywhere');
 });
 
+test('a row of buttons takes another line where a phone zoomed in to 200% has no room for them all', () => {
+  // Those that did not went past the edge of the window, where Import on the Pokédex could not be reached (#2778).
+  for (const [sheet, row] of [
+    ['pokedex', '.marking'],
+    ['events', '.viewtoggle'],
+    ['nav', '.menu-actions'],
+    ['nav', '.read-bar-actions'],
+    ['search', '.naming .buttons'],
+    ['search', '.sending .buttons'],
+    ['map', '.route'],
+  ] as const) {
+    expect(declaredIn(sheet).get(`${row} flex-wrap`), row).toBe('wrap');
+  }
+});
+
 test('the page behind an open window keeps its place, and does not move sideways as the window opens', () => {
   const declared = declaredIn('theme');
 
