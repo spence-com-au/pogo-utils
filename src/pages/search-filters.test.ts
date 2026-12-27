@@ -3,7 +3,7 @@
  * the card the pointer is over or nearest, or in a column in the place of the nearest, and nowhere while that is its
  * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box, what goes
  * with one removed, what the dialog that saves one says and asks of a name already taken, and what a second press soon
- * after a filter's, its ✕'s or the dialog's does.
+ * after a filter's, its ✕'s, its eye's or the dialog's does.
  */
 
 import { h } from 'preact';
@@ -312,6 +312,38 @@ test('a press soon after one on the ✕ of a filter, in the same place, leaves t
 
   vi.advanceTimersByTime(AGAIN);
   expect(pressed(104, 210)).toBe(true);
+});
+
+test('a press soon after one on Hide is passed over where another filter moves up, and not where it stays', () => {
+  const pressed = windowHeld();
+
+  // Asked of each card as the panel is drawn.
+  vi.stubGlobal('HTMLElement', EventTarget);
+
+  for (const showHidden of [false, true]) {
+    const filters = {
+      own: OWN,
+      hidden: ['apex'],
+      order: [],
+      hiddenCount: 1,
+      showHidden,
+      removed: null,
+      toggleHidden: vi.fn(),
+      changeOwnFilters: vi.fn(),
+    };
+    const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
+    const panel = drawn(h(FiltersPanel, { ...props, onArrange() {} }));
+    const eyes = crossesOf(() => panel)();
+
+    for (const name of ['Hide Nundo', 'Hide Shiny by CP']) {
+      pressCross(eyes.find((one) => one.getAttribute('aria-label') === name) as Element, 100, 200);
+      expect(pressed(104, 210), name).toBe(showHidden);
+      vi.advanceTimersByTime(AGAIN);
+    }
+
+    expect(filters.toggleHidden).toHaveBeenCalledOnce();
+    expect(filters.changeOwnFilters).toHaveBeenCalledOnce();
+  }
 });
 
 test('the saving dialog tells a screen reader that a name is taken, in a line it follows from the start', () => {
