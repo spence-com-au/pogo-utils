@@ -105,18 +105,18 @@ if (channel !== null) {
 class Unloaded extends Error {}
 
 /**
- * A chunk a press or the panel waits on, through `loadChunk`. Why one did not load goes to the console, being the
- * browser's own words with the address of a file of the site's in them.
+ * A chunk the panel, a press in it or Send to phone waits on, through `loadChunk`. Why one did not load goes to the
+ * console, being the browser's own words with the address of a file of the site's in them.
  */
-const panelChunk = <T,>(load: () => Promise<T>): Promise<T> =>
+export const panelChunk = <T,>(load: () => Promise<T>): Promise<T> =>
   loadChunk(load).catch((e: unknown) => {
-    console.error(`could not load what the phone panel needs: ${said(e)}`);
+    console.error(`could not load one of the site’s files: ${said(e)}`);
 
     throw new Unloaded(unloadedAdvice(e), { cause: e });
   });
 
-/** That `what` could not be done, with the reason given, as by the phone, or what to do where a file did not load. */
-const failure = (what: string, e: unknown) => `${what}${e instanceof Unloaded ? '.' : ':'} ${said(e)}`;
+/** What went wrong, with the reason given, as by the phone, or what to do where a file did not load. */
+export const failure = (what: string, e: unknown) => `${what}${e instanceof Unloaded ? '.' : ':'} ${said(e)}`;
 
 /** Answers once a phone is held, true, or once `ms` has gone by without one, false. */
 function heldWithin(ms: number): Promise<boolean> {
