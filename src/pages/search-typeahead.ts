@@ -115,7 +115,7 @@ export interface TypeaheadInputs {
 export const AGAIN = 500;
 
 /** Whether `target` is in one of the buttons round the box, which a change to its height moves. */
-const roundBox = (target: EventTarget | null) =>
+export const roundBox = (target: EventTarget | null) =>
   target instanceof Element && target.closest('.output :is(button, label, summary)') !== null;
 
 /** Whether `target` is in a result card, which a new search can take off the page. */

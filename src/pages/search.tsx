@@ -501,7 +501,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               class="open"
               aria-label={`Show what ${reference} holds`}
               title="Show what this filter holds"
-              onClick={() => edit((tree) => update(tree, path, (node) => opened(node, known) ?? node))}
+              onClick={() => {
+                bounds.dropHeld();
+                edit((tree) => update(tree, path, (node) => opened(node, known) ?? node));
+              }}
             >
               …
             </button>
@@ -511,7 +514,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             type="button"
             class="drop"
             aria-label={`Remove ${leafLabel(leaf)}`}
-            onClick={() => edit((tree) => update(tree, path, () => null))}
+            onClick={() => {
+              bounds.dropHeld();
+              edit((tree) => update(tree, path, () => null));
+            }}
           >
             ✕
           </button>
