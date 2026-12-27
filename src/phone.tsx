@@ -203,7 +203,7 @@ export function Yours({
                   {' This browser could not save them, so they last until you close the page.'}
                 </span>
               )}
-              {inventory.setAside && ' Yours come back when you disconnect the demo phone.'}
+              {inventory.ownWaiting && ' Yours come back when you disconnect the demo phone.'}
               {marked && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
               {phone === null &&
                 (folder !== null

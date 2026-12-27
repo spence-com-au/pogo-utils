@@ -169,7 +169,7 @@ export class InventoryStore extends Store {
   #madeUp = false;
 
   /** Whether an export of the reader's own was kept as the demo phone's rows landed, or has been since. */
-  #setAside = false;
+  #ownWaiting = false;
 
   /** Whether another tab has kept an export since the one the rows came from. */
   #behind = false;
@@ -262,8 +262,8 @@ export class InventoryStore extends Store {
    * Whether the reader's own Pokémon come back once the demo phone, whose rows are on show, is let go. Looked up as
    * those land, so known a moment after.
    */
-  get setAside(): boolean {
-    return this.#madeUp && this.#setAside;
+  get ownWaiting(): boolean {
+    return this.#madeUp && this.#ownWaiting;
   }
 
   /** Has `rows` marked on the Pokédex, and tells the store's readers once they are. */
@@ -325,7 +325,7 @@ export class InventoryStore extends Store {
       this.#behind = true;
 
       if (this.#madeUp) {
-        this.#setAside = true;
+        this.#ownWaiting = true;
         this.emit();
       } else if (!this.#busy()) {
         void this.restore();
@@ -341,7 +341,7 @@ export class InventoryStore extends Store {
     this.#restoring = null;
 
     if (this.#madeUp) {
-      this.#setAside = false;
+      this.#ownWaiting = false;
       this.emit();
     } else if (this.#reading !== 'file' && this.#reading?.serial === DEMO_SERIAL) {
       // What the demo phone's read is about to land was never in the kept copy, so only what is on show goes.
@@ -802,7 +802,7 @@ export class InventoryStore extends Store {
       } else {
         void this.#readKept().then((own) => {
           if (this.#token === token) {
-            this.#setAside = own !== null;
+            this.#ownWaiting = own !== null;
             this.emit();
           }
         });
@@ -931,7 +931,7 @@ export class InventoryStore extends Store {
     this.exportedOn = null;
     this.readAt = null;
     this.unkept = false;
-    this.#setAside = false;
+    this.#ownWaiting = false;
     this.#madeUp = false;
     this.#behind = false;
   }
