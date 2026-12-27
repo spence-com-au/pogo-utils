@@ -1295,11 +1295,27 @@ body[data-page='events'] {
     color: var(--muted);
   }
 
-  /* A past event dims, as its card and its bar do, and so does a dismissed one, which its label tells from the past. */
+  /**
+   * A past event dims, as its card and its bar do, and so does a dismissed one, which its label tells from the past.
+   * The swatch fades, but the name only takes the grey of the time, since small words any fainter are hard to read.
+   */
 
   .agenda-row.ended,
   .agenda-row.dismissed {
+    color: var(--muted);
+  }
+
+  .agenda-row.ended::before,
+  .agenda-row.dismissed::before {
     opacity: 0.55;
+  }
+
+  /* A contrast theme takes that grey off, and has one of its own. */
+  @media (forced-colors: active) {
+    .agenda-row:is(.ended, .dismissed),
+    .agenda-row:is(.ended, .dismissed) .agenda-when {
+      color: GrayText;
+    }
   }
 
   /* The card's New mark and dashed edge, as labels: the row is a link, and a button cannot sit inside one. */
@@ -1500,12 +1516,14 @@ body[data-page='events'] {
    */
 
   .bar {
+    --bar-fill: var(--type-color, var(--track));
+
     position: absolute;
     display: flex;
     align-items: center;
     padding: 0 var(--bar-pad);
     border-radius: 5px;
-    background: var(--type-color, var(--track));
+    background: var(--bar-fill);
     color: var(--on-type);
     font-size: var(--bar-text);
     line-height: normal;
@@ -1560,11 +1578,30 @@ body[data-page='events'] {
     right: 100%;
   }
 
-  /* A past or a dismissed event keeps its type colour but dims, matching the cards and the calendar's rows. */
+  /**
+   * A past or a dismissed event keeps its type colour but dims, matching the cards and the calendar's rows. Its fill
+   * fades into the page, far enough for a name on it to read at 4.5:1 in the page's own ink on every type, under the
+   * pointer as well. A name beside it is on the page itself, and takes the grey of a calendar row's.
+   */
 
   .bar.ended,
   .bar.dismissed {
-    opacity: 0.55;
+    --bar-fill: color-mix(in srgb, var(--type-color, var(--track)) 35%, var(--bg));
+
+    color: var(--text);
+  }
+
+  .bar.ended .beside,
+  .bar.dismissed .beside {
+    color: var(--muted);
+  }
+
+  /* A contrast theme takes the fill and that grey off, and has a grey of its own. */
+  @media (forced-colors: active) {
+    .bar:is(.ended, .dismissed),
+    .bar:is(.ended, .dismissed) .beside {
+      color: GrayText;
+    }
   }
 
   /**
@@ -1574,7 +1611,7 @@ body[data-page='events'] {
    */
 
   .bar.dismissed:not(:focus-visible) {
-    outline: 2px dashed var(--text);
+    outline: 2px dashed var(--muted);
     outline-offset: -2px;
   }
 
@@ -1614,7 +1651,7 @@ body[data-page='events'] {
   /* Towards the page's own ink, which is dark where the bar's text is white and pale where it is dark. */
   .bar:hover {
     z-index: 2;
-    background: color-mix(in srgb, var(--type-color, var(--track)) 88%, var(--text));
+    background: color-mix(in srgb, var(--bar-fill) 88%, var(--text));
   }
 
   /**
