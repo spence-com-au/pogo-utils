@@ -39,7 +39,7 @@ import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
-import { pressOnce, showTabbedTo } from '../focus.js';
+import { isFocusLost, pressOnce, showTabbedTo } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { toHash, writeQuery } from '../router.js';
@@ -47,6 +47,7 @@ import { useInventory } from '../inventory-store.js';
 import { JsonFileButton } from '../json-file-button.js';
 import { LOCALE } from '../locale.js';
 import { openPhonePanel } from '../phone.js';
+import { usePicture } from '../picture.js';
 import { closeOnBackdrop, isRepeated } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { Sprite } from '../sprite.js';
@@ -61,22 +62,15 @@ const ALL_REGIONS = { name: 'All regions', starters: [25, 133, 151] } as const;
 
 /**
  * A type as the game's entry screen draws one: its round icon in a pill of its own colour, with its name beside it. An
- * icon that does not arrive is hidden rather than left as the browser's broken-image glyph. Hiding the element will do
- * where `Sprite` keeps the URL that failed, since badges are keyed by type and so an icon's `src` never changes.
+ * icon that does not arrive is hidden rather than left as the browser's broken-image glyph.
  */
 function TypeBadge({ type }: { type: string }) {
+  const src = typeIcon(type);
+  const { missing, asked, onError } = usePicture(src);
+
   return (
     <span class="type" style={{ '--type': colourOf(type), '--type-ink': inkOn(type) }}>
-      <img
-        src={typeIcon(type)}
-        alt=""
-        width={20}
-        height={20}
-        decoding="async"
-        onError={(event) => {
-          event.currentTarget.hidden = true;
-        }}
-      />
+      <img key={asked} hidden={missing} src={src} alt="" width={20} height={20} decoding="async" onError={onError} />
       {type}
     </span>
   );
@@ -206,24 +200,26 @@ function Registered({
 
   return (
     <>
-      <dt id="registeredLabel">Registered</dt>
-      <dd>
-        {/* Keyed by hunt, so stepping to the next species keeps the focus on the switch that was pressed. */}
-        {switches(
-          'registeredLabel',
-          single.map((slot) => ({ ...slot, rowKey: slot.id })),
-        )}
-        {silent.length > 0 && (
-          <p class="note">
-            {silent.length === missing.length
-              ? 'PGSharp’s nearby feed cannot alert you to this one.'
-              : `PGSharp’s nearby feed cannot alert you for ${silent.map(({ label }) => label).join(', ')}.`}
-          </p>
-        )}
-      </dd>
+      <div>
+        <dt id="registeredLabel">Registered</dt>
+        <dd>
+          {/* Keyed by hunt, so stepping to the next species keeps the focus on the switch that was pressed. */}
+          {switches(
+            'registeredLabel',
+            single.map((slot) => ({ ...slot, rowKey: slot.id })),
+          )}
+          {silent.length > 0 && (
+            <p class="note">
+              {silent.length === missing.length
+                ? 'PGSharp’s nearby feed cannot alert you to this one.'
+                : `PGSharp’s nearby feed cannot alert you for ${silent.map(({ label }) => label).join(', ')}.`}
+            </p>
+          )}
+        </dd>
+      </div>
 
       {forms.length > 0 && (
-        <>
+        <div>
           <dt id="shiniesLabel">Shiny forms</dt>
           <dd>
             {switches(
@@ -231,7 +227,7 @@ function Registered({
               forms.map(({ key, name }) => ({ id: 'shiny', key, label: name, rowKey: key })),
             )}
           </dd>
-        </>
+        </div>
       )}
     </>
   );
@@ -294,7 +290,7 @@ function Detail({
   useEffect(() => {
     const dialog = prevRef.current?.closest('dialog');
 
-    if (document.activeElement !== document.body || !dialog?.open) {
+    if (!isFocusLost() || !dialog?.open) {
       return;
     }
 
@@ -355,7 +351,8 @@ function Detail({
       <div class="title">
         <span class="num">{numbered(entry.dex)}</span>
         <h2 id="detailName" aria-live="polite">
-          {entry.name}
+          {/* A new element for each name, as each count on Search is, so that a translated page shows it. */}
+          <span key={entry.name}>{entry.name}</span>
         </h2>
         {types.length > 0 && (
           <p class="types">
@@ -368,23 +365,33 @@ function Detail({
 
       <div class="info">
         <dl class="facts">
-          <dt>Region</dt>
-          <dd>{entry.generation === null ? '?' : `${regionOf(entry.dex) ?? '?'} — generation ${entry.generation}`}</dd>
+          <div>
+            <dt>Region</dt>
+            <dd>
+              {entry.generation === null ? '?' : `${regionOf(entry.dex) ?? '?'} — generation ${entry.generation}`}
+            </dd>
+          </div>
 
-          <dt>In Pokémon GO</dt>
-          <dd>{entry.released ? 'Yes' : 'Not yet'}</dd>
+          <div>
+            <dt>In Pokémon GO</dt>
+            <dd>{entry.released ? 'Yes' : 'Not yet'}</dd>
+          </div>
 
-          <dt>Shiny</dt>
-          <dd>{entry.shiny ? 'Available' : entry.released ? 'Not yet' : '—'}</dd>
+          <div>
+            <dt>Shiny</dt>
+            <dd>{entry.shiny ? 'Available' : entry.released ? 'Not yet' : '—'}</dd>
+          </div>
 
-          <dt>In the wild</dt>
-          <dd>{entry.spawns ? 'Spawns' : entry.released ? 'No' : '—'}</dd>
+          <div>
+            <dt>In the wild</dt>
+            <dd>{entry.spawns ? 'Spawns' : entry.released ? 'No' : '—'}</dd>
+          </div>
 
           {entry.categories.length > 0 && (
-            <>
+            <div>
               <dt>Category</dt>
               <dd>{entry.categories.map((id) => CATEGORY_LABELS.get(id)).join(', ')}</dd>
-            </>
+            </div>
           )}
 
           <Registered entry={entry} marks={marks} onMark={onMark} />
@@ -464,7 +471,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
    */
   const [marksBefore, setMarksBefore] = useState<Marks | null>(null);
 
-  /** The species marked last from its tile. */
+  /** The species marked last from its tile since marking was turned on. */
   const lastMarked = useRef<number | null>(null);
 
   /** The Pokédex walk's file the reader picked, until they choose what to do with it. */
@@ -729,7 +736,17 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 Import
               </JsonFileButton>
             )}
-            <button type="button" class={marking ? 'ghost done' : 'ghost'} onClick={() => setMarkingOn(!marking)}>
+            <button
+              type="button"
+              class={marking ? 'ghost done' : 'ghost'}
+              onClick={(event) => {
+                // The second press of a double one would turn marking back to what it was.
+                if (!isRepeated(event)) {
+                  lastMarked.current = null;
+                  setMarkingOn(!marking);
+                }
+              }}
+            >
               {marking ? 'Done' : 'Mark what you have'}
             </button>
           </div>
@@ -862,11 +879,16 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                     // Opened by the page rather than by the link, for Back to close it.
                     event.preventDefault();
 
+                    // The second press of a double tap would take the mark straight off again or, with none made yet,
+                    // is on whatever tile was behind the button that turned marking on. On another tile than the one
+                    // marked last it counts, since a phone counts quick taps on two neighbours as a double one too.
+                    if (marking && isRepeated(event) && (lastMarked.current ?? entry.dex) === entry.dex) {
+                      return;
+                    }
+
                     if (!only || state.mode === 'pokemon') {
                       setState((was) => ({ ...was, open: entry.dex }));
-                    } else if (!isRepeated(event) || lastMarked.current !== entry.dex) {
-                      // The second press of a double tap would take the mark straight off again. Only on the same tile,
-                      // since a phone counts quick taps on two neighbours as a double one too.
+                    } else {
                       lastMarked.current = entry.dex;
                       mark(state.mode, only.key);
                     }
@@ -1155,7 +1177,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </p>
         <p>
           Pictures are the game's own, from PokeMiners, or PokeAPI's sprite where the game has none. The link updates as
-          you filter, so you can share or bookmark a view.
+          you filter, so you can share or bookmark a view. A link holds the filters but not what you have marked, so
+          somebody you send a Missing list to sees their own.
         </p>
         <p>This site is unofficial.</p>
       </footer>

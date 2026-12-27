@@ -147,6 +147,23 @@ test('saving under a name already taken replaces that filter where it stands', (
   expect(copied('filter(Shinies)')).toBe('shiny & lucky');
 });
 
+test('filters whose names differ by a symbol or an emoji are each kept, and each found by its own name', () => {
+  const pairs = [
+    ['Nidoran♀', 'Nidoran♂'],
+    ['CP <1500', 'CP >1500'],
+    ['🔥 counters', '💧 counters'],
+    ['Raid 5★', 'Raid 5'],
+  ] as const;
+
+  for (const [one, other] of pairs) {
+    storeOwnFilters(withOwnFilter([own(one, 'shiny')], own(other, 'lucky')));
+
+    expect(loadOwnFilters().map(({ label }) => label)).toEqual([one, other]);
+    expect(copied(`filter(${one})`)).toBe('shiny');
+    expect(copied(`filter(${other})`)).toBe('lucky');
+  }
+});
+
 test('removing a filter leaves the rest in order', () => {
   expect(withoutOwnFilter([shiny, lucky], 'Shinies')).toEqual([lucky]);
   expect(withoutOwnFilter([shiny, lucky], 'Nothing by that name')).toEqual([shiny, lucky]);
@@ -318,6 +335,30 @@ test('a filter stands in the order by its id or its name folded, so one of the r
   // Saving `apex` over `Apex` keeps its place, as saving it keeps its place in the list.
   expect(ownKey('APEX ')).toBe(ownKey('Apex'));
   expect(ownKey('🦄')).not.toBe(ownKey('🐉'));
+});
+
+test('a place in the order and a pick kept before symbols counted are still those of the filter they were', () => {
+  const keptBefore = JSON.stringify(['own:nidoran', 'builtin:legacymovesets', 'own:bigones']);
+
+  storeOwnFilters([own('Big ones', 'xxl'), own('Nidoran♀', 'shiny'), own('Nidoran♂', 'lucky')]);
+  storage.setItem(ORDER_KEY, keptBefore);
+  storage.setItem(PICKED_KEY, keptBefore);
+
+  expect(loadOrder()).toEqual(['own:nidoran♀', 'builtin:legacymoves', 'own:bigones']);
+  expect(loadPicked()).toEqual(['own:nidoran♀', 'builtin:legacymoves', 'own:bigones']);
+
+  // One saved later under just the name they were kept by takes neither.
+  storeOwnFilters([...loadOwnFilters(), own('Nidoran', 'xxs')]);
+
+  expect(loadOrder()).toEqual(['own:nidoran♀', 'builtin:legacymoves', 'own:bigones']);
+  expect(loadPicked()).toEqual(['own:nidoran♀', 'builtin:legacymoves', 'own:bigones']);
+});
+
+test('a filter named in emoji alone keeps its place too, though its key held the spaces and invisible marks in it', () => {
+  storeOwnFilters([own('❤\uFE0F', 'shiny'), own('🦄 🐉', 'lucky'), own('👩\u200D🚀', 'xxl')]);
+  storage.setItem(ORDER_KEY, JSON.stringify(['own:🦄 🐉', 'own:👩\u200D🚀', 'own:❤\uFE0F']));
+
+  expect(loadOrder()).toEqual(['🦄 🐉', '👩\u200D🚀', '❤\uFE0F'].map(ownKey));
 });
 
 /** Three built-ins and two of the reader's own, which the order tests put in every order. */
@@ -578,6 +619,15 @@ test('a filter that would reach itself is refused at save, directly or through o
   expect(refersToItself(own('Apex', 'filter(Apex) & shiny'), kept)).toBe(true);
 });
 
+test('a filter that names itself without its symbols is refused at save as well', () => {
+  const saved = [own('Nidoran♀', 'shiny')];
+
+  expect(refersToItself(own('Nidoran♀', 'filter(nidoran) & lucky'), saved)).toBe(true);
+
+  // The other Nidoran names the one saved first, not itself.
+  expect(refersToItself(own('Nidoran♂', 'filter(nidoran) & lucky'), saved)).toBe(false);
+});
+
 test('a loop that reaches storage anyway is left as an unknown reference rather than expanded forever', () => {
   storeOwnFilters([own('One', 'filter(Two) & shiny'), own('Two', 'filter(One) & lucky')]);
 
@@ -621,6 +671,25 @@ test('the first of the reader’s filters folding to a name wins over a later on
   storeOwnFilters([own('nundo', 'lucky'), own('Nundo', 'shiny')]);
 
   expect(copied('filter(Nundo)')).toBe('lucky');
+});
+
+test('a name without its symbols finds the first filter saved with them, unless one has just that name', () => {
+  storeOwnFilters([own('Nidoran♀', 'shiny'), own('Nidoran♂', 'lucky'), own('Nundo ⭐', 'xxl')]);
+
+  expect(copied('filter(nidoran)')).toBe('shiny');
+  expect(copied('filter(Nundo)')).toBe(copied('0attack & 0defense & 0hp'));
+
+  storeOwnFilters([own('Nidoran♀', 'shiny'), own('Nidoran', 'lucky')]);
+
+  expect(copied('filter(nidoran)')).toBe('lucky');
+});
+
+test('a name with a symbol no filter has is unknown, rather than the filter with another', () => {
+  storeOwnFilters([own('Nidoran♀', 'shiny'), own('Fire', 'lucky')]);
+
+  for (const name of ['Nidoran♂', 'Fire 🔥']) {
+    expect(compose({ tree: treeOf(`filter(${name})`), optimise: false }).unknown).toEqual([name]);
+  }
 });
 
 test('a name in quotes is the same filter, a filter always wanting its whole name', () => {

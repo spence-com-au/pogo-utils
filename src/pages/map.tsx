@@ -28,7 +28,7 @@ import {
 } from '../routes.js';
 import { copyText, el, isModified } from '../dom.js';
 import { eventStore, useEventStore } from '../event-store.js';
-import { fetchOrCached } from '../core/fetch-ok.mts';
+import { fetchOrCached, PATIENCE_MS } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
@@ -69,12 +69,6 @@ interface Failure {
  * anyone can go and fix.
  */
 class FetchError extends Error {}
-
-/**
- * How long a file may take before it counts as one that could not be fetched, since nothing is drawn until every file
- * has arrived or failed. All of them together took 8.5 seconds on an emulated slow 3G connection.
- */
-const PATIENCE_MS = 15_000;
 
 /**
  * Read one file: fetch it, parse it, and let `gpxEntries` split it by element. The text is not kept — a file holds a
@@ -558,6 +552,24 @@ export default function MapPage({ query: fragment }: { query: string }) {
       })
       .addTo(map);
 
+    const gone = new AbortController();
+
+    // Leaflet leaves a tile that failed blank until a zoom, so each is asked for again once the browser is back online.
+    // One off the page by then, as the map has moved on from it, is not. It is asked for by the address it had, as past
+    // the edge of the world the event's `coords` are not wrapped, and there is no tile at the address they give.
+    tiles.on('tileerror', ({ tile }) => {
+      const image = tile as HTMLImageElement;
+      const { src } = image;
+
+      const ask = () => {
+        if (image.isConnected) {
+          image.src = src;
+        }
+      };
+
+      addEventListener('online', ask, { once: true, signal: gone.signal });
+    });
+
     // Not heard for a drag, nor for a press on an entry, which its popup stops short of the map. With nothing selected
     // it is left alone, as a link can still be waiting for its entries to load.
     map.on('click', () => {
@@ -582,6 +594,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to remove them.
     return () => {
+      gone.abort();
       mapRef.current = null;
       afterZoom(map, () => map.remove());
     };
@@ -1213,7 +1226,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
           : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
 
   return (
-    <div class="app">
+    <main class="app">
       <aside id="sidebar" onScroll={onScroll}>
         <header>
           <h1 class="sr">Map</h1>
@@ -1504,6 +1517,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
         <div id="map" ref={mapNode} />
       </div>
-    </div>
+    </main>
   );
 }

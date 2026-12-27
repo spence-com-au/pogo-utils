@@ -290,11 +290,12 @@ reference, not a copy: the pill keeps the name, in the box and in the link, and 
 only when Copy writes the string and when the results are judged, multiplied into the rest as a bracketed group is. So
 saving a filter again changes every search that names it, rather than leaving copies of the old search behind.
 `!filter(Nundo)` rules a filter out. A filter may name another, and saving one that would come back round to itself is
-refused. Names are matched ignoring case and punctuation, signs and emoji among it, so saving one as Nidoran♂ asks
-before it replaces your Nidoran♀; where one of yours shares a built-in's name, yours wins, and a hidden filter still
-works. Typed in the box, a reference lays the results out as its filter does as well, where the view tail below does not
-say otherwise. A name this browser holds no filter under, such as one of a sender's own in a shared link, is a dashed
-pill that turns Copy off. A built-in works in any browser.
+refused. Names are matched ignoring case, spaces and punctuation, so saving one as mr mime asks before it replaces your
+Mr. Mime. Symbols and emoji count, so Nidoran♂ and Nidoran♀ are two filters; `filter(Nidoran)` finds the one saved first
+where none has just that name. Where one of yours shares a built-in's name, yours wins, and a hidden filter still works.
+Typed in the box, a reference lays the results out as its filter does as well, where the view tail below does not say
+otherwise. A name this browser holds no filter under, such as one of a sender's own in a shared link, is a dashed pill
+that turns Copy off. A built-in works in any browser.
 
 **Pressing a built-in in the panel puts in `filter(Name)` for it**, one pill in place of a search that can run to
 dozens, as Legacy moves does. Where one of yours shares its name, the pill would find yours, so the built-in's search is
@@ -406,9 +407,9 @@ terms whose label, word or alias it matches, each range by its phrase, each atom
 brackets, each named level, the move slots, the open export's tags behind a `#`, and the species, the first of them with
 its family. That list is eight rows at most, with each row's kind beside it, so a reader who has not found theirs types
 on rather than reads on. Once a row is taken at the end of the search, the next term typed gets an `&` in front of it by
-itself, as it does after _Type to add_. A word not yet started is offered the catalogue's kinds instead — Status, Type,
-Ranges and the rest — each opening its own rows, which is how a reader who does not know what to type finds out what
-there is.
+itself, as it does after _Type to add_, whether it starts with a letter, a `(` or a `!`. A word not yet started is
+offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each opening its own rows, which is how a
+reader who does not know what to type finds out what there is.
 
 Between an atom's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
 and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one
@@ -505,8 +506,8 @@ a species that game master does not hold, as Basculegion, keeps the shortening a
 Under the string, the Pokémon of yours the search finds are drawn as cards read from the PGSharp export
 ([`src/pages/search-results.tsx`](src/pages/search-results.tsx)). **Group** gathers them into one card per group — every
 Pokémon that agrees on each field picked — with how many it holds in a badge in its corner, so grouping by species, form
-and costume counts how many of each variant a search found. Pressing a card opens its group as ordinary cards, with a
-way back to the groups.
+and costume counts how many of each variant a search found. Pressing a card opens its group as ordinary cards, and **←
+All groups** or the browser's Back returns to the groups.
 
 The fields are the ones a Pokémon has exactly one value of — family, species, form, costume, shiny, gender, size, shadow
 or purified, Dynamax or Gigantamax, lucky and background — which is what keeps a Pokémon out of two groups at once, and
@@ -516,8 +517,12 @@ nothing else would be said; a family reads `Pikachu family`, and nothing beside 
 costume the export gives by a number newer than the game data's is grouped as every name it could be, apart from each of
 them, and reads `Unknown costume` where those are more than four; a form the game data does not know, which is most
 often a new costume, reads `Unknown form` and `Unknown costume`; and the picture is drawn from the grouped fields alone,
-so a group not split by shiny is drawn in its ordinary colours, and one not split by form as its species, in the picture
-the Pokédex draws it in, while a group of more than one species, as a family can be, draws none.
+so a group not split by shiny is drawn in its ordinary colours unless every Pokémon the search finds is shiny, and one
+not split by form as its species, in the picture the Pokédex draws it in, while a group of more than one species, as a
+family can be, draws none.
+
+The game gives some costumes and backgrounds one name, as GO Wild Area 2026. Where a group of each would read the same,
+the background's reads `GO Wild Area 2026 background`.
 
 **Sort** orders the cards by one key or several, each a pill in the heading: Pokédex, then Shiny, then CP puts each
 species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
@@ -526,15 +531,15 @@ keys before it leave level. Pressing a pill turns its key the other way, as CP l
 
 The grouping and the sort go in the link, `g=species,form,costume&o=number,count`, a reversed key with a `-` before it,
 from [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
-group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the sort
-picked, except that **Name** goes by the species or, without it, the words on the card, never by a nickname. **Count**,
-offered only while the cards are grouped, puts the biggest first in its place among the keys, so Pokédex then Count puts
-each species' most common variant first. **Count** goes once no field is ticked, and is back if another is ticked before
-the Group list shuts. Groups the sort leaves level, as **Pokédex** leaves Raichu and Alolan Raichu, put no form, no
-costume and no background first. A built-in filter can name a grouping and a sort of its own, and one that names neither
-leaves the reader's. All Pokémon is only that: every Pokémon grouped by species, form, costume, shiny, shadow or
-purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used to be kept in storage under
-`pogo-utils:search:sort`, and the page clears that key.
+group is open does not, and a reload lands on the groups unless a Pokémon's details are open. A group stands where its
+first Pokémon would under the sort picked, except that **Name** goes by the species or, without it, the words on the
+card, never by a nickname. **Count**, offered only while the cards are grouped, puts the biggest first in its place
+among the keys, so Pokédex then Count puts each species' most common variant first. **Count** goes once no field is
+ticked, and is back if another is ticked before the Group list shuts. Groups the sort leaves level, as **Pokédex**
+leaves Raichu and Alolan Raichu, put no form, no costume and no background first. A built-in filter can name a grouping
+and a sort of its own, and one that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped
+by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort
+used to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
 
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:
 `shiny | group by species, form | sort by pokedex, !cp`. A `|` is the game's AND everywhere else, so only a part that is
@@ -611,8 +616,9 @@ The reader makes others by narrowing the grid, to Kanto say, and saving it there
 search rather than the species it found, so each download works it out again. The tab it was saved from says what it
 looks for: from Shiny, XXL, XXS or 100% it takes that built-in filter's range, notification and priority and watches
 only what is missing, and from Pokémon it watches every match, whatever its size or IVs. **Open** puts its search back
-on the grid, to change and save again, and a name already in use is asked about before it is replaced. A filter with
-nothing to watch, every match being marked or none of them wild, says so and is left out of the backup.
+on the grid, to change and save again, and a name already in use is asked about before it is replaced. **Delete** leaves
+an **Undo** in the filter's place until something else in the sheet is changed. A filter with nothing to watch, every
+match being marked or none of them wild, says so and is left out of the backup.
 [`src/pgsharp/own-filters.ts`](src/pgsharp/own-filters.ts) keeps the switches and the reader's own filters in
 `localStorage`, beside the marks.
 
@@ -655,7 +661,7 @@ a type goes by — read out of the committed game master so the build reaches no
 leaves drawing a render. Scatterbug and Spewpa draw the species' render though none of their patterns has one. The rest
 have no artwork in the game at all, being species it has not released, and fall back to
 [PokeAPI](https://github.com/PokeAPI/sprites), which covers the dex by number. A species whose picture does not load
-keeps its number.
+keeps its number, and the picture is asked for again once the browser is back online.
 
 A species the game draws only as a form — Unown, Burmy, Mimikyu — has no picture of its own, so the table names one of
 its forms. Which one comes from [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts): `addForms` lists a species' forms in

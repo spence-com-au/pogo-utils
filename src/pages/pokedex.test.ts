@@ -85,6 +85,12 @@ test('the page names the search and the filters that are on, and not the region 
   expect(named('m=xxl&g=1')).toBeUndefined();
 });
 
+test('the foot of the page says that a link does not hold what the reader has marked', () => {
+  const [foot] = drawn(h(PokedexPage, { query: 'm=shiny&f=hunt-shiny' })).getElementsByTagName('footer');
+
+  expect(foot?.textContent).toMatch(/A link holds the filters but not what you have marked/);
+});
+
 test('a region is complete in a hunt with all there is to register, and the plain dex counts every species', () => {
   for (const { id } of HUNTS) {
     localStorage.setItem(
@@ -233,6 +239,25 @@ test('a mark that could not be saved is said until the reader moves on from it',
     press(button(next));
     expect(status()).not.toBe(UNSAVED);
   }
+});
+
+test('a double press turns marking on or off once, and does nothing to the tile behind the button', () => {
+  const { page, tile, button } = grid('m=shiny');
+  const start = button('Mark what you have');
+
+  press(start);
+  press(start, 2);
+  expect(start.textContent).toBe('Done');
+
+  // Bulbasaur has one shiny form to mark, and Meowth three, for which its entry opens.
+  press(tile('0001'), 2);
+  press(tile('0052'), 2);
+  expect(localStorage.getItem(MARK_KEYS.shiny)).toBeNull();
+  expect([...page.getElementsByTagName('h2')].some((name) => name.textContent === 'Meowth')).toBe(false);
+
+  press(start);
+  press(start, 2);
+  expect(start.textContent).toBe('Mark what you have');
 });
 
 test('a marked tile goes once the reader changes what the grid shows', () => {

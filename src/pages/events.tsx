@@ -55,6 +55,7 @@ import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT } from '../generated.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
+import { usePicture } from '../picture.js';
 import { contains } from '../pokemon/names.js';
 import { isRepeated } from '../popover.js';
 import { replaceQuery, toHash } from '../router.js';
@@ -190,16 +191,13 @@ function nameWidth(name: string) {
 /**
  * A card's picture, which takes itself off the card when it fails to load rather than leaving the browser's
  * broken-image glyph. Its own component so the failure is state rather than a node removing itself from a tree the
- * reconciler believes it still owns.
- *
- * What failed is remembered as the URL rather than as a boolean, for the reason `Sprite` gives on the Pokédex: a fresh
- * `src` deserves a fresh chance to load. Cards are keyed by event ID, so the refetch hands this same instance a
- * rehosted image under an unchanged event, and a flag would keep it hidden for the life of the page.
+ * reconciler believes it still owns. Cards are keyed by event ID, so the refetch hands this same instance a rehosted
+ * image under an unchanged event.
  */
 function Thumb({ src }: { src: string }) {
-  const [failed, setFailed] = useState<string | null>(null);
+  const { missing, onError } = usePicture(src);
 
-  return failed === src ? null : <img class="thumb" src={src} alt="" loading="lazy" onError={() => setFailed(src)} />;
+  return missing ? null : <img class="thumb" src={src} alt="" loading="lazy" onError={onError} />;
 }
 
 /**
@@ -1407,7 +1405,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                 },
               },
               <>
-                {item.beside === null ? item.ev.name : <span class="beside">{item.ev.name}</span>}
+                <span class={item.beside === null ? 'name' : 'beside'}>{item.ev.name}</span>
                 {/* The ring is for the eye, and not every screen reader reads a title. */}
                 {fresh && (
                   <>

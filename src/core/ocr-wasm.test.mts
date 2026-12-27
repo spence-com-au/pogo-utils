@@ -21,6 +21,21 @@ const worker = (recognize: () => Promise<unknown>) => ({
   terminate: () => Promise.resolve(),
 });
 
+/** What tesseract.js is given to say how it comes by the model, and to tell of a failure. */
+type Given = { cacheMethod: 'write' | 'refresh' | 'none'; errorHandler: (why: string) => void };
+
+/** `createWorker` where the model does not load: `errorHandler` alone is told why, and nothing is ever answered. */
+const unloadable =
+  (why: string) =>
+  (_langs: string, _oem: number, { errorHandler }: Given) => {
+    errorHandler(why);
+
+    return new Promise(() => {});
+  };
+
+/** How each worker started so far was told to come by the model. */
+const cacheMethods = () => createWorker.mock.calls.map(([, , given]) => (given as Given).cacheMethod);
+
 const image = { width: 1, height: 1, data: new Uint8Array(4) };
 
 afterEach(() => {
@@ -40,7 +55,7 @@ test('a read waiting on a worker that traps and cannot be replaced fails rather 
   const read: { trap?: (error: Error) => void } = {};
   createWorker
     .mockResolvedValueOnce(worker(() => new Promise((_, reject) => (read.trap = reject))))
-    .mockRejectedValueOnce(new Error('the worker script did not load'));
+    .mockRejectedValueOnce('the worker script did not load');
 
   const engine = tesseractWasm({ langPath: '.', workers: 1, cache: false });
   const first = engine.tsv(image, 7);
@@ -52,39 +67,61 @@ test('a read waiting on a worker that traps and cannot be replaced fails rather 
   read.trap?.(new Error('RuntimeError: divide by zero'));
 
   await expect(first, 'a trap no longer reads as nothing read').resolves.toBe('');
-  await expect(second).rejects.toThrow(/the worker script did not load/);
+  await expect(second).rejects.toBe('the worker script did not load');
 });
 
 test('a model that is not the pinned one is refused before anything is read with it', async () => {
   vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(digestOf('00'.repeat(32)));
   createWorker.mockResolvedValue(worker(() => Promise.resolve({ data: { tsv: 'read' } })));
 
-  const engine = tesseractWasm({ langPath: 'somewhere', workers: 1, cache: true });
+  const engine = tesseractWasm({ langPath: 'somewhere', workers: 1, cache: false });
 
   await expect(engine.tsv(image, 7)).rejects.toThrow(/somewhere is not tessdata_fast 4.1.0's/);
-
-  // Kept and then fetched again once, `refresh` replacing whatever was kept, before it is refused.
-  expect(createWorker.mock.calls.map((call) => (call[2] as { cacheMethod: string }).cacheMethod)).toStrictEqual([
-    'write',
-    'refresh',
-  ]);
 });
 
-/** What tesseract.js is given to tell of a failure, as well as the promise it rejects, where there is one. */
-type Handled = { errorHandler: (why: string) => void };
+/** Tesseract can crash on a damaged copy, so only `refresh`, which reads none, gets past it. */
+test('a kept copy that is damaged is fetched again, and one that is not is read', async () => {
+  const [good, damaged] = [new Uint8Array([1]), new Uint8Array([0])];
+  let kept = damaged;
 
-/** A model that cannot be downloaded is told to `errorHandler` alone, `createWorker` then never settling. */
+  vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (_algorithm, bytes) =>
+    digestOf((bytes as Uint8Array)[0] === 1 ? MODEL_SHA256 : '00'.repeat(32)),
+  );
+  createWorker.mockImplementation(async (langs: string, oem: number, given: Given) => {
+    if (given.cacheMethod === 'write' && kept === damaged) {
+      return unloadable('RuntimeError: Aborted()')(langs, oem, given);
+    }
+
+    kept = good;
+
+    return { ...worker(() => Promise.resolve({ data: { tsv: 'read' } })), FS: async () => ({ data: kept }) };
+  });
+
+  const visit = () => tesseractWasm({ langPath: '.', workers: 1, cache: async () => kept }).tsv(image, 7);
+
+  await expect(visit()).resolves.toBe('read');
+  await expect(visit()).resolves.toBe('read');
+  expect(cacheMethods()).toStrictEqual(['refresh', 'write']);
+});
+
+test.each([
+  ['nothing is kept yet', () => Promise.resolve(undefined)],
+  ['the browser refuses storage', () => Promise.reject(new Error('denied'))],
+])('the model is fetched where %s', async (_when, cache) => {
+  vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(digestOf(MODEL_SHA256));
+  createWorker.mockResolvedValue(worker(() => Promise.resolve({ data: { tsv: 'read' } })));
+
+  await expect(tesseractWasm({ langPath: '.', workers: 1, cache }).tsv(image, 7)).resolves.toBe('read');
+  expect(cacheMethods()).toStrictEqual(['refresh']);
+});
+
 test('a model that cannot be downloaded fails the read, and the next read tries again', async () => {
   vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(digestOf(MODEL_SHA256));
   createWorker
-    .mockImplementationOnce((_langs: string, _oem: number, { errorHandler }: Handled) => {
-      errorHandler('TypeError: Failed to fetch');
-
-      return new Promise(() => {});
-    })
+    .mockImplementationOnce(unloadable('TypeError: Failed to fetch'))
     .mockResolvedValueOnce(worker(() => Promise.resolve({ data: { tsv: 'read' } })));
 
-  const engine = tesseractWasm({ langPath: '.', workers: 1, cache: true });
+  const engine = tesseractWasm({ langPath: '.', workers: 1, cache: async () => undefined });
 
   await expect(engine.tsv(image, 7)).rejects.toThrow(/^could not load what reads the phone’s screen/);
   await expect(engine.tsv(image, 7)).resolves.toBe('read');
@@ -93,7 +130,7 @@ test('a model that cannot be downloaded fails the read, and the next read tries 
 /** With no handler to tell of a read that failed, tesseract.js throws it where nothing can catch it. */
 test('a read that traps is told to a handler, and still reads as nothing read', async () => {
   vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(digestOf(MODEL_SHA256));
-  createWorker.mockImplementationOnce(async (_langs: string, _oem: number, { errorHandler }: Handled) =>
+  createWorker.mockImplementationOnce(async (_langs: string, _oem: number, { errorHandler }: Given) =>
     worker(async () => {
       errorHandler('RuntimeError: divide by zero');
       throw new Error('RuntimeError: divide by zero');
@@ -108,13 +145,13 @@ test('a read that traps is told to a handler, and still reads as nothing read', 
  * leaves no worker alive or starting, and nothing would ever hand the rest of the queue one.
  */
 test('every read queued behind a worker that cannot be started fails, not just the first', async () => {
-  createWorker.mockRejectedValue(new Error('offline'));
+  createWorker.mockImplementation(unloadable('TypeError: Failed to fetch'));
 
   const engine = tesseractWasm({ langPath: '.', workers: 1, cache: false });
   const reads = [engine.tsv(image, 7), engine.tsv(image, 7), engine.tsv(image, 7)];
 
   for (const read of reads) {
-    await expect(read).rejects.toThrow(/offline/);
+    await expect(read).rejects.toThrow(/^could not load what reads the phone’s screen/);
   }
 });
 
@@ -125,7 +162,7 @@ test('every read queued behind a worker that traps and cannot be replaced fails'
   const read: { trap?: (error: Error) => void } = {};
   createWorker
     .mockResolvedValueOnce(worker(() => new Promise((_, reject) => (read.trap = reject))))
-    .mockRejectedValue(new Error('offline'));
+    .mockImplementation(unloadable('TypeError: Failed to fetch'));
 
   const engine = tesseractWasm({ langPath: '.', workers: 1, cache: false });
   const first = engine.tsv(image, 7);
@@ -138,7 +175,7 @@ test('every read queued behind a worker that traps and cannot be replaced fails'
   await expect(first).resolves.toBe('');
 
   for (const behind of queued) {
-    await expect(behind).rejects.toThrow(/offline/);
+    await expect(behind).rejects.toThrow(/^could not load what reads the phone’s screen/);
   }
 });
 

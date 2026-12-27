@@ -20,7 +20,7 @@ import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
 import { eventStore } from '../event-store.js';
 import { greyed, keepFocus } from '../focus.js';
-import { fetchOrCached } from '../core/fetch-ok.mts';
+import { fetchOrCached, PATIENCE_MS } from '../core/fetch-ok.mts';
 import { GPX_PATHS, POKEMON_TYPES } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
@@ -67,7 +67,7 @@ async function buildRepoFavourites() {
   const texts = await Promise.all(
     files.map(async (file): Promise<[string, string]> => {
       try {
-        return [file, await (await fetchOrCached(encodeURI(file))).text()];
+        return [file, await (await fetchOrCached(encodeURI(file), PATIENCE_MS)).text()];
       } catch (e) {
         throw new Error(`${file}: ${said(e)}`, { cause: e });
       }
@@ -226,7 +226,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
     try {
       const repo = await buildRepoFavourites();
-      const known = await loadTable<Types>(POKEMON_TYPES);
+      const known = await loadTable<Types>(POKEMON_TYPES, PATIENCE_MS);
       const backup = await buildBackup(repo, loadMarks(), loadChoices(), known, DEFAULT_BACKUP_PASSWORD);
 
       download(backup.bytes, 'PGSBackup.dat', 'application/octet-stream');

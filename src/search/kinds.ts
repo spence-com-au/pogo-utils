@@ -53,10 +53,29 @@ const BETWEEN_WORDS = /[\s&|,;:!()]+/u;
 export const folded = (typed: string) => typed.split(BETWEEN_WORDS).map(fold).filter(Boolean).join(' ');
 
 /**
+ * `work` with its answer for each text kept. A search asks its atoms of every Pokémon, so it would fold the same value
+ * and the same names over and over, which costs more than the rest of the search.
+ */
+export function remembered<T>(work: (text: string) => T): (text: string) => T {
+  const answers = new Map<string, T>();
+
+  return (asked) => {
+    let answer = answers.get(asked);
+
+    if (answer === undefined) {
+      answer = work(asked);
+      answers.set(asked, answer);
+    }
+
+    return answer;
+  };
+}
+
+/**
  * What a needle is looked for in: a name folded, and folded again with its hyphens as spaces, since `Ho-Oh` is typed
  * `ho oh` as readily as `hooh`.
  */
-export const readings = (name: string) => [name, name.replaceAll('-', ' ')].map(folded);
+export const readings = remembered((name): readonly string[] => [name, name.replaceAll('-', ' ')].map(folded));
 
 /**
  * A name as an atom's value can hold it, with the game's punctuation turned to spaces, which a name the export holds
@@ -76,12 +95,15 @@ export const atomValue = (name: string) =>
 /** What two names an atom would write alike share. */
 export const sameValue = (name: string) => atomValue(name).toLowerCase();
 
+/** What `text` reads a value as, empty where there is nothing to look for. */
+const needleOf = remembered((value) => folded(value) || sameValue(value));
+
 /**
  * A text value, as the needle it is matched by. One the fold leaves nothing of, such as `☆☆`, is kept as typed, for
  * `among` to look for it so. One of brackets alone would still match every name, so it is refused.
  */
 export function text(value: string): string {
-  const needle = folded(value) || sameValue(value);
+  const needle = needleOf(value);
 
   if (needle === '') {
     throw new Error(`\`${value}\` has nothing to look for`);
@@ -124,6 +146,9 @@ export function same(name: string, typed: string) {
   return asked === '' ? name.toLowerCase() === typed.toLowerCase() : fold(name) === asked;
 }
 
+/** Whether the fold leaves nothing of a needle. */
+const signsAlone = remembered((needle) => fold(needle) === '');
+
 /**
  * Whether a needle is in the names a row could have, or with `exact` is the whole of one. A row names several where
  * the export does not settle which one it is, so this is yes when every one holds the needle, no when none does and
@@ -142,7 +167,7 @@ export function among(
     return null;
   }
 
-  const signs = fold(needle) === '';
+  const signs = signsAlone(needle);
 
   const holding = (name: string) => {
     if (signs) {
@@ -159,12 +184,18 @@ export function among(
 }
 
 /**
+ * Whether a needle starts `shown`, a form's name on the Pokédex page, with its first word whole. Many names there share
+ * a last word, so `form(r)` would otherwise find every `Form`, and an ordinary form can have one, so `form(n)` would
+ * find each `Normal`.
+ */
+export const startsShown = (shown: string, needle: string) =>
+  readings(shown).some((name) => name.startsWith(needle) && needle.startsWith(name.split(' ')[0] ?? ''));
+
+/**
  * Whether a needle is in a form's name, or with `exact` is the whole of it, in any of the form's spellings or its form
  * title. The game master's own name goes on finding it for a search saved before the titles were shown.
  *
- * Its name on the Pokédex page finds it too, as `Plant Cloak` does Burmy's `Plant`, but only typed from the start with
- * its first word whole. Many names there share a last word, so `form(r)` would otherwise find every `Form`, and an
- * ordinary form can have one, so `form(n)` would find each `Normal`.
+ * Its name on the Pokédex page finds it too, as `Plant Cloak` does Burmy's `Plant`, but only as `startsShown` reads it.
  */
 export function inForm(
   needle: string,
@@ -178,10 +209,7 @@ export function inForm(
   const names = form === null ? [] : [[formTitle(species, form), ...spellingsOf(form)]];
   const shown = formShown(dex, form) ?? '';
 
-  const fromStart = () =>
-    readings(shown).some((name) => name.startsWith(needle) && needle.startsWith(name.split(' ')[0] ?? ''));
-
-  return among(needle, names, exact) || (exact ? same(shown, needle) : fromStart());
+  return among(needle, names, exact) || (exact ? same(shown, needle) : startsShown(shown, needle));
 }
 
 /**

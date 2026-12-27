@@ -10,9 +10,12 @@
 import { h, render } from 'preact';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { judging } from '../search/judge.js';
 import { drawn, press } from '../testing/drawn.js';
-import { byForm } from '../testing/export.js';
+import { byForm, NOW, ROWS } from '../testing/export.js';
+import { DATA } from '../testing/game-master.mts';
 import { all } from '../testing/search.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import {
   anchorAt,
   Detail,
@@ -24,6 +27,7 @@ import {
   Results,
   shapeOf,
   Sorting,
+  StandInCopy,
 } from './search-results.js';
 
 // What else shuts a list listens to more of a page than `drawn` has.
@@ -159,6 +163,54 @@ test('measures a row to the fraction of a pixel, by its tallest card', () => {
   expect(shapeOf({ querySelectorAll: () => cards } as never)).toEqual({ height: 271.78125, columns: 3 });
 });
 
+test('Copy a search for these says what came of each press, in a region that was there before', async () => {
+  const copied: string[] = [];
+
+  vi.stubGlobal('window', { isSecureContext: true });
+  vi.stubGlobal('document', { activeElement: null });
+  vi.stubGlobal('navigator', { clipboard: { writeText: async (text: string) => void copied.push(text) } });
+
+  /** Presses the button drawn for `matches` out of `rows`, waits for its line to be filled afresh and answers that. */
+  const pressing = (rows: readonly Row[], matches: readonly Row[]) => {
+    const one = () => h(StandInCopy, { rows, matches, judge: judging({ rows, data: DATA, now: NOW }) });
+    const page = drawn(one());
+    const region = [...page.getElementsByTagName('span')].find((line) => line.getAttribute('role') === 'status');
+    const button = () => page.getElementsByTagName('button')[0];
+
+    render(one(), page);
+    expect(region?.textContent).toBe('');
+
+    const said = async () => {
+      const before = region?.firstChild;
+
+      press(button() as Element);
+      await vi.waitFor(() => {
+        render(one(), page);
+        expect(region?.firstChild).not.toBe(before);
+      });
+
+      return region?.textContent;
+    };
+
+    return { said, button };
+  };
+
+  const pikachu = byForm('PikachuNormal');
+  const found = pressing(ROWS, [pikachu]);
+  const words = 'Copied. It finds these Pokémon while your storage matches this export.';
+
+  expect([await found.said(), await found.said()]).toEqual([words, words]);
+  expect(copied).toHaveLength(2);
+  expect(found.button()).toBeDefined();
+
+  // Another just like it, which no search leaves out.
+  const none = pressing([...ROWS, { ...pikachu, index: 20 }], [pikachu]);
+
+  expect(await none.said()).toBe('No search in the game finds exactly these Pokémon.');
+  expect(copied).toHaveLength(2);
+  expect(none.button()).toBeUndefined();
+});
+
 test.each([
   ['Group', () => h(Grouping, { view: { group: [], sort: [] }, onGroup() {} })],
   ['+', () => h(Sorting, { sort: [], grouped: false, onSort() {} })],
@@ -182,6 +234,27 @@ test.each([
   press(behind());
   expect(list.hasAttribute('hidden')).toBe(true);
   expect(behind()).toBe(opens);
+});
+
+test('a step to the last Pokémon hands the focus to the arrow back, before the browser takes it off the other', () => {
+  const detail = (place: number) => h(Detail, { row: byForm('UnownR'), sprite: null, step() {}, place, of: 12 });
+  const page = drawn(detail(11));
+  const [back, on] = [...page.getElementsByTagName('button')];
+
+  for (const arrow of [back, on]) {
+    Object.assign(arrow as Element, {
+      closest: () => ({ open: true }),
+      matches: () => arrow?.hasAttribute('disabled'),
+      focus: () => Object.assign(document, { activeElement: arrow }),
+    });
+  }
+
+  // Each drawing has the page do what the one before it left to do.
+  vi.stubGlobal('document', { body: page, activeElement: on });
+  render(detail(12), page);
+  expect(document.activeElement).toBe(on);
+  render(detail(12), page);
+  expect(document.activeElement).toBe(back);
 });
 
 /** What the detail dialog has a screen reader say once a step comes to this Pokémon, its card `place` of `of`. */

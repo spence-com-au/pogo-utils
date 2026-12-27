@@ -20,11 +20,22 @@
  * export's tags where the word starts with a `#`.
  */
 
-import { ATOMS, inLine, quoted, type Answer } from './atoms.js';
+import { ATOMS, inLine, isAtomName, quoted, type Answer } from './atoms.js';
 import { costumeSpellings, costumeTitle } from './costumes.js';
-import { among, atomValue, folded, inForm, readings, sameValue, starts, text as textNeedle } from './kinds.js';
+import {
+  among,
+  atomValue,
+  folded,
+  inForm,
+  readings,
+  sameValue,
+  starts,
+  startsShown,
+  text as textNeedle,
+} from './kinds.js';
 import { eventTitle } from './events.js';
 import { referredViews, type Views } from './filters.js';
+import { formShown } from '../pokedex/owned.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
@@ -463,28 +474,36 @@ const texts = ({ row, aliases }: Entry) =>
   [row.writes, row.label, ...(aliases ?? [])].map((text) => text.toLowerCase());
 
 /**
- * How near the front an entry goes for what was typed: 0 where a text it answers to starts with it, 1 where a later
- * word of one does, and 2 where it is only somewhere inside. A word starts after a space or an operator's mark, so the
- * `<` of `<dragon` does not hide the word behind it. `dra` then offers all four Dragon terms ahead of a label carrying
- * the letters inside a word, and `raid` offers Remote Raid.
+ * How near the front an entry goes for what was typed: 0 where a text it answers to starts with it and its label has it
+ * too, 1 where only a text does, 2 where the first word of one does, 3 where a later word does and 4 where it is only
+ * somewhere inside. A word starts after a space or an operator's mark, so the `<` of `<dragon` does not hide the word
+ * behind it. `gen` then offers Gen 1 ahead of Unknown, which writes `genderunknown`, `dra` all four Dragon terms ahead
+ * of any later word, and `raid` Remote Raid ahead of a label carrying the letters inside a word.
  */
 function rank(entry: Entry, sought: string) {
   const all = texts(entry);
 
   if (all.some((text) => text.startsWith(sought))) {
-    return 0;
+    return entry.row.label.toLowerCase().includes(sought.replace(/^[<>@+#]/, '')) ? 0 : 1;
   }
 
-  return all.some((text) => text.split(/[\s<>@+#]+/).some((word) => word.startsWith(sought))) ? 1 : 2;
+  const worded = all.map((text) => text.split(/[\s<>@+#]+/).filter((word) => word !== ''));
+
+  if (worded.some(([first]) => first?.startsWith(sought))) {
+    return 2;
+  }
+
+  return worded.flat().some((word) => word.startsWith(sought)) ? 3 : 4;
 }
 
 /**
  * The rows a word is offered: a row per kind for a word not yet started, and otherwise the best few of the rows
  * matching it, each saying beside it which kind it is.
  *
- * Catalogue rows leading with the word come first, then the species, then the rest of the catalogue: a reader typing
- * `dra` is more likely after the Dragon type than a label holding those letters in the middle, and as likely after
- * Dratini as either. The species list has its own floor of two letters, both `species.js`'s to keep.
+ * Catalogue rows whose first word starts with what was typed come first, then the species that do, so `dra` offers the
+ * Dragon type and then Dratini, and `char` Charmander ahead of First Charged Move. The rows with it at the start of a
+ * later word follow, then the species and the rows with it inside a word. The species list has its own floor of two
+ * letters, both `species.js`'s to keep.
  *
  * A word starting with one of the `MARKED` marks asks for no species and is offered none. After a `#` the `tags` take
  * their place, all but Remote Trade, which is a term with a row already.
@@ -498,9 +517,12 @@ export function completions(typed: string, tags: readonly string[] = []): Comple
 
   const matched = CATALOGUE.filter(({ row, aliases }) =>
     wanted(sought, { label: row.label, term: row.writes, aliases }),
-  ).map((entry) => ({ entry, rank: rank(entry, sought) }));
+  )
+    .map((entry) => ({ row: entry.row, rank: rank(entry, sought) }))
+    .sort((a, b) => a.rank - b.rank);
 
-  const leading = matched.filter((one) => one.rank < 2).sort((a, b) => a.rank - b.rank);
+  const ranked = (from: number, to: number) =>
+    matched.filter((one) => one.rank >= from && one.rank <= to).map(({ row }) => row);
 
   const tagRows = (sought.startsWith('#') ? nearestFirst(tags, sought.slice(1)) : [])
     .map((name) => ({ writes: `#${atomValue(name)}`, label: name, kind: 'Tag' }))
@@ -521,11 +543,13 @@ export function completions(typed: string, tags: readonly string[] = []): Comple
   });
 
   return [
-    ...leading.map(({ entry }) => entry.row),
+    ...ranked(0, 2),
     ...namedSpans(sought),
     ...tagRows,
-    ...species,
-    ...matched.filter((one) => one.rank === 2).map(({ entry }) => entry.row),
+    ...species.filter(({ label }) => starts(label, sought)),
+    ...ranked(3, 3),
+    ...species.filter(({ label }) => !starts(label, sought)),
+    ...ranked(4, 4),
   ]
     .slice(0, LIMIT)
     .map((row) => ({ ...row, note: row.kind }));
@@ -538,7 +562,23 @@ export function completions(typed: string, tags: readonly string[] = []): Comple
  * Where the rest of the query narrows an atom, the species of the Pokémon it finds are under `species`, in place of the
  * dex.
  */
-export type Owned = Readonly<Record<string, readonly string[]>>;
+export interface Owned {
+  readonly species?: readonly string[];
+  readonly costume?: readonly string[];
+  readonly form?: readonly string[];
+  readonly nickname?: readonly string[];
+  readonly tag?: readonly string[];
+  readonly event?: readonly string[];
+  readonly ball?: readonly string[];
+  readonly background?: readonly string[];
+  readonly filter?: readonly string[];
+
+  /**
+   * What the Pokédex page calls the forms each form title is of: `Plant Cloak` for `Plant`, and both `Blue Flower` and
+   * `Blue Plumage` for `Blue`.
+   */
+  readonly shown?: ReadonlyMap<string, ReadonlySet<string>>;
+}
 
 /**
  * The names, each with how many times it was met. Two that an atom would write alike are one name, spelt the way it was
@@ -576,12 +616,30 @@ const alphabetical = (names: readonly string[]) =>
     .map(({ name }) => name)
     .sort(alphabetically);
 
+/** What the Pokédex page calls the forms these Pokémon have, by form title. */
+function shownBy(forms: readonly Pick<Row, 'dex' | 'species' | 'form'>[]) {
+  const shown = new Map<string, Set<string>>();
+
+  for (const { dex, species, form } of forms) {
+    const name = dex === null || form === null ? null : formShown(dex, form);
+
+    if (name !== null && species !== null && form !== null) {
+      const title = formWords(species, form);
+
+      shown.set(title, (shown.get(title) ?? new Set()).add(name));
+    }
+  }
+
+  return shown;
+}
+
 /** What an export holds for the atoms that look for a name. */
 export const ownedBy = (rows: readonly Row[]): Owned => ({
   costume: tally(rows.flatMap((row) => (row.costume ?? []).map(costumeTitle))),
   form: tally(
     rows.flatMap(({ species, form }) => (species === null || form === null ? [] : [formWords(species, form)])),
   ),
+  shown: shownBy(rows),
   nickname: tally(rows.flatMap((row) => (row.nickname ? [row.nickname] : []))),
   tag: tally(rows.flatMap((row) => row.tags)),
 
@@ -795,6 +853,7 @@ export function possible(data: GameData | null, rest: Node | null = null): Owned
   return {
     costume: alphabetical(kept.flatMap(({ costume }) => (costume === null ? [] : [costumeTitle(costume)]))),
     form: alphabetical(kept.flatMap((guise) => (guise.form === null ? [] : [formWords(guise.species, guise.form)]))),
+    shown: shownBy(kept),
     ball: distinct(Object.values(BALLS)).map(({ name }) => name),
     background: alphabetical(Object.values(data?.backgroundNames ?? {})),
     ...(species.length < distinct(every.map((guise) => guise.species)).length && { species }),
@@ -813,7 +872,9 @@ export const keptBy = (rows: readonly Row[]): Owned => ({
 
 /** The names an atom's value is offered from: the dex for a species or a family, but where the rest has narrowed it. */
 const offeredFor = (atom: string, owned: Owned) =>
-  atom === 'family' || (atom === 'species' && owned.species === undefined) ? SPECIES_NAMES : (owned[atom] ?? []);
+  atom === 'family' || (atom === 'species' && owned.species === undefined)
+    ? SPECIES_NAMES
+    : (owned[atom as Exclude<keyof Owned, 'shown'>] ?? []);
 
 /** The atoms whose value is matched against the start of a name, as the game's `#` and `+` match one. */
 const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
@@ -878,6 +939,17 @@ function findingAmong(atom: string, names: readonly string[]) {
 }
 
 /**
+ * The names a form is offered by while `typed` is what there is of one, given its form title: its spellings and, once
+ * `inForm` finds it by that, its name on the Pokédex page.
+ */
+const formNames =
+  (typed: string, { shown }: Owned) =>
+  (title: string) => [
+    ...spellingsOf(title),
+    ...[...(shown?.get(title) ?? [])].filter((name) => startsShown(name, folded(typed))),
+  ];
+
+/**
  * The rows the value of an atom is offered, each closing the atom where it is still open and leaving the caret past
  * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
  * is, and the rest as the export spells them. With nothing typed every name is offered, which is how a reader finds
@@ -907,7 +979,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   // Two names written alike are offered once, the first met, as `distinct` keeps them in what an export holds.
   const offered = new Set<string>();
 
-  return nearestFirst(names, atomValue(typed), word.atom === 'form' ? spellingsOf : undefined)
+  return nearestFirst(names, atomValue(typed), word.atom === 'form' ? formNames(typed, owned) : undefined)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
       const plain = atomValue(name);
@@ -1551,23 +1623,31 @@ function endsFinished(text: string) {
   return !MARKED.test(leaf.text) && SPECIES_NAMES.some((name) => fold(name) === fold(leaf.text));
 }
 
+/** Whether a character typed after a clause goes on with it: any punctuation but `!` and `(`, which start another. */
+const goesOn = (character: string) => breaks(character) && !['!', '('].includes(character);
+
 /**
  * What goes in front of `added` where it is typed or pasted at the end of the search `front`: an `&` where it starts
  * another clause, making up the spaces around it that are not there already, and nothing where it goes on with the last
- * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`, but not where
- * the last clause is `done`, as one from a row taken is.
+ * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`, and so does a
+ * `(` right after an atom's name, as in `costume(holiday)`, but not where the last clause is `done`, as one from a row
+ * taken is.
  *
- * Punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could have either
- * after them, so they say nothing yet (`stillWaits`).
+ * Any other punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could
+ * have either after them, so they say nothing yet (`stillWaits`).
  */
 export function joinerFor(front: string, added: string, done = false) {
   const first = added.trimStart()[0];
 
-  if (first === undefined || first === '-' || breaks(first)) {
+  if (first === undefined || first === '-' || goesOn(first)) {
     return '';
   }
 
-  if (!done && (!endsFinished(front.trimEnd()) || (/[\d-]$/.test(front) && /^\d/.test(added)))) {
+  const sameWord =
+    (/[\d-]$/.test(front) && /^\d/.test(added)) ||
+    (added.startsWith('(') && isAtomName(front.slice(words(front).at(-1)?.start)));
+
+  if (!done && (!endsFinished(front.trimEnd()) || sameWord)) {
     return '';
   }
 
@@ -1601,7 +1681,7 @@ export function joinerPast(waiting: Waiting | null, text: string, caret: number,
     waiting.rest === '' ||
     caret < text.trimEnd().length ||
     first === undefined ||
-    (!['&', '!', '('].includes(first) && breaks(first))
+    (first !== '&' && goesOn(first))
   ) {
     return null;
   }

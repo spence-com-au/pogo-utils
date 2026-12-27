@@ -267,3 +267,24 @@ test('going back from what a page opened over itself moves nothing, and going ba
   draw(5000);
   expect(scrollY).toBe(3000);
 });
+
+test('a page uncovered before it has loaded goes to its own place, and one that has loaded is left where it is', () => {
+  // Reloaded with the species open, further down than where it was opened, and shut at once.
+  navigation.push();
+  vi.stubGlobal('history', { state: { opened: true } });
+  scroll(4000);
+  document.dispatchEvent(new Event('visibilitychange'));
+  open();
+  navigation.traverse(-1);
+  draw(5000);
+  expect(scrollY).toBe(3000);
+
+  // Shut after it was back, and the page then scrolls itself.
+  navigation.traverse(1);
+  draw(5000);
+  vi.stubGlobal('history', { state: { opened: true } });
+  navigation.traverse(-1);
+  scroll(1000);
+  draw(6000);
+  expect(scrollY).toBe(1000);
+});

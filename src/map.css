@@ -325,10 +325,11 @@ body[data-page='map'] {
   /**
    * Touch devices have no hover, so the buttons always show there. Each also takes a tap from 8px above and below it
    * and 7px either side, measured from inside its border, as a thumb needs more than the 24x20px that is drawn. The eye
-   * moves into the row's padding so that the two do not overlap, rather than the pair taking room from the name.
+   * moves into the row's padding so that the two do not overlap, rather than the pair taking room from the name. The
+   * coarse pointer is asked for too, as some Samsung phones say they can hover.
    */
 
-  @media (hover: none) {
+  @media (hover: none), (pointer: coarse) {
     .route :is(.copy, .eye) {
       position: relative;
       opacity: 1;

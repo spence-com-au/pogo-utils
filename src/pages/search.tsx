@@ -74,14 +74,25 @@ const DEFAULT_COLLAPSED: readonly string[] = ['filters'];
 
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 
+/** How many names a note under the box gives, as twenty would cover a phone's screen, with the results behind them. */
+const NAMED = 3;
+
 /**
  * Names run together as the page's English reads them, `a`, `b` and `c`, each set in `<code>` here rather than by
- * `ticked`, which would pair a backtick in one with those round it.
+ * `ticked`, which would pair a backtick in one with those round it. Those past the first few are counted, but for one
+ * alone, whose name says more than `1 more` does.
  */
-const listed = (names: readonly string[]) =>
-  LIST.formatToParts(names).map(({ type, value }, index) =>
-    type === 'element' ? <code key={index}>{value}</code> : value,
+function listed(names: readonly string[]) {
+  const named = names.length > NAMED + 1 ? names.slice(0, NAMED) : names;
+  const rest = names.length - named.length;
+
+  const parts = LIST.formatToParts(rest > 0 ? [...named, `${rest} more`] : named);
+
+  // The names come first, with a comma or an `and` after each.
+  return parts.map(({ type, value }, index) =>
+    type === 'element' && index < 2 * named.length ? <code key={index}>{value}</code> : value,
   );
+}
 
 /**
  * The state a link describes, laid out as the box draws it.
@@ -436,7 +447,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * One pill. A term and a name say themselves; a range carries its two boxes, because a span is the only pill whose
-   * content the reader goes on editing after placing it.
+   * content the reader goes on editing after placing it. A browser translating the page leaves pills alone, as it does
+   * the search anywhere else in the box, since these are the words Copy writes.
    *
    * Called rather than rendered as `<Pill />`, as is the clause below it. A component declared inside this one is a new
    * component *type* on every render, so Preact would unmount and remount every pill each time, and a span box would
@@ -461,6 +473,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         key={pathAttribute(path)}
         class={`pill ${leaf.negated ? 'out' : 'in'}${missing ? ' unknown' : ''}`}
         data-kind={leaf.kind}
+        translate={false}
         title={missing ? `No filter is named ${reference}` : (leafText(leaf) ?? 'nothing yet')}
       >
         <button
@@ -558,7 +571,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                  * its value, so this holds the same text in the same face, transparent, and paints a background behind
                  * each word; `useTypeahead` keeps the two scrolled alike.
                  */}
-                <div ref={typing.tintsRef} class="tints" aria-hidden="true">
+                <div ref={typing.tintsRef} class="tints" aria-hidden="true" translate={false}>
                   {tinted(raw)}
                 </div>
                 <input
@@ -687,12 +700,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
              * typing — a live region on `raw` would read every keystroke back — and silent during a refusal, where the
              * refusal line below carries the news.
              */}
-            <code class="sr" aria-live="polite">
+            <code class="sr" aria-live="polite" translate={false}>
               {!editing && rawError === null && error === null ? unshortened : ''}
             </code>
-            {/* A label that changes is not read out by itself. Filled once the dialog is shut, which would hide it. */}
+            {/*
+             * A button's label that changes is not read out by itself. **Save** fills this once its dialog is shut,
+             * which would hide it.
+             */}
             <span class="sr" role="status">
-              {saved && 'Saved'}
+              {copied ? 'Copied' : saved && 'Saved'}
             </span>
             <span class="buttons">
               {/* Icons rather than words, the label going to `aria-label` and `title` instead. */}

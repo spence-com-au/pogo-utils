@@ -5,7 +5,7 @@
  * `EventTarget`, each event sent in the task a browser sends it in.
  */
 
-import { h } from 'preact';
+import { h, options } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { emptyView } from '../search/view.js';
@@ -194,6 +194,56 @@ test('a page left during the wait is not changed', () => {
   vi.advanceTimersByTime(AGAIN * 2);
 
   expect(seen).not.toContain('pills');
+});
+
+test('refused text is back in the box as it was typed, and any other without what is left half way', async () => {
+  const field = { value: '', focus() {}, setSelectionRange() {} };
+  let box = {} as ReturnType<typeof useTypeahead>;
+
+  // Left by the keyboard, so nothing is pressed.
+  vi.stubGlobal('Element', EventTarget);
+  vi.stubGlobal('document', { addEventListener() {}, getElementById: () => null });
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  drawn(
+    h(() => {
+      box = useTypeahead({
+        setTree() {},
+        setView() {},
+        setEditing() {},
+        dropTyped() {},
+        known: new Map(),
+        views: new Map(),
+        named: [],
+        view: emptyView(),
+      } as unknown as TypeaheadInputs);
+
+      return null;
+    }, {}),
+  );
+
+  box.inputRef.current = field as unknown as HTMLInputElement;
+  options.debounceRendering = queueMicrotask;
+
+  /** What is said to be wrong with `text` once the box is left, and what the box holds once it is opened again. */
+  async function reopened(text: string) {
+    field.value = text;
+    box.onInput({} as InputEvent);
+    await nextTask();
+    box.stopTyping({ relatedTarget: null } as FocusEvent);
+    await nextTask();
+
+    const { rawError } = box;
+
+    box.startTyping();
+    await nextTask();
+
+    return [rawError, box.raw];
+  }
+
+  expect(await reopened('(pikachu & cp')).toEqual(['A `(` is never closed', '(pikachu & cp']);
+  expect(await reopened('shiny & @1 & lucky)')).toEqual([expect.any(String), 'shiny & @1 & lucky)']);
+  expect(await reopened('shiny & cp')).toEqual([null, 'shiny']);
 });
 
 test('the box scrolls to the end of a paste that goes in after a waiting joiner, ahead of a view tail or not', () => {

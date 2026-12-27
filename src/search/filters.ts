@@ -16,7 +16,7 @@
  * built-in resolves in any browser, and one of the reader's own only in a browser that holds it.
  */
 
-import { fold } from '../pokemon/names.js';
+import { fold, foldKeepingSymbols } from '../pokemon/names.js';
 import { atomsIn, unquoted } from './atoms.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import { loadChoice, storeChoice } from '../stored-choice.js';
@@ -93,8 +93,21 @@ export const loadOwnFilters = (): OwnFilter[] => load(OWN_FILTERS_KEY, isOwnFilt
 /**
  * Whether the list was written. A filter that fails to save is gone at the next load, which the reader has to be told
  * while they can still copy the link instead.
+ *
+ * The order and the pick go back first under the keys `loadKeys` reads them as, which it tells by the filters there
+ * are: a Nidoran♀ kept as `own:nidoran` would lose its place to a Nidoran saved beside it.
  */
-export const storeOwnFilters = (list: readonly OwnFilter[]): boolean => store(OWN_FILTERS_KEY, list);
+export function storeOwnFilters(list: readonly OwnFilter[]): boolean {
+  for (const key of [ORDER_KEY, PICKED_KEY]) {
+    const kept = loadKeys(key);
+
+    if (kept.length > 0) {
+      store(key, kept);
+    }
+  }
+
+  return store(OWN_FILTERS_KEY, list);
+}
 
 /**
  * Built-in ids since renamed, each to the id it became. Read through as the hidden set loads rather than rewritten in
@@ -137,14 +150,15 @@ export const loadCollapsed = (): string[] | null => {
 export const storeCollapsed = (ids: readonly string[]): boolean => storeChoice(COLLAPSED_KEY, ids);
 
 /**
- * A filter's name as `filter(…)` reads it: folded, so `Nundo` and `nundo` are one. A name of nothing but symbols or
- * emoji folds to nothing, so it is told apart by its own text, lowercased, rather than every such name being one.
- * `filter(…)` always wants the whole name, so `filter("Nundo")` is `filter(Nundo)`.
+ * A filter's name as `filter(…)` reads it: folded, so `Nundo` and `nundo` are one, but with its symbols and emoji kept,
+ * so `Nidoran♂` and `Nidoran♀` are two. A name of nothing but punctuation folds to nothing, so it is told apart by its
+ * own text, lowercased, rather than every such name being one. `filter(…)` always wants the whole name, so
+ * `filter("Nundo")` is `filter(Nundo)`.
  */
 const keyOf = (name: string): string => {
   const bare = unquoted(name);
 
-  return fold(bare) || bare.trim().toLowerCase();
+  return foldKeepingSymbols(bare) || bare.trim().toLowerCase();
 };
 
 /** Whether two names are one filter's, as `filter(…)` reads them. */
@@ -202,21 +216,41 @@ export const filterKey = (filter: Filter): string =>
 /** Where one of the reader's filters stands in their order, by its name alone. */
 export const ownKey = (label: string): string => `own:${keyOf(label)}`;
 
-/** Filter keys stored under `key`, a built-in stored under an id since renamed read as the one it became. */
-const loadKeys = (key: string): string[] =>
-  load(key, (value) => typeof value === 'string').map((one) => {
-    const renamed = one.startsWith(BUILT_IN) ? RENAMED_BUILT_INS.get(one.slice(BUILT_IN.length)) : undefined;
+/**
+ * Where one of the reader's filters stood in their order before `keyOf` kept the symbols in its name: by its letters
+ * and digits alone, or by its own text where it has none, as `❤️` has not.
+ */
+const keyBefore = (label: string): string => {
+  const bare = unquoted(label);
 
-    return renamed === undefined ? one : `${BUILT_IN}${renamed}`;
-  });
+  return `own:${fold(bare) || bare.trim().toLowerCase()}`;
+};
 
-/** The reader's order, read through renamed built-ins as `loadHidden` reads them. */
+/**
+ * Filter keys stored under `key`, a built-in stored under an id since renamed read as the one it became, and one of the
+ * reader's filters stored under `keyBefore` as the one it is under now.
+ */
+const loadKeys = (key: string): string[] => {
+  const labels = loadOwnFilters().map(({ label }) => label);
+
+  const renamed = new Map([
+    ...[...RENAMED_BUILT_INS].map(([was, now]) => [`${BUILT_IN}${was}`, `${BUILT_IN}${now}`] as const),
+    ...labels.toReversed().map((label) => [keyBefore(label), ownKey(label)] as const),
+
+    // A key that is a filter's own stays that filter's, whatever another's was.
+    ...labels.map((label) => [ownKey(label), ownKey(label)] as const),
+  ]);
+
+  return load(key, (value) => typeof value === 'string').map((one) => renamed.get(one) ?? one);
+};
+
+/** The reader's order, read through renamed keys as `loadKeys` reads them. */
 export const loadOrder = (): string[] => loadKeys(ORDER_KEY);
 
 /** Whether the order was written: the panel reads it from storage as it draws, so a refused move does nothing. */
 export const storeOrder = (keys: readonly string[]): boolean => store(ORDER_KEY, keys);
 
-/** The filters last picked to send, read through renamed built-ins as the order is. */
+/** The filters last picked to send, read through renamed keys as the order is. */
 export const loadPicked = (): string[] => loadKeys(PICKED_KEY);
 
 /**
@@ -284,25 +318,34 @@ export function moved(filters: readonly Filter[], key: string, target: string, a
 }
 
 /**
- * What `ofBuiltIn` or `ofOwn` makes of every filter, by its name folded, as `filter(…)` finds one: `filter(apex)` is
- * Apex. The reader's own are entered after the built-ins, so one of theirs sharing a built-in's name wins, and the
- * first of theirs wins over a later one folding alike. A hidden filter is here as much as a shown one, hiding only
- * tidying the panel.
+ * What `ofBuiltIn` or `ofOwn` makes of every filter, by its name as `keyOf` reads it, as `filter(…)` finds one:
+ * `filter(apex)` is Apex. The reader's own are entered before the built-ins, so one of theirs sharing a built-in's name
+ * wins, and the first of theirs wins over a later one folding alike. A hidden filter is here as much as a shown one,
+ * hiding only tidying the panel.
+ *
+ * Then by its name without its symbols, where no filter has that name already: `filter(fire)` is `Fire 🔥`, and
+ * `filter(nidoran)` whichever Nidoran was saved first. Never the other way about, so with only Nidoran♀ saved,
+ * `filter(Nidoran♂)` is unknown rather than the wrong one.
  */
 function everyFilter<T>(
   own: readonly OwnFilter[],
   ofBuiltIn: (builtIn: BuiltInFilter) => T,
   ofOwn: (fragment: string) => T,
 ): Map<string, T> {
-  const found = new Map(BUILT_IN_FILTERS.map((builtIn) => [keyOf(builtIn.label), ofBuiltIn(builtIn)]));
-  const theirs = new Set<string>();
+  const every = [
+    ...own.map(({ label, fragment }) => ({ label, made: ofOwn(fragment) })),
+    ...BUILT_IN_FILTERS.map((builtIn) => ({ label: builtIn.label, made: ofBuiltIn(builtIn) })),
+  ];
 
-  for (const { label, fragment } of own) {
-    const key = keyOf(label);
+  const found = new Map<string, T>();
 
-    if (!theirs.has(key)) {
-      theirs.add(key);
-      found.set(key, ofOwn(fragment));
+  for (const spelling of [keyOf, fold]) {
+    for (const { label, made } of every) {
+      const key = spelling(label);
+
+      if (key !== '' && !found.has(key)) {
+        found.set(key, made);
+      }
     }
   }
 
@@ -487,14 +530,16 @@ const references = (node: Node) => atomsIn(node).filter(isReference);
  */
 export function refersToItself(filter: OwnFilter, own: readonly OwnFilter[]): boolean {
   const filters = lookup(withOwnFilter(own, filter));
-  const self = keyOf(filter.label);
+  const self = filters.get(keyOf(filter.label));
   const seen = new Set<string>();
 
   const reaches = (node: Node): boolean =>
     references(node).some(({ value }) => {
       const key = keyOf(value);
+      const tree = filters.get(key);
 
-      if (key === self) {
+      // By the search found rather than the key, which `filter(nidoran)` finds Nidoran♀ without.
+      if (tree !== undefined && tree === self) {
         return true;
       }
 
@@ -503,8 +548,6 @@ export function refersToItself(filter: OwnFilter, own: readonly OwnFilter[]): bo
       }
 
       seen.add(key);
-
-      const tree = filters.get(key);
 
       return tree !== undefined && reaches(tree);
     });

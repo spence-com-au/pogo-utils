@@ -68,6 +68,16 @@ export const fold = (name: string): string =>
     .replace(/[^\p{Letter}\p{Number}]/gu, '');
 
 /**
+ * A name folded as `fold` folds it but for its symbols, emoji among them, which stay: `Nidoran♂` and `Nidoran♀` are two
+ * names, as are `CP <1500` and `CP >1500`. For telling a reader's own names apart, where a symbol can be all that does.
+ */
+export const foldKeepingSymbols = (name: string): string =>
+  name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[^\p{Letter}\p{Number}\p{Symbol}]/gu, '');
+
+/**
  * Whether a name, of an event or a place as much as a species, has what was typed anywhere in it, both folded:
  * `pokemon` finds Pokémon and `5 star` finds 5-star. Text the fold leaves nothing of, such as `×`, is compared as typed
  * instead: folded to nothing, it would be part of every name. An empty box is, and finds them all.

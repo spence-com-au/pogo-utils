@@ -17,7 +17,7 @@ import { dexOf } from './species.js';
 import { LEGACY_MOVES, BUILT_IN_FILTERS } from './terms.js';
 import { isGroup, update, type Leaf, type Node, type Path } from './tree.js';
 import { testEveryZone } from '../testing/zones.js';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 const PIKACHU = byForm('PikachuNormal');
 const MAROWAK = byForm('MarowakAlola');
@@ -820,6 +820,20 @@ test('a move typed behind a slot is asked of that slot', () => {
   // A slot holding a move the game data has no name for is unsure, and one beside it is not.
   expect(ask('@2disch', UNKNOWN)).toBe('unsure');
   expect(ask('@1disch', UNKNOWN)).toBe('no');
+});
+
+test('a name is folded once for a search of moves, costumes or nicknames, and not again for every Pokémon', () => {
+  for (const query of ['@tackle', '@3body', 'costume(holiday)', 'nickname(ace)', 'form(alola)', 'species(saur)']) {
+    const tree = treeOf(query);
+    const every = () => ROWS.map((row) => judge(tree, row));
+    const answers = every();
+    const folding = vi.spyOn(String.prototype, 'normalize');
+
+    onTestFinished(() => folding.mockRestore());
+    expect(every()).toEqual(answers);
+    expect(folding, query).not.toHaveBeenCalled();
+    folding.mockRestore();
+  }
 });
 
 test('a plus in a move’s name counts, as it is all that tells some of them apart', () => {

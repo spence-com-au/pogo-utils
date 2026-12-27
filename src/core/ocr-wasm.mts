@@ -10,7 +10,8 @@
  *
  * **It is checked before anything is read with it.** The tag pins where the model is fetched from, not what comes back,
  * and tesseract.js keeps whatever it got in IndexedDB for every visit after. So each worker's loaded copy is read back
- * out of its file system and held to `MODEL_SHA256`, and a worker holding anything else is never handed a read.
+ * out of its file system and held to `MODEL_SHA256`, and a worker holding anything else is never handed a read. The
+ * kept copy is held to it as well, before tesseract.js is handed that.
  */
 
 import { createWorker, OEM, type Worker } from 'tesseract.js';
@@ -22,6 +23,13 @@ export const MODEL = 'https://raw.githubusercontent.com/tesseract-ocr/tessdata_f
 
 /** The model's SHA-256: `tessdata_fast` 4.1.0's `eng.traineddata`, which is what the CLI's packages install too. */
 export const MODEL_SHA256 = '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2';
+
+/** The SHA-256 of `bytes`, as `MODEL_SHA256` writes it. */
+async function sha256(bytes: Uint8Array): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes)));
+
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 export interface WasmOptions {
   /** A directory or URL holding `eng.traineddata`, uncompressed. */
@@ -35,11 +43,11 @@ export interface WasmOptions {
   corePath?: string;
 
   /**
-   * Whether to keep the model once fetched: in IndexedDB in a browser, so a second visit does not download it again,
-   * and in the working directory under Node, which a test reading the CLI's own copy has no use for. A kept copy that
-   * fails the check is fetched again once rather than refused for good.
+   * How to read the model tesseract.js kept on an earlier visit, or false to have it keep none. In a browser it keeps
+   * the model in IndexedDB once fetched, so a second visit does not download it again, which a test reading the CLI's
+   * own copy has no use for. A kept copy that is not the pinned model is fetched again rather than refused for good.
    */
-  cache: boolean;
+  cache: false | (() => Promise<Uint8Array | undefined>);
 
   /** How far the model's download has got, from 0 to 1, for a page to show while the first read waits on it. */
   progress?: (fraction: number) => void;
@@ -101,10 +109,24 @@ export function tesseractWasm(options: WasmOptions): Engine & { terminate(): Pro
       }).then(resolve, reject);
     });
 
+  /** Whether the kept model is the pinned one, which it is not where none is kept or the browser refuses storage. */
+  const keptIsPinned = async (read: () => Promise<Uint8Array | undefined>) => {
+    try {
+      const kept = await read();
+
+      return kept !== undefined && (await sha256(kept)) === MODEL_SHA256;
+    } catch {
+      return false;
+    }
+  };
+
   /**
    * A worker whose model is the pinned one, the copy it was handed having been read back and hashed. One that fails the
-   * check, or fails while being checked, is stopped before anything else is tried: it is in no pool `terminate` can
-   * reach until this hands it over, so nothing else would ever stop it.
+   * check, or fails while being checked, is stopped: it is in no pool `terminate` can reach until this hands it over,
+   * so nothing else would ever stop it.
+   *
+   * The kept copy is checked before a worker is handed it, since a damaged one can crash Tesseract as it starts. Then
+   * `createWorker` hands over no worker to check, and tesseract.js can throw where nothing catches it.
    *
    * The hash is Web Crypto's, which a browser offers only to a secure context, so a page outside one is told that up
    * front rather than starting a worker it cannot check.
@@ -116,25 +138,20 @@ export function tesseractWasm(options: WasmOptions): Engine & { terminate(): Pro
       );
     }
 
-    for (const cacheMethod of options.cache ? (['write', 'refresh'] as const) : (['none'] as const)) {
-      const worker = await create(cacheMethod);
-      let sha: string;
+    const worker = await create(!options.cache ? 'none' : (await keptIsPinned(options.cache)) ? 'write' : 'refresh');
 
-      try {
-        const { data } = (await worker.FS('readFile', ['./eng.traineddata'])) as { data: Uint8Array };
-        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(data)));
-        sha = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-      } catch (error) {
-        await worker.terminate().catch(() => {});
-        throw error;
-      }
+    try {
+      const { data } = (await worker.FS('readFile', ['./eng.traineddata'])) as { data: Uint8Array };
 
-      if (sha === MODEL_SHA256) {
+      if ((await sha256(data)) === MODEL_SHA256) {
         return worker;
       }
-
-      await worker.terminate();
+    } catch (error) {
+      await worker.terminate().catch(() => {});
+      throw error;
     }
+
+    await worker.terminate();
 
     throw new Error(`the OCR model from ${options.langPath} is not tessdata_fast 4.1.0's, so nothing was read with it`);
   };

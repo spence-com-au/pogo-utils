@@ -1,21 +1,35 @@
 /**
  * Where a filter dragged by its grip lands in the Filters panel, from where the cards stood as the drag began: beside
  * the card the pointer is over or nearest, or in a column in the place of the nearest, and nowhere while that is its
- * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box, what the
- * dialog that saves one says and asks of a name already taken, and what a second press soon after either does.
+ * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box, what goes
+ * with one removed, what the dialog that saves one says and asks of a name already taken, and what a second press soon
+ * after a filter's or the dialog's does.
  */
 
 import { h } from 'preact';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
-import { allFilters, type OwnFilter } from '../search/filters.js';
+import { allFilters, loadPicked, storeOwnFilters, storePicked, type OwnFilter } from '../search/filters.js';
 import { emptyState } from '../search/query.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import { emptyTree } from '../search/tree.js';
-import { drawn, fill, send } from '../testing/drawn.js';
+import { drawn, fill, press, send } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
-import { FiltersPanel, inUse, SavingDialog, slideFor, spotAt, type Filters, type Place } from './search-filters.js';
+import { installFakeStorage } from '../testing/storage.js';
+import {
+  FiltersPanel,
+  inUse,
+  SavingDialog,
+  slideFor,
+  spotAt,
+  useFilters,
+  type Filters,
+  type Place,
+} from './search-filters.js';
 import { AGAIN } from './search-typeahead.js';
+
+// The page listens to other tabs in an effect, and no browser stands behind it here to listen with.
+vi.mock('../saved-elsewhere.js', () => ({ onSavedElsewhere: () => {} }));
 
 /**
  * Two rows of cards with 8 pixels between them: Apex and Nundo above, and Tradeable below, wider than Apex and
@@ -126,6 +140,33 @@ test('a built-in one of the reader’s filters shares a name with is in use wher
   expect(using('lucky', null, [nundo])).toEqual(['own:nundo']);
 });
 
+test('a filter removed goes from the pick to send, for no filter with a symbol beside its name to take, and Undo puts it back', () => {
+  installFakeStorage();
+  storeOwnFilters(['Nidoran', 'Nidoran♀'].map((label) => ({ label, fragment: 'q=A1_Tshiny' })));
+  storePicked(['own:nidoran', 'builtin:nundo']);
+
+  const page = drawn(
+    h(() => {
+      const { removeOwnFilter, undoRemoval } = useFilters();
+
+      return [h('button', { onClick: () => removeOwnFilter('Nidoran') }), h('button', { onClick: undoRemoval })];
+    }, {}),
+  );
+  const [remove, undo] = page.getElementsByTagName('button');
+
+  press(remove as Element);
+  expect(loadPicked()).toEqual(['builtin:nundo']);
+
+  press(undo as Element);
+  expect(loadPicked()).toEqual(['builtin:nundo', 'own:nidoran']);
+
+  // One that was not picked comes back as it was too.
+  storePicked(['builtin:nundo']);
+  press(remove as Element);
+  press(undo as Element);
+  expect(loadPicked()).toEqual(['builtin:nundo']);
+});
+
 /** The saving dialog with the reader's filters `own`, for a name to be typed in and saved. */
 function saving(own: OwnFilter[]) {
   let kept = own;
@@ -160,27 +201,37 @@ function saving(own: OwnFilter[]) {
   };
 }
 
-test('a filter whose name differs only by a sign is named and asked about before it is replaced', () => {
-  const dialog = saving([{ label: 'Nidoran♀', fragment: 'q=A1_Tshiny' }]);
-  const question = ['Your filter Nidoran♀ counts as the same name. Replace it?', 'Replace'];
+test('a filter whose name differs only in its punctuation is named and asked about before it is replaced', () => {
+  const dialog = saving([{ label: 'Mr. Mime', fragment: 'q=A1_Tshiny' }]);
+  const question = ['Your filter Mr. Mime counts as the same name. Replace it?', 'Replace'];
 
-  dialog.type('Nidoran♂');
-  expect(dialog.says()).toEqual(['This replaces your filter Nidoran♀, which counts as the same name.', 'Save']);
+  dialog.type('Mr Mime');
+  expect(dialog.says()).toEqual(['This replaces your filter Mr. Mime, which counts as the same name.', 'Save']);
 
   dialog.press();
   expect(dialog.says()).toEqual(question);
-  expect(dialog.kept()).toEqual(['Nidoran♀ q=A1_Tshiny']);
+  expect(dialog.kept()).toEqual(['Mr. Mime q=A1_Tshiny']);
 
   // Another name typed is a new save, asked about again where it needs to be.
-  dialog.type('Nidorina');
+  dialog.type('Mime Jr.');
   expect(dialog.says()).toEqual(['Save']);
 
-  dialog.type('nidoran');
+  dialog.type('mr mime');
   dialog.press();
   expect(dialog.says()).toEqual(question);
 
   dialog.press();
-  expect(dialog.kept()).toEqual(['nidoran q=A1_Tlucky']);
+  expect(dialog.kept()).toEqual(['mr mime q=A1_Tlucky']);
+});
+
+test('a filter whose name differs by a symbol is saved beside the other without a question', () => {
+  const dialog = saving([{ label: 'Nidoran♀', fragment: 'q=A1_Tshiny' }]);
+
+  dialog.type('Nidoran♂');
+  expect(dialog.says()).toEqual(['Save']);
+
+  dialog.press();
+  expect(dialog.kept()).toEqual(['Nidoran♀ q=A1_Tshiny', 'Nidoran♂ q=A1_Tlucky']);
 });
 
 test('a filter is saved over under the very name it has without a question', () => {

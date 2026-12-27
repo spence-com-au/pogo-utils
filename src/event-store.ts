@@ -26,7 +26,7 @@ import {
 } from './event-prefs.js';
 import { mergeEvents, statusOf, type ParsedEvent, type StatusKind } from './event-schedule.js';
 import { said } from './errors.js';
-import { fetchOk } from './core/fetch-ok.mts';
+import { fetchOk, PATIENCE_MS } from './core/fetch-ok.mts';
 import { contains } from './pokemon/names.js';
 import { Store, useStore } from './store.js';
 
@@ -235,7 +235,7 @@ export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[]) {
  * doing something with it.
  */
 export async function fetchEvents(url: string): Promise<readonly FeedEvent[]> {
-  const res = await fetchOk(url, { cache: 'default' });
+  const res = await fetchOk(url, { cache: 'default', signal: AbortSignal.timeout(PATIENCE_MS) });
   const raw: unknown = await res.json();
 
   if (!Array.isArray(raw)) {

@@ -8,8 +8,9 @@
  * is the account itself, so it stays in the browser.
  *
  * On Android, where the browser can keep a folder the reader picked, as Chrome can, the export in the folder PGSharp
- * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since:
- * `export-file.ts` says why only there, why the folder rather than the file, and how and when the browser lets it.
+ * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since, and
+ * once a site backup is restored: `export-file.ts` says why only there, why the folder rather than the file, and how
+ * and when the browser lets it.
  */
 
 import { loadChunk } from './chunks.js';
@@ -48,6 +49,13 @@ const isKept = (value: unknown): value is Kept =>
   value !== null &&
   typeof (value as Kept).text === 'string' &&
   typeof (value as Kept).at === 'number';
+
+/** The kept record on IndexedDB, or null with none there. Throws where the browser refuses storage. */
+async function storedCopy(): Promise<Kept | null> {
+  const value: unknown = await inStore(DATABASE, STORE, 'readonly', (store) => store.get(LATEST));
+
+  return isKept(value) ? value : null;
+}
 
 /**
  * `inventory-read.ts`, fetched once a read starts. Where it or the game master does not load, the export is not at
@@ -144,6 +152,9 @@ export class InventoryStore extends Store {
    */
   #presses = 0;
 
+  /** Whether the browser's folder picker is open, or about to be. */
+  #picking = false;
+
   /**
    * The serial of the phone last read, so a phone held again with it is not read again: a battle hands the phone it
    * borrowed back as a new connection to the same serial. A phone connected or plugged in again is read whatever its
@@ -166,7 +177,10 @@ export class InventoryStore extends Store {
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
 
-  /** The restore under way, or null with none, so one a newer restore or a clear overtook neither lands nor ends it. */
+  /**
+   * The restore under way, or null with none, so one that a newer restore, a clear or a read that landed overtook
+   * neither lands nor ends it.
+   */
   #restoring: object | null = null;
 
   /**
@@ -234,6 +248,11 @@ export class InventoryStore extends Store {
    */
   get marked(): boolean {
     return this.rows !== null && this.#marked.has(this.rows);
+  }
+
+  /** Whether the rows on show are the demo phone's made-up ones, which are kept nowhere. */
+  get madeUp(): boolean {
+    return this.#madeUp;
   }
 
   /** Has `rows` marked on the Pokédex, and tells the store's readers once they are. */
@@ -318,6 +337,22 @@ export class InventoryStore extends Store {
     }
   }
 
+  /**
+   * The browser has brought this page back as it was before the reader went to another site, and the page has heard
+   * nothing of the other tabs meanwhile. So it looks whether the kept copy is still the one its rows came from, and
+   * does as if told where it is not. An export read here that the browser would not keep stays, as does the one on show
+   * where the browser refuses storage by now. The kept folder is left out: only Chrome keeps one, and it loads the page
+   * anew, as it does any that uses WebUSB.
+   */
+  async broughtBack(): Promise<void> {
+    const kept = await storedCopy().catch(() => undefined);
+
+    // Asked once the look is over, as an export read here can land during it.
+    if (this.#unsaved === null && kept !== undefined && (kept?.at ?? null) !== this.readAt) {
+      this.#heard({ type: kept === null ? 'forgot' : 'kept' });
+    }
+  }
+
   /** Whether a read is under way or the prompt over a different trainer is open, either to be left to finish. */
   #busy(): boolean {
     return this.status.state === 'reading' || this.pendingReplace !== null;
@@ -326,11 +361,21 @@ export class InventoryStore extends Store {
   /**
    * A site backup was restored in this tab, which may have replaced the kept copy: reads it again here, and tells the
    * other tabs to. They answer with `restore`, which tells nobody, so no two tabs go on telling each other.
+   *
+   * Then reads the kept folder's export over it, changed or not, since the backup's may be older. When that export last
+   * changed is dropped from what is kept first, so a visit after this one reads it where this one cannot.
    */
   async restored(): Promise<void> {
     this.#unsaved = null;
     this.#channel?.postMessage({ type: 'kept' });
+
+    if (this.#picked) {
+      this.#picked = { folder: this.#picked.folder, modified: Number.NaN };
+      void keepFolder(this.#picked);
+    }
+
     await this.restore();
+    await this.checkFile();
   }
 
   /**
@@ -419,7 +464,7 @@ export class InventoryStore extends Store {
   }
 
   /** Reads a copy of PGSharp's export the reader opened, superseding any read under way. Answers as `#land` does. */
-  open(file: Blob): Promise<boolean> {
+  open(file: Blob): Promise<boolean | 'declined'> {
     return this.#land(
       'file',
       reader((module) => module.fileRows(file)),
@@ -428,11 +473,14 @@ export class InventoryStore extends Store {
 
   /**
    * Opens the browser's own folder picker, from a press, and reads the export in the folder picked, keeping the folder
-   * to read it again. A browser that cannot keep a folder has the plain file input and `open` in its place.
+   * to read it again, unless the reader turns down the trainer it is of. A browser that cannot keep a folder has the
+   * plain file input and `open` in its place.
    */
   async pick(): Promise<void> {
     await this.#press(async (token) => {
       let folder: FileSystemDirectoryHandle | null;
+
+      this.#picking = true;
 
       try {
         folder = await pickFolder();
@@ -440,16 +488,33 @@ export class InventoryStore extends Store {
         this.status = { state: 'failed', reason: `could not open that folder: ${said(error)}` };
         this.emit();
         return;
+      } finally {
+        this.#picking = false;
       }
 
       if (folder !== null && this.#fileToken === token) {
         // Kept as it is picked rather than once its export is read, so a folder PGSharp has not written one to yet is
         // still kept for the next visit.
         const picked = { folder, modified: Number.NaN };
+        const keptBefore = keptFolder();
         const keeping = keepFolder(picked);
+        const read = await this.#readFile(picked, token, true);
 
-        await this.#readFile(picked, token, true);
         await keeping;
+
+        const before = await keptBefore;
+
+        // Back to the folder kept before, or to none, unless that is the one picked again, or another tab has picked or
+        // forgotten one meanwhile. `#press` then looks for what is kept.
+        if (read === 'declined' && this.#picked?.folder === folder && !(await before?.folder.isSameEntry(folder))) {
+          await keepFolder(before);
+          this.#picked = undefined;
+
+          if (before === null) {
+            this.folder = null;
+            this.emit();
+          }
+        }
 
         // Told only now, with when the export last changed kept too, so the other tabs do not read it as well, each
         // asking about a different trainer.
@@ -491,8 +556,16 @@ export class InventoryStore extends Store {
     }
   }
 
-  /** Runs a pick or a Refresh as the current one, with checks held off until it is done. */
-  async #press(act: (token: number) => Promise<void>): Promise<void> {
+  /**
+   * Runs a pick or a Refresh as the current one, with checks held off until it is done. A press made before the
+   * browser's folder picker covers the page, as by a double tap, does nothing: it would have the folder then picked
+   * dropped, and the browser refuses a second picker.
+   */
+  async #press(act: (token: number) => Promise<unknown>): Promise<void> {
+    if (this.#picking) {
+      return;
+    }
+
     this.#presses++;
 
     try {
@@ -501,7 +574,8 @@ export class InventoryStore extends Store {
       this.#presses--;
     }
 
-    // Still to be looked for, as where another tab picked one meanwhile, the check for it being held off.
+    // Still to be looked for, as after a pick turned down and where another tab picked one meanwhile, the check for it
+    // being held off.
     if (this.#picked === undefined) {
       await this.checkFile();
     }
@@ -509,9 +583,10 @@ export class InventoryStore extends Store {
 
   /**
    * Reads the export in `picked` where the browser allows it. A press reads it changed or not, and lets the browser ask
-   * first where it would; a check reads it only where it has changed since it was last read, and asks nothing.
+   * first where it would; a check reads it only where it has changed since it was last read, and asks nothing. Answers
+   * as `#land` does, and false where nothing was read.
    */
-  async #readFile(picked: Picked, token: number, pressed: boolean): Promise<void> {
+  async #readFile(picked: Picked, token: number, pressed: boolean): Promise<boolean | 'declined'> {
     const { folder } = picked;
     let granted = false;
     let file: File | null = null;
@@ -531,7 +606,7 @@ export class InventoryStore extends Store {
     }
 
     if (this.#fileToken !== token) {
-      return;
+      return false;
     }
 
     // A check that finds nothing new says nothing, since it runs each time the page comes back into view and every
@@ -560,12 +635,14 @@ export class InventoryStore extends Store {
         this.emit();
       }
 
-      return;
+      return false;
     }
+
+    const read = await this.open(file);
 
     // When the export last changed is kept only once the export is done with, so the next check reads it again where a
     // reload or a lost connection cut this read off, and not at all where a Forget let the folder go meanwhile.
-    if ((await this.open(file)) && this.#picked === picked) {
+    if (read !== false && this.#picked === picked) {
       this.#picked = { folder, modified: file.lastModified };
 
       // Kept for the next visit only once the export itself is, so one whose write was refused or cut off is read again
@@ -574,6 +651,8 @@ export class InventoryStore extends Store {
         await keepFolder(this.#picked);
       }
     }
+
+    return read;
   }
 
   /**
@@ -605,10 +684,10 @@ export class InventoryStore extends Store {
    * that fails once the phone is no longer held was cut off — lent to a battle or unplugged — rather than refused, so
    * it says nothing and leaves the phone to be read again when it is next held.
    *
-   * Answers whether the export is done with, as it is once its rows land, where it does not parse and where the reader
-   * turned its trainer down. Any other is worth reading again.
+   * Answers whether the export is done with, as it is once its rows land, where it does not parse and, by `declined`,
+   * where the reader turned its trainer down. Any other is worth reading again.
    */
-  async #land(source: Phone | 'file', result: Promise<Result>): Promise<boolean> {
+  async #land(source: Phone | 'file', result: Promise<Result>): Promise<boolean | 'declined'> {
     const token = ++this.#token;
 
     // A new read supersedes any open prompt from an older one, whose `#land` the token bump already fences off; the
@@ -656,7 +735,7 @@ export class InventoryStore extends Store {
             // Fall back to what the kept copy holds rather than leaving whatever is in memory on screen: a declined
             // read over the demo's rows would otherwise leave them showing with no demo phone held.
             void this.restore();
-            return true;
+            return 'declined';
           }
         }
 
@@ -678,6 +757,9 @@ export class InventoryStore extends Store {
       this.#madeUp = !willKeep;
       this.#behind = false;
       this.status = { state: 'idle' };
+
+      // A restore under way, as of a site backup imported during this read, would show what was kept before it.
+      this.#restoring = null;
 
       // A file is no phone, so `#serial` is left at null: letting the demo phone go must not take a file's rows with
       // it. A phone here meanwhile is left unread, or a send, or a battle handing it back, would have it read over the
@@ -753,15 +835,10 @@ export class InventoryStore extends Store {
    * what tells whether that export is kept.
    */
   async #readKept(): Promise<Kept | null> {
-    let value: unknown;
+    // Storage the browser refuses holds nothing.
+    const stored = await storedCopy().catch(() => null);
 
-    try {
-      value = await inStore(DATABASE, STORE, 'readonly', (store) => store.get(LATEST));
-    } catch {
-      /* Storage the browser refuses holds nothing. */
-    }
-
-    return this.#unsaved ?? (isKept(value) ? value : null);
+    return this.#unsaved ?? stored;
   }
 
   /** Whose the kept copy is, or null with none kept or where it names nobody. */
