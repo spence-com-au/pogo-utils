@@ -1051,7 +1051,8 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
    * `4*` stands beside them. The game ignores a negation on an IV term, so `clauses.ts` sends each of the three ways
    * round, ruled out, as the bars left over: `!(4attack&4defense&3-hp)` goes out as `0-3attack,0-3defense,0-2hp`.
    * 15, 15 and 11 make 41, a 3★ at least, so a Lucky, a Purified, a Legendary or an Ultra Beast that good is kept by
-   * the same groups and needs none of its own.
+   * the same groups and needs none of its own. One below that is not kept, so the note warns of the Lucky, the
+   * Legendary and the Ultra Beast, and of the 96% that 15/14/14 is, the best IVs the search finds.
    *
    * **Shadows** are kept from 3★ up, `shadow & 3*` taking the 3★ and the high-IV groups the hundo.
    *
@@ -1072,8 +1073,8 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
     id: 'transfer',
     label: 'Safe to transfer',
     note:
-      'Leaves out shinies, costumes, high IVs and other rare ones. It can still hold every one you have of a species ' +
-      'or form, so check before you transfer.',
+      'Leaves out shinies, costumes, 4 ★ and some other rare ones. It can still hold Legendary, Ultra Beast and ' +
+      'Lucky Pokémon, 3 ★ up to 96% and every one you have of a species or form, so check before you transfer.',
     query: `!(${[
       'shiny',
       '(xxl,xxs)',

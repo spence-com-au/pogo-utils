@@ -1254,6 +1254,10 @@ test('the Safe to transfer built-in filter rules out what it names, and is unsur
   const { dex, species, form } = MAROWAK;
   const only = holding({ ...ordinary, dex, species, form }, 'Fire Spin', 'Bone Club');
 
+  // Two more holding moves a TM teaches them.
+  const raikou = holding({ ...ordinary, dex: 243, species: 'Raikou' }, 'Thunder Shock', 'Thunder');
+  const xurkitree = holding({ ...ordinary, dex: 796, species: 'Xurkitree' }, 'Thunder Shock', 'Thunder');
+
   judgesBuiltIn('transfer', [
     // Unsure rather than yes. The export carries no language tag, so `!languagetag` is unsure of every Pokémon, and
     // this built-in filter finds none for certain.
@@ -1289,6 +1293,11 @@ test('the Safe to transfer built-in filter rules out what it names, and is unsur
     ['15/15/10', { ...ordinary, ...ivs(15, 15, 10) }, 'unsure'],
     ['15/10/15', { ...ordinary, ...ivs(15, 10, 15) }, 'unsure'],
     ['10/15/15', { ...ordinary, ...ivs(10, 15, 15) }, 'unsure'],
+
+    // What the note says it can still hold, besides the Lucky above.
+    ['15/14/14, which is 96%', { ...ordinary, ...ivs(15, 14, 14) }, 'unsure'],
+    ['Raikou, which is Legendary', raikou, 'unsure'],
+    ['Xurkitree, which is an Ultra Beast', xurkitree, 'unsure'],
   ]);
 });
 
