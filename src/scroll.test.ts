@@ -7,13 +7,15 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { keepScroll } from './scroll.js';
+import { FakeStorage } from './testing/storage.js';
 
 class FakeNavigation extends EventTarget {
   readonly #states: unknown[] = [undefined];
+  readonly #keys = ['first'];
   #at = 0;
 
   get currentEntry() {
-    return { index: this.#at, getState: () => this.#states[this.#at] };
+    return { index: this.#at, key: this.#keys[this.#at], getState: () => this.#states[this.#at] };
   }
 
   updateCurrentEntry({ state }: { state: unknown }) {
@@ -23,6 +25,7 @@ class FakeNavigation extends EventTarget {
   push() {
     this.#move('push', () => {
       this.#states.splice(this.#at + 1, Infinity, this.#states[this.#at]);
+      this.#keys.splice(this.#at + 1, Infinity, crypto.randomUUID());
       this.#at += 1;
     });
   }
@@ -90,6 +93,7 @@ beforeEach(() => {
   navigation = new FakeNavigation();
   vi.stubGlobal('navigation', navigation);
   vi.stubGlobal('history', {});
+  vi.stubGlobal('sessionStorage', new FakeStorage());
   vi.stubGlobal('scrollY', 0);
   vi.stubGlobal('scrollTo', ({ top }: { top: number }) => scroll(top));
   vi.stubGlobal(
@@ -171,12 +175,37 @@ test('a page gone back to is scrolled to its place where it is as tall as the on
   expect(scrollY).toBe(500);
 });
 
-test('a reload returns to the same place', () => {
+test.each([
+  ['', false],
+  [' where storage is blocked', true],
+])('a reload returns to the same place%s', (_, throws) => {
+  vi.stubGlobal('sessionStorage', Object.assign(new FakeStorage(), { throws }));
   document.dispatchEvent(new Event('visibilitychange'));
   open();
   draw(5000);
 
   expect(scrollY).toBe(3000);
+});
+
+test('a reload returns to the same place where the browser drops the state set as the page is left', () => {
+  // As Firefox, which has the one from when the reader last looked at another tab.
+  document.dispatchEvent(new Event('visibilitychange'));
+  scroll(4000);
+  vi.spyOn(navigation, 'updateCurrentEntry').mockImplementationOnce(() => {});
+  document.dispatchEvent(new Event('visibilitychange'));
+  open();
+  draw(5000);
+  expect(scrollY).toBe(4000);
+
+  // The entry before the one last kept has a place of its own.
+  follow();
+  scroll(1000);
+  document.dispatchEvent(new Event('visibilitychange'));
+  open();
+  navigation.traverse(-1);
+  draw(0);
+  draw(5000);
+  expect(scrollY).toBe(4000);
 });
 
 test('a reader who scrolls before the page has loaded is not moved again', () => {
