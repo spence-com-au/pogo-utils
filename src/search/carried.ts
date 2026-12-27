@@ -18,10 +18,10 @@ import { NESTING, type Node } from './tree.js';
 /** The page's state, with what came in its link. */
 export interface LinkedState extends State {
   /**
-   * The searches in the link that are not the reader's own of that name, and the tree they came with. With any other
-   * tree the search is the reader's own, and its link carries their filters.
+   * The carried searches that are not the reader's own of that name, and the tree they came with. With any other tree
+   * the search is the reader's own, and its link carries their filters.
    */
-  brought?: { tree: Node; searches: Lookup };
+  carried?: { tree: Node; searches: Lookup };
 }
 
 /** Those of `searches` that are not what `theirs`, the reader's own, has under the same name. */
@@ -32,9 +32,9 @@ const unlike = (searches: Lookup, theirs: Lookup): [string, Node][] =>
     return own === undefined || treeText(own) !== treeText(search);
   });
 
-/** The searches that came with a state's tree, none of them once the reader has changed it. */
-const broughtWith = ({ tree, brought }: LinkedState): Lookup =>
-  brought?.tree === tree ? brought.searches : new Map<string, Node>();
+/** The searches carried with a state's tree, none of them once the reader has changed it. */
+const carriedWith = ({ tree, carried }: LinkedState): Lookup =>
+  carried?.tree === tree ? carried.searches : new Map<string, Node>();
 
 /**
  * The state a link describes, laid out as the box draws it.
@@ -46,26 +46,21 @@ const broughtWith = ({ tree, brought }: LinkedState): Lookup =>
  * only before tidying takes a bracket out. `importTyped` likewise refuses to swap an over-cap tree for an empty box,
  * though it keeps the pills it had rather than the tree.
  *
- * The searches the link carries go unused where the search would nest too deep for a link with them put in. None goes
- * into another, whoever wrote the link having put in what each names: a hand-made one could have the search double with
- * every one.
+ * A carried search goes unused where the search would nest too deep for a link with it put in. None goes into another,
+ * whoever wrote the link having put in what each names: a hand-made one could have the search double with every one. So
+ * each can be tried alone, those that fit being no deeper together.
  */
 export function arrived(fragment: string, own: readonly OwnFilter[] = loadOwnFilters()): LinkedState {
   const state = fromFragment(fragment);
   const tree = laidOut(state.tree);
   const theirs = ownSearches(tree, own);
-  const carried = new Map([...carriedIn(fragment).searches].map(([name, search]) => [name, laidOut(search)]));
-  const others = unlike(carried, theirs);
+  const inLink = new Map([...carriedIn(fragment).searches].map(([name, search]) => [name, laidOut(search)]));
   const holding = (some: [string, Node][]) => laidOut(allOpened(tree, new Map(some)));
-
-  if (levels(holding(others)) > NESTING) {
-    return { ...state, tree };
-  }
-
+  const others = unlike(inLink, theirs).filter((one) => levels(holding([one])) <= NESTING);
   const opened = holding(others.filter(([name]) => !theirs.has(name)));
   const searches = new Map(others.filter(([name]) => theirs.has(name)));
 
-  return { ...state, tree: opened, brought: { tree: opened, searches } };
+  return { ...state, tree: opened, carried: { tree: opened, searches } };
 }
 
 /**
@@ -73,7 +68,7 @@ export function arrived(fragment: string, own: readonly OwnFilter[] = loadOwnFil
  * came in had another, that one stays until the search changes, for the page to offer again after a reload.
  */
 export const linkOf = (state: LinkedState, own: readonly OwnFilter[]): string =>
-  toFragment(state, new Map([...ownSearches(state.tree, own), ...broughtWith(state)]));
+  toFragment(state, new Map([...ownSearches(state.tree, own), ...carriedWith(state)]));
 
 /**
  * The searches in the link that are not the reader's own of that name, and the names as the search first has them.
@@ -81,7 +76,7 @@ export const linkOf = (state: LinkedState, own: readonly OwnFilter[]): string =>
  */
 export function differing(state: LinkedState, own: readonly OwnFilter[]): { names: string[]; searches: Lookup } {
   const theirs = ownSearches(state.tree, own);
-  const searches = new Map(unlike(broughtWith(state), theirs).filter(([name]) => theirs.has(name)));
+  const searches = new Map(unlike(carriedWith(state), theirs).filter(([name]) => theirs.has(name)));
   const names = new Map<string, string>();
 
   for (const atom of atomsIn(state.tree).filter(isReference)) {

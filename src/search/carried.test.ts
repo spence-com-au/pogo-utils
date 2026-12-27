@@ -177,15 +177,16 @@ test('a search in a link is not put in another, which a hand-made link could hav
   });
 });
 
-test('a filter nested too deep for a link is left as a name', () => {
-  /** `count` groups one inside another, each with a pill beside it. */
-  const nested = (count: number) =>
-    Array.from({ length: count - 1 }, (_, level) => (level % 2 === 0 ? 'any' : 'all')).reduce<Node>(
-      (within, junction) => group(junction, [treeOf('lucky'), within]),
-      group('all', [treeOf('shiny'), treeOf('4*')]),
-    );
+/** `count` groups one inside another, each with a pill beside it. */
+const nested = (count: number) =>
+  Array.from({ length: count - 1 }, (_, level) => (level % 2 === 0 ? 'any' : 'all')).reduce<Node>(
+    (within, junction) => group(junction, [treeOf('lucky'), within]),
+    group('all', [treeOf('shiny'), treeOf('4*')]),
+  );
 
-  const inner = own('Inner', nested(NESTING - 1));
+const inner = own('Inner', nested(NESTING - 1));
+
+test('a filter nested too deep for a link is left as a name', () => {
   const deepest = own('Deepest', 'filter(Inner), shiny');
   const past = own('Past', 'filter(Deepest) & lucky, 4*');
 
@@ -200,4 +201,18 @@ test('a filter nested too deep for a link is left as a name', () => {
   expect(opened(sent).pills).toEqual({
     all: [{ any: [{ all: [{ any: ['filter(Inner)', 'shiny'] }, 'lucky'] }, '4*'] }],
   });
+});
+
+test('a search in a link that would nest too deep goes unused by itself, and those beside it are used', () => {
+  const lists = [inner, own('A', 'shiny & lucky'), own('B', '4*')];
+  const sent = linkTo('((filter(Inner), shiny) & lucky), 4* & filter(A) & !filter(B)', ...lists);
+  const names = { any: [{ all: [{ any: ['filter(Inner)', 'shiny'] }, 'lucky'] }, '4*'] };
+  const offered = { pills: { all: [names, 'shiny', 'lucky', '!filter(B)'] }, others: ['B'] };
+
+  // Whether the reader has another filter of the deep one's name or none.
+  expect(opened(sent, own('B', 'traded'))).toMatchObject(offered);
+  expect(opened(sent, own('B', 'traded'), own('Inner', 'traded'))).toMatchObject(offered);
+
+  // The address keeps what is offered, for a reload.
+  expect(opened(sent, own('B', 'traded')).link).toMatch(/&f=b\.A1_Tstar4$/);
 });
