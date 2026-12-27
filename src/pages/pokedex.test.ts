@@ -206,6 +206,30 @@ test('a tile marked among the missing ones keeps its place until Done', () => {
   expect(shown()).toEqual(['0001', '0003']);
 });
 
+test('a species with several shiny forms says how many are marked, while marking and on a list of the missing', () => {
+  localStorage.setItem(MARK_KEYS.shiny, JSON.stringify(['78']));
+
+  /** What Rapidash's tile shows and what it is called. */
+  const rapidash = ({ tile }: ReturnType<typeof grid>) => [
+    tile('0078').textContent,
+    tile('0078').getAttribute('aria-label'),
+  ];
+
+  const counted = ['1/20078', '0078 Rapidash, 1 of 2 shiny forms registered'];
+
+  expect(rapidash(grid('m=shiny&f=hunt-shiny'))).toEqual(counted);
+  expect(rapidash(grid('f=hunt-shiny'))).toEqual(counted);
+
+  const shiny = grid('m=shiny');
+
+  expect(rapidash(shiny)).toEqual(['0078', '0078 Rapidash']);
+  press(shiny.button('Mark what you have'));
+  expect(rapidash(shiny)).toEqual(counted);
+
+  // One with a single form is on the list with nothing marked, which its empty tile says.
+  expect(grid('m=shiny&f=hunt-shiny').tile('0001').textContent).toBe('0001');
+});
+
 test('Enter held down is one press, on the marking buttons, on a tile and on an entry’s switches and Close', () => {
   const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
 
