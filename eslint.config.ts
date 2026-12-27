@@ -85,6 +85,22 @@ export default defineConfig([
     },
   },
 
+  // Preact sets attributes in the order they are written, and an `<img>` asks for its picture as soon as it has a
+  // `src`. One made `lazy` after that has been asked for already, however far down the page it is.
+  {
+    files: ['src/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "JSXOpeningElement[name.name='img'] > JSXAttribute[name.name='src'] ~ JSXAttribute[name.name='loading']",
+          message: 'Write `loading` before `src`, or the browser asks for the picture before it knows to wait.',
+        },
+      ],
+    },
+  },
+
   {
     files: ['**/*.mjs', '**/*.mts'],
     languageOptions: {

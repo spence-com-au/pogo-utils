@@ -18,9 +18,31 @@ export async function fetchOk(url: string, init?: RequestInit): Promise<Response
   }
 }
 
-/** What `url` serves, the bytes of it. */
+/**
+ * What `url` serves, the bytes of it. Given up once nothing has arrived for `PATIENCE_MS`, before the answer or
+ * part-way through it, rather than once the whole has taken that long: the demo phone's recorded battle is 5 MB, which
+ * a slow connection can need a minute for.
+ */
 export async function fetchBytes(url: string): Promise<Uint8Array> {
-  return new Uint8Array(await (await fetchOk(url)).arrayBuffer());
+  const stalled = new AbortController();
+  const giveUp = () => stalled.abort(new Error(`nothing arrived for ${PATIENCE_MS / 1000} seconds`));
+  let patience = setTimeout(giveUp, PATIENCE_MS);
+
+  const heard = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      clearTimeout(patience);
+      patience = setTimeout(giveUp, PATIENCE_MS);
+      controller.enqueue(chunk);
+    },
+  });
+
+  try {
+    const { body } = await fetchOk(url, { signal: stalled.signal });
+
+    return new Uint8Array(await new Response(body?.pipeThrough(heard)).arrayBuffer());
+  } finally {
+    clearTimeout(patience);
+  }
 }
 
 /**

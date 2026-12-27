@@ -7,6 +7,7 @@ import { JUDGE as judge, ROWS } from '../testing/export.js';
 import { treeOf } from '../testing/search.js';
 import { resultsOf } from './results.js';
 import { standIn } from './stand-in.js';
+import { leafText } from './tree.js';
 import { expect, test, vi } from 'vitest';
 
 vi.mock('./clauses.js', async (importActual) => ({
@@ -19,7 +20,7 @@ function found(query: string) {
   const results = resultsOf(treeOf(query), ROWS, judge);
 
   if (!('matches' in results)) {
-    throw new Error(`\`${query}\` leaves ${results.unchecked.join(', ')} unsure`);
+    throw new Error(`\`${query}\` leaves ${results.unchecked.map(leafText).join(', ')} unsure`);
   }
 
   return results.matches;

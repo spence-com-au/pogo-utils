@@ -69,6 +69,30 @@ test('the New button on a card has a name that starts with New, for a voice comm
   expect(mark?.getAttribute('aria-label')).toBe('New: mark “Event new” as seen');
 });
 
+test('the row a dismissed card leaves names its event, as several in a row look alike', async () => {
+  vi.stubGlobal('CSS', { escape: (id: string) => id });
+  vi.stubGlobal('fetch', async (url: string) =>
+    Response.json(url.endsWith('events-feed.json') ? ['one', 'two', 'three'].map(feedEvent) : []),
+  );
+  await eventStore.load();
+  entry = { key: 'undo' };
+
+  const page = drawn(h(EventsPage, { query: '' }));
+
+  const button = (label: string) =>
+    [...page.getElementsByTagName('button')].find((one) => one.getAttribute('aria-label') === label) as Element;
+
+  press(button('Dismiss “Event one”'));
+  press(button('Dismiss “Event three”'));
+
+  // The page hears the store through an effect, which it has none of here, so another press is what draws the last row.
+  press(button('Filters'));
+
+  const rows = [...page.getElementsByTagName('div')].filter((div) => div.getAttribute('class') === 'undo-row');
+
+  expect(rows.map((row) => row.textContent)).toEqual(['UndoDismissed Event one', 'UndoDismissed Event three']);
+});
+
 test('Back shows only the new or dismissed events where they were left so, and a new visit every one', async () => {
   const feed = ['seen', 'new', 'dismissed'].map(feedEvent);
 

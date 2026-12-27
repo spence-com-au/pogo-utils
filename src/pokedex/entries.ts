@@ -22,13 +22,13 @@ export type Flag = { [K in keyof Pokemon]: Pokemon[K] extends boolean ? K : neve
 
 /**
  * The hunts, in the order the page shows them: what a species can be registered as beyond being caught. `label` is the
- * name the game gives the hunt's tab, and `missing` the toggle for what the reader has yet to mark.
+ * name the game gives the hunt's tab, and `word` what a sentence calls it.
  */
 export const HUNTS = [
-  { id: 'shiny', label: 'Shiny', missing: 'Missing shiny' },
-  { id: 'xxl', label: 'XXL', missing: 'Missing XXL' },
-  { id: 'xxs', label: 'XXS', missing: 'Missing XXS' },
-  { id: 'perfect', label: '100%', missing: 'Missing 100%' },
+  { id: 'shiny', label: 'Shiny', word: 'shiny' },
+  { id: 'xxl', label: 'XXL', word: 'XXL' },
+  { id: 'xxs', label: 'XXS', word: 'XXS' },
+  { id: 'perfect', label: '100%', word: '100%' },
 ] as const;
 
 /**
