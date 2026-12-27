@@ -14,7 +14,7 @@ export interface PictureCard {
   lucky: boolean;
   clouds: boolean;
 
-  /** Over its picture: a Pokémon's CP, or how many a group holds. */
+  /** Over its picture: a Pokémon's CP, or how many a group holds. Empty where the reader leaves that out. */
   number: string;
 
   /** Under the name, its costume and its background, or the rest of a group's label. Empty for none. */

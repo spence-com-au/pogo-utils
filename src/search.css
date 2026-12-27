@@ -1086,9 +1086,16 @@ body[data-page='search'] {
   }
 
   .naming label {
+    font-size: 13px;
+  }
+
+  .naming label:not(.toggle) {
     display: block;
     margin-bottom: 4px;
-    font-size: 13px;
+  }
+
+  .naming .toggle {
+    margin-top: 10px;
   }
 
   .naming .field {
