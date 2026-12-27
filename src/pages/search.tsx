@@ -29,11 +29,13 @@ import { usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { copyHint } from '../platform.js';
 import { lastQuery, pushQuery, replaceQuery } from '../router.js';
+import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { unquoted } from '../search/atoms.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
 import {
   allFilters,
+  COLLAPSED_KEY,
   isReference,
   loadCollapsed,
   lookup,
@@ -149,6 +151,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * and the next one arrives on the default where storage is still refusing.
    */
   const [collapsed, setCollapsed] = useState<readonly string[]>(() => loadCollapsed() ?? DEFAULT_COLLAPSED);
+
+  // A fold made in another tab or by an import is followed, or the next one here would write the old list over it. The
+  // folds stay as they are where storage has none to read.
+  useEffect(() => onSavedElsewhere([COLLAPSED_KEY], () => setCollapsed((was) => loadCollapsed() ?? was)), []);
 
   const namingRef = useRef<HTMLDialogElement>(null);
   const helpRef = useRef<HTMLDialogElement>(null);

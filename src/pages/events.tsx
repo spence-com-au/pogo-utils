@@ -40,6 +40,7 @@ import {
 } from '../event-schedule.js';
 import {
   admits,
+  eventNamed,
   foldsFor,
   isDismissed,
   isNew as isNewIn,
@@ -299,8 +300,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const [arrived, setArrived] = useState(false);
   const view = arrived ? 'cards' : prefs.view;
 
-  /** What is typed in the search box, which the address carries too, or the name of the event a link landed on. */
-  const [search, setSearch] = useState(() => searchIn(fragment));
+  /** What was last typed in the search box, which the address carries too, or a link's event's name as it landed. */
+  const [entered, setEntered] = useState(() => searchIn(fragment));
 
   /** The status buckets folded since the page was last narrowed, which stand in for the saved ones while it is. */
   const [foldedSince, setFoldedSince] = useState<ReadonlySet<StatusKind>>(new Set());
@@ -321,6 +322,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * narrows the page to it: the names of other events can hold its own, as "Super Mega Raid Day" holds "Raid Day".
    */
   const [linked, setLinked] = useState<string | null>(null);
+
+  /** That event as the last load has it, which a rename since the link landed has given another ID and name. */
+  const linkedEvent = linked === null ? undefined : eventNamed(events, linked);
+
+  /** What the search box holds, which for that event is the name it goes by now. */
+  const search = linkedEvent?.name ?? entered;
 
   /**
    * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read
@@ -379,7 +386,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const withDismissed = { ...filter, reveals: { ...reveals, showHidden: true } };
 
   /** Whether an event is the one a link landed on, or any while none is. */
-  const isLinked = (ev: ParsedEvent) => linked === null || ev.eventID === linked;
+  const isLinked = (ev: ParsedEvent) => linked === null || ev === linkedEvent;
 
   /** Whether an event passes the new and dismissed events filters, each while it is on, and is the one linked to. */
   const isNarrowedTo = (ev: ParsedEvent) =>
@@ -447,7 +454,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /** Change the search, which opens every status bucket again, so that none hides what it finds. */
   function searchFor(text: string) {
-    setSearch(text);
+    setEntered(text);
     setFoldedSince(new Set());
   }
 
@@ -460,9 +467,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   function applyPending(against: readonly ParsedEvent[]) {
     const id = pending.current;
-
-    // A link written before a rename names an ID the event has since left behind.
-    const match = id === null ? undefined : against.find((ev) => ev.eventID === id || ev.renamedFrom.includes(id));
+    const match = id === null ? undefined : eventNamed(against, id);
 
     if (match === undefined) {
       return;
