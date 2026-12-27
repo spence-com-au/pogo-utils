@@ -129,6 +129,9 @@ const RANGE_HELP = 'Add a number or a span.';
 const IV_HELP =
   "IVs count in the appraisal's bars: `0` is an IV of 0, `1` is 1–5, `2` is 6–10, `3` is 11–14 and `4` is 15.";
 
+/** What is said of `hp`, which HP and HP IV Bars both write: the side the number goes on tells the two apart. */
+const HP_HELP = `A number after \`hp\` is the Pokémon's HP, as in \`hp100-\`. One in front is its HP IV. ${IV_HELP}`;
+
 /**
  * What the rows for the move slots say, `SLOTS` naming each. A bare `@` asks about every slot at once, which the Moves
  * and Move type terms already write, so these are for a move in one slot.
@@ -257,13 +260,12 @@ const SLOT_ROWS: readonly Entry[] = SLOTS.map(([slot, label]) => ({
  * the move slots. A phrase that reads as a search on its own is left out, as `mega` and `count` are: alone, `cp` or
  * `@1` reads as a nickname, which is never what a reader who took the row meant.
  */
-const UNFINISHED: ReadonlyMap<string, string> = new Map(
-  [...RANGE_ROWS, ...SLOT_ROWS]
+const UNFINISHED: ReadonlyMap<string, string> = new Map([
+  ...[...RANGE_ROWS, ...SLOT_ROWS]
     .filter(({ row }) => words(row.writes).every(({ leaf }) => leaf.kind === 'name'))
-
-    // HP and the HP IV both write `hp`, and what the IV wants, said last, is what the other does and the bars too.
     .map(({ row, wants }) => [row.writes, wants ?? ''] as const),
-);
+  ['hp', HP_HELP],
+]);
 
 /**
  * Where each atom's row is filed: under the id of the category in `terms.js` it reads with, or a kind of its own. An
