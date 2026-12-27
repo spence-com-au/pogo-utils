@@ -34,11 +34,14 @@ import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
 import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } from '../router.js';
 import { Sprite } from '../sprite.js';
+import { listed as listedNames } from '../ticked.js';
 import { CLOUDS, CORNERS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
 import { dayOf } from '../notices.js';
 import { usePhone } from '../phone-store.js';
 import { useCanConnect } from '../phone-turn.js';
+import { atomsIn } from '../search/atoms.js';
+import { clausesOf } from '../search/clauses.js';
 import { wornTitles } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { fromFragment } from '../search/query.js';
@@ -1796,6 +1799,13 @@ export function Results({
           </h2>
         </div>
         {canCopy && <p class="empty">Run this search in the game instead.</p>}
+        {local && (
+          <p class="empty">
+            Neither your export nor the game can run all of this search. To run it in the game, take out{' '}
+            {listedNames(clausesOf(searched).localOnly)}.
+            {atomsIn(searched).some(({ name }) => name === 'caught') && ' Age can take the place of the catch date.'}
+          </p>
+        )}
       </section>
     );
   }
