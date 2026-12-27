@@ -307,13 +307,19 @@ function ForgetDialog({
   // deletes.
   const canUnmark = owned !== null && !restoring;
 
+  const one = owned?.length === 1;
+  const these = one ? 'this Pokémon' : 'these Pokémon';
+  const [theyGo, them] = one ? ['It goes', 'it'] : ['They go', 'them'];
+
   const count = owned?.length.toLocaleString(LOCALE);
   const pokemon =
     count === undefined
       ? 'the Pokémon kept in this browser'
-      : trainer === null
-        ? `these ${count} Pokémon`
-        : `${trainer.name}’s ${count} Pokémon`;
+      : trainer !== null
+        ? `${trainer.name}’s ${count} Pokémon`
+        : one
+          ? these
+          : `these ${count} Pokémon`;
 
   async function forget() {
     // Closed first, which puts the focus back on the panel's Forget button for `keepFocus` to move on as that goes.
@@ -335,7 +341,7 @@ function ForgetDialog({
         tell('This browser could not take the marks off the Pokédex.');
       }
     } catch (e) {
-      tell(failure('Could not forget these Pokémon', e));
+      tell(failure(`Could not forget ${these}`, e));
     }
   }
 
@@ -353,9 +359,9 @@ function ForgetDialog({
           {!anyPokemon
             ? `This site stops reading ${PGSTATS} from it, in every tab. You can choose the folder again.`
             : (folder === null
-                ? 'They go from this browser, in every tab. You can open the export again to bring them back.'
-                : 'They go from this browser, in every tab, and so does the folder PGSharp saves in. You can choose ' +
-                  'the folder again to bring them back.') + ' The Pokédex keeps its marks.'}
+                ? `${theyGo} from this browser, in every tab. You can open the export again to bring ${them} back.`
+                : `${theyGo} from this browser, in every tab, and so does the folder PGSharp saves in. You can ` +
+                  `choose the folder again to bring ${them} back.`) + ' The Pokédex keeps its marks.'}
         </p>
         {canUnmark && (
           <label class="menu-check">
@@ -364,7 +370,7 @@ function ForgetDialog({
               checked={unmarking}
               onChange={(event) => setUnmarking(event.currentTarget.checked)}
             />
-            Take off the marks for these Pokémon too, even ones you made yourself
+            Take off the marks for {these} too, even ones you made yourself
           </label>
         )}
         <div class="replace-buttons">
