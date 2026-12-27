@@ -679,7 +679,7 @@ export function useTypeahead({
     const next = wordAt(after.text, after.caret);
 
     waitingRef.current = null;
-    inputRef.current?.setSelectionRange(word.start, word.end);
+    inputRef.current?.setSelectionRange(after.start, word.end);
     document.execCommand('insertText', false, after.written);
 
     // After the edit, as `onInput` hears it and offers rows for the word just taken. What it wrote is what is set here.

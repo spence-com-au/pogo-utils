@@ -1403,21 +1403,31 @@ function joinerBehind(text: string, { start, end, atom, inKeyword }: Word) {
     return '';
   }
 
-  const front = /[^\s!](?=[\s!]*$)/.exec(text.slice(0, start))?.[0] ?? '';
-  const joiner = PUNCTUATION[front] === 'any' ? ',' : ' &';
+  const joiner = joinerBeside(/[^\s!](?=[\s!]*$)/.exec(text.slice(0, start))?.[0]);
 
   return space(text[end]) ? joiner : `${joiner} `;
 }
 
-/** The text with a row taken in place of a word, what was written there, and where the caret goes after the row. */
+/** A comma beside a comma, or what the game reads as one, and an `&` beside anything else. */
+const joinerBeside = (character = '') => (PUNCTUATION[character] === 'any' ? ',' : ' &');
+
+/**
+ * The text with a row taken in place of a word, what was written there and from where, and where the caret goes after
+ * the row. Behind a `)`, which the row would run on to, it is joined to the bracket or the atom that closes there: by a
+ * comma where one comes next, so that it joins the same list, and by an `&` anywhere else, ahead of any `!` on it.
+ */
 export function taken(text: string, word: Word, completion: Completion) {
-  const joiner = word.joiner ?? '';
+  const nots = /\)([\s!]*)$/.exec(text.slice(0, word.start))?.[1];
+  const start = word.start - (nots?.length ?? 0);
+  const next = text[beside(text, word.end, 1)];
+  const joiner = nots === undefined ? (word.joiner ?? '') : `${joinerBeside(next)} ${nots.trim()}`;
   const written = joiner + completion.writes + joinerBehind(text, word);
 
   return {
-    text: text.slice(0, word.start) + written + text.slice(word.end),
+    text: text.slice(0, start) + written + text.slice(word.end),
+    start,
     written,
-    caret: word.start + joiner.length + (completion.caret ?? completion.writes.length),
+    caret: start + joiner.length + (completion.caret ?? completion.writes.length),
   };
 }
 
