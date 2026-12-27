@@ -246,6 +246,46 @@ test('refused text is back in the box as it was typed, and any other without wha
   expect(await reopened('shiny & cp')).toEqual([null, 'shiny']);
 });
 
+test('text typed is not read until a press on a card has clicked, where Safari focuses the results in its place', () => {
+  const setTree = vi.fn();
+  const card = { closest: (selector: string) => (selector === '.mons' ? page : null) };
+  const results = { contains: (other: unknown) => other === page };
+  let box = {} as ReturnType<typeof useTypeahead>;
+
+  holdClock();
+
+  // The page stands for the card, as what its events are sent to.
+  vi.stubGlobal('Element', EventTarget);
+  vi.stubGlobal('document', Object.assign(page, { getElementById: () => null, ...card }));
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  drawn(
+    h(() => {
+      box = useTypeahead({
+        setTree,
+        setEditing() {},
+        dropTyped() {},
+        known: new Map(),
+        views: new Map(),
+        named: [],
+      } as unknown as TypeaheadInputs);
+
+      return null;
+    }, {}),
+  );
+
+  box.inputRef.current = { value: 'shiny', selectionStart: 5, selectionEnd: 5 } as HTMLInputElement;
+  box.onInput({} as InputEvent);
+  send('pointerdown', 1);
+  box.stopTyping({ relatedTarget: results } as unknown as FocusEvent);
+  expect(setTree).not.toHaveBeenCalled();
+
+  send('pointerup');
+  send('click');
+  vi.advanceTimersByTime(AGAIN);
+  expect(setTree).toHaveBeenCalledOnce();
+});
+
 test('the box scrolls to the end of a paste that goes in after a waiting joiner, ahead of a view tail or not', () => {
   // Ten characters fit in it, each 10 pixels wide.
   const field = {

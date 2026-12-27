@@ -604,8 +604,10 @@ export function useTypeahead({
     const listed = offered.length > 0;
     const unread = idleRef.current !== null;
 
-    // Safari does not focus a button that is pressed, so there the event names nothing the focus went to.
-    const target = event.relatedTarget ?? pressedRef.current;
+    // Safari does not focus a button that is pressed, so there the event names what the button is in, or nothing.
+    const focused = event.relatedTarget as globalThis.Node | null;
+    const pressed = pressedRef.current as globalThis.Node | null;
+    const target = focused?.contains(pressed) === false ? focused : pressed;
     const openingCard = onCard(target);
     const arranging = onArrange(target);
 
