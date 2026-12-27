@@ -9,7 +9,18 @@ import { DATA } from '../testing/game-master.mts';
 import { keys, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import { rowsOf, type Display, type Row } from '../tools/inventory/snapshot.mts';
-import { cloudsOver, forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';
+import {
+  cloudsOver,
+  forgetStoredSort,
+  resultsOf,
+  shownName,
+  sorted,
+  sprites,
+  STORED_SORT_KEY,
+  whyUnchecked,
+} from './results.js';
+import { expanded, lookup } from './filters.js';
+import { leafText } from './tree.js';
 import { expect, test } from 'vitest';
 
 /** The names the grid shows for these Pokémon. */
@@ -20,7 +31,7 @@ function results(query: string, rows: readonly Row[] = ROWS) {
   const found = resultsOf(treeOf(query), rows, judge);
 
   if ('unchecked' in found) {
-    return found;
+    return { unchecked: found.unchecked.map(leafText) };
   }
 
   const { matches, unknown, hiddenPower } = found;
@@ -55,6 +66,36 @@ test('a search unsure of any Pokémon the game data knows draws none, only the p
 
   // Every pill it could not check is named, in the order the search writes them.
   expect(results('evolve, @weather')).toEqual({ unchecked: ['evolve', '@weather'] });
+});
+
+test('each pill it could not check comes with why, and with the filter that asks for it', () => {
+  const filters = lookup([
+    { label: 'Mine', fragment: 'q=A2_Tevolve_Tshiny' },
+    { label: 'Leavers', fragment: 'q=A1_T!evolve' },
+  ]);
+
+  const why = (query: string) => {
+    const tree = treeOf(query);
+    const found = resultsOf(expanded(tree, filters), ROWS, judge);
+
+    return 'unchecked' in found ? whyUnchecked(found.unchecked, tree, filters) : null;
+  };
+
+  const candy = 'Needs the candy to evolve it now, which the export does not carry.';
+
+  expect(why('evolve')).toEqual([candy]);
+  expect(why('!evolve, countcandy50-')).toEqual([
+    `Can Evolve Now: ${candy}`,
+    'Candy: Needs the candy you have, which the export does not carry.',
+  ]);
+
+  // By what the filter asks, whether the filter itself is ruled out or not.
+  expect(why('filter(Mine)')).toEqual([`Mine asks for Can Evolve Now. ${candy}`]);
+  expect(why('filter("Leavers")')).toEqual([`Leavers leaves out Can Evolve Now. ${candy}`]);
+  expect(why('!filter(Leavers)')).toEqual([`Leavers leaves out Can Evolve Now. ${candy}`]);
+
+  // A pill the reader placed is there to see, whatever filter asks for it too.
+  expect(why('filter(Mine), evolve')).toEqual([candy]);
 });
 
 test('a Pokémon the game data does not know is set aside, and the rest are still drawn', () => {
@@ -98,7 +139,7 @@ test('a Pokémon in a form the game data does not know is set aside where its co
 
   expect(results('costume', rows)).toEqual({ matches: ['Numbered'], ...set });
   expect(results('!costume', rows)).toEqual({ matches: ['Plain'], ...set });
-  expect(results('costume(new year)', rows)).toEqual({ matches: [], ...set });
+  expect(results('costume(new year 2027)', rows)).toEqual({ matches: [], ...set });
   expect(results('!form(alola)', rows)).toEqual({ matches: ['Plain', 'Numbered'], ...set });
 
   // It is a Pikachu whatever it wears.

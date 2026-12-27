@@ -56,8 +56,7 @@ export const CLAUSES = 1000;
 /**
  * As many pills as those clauses are let hold between them, a pill counting once for each clause it is repeated in.
  * Clauses alone are not the length: `(a&b),(c&d),mew,mewtwo` is four clauses that each repeat both names, and with
- * brackets of 31 and 32 beside 300 names it is 992 clauses and a string of over a megabyte. Two of the site's own
- * filters ruled out, `!filter(Legacy moves), !filter(Safe to transfer)`, already come to more than 20,000 pills.
+ * brackets of 31 and 32 beside 300 names it is 992 clauses and a string of over a megabyte.
  */
 export const PILLS = 50_000;
 
@@ -112,7 +111,7 @@ const IGNORES_NEGATION = 'the game ignores a negation on an IV term, so this ask
  * The buddy level is the third and the one that is not a quirk of the term itself: the same reference records that a
  * level search "will only return current buddy" where the game has failed to load, citing `https://redd.it/1hdfboq`.
  * That is a state rather than a spelling, so it reaches the positive form too — it is named here because the negative
- * is where it costs something, *Safe to transfer* ruling out the one Pokémon in hand instead of every Best Buddy.
+ * is where it costs something, `!buddy5` ruling out the one Pokémon in hand instead of every Best Buddy.
  *
  * Which is a choice rather than an oversight, and the asymmetry is in what the reader can see. A positive `buddy2-`
  * under that state answers with the one Pokémon in hand, and a list of one where a reader expected their Good Buddies
@@ -740,7 +739,7 @@ function absorbed(all: readonly (readonly Leaf[])[]) {
  *
  * **Only the text a reader wrote is read**, which is the whole of what this can catch: a term comes out of `terms.js`
  * and a span out of the writer, so `count10-` is the range search it looks like rather than a word being eaten. The
- * one phrase the list records as patched is left out of it by its own `greedy`.
+ * one phrase the list records as patched is left out of it by its own `finds`.
  *
  * A `#` is the way out and the list names it as one, the difficulty arising "for tags starting with a shortcut phrase
  * (when not using '#')" — so `#counter` is the tag, and `counter` is not. An `@` is the opposite: it is dropped
@@ -772,17 +771,20 @@ function swallowed(clauses: readonly (readonly Leaf[])[]): Mishandled[] {
      * reported against `counter` beside a query reading `!counter` points at a string that is not there, and a negated
      * nickname is exactly the case where a swallowed phrase is hardest to spot.
      */
+    const negated = text.startsWith('!');
     const folded = text.toLowerCase().replace(/^!/, '');
     const marked = folded.startsWith('@');
     const rest = marked ? folded.slice(1) : folded;
 
     // Behind an `@` the phrase is the span whatever follows it, including nothing. In front of a word it has to have
     // something to swallow, a phrase standing alone being the shortcut `parse.js` reads as the span it stands for.
-    const eaten = SHORTCUTS.find((one) => one.greedy && rest.startsWith(one.phrase) && (marked || rest !== one.phrase));
-    const span = eaten && leafText({ kind: 'range', id: eaten.range, from: eaten.from, to: null, negated: false });
+    const eaten = SHORTCUTS.find((one) => one.finds && rest.startsWith(one.phrase) && (marked || rest !== one.phrase));
+    const span = eaten && leafText({ kind: 'range', id: eaten.range, from: eaten.from, to: null, negated });
 
     if (eaten && span) {
-      const note = `\`${eaten.phrase}\` is a shortcut for \`${span}\`, and the game reads this as that`;
+      const note =
+        `the game reads this as \`${span}\`, so it ${negated ? 'leaves out' : 'finds'} ${eaten.finds}, ` +
+        `not the ones with that ${marked ? 'move' : 'name'}`;
 
       named.push({ term: text, note });
     }

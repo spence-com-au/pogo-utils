@@ -128,13 +128,31 @@ function onBackdrop({ target, currentTarget, clientX: x, clientY: y }: TargetedM
 }
 
 /**
+ * Closes a dialog as Escape does, which asks it first: an `onCancel` that prevents the event keeps it open. The
+ * browser's own `requestClose()` does this, but Safari's only from 18.4.
+ */
+export function askToClose(dialog: HTMLDialogElement) {
+  if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) {
+    dialog.close();
+  }
+}
+
+/**
  * Whether a click is the second press of a double one, which lands on whatever the first has just put under the
  * pointer, or a later one of the same run.
  */
 export const isRepeated = ({ detail }: MouseEvent) => detail > 1;
 
-/** Whether the dialog on show has been pressed since it opened, by a press other than a repeated one. */
+/** Whether the dialog on show has been pressed since `awaitNewPress`, by a press other than a repeated one. */
 let pressedAnew = false;
+
+/**
+ * Has a repeated press count for nothing in the dialog on show until it has had one of its own, as when it opens. For a
+ * press that puts something else under the pointer, for the second press of a double one to land on.
+ */
+export function awaitNewPress() {
+  pressedAnew = false;
+}
 
 /**
  * Spread onto a modal `<dialog>`, closes it on a click on the backdrop. The press has to begin there too, since
@@ -148,7 +166,7 @@ let pressedAnew = false;
 export const closeOnBackdrop = {
   onBeforeToggle({ newState }: TargetedToggleEvent<HTMLDialogElement>) {
     if (newState === 'open') {
-      pressedAnew = false;
+      awaitNewPress();
     }
   },
   onClickCapture(event: TargetedMouseEvent<HTMLDialogElement>) {
@@ -163,8 +181,9 @@ export const closeOnBackdrop = {
     fromBackdrop = onBackdrop(event);
   },
   onClick(event: TargetedMouseEvent<HTMLDialogElement>) {
-    if (fromBackdrop && onBackdrop(event)) {
-      event.currentTarget.close();
+    // A dialog may have stayed open to say something, which the second press of a double one comes too soon to answer.
+    if (fromBackdrop && onBackdrop(event) && !isRepeated(event)) {
+      askToClose(event.currentTarget);
     }
   },
 };

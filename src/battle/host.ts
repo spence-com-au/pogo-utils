@@ -6,6 +6,7 @@
  */
 
 import { said } from '../errors.js';
+import { CLOSED } from '../core/adb.mts';
 import type { Phone as Connection } from '../core/browser/webusb.js';
 import { type Reporter } from '../tools/battle/reporter.mts';
 import { run, type Clock, type Tally } from '../tools/battle/run.mts';
@@ -104,7 +105,7 @@ export function host(
     // Closed unasked as well as unplugged, by the phone dropping USB debugging, and so a failure either way. Closed by
     // `stop`, it is heard once the stop is under way, which keeps its own reason.
     connection.disconnected.then(
-      () => void stop(new Error('the connection to the phone closed; is it still plugged in?')),
+      () => void stop(new Error(CLOSED)),
       (error: unknown) => void stop(error),
     );
 

@@ -17,7 +17,7 @@ import { useSession, session, type Told } from '../battle/session.js';
 import { greyed } from '../focus.js';
 import { DEMO_BATTLE } from '../generated.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
-import { usePhoneTurn } from '../phone-turn.js';
+import { usePhoneTurn, whereabouts } from '../phone-turn.js';
 import { capitalise } from '../pokemon/names.js';
 import { replaceQuery } from '../router.js';
 import { LEADERS, LEAGUES, type Mode } from '../tools/battle/menus.mts';
@@ -372,10 +372,10 @@ export default function BattlePage({ query: fragment }: { query: string }) {
           ? 'Ready on the demo phone, which replays a recorded Training battle.'
           : phone
             ? `Ready to play on ${phone.name}.`
-            : elsewhere?.lent
-              ? `${elsewhere.name} is in a battle in another tab.`
+            : elsewhere?.lent || elsewhere?.busy
+              ? `${whereabouts(elsewhere)}.`
               : elsewhere
-                ? `${elsewhere.name} is connected in another tab. Use it here with 📱 in the top bar.`
+                ? `${whereabouts(elsewhere)}. Use it here with 📱 in the top bar.`
                 : unsupported !== null
                   ? `${unsupported} Or try the demo phone with 📱 in the top bar.`
                   : 'No phone connected. Connect one, or try the demo phone, with 📱 in the top bar.';

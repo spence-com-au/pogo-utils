@@ -731,6 +731,59 @@ test('a kept copy a site backup restored in one tab shows in another, which tell
   expect(told).toStrictEqual([{ type: 'kept' }]);
 });
 
+test('a page brought back follows what another tab kept or forgot meanwhile, and else reads nothing', async () => {
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.parseSnapshot.mockClear();
+  await store.broughtBack();
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
+
+  // Another tab, which this page has no channel to hear.
+  const copy = { text: 'the export opened there', at: 1_000 };
+  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
+  await store.broughtBack();
+  await vi.waitFor(() => expect(store.readAt).toBe(1_000));
+  expect(mocks.parseSnapshot).toHaveBeenCalledExactlyOnceWith('the export opened there');
+
+  await new InventoryStore(new PhoneStore()).clear();
+  await store.broughtBack();
+  expect(store.rows).toBeNull();
+});
+
+test('a page brought back keeps an export the browser would not, and the one shown if storage is refused', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  vi.stubGlobal('indexedDB', undefined);
+  await store.broughtBack();
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  mocks.rowsOf.mockReturnValue([{ dex: 1 }]);
+  await store.open(new Blob(['the newer export']));
+  await vi.waitFor(() => expect(store.unkept).toBe(true));
+
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  await store.broughtBack();
+  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+});
+
+test('a page brought back keeps an export that lands while it looks at the kept copy', async () => {
+  const store = new InventoryStore(phones);
+  const looked = store.broughtBack();
+
+  await store.open(new Blob(['the export']));
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  await looked;
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  await kept([{ dex: 25 }]);
+});
+
 test('a tab holding the demo phone keeps its rows, and one partway through a read lets the read land', async () => {
   const { first, second } = tabs();
   const demo = phone(async () => bytes('the demo export'), DEMO_SERIAL).phone;
@@ -1029,6 +1082,34 @@ test('a read that starts while the kept copy is parsed is not overwritten by it'
   expect(next.rows).toStrictEqual([{ dex: 1 }]);
 });
 
+test('a site backup restored during a read does not land over it, so what shows is what is kept', async () => {
+  mocks.parseSnapshot.mockImplementation((text: string) => ({ text }));
+  mocks.rowsOf.mockImplementation(({ text }: { text: string }) => [{ name: text }]);
+
+  // Each parse waits for the game master, the opened export's first.
+  const answers: ((gameMaster: object) => void)[] = [];
+  mocks.gameData.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+
+  const store = new InventoryStore(phones);
+  const opening = store.open(new Blob(['the opened export']));
+  await reached(answers);
+
+  const copy = { text: 'the export in the backup', at: 1_000 };
+  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
+  const restoring = store.restored();
+  await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+  answers[0]?.({});
+  await opening;
+  expect(store.restoring).toBe(false);
+  answers[1]?.({});
+  await restoring;
+
+  mocks.gameData.mockResolvedValue({});
+  expect(store.rows).toStrictEqual([{ name: 'the opened export' }]);
+  await kept(store.rows);
+});
+
 test('a read that fails while the kept copy is parsed falls back to the kept copy', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the old export']));
@@ -1128,6 +1209,18 @@ test('a restore with nothing to show says it is over', async () => {
     },
   });
   await over();
+});
+
+test('a kept record read before 1970, as from an edited site backup, is taken for none', async () => {
+  const record = { text: 'the export', at: -1e300 };
+
+  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(record, 'latest'));
+
+  const store = new InventoryStore(phones);
+
+  await store.restore();
+  expect(store.rows).toBeNull();
+  expect(store.readAt).toBeNull();
 });
 
 test('a Forget during a restore is not left waiting on it', async () => {
@@ -1464,6 +1557,44 @@ test.each([
   expect(store.unkept).toBe(false);
 });
 
+test('the reader’s own export is said to be waiting while the demo phone’s is on show, in every tab', async () => {
+  numbered();
+
+  const { first, second } = tabs();
+  const demo = phone(async () => bytes('7'), DEMO_SERIAL).phone;
+  const says = (ownWaiting: boolean) => vi.waitFor(() => expect(first.ownWaiting).toBe(ownWaiting));
+
+  await first.open(new Blob(['1']));
+  await kept([{ dex: 1 }]);
+  expect(first.ownWaiting).toBe(false);
+
+  await phones.hold(demo);
+  await landed(first);
+  await says(true);
+
+  await second.clear();
+  await says(false);
+  await second.open(new Blob(['2']));
+  await says(true);
+
+  phones.release();
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 2 }]));
+  expect(first.ownWaiting).toBe(false);
+});
+
+test('no export is said to be waiting after a site backup with none in it is restored in another tab', async () => {
+  const { first, second, told } = tabs();
+
+  await phones.hold(phone(async () => bytes('the demo'), DEMO_SERIAL).phone);
+  await landed(first);
+  await second.restored();
+  await vi.waitFor(() => expect(told).toStrictEqual([{ type: 'kept' }]));
+
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(first.madeUp).toBe(true);
+  expect(first.ownWaiting).toBe(false);
+});
+
 test('an export read back while the browser is still saving it is not said to be unsaved', async () => {
   numbered();
 
@@ -1782,29 +1913,15 @@ test('a read that fires before restore has landed still sees the kept trainer an
   await opening;
 });
 
-test('a kept record saved before the trainer field still prompts, re-parsed to find the name', async () => {
+test.each([
+  ['saved before the trainer field', {}],
+  ['whose trainer’s name is not text, as from an edited site backup,', { trainer: { name: {} } }],
+])('a kept record %s still prompts, re-parsed to find the name', async (_which, more) => {
   parsed({ alice: 'Alice', bob: 'Bob' });
 
-  // Write a legacy record directly: no `trainer` field, as a record kept by an older version has.
-  const legacy = { text: 'alice', at: 123 };
-  await new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open('pogo-utils:inventory', 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('export');
+  const record = { text: 'alice', at: 123, ...more };
 
-    open.onsuccess = () => {
-      const tx = open.result.transaction('export', 'readwrite');
-      tx.objectStore('export').put(legacy, 'latest');
-
-      tx.oncomplete = () => {
-        open.result.close();
-        resolve();
-      };
-
-      tx.onerror = () => reject(tx.error);
-    };
-
-    open.onerror = () => reject(open.error);
-  });
+  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(record, 'latest'));
 
   const store = new InventoryStore(new PhoneStore());
   const opening = store.open(new Blob(['bob']));
@@ -1840,6 +1957,7 @@ test('declining over demo rows restores the kept copy rather than leaving the de
 
   await store.read(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
   expect(store.rows).toStrictEqual([{ dex: 999 }]);
+  expect(store.madeUp).toBe(true);
 
   const reading = store.read(phone(async () => bytes('bob'), 'bob-serial').phone);
   await prompted(store);
@@ -1847,6 +1965,7 @@ test('declining over demo rows restores the kept copy rather than leaving the de
   await reading;
 
   await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
+  expect(store.madeUp).toBe(false);
   expect(store.trainer).toEqual({ name: 'Alice' });
 });
 
@@ -2095,6 +2214,7 @@ function picked() {
     },
     queryPermission: async () => file.permission,
     requestPermission: async () => (file.permission = file.answer),
+    isSameEntry: async (other: unknown) => other === folder,
   } as unknown as FileSystemDirectoryHandle;
 
   const write = (text: string, modified: number) => {
@@ -2151,7 +2271,7 @@ test('a picker that fails says why', async () => {
 });
 
 test('a folder picked in one tab is followed in the others, which do not read its export again', async () => {
-  parsed({ alice: 'Alice', bob: 'Bob' });
+  parsed({ alice: 'Alice', bob: 'Bob', newer: 'Bob' });
   await new InventoryStore(phones).open(new Blob(['alice']));
 
   const { first, second } = tabs();
@@ -2164,17 +2284,20 @@ test('a folder picked in one tab is followed in the others, which do not read it
   const picking = second.pick();
   await prompted(second);
   expect(first.folder).toBeNull();
-  second.answerReplace(false);
+  second.answerReplace(true);
   await picking;
 
   await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'PGSharp', asks: false }));
+  await vi.waitFor(() => expect(first.trainer).toStrictEqual({ name: 'Bob' }));
   expect(first.pendingReplace).toBeNull();
-  expect(mocks.parseSnapshot.mock.calls.filter(([text]) => text === 'bob')).toHaveLength(1);
+
+  // Read in the second tab, and in the first off the copy that one kept.
+  expect(mocks.parseSnapshot.mock.calls.filter(([text]) => text === 'bob')).toHaveLength(2);
 
   // Coming back to the first tab, as PGSharp has exported since.
-  write('alice', 3);
+  write('newer', 3);
   await first.checkFile();
-  expect(first.trainer).toStrictEqual({ name: 'Alice' });
+  expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('newer');
 
   // Another folder in place of it, with no export in it yet.
   const other = picked();
@@ -2207,6 +2330,49 @@ test('a folder picked in another tab during a press here is followed once the pr
   await pressing;
   await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'Other', asks: false }));
   expect(keptPick).toStrictEqual({ folder, modified: 1 });
+});
+
+test('Keep over the export in a folder picked goes back to the folder kept before, and to none with none', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  await new InventoryStore(phones).open(new Blob(['alice']));
+
+  const mine = picked();
+  const theirs = picked();
+  Object.assign(theirs.folder, { name: 'Other' });
+  theirs.write('bob', 5);
+
+  const store = new InventoryStore(phones);
+
+  const turnDown = async ({ folder }: ReturnType<typeof picked>) => {
+    picker(folder);
+
+    const picking = store.pick();
+
+    await prompted(store);
+    store.answerReplace(false);
+    await picking;
+  };
+
+  await turnDown(theirs);
+  expect(store.folder).toBeNull();
+  expect(keptPick).toBeNull();
+
+  mine.write('alice', 1);
+  picker(mine.folder);
+  await store.pick();
+  await turnDown(theirs);
+  expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
+  expect(keptPick).toStrictEqual({ folder: mine.folder, modified: 1 });
+
+  // The one kept, picked again once another account has exported to it, is not asked about on each return.
+  mine.write('bob', 2);
+  await turnDown(mine);
+  expect(keptPick).toStrictEqual({ folder: mine.folder, modified: 2 });
+
+  mine.write('alice', 3);
+  await store.checkFile();
+  expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('alice');
+  expect(keptPick).toStrictEqual({ folder: mine.folder, modified: 3 });
 });
 
 test("the next visit reads the kept folder's export again only once it has changed", async () => {
@@ -2311,6 +2477,36 @@ test('a read a newer one overtook is made again by the next check', async () => 
   await store.checkFile();
 
   expect(mocks.parseSnapshot).toHaveBeenCalledExactlyOnceWith('the newer export');
+});
+
+test("a site backup's export gives way to the kept folder's as soon as that may be read, changed or not", async () => {
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
+
+  const store = await nextVisit();
+
+  const imported = async () => {
+    const copy = { text: 'the export in the backup', at: 1_000 };
+
+    await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
+    await store.restored();
+  };
+
+  await imported();
+  expect(mocks.parseSnapshot.mock.calls).toEqual([['the export in the backup'], ['the export']]);
+  expect(store.readAt).toBeGreaterThan(1_000);
+  expect(keptPick).toStrictEqual({ folder, modified: 1 });
+
+  // The next import comes as the browser would ask before the folder is read, which only a press can have it do.
+  file.permission = 'prompt';
+  await imported();
+  expect(store.readAt).toBe(1_000);
+
+  file.permission = 'granted';
+  mocks.parseSnapshot.mockClear();
+  await nextVisit();
+  expect(mocks.parseSnapshot).toHaveBeenCalledExactlyOnceWith('the export');
 });
 
 test('a changed export that does not parse says why once, and is not read again on the next visit', async () => {
@@ -2554,6 +2750,36 @@ test('a check while the picker is open leaves the pick to read the export', asyn
   expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
   expect(keptPick).toStrictEqual({ folder, modified: 1 });
+});
+
+test('a press while the picker is open leaves the pick to finish, and the next opens a picker again', async () => {
+  const { folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
+
+  const store = new InventoryStore(phones);
+  await store.checkFile();
+
+  const other = picked();
+  Object.assign(other.folder, { name: 'Other' });
+
+  let choose: (picked: FileSystemDirectoryHandle | null) => void = () => {};
+  mocks.pickFolder.mockReturnValue(new Promise((resolve) => (choose = resolve)));
+
+  const presses = [store.pick(), store.pick(), store.refreshFile()];
+  expect(mocks.pickFolder).toHaveBeenCalledTimes(1);
+
+  choose(other.folder);
+  await Promise.all(presses);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(keptPick).toStrictEqual({ folder: other.folder, modified: 1 });
+
+  // One closed with nothing picked, and one that failed.
+  mocks.pickFolder.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('not from a press'));
+  await store.pick();
+  await store.pick();
+  await store.pick();
+  expect(mocks.pickFolder).toHaveBeenCalledTimes(4);
 });
 
 test('a check while Refresh asks the browser leaves the Refresh to read the export', async () => {

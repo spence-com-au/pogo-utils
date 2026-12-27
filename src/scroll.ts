@@ -8,11 +8,19 @@
  * it. `replaceQuery` clears that state, which loses nothing: it is read on arrival, before a page can write its query,
  * and written as the reader leaves. A browser without the API is left to its own restoration.
  *
+ * The place last kept goes into `sessionStorage` too, and is read there before the entry's state. Firefox 162 drops a
+ * state written as the page is reloaded, which leaves the one from before it, and every state of a tab it unloads in
+ * the background to save memory. Where storage is blocked or full, the entry's state is all there is.
+ *
  * Going back from something a page opened over itself moves nothing. The page was there beneath it all along, and has
- * followed a reader who stepped on from what they opened.
+ * followed a reader who stepped on from what they opened. One that has yet to load goes to its own place as it grows.
  */
 
 import { isOpened } from './router.js';
+import { KEY_PREFIX } from './storage-namespace.js';
+
+/** Where `sessionStorage` has the place last kept, as the key of its history entry and the place. */
+const LAST = `${KEY_PREFIX}scroll`;
 
 /** How long a page has to load what it draws before its place is given up, so that nothing later moves the reader. */
 const PATIENCE_MS = 10_000;
@@ -22,6 +30,17 @@ const PATIENCE_MS = 10_000;
  * screen reader may send the click alone.
  */
 const TAKING_OVER = ['wheel', 'touchmove', 'keydown', 'pointerdown', 'click'] as const;
+
+/** The place last kept, where it is for the history entry with `key`. */
+function lastKept(key: string): unknown {
+  try {
+    const [last, place] = JSON.parse(sessionStorage.getItem(LAST) ?? '[]') as unknown[];
+
+    return last === key ? place : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** `root` is what grows as a page is drawn, the body being held to the window's height. */
 export function keepScroll(root: HTMLElement) {
@@ -70,7 +89,8 @@ export function keepScroll(root: HTMLElement) {
   };
 
   const restore = () => {
-    const kept: unknown = navigation.currentEntry?.getState();
+    const entry = navigation.currentEntry;
+    const kept: unknown = entry && (lastKept(entry.key) ?? entry.getState());
 
     stop();
 
@@ -84,10 +104,19 @@ export function keepScroll(root: HTMLElement) {
   // A place not reached yet is kept as it was, for a reader who leaves again before the page has loaded. Leaving can
   // take a key or a press, which is taking over, so what says they chose another place is having moved.
   const keep = () => {
+    const entry = navigation.currentEntry;
+    const state = place !== null && scrollY === put ? place : scrollY;
+
     // WebKitGTK names no entry once the reader has gone Back and Forward past one `pushState` added, and throws for a
     // state with no entry to go in.
-    if (navigation.currentEntry !== null) {
-      navigation.updateCurrentEntry({ state: place !== null && scrollY === put ? place : scrollY });
+    if (entry !== null) {
+      navigation.updateCurrentEntry({ state });
+
+      try {
+        sessionStorage.setItem(LAST, JSON.stringify([entry.key, state]));
+      } catch {
+        // The entry's state still has it.
+      }
     }
   };
 
@@ -104,7 +133,11 @@ export function keepScroll(root: HTMLElement) {
   // An entry a link has just made starts with a copy of the last one's state, so it is not one to restore.
   navigation.addEventListener('currententrychange', ({ navigationType, from }) => {
     if (navigationType === 'traverse') {
-      if (!over || navigation.currentEntry?.index !== from.index - 1) {
+      const loaded = place === null || scrollY === place;
+
+      if (loaded && over && navigation.currentEntry?.index === from.index - 1) {
+        stop();
+      } else {
         restore();
       }
     } else if (navigationType === 'push') {

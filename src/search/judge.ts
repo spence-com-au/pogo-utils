@@ -22,7 +22,7 @@ import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, inLine, quoted, tagged, type Answer } from './atoms.js';
 import { maybeCostumed } from './costumes.js';
-import { starts } from './kinds.js';
+import { remembered, starts } from './kinds.js';
 import { dexOf } from './species.js';
 import { IDS_BY_TERM, NO_SECOND_MOVE, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -902,24 +902,14 @@ export function judging({ rows, data, now }: Collection) {
     return (asTag(written) && taggedAs(written, row)) || term(id, row);
   }
 
-  // What answers for each text read before as a name and nothing else, which keeps whether it starts each species and
-  // nickname: a list of a hundred names is asked about every Pokémon in the export, and finding that out folds both.
+  // What answers for each text read before as a name or a move's name and nothing else, which keeps whether it starts
+  // each species, nickname and move: a list of a hundred is asked about every Pokémon in the export, and finding that
+  // out folds both.
   const names = new Map<string, (row: Row) => Answer>();
 
   function naming(text: string) {
     const species = reaching(text)?.species;
-    const answers = new Map<string, boolean>();
-
-    const begins = (name: string) => {
-      let answer = answers.get(name);
-
-      if (answer === undefined) {
-        answer = starts(name, text);
-        answers.set(name, answer);
-      }
-
-      return answer;
-    };
+    const begins = remembered((name) => starts(name, text));
 
     // The start of a species' name or a nickname, or the whole of a tag's, where `#` completes one. The export names
     // every tag, so a tag only ever adds a yes.
@@ -928,6 +918,26 @@ export function judging({ rows, data, now }: Collection) {
       (row.nickname !== null && begins(row.nickname)) ||
       (row.tags.length > 0 && taggedAs(text, row)) ||
       (row.species === null ? null : false);
+  }
+
+  /** What answers for a move asked for by its name, in the slot it is asked of or, for null, in any. */
+  function moveNaming(slot: number | null, text: string) {
+    const begins = remembered((move) => moveStarts(move, text));
+
+    return (row: Row): Answer => {
+      const asked = slot === null ? row.slots : row.slots.slice(slot - 1, slot);
+
+      // With no slot, the mega move is asked as well: with a Mega Mewtwo Y out, `@future&mewtwo` finds it beside the
+      // six taught Future Sight (#1483).
+      const mega = slot === null || slot === 4 ? megaMoveOf(row) : null;
+
+      return (
+        (typeof mega === 'string' && begins(mega)) ||
+        asked.some((move) => typeof move === 'string' && begins(move)) ||
+        (slot === 3 && row.slots[2] === null && begins(NO_SECOND_MOVE)) ||
+        (unnamed(asked) || mega === undefined ? null : false)
+      );
+    };
   }
 
   function byName(text: string, row: Row): Answer {
@@ -988,25 +998,18 @@ export function judging({ rows, data, now }: Collection) {
        * Slot 4 is the mega move, and the game reads what follows as a move's name and nothing else: with a Mega Mewtwo
        * Y out, `@4future` finds it alone, and `@4psychic`, `@4special` and, in the Windy weather that boosts its Future
        * Sight+, `@4weather` find nothing, not even it (#1483).
+       *
+       * In any other, a type, `special` or `weather` wins over a move of the same name, as the move slots' help
+       * (`SLOT_HELP` in `complete.ts`) says of a type: `@3fire` asks for a Fire-type move in slot 3, not a move whose
+       * name starts with Fire. A type (id `move<type>`) and `special` narrow to the picked slot; `weather` cannot be
+       * judged in any slot, so it goes to the term. None of them starts with a digit, so `@33move` asks for a move
+       * called `3move` and not for the term `@3move`.
        */
-      if (slot === 4) {
-        const move = megaMoveOf(row);
-
-        return move === undefined ? null : move !== null && moveStarts(move, rest);
-      }
-
-      /*
-       * A type, `special` or `weather` wins over a move of the same name, as the move slots' help (`SLOT_HELP` in
-       * `complete.ts`) says of a type: `@3fire` asks for a Fire-type move in slot 3, not a move whose name starts with
-       * Fire. A type (id `move<type>`) and `special` narrow to the picked slot; `weather` cannot be judged in any slot,
-       * so it goes to the term.
-       */
-      const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
-      const asked = slot === null ? row.slots : row.slots.slice(slot - 1, slot);
+      const typeTerm = slot === 4 || /^\d/.test(rest) ? undefined : IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
 
       if (typeTerm !== undefined) {
         if (slot !== null && typeTerm === 'special') {
-          return special(row, asked);
+          return special(row, row.slots.slice(slot - 1, slot));
         }
 
         if (slot === null || !typeTerm.startsWith('move')) {
@@ -1018,19 +1021,11 @@ export function judging({ rows, data, now }: Collection) {
         return anyMove(data, row, [slot - 1], (m) => m === type);
       }
 
-      // With no slot, the mega move is asked as well: with a Mega Mewtwo Y out, `@future&mewtwo` finds it beside the
-      // six taught Future Sight (#1483).
-      const mega = slot === null ? megaMoveOf(row) : null;
+      const byMove = moveNaming(slot, rest);
 
-      if (typeof mega === 'string' && moveStarts(mega, rest)) {
-        return true;
-      }
+      names.set(text, byMove);
 
-      return (
-        asked.some((move) => typeof move === 'string' && moveStarts(move, rest)) ||
-        (slot === 3 && row.slots[2] === null && moveStarts(NO_SECOND_MOVE, rest)) ||
-        (unnamed(asked) || mega === undefined ? null : false)
-      );
+      return byMove(row);
     }
 
     // A `<` or `>` in front of a whole type is a term, answered above, so what is left is a type half typed, such as

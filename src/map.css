@@ -325,10 +325,11 @@ body[data-page='map'] {
   /**
    * Touch devices have no hover, so the buttons always show there. Each also takes a tap from 8px above and below it
    * and 7px either side, measured from inside its border, as a thumb needs more than the 24x20px that is drawn. The eye
-   * moves into the row's padding so that the two do not overlap, rather than the pair taking room from the name.
+   * moves into the row's padding so that the two do not overlap, rather than the pair taking room from the name. The
+   * coarse pointer is asked for too, as some Samsung phones say they can hover.
    */
 
-  @media (hover: none) {
+  @media (hover: none), (pointer: coarse) {
     .route :is(.copy, .eye) {
       position: relative;
       opacity: 1;
@@ -360,8 +361,8 @@ body[data-page='map'] {
   }
 
   .route .copy.done {
-    border-color: var(--start);
-    color: var(--start);
+    border-color: var(--done);
+    color: var(--done);
     opacity: 1;
   }
 
@@ -446,14 +447,27 @@ body[data-page='map'] {
   }
 
   .popup-copy.done {
-    border-color: var(--start);
-    color: var(--start);
+    border-color: var(--done);
+    color: var(--done);
+  }
+
+  /**
+   * Show all and the message, which stand on the map's credit: the page keeps `bottom` at the height that is drawn at.
+   * A press beside them goes to the map.
+   */
+  .foot {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    pointer-events: none;
   }
 
   #toast {
     position: absolute;
     z-index: 1200;
-    bottom: 18px;
+    bottom: 0;
     left: 50%;
     transform: translateX(-50%) translateY(12px);
     background: var(--text);
@@ -462,7 +476,6 @@ body[data-page='map'] {
     border-radius: 8px;
     font-size: 13px;
     opacity: 0;
-    pointer-events: none;
     box-shadow: var(--shadow-lift);
     transition:
       opacity 0.18s,
@@ -480,13 +493,11 @@ body[data-page='map'] {
 
   /**
    * Over a popup and under the banner. In this corner it can only cover the part of a popup with nothing to press, the
-   * × being at the top and Copy at the left, and it stands clear of the map's credit.
+   * × being at the top and Copy at the left.
    */
   .show-all {
-    position: absolute;
     z-index: 900;
-    right: 10px;
-    bottom: 28px;
+    margin: 0 10px 10px;
     padding: 9px 14px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -497,6 +508,7 @@ body[data-page='map'] {
     font-weight: 600;
     box-shadow: var(--shadow-lift);
     cursor: pointer;
+    pointer-events: auto;
   }
 
   .show-all:hover {
@@ -507,7 +519,9 @@ body[data-page='map'] {
 
   @container (width <= 560px) {
     #toast {
-      bottom: 74px;
+      position: relative;
+      align-self: flex-start;
+      margin-bottom: 8px;
     }
   }
 

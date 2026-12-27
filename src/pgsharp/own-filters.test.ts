@@ -10,6 +10,7 @@ import {
   deleteFilter,
   describe,
   loadChoices,
+  restoreFilters,
   saveFilter,
   searchOf,
   toggleBuiltIn,
@@ -63,12 +64,17 @@ test('renaming keeps a filter in its place, and takes the place of another alrea
   expect(loadChoices().own).toEqual([{ ...KANTO, name: 'Johto' }]);
 });
 
-test('deleting takes one filter away and leaves the rest', () => {
+test('deleting takes one filter away and leaves the rest, and restoring puts it back in its place', () => {
   saveFilter(KANTO);
   saveFilter(JOHTO);
-  deleteFilter(KANTO.name);
 
+  const { own } = loadChoices();
+
+  deleteFilter(KANTO.name);
   expect(loadChoices().own).toEqual([JOHTO]);
+
+  restoreFilters(own);
+  expect(loadChoices().own).toEqual([KANTO, JOHTO]);
 });
 
 test('a refused write is answered as one, and changes nothing', () => {

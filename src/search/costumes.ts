@@ -9,15 +9,59 @@
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { remembered } from './kinds.js';
 
-/** The costumes whose name in the game's files says nothing of what is worn. Mewtwo alone has one called `A`. */
+/**
+ * The costumes whose name in the game's files says nothing of what is worn, or says it in a code. Mewtwo alone has one
+ * called `A`. Each goes by the name it has in a post on `pokemongo.com` or on Leek Duck, whose pages draw a costume by
+ * its icon's file with that name under it, and one that neither settles keeps its code. The event is left out where
+ * what is worn says enough, since a card on a phone has room for some 20 letters.
+ */
 const TITLES: Readonly<Record<string, string>> = {
+  '2020': '2020 Glasses',
+  '2021': '2021 Glasses',
+  '2022': '2022 Glasses',
   'A': 'Armored',
+  'Coin A1': '9th Anniversary Coin',
+  'Coin A2 2026': '10th Anniversary Coin',
   'Copy 2019': 'Clone',
+  'Costume 1': 'World Cap',
+  'Costume 2': 'New Year’s Hat',
+  'Gems 1 2021': 'Lucas’s Hat',
+  'Gems 2 2021': 'Dawn’s Hat',
+  'Gofest 2024 Mscarf': 'Night Scarf',
+  'Gofest 2024 Mtiara': 'Moon Crown',
+  'Gofest 2024 Sscarf': 'Day Scarf',
+  'Gofest 2024 Stiara': 'Sun Crown',
+  'Gotour 2024 A': 'Lucas’s Hat',
+  'Gotour 2024 A 02': 'Dawn’s Hat',
+  'Gotour 2024 B': 'Rei’s Cap',
+  'Gotour 2024 B 02': 'Akari’s Kerchief',
+  'Gotour 2025 A': 'Hilbert’s Hat',
+  'Gotour 2025 A 02': 'Hilda’s Hat',
+  'Gotour 2025 B': 'Nate’s Visor',
+  'Gotour 2025 B 02': 'Rosa’s Visor',
+  'Gotour 2026 A': 'Red’s Hat',
+  'Gotour 2026 A 02': 'Leaf’s Hat',
+  'Gotour 2026 B': 'Ethan’s Hat',
+  'Gotour 2026 B 02': 'Lyra’s Hat',
+  'Gotour 2026 C': 'Calem’s Hat',
+  'Gotour 2026 C 02': 'Serena’s Hat',
+  'K 2026 A 01': 'Hanbok',
+  'Pxp 2026': 'Cosmog-themed Spacesuit',
+  'Spring 2026 A': 'Spring 2026 Cap',
+  'Spring 2026 B': 'Spring 2026 Hat',
+  'Summer 2023 A': 'Malachite Crown',
+  'Summer 2023 B': 'Aquamarine Crown',
+  'Summer 2023 C': 'Quartz Crown',
+  'Summer 2023 D': 'Pyrite Crown',
+  'Summer 2023 E': 'Amethyst Crown',
+  'Vs 2019': 'Libre',
 };
 
-/** The words that are run together or cut to initials, as `CARD_WORDS` in `protocol.mts` spells out a background's. */
+/** The words that are run together or cut short, as `CARD_WORDS` in `protocol.mts` spells out a background's. */
 const WORDS: Readonly<Record<string, string>> = {
+  Anniv: 'Anniversary',
   Gofest: 'GO Fest',
   Gotour: 'GO Tour',
   Tcg: 'TCG',
@@ -34,25 +78,41 @@ const FORM_LETTER = /^[AP] (?=\p{Letter})/u;
 
 /**
  * A last `01` on a name with a year in it, which says nothing there: `Winter 2026 01`. One after a lone letter stays,
- * nobody having settled what `K 2026 A 01` is.
+ * as it may have an `02` beside it, which `Gotour 2026 A` has.
  */
 const FIRST = /^(.*\b20\d\d)( .*[^ ]{2})? 01$/u;
 
-/** The title of the costume the game master calls `name`: `Wildarea 2026 01` is `GO Wild Area 2026`. */
-export const costumeTitle = (name: string): string =>
-  TITLES[name] ??
+/** The game master's `name` for a costume in whole words: `Wildarea 2026 01` is `GO Wild Area 2026`. */
+const spelledOut = remembered((name) =>
   name
     .replace(FORM_LETTER, '')
     .replace(FIRST, '$1$2')
     .split(' ')
     .map((word) => WORDS[word] ?? word)
-    .join(' ');
+    .join(' '),
+);
+
+/** The title of the costume the game master calls `name`. */
+export const costumeTitle = (name: string): string => TITLES[name] ?? spelledOut(name);
 
 /**
- * What `costume(…)` finds a costume by: its title, and the game master's name for it, which a search saved before the
- * titles were shown is written with.
+ * What `costume(…)` finds a costume by: its title, and the game master's name for it, in whole words and as it stands,
+ * either of which a search saved before the costume had that title is written with.
  */
-export const costumeSpellings = (name: string): string[] => [costumeTitle(name), name];
+export const costumeSpellings = remembered((name): string[] => [
+  ...new Set([costumeTitle(name), spelledOut(name), name]),
+]);
+
+/**
+ * What the Search box offers a costume with this title by: the title, and each name in `TITLES` that has it, in whole
+ * words, so `costume(go fest 2024` is offered `Day Scarf`, which it finds.
+ */
+export const titleSpellings = (title: string): string[] => [
+  title,
+  ...Object.keys(TITLES)
+    .filter((name) => TITLES[name] === title)
+    .map(spelledOut),
+];
 
 /** What an export says of a Pokémon's costume, and of whose it is. */
 type Worn = Pick<Row, 'species' | 'costume' | 'costumeEvolves'>;

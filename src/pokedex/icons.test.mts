@@ -186,6 +186,10 @@ test('`build:sprites` writes the types of every species the game master holds, f
 
     // A dual type comes through in its order, which is what the band blends from and the badges read in.
     681: ['Steel', 'Ghost'],
+
+    // Neither has artwork, and both have an ordinary form that the game master lists after others of another type.
+    773: ['Normal'],
+    898: ['Psychic', 'Grass'],
   });
 
   // Basculegion has no form in the game master, so no types either; the entry is simply drawn without them.

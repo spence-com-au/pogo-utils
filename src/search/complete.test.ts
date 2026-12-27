@@ -5,6 +5,8 @@
 
 import { expect, test } from 'vitest';
 
+import { formShown } from '../pokedex/owned.js';
+import { formWords } from '../pokemon/forms.js';
 import { fold } from '../pokemon/names.js';
 import { ATOMS } from './atoms.js';
 import {
@@ -21,6 +23,7 @@ import {
   joinerPast,
   keptBy,
   kindHelp,
+  numberAfter,
   offers,
   ownedBy,
   possible,
@@ -35,11 +38,13 @@ import {
   taken,
   tints,
   waitingAfter,
+  whyChanged,
   whyLeftOut,
   wordAt,
   type Completion,
   type Owned,
 } from './complete.js';
+import { inForm, text as textNeedle } from './kinds.js';
 import { PUNCTUATION, read } from './parse.js';
 import { copiesAs } from './query.js';
 import { SPECIES_NAMES } from './species.js';
@@ -268,6 +273,19 @@ test('the rows leading with the word come first, then the species, then the rest
     'profilebackground',
   ]);
   expect(writes('ch')).not.toContain('psychic');
+});
+
+test('the first word of a name goes ahead of a later one, for a Pokémon and a term alike', () => {
+  // The charged moves have the letters at the start of a later word, which goes ahead of the end of Chimchar.
+  expect(writes('char').slice(0, 4)).toEqual(['charmander', '+charmander', 'charmeleon', 'charizard']);
+  expect(writes('char').slice(-2)).toEqual(['@3move', '@2']);
+
+  // Remoraid only has inside its name what the kinds of raid have as a word.
+  expect(writes('raid')).toEqual(['raid', 'remoteraid', 'exraid', 'megaraid', 'primalraid', 'remoraid', '+remoraid']);
+
+  // Unknown answers to the game's `genderunknown`, which its label does not say.
+  expect(writes('gen')[0]).toBe('1-151');
+  expect(writes('gend')[0]).toBe('genderunknown');
 });
 
 test('a word begun is offered a few rows at most, each saying its kind beside it', () => {
@@ -648,6 +666,8 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
       backgroundName: 'Barcelona City Safari 2023',
     },
     {
+      species: 'Giratina',
+      dex: 487,
       costume: null,
       form: 'Origin',
       nickname: null,
@@ -663,6 +683,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
   expect(owned).toEqual({
     costume: ['Holiday 2022', 'GO Fest 2026 Cap Red'],
     form: ['Alola', 'Origin'],
+    shown: new Map([['Origin', new Set(['Origin Forme'])]]),
     nickname: ['Great PvP', 'pvp: ultra'],
     tag: ['Keepers', 'PvP:Great', 'Trade'],
     event: ['GO Fest 2026', 'Community Day Snivy'],
@@ -697,6 +718,11 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
   expect(offeredAt('costume(2026|', owned).map((row) => row.label)).toEqual(['GO Fest 2026 Cap Red']);
   expect(offeredAt('nickname(pv|', owned).map((row) => row.label)).toEqual(['pvp: ultra', 'Great PvP']);
 
+  // One named by what is worn in place of a code is offered for that code in whole words too, which finds it.
+  const scarf = { costume: ['Holiday 2022', 'Day Scarf'] };
+
+  expect(offeredAt('costume(go fest 2024|', scarf).map((row) => row.label)).toEqual(['Day Scarf']);
+
   // Written as an atom can hold it: in the export's own case, with the punctuation an atom refuses turned to a space.
   expect(take('nickname(ul|)', 'pvp ultra', owned)).toBe('nickname(pvp ultra)|');
   expect(read('nickname(pvp ultra)').error).toBeNull();
@@ -714,7 +740,9 @@ test('with no export open, the atoms are offered every costume, form, ball and b
   expect(owned.costume).toContain('GO Fest 2026 Cap Red');
   expect(owned.costume).toContain('Holiday 2016');
   expect(new Set(owned.costume).size).toBe(owned.costume?.length);
-  expect(owned.costume).toEqual([...(owned.costume ?? [])].sort((one, other) => one.localeCompare(other)));
+  expect(owned.costume).toEqual(
+    owned.costume?.toSorted((one, other) => one.localeCompare(other, undefined, { numeric: true })),
+  );
 
   // The forms that are not costumes, and every ball in the game's own order, the two Safari Balls as one.
   expect(owned.form).toContain('Alola');
@@ -746,7 +774,7 @@ test('with no export open, the atoms are offered every costume, form, ball and b
   expect(labels('nickname(|')).toEqual([]);
   expect(labels('tag(|')).toEqual([]);
   expect(labels('event(|')).toEqual([]);
-  expect(possible(null)).toEqual({ costume: [], form: [], ball: owned.ball, background: [] });
+  expect(possible(null)).toEqual({ costume: [], form: [], shown: new Map(), ball: owned.ball, background: [] });
 });
 
 test('an atom is offered every costume, form, tag, event or ball, the list scrolling past what fits', () => {
@@ -973,6 +1001,17 @@ test('a word for time offers Age and Catch Date, and Age says that it counts day
   expect(hintAt(take('|', 'age'))).toBe(`Add a number or a span. ${age?.help}`);
 });
 
+test('Quantity says that it counts the whole species, on its row and again beside what to type', () => {
+  const row = completions('quantity').find(({ label }) => label === 'Quantity') as Completion;
+
+  expect(row).toMatchObject({ writes: 'count', help: expect.stringMatching(/shiny or not/), helpOn: 'row' });
+  expect(numberAfter(row)).toBe(`Add a number or a span. ${row.help}`);
+
+  // `mega` reads as a search without its number too, and a term takes none.
+  expect(numberAfter({ writes: 'mega', label: 'Mega Level', kind: '' })).toBe('Add a number or a span.');
+  expect(numberAfter({ writes: 'dynamax', label: 'Can Dynamax', kind: '' })).toBeUndefined();
+});
+
 test('every range phrase and move slot left without its value is dropped, the phrases that search on their own kept', () => {
   // Some ranges are filed under another kind, as the Max ones are under Max, so every row is looked at.
   const dropped = catalogue().filter((row) => row.writes !== '' && finished(row.writes) === '');
@@ -1066,6 +1105,40 @@ test('what is left out of a search for want of a number or a move is said, and w
   }
 
   expect([...said('shiny & '), ...said('shiny & mega'), ...said('cp1500'), ...said('')]).toEqual([]);
+});
+
+test('a number past what a term goes to is said to be read as another, with what to type for it', () => {
+  expect(whyChanged('shiny & !14attack')).toEqual([
+    'IVs count in bars from 0 to 4, so `14attack` was read as `4attack`. For the Attack IV itself, type ' +
+      '`attack(14)`, which works on this page only.',
+  ]);
+  expect(whyChanged('year2026-12 | sort by cp')).toEqual([
+    'The numbers for Year Caught run from 2016 to 2099 here, so `year2026-12` was read as `year2016-2026`. For one ' +
+      'month, type `caught(2026-12)`, which works on this page only.',
+  ]);
+  expect(whyChanged('buddy9, buddy9')).toEqual([
+    'The numbers for Buddy Level run from 0 to 5 here, so `buddy9` was read as `buddy5`.',
+  ]);
+
+  // What to type is what asks for the number, and Copy has a term for the bar a 15 fills.
+  for (const [typed, instead] of [
+    ['3-12defence', 'For the Defence IV itself, type `defense(3-12)`, which works on this page only.'],
+    ['15hp', 'For the HP IV itself, type `stamina(15)`.'],
+    ['100-hp', 'For its HP, type `hp100-`.'],
+    ['600hp', '`600hp` was read as `4hp`.'],
+    ['100-600hp', '`100-600hp` was read as `4hp`.'],
+    ['year2026-3', 'For one month, type `caught(2026-03)`, which works on this page only.'],
+    ['year2010-2030', '`year2010-2030` was read as `year2016-2030`.'],
+    ['20attack', '`20attack` was read as `4attack`.'],
+    ['0', '`0` was read as `1`.'],
+  ] as const) {
+    expect(whyChanged(typed)[0]?.endsWith(instead), typed).toBe(true);
+  }
+
+  // Nothing is said of a number the term goes to, nor of a nought that opens the top.
+  for (const typed of ['4attack', 'cp3000-0', 'year2020-0', '2000-cp', 'mega', 'attack(14)', '#14attack', 'cp', '']) {
+    expect(whyChanged(typed), typed).toEqual([]);
+  }
 });
 
 test('a species typed without its signs, accents or spaces is written as the game spells it', () => {
@@ -1166,6 +1239,7 @@ test('a joiner just typed starts a clause, where the kinds are offered unasked',
   // The caret, not the end of the text, is what counts.
   expect(startsClause('shiny&lucky', 6)).toBe(true);
   expect(startsClause('shiny&lucky', 5)).toBe(false);
+  expect(startsClause('shiny&!(lucky)', 7)).toBe(false);
 
   // And the word there is offered the kinds, as an empty box is.
   expect(offers(wordAt('shiny&', 6), {}, startsClause('shiny&', 6))).toEqual(browse(''));
@@ -1183,13 +1257,46 @@ test('a word with a joiner writes it in front of the row taken, and leaves the c
   const word = { start: 5, end: 5, typed: '', joiner: ' & ' };
   const after = taken(text, word, { writes: 'lucky', label: 'Lucky', kind: 'Status' });
 
-  expect(after).toEqual({ text: 'shiny & lucky | group by family', caret: 13 });
+  expect(after).toEqual({ text: 'shiny & lucky | group by family', written: ' & lucky', caret: 13 });
 
   // An atom's row leaves the caret between its brackets, past the joiner.
   expect(taken('shiny', word, { writes: 'species()', caret: 8, label: 'Species', kind: 'Atoms' })).toEqual({
     text: 'shiny & species()',
+    written: ' & species()',
     caret: 16,
   });
+});
+
+test('a row taken in front of a `!`, a bracket or an atom does not run on to it', () => {
+  for (const [text, chosen, after] of [
+    // What a `!` rules out goes with it, as a word without one does.
+    ['shiny & |!lucky', 'shadow', 'shiny & shadow|'],
+    ['shiny & | ! lucky, fire', 'shadow', 'shiny & shadow|, fire'],
+
+    // Brackets stay, the row joined to them by a comma in a list of either, or else by an `&`.
+    ['shiny, |(lucky & shadow)', 'water', 'shiny, water|, (lucky & shadow)'],
+    ['shiny & |(lucky, shadow)', 'water', 'shiny & water| & (lucky, shadow)'],
+    ['shiny,| (lucky & shadow)', 'water', 'shiny,water|, (lucky & shadow)'],
+    ['|!(lucky, shadow)', 'water', 'water| & !(lucky, shadow)'],
+    ['shiny, wat|!lucky', 'water', 'shiny, water|, !lucky'],
+
+    // So do an atom's, and the caret still goes between the brackets of one taken.
+    ['|iv(40-)', 'costume()', 'costume(|) & iv(40-)'],
+    ['shiny, |!iv(40-', 'water', 'shiny, water|, !iv(40-'],
+
+    // A `!` in front of the caret stays on the brackets or the atom, but goes with a word the reader has begun.
+    ['shiny, !|(lucky & shadow)', 'water', 'shiny, water|, !(lucky & shadow)'],
+    ['shiny & ! !| (lucky, shadow)', 'water', 'shiny & water| & ! ! (lucky, shadow)'],
+    ['!|iv(40-)', 'costume()', 'costume(|) & !iv(40-)'],
+    ['shiny, !|lucky', 'water', 'shiny, !water|'],
+    ['shiny, !wat|(lucky & shadow)', 'water', 'shiny, !water|, (lucky & shadow)'],
+
+    // Nothing is written in front of anything else.
+    ['(|, lucky)', 'water', '(water|, lucky)'],
+    ['(shiny & |)', 'water', '(shiny & water|)'],
+  ] as const) {
+    expect(take(text, chosen)).toBe(after);
+  }
 });
 
 test('a term typed or pasted after a finished search has an `&` put in front of it', () => {
@@ -1254,11 +1361,32 @@ test('a digit after a number or an open range goes on with it, where a letter st
   expect(joinerFor('cp1500-', 's')).toBe(' & ');
 });
 
-test('punctuation typed after a finished search has nothing put in front of it', () => {
-  for (const first of [...Object.keys(PUNCTUATION), '-']) {
+test('punctuation typed after a finished search has nothing put in front of it, but for a `(` or a `!`', () => {
+  const starting = ['(', '!'];
+
+  for (const first of [...Object.keys(PUNCTUATION).filter((key) => !starting.includes(key)), '-']) {
     expect(joinerFor('shiny', first)).toBe('');
     expect(joinerFor('shiny', ` ${first}pikachu`)).toBe('');
   }
+
+  // Either starts another term, typed or pasted.
+  for (const first of starting) {
+    expect(joinerFor('shiny', first)).toBe(' & ');
+    expect(joinerFor('cp1500-', `${first}pikachu, eevee)`)).toBe(' & ');
+    expect(joinerFor('(shiny, lucky)', ` ${first}pikachu`)).toBe(' &');
+    expect(joinerFor('buddy2', first, true)).toBe(' & ');
+
+    // Not after a word still being typed, or where one already starts.
+    for (const front of ['cp', 'pika', 'shiny &', 'shiny & (', 'shiny & !', '']) {
+      expect(joinerFor(front, first), front).toBe('');
+    }
+  }
+
+  // Right after an atom's name a `(` opens its brackets, unless the name is a row taken, which is a whole term.
+  expect(joinerFor('shiny & costume', '(')).toBe('');
+  expect(joinerFor('shiny & costume', '!')).toBe(' & ');
+  expect(joinerFor('shiny & costume ', '(')).toBe('& ');
+  expect(joinerFor('costume', '(', true)).toBe(' & ');
 
   // Nor does anything after an `&` or a bracket already there, or in an empty box.
   expect(joinerFor('shiny &', 'p')).toBe('');
@@ -1468,6 +1596,10 @@ test('a part’s keyword taken goes on to its fields or its orders, and one take
   expect(takeAt('shiny | group by ▌', 'species')).toBe('shiny | group by species▌');
   expect(takeAt('shiny | group by species, sha▌', 'alignment')).toBe('shiny | group by species, alignment▌');
   expect(takeAt('shiny | sort by pok▌ | group by form', 'pokedex')).toBe('shiny | sort by pokedex▌ | group by form');
+
+  // An order's `!` goes with it, and it is offered again once it is the word being swapped.
+  expect(takeAt('shiny | sort by ▌!cp', 'hp')).toBe('shiny | sort by hp▌');
+  expect(takeAt('shiny | sort by hp, ▌!cp', 'cp')).toBe('shiny | sort by hp, cp▌');
 
   // A keyword taken again from inside it leaves the fields or the order after it as they were.
   expect(takeAt('shiny | so▌rt by cp', 'sort by ')).toBe('shiny | sort by ▌cp');
@@ -1850,6 +1982,53 @@ test('a regional form is offered whichever way its region is typed', () => {
   // `form(n)` finds the `n` of Alolan too, so Unown's N is offered in quotes as well.
   expect(labels('form(n|').slice(0, 2)).toEqual(['N', 'Only "N"']);
   expect(everyAt('form(|', { form: ['N', 'Alola'] }).map((row) => row.label)).toEqual(['N', 'Only "N"', 'Alola']);
+});
+
+test('a form is offered while its name on the Pokédex page is typed, wherever the atom finds it by that', () => {
+  const named = ['Burmy', 'Giratina', 'Flabébé', 'Squawkabilly', 'Darmanitan', 'Tauros'];
+  const owned = possible({ ...DATA, forms: DATA.forms.filter(({ species }) => named.includes(species)) });
+  const labels = (text: string, from = owned) => everyAt(text, from).map((row) => row.label);
+
+  expect(labels('form(plant c|')).toEqual(['Plant']);
+  expect(labels('form(plant cloak|)')).toEqual(['Plant']);
+  expect(labels('form("Plant Cl|')).toEqual(['Only "Plant"']);
+  expect(labels('form(origin f|')).toEqual(['Origin']);
+  expect(labels('form(aqua b|')).toEqual(['Paldea Aqua']);
+  expect(labels('form(zen m|')).toEqual(['Galarian Zen', 'Zen', 'Only "Zen"']);
+
+  // One title is two names there, a flower's and a Squawkabilly's.
+  expect([labels('form(blue f|'), labels('form(blue pl|')]).toEqual([['Blue'], ['Blue']]);
+
+  // Nor is it offered by a word the atom would not find it by, or one that is not its name.
+  for (const typed of ['cl', 'cloak', 'forme', 'plant f', 'plants', 'origin c']) {
+    expect(labels(`form(${typed}|`), typed).toEqual([]);
+  }
+
+  const every = possible(DATA);
+
+  // Lycanroc's Dusk and Arceus's Ice are not what these begin, though each is their first word.
+  expect(labels('form(dusk m|', every)).toEqual(['Dusk Mane']);
+  expect(labels('form(ice r|', every)).toEqual(['Ice Rider']);
+
+  // Each form the game master has, by its own name there, and none that the atom does not find by that name.
+  const forms = DATA.forms.filter(({ form, costume }) => form !== null && !costume);
+  const titleOf = ({ species, form }: (typeof forms)[number]) => formWords(species, form ?? '');
+
+  for (const one of forms) {
+    const shown = formShown(one.dex, one.form) ?? '';
+
+    if (fold(shown) !== '') {
+      const found = forms.filter((form) => inForm(textNeedle(shown), form)).map(titleOf);
+      const offered = everyAt(`form(${shown}|`, every).filter((row) => !isExact(row));
+
+      expect(
+        offered.map((row) => row.label),
+        shown,
+      ).toContain(titleOf(one));
+
+      expect(found, shown).toEqual(expect.arrayContaining(offered.map((row) => row.label)));
+    }
+  }
 });
 
 test('an atom whose quote is open is offered only the names in quotes, and a filter is offered none', () => {

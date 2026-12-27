@@ -5,12 +5,12 @@
  * Both read and write the same two lists, so `useFilters` holds what they share and the page hands it to each.
  */
 
-import type { ComponentChildren, RefObject } from 'preact';
+import type { ComponentChildren, RefObject, TargetedMouseEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { keepFocus } from '../focus.js';
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
-import { closeOnBackdrop, isRepeated } from '../popover.js';
+import { closeOnBackdrop } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import {
   allFilters,
@@ -20,6 +20,7 @@ import {
   loadHidden,
   loadOrder,
   loadOwnFilters,
+  loadPicked,
   moved,
   ORDER_KEY,
   OWN_FILTERS_KEY,
@@ -32,6 +33,7 @@ import {
   storeHidden,
   storeOrder,
   storeOwnFilters,
+  storePicked,
   toggled,
   withoutOwnFilter,
   withOwnFilter,
@@ -44,6 +46,7 @@ import { builtInTree, builtInView, emptyState, fromFragment, toFragment, type St
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import type { Node } from '../search/tree.js';
 import { SendToPhone } from './search-send.js';
+import { AGAIN } from './search-typeahead.js';
 import type { View } from '../search/view.js';
 
 /**
@@ -52,6 +55,67 @@ import type { View } from '../search/view.js';
  */
 const countHidden = (hidden: readonly string[], own: readonly OwnFilter[]) =>
   BUILT_IN_FILTERS.filter(({ id }) => hidden.includes(id)).length + own.filter((one) => one.hidden).length;
+
+/** The reader's filter last removed, with the lists as they were before it went, and whether it was picked to send. */
+interface Removed {
+  label: string;
+  own: OwnFilter[];
+  order: string[];
+  picked: boolean;
+}
+
+/** How far apart two quick presses meant for one place can land, in pixels, a finger being less exact than a mouse. */
+const REACH = 40;
+
+/**
+ * Passes over a press that comes within `AGAIN` of this one and in the same place, on whatever is there by then, and
+ * has `instead` take it. For a press that moves the page under the pointer: a filter's, which changes the height of the
+ * box over the list, its ✕ or one that closes a dialog over it. Not told by `isRepeated`, since a phone can count a
+ * second tap as a first one while a reader still means the two as one. A press by the keyboard, or by the page itself
+ * as `pressAgain` makes, has no place, so none is taken for a second of it, nor is it taken for one.
+ */
+export function passOverSecond({ clientX, clientY, detail }: MouseEvent, instead = () => {}) {
+  if (detail === 0) {
+    return;
+  }
+
+  const second = (event: MouseEvent) => {
+    if (event.detail > 0 && Math.hypot(event.clientX - clientX, event.clientY - clientY) < REACH) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      // A third can follow it.
+      stop();
+      passOverSecond(event, instead);
+
+      if (event.type === 'click') {
+        instead();
+      }
+    }
+  };
+
+  const stop = () => {
+    removeEventListener('mousedown', second, { capture: true });
+    removeEventListener('click', second, { capture: true });
+  };
+
+  // A box takes the focus and a list opens as the mouse goes down, ahead of the click.
+  addEventListener('mousedown', second, { capture: true });
+  addEventListener('click', second, { capture: true });
+  setTimeout(stop, AGAIN);
+}
+
+/**
+ * For a press on a ✕ that takes something out of a list, `crosses` being the selector of every ✕ in it: a second press
+ * in the same place takes out what has moved up into the gap, rather than do what the button now there does, and does
+ * nothing after the last.
+ */
+export function pressAgain(event: TargetedMouseEvent<HTMLElement>, crosses: string) {
+  const listed = () => [...document.querySelectorAll<HTMLElement>(crosses)];
+  const place = listed().indexOf(event.currentTarget);
+
+  passOverSecond(event, () => listed()[place]?.click());
+}
 
 /**
  * What the panel and the saving dialog share. The lists themselves are not state: they are read from storage on every
@@ -66,7 +130,7 @@ const countHidden = (hidden: readonly string[], own: readonly OwnFilter[]) =>
 export function useFilters() {
   const [unsaved, setUnsaved] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
-  const [removed, setRemoved] = useState<{ label: string; own: OwnFilter[]; order: string[] } | null>(null);
+  const [removed, setRemoved] = useState<Removed | null>(null);
   const [, redraw] = useState(0);
   const own = loadOwnFilters();
   const hidden = loadHidden();
@@ -134,13 +198,21 @@ export function useFilters() {
 
     /**
      * One of the reader's filters removed, and its place in the order with it, so one saved later under its name goes
-     * at the end as any new one does rather than back where this one stood.
+     * at the end as any new one does rather than back where this one stood. Out of the pick to send as well, where the
+     * key it leaves would read as a filter with a symbol beside the same name.
      */
     removeOwnFilter: (label: string) => {
-      const before = { label, own: loadOwnFilters(), order: loadOrder() };
+      const key = ownKey(label);
+      const picked = loadPicked();
+      const before = { label, own: loadOwnFilters(), order: loadOrder(), picked: picked.includes(key) };
 
       if (written(storeOwnFilters(withoutOwnFilter(before.own, label)))) {
-        storeOrderOf(before.order.filter((key) => key !== ownKey(label)));
+        storeOrderOf(before.order.filter((one) => one !== key));
+
+        if (before.picked) {
+          storePicked(picked.filter((one) => one !== key));
+        }
+
         setRemoved(before);
       }
     },
@@ -151,6 +223,10 @@ export function useFilters() {
     undoRemoval: () => {
       if (removed !== null && written(storeOwnFilters(removed.own))) {
         storeOrder(removed.order);
+
+        if (removed.picked) {
+          storePicked([...loadPicked(), ownKey(removed.label)]);
+        }
 
         if (removed.own.some(({ label, hidden: wasHidden }) => label === removed.label && wasHidden)) {
           setShowHidden(true);
@@ -689,7 +765,8 @@ export function FiltersPanel({
             const key = filterKey(entry);
             const search = searchOf(entry, own);
 
-            function press(view: View, text?: string) {
+            function press(event: MouseEvent, view: View, text?: string) {
+              passOverSecond(event);
               setPressed(key);
               onArrange(search, view, text);
             }
@@ -709,7 +786,7 @@ export function FiltersPanel({
                   <button
                     type="button"
                     aria-current={used.includes(key) || undefined}
-                    onClick={() => press(builtInView(state, builtIn), text)}
+                    onClick={(event) => press(event, builtInView(state, builtIn), text)}
                   >
                     <span>{builtIn.label}</span>
                     <span class="note">{builtIn.note}</span>
@@ -731,7 +808,7 @@ export function FiltersPanel({
                 <button
                   type="button"
                   aria-current={used.includes(key) || undefined}
-                  onClick={() => press({ group, sort })}
+                  onClick={(event) => press(event, { group, sort })}
                 >
                   <span>{label}</span>
                   {description !== undefined && <span class="note">{description}</span>}
@@ -745,7 +822,8 @@ export function FiltersPanel({
                   type="button"
                   class="drop"
                   aria-label={`Remove the ${label} filter`}
-                  onClick={() => {
+                  onClick={(event) => {
+                    passOverSecond(event);
                     keepFocus('.removed button');
                     removeOwnFilter(label);
                   }}
@@ -829,8 +907,9 @@ export function FiltersPanel({
  * until the reader types in that box, which until then shows the description of the filter being replaced. A blank one
  * is `undefined`, which `JSON.stringify` leaves out of what is stored.
  *
- * Names that differ only in case, signs or emoji are one filter's to `filter(…)`, though a reader can mean two by them,
- * as by Nidoran♀ and Nidoran♂. So a filter whose name is written another way is named and asked about before it goes.
+ * Names that differ only in case, spaces or punctuation are one filter's to `filter(…)`, though a reader can mean two
+ * by them, as by `IV 4*` and `IV 4`. So a filter whose name is written another way is named and asked about before it
+ * goes.
  *
  * `onSaved` is called once a filter is saved, for the page to say so: the Filters panel it goes in can be folded.
  */
@@ -933,21 +1012,12 @@ export function SavingDialog({
         <p class="broken" role="alert" hidden={!unsaved}>
           This browser could not save it. To keep this search, bookmark the page: its link holds the search.
         </p>
-        <div class="buttons">
+        {/* The second press of a double click would press a filter behind the dialog, or answer what Save asks. */}
+        <div class="buttons" onClick={passOverSecond}>
           <button type="button" class="use" onClick={() => dialogRef.current?.close()}>
             Cancel
           </button>
-          <button
-            type="submit"
-            class="confirm"
-            disabled={naming.trim() === '' || unreadable}
-            onClick={(event) => {
-              // The second press of a double click on Save is not an answer to the question the first one asked.
-              if (isRepeated(event)) {
-                event.preventDefault();
-              }
-            }}
-          >
+          <button type="submit" class="confirm" disabled={naming.trim() === '' || unreadable}>
             {asked ? 'Replace' : 'Save'}
           </button>
         </div>

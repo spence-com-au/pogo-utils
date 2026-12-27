@@ -20,6 +20,9 @@ export function drawn(page: ComponentChild): Element {
     addEventListener(this: object, type: string, handler: (event: object) => void) {
       handlers.set(this, new Map(handlers.get(this)).set(type, handler));
     },
+    removeEventListener(this: object, type: string) {
+      handlers.get(this)?.delete(type);
+    },
     style: { setProperty() {} },
   });
 

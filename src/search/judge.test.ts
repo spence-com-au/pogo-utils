@@ -17,7 +17,7 @@ import { dexOf } from './species.js';
 import { LEGACY_MOVES, BUILT_IN_FILTERS } from './terms.js';
 import { isGroup, update, type Leaf, type Node, type Path } from './tree.js';
 import { testEveryZone } from '../testing/zones.js';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 const PIKACHU = byForm('PikachuNormal');
 const MAROWAK = byForm('MarowakAlola');
@@ -822,6 +822,20 @@ test('a move typed behind a slot is asked of that slot', () => {
   expect(ask('@1disch', UNKNOWN)).toBe('no');
 });
 
+test('a name is folded once for a search of moves, costumes or nicknames, and not again for every Pokémon', () => {
+  for (const query of ['@tackle', '@3body', 'costume(holiday)', 'nickname(ace)', 'form(alola)', 'species(saur)']) {
+    const tree = treeOf(query);
+    const every = () => ROWS.map((row) => judge(tree, row));
+    const answers = every();
+    const folding = vi.spyOn(String.prototype, 'normalize');
+
+    onTestFinished(() => folding.mockRestore());
+    expect(every()).toEqual(answers);
+    expect(folding, query).not.toHaveBeenCalled();
+    folding.mockRestore();
+  }
+});
+
 test('a plus in a move’s name counts, as it is all that tells some of them apart', () => {
   const lugia = ['Aeroblast', 'Aeroblast+', 'Aeroblast++'].map((move) => holding(PIKACHU, 'Quick Attack', move));
   const asked = (text: string) => lugia.map((row) => ask(text, row));
@@ -853,6 +867,12 @@ test('a second charged slot still locked holds the move the game fills it with',
   // Shorter than that, it is the start of Moonblast as well, and no other slot is filled so.
   expect([PIKACHU, moonblast, MAROWAK].map((row) => ask('@3mo', row))).toEqual(['yes', 'yes', 'no']);
   expect(ask('@1mov, @2mov', holding(PIKACHU, 0, 0))).toBe('no');
+
+  // A slot typed twice asks for a move whose name starts with the second digit, which none does.
+  for (const text of ['@13move', '@23move', '@33move', '@33mov']) {
+    expect(ask(text, PIKACHU)).toBe('no');
+    expect(ask(`!${text}`, PIKACHU)).toBe('yes');
+  }
 
   // A move the game data does not number may be Moonblast, but fills the slot all the same.
   const unnamed = holding(PIKACHU, 'Quick Attack', 'Discharge', 99999);
@@ -1217,59 +1237,6 @@ test('the Legacy moves built-in filter finds a species holding its own legacy mo
   }
 
   expect(faults).toEqual([]);
-});
-
-test('the Safe to transfer built-in filter rules out what it names, and is unsure of the rest for want of a language tag', () => {
-  const ivs = (attack: number, defense: number, stamina: number) => ({ iv: { attack, defense, stamina } });
-
-  // The fixture's Pikachu is a favourite and tagged, and this one is neither, and a 2★ besides, which leaves it nothing
-  // worth keeping. The fixture holds more than one Pikachu, so it is not the only one of its species either.
-  const ordinary: Row = { ...PIKACHU, favourite: false, tags: [], ...ivs(10, 10, 10) };
-
-  // A Mew holding moves a TM teaches it, so that being Mythical is all that rules it out.
-  const mew = holding({ ...ordinary, dex: 151, species: 'Mew' }, 'Pound', 'Psychic');
-
-  // The fixture holds one Marowak, and this one holds moves a TM teaches it, so being the only one is all that rules it
-  // out. The fixture's own Marowak holds Discharge, which is special.
-  const { dex, species, form } = MAROWAK;
-  const only = holding({ ...ordinary, dex, species, form }, 'Fire Spin', 'Bone Club');
-
-  judgesBuiltIn('transfer', [
-    // Unsure rather than yes. The export carries no language tag, so `!languagetag` is unsure of every Pokémon, and
-    // this built-in filter finds none for certain.
-    ['a Pikachu with nothing worth keeping', ordinary, 'unsure'],
-    ['a shiny', { ...ordinary, shiny: true }, 'no'],
-    ['an XXL', { ...ordinary, size: 'XXL' }, 'no'],
-    ['an XXS', { ...ordinary, size: 'XXS' }, 'no'],
-    ['a Best Buddy', { ...ordinary, bestBuddy: true }, 'no'],
-    ['one in Hyper Training', { ...ordinary, training: true }, 'no'],
-    ['one over level 40', { ...ordinary, unboostedLevel: 41 }, 'no'],
-    ['Mew', mew, 'no'],
-    ['a Pikachu with Surf', holding(ordinary, 'Quick Attack', 'Surf'), 'no'],
-    ['one with a background', { ...ordinary, background: 'location' }, 'no'],
-    ['a Pikachu in a costume', { ...ordinary, costume: ['Gofest 2026 Cap Red'] }, 'no'],
-    ['a defender', { ...ordinary, defender: true }, 'no'],
-    ['a Gigantamax', { ...ordinary, max: 'gigantamax' }, 'no'],
-    ['a Dynamax', { ...ordinary, max: 'dynamax' }, 'unsure'],
-    ['the only Marowak', only, 'no'],
-    ['a tagged one', { ...ordinary, tags: ['Keepers'] }, 'no'],
-    ['a favourite', { ...ordinary, favourite: true }, 'no'],
-
-    // A Shadow from 3★ up, where any other 3★ goes unless two of its IVs are 15 and the third is 11 or more.
-    ['a 2★ Shadow', { ...ordinary, shadow: true }, 'unsure'],
-    ['a 3★ Shadow', { ...ordinary, shadow: true, ...ivs(15, 14, 10) }, 'no'],
-    ['a 3★', { ...ordinary, ...ivs(15, 14, 10) }, 'unsure'],
-    ['a 3★ Lucky', { ...ordinary, lucky: true, ...ivs(14, 14, 12) }, 'unsure'],
-    ['a 3★ Purified', { ...ordinary, purified: true, ...ivs(14, 14, 12) }, 'unsure'],
-    ['15/15/12', { ...ordinary, ...ivs(15, 15, 12) }, 'no'],
-    ['15/12/15', { ...ordinary, ...ivs(15, 12, 15) }, 'no'],
-    ['12/15/15', { ...ordinary, ...ivs(12, 15, 15) }, 'no'],
-    ['a hundo', { ...ordinary, ...ivs(15, 15, 15) }, 'no'],
-    ['a Purified hundo', { ...ordinary, purified: true, ...ivs(15, 15, 15) }, 'no'],
-    ['15/15/10', { ...ordinary, ...ivs(15, 15, 10) }, 'unsure'],
-    ['15/10/15', { ...ordinary, ...ivs(15, 10, 15) }, 'unsure'],
-    ['10/15/15', { ...ordinary, ...ivs(10, 15, 15) }, 'unsure'],
-  ]);
 });
 
 test('the Nundo built-in filter finds a Pokémon with every IV at 0, and not one with any IV at 1', () => {

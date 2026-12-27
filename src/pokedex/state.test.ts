@@ -63,6 +63,13 @@ test('a state survives being written to a fragment and read back', () => {
   expect(fromFragment(toFragment(original))).toEqual(original);
 });
 
+test('the toggles are written in the order the page lists them, whichever was pressed first', () => {
+  const pressed = state({ flags: new Set(['hunt-xxs', 'legendary', 'shiny']) });
+
+  expect(toFragment(pressed)).toBe('f=shiny.legendary.hunt-xxs');
+  expect(toFragment(fromFragment('f=legendary.hunt-xxs.shiny'))).toBe(toFragment(pressed));
+});
+
 test('a link can open the PGSharp filters sheet, though not over a species', () => {
   const original = state({ generation: 1, pgsharp: true });
 

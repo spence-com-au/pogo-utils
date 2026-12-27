@@ -236,8 +236,8 @@ export function barOf(xml: string, pkg: string): Bar | null {
 const NAME_LENGTH = 12;
 
 /**
- * `name` as the game can hold it: whole where it fits, else cut at the last word that does, `Safe to transfer` named
- * `Safe to`, and cut short only where its first word is too long by itself.
+ * `name` as the game can hold it: whole where it fits, else cut at the last word that does, `Special moves` named
+ * `Special`, and cut short only where its first word is too long by itself.
  *
  * Emoji go first, since the Set Search Name box drops every character past U+FFFF: `Ab😀cd` came back from it as
  * `Abcd` on a Pixel 4 XL, where `A★B` and `flabébé` came back whole. So do the invisible joiners an emoji is built

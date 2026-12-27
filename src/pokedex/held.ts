@@ -18,16 +18,26 @@ import { squash, type Row } from '../tools/inventory/snapshot.mts';
  *
  * `rowsOf` fills in the form of every row, so the guesses among them are told apart here. It files a form the game
  * master lacks under the plainest, with a note. Where a species is its forms, it also takes the plainest for one the
- * export leaves unset, as `A` for an Unown, and works out the one under a costume the game master has as a form.
+ * export leaves unset, as `A` for an Unown, and works out the one under a costume the game master has as a form. That
+ * is no guess where the costume is named for its form, as Sinistea's `P Halloween 2026 01` is for `Phony`, or where one
+ * form alone has its shiny in the game, as Gimmighoul's Roaming Form has.
  *
  * Where the forms are the male and the female, the gender says which.
  */
 function formOf(entry: Entry, { form, gender, costume, notes, raw }: Row): string | null {
   const costumed = raw.costume === 0 && costume?.length !== 0;
-  const named = !costumed && squash(raw.formName).endsWith(squash(form ?? ''));
+  const named = costumed
+    ? costume?.[0]?.startsWith(`${form?.charAt(0)} `)
+    : squash(raw.formName).endsWith(squash(form ?? ''));
 
-  if (notes.length > 0 || (declaredAsForms(entry.species) && !named)) {
+  if (notes.length > 0) {
     return null;
+  }
+
+  if (declaredAsForms(entry.species) && !named) {
+    const [only, ...others] = entry.slots.shiny;
+
+    return others.length === 0 ? (only?.key ?? null) : null;
   }
 
   return placeOf(entry, form) ?? (gender === null ? null : placeOf(entry, gender));

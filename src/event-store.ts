@@ -26,7 +26,8 @@ import {
 } from './event-prefs.js';
 import { mergeEvents, statusOf, type ParsedEvent, type StatusKind } from './event-schedule.js';
 import { said } from './errors.js';
-import { fetchOk } from './core/fetch-ok.mts';
+import { followZone } from './locale.js';
+import { fetchOk, PATIENCE_MS } from './core/fetch-ok.mts';
 import { contains } from './pokemon/names.js';
 import { Store, useStore } from './store.js';
 
@@ -86,6 +87,9 @@ const idsOf = (ev: Known) => [...ev.renamedFrom, ev.eventID];
  * two tabs save it alike, though only one has loaded the event's new name.
  */
 const firstID = (ev: Known) => ev.renamedFrom[0] ?? ev.eventID;
+
+/** The event that `id` names, as a link or a file written before a rename has an ID the event has since left behind. */
+export const eventNamed = (events: readonly ParsedEvent[], id: string) => events.find((ev) => idsOf(ev).includes(id));
 
 /**
  * Whether the reader has dismissed this event. By any of its IDs, as a dismissal can have been saved by a later one,
@@ -235,7 +239,7 @@ export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[]) {
  * doing something with it.
  */
 export async function fetchEvents(url: string): Promise<readonly FeedEvent[]> {
-  const res = await fetchOk(url, { cache: 'default' });
+  const res = await fetchOk(url, { cache: 'default', signal: AbortSignal.timeout(PATIENCE_MS) });
   const raw: unknown = await res.json();
 
   if (!Array.isArray(raw)) {
@@ -283,6 +287,9 @@ export class EventStore extends Store {
   #prefs: Prefs | null = null;
   #filter: CardsFilter | null = null;
   #inflight: Promise<void> | null = null;
+
+  /** What `events` was read from: the feed, and then this repository's own. */
+  #lists: Parameters<typeof mergeEvents> = [[], []];
 
   /**
    * Whether `events` came from both files. A load that lost one still draws the other, but settles nothing against it:
@@ -444,11 +451,23 @@ export class EventStore extends Store {
   }
 
   /**
+   * Read the events' dates again where the computer has changed its time zone since, a local time being another moment
+   * there. Called as the tab comes back into view, by the Events page each minute and ahead of each load.
+   */
+  followZone() {
+    if (followZone()) {
+      this.events = mergeEvents(...this.#lists);
+      this.emit();
+    }
+  }
+
+  /**
    * Fetch both files and merge them, tolerating either failing: a dead feed still shows the repo events, and a missing
    * local file still shows the feed. A load already in flight is the one handed back, so the shell and the Events page
    * opening together fetch once.
    */
   load(): Promise<void> {
+    this.followZone();
     this.loading = true;
     this.awaited ||= this.events.length === 0;
     this.emit();
@@ -502,10 +521,9 @@ export class EventStore extends Store {
 
     // Local last, so a repo entry overrides a feed event of the same ID rather than duplicating it. `mergeEvents`
     // parses the dates and sorts by start as well.
-    const merged = mergeEvents(
-      feed.status === 'fulfilled' ? feed.value : [],
-      local.status === 'fulfilled' ? local.value : [],
-    );
+    this.#lists = [feed.status === 'fulfilled' ? feed.value : [], local.status === 'fulfilled' ? local.value : []];
+
+    const merged = mergeEvents(...this.#lists);
 
     this.#whole = feed.status === 'fulfilled' && local.status === 'fulfilled';
 

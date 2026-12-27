@@ -11,7 +11,7 @@
  * group of its own rather than a guess: a costume numbered past the vended `costumes` table, which could be any the
  * species has had, is grouped under all of them and reads them out as one choice, or as `Unknown costume` where they
  * are too many. A form the game data does not know is an `Unknown form` and, as it may be a costume, an `Unknown
- * costume` too.
+ * costume` too. Where the game gives a costume and a background one name, the background's group says it is one.
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -178,20 +178,6 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
   },
 };
 
-/**
- * The fields whose ordinary value goes first among groups the order leaves level, as Pokédex leaves Raichu and Alolan
- * Raichu: no form, no costume and no background before the ones they have.
- */
-const PLAIN_FIRST: readonly GroupField[] = ['form', 'costume', 'background'];
-
-/** Puts the Pokémon with the ordinary value first, of each of `fields` that `PLAIN_FIRST` names in turn. */
-function plainFirst(fields: readonly GroupField[]) {
-  const picked = fields.filter((field) => PLAIN_FIRST.includes(field));
-  const variant = (row: Row, field: GroupField) => Number(VALUES[field](row).word !== null);
-
-  return (one: Row, two: Row) => picked.reduce((order, field) => order || variant(one, field) - variant(two, field), 0);
-}
-
 /** One results group: the key every one of its Pokémon has, the Pokémon in the sort's order, and what its card says. */
 export interface ResultsGroup {
   key: string;
@@ -235,10 +221,31 @@ export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
 
 /**
  * What Name reads of a group: every word of its label, or with the species picked the species alone, which keeps Alolan
- * Marowak under `M`, as it is on its own, and leaves the variants of a species to the next key.
+ * Marowak under `M`, as it is on its own, and leaves the variants of a species to what comes after it.
  */
 const nameOf = ({ rows: [row], label }: ResultsGroup, fields: readonly GroupField[]) =>
   (fields.includes('species') ? labelOf(row, ['species']) : label).map(({ spoken }) => spoken).join(' · ');
+
+/** Puts two names from A to Z. A number in one counts as one, so Spinda's `Pattern 2` is before its `Pattern 10`. */
+const fromAToZ = (one: string, two: string) => one.localeCompare(two, undefined, { numeric: true });
+
+/**
+ * The fields that order the groups the sort leaves level, as Pokédex leaves the 28 letters of Unown. Shiny is not among
+ * them, as it would part a shiny from the ordinary one of its look.
+ */
+const VARIANTS: readonly GroupField[] = ['form', 'costume', 'background'];
+
+/**
+ * Puts two groups in order by what each of `fields` that `VARIANTS` names says on their cards, in turn: the ordinary
+ * value, which says nothing, first and then from A to Z.
+ */
+function compareVariants(fields: readonly GroupField[]) {
+  const picked = fields.filter((field) => VARIANTS.includes(field));
+  const wordOf = ({ rows: [row] }: ResultsGroup, field: GroupField) => VALUES[field](row).word?.text ?? '';
+
+  return (one: ResultsGroup, two: ResultsGroup) =>
+    picked.reduce((order, field) => order || fromAToZ(wordOf(one, field), wordOf(two, field)), 0);
+}
 
 /**
  * The comparison `key` makes of two groups: Count by how many each holds, Name by what each is called, any other by the
@@ -252,9 +259,7 @@ function compareGroups(key: SortKey, fields: readonly GroupField[]): (one: Resul
   }
 
   if (key.by === 'name') {
-    // A number in a name counts as one, so Spinda's `Pattern 2` is before its `Pattern 10`.
-    const names = (one: ResultsGroup, two: ResultsGroup) =>
-      nameOf(one, fields).localeCompare(nameOf(two, fields), undefined, { numeric: true });
+    const names = (one: ResultsGroup, two: ResultsGroup) => fromAToZ(nameOf(one, fields), nameOf(two, fields));
 
     return key.reversed ? (one, two) => names(two, one) : names;
   }
@@ -265,12 +270,35 @@ function compareGroups(key: SortKey, fields: readonly GroupField[]): (one: Resul
 }
 
 /**
+ * `groups` with the word background after the name of each one's background where another group is called the same: the
+ * game has a costume and a background both called GO Wild Area 2026. The background is the last word of a label, as it
+ * is the last of the fields.
+ */
+function toldApart(groups: readonly ResultsGroup[]): ResultsGroup[] {
+  const called = ({ label }: ResultsGroup) => label.map(({ text }) => text).join('\n');
+  const once = new Set<string>();
+  const again = new Set<string>();
+
+  for (const group of groups) {
+    (once.has(called(group)) ? again : once).add(called(group));
+  }
+
+  return groups.map((group) => {
+    const { backgroundName } = group.rows[0];
+
+    return backgroundName !== null && again.has(called(group))
+      ? { ...group, label: [...group.label.slice(0, -1), said(`${backgroundName} background`)] }
+      : group;
+  });
+}
+
+/**
  * `rows` in groups by `fields`, in the order `sort` puts them. A group stands where its first Pokémon would under that
  * order, so Pokédex puts them in dex order and Recent puts the newest catch's group first; Name goes by what each group
  * is called, never by a nickname; Count puts the biggest group first, in its place among the keys, so Pokédex then
- * Count puts each species' most common variant first. Groups the sort leaves level go ordinary form, costume and
- * background first, then newest catch first. Inside a group the Pokémon keep the order, by nickname under Name, and
- * Count leaves them to the keys after it.
+ * Count puts each species' most common variant first. Groups the sort leaves level go by form, costume and background,
+ * the ordinary one first and then from A to Z, whichever way the sort runs, and after that newest catch first. Inside a
+ * group the Pokémon keep the order, by nickname under Name, and Count leaves them to the keys after it.
  */
 export function groupsOf(
   rows: readonly Row[],
@@ -282,7 +310,7 @@ export function groupsOf(
   // Which Pokémon a group stands for is settled without Name, as no card shows the nickname Name would settle it by.
   const unnamed = sort.filter(({ by }) => by !== 'name');
 
-  for (const row of sorted(rows, unnamed, plainFirst(fields))) {
+  for (const row of sorted(rows, unnamed)) {
     const key = keyOf(row, fields);
     const members = byKey.get(key);
 
@@ -293,11 +321,12 @@ export function groupsOf(
     }
   }
 
-  const groups = [...byKey].map(([key, members]) => ({ key, rows: members, label: labelOf(members[0], fields) }));
+  const labelled = [...byKey].map(([key, members]) => ({ key, rows: members, label: labelOf(members[0], fields) }));
+  const groups = fields.includes('background') ? toldApart(labelled) : labelled;
 
-  // Compared key by key so Count and Name take their places among them. A pair the keys leave level keeps the order the
-  // groups were met in, which is the order without either.
-  const orders = sort.map((key) => compareGroups(key, fields));
+  // Compared key by key so Count and Name take their places among them. A pair all of it leaves level keeps the order
+  // the groups were met in, which is the order without either.
+  const orders = [...sort.map((key) => compareGroups(key, fields)), compareVariants(fields)];
 
   return groups
     .toSorted((one, two) => orders.reduce((order, by) => order || by(one, two), 0))
@@ -310,9 +339,22 @@ export function groupsOf(
  */
 export const oneSpecies = ({ rows: [first, ...rest] }: ResultsGroup) => rest.every(({ dex }) => dex === first.dex);
 
+/** The fields a card shows by a status mark: a badge, the gold ring of a lucky one or a background's art. */
+const MARKED: readonly GroupField[] = ['shiny', 'alignment', 'max', 'lucky', 'background'];
+
 /**
- * The Pokémon a group's card is drawn as: its first, with what the fields picked do not share taken off, so the picture
- * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even
+ * The fields a group's card is drawn by: those picked, and those whose status mark is the same on every Pokémon found,
+ * as in a search for shinies or for shadows. By all of them rather than group by group, or one that happens to hold
+ * only shinies would be drawn shiny in any search.
+ */
+export const drawnBy = (found: readonly Row[], fields: readonly GroupField[]): readonly GroupField[] => [
+  ...fields,
+  ...MARKED.filter((field) => found.every((row) => VALUES[field](row).key === VALUES[field](found[0] ?? row).key)),
+];
+
+/**
+ * The Pokémon a group's card is drawn as: its first, with what the fields it is drawn by do not share taken off, so the
+ * picture shows what the group has in common. A group of Pikachu not drawn by shiny is in its ordinary colours even
  * when a shiny one sorts first, one not grouped by costume wears none, and one not grouped by gender is drawn as the
  * male where the female looks different. One grouped by gender keeps a form that is the gender, as the female's of
  * Frillish is, since the whole group has it. One in a costume keeps the form wearing it, since some costumes are only

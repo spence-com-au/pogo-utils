@@ -55,12 +55,89 @@ function opened(key: string, what: string) {
   };
 }
 
+test('the New button on a card has a name that starts with New, for a voice command to find it by', async () => {
+  vi.stubGlobal('fetch', async (url: string) =>
+    Response.json(url.endsWith('events-feed.json') ? [feedEvent('new')] : []),
+  );
+  localStorage.setItem(KEYS.seen, JSON.stringify({ through: null, ids: [] }));
+  await eventStore.load();
+  entry = { key: 'new' };
+
+  const buttons = [...drawn(h(EventsPage, { query: '' })).getElementsByTagName('button')];
+  const mark = buttons.find((button) => button.textContent === 'New');
+
+  expect(mark?.getAttribute('aria-label')).toBe('New: mark “Event new” as seen');
+});
+
+test('the row a dismissed card leaves names its event, as several in a row look alike', async () => {
+  vi.stubGlobal('CSS', { escape: (id: string) => id });
+  vi.stubGlobal('fetch', async (url: string) =>
+    Response.json(url.endsWith('events-feed.json') ? ['one', 'two', 'three'].map(feedEvent) : []),
+  );
+  await eventStore.load();
+  entry = { key: 'undo' };
+
+  const page = drawn(h(EventsPage, { query: '' }));
+
+  const button = (label: string) =>
+    [...page.getElementsByTagName('button')].find((one) => one.getAttribute('aria-label') === label) as Element;
+
+  press(button('Dismiss “Event one”'));
+  press(button('Dismiss “Event three”'));
+
+  // The page hears the store through an effect, which it has none of here, so another press is what draws the last row.
+  press(button('Filters'));
+
+  const rows = [...page.getElementsByTagName('div')].filter((div) => div.getAttribute('class') === 'undo-row');
+
+  expect(rows.map((row) => row.textContent)).toEqual(['UndoDismissed Event one', 'UndoDismissed Event three']);
+});
+
+test('a month opened from the foot of the last one starts under the toolbar, or at the top without it', async () => {
+  const scrollBy = vi.fn();
+  let toolbar = { bottom: 99 };
+
+  vi.stubGlobal('scrollBy', scrollBy);
+  vi.stubGlobal('history', { state: null, replaceState() {} });
+  vi.stubGlobal('fetch', async (url: string) =>
+    Response.json(url.endsWith('events-feed.json') ? [feedEvent('one')] : []),
+  );
+  localStorage.setItem(KEYS.view, JSON.stringify('calendar'));
+  eventStore.restored();
+  await eventStore.load();
+  entry = { key: 'foot' };
+
+  const page = drawn(h(EventsPage, { query: '' }));
+
+  Object.assign(Object.getPrototypeOf(page), {
+    getBoundingClientRect(this: Element) {
+      return this.tagName === 'main' ? { top: -500 } : toolbar;
+    },
+  });
+
+  const nextMonth = () =>
+    press(
+      [...page.getElementsByTagName('button')].find((one) =>
+        one.getAttribute('class')?.includes('agenda-next'),
+      ) as Element,
+    );
+
+  nextMonth();
+  expect(scrollBy).toHaveBeenLastCalledWith({ top: -599 });
+
+  // In a narrow and short window the toolbar goes up the page with what is over the events.
+  toolbar = { bottom: -500 };
+  nextMonth();
+  expect(scrollBy).toHaveBeenLastCalledWith({ top: -500 });
+});
+
 test('Back shows only the new or dismissed events where they were left so, and a new visit every one', async () => {
   const feed = ['seen', 'new', 'dismissed'].map(feedEvent);
 
   vi.stubGlobal('fetch', async (url: string) => Response.json(url.endsWith('events-feed.json') ? feed : []));
   localStorage.setItem(KEYS.seen, JSON.stringify({ through: null, ids: ['seen', 'dismissed'] }));
   localStorage.setItem(KEYS.dismissed, JSON.stringify(['dismissed']));
+  eventStore.restored();
   await eventStore.load();
 
   const all = ['Event seen', 'Event new'];

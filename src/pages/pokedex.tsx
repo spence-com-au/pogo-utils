@@ -19,6 +19,7 @@ import { colourOf, inkOn, type Types } from '../pokedex/types.js';
 import {
   AVAILABILITY_LABELS,
   availabilityOf,
+  completed,
   counted,
   emptyState,
   FLAGS,
@@ -39,7 +40,7 @@ import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
-import { showTabbedTo } from '../focus.js';
+import { isFocusLost, pressOnce, showTabbedTo } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { toHash, writeQuery } from '../router.js';
@@ -47,6 +48,7 @@ import { useInventory } from '../inventory-store.js';
 import { JsonFileButton } from '../json-file-button.js';
 import { LOCALE } from '../locale.js';
 import { openPhonePanel } from '../phone.js';
+import { usePicture } from '../picture.js';
 import { closeOnBackdrop, isRepeated } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { Sprite } from '../sprite.js';
@@ -59,24 +61,20 @@ const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
 /** The whole dex, as the header names it and the region list draws it: under Pikachu, Eevee and Mew, as in the game. */
 const ALL_REGIONS = { name: 'All regions', starters: [25, 133, 151] } as const;
 
+/** The hunts nothing is missing in, as one choice: `No shiny or XXL is missing`. */
+const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
+
 /**
  * A type as the game's entry screen draws one: its round icon in a pill of its own colour, with its name beside it. An
- * icon that does not arrive is hidden rather than left as the browser's broken-image glyph. Hiding the element will do
- * where `Sprite` keeps the URL that failed, since badges are keyed by type and so an icon's `src` never changes.
+ * icon that does not arrive is hidden rather than left as the browser's broken-image glyph.
  */
 function TypeBadge({ type }: { type: string }) {
+  const src = typeIcon(type);
+  const { missing, asked, onError } = usePicture(src);
+
   return (
     <span class="type" style={{ '--type': colourOf(type), '--type-ink': inkOn(type) }}>
-      <img
-        src={typeIcon(type)}
-        alt=""
-        width={20}
-        height={20}
-        decoding="async"
-        onError={(event) => {
-          event.currentTarget.hidden = true;
-        }}
-      />
+      <img key={asked} hidden={missing} src={src} alt="" width={20} height={20} decoding="async" onError={onError} />
       {type}
     </span>
   );
@@ -187,7 +185,7 @@ function Registered({
     return (
       <>
         <p class="so-far">{on === 0 ? 'None yet' : `${on} of ${slots.length}`}</p>
-        <div class="chips" role="group" aria-labelledby={labelId}>
+        <div class="chips" role="group" aria-labelledby={labelId} onKeyDown={pressOnce}>
           {slots.map(({ id, key, label, rowKey }) => (
             <button
               key={rowKey}
@@ -206,24 +204,26 @@ function Registered({
 
   return (
     <>
-      <dt id="registeredLabel">Registered</dt>
-      <dd>
-        {/* Keyed by hunt, so stepping to the next species keeps the focus on the switch that was pressed. */}
-        {switches(
-          'registeredLabel',
-          single.map((slot) => ({ ...slot, rowKey: slot.id })),
-        )}
-        {silent.length > 0 && (
-          <p class="note">
-            {silent.length === missing.length
-              ? 'PGSharp’s nearby feed cannot alert you to this one.'
-              : `PGSharp’s nearby feed cannot alert you for ${silent.map(({ label }) => label).join(', ')}.`}
-          </p>
-        )}
-      </dd>
+      <div>
+        <dt id="registeredLabel">Registered</dt>
+        <dd>
+          {/* Keyed by hunt, so stepping to the next species keeps the focus on the switch that was pressed. */}
+          {switches(
+            'registeredLabel',
+            single.map((slot) => ({ ...slot, rowKey: slot.id })),
+          )}
+          {silent.length > 0 && (
+            <p class="note">
+              {silent.length === missing.length
+                ? 'PGSharp’s nearby feed cannot alert you to this one.'
+                : `PGSharp’s nearby feed cannot alert you for ${silent.map(({ label }) => label).join(', ')}.`}
+            </p>
+          )}
+        </dd>
+      </div>
 
       {forms.length > 0 && (
-        <>
+        <div>
           <dt id="shiniesLabel">Shiny forms</dt>
           <dd>
             {switches(
@@ -231,7 +231,7 @@ function Registered({
               forms.map(({ key, name }) => ({ id: 'shiny', key, label: name, rowKey: key })),
             )}
           </dd>
-        </>
+        </div>
       )}
     </>
   );
@@ -294,7 +294,7 @@ function Detail({
   useEffect(() => {
     const dialog = prevRef.current?.closest('dialog');
 
-    if (document.activeElement !== document.body || !dialog?.open) {
+    if (!isFocusLost() || !dialog?.open) {
       return;
     }
 
@@ -355,7 +355,8 @@ function Detail({
       <div class="title">
         <span class="num">{numbered(entry.dex)}</span>
         <h2 id="detailName" aria-live="polite">
-          {entry.name}
+          {/* A new element for each name, as each count on Search is, so that a translated page shows it. */}
+          <span key={entry.name}>{entry.name}</span>
         </h2>
         {types.length > 0 && (
           <p class="types">
@@ -368,23 +369,33 @@ function Detail({
 
       <div class="info">
         <dl class="facts">
-          <dt>Region</dt>
-          <dd>{entry.generation === null ? '?' : `${regionOf(entry.dex) ?? '?'} — generation ${entry.generation}`}</dd>
+          <div>
+            <dt>Region</dt>
+            <dd>
+              {entry.generation === null ? '?' : `${regionOf(entry.dex) ?? '?'} — generation ${entry.generation}`}
+            </dd>
+          </div>
 
-          <dt>In Pokémon GO</dt>
-          <dd>{entry.released ? 'Yes' : 'Not yet'}</dd>
+          <div>
+            <dt>In Pokémon GO</dt>
+            <dd>{entry.released ? 'Yes' : 'Not yet'}</dd>
+          </div>
 
-          <dt>Shiny</dt>
-          <dd>{entry.shiny ? 'Available' : entry.released ? 'Not yet' : '—'}</dd>
+          <div>
+            <dt>Shiny</dt>
+            <dd>{entry.shiny ? 'Available' : entry.released ? 'Not yet' : '—'}</dd>
+          </div>
 
-          <dt>In the wild</dt>
-          <dd>{entry.spawns ? 'Spawns' : entry.released ? 'No' : '—'}</dd>
+          <div>
+            <dt>In the wild</dt>
+            <dd>{entry.spawns ? 'Spawns' : entry.released ? 'No' : '—'}</dd>
+          </div>
 
           {entry.categories.length > 0 && (
-            <>
+            <div>
               <dt>Category</dt>
               <dd>{entry.categories.map((id) => CATEGORY_LABELS.get(id)).join(', ')}</dd>
-            </>
+            </div>
           )}
 
           <Registered entry={entry} marks={marks} onMark={onMark} />
@@ -446,7 +457,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const lastOpen = useRef<number | null>(null);
 
   /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
-  const { rows, status, restoring } = useInventory();
+  const { rows, madeUp, status, restoring } = useInventory();
 
   /** What the reader has marked as registered, and whether storage refused the press they have yet to move on from. */
   const [marks, setMarks] = useState(loadMarks);
@@ -456,6 +467,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const [markingOn, setMarkingOn] = useState(false);
   const marking = markingOn && state.mode !== 'pokemon';
 
+  /** Whether the tiles say how many shiny forms are marked, for a reader marking them or looking for what is left. */
+  const countingForms = (marking && state.mode === 'shiny') || state.flags.has('hunt-shiny');
+
   /**
    * The marks as they were before the first the reader made while marking, or null until there is one and again once
    * they press Done or change what the grid shows. A species shown under these stays on the grid, so a tile marked in a
@@ -464,7 +478,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
    */
   const [marksBefore, setMarksBefore] = useState<Marks | null>(null);
 
-  /** The species marked last from its tile. */
+  /** The species marked last from its tile since marking was turned on. */
   const lastMarked = useRef<number | null>(null);
 
   /** The Pokédex walk's file the reader picked, until they choose what to do with it. */
@@ -530,6 +544,12 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   // A count at the top of the page and a link change the mode too, and the strip can have its tab out of sight.
   useEffect(() => showIn(modesRef.current, '[aria-pressed="true"]'), [state.mode]);
 
+  useLayoutEffect(() => {
+    if (open !== null) {
+      lastOpen.current = open.dex;
+    }
+  }, [open]);
+
   /**
    * The dialog is opened and closed from the state rather than alongside it, so a link naming a species opens it on
    * arrival and a `close` the reader asked for is just the state going back to none.
@@ -539,10 +559,6 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
     if (dialog === null) {
       return;
-    }
-
-    if (open !== null) {
-      lastOpen.current = open.dex;
     }
 
     if (open !== null && !dialog.open) {
@@ -634,6 +650,20 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     visible.length === 0 &&
     ENTRIES.some((entry) => matches(entry, { ...state, generation: null }, marks, types));
 
+  /** What an empty grid says: that nothing is missing, where that is why it is empty, or else what was looked for. */
+  const nothing = () => {
+    const where = generation === undefined ? '' : ` in ${region}`;
+    const done = completed(state, marks, types);
+
+    if (done === null) {
+      return `No species${where} match ${narrowedTo}.`;
+    }
+
+    const among = narrowing({ ...done.rest, generation: null }).join(' · ');
+
+    return `No ${EITHER.format(done.hunts.map(({ word }) => word))} is missing${where}${among && ` for ${among}`}.`;
+  };
+
   /** The button that offers it, which goes once pressed, so the focus moves on to `to`. */
   const searchAllRegions = (to: { current: HTMLElement | null }) =>
     elsewhere && (
@@ -712,7 +742,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        */}
       <nav class="dexbar" aria-label="Pokédex">
         {state.mode !== 'pokemon' && (
-          <div class="marking">
+          <div class="marking" onKeyDown={pressOnce}>
             <p role="status">
               {unsaved
                 ? UNSAVED
@@ -729,7 +759,17 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 Import
               </JsonFileButton>
             )}
-            <button type="button" class={marking ? 'ghost done' : 'ghost'} onClick={() => setMarkingOn(!marking)}>
+            <button
+              type="button"
+              class={marking ? 'ghost done' : 'ghost'}
+              onClick={(event) => {
+                // The second press of a double one would turn marking back to what it was.
+                if (!isRepeated(event)) {
+                  lastMarked.current = null;
+                  setMarkingOn(!marking);
+                }
+              }}
+            >
               {marking ? 'Done' : 'Mark what you have'}
             </button>
           </div>
@@ -764,6 +804,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             type="button"
             class="round search"
             aria-label={searching ? 'Search and filter (filters on)' : 'Search and filter'}
+            onKeyDown={pressOnce}
             onClick={() => {
               searchedFrom.current = mine;
               searchRef.current?.showModal();
@@ -785,7 +826,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </svg>
             <span class="tag">
               {mineHeld !== null ? (
-                `Yours ${mineHeld.toLocaleString(LOCALE)}`
+                `${madeUp ? 'Demo' : 'Yours'} ${mineHeld.toLocaleString(LOCALE)}`
               ) : restoring || status.state === 'reading' ? (
                 <>
                   <span class="sr">Yours: </span>Reading…
@@ -823,7 +864,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       </nav>
 
       <main class="dex">
-        <ul class="grid">
+        <ul class="grid" onKeyDown={pressOnce}>
           {ENTRIES.map((entry) => {
             const filled = registered(entry, state.mode, marks);
             const owned = ownedDex.has(entry.dex);
@@ -835,6 +876,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             const missing = filled || only ? '' : ', not registered';
             const yours = owned ? ', in your collection' : '';
 
+            // One form marked is enough to fill the tile, so a species with several says how many are.
+            const { shiny } = entry.slots;
+            const got = shiny.length - missingOf(entry, 'shiny', marks).length;
+            const tally = countingForms && shiny.length > 1 ? `, ${got} of ${shiny.length} shiny forms registered` : '';
+
             // A link, so that the browser can open it in a new tab, but for while a press marks.
             const Tile = marking ? 'button' : 'a';
 
@@ -844,7 +890,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                   type={marking ? 'button' : undefined}
                   href={marking ? undefined : addressOf(entry)}
                   class={filled ? 'tile' : 'tile empty'}
-                  aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${yours}`}
+                  aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${tally}${yours}`}
                   aria-pressed={only && filled}
                   disabled={marking && slots.length === 0}
                   ref={(node: HTMLElement | null) => {
@@ -862,11 +908,16 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                     // Opened by the page rather than by the link, for Back to close it.
                     event.preventDefault();
 
+                    // The second press of a double tap would take the mark straight off again or, with none made yet,
+                    // is on whatever tile was behind the button that turned marking on. On another tile than the one
+                    // marked last it counts, since a phone counts quick taps on two neighbours as a double one too.
+                    if (marking && isRepeated(event) && (lastMarked.current ?? entry.dex) === entry.dex) {
+                      return;
+                    }
+
                     if (!only || state.mode === 'pokemon') {
                       setState((was) => ({ ...was, open: entry.dex }));
-                    } else if (!isRepeated(event) || lastMarked.current !== entry.dex) {
-                      // The second press of a double tap would take the mark straight off again. Only on the same tile,
-                      // since a phone counts quick taps on two neighbours as a double one too.
+                    } else {
                       lastMarked.current = entry.dex;
                       mark(state.mode, only.key);
                     }
@@ -886,9 +937,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                       ✓
                     </span>
                   )}
-                  {marking && slots.length > 1 && (
+                  {tally !== '' && (
                     <span class="forms" aria-hidden="true">
-                      {slots.length - missingOf(entry, 'shiny', marks).length}/{slots.length}
+                      {got}/{shiny.length}
                     </span>
                   )}
                   <span class="num">{tileNumber(entry.dex)}</span>
@@ -899,8 +950,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </ul>
 
         <p class="nomatch" hidden={visible.length > 0}>
-          No species{generation === undefined ? '' : ` in ${region}`} match {narrowedTo}.{' '}
-          {searchAllRegions(searchButtonRef)}
+          {visible.length === 0 && nothing()} {searchAllRegions(searchButtonRef)}
         </p>
       </main>
 
@@ -1105,8 +1155,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
           // showModal() hands focus back to whatever had it, which after stepping with the arrows is an arrow button
           // inside a dialog now closed. Send it to the tile for the species last shown, which is where the reader is.
-          if (lastOpen.current !== null) {
-            tiles.current.get(lastOpen.current)?.focus();
+          // A mark made here can have taken that off a grid of the missing, so then to the next, or to the last.
+          const last = lastOpen.current;
+
+          if (last !== null) {
+            const nearest = visible.find(({ dex }) => dex >= last) ?? visible.at(-1);
+
+            (nearest ? tiles.current.get(nearest.dex) : searchButtonRef.current)?.focus();
           }
         }}
       >
@@ -1138,6 +1193,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 class="close"
                 aria-label="Close"
                 autofocus
+                onKeyDown={pressOnce}
                 onClick={() => dialogRef.current?.close()}
               >
                 ✕
@@ -1154,7 +1210,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </p>
         <p>
           Pictures are the game's own, from PokeMiners, or PokeAPI's sprite where the game has none. The link updates as
-          you filter, so you can share or bookmark a view.
+          you filter, so you can share or bookmark a view. A link holds the filters but not what you have marked, so
+          somebody you send a Missing list to sees their own.
         </p>
         <p>This site is unofficial.</p>
       </footer>

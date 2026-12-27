@@ -57,6 +57,31 @@ test('once cleared it stays cleared, until the next version', async () => {
   expect((await visit(release('1.274.0'))).unacknowledged()?.version).toBe('1.274.0');
 });
 
+test('a notice cleared in another tab goes from this one, whichever release that tab had', async () => {
+  await visit(release('1.272.2'));
+
+  let vended = release('1.273.0');
+  const fetchRelease = vi.fn(async () => vended);
+  const store = new ReleaseStore(ACKNOWLEDGED_KEY, fetchRelease);
+  const listener = vi.fn();
+
+  await store.ensureLoaded();
+  store.subscribe(listener);
+
+  (await visit(vended)).acknowledge();
+  await store.savedElsewhere();
+  expect(store.unacknowledged()).toBeNull();
+  expect(listener).toHaveBeenCalledOnce();
+  expect(fetchRelease).toHaveBeenCalledOnce();
+
+  // A tab opened since the next release was vended. The one held here is not news for being another version.
+  vended = release('1.274.0');
+  (await visit(vended)).acknowledge();
+  await store.savedElsewhere();
+  expect(store.unacknowledged()).toBeNull();
+  expect(store.release?.version).toBe('1.274.0');
+});
+
 test('a release that will not load neither notifies nor settles the baseline', async () => {
   const store = await visit(null);
 

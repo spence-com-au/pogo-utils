@@ -474,7 +474,7 @@ test('the pills the clauses repeat are bounded too, as a few clauses can each re
 
   // A long list alone is one clause, and the widest two of the site's own filters come to stays well inside.
   expect(clausesFor(any(...listed('n', 1000)))).toHaveLength(1);
-  expect(clausesOf(treeOf('!filter(Legacy moves), !filter(Safe to transfer)')).error).toBeNull();
+  expect(clausesOf(treeOf('filter(Apex), filter(Legacy moves)')).error).toBeNull();
 });
 
 /*
@@ -547,7 +547,7 @@ test('a negated mega level is named for answering with less than it was asked fo
  * A buddy level is the one of the three that is a state rather than a spelling — the game answers a level search with
  * the buddy in hand where it has failed to load — so every spelling of a level is named and the bare word is not. That
  * pair is the whole of the pattern: there is no `buddy` phrase for the bug to reach, so `!buddy` is a nickname search,
- * and naming it would warn about a search the reader is not making. `buddy5` is the level *Safe to transfer* composes.
+ * and naming it would warn about a search the reader is not making.
  */
 
 test('a negated buddy level is named, and the bare word is not', () => {
@@ -655,16 +655,18 @@ test('a term the game reads properly is not named, negated or otherwise', () => 
  * they hold two of and looking entirely deliberate while it does.
  */
 
-test('a word a shortcut phrase swallows is named, with the span the game reads instead', () => {
-  for (const [text, span] of [
-    ['counter', 'count2-'],
-    ['@counter', 'count2-'],
-    ['@count', 'count2-'],
-    ['dynamax cannon', 'dynamax1-'],
-    ['gigantamaximum', 'gigantamax1-'],
+test('a word a shortcut phrase swallows is named, with the span the game reads instead and what that finds', () => {
+  for (const [text, span, finds, meant] of [
+    ['counter', 'count2-', 'you have two or more of', 'name'],
+    ['@counter', 'count2-', 'you have two or more of', 'move'],
+    ['@count', 'count2-', 'you have two or more of', 'move'],
+    ['@dynamax cannon', 'dynamax1-', 'that can Dynamax', 'move'],
+    ['gigantamaximum', 'gigantamax1-', 'that can Gigantamax', 'name'],
   ] as const) {
+    const instead = `it finds every Pokémon ${finds}, not the ones with that ${meant}`;
+
     expect(clausesOf(all(named(text), yes('shiny'))).mishandled).toEqual([
-      { term: text, note: expect.stringContaining(`\`${span}\``) },
+      { term: text, note: `the game reads this as \`${span}\`, so ${instead}` },
     ]);
   }
 });
@@ -680,7 +682,14 @@ test('a swallowed phrase is named as the reader will see it, negation and all', 
     clauses: ['!counter', 'shiny'],
     typed: ['!counter', 'shiny'],
     error: null,
-    mishandled: [{ term: '!counter', note: expect.stringContaining('`count2-`') }],
+    mishandled: [
+      {
+        term: '!counter',
+        note:
+          'the game reads this as `!count2-`, so it leaves out every Pokémon you have two or more of, not the ones ' +
+          'with that name',
+      },
+    ],
     localOnly: [],
     unknown: [],
   });

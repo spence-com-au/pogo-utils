@@ -56,6 +56,7 @@
     "src/pokemon/species.ts",
     "src/recurring-types.ts",
     "src/release.ts",
+    "src/search/picture.ts",
     "src/types.d.ts"
   ]
 }

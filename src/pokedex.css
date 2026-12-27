@@ -9,6 +9,20 @@
  */
 
 /**
+ * Slides `--ends`, a mask that fades over 40px at either end, along a row as it scrolls: only the far end of the row
+ * fades at first, only the near one once it is scrolled to its end, and both by half in the middle.
+ */
+@keyframes fade-ends {
+  from {
+    mask: var(--ends) right / calc(100% + 40px) no-repeat;
+  }
+
+  to {
+    mask: var(--ends) left / calc(100% + 40px) no-repeat;
+  }
+}
+
+/**
  * Everything below is scoped to the open page.
  *
  * One document loads every page's sheet, and between them the same class names mean something different per page — this
@@ -34,7 +48,8 @@ body[data-page='pokedex'] {
    *
    * Each a shade or two deeper than the game's own, which sets pale blue on pale blue: `--on-go` on `--go`, `--go-deep`
    * on the glass, and `--number` on a tile — the thinnest glass, at the top of the sky where it is darkest, since the
-   * sky is fixed behind a scrolling grid — all clear 4.5:1 rather than the 2–3:1 the game's colours give.
+   * sky is fixed behind a scrolling grid — all clear 4.5:1 rather than the 2–3:1 the game's colours give. Small words
+   * straight on the sky are in `--go-ink`, since the light theme's `--go-deep` is under 4.5:1 there.
    *
    * `--card` is the ground of a region card, which is solid rather than glass so its starters' panel reads beside it.
    * `--art-from`, `--art-to` and `--art-grid` paint that panel: a slanted gradient under a fine grid, as the game's.
@@ -292,8 +307,10 @@ body[data-page='pokedex'] {
     scroll-margin-bottom: var(--bar);
   }
 
+  /* The number in the page's ink, since the dark theme's blue and gold are under 4.5:1 on a tile this light. */
   .tile:hover {
     background: color-mix(in srgb, var(--tile) 70%, rgb(255 255 255 / 40%));
+    color: var(--go-ink);
   }
 
   /**
@@ -354,14 +371,17 @@ body[data-page='pokedex'] {
     opacity: 0.5;
   }
 
-  /* How many of a species' shiny forms are marked, in the corner across from the tick. */
+  /**
+   * How many of a species' shiny forms are marked, in the corner across from the tick. Its pill has a solid ground, as
+   * the dark theme's own lets a tile lit by the pointer through.
+   */
   .tile .forms {
     position: absolute;
     inset-block-start: 6px;
     inset-inline-start: 6px;
     padding: 2px 7px;
     border-radius: 999px;
-    background: var(--pill);
+    background: linear-gradient(var(--pill), var(--pill)) var(--card);
     color: var(--pill-ink);
     font-size: 12px;
     font-weight: 700;
@@ -470,9 +490,14 @@ body[data-page='pokedex'] {
    * all of it but the 4px above and below and the 2px at the sides that the tabs stand in from the bar.
    * `scroll-padding` is the gap and part of a tab, so the row still shows that it goes on beside one it scrolls to, for
    * the focus or by `showIn`.
+   *
+   * It fades at an end that hides more of it, since larger text can have that end fall between two tabs, where the row
+   * would look complete. With room for them all there is nothing to scroll, so the animation does nothing.
    */
 
   .modes {
+    --ends: linear-gradient(to right, transparent, #000 40px calc(100% - 40px), transparent);
+
     display: flex;
     gap: 6px;
     padding: 6px;
@@ -480,26 +505,28 @@ body[data-page='pokedex'] {
     overflow-x: auto;
     scroll-padding-inline: 40px;
     scrollbar-width: none;
+    animation: fade-ends linear;
+    animation-timeline: scroll(self inline);
   }
 
   .modes::-webkit-scrollbar {
     display: none;
   }
 
+  /* The pill on a solid ground, since the tiles scroll under it and the row's mask leaves a blur nothing to soften. */
   .mode {
     flex: 0 0 auto;
     min-width: 108px;
     padding: 11px 20px;
     border: 0;
     border-radius: 999px;
-    background: var(--pill);
+    background: linear-gradient(var(--pill), var(--pill)) var(--card);
     color: var(--pill-ink);
     font: inherit;
     font-size: 16px;
     font-weight: 700;
     text-transform: uppercase;
     box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
-    backdrop-filter: blur(6px);
     cursor: pointer;
   }
 
@@ -693,7 +720,7 @@ body[data-page='pokedex'] {
   }
 
   .pgsharp a {
-    color: var(--go-deep);
+    color: var(--go-ink);
   }
 
   /* A row a filter: its switch and what it watches, and under them what the reader can do with one of their own. */
@@ -761,9 +788,21 @@ body[data-page='pokedex'] {
     gap: 6px;
   }
 
+  /* Solid, since a pill on the row's own is too light in the dark theme for the words on it. */
+  .feeds .ghost {
+    background: var(--card);
+  }
+
   .feeds form {
     flex: 1;
     min-width: 0;
+  }
+
+  /* What a deleted filter leaves, its name beside Undo however long it is. */
+  .feeds .deleted {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .pgsharp form p:not(:empty) {
@@ -1181,28 +1220,30 @@ body[data-page='pokedex'] {
   }
 
   .facts {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0;
     margin: 0;
-    overflow: hidden;
     border-radius: 14px;
     background: color-mix(in srgb, var(--go) 7%, var(--panel));
   }
 
-  .facts dt,
-  .facts dd {
+  /**
+   * A label and its answer beside it, or under it where the two do not fit: larger text makes the label wider than the
+   * `110px` kept for it, and a phone at 200% page zoom leaves the answer less than the `130px` it asks for.
+   */
+  .facts > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
     padding: 8px 12px;
     border-bottom: 1px solid color-mix(in srgb, var(--go) 14%, transparent);
   }
 
-  .facts dt:last-of-type,
-  .facts dd:last-of-type {
+  .facts > div:last-child {
     border-bottom: 0;
   }
 
   /* The page's ink rather than the theme's muted grey, which falls under 4.5:1 on the list's tint. */
   .facts dt {
+    min-width: 110px;
     color: var(--go-ink);
     font-size: 11px;
     font-weight: 700;
@@ -1211,6 +1252,7 @@ body[data-page='pokedex'] {
   }
 
   .facts dd {
+    flex: 1 1 max(100% - 122px, 130px);
     margin: 0;
     color: var(--go-ink);
     font-weight: 600;
@@ -1281,6 +1323,10 @@ body[data-page='pokedex'] {
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  .sheet [role='group'] > h2 {
+    color: var(--go-ink);
   }
 
   /**
@@ -1467,6 +1513,18 @@ body[data-page='pokedex'] {
       padding-inline: 10px;
     }
 
+    /* What each way to import does goes under its button, which with larger text leaves no room beside it. */
+    .ways {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 14px;
+    }
+
+    .ways li {
+      display: grid;
+      gap: 4px;
+      justify-items: start;
+    }
+
     /**
      * Four to a row, which is what the game itself fits across a phone, or fewer where larger text makes a number wider
      * than that. A `grid` would keep its four columns and run off the screen. The pixel or so left over is for
@@ -1614,15 +1672,6 @@ body[data-page='pokedex'] {
       font-size: 18px;
     }
 
-    .facts {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .facts dt {
-      padding-bottom: 0;
-      border-bottom: 0;
-    }
-
     /* The round buttons share the width out between them, up to five with a search on. */
     .actions {
       gap: 4px;
@@ -1662,12 +1711,16 @@ body[data-page='pokedex'] {
 
   /**
    * The footer runs on under the bar floating over the foot of the screen, so the room the last of it needs to scroll
-   * clear of that bar is below it rather than below the grid. Its words are in the page's ink: the theme's muted grey
-   * is under 4.5:1 on the sky.
+   * clear of that bar is below it rather than below the grid. Its words and links are in the page's ink: the theme's
+   * muted grey and its blue are under 4.5:1 on the sky.
    */
 
   footer {
     padding-bottom: calc(var(--bar) + 10px);
+    color: var(--go-ink);
+  }
+
+  footer a {
     color: var(--go-ink);
   }
 }

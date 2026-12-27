@@ -8,7 +8,7 @@ import { ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { groupsOf as grouped, labelOf, oneSpecies, sampleOf, type ResultsGroup } from './groups.js';
+import { drawnBy, groupsOf as grouped, labelOf, oneSpecies, sampleOf, type ResultsGroup } from './groups.js';
 import { sprites } from './results.js';
 import type { GroupField } from './view.js';
 import { expect, test } from 'vitest';
@@ -223,6 +223,34 @@ test('each background is a card of its own, even where two share a kind or a nam
   ]);
 });
 
+test('a background with the name of a costume says it is one, where a group in the costume is beside it', () => {
+  const machamp: Row = { ...row(1), species: 'Machamp', dex: 68, form: null };
+  const dressed: Row = { ...machamp, index: 20, costume: ['Wildarea 2026 01'] };
+  const shown: Row = { ...machamp, index: 21, background: 'special', backgroundName: 'GO Wild Area 2026' };
+  const both: Row = { ...dressed, index: 22, background: 'special', backgroundName: 'GO Wild Area 2026' };
+
+  const names = (rows: readonly Row[], fields: readonly GroupField[]) => groupsOf(rows, fields, 'recent').map(card);
+
+  expect(names([dressed, shown, both], ['species', 'costume', 'background'])).toEqual([
+    'Machamp · GO Wild Area 2026 ×1',
+    'Machamp · GO Wild Area 2026 background ×1',
+    'Machamp · GO Wild Area 2026 · GO Wild Area 2026 ×1',
+  ]);
+
+  expect(names([dressed, shown], ['costume', 'background'])).toEqual([
+    'GO Wild Area 2026 ×1',
+    'GO Wild Area 2026 background ×1',
+  ]);
+
+  // Beside no such group its name is enough, and with the backgrounds left together no group is called after one.
+  expect(names([machamp, shown], ['costume', 'background'])).toEqual([
+    'No costume · No background ×1',
+    'GO Wild Area 2026 ×1',
+  ]);
+
+  expect(names([dressed, shown], ['costume'])).toEqual(['GO Wild Area 2026 ×1', 'No costume ×1']);
+});
+
 test('what the export cannot settle is a group of its own rather than a guess', () => {
   // The game master has no name for this costume.
   expect(named(['costume'], { costume: null })).toBe('Unknown costume');
@@ -418,6 +446,50 @@ test('groups the order leaves level go no form, costume or background first, the
   ]);
 });
 
+test("a species' forms, costumes and backgrounds go from A to Z where the order leaves them level", () => {
+  // Caught in the order given, so newest first would run the other way.
+  const held = (...looks: readonly Partial<Row>[]) =>
+    looks.map((look, at): Row => ({ ...row(3), form: null, index: 100 + at, caught: 100 + at, ...look }));
+  const read = (rows: readonly Row[], sort: string, ...fields: GroupField[]) =>
+    groupsOf(rows, ['species', ...fields], sort).map(card);
+
+  const letters = held({ form: 'B' }, { form: 'Question Mark' }, { form: 'C' }, { form: 'A' });
+  const inOrder = ['Unown (?) ×1', 'Unown (A) ×1', 'Unown (B) ×1', 'Unown (C) ×1'];
+
+  expect(read(letters, 'name', 'form')).toEqual(inOrder);
+  expect(read(letters, '-name', 'form')).toEqual(inOrder);
+  expect(read(letters, 'number', 'form')).toEqual(inOrder);
+
+  // One in a costume and on a background goes after the costume alone and ahead of the next one.
+  const shown = { background: 'location', backgroundName: 'Barcelona City Safari 2023' } as const;
+  const pikachu = { species: 'Pikachu', dex: 25 };
+  const dressed = held(
+    { ...pikachu, costume: ['November 2018'] },
+    { ...pikachu, costume: ['Holiday 2016'], ...shown },
+    { ...pikachu, ...shown },
+    { ...pikachu, costume: ['Holiday 2016'] },
+    pikachu,
+  );
+
+  expect(read(dressed, 'number', 'costume', 'background')).toEqual([
+    'Pikachu ×1',
+    'Pikachu · Barcelona City Safari 2023 ×1',
+    'Pikachu · Holiday 2016 ×1',
+    'Pikachu · Holiday 2016 · Barcelona City Safari 2023 ×1',
+    'Pikachu · November 2018 ×1',
+  ]);
+
+  // A shiny stays beside the ordinary one of its look, the newer catch of the two first.
+  const colours = held({ form: 'B' }, { form: 'B', shiny: true }, { form: 'A', shiny: true }, { form: 'A' });
+
+  expect(read(colours, 'number', 'form', 'shiny')).toEqual([
+    'Unown (A) ×1',
+    'Unown (A) · Shiny ×1',
+    'Unown (B) · Shiny ×1',
+    'Unown (B) ×1',
+  ]);
+});
+
 test('Count puts the biggest group first, ties and the Pokémon inside each going newest first', () => {
   expect(cards(['species'], 'count')).toEqual([
     'Pikachu ×2',
@@ -519,6 +591,57 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   expect(drawn(2, ['background'])).toMatchObject({ backgroundImage: 'lc_CitySafari2023_barcelona_2023' });
   expect(drawn(2, ['background'], mega)).toMatchObject(mega);
   expect(drawn(2, ['species'], mega)).toMatchObject({ backgroundImage: null, backgroundEffect: null });
+});
+
+test('groups are drawn shiny only where every Pokémon the search finds is shiny', () => {
+  const found = [row(1), row(2), { ...row(1), index: 20, shiny: true }, { ...row(5), index: 21, shiny: true }];
+
+  const shiny = (rows: readonly Row[], fields: readonly GroupField[]) =>
+    groupsOf(rows, fields, 'number').map((group) => sampleOf(group, drawnBy(rows, fields)).shiny);
+
+  // One of the two Pikachu found is not shiny, so the Charmander and Marowak are drawn in their ordinary colours too.
+  expect(shiny(found, ['species'])).toEqual([false, false, false]);
+
+  expect(shiny(found, ['species', 'shiny'])).toEqual([true, false, true, true]);
+  expect(shiny(found.slice(1), ['species'])).toEqual([true, true, true]);
+});
+
+test('groups are drawn lucky, shadow or the like only where every Pokémon the search finds is', () => {
+  const plain = { lucky: false, shadow: false, purified: false, max: null, background: 'none' } as const;
+  const barcelona = { backgroundName: 'Barcelona', backgroundImage: 'lc_CitySafari2023_barcelona_2023' };
+
+  const drawn = (one: Partial<Row>, two: Partial<Row>) => {
+    const found = [
+      { ...row(1), ...plain, ...one },
+      { ...row(5), ...plain, ...two },
+    ];
+
+    return groupsOf(found, ['species'], 'number').map((group) => sampleOf(group, drawnBy(found, ['species'])));
+  };
+
+  const marks: Partial<Row>[] = [
+    { lucky: true },
+    { shadow: true },
+    { purified: true },
+    { max: 'dynamax' },
+    { max: 'gigantamax' },
+    { background: 'location', ...barcelona },
+  ];
+
+  for (const mark of marks) {
+    expect(drawn(mark, mark)).toEqual([expect.objectContaining(mark), expect.objectContaining(mark)]);
+    expect(drawn(mark, {})).toEqual([expect.objectContaining(plain), expect.objectContaining(plain)]);
+  }
+
+  // Both have a background, both a badge or both a Max form, but not the same one.
+  expect(drawn({ background: 'location', ...barcelona }, { background: 'location', backgroundName: 'Seoul' })).toEqual([
+    expect.objectContaining(plain),
+    expect.objectContaining(plain),
+  ]);
+  expect(drawn({ shadow: true, max: 'dynamax' }, { purified: true, max: 'gigantamax' })).toEqual([
+    expect.objectContaining(plain),
+    expect.objectContaining(plain),
+  ]);
 });
 
 test("a costume drawn on a form is drawn on its group's card, which does not name the form", () => {

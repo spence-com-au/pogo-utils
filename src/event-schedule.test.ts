@@ -227,9 +227,11 @@ describe('agendaOf', () => {
   const agenda = (events: ParsedEvent[], now = ELSEWHEN) => agendaOf(events, MONTH, now);
   const entries = (list: readonly AgendaEntry[]) => list.map(({ ev, edge }) => [ev.eventID, edge]);
 
-  /** The agenda's days as their dates and entries, which is what the reader sees of them. */
+  /** The agenda's days as their dates and entries, less those that something only runs through. */
   const listed = (events: ParsedEvent[], now = ELSEWHEN) =>
-    agenda(events, now).days.map((day) => [day.day.getDate(), entries(day.entries)]);
+    agenda(events, now)
+      .days.filter((day) => day.entries.length > 0 || day.running.length === 0)
+      .map((day) => [day.day.getDate(), entries(day.entries)]);
 
   test('an event is listed on the day it starts and the day it ends', () => {
     expect(listed([parsed({ eventID: 'a', start: at(2026, 9, 3, 10), end: at(2026, 9, 9, 20) })])).toEqual([
@@ -254,10 +256,10 @@ describe('agendaOf', () => {
     { runs: 'from the month’s first instant', start: at(2026, 9, 1), end: at(2026, 12, 31), allMonth: false },
     { runs: 'to the month’s last minute', start: at(2026, 8, 1), end: at(2026, 9, 30, 23, 59), allMonth: false },
   ])('an event running $runs is all month: $allMonth', ({ start, end, allMonth }) => {
-    const result = agenda([parsed({ eventID: 'a', start, end })]);
+    const events = [parsed({ eventID: 'a', start, end })];
 
-    expect(result.allMonth.map((ev) => ev.eventID)).toEqual(allMonth ? ['a'] : []);
-    expect(result.days).toHaveLength(allMonth ? 0 : 1);
+    expect(agenda(events).allMonth.map((ev) => ev.eventID)).toEqual(allMonth ? ['a'] : []);
+    expect(listed(events)).toHaveLength(allMonth ? 0 : 1);
   });
 
   /**
@@ -313,11 +315,11 @@ describe('agendaOf', () => {
   });
 
   /**
-   * What runs right through today rides on it, the soonest to end first and one with no end last, leaving out the
-   * events listed elsewhere: one starting or ending today is an entry of the day, and one covering the month is under
-   * `allMonth`.
+   * What runs right through a day rides on it, the soonest to end first and one with no end last, leaving out the
+   * events listed elsewhere: one starting or ending that day is an entry of the day, and one covering the month is
+   * under `allMonth`.
    */
-  test('today carries the events running through it', () => {
+  test('a day carries the events running through it, and today those with no end as well', () => {
     const { days } = agenda(
       [
         parsed({ eventID: 'open', start: at(2026, 7, 10) }),
@@ -341,7 +343,12 @@ describe('agendaOf', () => {
       ['opens-today', 'start'],
       ['ends-today', 'end'],
     ]);
-    expect(days.filter((day) => day !== today).every((day) => day.running.length === 0)).toBe(true);
+
+    const through = days.map(({ day, running }) => [day.getDate(), running.map(({ eventID }) => eventID)]);
+
+    // The day after, and one that is on the agenda for nothing else.
+    expect(through).toContainEqual([22, ['sooner', 'later']]);
+    expect(through).toContainEqual([26, ['later']]);
   });
 
   /** One that ends as a month begins finished the month before. */
@@ -507,7 +514,7 @@ describe('layoutTracks', () => {
     expect(rangeEndMs - rangeStart.getTime()).toBe(TRACK_MIN_DAYS * DAY_MS);
   });
 
-  test('a bar of a day or less has its name beside it, before it where there is no room after', () => {
+  test('a bar shorter than its name has it beside it, before it where there is no room after', () => {
     const { rows, rangeEndMs, span } = layout([
       days('short', 1, 1.25),
       days('next', 3, 9),
@@ -524,7 +531,7 @@ describe('layoutTracks', () => {
       ['short', 'right', 1, 4.5],
       ['next', null, 3, 9],
       ['day', 'right', 10, 14],
-      ['longer', null, 14, 15.5],
+      ['longer', 'right', 14, 18.5],
       ['late', null, 25, 28],
       ['last', 'left', 26.75, 30.25],
     ]);

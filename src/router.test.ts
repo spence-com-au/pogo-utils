@@ -15,8 +15,10 @@ import { afterEach, expect, test, vi } from 'vitest';
 import {
   HOME,
   PAGES,
+  addOpened,
   arrive,
   arriveBeside,
+  carryAddress,
   fromHash,
   howToWrite,
   isPage,
@@ -329,6 +331,22 @@ test('what a page opens over itself adds one history entry, and closing it takes
   expect(entries).toHaveLength(2);
 });
 
+test('what the reader changed while something was open can stay as they go back from it', () => {
+  const { location, history, entries } = browse(toHash('search', 'g=species'));
+  const under = { groups: 1 };
+
+  history.replaceState(under, '', location.hash);
+  addOpened({ group: 'Pikachu' });
+  replaceQuery('search', 'g=species&o=cp');
+  history.back();
+  carryAddress();
+
+  expect(entries).toEqual([
+    { hash: '#/search?g=species&o=cp', state: under },
+    { hash: '#/search?g=species&o=cp', state: { group: 'Pikachu', opened: true } },
+  ]);
+});
+
 test('closing what a link opened stays on the site', () => {
   const { entries } = browse(toHash('pokedex', 'n=25'));
 
@@ -409,4 +427,12 @@ test('stepping on from what a page opened leaves its entry at the last, and the 
   history.back();
   vi.advanceTimersByTime(1000);
   expect(entries[0]).toEqual({ hash: '#/search', state: null });
+
+  // The entry beneath can have something open too.
+  router.addOpened({ group: 'Pikachu' });
+  router.addOpened({ mon: '0', group: 'Pikachu' });
+  hold((to) => router.replaceOpened({ mon: `${to}`, group: 'Pikachu' }));
+  history.back();
+  vi.advanceTimersByTime(1000);
+  expect(entries[1]?.state).toEqual({ group: 'Pikachu', opened: true });
 });

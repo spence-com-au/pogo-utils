@@ -23,6 +23,7 @@ import {
   joinerFor,
   joinerPast,
   keptBy,
+  numberAfter,
   offers,
   possible,
   readBox,
@@ -35,6 +36,8 @@ import {
   tabbed,
   taken,
   waitingAfter,
+  whyChanged,
+  whyLeftOut,
   wordAt,
   type Completion,
   type Owned,
@@ -74,10 +77,10 @@ export interface TypeaheadInputs {
   setEditing: (editing: boolean) => void;
 
   /**
-   * The tree a typed query reads as, put in place of the one there, the view its text says and what was left out of it
-   * (`readBox`).
+   * The tree a typed query reads as, put in place of the one there, the view its text says and a sentence on each
+   * phrase left out of it (`whyLeftOut`) and each number changed (`whyChanged`).
    */
-  setTree: (tree: Node, view: View, leftOut: readonly string[]) => void;
+  setTree: (tree: Node, view: View, changes: readonly string[]) => void;
 
   /** The view the text of a refused query says, its search leaving the tree as it is. */
   setView: (view: View) => void;
@@ -108,13 +111,13 @@ export interface TypeaheadInputs {
 }
 
 /**
- * How long after a press on one of the buttons round the box another may land on the same one, in milliseconds. #2179
- * saw the second tap of a pair go astray with up to 400 ms between the two, which this clears.
+ * How long after a press on one of the buttons round the box, a filter or a ✕ another may be meant for the same one, in
+ * milliseconds. #2179 saw the second tap of a pair go astray with up to 400 ms between the two, which this clears.
  */
 export const AGAIN = 500;
 
 /** Whether `target` is in one of the buttons round the box, which a change to its height moves. */
-const roundBox = (target: EventTarget | null) =>
+export const roundBox = (target: EventTarget | null) =>
   target instanceof Element && target.closest('.output :is(button, label, summary)') !== null;
 
 /** Whether `target` is in a result card, which a new search can take off the page. */
@@ -341,10 +344,15 @@ export function useTypeahead({
       input.setSelectionRange(caretAt, caretAt);
       setCaretAt(null);
 
-      // Setting the caret does not scroll the box to it, so what a row wrote at the end of a search longer than the box
-      // would be cut off. An atom's row leaves its closing bracket after the caret, and an IV's its name.
-      if (/^[^\s,&]*$/.test(input.value.slice(caretAt))) {
-        input.scrollLeft = input.scrollWidth;
+      // Setting the caret does not scroll the box to it, so what a row or a paste wrote in a search longer than the box
+      // would be out of sight. Scrolled to the end of the word, as an atom's row leaves its closing bracket after the
+      // caret and an IV's its name, and told where that is by the characters before it, each as wide as the next.
+      const { value, scrollLeft, scrollWidth, clientWidth } = input;
+      const end = caretAt + value.slice(caretAt).search(/[\s,&]|$/);
+      const at = (scrollWidth * end) / value.length;
+
+      if (at < scrollLeft || at > scrollLeft + clientWidth) {
+        input.scrollLeft = at - clientWidth / 2;
       }
     }
   }, [caretAt]);
@@ -487,10 +495,11 @@ export function useTypeahead({
   function importTyped(text: string) {
     const { tree: typed, error: readError, view: wanted, leftOut } = readBox(text, views);
     const tree = typed === null ? null : speltOut(typed, rows ?? []);
+    const changes = [...leftOut.map(whyLeftOut), ...whyChanged(text)];
 
     if (tree === null && readError === null) {
       setRawError(null);
-      setTree(emptyState().tree, wanted, leftOut);
+      setTree(emptyState().tree, wanted, changes);
       dropTyped();
 
       return;
@@ -505,7 +514,7 @@ export function useTypeahead({
     if (laid === null) {
       setView(wanted);
     } else {
-      setTree(layoutOf(laid, known), wanted, leftOut);
+      setTree(layoutOf(laid, known), wanted, changes);
       dropTyped();
     }
   }
@@ -583,10 +592,12 @@ export function useTypeahead({
    * The box back to pills: whatever is still waiting to be read is read now, or once a press on a result card has
    * opened it, as the new search can take the card away before the press clicks. It can move the Group button and the
    * sort's too, but they go by what was just typed, so a press on one has it read as it clicks, just ahead of the
-   * button. The `&` that was waiting for a clause that never came is dropped, as is a `cp` or an `@1` left without its
-   * number or its move. The pills themselves wait for the press that left the box, if one did, so that it clicks what
-   * it was aimed at and so does another straight after it, and `closing` has the notes under the box wait with them.
-   * The list waits for the first alone, as it floats over the page and closing it moves nothing.
+   * button. The pills themselves wait for the press that left the box, if one did, so that it clicks what it was aimed
+   * at and so does another straight after it, and `closing` has the notes under the box wait with them. The list waits
+   * for the first alone, as it floats over the page and closing it moves nothing.
+   *
+   * The text stays as it was typed, since what is refused is named under the box and kept to be mended. `startTyping`
+   * finishes any other as the box opens on it again.
    */
   function stopTyping(event: FocusEvent) {
     const mine = {};
@@ -610,7 +621,6 @@ export function useTypeahead({
       read();
     }
 
-    setRaw(finished(raw));
     setClosing(true);
     leftRef.current = mine;
 
@@ -670,7 +680,7 @@ export function useTypeahead({
 
     waitingRef.current = null;
     inputRef.current?.setSelectionRange(word.start, word.end);
-    document.execCommand('insertText', false, (word.joiner ?? '') + row.writes);
+    document.execCommand('insertText', false, after.written);
 
     // After the edit, as `onInput` hears it and offers rows for the word just taken. What it wrote is what is set here.
     typeText(after.text);
@@ -686,7 +696,7 @@ export function useTypeahead({
       setPicked(undefined);
     } else {
       const waiting = waitingAfter(after.text, after.caret, row);
-      const going = waiting === null ? NEXT_JOINED : NEXT;
+      const going = numberAfter(row) ?? (waiting === null ? NEXT_JOINED : NEXT);
 
       waitingRef.current = waiting;
       waitedRef.current.push(waiting);
@@ -803,7 +813,8 @@ export function useTypeahead({
     waitingRef.current = waited.find((one) => one !== null && stillWaits(one, text, undone)) ?? null;
     typeText(text);
 
-    if (text !== input.value) {
+    // Without an event, what is new was written from here, which Chrome and Safari do not scroll the box to.
+    if (text !== input.value || event === undefined) {
       setCaretAt(caret);
     }
 

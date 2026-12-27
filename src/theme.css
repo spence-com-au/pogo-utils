@@ -3,7 +3,12 @@
  * palettes and the body defaults cannot drift between pages.
  */
 
-:root {
+/**
+ * The light palette, which the Map page's map keeps in the dark theme too: OpenStreetMap's tiles are light in both, and
+ * the paler colours made for a dark page are faint on them.
+ */
+:root,
+#map {
   /**
    * The palette below follows prefers-color-scheme, so tell the browser to switch the parts of the page it paints
    * itself on the same preference: an unticked checkbox and a scrollbar would otherwise stay light on the dark page.
@@ -16,7 +21,6 @@
   --text: #1c1f26;
   --muted: #6b7280;
   --accent-soft: #fdecea;
-  --track: #2f6fed;
   --start: #16a34a;
   --end: #ce2f0b;
   --city: #d97706;
@@ -26,6 +30,15 @@
    * words on a button that brightens as the pointer is over it.
    */
   --accent: #ce2f0b;
+
+  /** The blue of the map's lines and of a link, deep enough to read at 4.5:1 as words on `--bg`. */
+  --track: #2a69e6;
+
+  /**
+   * The green of words that say a copy, a download or a send worked, which `--start` is too light for in the light
+   * theme: this reads at 4.5:1 on `--panel` and on `--bg`.
+   */
+  --done: #15803d;
 
   /**
    * An entry added for an event takes this instead of --track or --city, so which of the map's lines and dots came from
@@ -59,6 +72,7 @@
     --accent-soft: #3a1f1a;
     --track: #6ea8ff;
     --start: #34d17b;
+    --done: #34d17b;
     --end: #ff5a3c;
     --city: #f59e0b;
     --event: #e879f9;

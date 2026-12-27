@@ -2,17 +2,24 @@
  * Which rows of cards the results grid draws for where it sits against the window: the rows in view and a few past
  * each edge, and never none while it has a row, since a grid drawing no card has none to measure itself by. And that
  * measuring what it drew comes to an end, whatever heights its cards have. And that the card at the reader's place in
- * the grid is found again once its rows change, that a press beside an open list goes no further than shutting it, and
- * what a step in the detail dialog says to a screen reader. And that a search typed before there are Pokémon to show
- * has its history entry to itself.
+ * the grid is found again once its rows change, that a press beside an open list goes no further than shutting it, what
+ * a second press on a sort's ✕ does and what a step in the detail dialog says to a screen reader. And that a search
+ * typed before there are Pokémon to show has its history entry to itself.
  */
 
 import { h, render } from 'preact';
-import { afterEach, expect, test, vi } from 'vitest';
+import { useState } from 'preact/hooks';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { inventoryStore } from '../inventory-store.js';
+import { judging } from '../search/judge.js';
+import type { SortKey } from '../search/view.js';
 import { drawn, press } from '../testing/drawn.js';
-import { byForm } from '../testing/export.js';
-import { all } from '../testing/search.js';
+import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
+import { DATA } from '../testing/game-master.mts';
+import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
+import { all, treeOf } from '../testing/search.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import {
   anchorAt,
   Detail,
@@ -24,6 +31,7 @@ import {
   Results,
   shapeOf,
   Sorting,
+  StandInCopy,
 } from './search-results.js';
 
 // What else shuts a list listens to more of a page than `drawn` has.
@@ -159,6 +167,54 @@ test('measures a row to the fraction of a pixel, by its tallest card', () => {
   expect(shapeOf({ querySelectorAll: () => cards } as never)).toEqual({ height: 271.78125, columns: 3 });
 });
 
+test('Copy a search for these says what came of each press, in a region that was there before', async () => {
+  const copied: string[] = [];
+
+  vi.stubGlobal('window', { isSecureContext: true });
+  vi.stubGlobal('document', { activeElement: null });
+  vi.stubGlobal('navigator', { clipboard: { writeText: async (text: string) => void copied.push(text) } });
+
+  /** Presses the button drawn for `matches` out of `rows`, waits for its line to be filled afresh and answers that. */
+  const pressing = (rows: readonly Row[], matches: readonly Row[]) => {
+    const one = () => h(StandInCopy, { rows, matches, judge: judging({ rows, data: DATA, now: NOW }) });
+    const page = drawn(one());
+    const region = [...page.getElementsByTagName('span')].find((line) => line.getAttribute('role') === 'status');
+    const button = () => page.getElementsByTagName('button')[0];
+
+    render(one(), page);
+    expect(region?.textContent).toBe('');
+
+    const said = async () => {
+      const before = region?.firstChild;
+
+      press(button() as Element);
+      await vi.waitFor(() => {
+        render(one(), page);
+        expect(region?.firstChild).not.toBe(before);
+      });
+
+      return region?.textContent;
+    };
+
+    return { said, button };
+  };
+
+  const pikachu = byForm('PikachuNormal');
+  const found = pressing(ROWS, [pikachu]);
+  const words = 'Copied. It finds these Pokémon while your storage matches this export.';
+
+  expect([await found.said(), await found.said()]).toEqual([words, words]);
+  expect(copied).toHaveLength(2);
+  expect(found.button()).toBeDefined();
+
+  // Another just like it, which no search leaves out.
+  const none = pressing([...ROWS, { ...pikachu, index: 20 }], [pikachu]);
+
+  expect(await none.said()).toBe('No search in the game finds exactly these Pokémon.');
+  expect(copied).toHaveLength(2);
+  expect(none.button()).toBeUndefined();
+});
+
 test.each([
   ['Group', () => h(Grouping, { view: { group: [], sort: [] }, onGroup() {} })],
   ['+', () => h(Sorting, { sort: [], grouped: false, onSort() {} })],
@@ -184,6 +240,91 @@ test.each([
   expect(behind()).toBe(opens);
 });
 
+test('a ✕ on a sort pressed again in the same place takes out the next, and turns none round after the last', () => {
+  const pressed = windowHeld();
+
+  function Sorted() {
+    const [sort, setSort] = useState<readonly SortKey[]>([
+      { by: 'cp', reversed: false },
+      { by: 'name', reversed: false },
+      { by: 'hp', reversed: false },
+    ]);
+
+    return h(Sorting, { sort, grouped: false, onSort: setSort });
+  }
+
+  const page = drawn(h(Sorted, null));
+  const crosses = crossesOf(() => page);
+  const orders = () => crosses().map((cross) => cross.getAttribute('aria-label'));
+
+  expect(orders()).toEqual(['Remove CP', 'Remove Name', 'Remove HP']);
+  pressCross(crosses()[1] as Element, 100, 200);
+  expect(orders()).toEqual(['Remove CP', 'Remove HP']);
+  expect(pressed(104, 210)).toBe(false);
+  expect(orders()).toEqual(['Remove CP']);
+
+  // The page's own press of that ✕ was made nowhere, so one in the window's corner is not taken for a second of it.
+  expect(pressed(10, 10)).toBe(true);
+
+  // Nothing has moved up into its place.
+  expect(pressed(100, 200)).toBe(false);
+  expect(orders()).toEqual(['Remove CP']);
+});
+
+test('a search that neither the export nor the game can run says what to take out of it', () => {
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('document', { baseURI: 'https://example.invalid/' });
+  vi.stubGlobal('history', { state: null });
+  inventoryStore.rows = ROWS;
+  onTestFinished(() => void (inventoryStore.rows = null));
+
+  const said = (typed: string, local: boolean) =>
+    drawn(
+      h(Results, {
+        query: '',
+        tree: treeOf(typed),
+        filters: new Map(),
+        view: { group: [], sort: [] },
+        onGroup() {},
+        onSort() {},
+        folded: false,
+        onFold() {},
+        local,
+        canCopy: !local,
+        onPast() {},
+        data: DATA,
+        judge: JUDGE,
+      }),
+    ).textContent;
+
+  expect(said('evolve, caught(2026-12) & form(alola)', true)).toContain(
+    'To run it in the game, take out caught(2026-12) and form(alola). Age can take the place of the catch date.',
+  );
+  expect(said('evolve, attack(14)', true)).toMatch(/take out attack\(14\)\.$/);
+  expect(said('evolve', false)).toMatch(/Run this search in the game instead\.$/);
+});
+
+test('a step to the last Pokémon hands the focus to the arrow back, before the browser takes it off the other', () => {
+  const detail = (place: number) => h(Detail, { row: byForm('UnownR'), sprite: null, step() {}, place, of: 12 });
+  const page = drawn(detail(11));
+  const [back, on] = [...page.getElementsByTagName('button')];
+
+  for (const arrow of [back, on]) {
+    Object.assign(arrow as Element, {
+      closest: () => ({ open: true }),
+      matches: () => arrow?.hasAttribute('disabled'),
+      focus: () => Object.assign(document, { activeElement: arrow }),
+    });
+  }
+
+  // Each drawing has the page do what the one before it left to do.
+  vi.stubGlobal('document', { body: page, activeElement: on });
+  render(detail(12), page);
+  expect(document.activeElement).toBe(on);
+  render(detail(12), page);
+  expect(document.activeElement).toBe(back);
+});
+
 /** What the detail dialog has a screen reader say once a step comes to this Pokémon, its card `place` of `of`. */
 function saidAt(place: number, of: number) {
   const detail = drawn(h(Detail, { row: byForm('UnownR'), sprite: null, step() {}, place, of }));
@@ -203,6 +344,27 @@ test('a step to another Pokémon with the same name and CP says its place', () =
 
   // A new search left it out of the cards, so it is showing with no place among them.
   expect(saidAt(0, 12)).toEqual([cp, name, '']);
+});
+
+test('a step to a Pokémon with another picture takes the last picture off at once', () => {
+  const detail = (sprite: string) =>
+    h(Detail, { row: byForm('UnownR'), sprite: `${sprite}.png`, step() {}, place: 3, of: 12 });
+
+  const page = drawn(detail('unown'));
+  const picture = () => page.getElementsByTagName('img')[0];
+  const unown = picture();
+
+  // Drawing again looks for the focus and the dialog round the arrows, and there is neither here.
+  vi.stubGlobal('document', {});
+  Object.assign(page.getElementsByTagName('button')[0] as Element, { closest: () => null });
+
+  // The next one can be another of the same, whose picture is there already.
+  render(detail('unown'), page);
+  expect(picture()).toBe(unown);
+
+  render(detail('mew'), page);
+  expect(picture()?.getAttribute('src')).toBe('mew.png');
+  expect(picture()).not.toBe(unown);
 });
 
 test('a search changed with no export to show an opened Pokémon from takes over its history entry', () => {
@@ -240,4 +402,46 @@ test('a search changed with no export to show an opened Pokémon from takes over
 
   render(results('q=A1_Rcp.10.'), page);
   expect(history.state).toBeNull();
+});
+
+test('with no export open, or none that can be read, Search names the button that the phone panel has', () => {
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('history', { state: null });
+  onTestFinished(() => {
+    Object.assign(inventoryStore, { unread: null, folder: null });
+  });
+
+  const said = (unread: 'corrupt' | null) => {
+    inventoryStore.unread = unread;
+
+    return drawn(
+      h(Results, {
+        query: '',
+        tree: all(),
+        filters: new Map(),
+        view: { group: [], sort: [] },
+        onGroup() {},
+        onSort() {},
+        folded: false,
+        onFold() {},
+        local: false,
+        canCopy: true,
+        onPast() {},
+        data: null,
+        judge: null,
+      }),
+    ).textContent;
+  };
+
+  expect(said(null)).toMatch(/ [Oo]pen your PGSharp export with 📱 /);
+  expect(said('corrupt')).toContain('Open a new one with 📱 ');
+
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 10; K)', maxTouchPoints: 5 });
+  vi.stubGlobal('showDirectoryPicker', () => {});
+  expect(said(null)).toContain('Press Choose folder in 📱 ');
+  expect(said('corrupt')).toContain('Press Choose folder in 📱 ');
+
+  inventoryStore.folder = { name: 'PGSharp', asks: true };
+  expect(said(null)).toContain('Press Refresh in 📱 ');
+  expect(said('corrupt')).toContain('Press Refresh in 📱 ');
 });

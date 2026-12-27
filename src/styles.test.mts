@@ -19,6 +19,7 @@ import postcss, { Container, Rule, type AtRule, type Declaration, type Node } fr
 import { expect, test } from 'vitest';
 
 import { PAGES } from './page-table.ts';
+import { COLOURS } from './search/picture.ts';
 import { contrast } from './testing/contrast.mts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -706,6 +707,15 @@ test('the filter in use is outlined on the Search page, which a contrast theme l
   expect(outlines).toEqual(['2px solid var(--accent)']);
 });
 
+test('the card that holds the Search box has its lower edge in sight, and the shadow of the cards below it', () => {
+  // The band under it, which hides what scrolls there, painted over that edge and over a longer shadow (#2639).
+  const declared = declaredIn('search');
+
+  expect(declared.get('.output border')).toMatch(/^1px /);
+  expect(declared.get('.output::after inset')).toBe('calc(100% + 1px) 0 auto');
+  expect(declared.get('.output box-shadow')).toBe(declared.get('.panel box-shadow'));
+});
+
 /**
  * Both are drawn in the one `.popup`. The list floats, so a key does not move the page. What is said once a row is
  * taken stays up with nothing left to pick, and floating it would hide Copy, Save and `?` on a phone and Compact on a
@@ -766,6 +776,21 @@ test('the page behind an open window keeps its place, and does not move sideways
   expect(declared.get("html:not(:has(> body[data-page='map'])) scrollbar-gutter")).toBe('stable');
 });
 
+test('what a sheet draws where nothing can hover is drawn on a phone that says it can', () => {
+  // Some Samsung phones say so in browsers built on Chromium 148 or earlier, and their pointer is a finger (#2767).
+  const queries = new Set<string>();
+
+  for (const sheet of sources('.css')) {
+    postcss.parse(readFileSync(sheet, 'utf8')).walkAtRules('media', ({ params }) => {
+      if (params.includes('hover')) {
+        queries.add(params);
+      }
+    });
+  }
+
+  expect(queries).toEqual(new Set(['(hover: none), (pointer: coarse)']));
+});
+
 test('the text of every box is large enough on a touch screen that an iPhone does not zoom in on it', () => {
   // Safari there zooms in on a box whose text is under 16px, and stays zoomed once the keyboard has gone (#2632).
   const sizes = new Map<string, string>();
@@ -798,7 +823,8 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
   /*
    * The card holding the search stays at the top of the window, so whatever grows with the search has to stop short of
    * covering the results. The names Compact shortened did not, and thirty of them filled a phone's window (#1924). The
-   * Events toolbar is pinned whole, and what of it the window has no room for is out of reach (#1959).
+   * Events toolbar is pinned whole, and what of it the window has no room for is out of reach (#1959). A window it is
+   * let go of in is the one place it takes its own height.
    */
   const boxes = [
     ['search.css', '.output .pills'],
@@ -810,12 +836,33 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
     const style: Record<string, string> = {};
 
     postcss.parse(readFileSync(join(STYLES, sheet), 'utf8')).walkDecls(({ parent, prop, value }) => {
-      if (parent instanceof Rule && parent.selectors.includes(selector)) {
+      const free = parent?.some((one) => one.type === 'decl' && one.prop === 'position' && one.value === 'static');
+
+      if (parent instanceof Rule && parent.selectors.includes(selector) && !free) {
         style[prop] = value;
       }
     });
 
     expect(style, selector).toMatchObject({ 'max-height': expect.stringContaining('dvh'), 'overflow-y': 'auto' });
+  }
+});
+
+test('a narrow and short window lets go of what Events and Search pin over most of it', () => {
+  // What the toolbar covers is measured by the page, so the room kept for it has to go with it (#2777).
+  for (const [page, pinned, under, height] of [
+    ['search', '.output:not(:has(.typed))', '.output:not(:has(.typed)) ~ *', 320],
+    ['events', '.toolbar', 'main > *', 480],
+  ] as const) {
+    const style = new Map<string, string>();
+
+    postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
+      if (media.params === `(width <= 560px) and (height <= ${height}px)`) {
+        media.walkDecls(({ parent, prop, value }) => void style.set(`${(parent as Rule).selector} ${prop}`, value));
+      }
+    });
+
+    expect(style.get(`${pinned} position`), page).toMatch(/^(relative|static)$/);
+    expect(style.get(`${under} --pinned-h`), page).toBe('0px');
   }
 });
 
@@ -836,6 +883,29 @@ test('a panel under the top bar takes the height the window has left, and shades
   const layers = postcss.list.comma(declared.get('.menu-panel background') ?? '');
 
   expect(layers.map((layer) => layer.endsWith(' local'))).toEqual([true, false, false]);
+});
+
+test('the Search box fades at an edge that hides more of the search', () => {
+  // On a phone it often ended right under a row of pills, and looked complete with up to five terms below it (#2644).
+  const declared = declaredIn('search');
+  const masks: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkAtRules('keyframes', ({ params, nodes = [] }) => {
+    if (declared.get('.output .pills animation')?.startsWith(`${params} `)) {
+      nodes.forEach((stop) => (stop as Rule).walkDecls('mask', ({ value }) => void masks.push(value)));
+    }
+  });
+
+  // The mask is taller than the box by one of its two fades, so the edge it is held to is the one that fades.
+  expect(declared.get('.output .pills animation-timeline')).toBe('scroll(self)');
+  expect(masks).toEqual([
+    'var(--edges) bottom / 100% calc(100% + 24px) no-repeat',
+    'var(--edges) top / 100% calc(100% + 24px) no-repeat',
+  ]);
+
+  // What the focus goes to is scrolled clear of the fade.
+  expect(declared.get('.output .pills --edges')).toContain('#000 24px calc(100% - 24px)');
+  expect(declared.get('.output .pills scroll-padding-block')).toBe('24px');
 });
 
 test("the layer behind Search's lists covers the pinned search, and neither the lists nor the top bar", () => {
@@ -866,6 +936,31 @@ test('the Pokédex tabs show part of the next one beside the one they scroll to'
   expect(beside - parseInt(declared.get('.modes gap') ?? '', 10)).toBeGreaterThanOrEqual(24);
 });
 
+test('the Pokédex tabs fade where the row goes on, and nothing under them shows through', () => {
+  // With larger text the row can end between two tabs at any width (#2742).
+  const declared = declaredIn('pokedex');
+  const masks: string[] = [];
+
+  postcss
+    .parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8'))
+    .walkAtRules('keyframes', ({ params, nodes = [] }) => {
+      if (declared.get('.modes animation')?.startsWith(`${params} `)) {
+        nodes.forEach((stop) => (stop as Rule).walkDecls('mask', ({ value }) => void masks.push(value)));
+      }
+    });
+
+  // The mask is wider than the row by one of its two fades, so the end it is held to is the one that fades.
+  expect(declared.get('.modes animation-timeline')).toBe('scroll(self inline)');
+  expect(masks).toEqual([
+    'var(--ends) right / calc(100% + 40px) no-repeat',
+    'var(--ends) left / calc(100% + 40px) no-repeat',
+  ]);
+
+  // A mask on the row leaves a tab's own blur nothing to work on, and the tiles would read through its pill.
+  expect(declared.get('.mode backdrop-filter')).toBeUndefined();
+  expect(declared.get('.mode background')).toMatch(/ var\(--card\)$/);
+});
+
 test('what the shell draws over any page keeps a margin on the Map, which sets no content width', () => {
   // One `var()` with nothing to stand in for it drops the whole declaration, margin and all (#2720).
   const lined = [...declaredIn('chrome'), ...declaredIn('nav')].filter(([, value]) =>
@@ -887,6 +982,26 @@ test.each(['events', 'search'])('the room the %s sheet keeps above what the focu
   expect(readFileSync(join(STYLES, 'pages', `${page}.tsx`), 'utf8')).toMatch(/^ {2}usePinned\(/m);
 });
 
+test("a Pokémon's picture is as small in its details on Search as on the Pokédex, on a phone held sideways", () => {
+  // At its full size it left no room for any of the details, and nothing said that there were more below it (#2665).
+  const pictures = ['search.css', 'pokedex.css'].map((sheet) => {
+    const widths: string[] = [];
+
+    postcss.parse(readFileSync(join(STYLES, sheet), 'utf8')).walkDecls('width', ({ parent, value }) => {
+      if (parent instanceof Rule && (parent.parent as AtRule).params === '(height <= 480px)') {
+        widths.push(`${parent.selector} ${value}`);
+      }
+    });
+
+    return widths;
+  });
+
+  expect(pictures).toEqual([
+    ['.mon-detail .portrait clamp(80px, 30dvh, 120px)'],
+    ['.detail .picture .sprite clamp(80px, 30dvh, 120px)'],
+  ]);
+});
+
 test('nothing on the Pokédex is held to one line or to a number of columns on a phone', () => {
   // Larger text takes more room than either leaves it, so it is cut short or the page is wider than the phone (#2692).
   const held: string[] = [];
@@ -904,6 +1019,30 @@ test('nothing on the Pokédex is held to one line or to a number of columns on a
 
   expect(held).toEqual([]);
   expect(read).toBeGreaterThan(0);
+});
+
+test('an answer on the Pokédex goes under its label where larger text leaves it no room beside it', () => {
+  // The import window cut off how many marks go, and a species' entry its facts (#2779).
+  const declared = declaredIn('pokedex');
+  const sides: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls('grid-template-columns', (decl) => {
+    const { parent, value } = decl;
+
+    if (parent instanceof Rule && parent.selector === '.ways' && parent.parent?.type === 'atrule') {
+      sides.push(`${(parent.parent as AtRule).params}: ${value}`);
+    }
+  });
+
+  expect(sides).toEqual(['(width <= 560px): minmax(0, 1fr)']);
+  expect(declared.get('.facts > div flex-wrap')).toBe('wrap');
+
+  // A label as wide as the room kept for it leaves the answer just what it asks for, with a gap that no text closes.
+  const kept = parseFloat(declared.get('.facts dt min-width') ?? '');
+  const gap = parseFloat(declared.get('.facts > div gap')?.split(' ')[1] ?? '');
+
+  expect(gap).toBeGreaterThan(0);
+  expect(declared.get('.facts dd flex')).toMatch(new RegExp(`^1 1 max\\(100% - ${kept + gap}px, \\d+px\\)$`));
 });
 
 /** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */
@@ -982,17 +1121,19 @@ test('every box centred by `left: 50%` is given a width', () => {
   expect([...sized].filter(([, width]) => !width)).toEqual([]);
 });
 
-test.each([
+/** Each way the Pokédex is coloured: the blue one and the shiny one's gold, in each theme. */
+const DEXES = [
   { theme: 'light', dex: 'blue' },
   { theme: 'dark', dex: 'blue' },
   { theme: 'light', dex: 'gold' },
   { theme: 'dark', dex: 'gold' },
-])('the marking row reads at 4.5:1 over any tile, on the $dex Pokédex in the $theme theme', ({ theme, dex }) => {
-  /*
-   * The tiles scroll under it, so what it is drawn on has to be a solid colour of its own rather than glass. The dark
-   * values stand after the light ones they replace and the gold after the blue, so reading the sheet in order leaves
-   * each property at what the cascade gives it.
-   */
+] as const;
+
+/**
+ * The custom properties `pokedex.css` sets, as one of `DEXES` has them. The dark values stand after the light ones they
+ * replace and the gold after the blue, so reading the sheet in order leaves each at what the cascade gives it.
+ */
+function dexPalette({ theme, dex }: (typeof DEXES)[number]) {
   const palette = new Map<string, string>();
 
   postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(/^--/, (declaration) => {
@@ -1004,6 +1145,12 @@ test.each([
     }
   });
 
+  return palette;
+}
+
+test.each(DEXES)('the marking row reads at 4.5:1 over any tile, on the $dex Pokédex in the $theme theme', (shown) => {
+  // The tiles scroll under it, so what it is drawn on has to be a solid colour of its own rather than glass.
+  const palette = dexPalette(shown);
   const declared = declaredIn('pokedex');
   const drawn = (property: string) => colourOf(declared.get(property) ?? `missing ${property}`, palette);
 
@@ -1013,6 +1160,36 @@ test.each([
     ['.ghost.done color', '.ghost.done background'],
   ] as const) {
     expect(contrast(drawn(ink), drawn(ground)), ground).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test.each(DEXES)('the small words on the sky and on a tile read at 4.5:1 on the $dex Pokédex, $theme', (shown) => {
+  const palette = dexPalette(shown);
+  const declared = declaredIn('pokedex');
+
+  // The sky stays put as the page scrolls, so any of its colours can be behind the words.
+  const skies = palette.get('--sky')?.match(/#[\da-f]{6}/g) ?? [];
+
+  expect(skies).toHaveLength(3);
+
+  for (const sky of skies) {
+    // The words, and what is drawn under them from the sky up.
+    for (const [ink, ...grounds] of [
+      ['footer a color'],
+      ['.pgsharp a color'],
+      [".sheet [role='group'] > h2 color"],
+      ['.tile color', '.tile background'],
+      ['.tile:hover color', '.tile:hover background'],
+      ['.tile .forms color', '.tile:hover background', '.tile .forms background'],
+      ['.ghost color', '.feeds > li background', '.feeds .ghost background'],
+    ] as const) {
+      const drawn = (property: string, behind: string) =>
+        colourOf(declared.get(property) ?? `missing ${property}`, palette, behind);
+
+      const under = grounds.reduce((behind, ground) => drawn(ground, behind), sky);
+
+      expect(contrast(drawn(ink, under), under), `${ink} on ${sky}`).toBeGreaterThanOrEqual(4.5);
+    }
   }
 });
 
@@ -1063,6 +1240,13 @@ test('the Pokédex region list says what is open and how much is registered in a
   // The bar's outline is what the part filled is out of.
   expect(forced.get('.regioncard .bar border')).toBe('1px solid');
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
+});
+
+test('a box that is off on Battle is as faint as Stop is, in a browser that would leave it as it was', () => {
+  const declared = declaredIn('battle');
+
+  expect(declared.get(':where(.battle) :is(input, select):disabled opacity')).toBe('0.5');
+  expect(declared.get(".ghost[aria-disabled='true'] opacity")).toBe('0.5');
 });
 
 test('Battle says how much is left in a contrast theme', () => {
@@ -1162,14 +1346,18 @@ function inDark({ parent }: Node): boolean {
 }
 
 /**
- * The custom properties `theme.css` sets on `:root`, in the light palette and in the dark one: a `:root` rule at the
- * top level is light, one under the `prefers-color-scheme: dark` query is dark, and one anywhere else is neither.
+ * The custom properties `theme.css` sets on `on`, in the light palette and in the dark one: a rule for it at the top
+ * level is light, one under the `prefers-color-scheme: dark` query is dark, and one anywhere else is neither.
  */
-function palettes(css: string) {
+function palettes(css: string, on = ':root') {
   const light = new Map<string, string>();
   const dark = new Map<string, string>();
 
-  postcss.parse(css).walkRules(':root', (rule) => {
+  postcss.parse(css).walkRules((rule) => {
+    if (!rule.selectors.includes(on)) {
+      return;
+    }
+
     const into = rule.parent?.type === 'root' ? light : inDark(rule) ? dark : null;
 
     for (const node of rule.nodes) {
@@ -1181,6 +1369,14 @@ function palettes(css: string) {
 
   return { light, dark };
 }
+
+test('the map keeps every colour of the light theme in the dark one, as its tiles are light in both', () => {
+  const css = readFileSync(join(STYLES, 'theme.css'), 'utf8');
+  const map = palettes(css, '#map');
+
+  expect(map.light).toEqual(palettes(css).light);
+  expect(map.dark.size).toBe(0);
+});
 
 test('every copy of a theme colour outside the stylesheets matches the token it copies', () => {
   /*
@@ -1223,6 +1419,18 @@ test('every copy of a theme colour outside the stylesheets matches the token it 
   );
 });
 
+test('the results picture is in the light theme’s colours, its marks inked as the page’s cards have them', () => {
+  const { light } = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'));
+  const declared = declaredIn('search');
+  const { marks, lucky, ...tokens } = COLOURS;
+
+  expect(tokens).toEqual(Object.fromEntries(Object.keys(tokens).map((name) => [name, light.get(`--${name}`)])));
+  expect(marks).toEqual(
+    Object.fromEntries(Object.keys(marks).map((kind) => [kind, declared.get(`.mon .overlay.${kind} color`)])),
+  );
+  expect(lucky).toEqual(declared.get('.mon.lucky .portrait background')?.match(/#[\da-f]+|rgb\([^)]+\)/g));
+});
+
 /** The red, green and blue of `#rrggbb`. */
 const channels = (colour: string) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
 
@@ -1230,19 +1438,35 @@ const channels = (colour: string) => [1, 3, 5].map((at) => parseInt(colour.slice
 const joined = (parts: readonly number[]) =>
   `#${parts.map((part) => Math.min(255, Math.round(part)).toString(16).padStart(2, '0')).join('')}`;
 
-/** The colour `value` paints under `palette`, followed through each custom property and each mix of two it names. */
-function colourOf(value: string, palette: Map<string, string>): string {
+/**
+ * The colour `value` paints under `palette`, followed through each custom property and each mix of two it names. One
+ * that lets some of what is behind it through is drawn over `behind`, where that is given, and one laid over another as
+ * a gradient of itself is drawn over that other.
+ */
+function colourOf(value: string, palette: Map<string, string>, behind?: string): string {
+  const [, laid, below] = /^linear-gradient\((.+), \1\) (.+)$/.exec(value) ?? [];
+
+  if (laid !== undefined && below !== undefined) {
+    return colourOf(laid, palette, colourOf(below, palette, behind));
+  }
+
+  const [, tint, strength] = /^(rgb\(.+) \/ ([\d.]+)%\)$/.exec(value) ?? [];
+
+  if (behind !== undefined && tint !== undefined) {
+    return colourOf(`color-mix(in srgb, ${tint}) ${strength}%, ${behind})`, palette);
+  }
+
   const [, one, share, other] = /^color-mix\(in srgb, (.+) ([\d.]+)%, (.+)\)$/.exec(value) ?? [];
 
   if (one !== undefined && other !== undefined) {
-    const [from, to] = [channels(colourOf(other, palette)), channels(colourOf(one, palette))];
+    const [from, to] = [channels(colourOf(other, palette, behind)), channels(colourOf(one, palette, behind))];
 
     return joined(from.map((channel, at) => channel + (((to[at] ?? NaN) - channel) * Number(share)) / 100));
   }
 
   const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
 
-  return name === undefined ? hex(value) : colourOf(palette.get(name) ?? `missing ${name}`, palette);
+  return name === undefined ? hex(value) : colourOf(palette.get(name) ?? `missing ${name}`, palette, behind);
 }
 
 test.each(['light', 'dark'] as const)('the words in an empty box read at 4.5:1 in the %s theme', (theme) => {
@@ -1262,6 +1486,23 @@ test.each(['light', 'dark'] as const)('the words in an empty box read at 4.5:1 i
   }
 });
 
+test.each(['light', 'dark'] as const)('the green words for what worked read at 4.5:1 in the %s theme', (theme) => {
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+  const words = [
+    { sheet: 'integrations', says: '.backup .status.ok', on: '.backup .body' },
+    { sheet: 'map', says: '.route .copy.done', on: '.route :is(.copy, .eye)' },
+    { sheet: 'map', says: '.popup-copy.done', on: '.popup-copy' },
+    { sheet: 'search', says: '.sending .pick.added .note', on: '.modal', from: 'chrome' },
+  ];
+
+  for (const { sheet, says, on, from = sheet } of words) {
+    const text = declaredIn(sheet).get(`${says} color`) ?? '';
+    const ground = declaredIn(from).get(`${on} background`) ?? '';
+
+    expect(contrast(colourOf(text, palette), colourOf(ground, palette)), says).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 /** `#rrggbb` as `filter: brightness()` draws it. */
 const brightened = (colour: string, by: number) => joined(channels(colour).map((channel) => channel * by));
 
@@ -1271,8 +1512,9 @@ const FILLS = ['var(--accent)', 'var(--track)'];
 test.each(['light', 'dark'] as const)('the accent and the text on a fill read at 4.5:1 in the %s theme', (theme) => {
   /*
    * The accent is one red both to read, as words on the page, on a panel and on its own pale tint, and to read words
-   * on, as the fill of a button. The blue of `--track` fills a button as well. A hover that brightens the button takes
-   * white closer to it, and one that mixes another colour in may too, so a fill is weighed that way as well.
+   * on, as the fill of a button. The blue of `--track` is a link's colour, and fills a button as well. A hover that
+   * brightens the button takes white closer to it, and one that mixes another colour in may too, so a fill is weighed
+   * that way as well.
    */
   const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const faint: string[] = [];
@@ -1288,6 +1530,10 @@ test.each(['light', 'dark'] as const)('the accent and the text on a fill read at
 
   for (const ground of ['--panel', '--bg', '--accent-soft']) {
     weigh(`--accent on ${ground}`, colourOf('var(--accent)', palette), colourOf(`var(${ground})`, palette));
+  }
+
+  for (const ground of ['--panel', '--bg']) {
+    weigh(`--track on ${ground}`, colourOf('var(--track)', palette), colourOf(`var(${ground})`, palette));
   }
 
   for (const sheet of sources('.css')) {
@@ -1472,6 +1718,27 @@ test('the row names and the dates in the Tracks view stay pinned, and off a bar 
   expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toContain(
     `'${padding?.slice('var('.length, -1)}': \`\${TRACK_LABEL_PX}px\``,
   );
+});
+
+test('what is written on the Tracks view is centred in its height, which larger text does not add to', () => {
+  // A line as tall as the bar grows with the text, and put every name through the bar's foot from 175% (#2703).
+  const declared = declaredIn('events');
+
+  for (const box of ['.track-label', '.axis-tick', '.bar', '.bar .beside']) {
+    expect(declared.get(`${box} display`), box).toBe('flex');
+    expect(declared.get(`${box} align-items`), box).toBe('center');
+    expect(declared.get(`${box} line-height`) ?? 'normal', box).toBe('normal');
+  }
+});
+
+test('a name in the Tracks view goes along its bar as the timeline scrolls, and stops beside the row names', () => {
+  const declared = declaredIn('events');
+
+  expect(declared.get('.bar .name position')).toBe('sticky');
+  expect(declared.get('.bar .name left')).toBe('calc(var(--track-label) + var(--bar-pad))');
+
+  // It sticks to the nearest box that cuts what is outside it, which these are inside the one that scrolls.
+  expect(['.bar', '.track-lane', '.tracks-inner'].filter((box) => declared.has(`${box} overflow`))).toEqual([]);
 });
 
 test('the palette reader keeps the light and dark tokens apart', () => {
