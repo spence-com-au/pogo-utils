@@ -32,7 +32,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { AUTO_HOLD_KEY, AutoHold, loadAutoHold, storeAutoHold } from './auto-hold.js';
 import { putBack } from './battle/awake.js';
-import { loadChunk } from './chunks.js';
+import { loadChunk, ReloadHeldOff } from './chunks.js';
 import type { About } from './core/adb.mts';
 import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone as Held } from './core/browser/webusb.js';
@@ -100,6 +100,26 @@ const channel = tabChannel(`${KEY_PREFIX}inventory`);
 if (channel !== null) {
   inventoryStore.share(channel);
 }
+
+/** One of the site's files did not load, with what the reader can do about it for its message. */
+class Unloaded extends Error {}
+
+/**
+ * A chunk a press or the panel waits on, through `loadChunk`. Why one did not load goes to the console, being the
+ * browser's own words with the address of a file of the site's in them.
+ */
+const panelChunk = <T,>(load: () => Promise<T>): Promise<T> =>
+  loadChunk(load).catch((e: unknown) => {
+    console.error(`could not load what the phone panel needs: ${said(e)}`);
+
+    throw new Unloaded(
+      e instanceof ReloadHeldOff ? 'Try again once the phone is free.' : 'Check your connection and try again.',
+      { cause: e },
+    );
+  });
+
+/** That `what` could not be done, with the reason given, as by the phone, or what to do where a file did not load. */
+const failure = (what: string, e: unknown) => `${what}${e instanceof Unloaded ? '.' : ':'} ${said(e)}`;
 
 /** Answers once a phone is held, true, or once `ms` has gone by without one, false. */
 function heldWithin(ms: number): Promise<boolean> {
@@ -309,7 +329,7 @@ function ForgetDialog({
 
     try {
       // Fetched before anything is deleted, since the marks cannot be told from the reader's others without the rows.
-      const { unmarkHeld } = await loadChunk(() => import('./pokedex/held.js'));
+      const { unmarkHeld } = await panelChunk(() => import('./pokedex/held.js'));
 
       // The marks go once the other tabs are told, since one still reading the export back would mark them again.
       await inventoryStore.clear();
@@ -318,7 +338,7 @@ function ForgetDialog({
         tell('This browser could not take the marks off the Pokédex.');
       }
     } catch (e) {
-      tell(`Could not forget these Pokémon: ${said(e)}`);
+      tell(failure('Could not forget these Pokémon', e));
     }
   }
 
@@ -713,7 +733,7 @@ export function Phone() {
       }
 
       setStatus({ message: 'Pick the phone in the browser’s chooser, then allow USB debugging on it…' });
-      const { connect } = await loadChunk(() => import('./core/browser/webusb.js'));
+      const { connect } = await panelChunk(() => import('./core/browser/webusb.js'));
       const picked = await connect();
 
       // The chooser dismissed, or a phone picked in it that this page still has claimed, as one disconnected a moment
@@ -735,7 +755,7 @@ export function Phone() {
         tell(`Could not restore the stay-awake setting a battle changed: ${said(e)}`),
       );
     } catch (e) {
-      tell(`Could not connect: ${said(e)}`);
+      tell(failure('Could not connect', e));
     } finally {
       setConnecting(false);
     }
@@ -797,7 +817,7 @@ export function Phone() {
     setStatus(null);
 
     try {
-      const { demoPhone } = await loadChunk(() => import('./demo-phone.js'));
+      const { demoPhone } = await panelChunk(() => import('./demo-phone.js'));
 
       // Asked again once the module is in, which a first use waits on: a phone picked in the chooser meanwhile is real,
       // and `hold` would close it, or have 📱 forget that it is in a battle.
@@ -805,9 +825,7 @@ export function Phone() {
         await phoneStore.hold(demoPhone());
       }
     } catch (e) {
-      // The reason is the browser's own words, and names a file of the site's.
-      console.error(`could not load the demo phone: ${said(e)}`);
-      tell('Could not start the demo. Check your connection and try again.');
+      tell(failure('Could not start the demo', e));
     }
   }
 
@@ -822,11 +840,11 @@ export function Phone() {
       setAbout((was) => (was?.phone === held ? { phone: held, ...got } : was));
 
     try {
-      const { Device } = await loadChunk(() => import('./core/adb.mts'));
+      const { Device } = await panelChunk(() => import('./core/adb.mts'));
 
       answer({ about: await new Device(held.transport).about() });
     } catch (e) {
-      answer({ failed: said(e) });
+      answer({ failed: failure('Could not read the phone’s details', e) });
     }
   }
 
@@ -926,9 +944,7 @@ export function Phone() {
               </dl>
             ) : (
               <p class={known?.failed === undefined ? 'menu-note' : 'menu-note menu-failed'}>
-                {known?.failed === undefined
-                  ? 'Asking the phone for its details…'
-                  : `Could not read the phone’s details: ${known.failed}`}
+                {known?.failed ?? 'Asking the phone for its details…'}
               </p>
             )}
 
