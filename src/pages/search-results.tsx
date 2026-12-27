@@ -26,7 +26,7 @@ import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
 import { addDays } from '../event-schedule.js';
-import { greyed, isFocusLost, keepFocus } from '../focus.js';
+import { isFocusLost, keepFocus } from '../focus.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
 import { copyHint } from '../platform.js';
@@ -36,10 +36,9 @@ import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } fr
 import { Sprite } from '../sprite.js';
 import { listed as listedNames } from '../ticked.js';
 import { CLOUDS, CORNERS, OVERLAYS, STAR } from './search-icons.js';
-import { canKeep } from '../export-file.js';
-import { inventoryStore, useInventory } from '../inventory-store.js';
+import { UnreadExport, useReadButton } from './unread-export.js';
+import { useInventory } from '../inventory-store.js';
 import { dayOf } from '../notices.js';
-import { usePhone } from '../phone-store.js';
 import { useCanConnect } from '../phone-turn.js';
 import { atomsIn } from '../search/atoms.js';
 import { clausesOf } from '../search/clauses.js';
@@ -1310,8 +1309,8 @@ export function Results({
    */
   onPast: (back: (() => void) | null) => void;
 }) {
-  const { rows, exportedOn, madeUp, status, restoring, unread, folder } = useInventory();
-  const phone = usePhone();
+  const { rows, exportedOn, madeUp, status, restoring, unread } = useInventory();
+  const button = useReadButton();
   const canConnect = useCanConnect();
   const [icons, setIcons] = useState<Icons>({});
   const { group, sort } = view;
@@ -1332,18 +1331,6 @@ export function Results({
   const inEntry = useRef(entered);
   const sectionRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
-  const retryRef = useRef<HTMLButtonElement>(null);
-
-  // Try again goes once it has worked, which the store says before the panel is redrawn without it.
-  useEffect(
-    () =>
-      inventoryStore.subscribe(() => {
-        if (document.activeElement === retryRef.current) {
-          keepFocus('.results');
-        }
-      }),
-    [],
-  );
 
   /*
    * The species' pictures. The cards are drawn without waiting for them, as the Pokédex's are: until they land, a card
@@ -1784,39 +1771,23 @@ export function Results({
   }
 
   if (rows === null || found === null || spriteOf === null) {
-    const landing = status.state === 'reading' || held;
-
-    // The button to press in the phone panel, or null where that is Connect or Open: Refresh reads the phone connected
-    // or the folder kept, and Chrome on Android has Choose folder in place of Open.
-    const button = phone !== null || folder !== null ? 'Refresh' : canKeep() ? 'Choose folder' : null;
-
     return (
       <section class="results" aria-label="Your Pokémon" tabIndex={-1}>
-        <p class="empty">
-          {landing || restoring ? (
-            'Reading your Pokémon…'
-          ) : unread === 'failed' ? (
-            'Your Pokémon are kept, but could not be read just now.'
-          ) : unread === 'corrupt' ? (
-            `The export kept from last time can't be read. ${
-              button === null
-                ? 'Open a new one with 📱 in the top bar.'
-                : `Press ${button} in 📱 in the top bar to read a new one.`
-            }`
-          ) : button !== null ? (
-            `No export open yet. Press ${button} in 📱 in the top bar to read your Pokémon.`
-          ) : (
-            <>
-              No export open yet. {canConnect ? 'Connect your phone or open' : 'Open'} your PGSharp export with 📱 in
-              the top bar to see which of your Pokémon match.
-            </>
-          )}
-        </p>
-        {/* Greyed rather than gone while a try runs, or one that fails would have dropped the focus. */}
-        {!landing && unread === 'failed' && (
-          <button ref={retryRef} type="button" class="back" {...greyed(restoring, () => inventoryStore.retry())}>
-            Try again
-          </button>
+        {unread !== null && !held ? (
+          <UnreadExport button="back" focus=".results" />
+        ) : (
+          <p class="empty">
+            {held || status.state === 'reading' || restoring ? (
+              'Reading your Pokémon…'
+            ) : button !== null ? (
+              `No export open yet. Press ${button} in 📱 in the top bar to read your Pokémon.`
+            ) : (
+              <>
+                No export open yet. {canConnect ? 'Connect your phone or open' : 'Open'} your PGSharp export with 📱 in
+                the top bar to see which of your Pokémon match.
+              </>
+            )}
+          </p>
         )}
       </section>
     );

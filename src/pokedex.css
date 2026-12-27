@@ -268,6 +268,24 @@ body[data-page='pokedex'] {
     font-size: 13px;
   }
 
+  /* That the reader's Pokémon could not be read back, in the page's ink as it is on the bare sky. */
+  .unread {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 14px;
+    padding-bottom: 16px;
+    color: var(--go-ink);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .unread p {
+    margin: 0;
+  }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -891,7 +909,7 @@ body[data-page='pokedex'] {
     color: var(--on-go);
   }
 
-  .ghost:disabled {
+  .ghost:is(:disabled, [aria-disabled='true']) {
     opacity: 0.5;
     cursor: default;
   }
