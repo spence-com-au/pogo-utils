@@ -1,6 +1,6 @@
 /**
  * What Back and the page's own buttons shut of the results on Search, and the history entry each has. And what an open
- * group has copied for it.
+ * group is sorted by and has copied for it.
  */
 
 import { h, render } from 'preact';
@@ -8,10 +8,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
 import type { Node } from '../search/tree.js';
+import type { SortKey } from '../search/view.js';
 import { drawn, send } from '../testing/drawn.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { all, treeOf } from '../testing/search.js';
+import { all, keys, treeOf } from '../testing/search.js';
 import { Results } from './search-results.js';
 
 // They measure the page, which wants a browser.
@@ -23,15 +24,18 @@ let at: number;
 let page: Element;
 let query: string;
 let tree: Node;
+let sort: readonly SortKey[];
 
 const results = () =>
   h(Results, {
     query,
     tree,
     filters: new Map(),
-    view: { group: ['species'], sort: [] },
+    view: { group: ['species'], sort },
     onGroup() {},
-    onSort() {},
+    onSort(change) {
+      sort = change(sort);
+    },
     folded: false,
     onFold() {},
     local: false,
@@ -63,6 +67,7 @@ beforeEach(() => {
 
   query = 'g=species';
   tree = all();
+  sort = [];
   entries = [{ state: null, hash: `#/search?${query}` }];
   at = 0;
   inventoryStore.rows = ROWS;
@@ -139,6 +144,29 @@ test('Back closes the details, and then the group', () => {
   back();
   expect(shown()).toEqual(['11 groups', false]);
   expect(at).toBe(0);
+});
+
+test('an open group leaves Count out of its sort, and a press there leaves the biggest group first', () => {
+  const pills = () =>
+    [...page.getElementsByTagName('button')]
+      .filter((one) => one.getAttribute('class') === 'turn')
+      .map(({ textContent }) => textContent);
+  const first = () => page.getElementsByTagName('li')[0]?.textContent;
+
+  sort = keys('count');
+  open();
+  expect(pills()).toEqual(['Count ↓']);
+  expect(first()).toBe('2Pikachu');
+
+  choose('2Pikachu');
+  expect(pills()).toEqual(['Recent ↑']);
+  choose('Recent');
+  expect(pills()).toEqual(['Recent ↓']);
+  expect(sort).toEqual(keys('count,-recent'));
+
+  back();
+  expect(pills()).toEqual(['Count ↓', 'Recent ↓']);
+  expect(first()).toBe('2Pikachu');
 });
 
 test('Copy a search for these keeps the search the open group is in', async () => {
