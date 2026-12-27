@@ -18,7 +18,8 @@ const card = (name = 'Pikachu', extra = ''): PictureCard => ({
   art: null,
 });
 
-const laidOut = (cards: PictureCard[]) => layOut(cards, { name: widthOf, extra: widthOf });
+const laidOut = (cards: PictureCard[], title = '5 Pokémon') =>
+  layOut(title, cards, { title: widthOf, name: widthOf, extra: widthOf });
 
 test('text runs on to more lines rather than being cut short, a word too long for one having it to itself', () => {
   expect(wrapped('Zacian (Hero of Many Battles)', 120, widthOf)).toEqual(['Zacian (Hero of', 'Many Battles)']);
@@ -38,6 +39,16 @@ test('the cards go in the results’ order, each row as tall as its tallest card
   expect(fourth).toMatchObject({ x: first?.x, y: (first?.y ?? 0) + (first?.height ?? 0) + SIZES.gap });
   expect(fourth?.height).toBeLessThan(first?.height ?? 0);
   expect(height).toBe((fourth?.y ?? 0) + (fourth?.height ?? 0) + SIZES.margin);
+});
+
+test('a title too long for one line runs on to more, and the cards make way for it', () => {
+  const short = laidOut([card()]);
+  const long = laidOut([card()], 'Everything I can trade with you from far away before the season ends');
+
+  expect(short.heading).toEqual(['5 Pokémon']);
+  expect(long.heading).toEqual(['Everything I can trade with you from far away before the', 'season ends']);
+  expect((long.placed[0]?.y ?? 0) - (short.placed[0]?.y ?? 0)).toBe(SIZES.titleLine);
+  expect(long.height - short.height).toBe(SIZES.titleLine);
 });
 
 test('a few cards are drawn sharp, and as many as it holds fit a canvas on an iPhone with names that can be read', () => {

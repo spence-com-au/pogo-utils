@@ -1085,6 +1085,19 @@ body[data-page='search'] {
     overflow-wrap: anywhere;
   }
 
+  .naming label {
+    font-size: 13px;
+  }
+
+  .naming label:not(.toggle) {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .naming .toggle {
+    margin-top: 10px;
+  }
+
   .naming .field {
     width: 100%;
   }
@@ -1513,7 +1526,7 @@ body[data-page='search'] {
     justify-content: space-between;
   }
 
-  .results-head h2 {
+  .results-head > h2 {
     margin: 0;
     font-size: 18px;
   }

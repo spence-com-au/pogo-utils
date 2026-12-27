@@ -3,7 +3,12 @@
  * palettes and the body defaults cannot drift between pages.
  */
 
-:root {
+/**
+ * The light palette, which the Map page's map keeps in the dark theme too: OpenStreetMap's tiles are light in both, and
+ * the paler colours made for a dark page are faint on them.
+ */
+:root,
+#map {
   /**
    * The palette below follows prefers-color-scheme, so tell the browser to switch the parts of the page it paints
    * itself on the same preference: an unticked checkbox and a scrollbar would otherwise stay light on the dark page.

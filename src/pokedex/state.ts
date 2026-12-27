@@ -52,9 +52,9 @@ export const FLAGS: readonly Toggle[] = [
 ];
 
 /** What the reader has yet to mark. A species is missing its shiny while any form of it is, as the filters read it. */
-export const HUNT_FLAGS = HUNTS.map(({ id, missing }): Toggle => ({
+export const HUNT_FLAGS = HUNTS.map(({ id, word }): Toggle => ({
   id: `hunt-${id}`,
-  label: missing,
+  label: `Missing ${word}`,
   test: (entry, marks) => missingOf(entry, id, marks).length > 0,
 }));
 
@@ -192,6 +192,23 @@ export function matches(entry: Entry, state: State, marks: Marks, types: Types) 
   // toggle answers to is a bug rather than a case — `fromFragment` drops them and the chips only ever add their own —
   // and an empty grid says so, where calling `test` on nothing would throw a `TypeError` and take the page down.
   return [...state.flags].every((id) => TOGGLES.get(id)?.test(entry, marks));
+}
+
+/**
+ * The hunts the Missing toggles ask about and what the search is without them, where everything it then finds to
+ * register in those hunts is marked. Null where something is missing, or there is nothing to register, as for a search
+ * that finds no species.
+ */
+export function completed(state: State, marks: Marks, types: Types) {
+  const hunts = HUNTS.filter(({ id }) => state.flags.has(`hunt-${id}`));
+  const flags = new Set(FLAGS.filter(({ id }) => state.flags.has(id)).map(({ id }) => id));
+  const rest: State = { ...state, flags };
+
+  const slots = ENTRIES.filter((entry) => matches(entry, rest, marks, types)).flatMap((entry) =>
+    hunts.flatMap(({ id }) => entry.slots[id].map(({ key }) => marks[id].has(key))),
+  );
+
+  return slots.length > 0 && slots.every((marked) => marked) ? { hunts, rest } : null;
 }
 
 /**

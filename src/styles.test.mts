@@ -1289,14 +1289,18 @@ function inDark({ parent }: Node): boolean {
 }
 
 /**
- * The custom properties `theme.css` sets on `:root`, in the light palette and in the dark one: a `:root` rule at the
- * top level is light, one under the `prefers-color-scheme: dark` query is dark, and one anywhere else is neither.
+ * The custom properties `theme.css` sets on `on`, in the light palette and in the dark one: a rule for it at the top
+ * level is light, one under the `prefers-color-scheme: dark` query is dark, and one anywhere else is neither.
  */
-function palettes(css: string) {
+function palettes(css: string, on = ':root') {
   const light = new Map<string, string>();
   const dark = new Map<string, string>();
 
-  postcss.parse(css).walkRules(':root', (rule) => {
+  postcss.parse(css).walkRules((rule) => {
+    if (!rule.selectors.includes(on)) {
+      return;
+    }
+
     const into = rule.parent?.type === 'root' ? light : inDark(rule) ? dark : null;
 
     for (const node of rule.nodes) {
@@ -1308,6 +1312,14 @@ function palettes(css: string) {
 
   return { light, dark };
 }
+
+test('the map keeps every colour of the light theme in the dark one, as its tiles are light in both', () => {
+  const css = readFileSync(join(STYLES, 'theme.css'), 'utf8');
+  const map = palettes(css, '#map');
+
+  expect(map.light).toEqual(palettes(css).light);
+  expect(map.dark.size).toBe(0);
+});
 
 test('every copy of a theme colour outside the stylesheets matches the token it copies', () => {
   /*

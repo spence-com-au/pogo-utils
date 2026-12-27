@@ -14,8 +14,10 @@ import { said } from '../errors.js';
 import { greyed } from '../focus.js';
 import { LOCALE } from '../locale.js';
 import { FETCH_BATCH } from '../pokedex/icons.js';
+import { closeOnBackdrop } from '../popover.js';
 import { dayOf } from '../search/detail.js';
 import { COLOURS, layOut, MOST_CARDS, SIZES, TEXT_WIDTH, type PictureCard, type Placed } from '../search/picture.js';
+import { passOverSecond } from './search-filters.js';
 import { CLOUDS, CORNERS, OVERLAYS } from './search-icons.js';
 
 /** The marks' height and width, and the clouds' width: twice what they are drawn at, for a picture at its sharpest. */
@@ -217,7 +219,11 @@ async function pictureOf(
     return context.measureText(line).width;
   };
 
-  const { placed, width, height, scale } = layOut(cards, { name: widthIn(font(13, 600)), extra: widthIn(font(11)) });
+  const { heading, placed, width, height, scale } = layOut(title, cards, {
+    title: widthIn(font(22, 700)),
+    name: widthIn(font(13, 600)),
+    extra: widthIn(font(11)),
+  });
 
   // Sizing a canvas resets everything set on it, so this comes before the rest.
   canvas.width = Math.floor(width * scale);
@@ -228,16 +234,20 @@ async function pictureOf(
   context.fillStyle = COLOURS.bg;
   context.fillRect(0, 0, width, height);
 
-  const { margin } = SIZES;
+  const { margin, titleLine } = SIZES;
 
   context.fillStyle = COLOURS.text;
   context.font = font(22, 700);
-  context.fillText(title, margin, margin + 14, width - 2 * margin);
+  heading.forEach((line, index) => context.fillText(line, margin, margin + 14 + index * titleLine, width - 2 * margin));
 
   if (exportedOn !== null) {
     context.fillStyle = COLOURS.muted;
     context.font = font(13);
-    context.fillText(`As of ${dayOf(exportedOn.getTime(), { locale: LOCALE })}`, margin, margin + 38);
+    context.fillText(
+      `As of ${dayOf(exportedOn.getTime(), { locale: LOCALE })}`,
+      margin,
+      margin + 38 + (heading.length - 1) * titleLine,
+    );
   }
 
   context.textAlign = 'center';
@@ -264,22 +274,34 @@ async function pictureOf(
 
 /**
  * The button that saves the results as a picture, with a bar while their images are fetched and a line for what went
- * wrong. `listed` is the cards on the page, `cardOf` what the picture shows of each and `title` what it calls them.
+ * wrong. It opens a dialog that asks for the picture's title first. `listed` is the cards on the page, `cardOf` what
+ * the picture shows of each and `title` what it calls them where the reader gives it no title of their own. Where the
+ * cards are groups, the dialog offers to leave out how many each holds: `uncounted` is the title without the counts,
+ * and null for cards that are not.
  */
 export function SavePicture<T>({
   listed,
   cardOf,
   title,
+  uncounted,
   exportedOn,
 }: {
   listed: readonly T[];
   cardOf: (one: T) => PictureCard;
   title: string;
+  uncounted: string | null;
   exportedOn: Date | null;
 }) {
   const [label, setLabel] = useBrieflySaid('Save picture');
   const [share, setShare] = useState<number | null>(null);
   const working = useRef<AbortController | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // Kept once it is saved, so that saving it again does not have the reader say it again.
+  const [typed, setTyped] = useState('');
+  const [counts, setCounts] = useState(true);
+  const bare = !counts && uncounted !== null;
+  const heading = bare ? uncounted : title;
 
   // What went wrong, said for as long as the page lists the cards it went wrong for.
   const [problem, setProblem] = useState<{ of: readonly T[]; words: string } | null>(null);
@@ -287,13 +309,15 @@ export function SavePicture<T>({
 
   useEffect(() => () => working.current?.abort(), []);
 
-  async function save() {
+  function ask() {
     if (listed.length > MOST_CARDS) {
       tell(`One picture holds ${MOST_CARDS.toLocaleString(LOCALE)} cards at most. Search for fewer, or group them.`);
-
-      return;
+    } else {
+      dialogRef.current?.showModal();
     }
+  }
 
+  async function save() {
     const controller = new AbortController();
 
     working.current = controller;
@@ -301,8 +325,14 @@ export function SavePicture<T>({
     setShare(0);
 
     try {
+      const cards = listed.map(cardOf);
+
       const { png, failed } = await pictureOf(
-        { cards: listed.map(cardOf), title, exportedOn },
+        {
+          cards: bare ? cards.map((card) => ({ ...card, number: '' })) : cards,
+          title: typed.trim() || heading,
+          exportedOn,
+        },
         controller.signal,
         setShare,
       );
@@ -324,12 +354,48 @@ export function SavePicture<T>({
 
   return (
     <div class="saving offer">
-      <button type="button" class="back" {...greyed(share !== null, save)}>
+      <button type="button" class="back" {...greyed(share !== null, ask)}>
         {label}
       </button>
       {share !== null && <progress value={share} aria-label="Drawing the picture" />}
       {/* Drawn empty until there is something to say, since a screen reader follows only a region already there. */}
       <span role="status">{problem?.of === listed && problem.words}</span>
+      <dialog ref={dialogRef} class="modal naming" aria-labelledby="picturingLabel" {...closeOnBackdrop}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            dialogRef.current?.close();
+            void save();
+          }}
+        >
+          <h2 id="picturingLabel">Save picture</h2>
+          <label for="pictureTitle">Title</label>
+          <input
+            id="pictureTitle"
+            class="field"
+            placeholder={heading}
+            value={typed}
+            autocomplete="off"
+            autofocus
+            onInput={(event) => setTyped(event.currentTarget.value)}
+          />
+          {uncounted !== null && (
+            <label class="toggle">
+              <input type="checkbox" checked={counts} onChange={(event) => setCounts(event.currentTarget.checked)} />
+              Show how many are in each group
+            </label>
+          )}
+          {/* The second press of a double click would press what is behind the dialog. */}
+          <div class="buttons" onClick={passOverSecond}>
+            <button type="button" class="use" onClick={() => dialogRef.current?.close()}>
+              Cancel
+            </button>
+            <button type="submit" class="confirm">
+              Save
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }

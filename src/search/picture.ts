@@ -14,7 +14,7 @@ export interface PictureCard {
   lucky: boolean;
   clouds: boolean;
 
-  /** Over its picture: a Pokémon's CP, or how many a group holds. */
+  /** Over its picture: a Pokémon's CP, or how many a group holds. Empty where the reader leaves that out. */
   number: string;
 
   /** Under the name, its costume and its background, or the rest of a group's label. Empty for none. */
@@ -52,8 +52,9 @@ export const SIZES = {
   nameLine: 16,
   extraLine: 14,
 
-  /** The title over the cards, with the date under it. */
+  /** A title of one line over the cards, with the date under it, and what each more line adds. */
   head: 56,
+  titleLine: 26,
 
   /** The line the number is on, and the corner mark beside it. */
   top: 20,
@@ -91,16 +92,20 @@ export function wrapped(text: string, width: number, widthOf: (line: string) => 
 
 /**
  * Where each of `cards` goes, in the results' order, in about as many columns as rows, and how large the picture is.
- * Never under three columns, which leave the title room. `scale` is how many pixels to draw to each of these.
+ * Never under three columns, which leave the title room. `heading` is the lines the title takes over them, and `scale`
+ * how many pixels to draw to each of these.
  */
 export function layOut(
+  title: string,
   cards: readonly PictureCard[],
-  widthOf: { name: (line: string) => number; extra: (line: string) => number },
-): { placed: Placed[]; width: number; height: number; scale: number } {
-  const { margin, gap, head, card: across, padding, top, stage, nameLine, extraLine } = SIZES;
+  widthOf: Record<'title' | 'name' | 'extra', (line: string) => number>,
+): { heading: string[]; placed: Placed[]; width: number; height: number; scale: number } {
+  const { margin, gap, head, titleLine, card: across, padding, top, stage, nameLine, extraLine } = SIZES;
   const columns = Math.max(3, Math.ceil(Math.sqrt(cards.length)));
+  const width = 2 * margin + columns * (across + gap) - gap;
+  const heading = wrapped(title, width - 2 * margin, widthOf.title);
   const placed: Placed[] = [];
-  let y = margin + head;
+  let y = margin + head + (heading.length - 1) * titleLine;
 
   for (let at = 0; at < cards.length; at += columns) {
     const row = cards.slice(at, at + columns).map((card) => ({
@@ -116,10 +121,9 @@ export function layOut(
     y += tall + gap;
   }
 
-  const width = 2 * margin + columns * (across + gap) - gap;
   const height = y - gap + margin;
 
-  return { placed, width, height, scale: Math.min(MOST_SCALE, Math.sqrt(MOST_PIXELS / (width * height))) };
+  return { heading, placed, width, height, scale: Math.min(MOST_SCALE, Math.sqrt(MOST_PIXELS / (width * height))) };
 }
 
 /**
