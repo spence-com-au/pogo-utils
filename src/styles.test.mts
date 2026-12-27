@@ -1212,6 +1212,13 @@ test('the Pokédex region list says what is open and how much is registered in a
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
 });
 
+test('a box that is off on Battle is as faint as Stop is, in a browser that would leave it as it was', () => {
+  const declared = declaredIn('battle');
+
+  expect(declared.get(':where(.battle) :is(input, select):disabled opacity')).toBe('0.5');
+  expect(declared.get(".ghost[aria-disabled='true'] opacity")).toBe('0.5');
+});
+
 test('Battle says how much is left in a contrast theme', () => {
   // Such a theme takes every fill that is not one of its own, so a shield that is left looked used (#2731).
   const forced = forcedIn('battle');
