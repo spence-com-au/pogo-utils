@@ -2,12 +2,12 @@
  * Where a filter dragged by its grip lands in the Filters panel, from where the cards stood as the drag began: beside
  * the card the pointer is over or nearest, or in a column in the place of the nearest, and nowhere while that is its
  * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box, what goes
- * with one removed, what the dialog that saves one says and asks of a name already taken, and what a second press soon
- * after a filter's, its ✕'s, its eye's or the dialog's does.
+ * with one removed, what the dialog that saves one says and asks of a name already taken, what a second press soon
+ * after a filter's, its ✕'s, its eye's or the dialog's does, and what Enter held on an eye does.
  */
 
 import { h } from 'preact';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { allFilters, loadPicked, storeOwnFilters, storePicked, type OwnFilter } from '../search/filters.js';
 import { emptyState } from '../search/query.js';
@@ -314,7 +314,7 @@ test('a press soon after one on the ✕ of a filter, in the same place, leaves t
   expect(pressed(104, 210)).toBe(true);
 });
 
-test('a press soon after one on Hide is passed over where another filter moves up, and not where it stays', () => {
+test('a press soon after one on an eye is passed over, except where it shows a filter just hidden again', () => {
   const pressed = windowHeld();
 
   // Asked of each card as the panel is drawn.
@@ -322,10 +322,10 @@ test('a press soon after one on Hide is passed over where another filter moves u
 
   for (const showHidden of [false, true]) {
     const filters = {
-      own: OWN,
+      own: [...OWN, { label: 'Raids', fragment: 'q=A1_Tlucky', hidden: true }],
       hidden: ['apex'],
       order: [],
-      hiddenCount: 1,
+      hiddenCount: 2,
       showHidden,
       removed: null,
       toggleHidden: vi.fn(),
@@ -334,16 +334,38 @@ test('a press soon after one on Hide is passed over where another filter moves u
     const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
     const panel = drawn(h(FiltersPanel, { ...props, onArrange() {} }));
     const eyes = crossesOf(() => panel)();
+    const hides = ['Hide Nundo', 'Hide Shiny by CP'];
+    const unhides = showHidden ? ['Unhide Apex', 'Unhide Raids'] : [];
 
-    for (const name of ['Hide Nundo', 'Hide Shiny by CP']) {
+    for (const name of [...hides, ...unhides]) {
       pressCross(eyes.find((one) => one.getAttribute('aria-label') === name) as Element, 100, 200);
-      expect(pressed(104, 210), name).toBe(showHidden);
+      expect(pressed(104, 210), name).toBe(showHidden && hides.includes(name));
       vi.advanceTimersByTime(AGAIN);
+      expect(pressed(104, 210), name).toBe(true);
     }
 
-    expect(filters.toggleHidden).toHaveBeenCalledOnce();
-    expect(filters.changeOwnFilters).toHaveBeenCalledOnce();
+    const each = showHidden ? 2 : 1;
+
+    expect(filters.toggleHidden).toHaveBeenCalledTimes(each);
+    expect(filters.changeOwnFilters).toHaveBeenCalledTimes(each);
   }
+});
+
+test('Enter held on an eye presses it once', () => {
+  vi.stubGlobal('HTMLElement', EventTarget);
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  const filters = { own: [], hidden: ['apex'], order: [], hiddenCount: 1, showHidden: true, removed: null };
+  const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
+  const panel = drawn(h(FiltersPanel, { ...props, onArrange() {} }));
+  const eye = [...panel.getElementsByTagName('button')].find((one) => one.getAttribute('title') === 'Unhide');
+  const preventDefault = vi.fn();
+
+  send(eye as Element, { type: 'keydown', key: 'Enter', repeat: false, preventDefault });
+  expect(preventDefault).not.toHaveBeenCalled();
+
+  send(eye as Element, { type: 'keydown', key: 'Enter', repeat: true, preventDefault });
+  expect(preventDefault).toHaveBeenCalledOnce();
 });
 
 test('the saving dialog tells a screen reader that a name is taken, in a line it follows from the start', () => {

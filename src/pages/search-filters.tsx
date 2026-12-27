@@ -8,7 +8,7 @@
 import type { ComponentChildren, RefObject, TargetedMouseEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { keepFocus } from '../focus.js';
+import { keepFocus, pressOnce } from '../focus.js';
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { closeOnBackdrop } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
@@ -71,10 +71,10 @@ const REACH = 40;
 /**
  * Passes over a press that comes within `AGAIN` of this one and in the same place, on whatever is there by then, and
  * has `instead` take it. For a press that moves the page under the pointer: a filter's, which changes the height of the
- * box over the list, its ✕, its eye where hiding takes it off the list or one that closes a dialog over it. Not told by
- * `isRepeated`, since a phone can count a second tap as a first one while a reader still means the two as one. A press
- * by the keyboard, or by the page itself as `pressAgain` makes, has no place, so none is taken for a second of it, nor
- * is it taken for one.
+ * box over the list, its ✕, its eye where hiding takes it off the list or one that closes a dialog over it. For one on
+ * the eye of a hidden filter too, which a second would hide again. Not told by `isRepeated`, since a phone can count a
+ * second tap as a first one while a reader still means the two as one. A press by the keyboard, or by the page itself
+ * as `pressAgain` makes, has no place, so none is taken for a second of it, nor is it taken for one.
  */
 export function passOverSecond({ clientX, clientY, detail }: MouseEvent, instead = () => {}) {
   if (detail === 0) {
@@ -247,7 +247,7 @@ export type Filters = ReturnType<typeof useFilters>;
 /**
  * The eye on a filter in the Filters panel: open while it is shown, struck through while hidden. `stays` is whether a
  * filter keeps its place as it is hidden, as it does while the hidden ones are shown, so that a second press is on the
- * same eye.
+ * same eye. There a second press on **Hide** shows the filter again at once, and one on **Unhide** does nothing.
  */
 function HideToggle({
   label,
@@ -263,7 +263,7 @@ function HideToggle({
   const action = isHidden ? 'Unhide' : 'Hide';
 
   function toggle(event: MouseEvent) {
-    if (!stays) {
+    if (isHidden || !stays) {
       passOverSecond(event);
     }
 
@@ -272,7 +272,14 @@ function HideToggle({
   }
 
   return (
-    <button type="button" class="drop" title={action} aria-label={`${action} ${label}`} onClick={toggle}>
+    <button
+      type="button"
+      class="drop"
+      title={action}
+      aria-label={`${action} ${label}`}
+      onClick={toggle}
+      onKeyDown={pressOnce}
+    >
       {icon(isHidden ? EYE_OFF_ICON : EYE_ICON)}
     </button>
   );
