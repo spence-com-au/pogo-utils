@@ -164,7 +164,7 @@ test('`personal` carries the owner and feedOptions fields the importer refuses a
 });
 
 test('a backup is named for the day it is built', () => {
-  expect(backupFileName(new Date(2026, 11, 26, 9))).toBe('PGSBackup-2026-12-26.dat');
+  expect(backupFileName(new Date(2026, 11, 26, 9))).toBe('PGSBackup-20261226.dat');
 });
 
 test('each waypoint is sorted by name, since PGSharp lists them in order', async () => {

@@ -687,15 +687,15 @@ patterns being numbered where that table names them, and the build says so when 
 ## Import into PGSharp
 
 The **PGSharp** tab on the **Integrations** page (`#/integrations?tab=pgsharp`,
-[`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup-DATE.dat` holding every route
-and waypoint here plus the nearby-feed filters from [`src/pgsharp/filters.ts`](src/pgsharp/filters.ts): `Shiny Hunting`,
-`100%`, `XXL` and `XXS`, each watching for what is not [marked on the Pokédex](#pokédex), and any the reader has saved.
-The panel lists the ones that go in the file, each with how many species it watches, and links to the Pokédex's PGSharp
-filters sheet, where they are switched off and added to. How many filters PGSharp takes and how long a name it shows
-have not been tested. No existing backup is needed: click **Download**, then import the file into PGSharp and type
-`pogo-utils` into its import prompt as the password. Importing replaces your routes, waypoints and nearby-feed filters
-and resets the feed menu’s two quick slots, which the format carries alongside and PGSharp’s importer refuses a backup
-without; the rest of your PGSharp profile is left as it was. Everything runs in the browser.
+[`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup-YYYYMMDD.dat` holding every
+route and waypoint here plus the nearby-feed filters from [`src/pgsharp/filters.ts`](src/pgsharp/filters.ts):
+`Shiny Hunting`, `100%`, `XXL` and `XXS`, each watching for what is not [marked on the Pokédex](#pokédex), and any the
+reader has saved. The panel lists the ones that go in the file, each with how many species it watches, and links to the
+Pokédex's PGSharp filters sheet, where they are switched off and added to. How many filters PGSharp takes and how long a
+name it shows have not been tested. No existing backup is needed: click **Download**, then import the file into PGSharp
+and type `pogo-utils` into its import prompt as the password. Importing replaces your routes, waypoints and nearby-feed
+filters and resets the feed menu’s two quick slots, which the format carries alongside and PGSharp’s importer refuses a
+backup without; the rest of your PGSharp profile is left as it was. Everything runs in the browser.
 
 The file is PGSharp's `HLXBKUP` container, sealed with AES-256-GCM under the password: a 10-byte envelope, a 16-byte
 salt and a 12-byte nonce, then the gzipped JSON payload with its 16-byte tag. PGSharp refuses the plain envelope on
