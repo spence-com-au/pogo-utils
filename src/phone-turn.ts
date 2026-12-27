@@ -15,10 +15,10 @@
  * pull it back and forth, and with Connect automatically off, or after a Disconnect, no tab asks.
  *
  * Each tab tells the others over a BroadcastChannel what it holds, so a tab without the turn can say which phone is
- * connected in another tab, or in a battle or busy there. A phone whose Pokémon were forgotten, or had a file opened
- * over them, is told as left unread, and the tab that takes it next leaves it so until Refresh is pressed. A Disconnect
- * is told as well, and holds off auto-hold in every tab as it does in its own until a phone is held again or Connect is
- * pressed: a phone let go of for an `adb` server stays let go of when the tab that let it go closes.
+ * connected in another tab, or in a battle or busy there. A phone whose Pokémon were forgotten, or replaced by a file's
+ * or a site backup's, is told as left unread, and the tab that takes it next leaves it so until Refresh is pressed. A
+ * Disconnect is told as well, and holds off auto-hold in every tab as it does in its own until a phone is held again or
+ * Connect is pressed: a phone let go of for an `adb` server stays let go of when the tab that let it go closes.
  *
  * A browser with no Web Locks, or that refuses the channel, has no line: every tab holds a phone as it can, and none
  * hears of the others. Chrome refuses the lock alone where it lets the site save nothing. The key a phone allows is

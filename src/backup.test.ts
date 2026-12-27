@@ -504,18 +504,18 @@ test('a write that fails in a full store puts back a value longer than the one w
 
 /** The corrections a restore runs, recorded as they happen. */
 async function runRestore(text: string) {
-  const calls: string[] = [];
-  const result = await restoreBackup(text, () => calls.push('restored'));
+  const calls: (readonly string[])[] = [];
+  const result = await restoreBackup(text, (names) => calls.push(names));
 
   return { calls, result };
 }
 
-test('a restore writes the file over what is stored and runs the corrections', async () => {
+test('a restore writes the file over what is stored and runs the corrections, told what came back', async () => {
   storage.setItem('pogo-utils:dismissed', JSON.stringify(['old']));
 
   const { calls, result } = await runRestore(backupOf({ dismissed: ['new'] }));
 
-  expect(calls).toEqual(['restored']);
+  expect(calls).toEqual([['settings']]);
   expect(storage.getItem('pogo-utils:dismissed')).toBe(JSON.stringify(['new']));
   expect(result).toEqual(['settings']);
 });

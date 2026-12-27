@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 
+import { POKEMON } from './backup-names.js';
 import { backupName, restoreBackup, writeBackup } from './backup.js';
 import { download } from './dom.js';
 import { said, storageRefusal } from './errors.js';
@@ -70,9 +71,9 @@ export function Settings() {
     try {
       const names = await restoreBackup(
         await file.text(),
-        () => {
+        (brought) => {
           eventStore.restored();
-          void inventoryStore.restored();
+          void inventoryStore.restored(brought.includes(POKEMON));
           announceImport();
         },
         () => {

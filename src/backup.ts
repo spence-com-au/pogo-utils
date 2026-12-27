@@ -439,13 +439,13 @@ async function putDatabasesBack(before: Map<string, Stores | null>, onBlocked?: 
  * page closes a reveal the reader had opened — so running them anyway would say nothing changed on the one render where
  * *Ended* had just emptied itself.
  *
- * `restored` runs the corrections once the keys are written. It is the caller's, since the corrections need the store
- * that owns them. `onBlocked` hears when a database waits on another tab that has it open, the restore carrying on once
- * that tab lets it go.
+ * `restored` runs the corrections once the keys are written, and is told the same names. It is the caller's, since the
+ * corrections need the store that owns them. `onBlocked` hears when a database waits on another tab that has it open,
+ * the restore carrying on once that tab lets it go.
  */
 export async function restoreBackup(
   text: string,
-  restored: () => void,
+  restored: (names: readonly string[]) => void,
   onBlocked?: () => void,
 ): Promise<string[] | null> {
   const backup = parseBackup(text);
@@ -468,7 +468,7 @@ export async function restoreBackup(
     throw e;
   }
 
-  restored();
+  restored(names);
 
   return names;
 }
