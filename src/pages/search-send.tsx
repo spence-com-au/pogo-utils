@@ -91,6 +91,9 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
   };
 }
 
+/** Has the browser ask before the page goes, as in a reload or a closed tab, which would end the send partway. */
+const ask = (event: Event) => event.preventDefault();
+
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** What a finished send says. */
@@ -98,10 +101,12 @@ const told = ({ added, already, cancelled }: Sent) =>
   `${cancelled ? 'Stopped: ' : ''}${added} added, ${already} already there.`;
 
 /**
- * A send: the names of the filters it sends, where each stands, null until the read says which the game holds, whether
- * the reader has asked it to stop, and what it said once it was over, null while it runs.
+ * A send: the serial of the phone it is to, the names of the filters it sends, where each stands, null until the read
+ * says which the game holds, whether the reader has asked it to stop, and what it said once it was over, null while it
+ * runs.
  */
 interface Run {
+  serial: string;
   labels: readonly string[];
   states: readonly SendState[] | null;
   stopping: boolean;
@@ -140,8 +145,10 @@ const sends = new SendStore();
  * while a battle has the phone.
  */
 async function send(phone: Phone, labels: readonly string[], searches: readonly Outgoing[]) {
+  const begun = { serial: phone.serial, labels, states: null, stopping: false };
+
   if (phoneStore.busy > 0) {
-    sends.set({ labels, states: null, stopping: false, said: 'The phone is busy. Try again once it is free.' });
+    sends.set({ ...begun, said: 'The phone is busy. Try again once it is free.' });
 
     return;
   }
@@ -149,7 +156,7 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
   const controller = new AbortController();
 
   sends.cancel = controller;
-  sends.set({ labels, states: null, stopping: false, said: null });
+  sends.set({ ...begun, said: null });
 
   await phoneStore.using(async () => {
     let close = () => Promise.resolve();
@@ -160,9 +167,15 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
 
       close = on.close;
 
+      // Not before the load above, which reloads the page itself where a deploy has taken a chunk away. The demo phone
+      // has nothing to lose.
+      if (phone.serial !== DEMO_SERIAL) {
+        addEventListener('beforeunload', ask);
+      }
+
       const sent = await sendSearches(on.favourites, searches, {
         signal: controller.signal,
-        progress: (states) => sends.set({ ...(sends.run ?? { labels, stopping: false, said: null }), states }),
+        progress: (states) => sends.set({ ...(sends.run ?? { ...begun, said: null }), states }),
       });
 
       said = told(sent);
@@ -173,8 +186,9 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
     // Said only once the game is back on the map, a few seconds on: Send to phone offers a new send with it, and one
     // pressed before then would find the phone still busy.
     await close().catch(() => undefined);
+    removeEventListener('beforeunload', ask);
     sends.cancel = null;
-    sends.set({ ...(sends.run ?? { labels, states: null, stopping: false }), said });
+    sends.set({ ...(sends.run ?? begun), said });
   });
 }
 
@@ -404,6 +418,11 @@ function Sender({ phone, own, hidden, order }: Shown & { phone: Phone }) {
   const [picking, setPicking] = useState<readonly string[]>([]);
 
   const running = run !== null && run.said === null;
+
+  // How a send ended is said for the phone it was to alone, and one under way whichever phone is held, since no other
+  // can start until it is over.
+  const line = run !== null && (running || run.serial === phone.serial) ? standing(run) : '';
+
   const shut = () => setView('shut');
 
   return (
@@ -421,7 +440,7 @@ function Sender({ phone, own, hidden, order }: Shown & { phone: Phone }) {
         >
           📱 Send to phone
         </button>{' '}
-        <span role="status">{run === null ? '' : standing(run)}</span>
+        <span role="status">{line}</span>
       </p>
       <SendDialog view={view} onShut={shut}>
         {/* The filters are composed only while they are picked, so a page that never sends composes none for it. */}

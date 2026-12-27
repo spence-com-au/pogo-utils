@@ -36,6 +36,8 @@ import {
   tabbed,
   taken,
   waitingAfter,
+  whyChanged,
+  whyLeftOut,
   wordAt,
   type Completion,
   type Owned,
@@ -75,10 +77,10 @@ export interface TypeaheadInputs {
   setEditing: (editing: boolean) => void;
 
   /**
-   * The tree a typed query reads as, put in place of the one there, the view its text says and what was left out of it
-   * (`readBox`).
+   * The tree a typed query reads as, put in place of the one there, the view its text says and a sentence on each
+   * phrase left out of it (`whyLeftOut`) and each number changed (`whyChanged`).
    */
-  setTree: (tree: Node, view: View, leftOut: readonly string[]) => void;
+  setTree: (tree: Node, view: View, changes: readonly string[]) => void;
 
   /** The view the text of a refused query says, its search leaving the tree as it is. */
   setView: (view: View) => void;
@@ -493,10 +495,11 @@ export function useTypeahead({
   function importTyped(text: string) {
     const { tree: typed, error: readError, view: wanted, leftOut } = readBox(text, views);
     const tree = typed === null ? null : speltOut(typed, rows ?? []);
+    const changes = [...leftOut.map(whyLeftOut), ...whyChanged(text)];
 
     if (tree === null && readError === null) {
       setRawError(null);
-      setTree(emptyState().tree, wanted, leftOut);
+      setTree(emptyState().tree, wanted, changes);
       dropTyped();
 
       return;
@@ -511,7 +514,7 @@ export function useTypeahead({
     if (laid === null) {
       setView(wanted);
     } else {
-      setTree(layoutOf(laid, known), wanted, leftOut);
+      setTree(layoutOf(laid, known), wanted, changes);
       dropTyped();
     }
   }

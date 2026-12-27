@@ -20,7 +20,7 @@
  * export's tags where the word starts with a `#`.
  */
 
-import { ATOMS, inLine, isAtomName, quoted, type Answer } from './atoms.js';
+import { ATOMS, inLine, isAtomName, NATIVE, quoted, type Answer } from './atoms.js';
 import { costumeSpellings, costumeTitle } from './costumes.js';
 import {
   among,
@@ -39,9 +39,20 @@ import { formShown } from '../pokedex/owned.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
-import { inGameWords, PUNCTUATION, read, words, type Read } from './parse.js';
+import { inGameWords, PUNCTUATION, read, spanOf, words, type Read } from './parse.js';
+import { copiesAs } from './query.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
-import { bounded, CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
+import {
+  bounded,
+  CATEGORIES,
+  IDS_BY_TERM,
+  RANGES,
+  RANGES_BY_ID,
+  SLOTS,
+  wanted,
+  type Category,
+  type Range,
+} from './terms.js';
 import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.js';
 import {
   GROUP_FIELDS,
@@ -1586,6 +1597,59 @@ export function whyLeftOut(phrase: string) {
     range === undefined ? 'a move after it' : `a number, as in \`${spanned(range, `${bounded(100, range)}`)}\``;
 
   return `\`${phrase}\` needs ${needs}, so it was left out.`;
+}
+
+/**
+ * What to type for a span that `range` has no such number for, and what that asks for: an IV as its own number rather
+ * than its bar, the HP that `100hp` may be or the month that `year2026-12` is. Undefined where nothing asks for it, as
+ * nothing does for `600hp`: `hp600` would be read as another number in its turn.
+ */
+function insteadOf(range: Range, span: string) {
+  const iv = ATOMS.get(NATIVE.find(({ pill }) => pill.kind === 'range' && pill.id === range.id)?.atom ?? '');
+  const month = span.replace(/-(?=\d$)/, '-0');
+
+  return [
+    ...(iv === undefined ? [] : [{ asks: `the ${iv.label} itself`, typed: `${iv.name}(${span})` }]),
+    ...(range.id === 'ivhp' ? [{ asks: 'its HP', typed: `hp${span}` }] : []),
+    ...(range.id === 'year' && /^\d+-\d+$/.test(month) ? [{ asks: 'one month', typed: `caught(${month})` }] : []),
+  ].find(({ typed }) => read(typed).tree !== null && whyChanged(typed).length === 0);
+}
+
+/**
+ * What the line under the box says of each span typed with a number its range does not go to, which `bounded` reads as
+ * the nearest one it does: what the span was read as, and what to type for the number itself.
+ */
+export function whyChanged(text: string): string[] {
+  const said = words(text.slice(0, tailOf(text).start)).map(({ start, end, leaf }) => {
+    const range = leaf.kind === 'range' ? RANGES_BY_ID.get(leaf.id) : undefined;
+    const typed = text.slice(start, end);
+    const span = range && spanOf(inGameWords(typed), range);
+
+    if (!range || !span) {
+      return '';
+    }
+
+    const numbers = [span.low, span.opened ? undefined : span.high];
+
+    if (numbers.every((one) => one === undefined || bounded(Number(one), range) === Number(one))) {
+      return '';
+    }
+
+    // Only the three IVs have a suffix.
+    const limits =
+      range.suffix === undefined
+        ? `The numbers for ${range.label} run from ${range.min ?? 0} to ${range.max} here`
+        : 'IVs count in bars from 0 to 4';
+    const instead = insteadOf(range, span.text);
+
+    return [
+      `${limits}, so \`${typed}\` was read as \`${leafText(leaf)}\`.`,
+      instead && ` For ${instead.asks}, type \`${instead.typed}\``,
+      instead && (copiesAs(instead.typed) === null ? ', which works on this page only.' : '.'),
+    ].join('');
+  });
+
+  return [...new Set(said)].filter((one) => one !== '');
 }
 
 /**

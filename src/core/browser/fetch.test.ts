@@ -103,6 +103,48 @@ test('a file is waited for as long as more of it arrives, and given up once noth
   }
 });
 
+test('one file of many is waited for while another still arrives, and given up once none does', async () => {
+  vi.useFakeTimers();
+
+  try {
+    const { untilSilent } = await load();
+    const bodies: ReadableStreamDefaultController<Uint8Array>[] = [];
+
+    const read = untilSilent((signal, hear) => {
+      signal.addEventListener('abort', () => bodies.at(-1)?.error(signal.reason));
+
+      const files = Array.from(
+        { length: 3 },
+        () => new Response(new ReadableStream({ start: (controller) => void bodies.push(controller) })),
+      );
+
+      return Promise.allSettled(files.map((file) => hear(file).text()));
+    });
+
+    const [quick, slow] = bodies;
+    const dot = new TextEncoder().encode('.');
+
+    // The slow one's first byte is 30 seconds in, twice what silence is given.
+    for (const body of [quick, quick, slow]) {
+      await vi.advanceTimersByTimeAsync(10_000);
+      body?.enqueue(dot);
+    }
+
+    quick?.close();
+    slow?.close();
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    expect(await read).toEqual([
+      { status: 'fulfilled', value: '..' },
+      { status: 'fulfilled', value: '.' },
+      { status: 'rejected', reason: new Error('nothing arrived for 15 seconds') },
+    ]);
+    expect(vi.getTimerCount(), 'no timer left behind').toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('the game master is fetched once, however many ask', async () => {
   const { gameData } = await load();
 

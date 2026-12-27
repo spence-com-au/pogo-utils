@@ -9,8 +9,9 @@
  * new build too from reloading the page on every try is that the document the reload brings reports it instead, unless
  * another deploy has replaced that build meanwhile.
  *
- * A battle on a phone ends with the document, so while one runs nothing is reloaded and the failure is reported. So is
- * one with no connection behind it, where the browser's own error would take the place of the whole site.
+ * A battle on a phone and a send to one end with the document, so while either runs nothing is reloaded and the failure
+ * is reported. So is one with no connection behind it, where the browser's own error would take the place of the whole
+ * site.
  */
 
 import { fetchOk, PATIENCE_MS } from './core/fetch-ok.mts';
@@ -42,8 +43,8 @@ const reloadedInto = (() => {
 export class ReloadHeldOff extends Error {}
 
 /**
- * Whether the browser would ask the reader before it lets the document go, as it does while a battle runs on a phone.
- * Heard from whatever has asked it to, so that nothing has to tell this module as well.
+ * Whether the browser would ask the reader before it lets the document go, as it does while a phone is in a battle or
+ * being sent filters. Heard from whatever has asked it to, so that nothing has to tell this module as well.
  */
 const wouldAsk = () => !dispatchEvent(new Event('beforeunload', { cancelable: true }));
 

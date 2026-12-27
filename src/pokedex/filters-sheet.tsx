@@ -202,7 +202,10 @@ export function FiltersSheet({
   }
 
   const search = searchOf(state);
-  const saved = choices.own.find((one) => one.search === search);
+
+  // Read and written again, since storage or a backup can hold one with its toggles in the order they were pressed.
+  const saved = choices.own.find((one) => searchOf(fromFragment(one.search)) === search);
+
   const { hunt, watches } = watchedBy(search, marks, types);
   const count = watches.length.toLocaleString(LOCALE);
 

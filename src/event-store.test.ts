@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { KEYS, loadPrefs } from './event-prefs.js';
-import { mergeEvents } from './event-schedule.js';
+import { mergeEvents, timeRange } from './event-schedule.js';
 import {
   admits,
   EventStore,
@@ -11,6 +11,7 @@ import {
   NOTHING_REVEALED,
   type CardsFilter,
 } from './event-store.js';
+import { LOCALE } from './locale.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
 import type { StampedEvent } from './event-feed.js';
@@ -541,6 +542,34 @@ test('a refetch that finds neither file keeps the events already loaded, so no t
 
   expect(store.failed).toBe('offline');
   expect(ids(store)).toEqual(['b']);
+});
+
+test('once the computer is in another time zone, an event is at its local time there', async () => {
+  const { store, fetchList } = storeOver([
+    feedEvent('local'),
+    feedEvent('worldwide', { start: '2099-01-01T20:00:00Z', end: '2099-01-02T20:00:00Z' }),
+  ]);
+
+  const times = () => store.events.map((ev) => timeRange(ev, new Date()));
+
+  /** A time with this one in it, as this machine's own English writes it. */
+  const at = (hour: number) =>
+    expect.stringContaining(new Date(2099, 0, 1, hour).toLocaleTimeString(LOCALE, { timeStyle: 'short' }));
+
+  onTestFinished(() => void vi.unstubAllEnvs());
+  vi.stubEnv('TZ', 'America/Denver');
+  await store.load();
+  expect(times()).toEqual([at(10), at(13)]);
+
+  vi.stubEnv('TZ', 'America/Los_Angeles');
+  store.followZone();
+  expect(times()).toEqual([at(10), at(12)]);
+
+  // A refresh finds the zone changed as well, also one that finds neither file.
+  vi.stubEnv('TZ', 'America/New_York');
+  fetchList.mockRejectedValue(new Error('offline'));
+  await store.load();
+  expect(times()).toEqual([at(10), at(15)]);
 });
 
 test('the shell and the Events page opening together fetch once', async () => {
