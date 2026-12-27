@@ -176,7 +176,7 @@ test('a tile is a link to its species under the search that is on, which only a 
   expect(opened()).toBe(true);
 });
 
-test('an entry that closes gives the focus to its tile, or to its neighbour once a mark takes that off the grid', () => {
+test('an entry that closes gives the focus to its tile, or to a neighbour once a mark takes it off the grid', () => {
   const { page, tile } = grid('m=xxl&q=saur&f=hunt-xxl&n=2');
   const all = [...page.getElementsByTagName('*')];
   const [dialog] = all.filter((one) => one.getAttribute('class') === 'detail') as [Element];
@@ -239,7 +239,7 @@ test('a tile marked among the missing ones keeps its place until Done', () => {
   expect(shown()).toEqual(['0001', '0003']);
 });
 
-test('Enter held down is one press, on the marking and search buttons, a tile and an entry’s switches and Close', () => {
+test('Enter held is one press, on the marking and search buttons, a tile and an entry’s switches and Close', () => {
   const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
 
   for (const [attribute, value] of [
