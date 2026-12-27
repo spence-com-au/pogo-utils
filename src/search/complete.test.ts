@@ -988,6 +988,11 @@ test('with no export open, an atom is offered what the game master has of what t
   expect(possibleAt('+pichu & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
   expect(possibleAt('family(raichu) & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
 
+  // A name reaches a species by a later word as well, as the judge reads it.
+  expect(possibleAt('koko & species(|')).toEqual(['Tapu Koko']);
+  expect(possibleAt('mime & species(|')).toEqual(['Mr. Mime', 'Mime Jr.']);
+  expect(possibleAt('+mime & form(|')).toEqual(possibleAt('+mime jr. & form(|'));
+
   // A costume is asked for by its title or by the game master's name for it, the whole of either in quotes.
   expect(possibleAt('costume(go fest 2026 cap) & species(|')).toEqual(['Pikachu']);
   expect(possibleAt('costume(gofest 2026 cap) & species(|')).toEqual(['Pikachu']);

@@ -29,9 +29,11 @@ import {
   folded,
   inForm,
   readings,
+  remembered,
   sameValue,
   starts,
   startsShown,
+  startsSpecies,
   text as textNeedle,
 } from './kinds.js';
 import { eventTitle } from './events.js';
@@ -776,9 +778,9 @@ const MARKED = /^[#@<>]/u;
  * costume, a family or a dex number, and leaves every other part unsure, which rules nothing out: `shiny` narrows
  * nothing, there being no Pokémon to say which are shiny. Parts are joined the way the judge joins them.
  *
- * A name is read as the species it starts, there being no nicknames or tags to read it as: `pikachu & costume(` is
- * offered Pikachu's costumes. A name that starts no species, such as `pvp`, could only be a nickname or a tag, and
- * narrows nothing.
+ * A name is read as the species it finds (`startsSpecies`), there being no nicknames or tags to read it as:
+ * `pikachu & costume(` is offered Pikachu's costumes. A name that finds no species, such as `pvp`, could only be a
+ * nickname or a tag, and narrows nothing.
  */
 function allowing(rest: Node, guises: readonly Guise[]) {
   const families = new Map<string, ReadonlySet<string>>();
@@ -794,6 +796,11 @@ function allowing(rest: Node, guises: readonly Guise[]) {
 
     return found;
   };
+
+  // The species a word finds, none where it finds no species.
+  const speciesFound = remembered(
+    (name) => new Set(guises.flatMap(({ species }) => (startsSpecies(species, name) ? [species] : []))),
+  );
 
   const familiesNamed = new Map<string, ReadonlySet<string>>();
 
@@ -817,11 +824,13 @@ function allowing(rest: Node, guises: readonly Guise[]) {
       return found.size === 0 ? null : found.has(guise.family);
     }
 
-    if (MARKED.test(name) || IDS_BY_TERM.has(name.toLowerCase()) || startingWith(name).size === 0) {
+    if (MARKED.test(name) || IDS_BY_TERM.has(name.toLowerCase())) {
       return null;
     }
 
-    return starts(guise.species, name);
+    const reached = speciesFound(name);
+
+    return reached.size === 0 ? null : reached.has(guise.species);
   };
 
   const leaf = (node: Leaf, guise: Guise): Answer => {

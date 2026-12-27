@@ -751,6 +751,34 @@ test('a name is folded as the suggestions fold it, and text that folds to nothin
   expect(ask('ピカ', mime)).toBe('no');
 });
 
+test('a name finds a species by a later word in its name, but not a nickname or a family', () => {
+  const of = (species: string, dex: number): Row => ({ ...PIKACHU, species, dex, nickname: null });
+
+  const rows = [
+    of('Tapu Koko', 785),
+    of('Ho-Oh', 250),
+    of('Mr. Mime', 122),
+    of('Mime Jr.', 439),
+    of('Bulbasaur', 1),
+    { ...PIKACHU, nickname: 'Big Koko' },
+    { ...PIKACHU, nickname: 'Mr. Mime' },
+  ];
+  const found = (query: string) => rows.filter((row) => ask(query, row) === 'yes').map(({ dex }) => dex);
+
+  expect(found('koko')).toEqual([785]);
+  expect(found('kok')).toEqual([785]);
+  expect(found('oh')).toEqual([250]);
+  expect(found('jr')).toEqual([439]);
+  expect(found('mime')).toEqual([122, 439]);
+  expect(found('!mime')).toEqual([785, 250, 1, 25, 25]);
+  expect(found('mr. mime')).toEqual([122, 25]);
+
+  // Not from the middle of a word.
+  expect(found('saur')).toEqual([]);
+  expect(found('oko')).toEqual([]);
+  expect(found('+koko')).toEqual([]);
+});
+
 test('a type half typed after `<` or `>` finds no species whose name starts with it', () => {
   const watchog: Row = { ...PIKACHU, species: 'Watchog', dex: 505 };
   const steelix: Row = { ...PIKACHU, species: 'Steelix', dex: 208 };

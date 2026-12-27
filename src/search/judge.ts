@@ -10,8 +10,8 @@
  * `!evolve` dropped would match everything, where every Pokémon it touches is one this cannot answer for.
  *
  * Where the game's own matching is not written down this takes the reading that is likeliest and says so beside it: a
- * name matches the start of a species or a nickname, `@move` the start of a move's name, and `>type` counts the fast
- * move and the first charged move only, as the community phrase list reports.
+ * name matches the start of a species, of a later word in one or of a nickname, `@move` the start of a move's name, and
+ * `>type` counts the fast move and the first charged move only, as the community phrase list reports.
  */
 
 import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
@@ -22,7 +22,7 @@ import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, inLine, quoted, tagged, type Answer } from './atoms.js';
 import { maybeCostumed } from './costumes.js';
-import { remembered, starts } from './kinds.js';
+import { remembered, starts, startsSpecies } from './kinds.js';
 import { dexOf } from './species.js';
 import { IDS_BY_TERM, NO_SECOND_MOVE, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -909,12 +909,13 @@ export function judging({ rows, data, now }: Collection) {
 
   function naming(text: string) {
     const species = reaching(text)?.species;
+    const beginsSpecies = remembered((name) => startsSpecies(name, text));
     const begins = remembered((name) => starts(name, text));
 
-    // The start of a species' name or a nickname, or the whole of a tag's, where `#` completes one. The export names
-    // every tag, so a tag only ever adds a yes.
+    // The start of a species' name, of a later word in it or of a nickname, or the whole of a tag's, where `#`
+    // completes one. The export names every tag, so a tag only ever adds a yes.
     return (row: Row): Answer =>
-      (species?.has(numberOf(row)) ?? (row.species !== null && begins(row.species))) ||
+      (species?.has(numberOf(row)) ?? (row.species !== null && beginsSpecies(row.species))) ||
       (row.nickname !== null && begins(row.nickname)) ||
       (row.tags.length > 0 && taggedAs(text, row)) ||
       (row.species === null ? null : false);

@@ -179,7 +179,10 @@ export function SearchHelp({
           <dt>
             <code>pika</code>
           </dt>
-          <dd>A word finds Pokémon whose species or nickname starts with it, or whose tag is that word.</dd>
+          <dd>
+            A word finds Pokémon whose species or nickname starts with it, or whose tag is that word. A later word of
+            the species works too: <code>koko</code> finds Tapu Koko.
+          </dd>
         </dl>
 
         <h3>Functions</h3>
