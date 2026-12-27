@@ -70,9 +70,10 @@ const REACH = 40;
 /**
  * Passes over a press that comes within `AGAIN` of this one and in the same place, on whatever is there by then, and
  * has `instead` take it. For a press that moves the page under the pointer: a filter's, which changes the height of the
- * box over the list, its ✕ or one that closes a dialog over it. Not told by `isRepeated`, since a phone can count a
- * second tap as a first one while a reader still means the two as one. A press by the keyboard, or by the page itself
- * as `pressAgain` makes, has no place, so none is taken for a second of it, nor is it taken for one.
+ * box over the list, its ✕, its eye where hiding takes it off the list or one that closes a dialog over it. Not told by
+ * `isRepeated`, since a phone can count a second tap as a first one while a reader still means the two as one. A press
+ * by the keyboard, or by the page itself as `pressAgain` makes, has no place, so none is taken for a second of it, nor
+ * is it taken for one.
  */
 export function passOverSecond({ clientX, clientY, detail }: MouseEvent, instead = () => {}) {
   if (detail === 0) {
@@ -242,11 +243,29 @@ export function useFilters() {
 /** What `useFilters` hands the panel and the dialog. */
 export type Filters = ReturnType<typeof useFilters>;
 
-/** The eye on a filter in the Filters panel: open while it is shown, struck through while hidden. */
-function HideToggle({ label, isHidden, onToggle }: { label: string; isHidden: boolean; onToggle: () => void }) {
+/**
+ * The eye on a filter in the Filters panel: open while it is shown, struck through while hidden. `stays` is whether a
+ * filter keeps its place as it is hidden, as it does while the hidden ones are shown, so that a second press is on the
+ * same eye.
+ */
+function HideToggle({
+  label,
+  isHidden,
+  stays,
+  onToggle,
+}: {
+  label: string;
+  isHidden: boolean;
+  stays: boolean;
+  onToggle: () => void;
+}) {
   const action = isHidden ? 'Unhide' : 'Hide';
 
-  function toggle() {
+  function toggle(event: MouseEvent) {
+    if (!stays) {
+      passOverSecond(event);
+    }
+
     keepFocus('#filtersLabel button, .filters .saved', '.drop');
     onToggle();
   }
@@ -791,7 +810,12 @@ export function FiltersPanel({
                     <span>{builtIn.label}</span>
                     <span class="note">{builtIn.note}</span>
                   </button>
-                  <HideToggle label={builtIn.label} isHidden={shut} onToggle={() => toggleHidden(builtIn.id)} />
+                  <HideToggle
+                    label={builtIn.label}
+                    isHidden={shut}
+                    stays={showHidden}
+                    onToggle={() => toggleHidden(builtIn.id)}
+                  />
                 </>,
               );
             }
@@ -816,6 +840,7 @@ export function FiltersPanel({
                 <HideToggle
                   label={label}
                   isHidden={entry.own.hidden ?? false}
+                  stays={showHidden}
                   onToggle={() => changeOwnFilters((list) => withToggledOwnFilter(list, label))}
                 />
                 <button
