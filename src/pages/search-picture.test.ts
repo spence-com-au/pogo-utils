@@ -35,6 +35,7 @@ function results(
 ) {
   const words: string[] = [];
   const pictures: string[] = [];
+  const asked: { url: string; signal: AbortSignal }[] = [];
   const gradient = { addColorStop() {} };
 
   const context = new Proxy({} as Record<string, unknown>, {
@@ -60,6 +61,7 @@ function results(
   vi.stubGlobal('window', {});
   vi.stubGlobal('history', { state: null });
   vi.stubGlobal('XMLSerializer', XMLSerializer);
+  vi.stubGlobal('requestAnimationFrame', () => {});
   vi.stubGlobal('getComputedStyle', () => ({ fontFamily: 'sans-serif' }));
   vi.stubGlobal(
     'Image',
@@ -67,7 +69,8 @@ function results(
       async decode() {}
     },
   );
-  vi.stubGlobal('fetch', async (url: string) => {
+  vi.stubGlobal('fetch', async (url: string, { signal }: { signal: AbortSignal }) => {
+    asked.push({ url, signal });
     await answer();
 
     return new Response(url, { status });
@@ -133,7 +136,19 @@ function results(
     options.debounceRendering = (draw) => draw();
   };
 
-  return { words, pictures, png, button, box, counts: counts?.firstChild, dialog, save, said: () => said?.textContent };
+  return {
+    words,
+    pictures,
+    asked,
+    png,
+    button,
+    box,
+    counts: counts?.firstChild,
+    dialog,
+    form,
+    save,
+    said: () => said?.textContent,
+  };
 }
 
 const pikachu = byForm('PikachuNormal');
@@ -193,6 +208,34 @@ test('asks for every image at once, so that none waits on another', async () => 
   save();
   await vi.waitFor(() => expect(download).toHaveBeenCalled());
   expect(new Set(pictures).size).toBe(rows.length);
+});
+
+test('fetches the images while it asks for the title, once each', async () => {
+  const { button, asked, pictures, form } = results([pikachu, byForm('CharmanderNormal')]);
+
+  press(button as Element);
+  expect(asked).toHaveLength(2);
+
+  send(form as Element, { type: 'submit', preventDefault() {} });
+  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+  expect(pictures.toSorted()).toEqual(asked.map(({ url }) => url).toSorted());
+  expect(asked).toHaveLength(2);
+});
+
+test('stops fetching them where the dialog is closed, but not where it saves', async () => {
+  const { button, asked, form, said } = results([pikachu], { answer: () => new Promise(() => {}) });
+  const close = () => send(form?.parentNode as Element, { type: 'close' });
+
+  press(button as Element);
+  expect(asked.map(({ signal }) => signal.aborted)).toEqual([false]);
+  close();
+  expect(asked.map(({ signal }) => signal.aborted)).toEqual([true]);
+  expect(said()).toBe('');
+
+  press(button as Element);
+  send(form as Element, { type: 'submit', preventDefault() {} });
+  close();
+  expect(asked.map(({ signal }) => signal.aborted)).toEqual([true, false]);
 });
 
 test('says so where some of the images did not load, but not of one the other site does not have', async () => {

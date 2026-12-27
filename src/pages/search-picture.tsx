@@ -37,14 +37,16 @@ async function iconImage(icon: VNode, { width, height }: { width: number; height
 }
 
 /**
- * The pictures at `urls` by their URL, and how many failed to load, telling `onShare` how far along it is. One the
- * other site does not have is no failure: the page's card goes without it too, and saving again would not bring it.
+ * The pictures `cards` are drawn with by their URL, and how many failed to load, telling `onShare` how far along it is.
+ * One the other site does not have is no failure: the page's card goes without it too, and saving again would not bring
+ * it. Nor is one `signal` stopped.
  *
  * Fetched rather than put in an `<img>`, so that those that never arrive are given up on. All are asked for at once,
  * for the browser to queue, since most of the time goes on waiting for each to start. On a slow connection each can
  * then take as long as all of them, so it is silence from the lot that is given up on and not a slow one.
  */
-async function picturesAt(urls: readonly string[], signal: AbortSignal, onShare: (share: number) => void) {
+async function picturesOf(cards: readonly PictureCard[], signal: AbortSignal, onShare: (share: number) => void) {
+  const urls = [...new Set(cards.flatMap(({ sprite, art }) => [sprite, art]).filter((url) => typeof url === 'string'))];
   const pictures = new Map<string, ImageBitmap>();
   let done = 0;
   let failed = 0;
@@ -63,8 +65,10 @@ async function picturesAt(urls: readonly string[], signal: AbortSignal, onShare:
             throw new Error(httpStatus(response));
           }
         } catch (error) {
-          failed += 1;
-          console.error(`${url}: ${said(error)}`);
+          if (!signal.aborted) {
+            failed += 1;
+            console.error(`${url}: ${said(error)}`);
+          }
         }
 
         done += 1;
@@ -74,6 +78,13 @@ async function picturesAt(urls: readonly string[], signal: AbortSignal, onShare:
   });
 
   return { pictures, failed };
+}
+
+/** Frees the memory `pictures` take, some 180 MB for 700 of them, ahead of the browser's own time for it. */
+function letGo(pictures: ReadonlyMap<string, ImageBitmap>) {
+  for (const picture of pictures.values()) {
+    picture.close();
+  }
 }
 
 /** The images a card is drawn with, by the URL of a sprite or an art and by the kind of a mark. */
@@ -189,11 +200,37 @@ function drawCard(
   write(extra, extraLine);
 }
 
-/** The PNG of `cards` under `title` and the day of their export, and how many of its images failed to load. */
+/**
+ * What `canvas` holds as a PNG, or null where the browser could not write it. Chromium writes one between two frames,
+ * and puts it off for up to a second on a page that draws none, as this one does once its dialog has closed. So it is
+ * asked for frames until the PNG is there.
+ */
+async function pngOf(canvas: HTMLCanvasElement) {
+  let written = false;
+
+  const draw = () => {
+    if (!written) {
+      requestAnimationFrame(draw);
+    }
+  };
+
+  draw();
+
+  const png = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+
+  written = true;
+
+  return png;
+}
+
+/**
+ * The PNG of `cards` under `title` and the day of their export, drawn once all their pictures are `coming` no more, and
+ * how many of those failed to load.
+ */
 async function pictureOf(
   { cards, title, exportedOn }: { cards: readonly PictureCard[]; title: string; exportedOn: Date | null },
+  coming: ReturnType<typeof picturesOf>,
   signal: AbortSignal,
-  onShare: (share: number) => void,
 ): Promise<{ png: Blob; failed: number }> {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
@@ -201,8 +238,6 @@ async function pictureOf(
   if (context === null) {
     throw new Error('the browser gave no canvas');
   }
-
-  const urls = [...new Set(cards.flatMap(({ sprite, art }) => [sprite, art]).filter((url) => typeof url === 'string'))];
 
   const [clouds, marks, { pictures, failed }] = await Promise.all([
     iconImage(CLOUDS, CLOUD),
@@ -212,7 +247,7 @@ async function pictureOf(
           [kind, await iconImage(icon, { width: MARK, height: MARK }, COLOURS.marks[kind])] as const,
       ),
     ),
-    picturesAt(urls, signal, onShare),
+    coming,
   ]);
 
   signal.throwIfAborted();
@@ -263,14 +298,11 @@ async function pictureOf(
     drawCard(context, one, { pictures, marks: new Map(marks), clouds }, font);
   }
 
-  const png = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+  const png = await pngOf(canvas);
 
   // Safari on an iPhone keeps a canvas's memory well after it is done with, and has room for only a few this large.
   canvas.width = 0;
-
-  for (const picture of pictures.values()) {
-    picture.close();
-  }
+  letGo(pictures);
 
   if (png === null) {
     throw new Error('the browser could not write it');
@@ -281,10 +313,10 @@ async function pictureOf(
 
 /**
  * The button that saves the results as a picture, with a bar while their images are fetched and a line for what went
- * wrong. It opens a dialog that asks for the picture's title first. `listed` is the cards on the page, `cardOf` what
- * the picture shows of each and `title` what it calls them where the reader gives it no title of their own. Where the
- * cards are groups, the dialog offers to leave out how many each holds: `uncounted` is the title without the counts,
- * and null for cards that are not.
+ * wrong. It opens a dialog that asks for the picture's title first, and fetches the images meanwhile. `listed` is the
+ * cards on the page, `cardOf` what the picture shows of each and `title` what it calls them where the reader gives it
+ * no title of their own. Where the cards are groups, the dialog offers to leave out how many each holds: `uncounted` is
+ * the title without the counts, and null for cards that are not.
  */
 export function SavePicture<T>({
   listed,
@@ -300,8 +332,8 @@ export function SavePicture<T>({
   exportedOn: Date | null;
 }) {
   const [label, setLabel] = useBrieflySaid('Save picture');
-  const [share, setShare] = useState<number | null>(null);
-  const working = useRef<AbortController | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [share, setShare] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   // Kept once it is saved, so that saving it again does not have the reader say it again.
@@ -314,22 +346,53 @@ export function SavePicture<T>({
   const [problem, setProblem] = useState<{ of: readonly T[]; words: string } | null>(null);
   const tell = (words: string) => setProblem({ of: listed, words });
 
-  useEffect(() => () => working.current?.abort(), []);
+  // The images asked for as the dialog opened, until it saves them or closes, and what stops those being saved.
+  const early = useRef<ReturnType<typeof fetchImages> | null>(null);
+  const working = useRef<AbortController | null>(null);
+
+  function fetchImages() {
+    const controller = new AbortController();
+
+    setShare(0);
+
+    return { of: listed, controller, coming: picturesOf(listed.map(cardOf), controller.signal, setShare) };
+  }
+
+  function dropEarly() {
+    early.current?.controller.abort();
+    void early.current?.coming.then(({ pictures }) => letGo(pictures));
+    early.current = null;
+  }
+
+  useEffect(
+    () => () => {
+      dropEarly();
+      working.current?.abort();
+    },
+    [],
+  );
 
   function ask() {
     if (listed.length > MOST_CARDS) {
       tell(`One picture holds ${MOST_CARDS.toLocaleString(LOCALE)} cards at most. Search for fewer, or group them.`);
     } else {
+      early.current = fetchImages();
       dialogRef.current?.showModal();
     }
   }
 
   async function save() {
-    const controller = new AbortController();
+    // The phone can send other cards while the dialog is open.
+    if (early.current?.of !== listed) {
+      dropEarly();
+    }
 
+    const { controller, coming } = early.current ?? fetchImages();
+
+    early.current = null;
     working.current = controller;
     setProblem(null);
-    setShare(0);
+    setSaving(true);
 
     try {
       const cards = listed.map(cardOf);
@@ -340,8 +403,8 @@ export function SavePicture<T>({
           title: typed.trim() || heading,
           exportedOn,
         },
+        coming,
         controller.signal,
-        setShare,
       );
 
       download(png, `pokemon-${dated(new Date())}.png`, 'image/png');
@@ -355,24 +418,30 @@ export function SavePicture<T>({
         tell(`Could not save the picture: ${said(error)}`);
       }
     } finally {
-      setShare(null);
+      setSaving(false);
     }
   }
 
   return (
     <div class="saving offer">
-      <button type="button" class="back" {...greyed(share !== null, ask)}>
+      <button type="button" class="back" {...greyed(saving, ask)}>
         {label}
       </button>
-      {share !== null && <progress value={share} aria-label="Drawing the picture" />}
+      {saving && <progress value={share} aria-label="Drawing the picture" />}
       {/* Drawn empty until there is something to say, since a screen reader follows only a region already there. */}
       <span role="status">{problem?.of === listed && problem.words}</span>
-      <dialog ref={dialogRef} class="modal naming" aria-labelledby="picturingLabel" {...closeOnBackdrop}>
+      <dialog
+        ref={dialogRef}
+        class="modal naming"
+        aria-labelledby="picturingLabel"
+        onClose={dropEarly}
+        {...closeOnBackdrop}
+      >
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            dialogRef.current?.close();
             void save();
+            dialogRef.current?.close();
           }}
         >
           <h2 id="picturingLabel">Save picture</h2>
