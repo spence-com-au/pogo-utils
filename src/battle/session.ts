@@ -77,15 +77,18 @@ export class Session extends Store {
 
   /**
    * Plays `count` battles of `mode` on the phone `store` holds, its game data loaded first so that a failure to load
-   * any leaves the phone untouched. `stop` calls it off at any point before it has begun.
+   * any leaves the phone untouched. Another phone held by then is left untouched too, as is the same one connected
+   * again. `stop` calls it off at any point before it has begun.
    */
   async start(store: PhoneStore, { mode, count }: { mode: Mode; count: number }): Promise<void> {
     if (this.phase.kind === 'connecting' || this.phase.kind === 'running') {
       return;
     }
 
+    const { phone } = store;
+
     this.playing = { mode, count };
-    this.#demo = store.phone?.serial === DEMO_SERIAL;
+    this.#demo = phone?.serial === DEMO_SERIAL;
     this.status = undefined;
     this.told = [];
     this.#calledOff = new AbortController();
@@ -113,6 +116,15 @@ export class Session extends Store {
       // The reason is the browser's own words, and names a file of the site's.
       console.error(said(error));
       this.#neverBegan('Could not start the battle. Check your connection and press Start again.');
+      return;
+    }
+
+    // Asked with nothing awaited between this and `lend`, which takes whichever phone is held.
+    if (store.phone !== phone) {
+      this.#neverBegan(
+        `${phone?.name ?? 'The phone'} was disconnected before the battle began.` +
+          (store.phone ? ' Press Start again to play on the phone connected now.' : ''),
+      );
       return;
     }
 
