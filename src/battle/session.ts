@@ -33,6 +33,11 @@ export type Phase =
 /** How a run called off before it began ends, with no `run`, as there is no phone or battle to show. */
 const CALLED_OFF: Phase = { kind: 'over', lines: ['Stopped.'], failed: false };
 
+const STARTING = 'Starting the battle and waiting for the phone’s screen…';
+
+/** While the OCR engine loads: about 1.5 MB of code, compressed, and its 4.1 MB model, which the browser then keeps. */
+const LOADING = 'Loading what reads the phone’s screen, about 6 MB the first time…';
+
 /** Events kept, the oldest let go: far more than the tab shows, as `live` keeps more than a terminal is tall. */
 const KEPT = 1_000;
 
@@ -113,12 +118,9 @@ export class Session extends Store {
 
     const { data, icons, typeIcons, meta, pvpoke } = loaded;
     let run: Run;
+    let loading = false;
 
-    this.#set({
-      kind: 'connecting',
-      message: 'Starting the battle and waiting for the phone’s screen…',
-      stopping: false,
-    });
+    this.#set({ kind: 'connecting', message: STARTING, stopping: false });
 
     try {
       run = await lend(
@@ -128,10 +130,23 @@ export class Session extends Store {
         undefined,
         undefined,
         signal,
+        (ready) => {
+          loading = !ready;
+
+          if (!signal.aborted) {
+            this.#set({ kind: 'connecting', message: ready ? STARTING : LOADING, stopping: false });
+          }
+        },
       );
     } catch (error) {
       if (error === signal.reason) {
         this.#set(CALLED_OFF);
+        return;
+      }
+
+      // What fails while the OCR engine loads says by itself what to check, the connection or the phone's cable.
+      if (loading) {
+        this.#neverBegan(said(error));
         return;
       }
 

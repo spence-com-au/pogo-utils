@@ -79,6 +79,7 @@ async function setUp(
   open: (serial: string) => Promise<Connection>,
   bases: string[] = [],
   serial = 'pixel',
+  load = () => Promise.resolve(),
 ) {
   const store = new PhoneStore();
   const held = fakeConnection(serial, H264, log);
@@ -99,7 +100,7 @@ async function setUp(
     (base) => {
       bases.push(base);
 
-      return { tsv: () => Promise.resolve(''), terminate: () => Promise.resolve() };
+      return { load, tsv: () => Promise.resolve(''), terminate: () => Promise.resolve() };
     },
   );
 
@@ -221,6 +222,48 @@ test('puts the phone back as found once the page takes it back, where the Worker
   expect(next.ran, 'nothing left kept').toEqual([]);
 });
 
+test('begins only once the OCR engine is ready, telling the page meanwhile, with the phone kept awake', async () => {
+  const there = fakeConnection('pixel', H264);
+  const spawned = vi.spyOn(there.connection, 'spawn');
+  let ready = () => {};
+  const loading = new Promise<void>((resolve) => (ready = resolve));
+  const { store, start, reconnect } = await setUp(
+    [],
+    () => Promise.resolve(there.connection),
+    [],
+    'pixel',
+    () => loading,
+  );
+  const engine = vi.fn();
+  const lending = lend(store, PLAY, told().report, start, reconnect, undefined, engine);
+
+  await vi.waitFor(() => expect(engine).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(engine.mock.calls).toEqual([[false]]);
+  expect(there.ran.at(-1)).toBe('svc power stayon usb');
+  expect(spawned, 'its screen not watched yet').not.toHaveBeenCalled();
+
+  ready();
+
+  const run = await lending;
+  expect(engine.mock.calls).toEqual([[false], [true]]);
+  run.stop();
+  await run.ended;
+});
+
+test('fails with why the OCR engine did not load, and puts the phone back as found', async () => {
+  const there = fakeConnection('pixel', H264);
+  const load = () => Promise.reject(new Error('could not load what reads the phone’s screen'));
+  const { store, start, reconnect, back } = await setUp([], () => Promise.resolve(there.connection), [], 'pixel', load);
+
+  await expect(lend(store, PLAY, told().report, start, reconnect)).rejects.toThrow(
+    new Error('could not load what reads the phone’s screen'),
+  );
+
+  expect(there.ran.at(-1)).toMatch(/^settings put global stay_on_while_plugged_in/);
+  expect(store.phone).toBe(back.connection);
+});
+
 test('fails with why the Worker could not reach the phone, and holds the phone again all the same', async () => {
   const log: string[] = [];
   const { store, start, reconnect, back } = await setUp(log, () =>
@@ -273,6 +316,22 @@ test('called off before the first frame, waits for the Worker to let the phone g
   ]);
   expect(store.phone).toBe(back.connection);
   expect(store.lent).toBeNull();
+});
+
+test('called off as the OCR engine loads, puts the phone back as found without waiting for it', async () => {
+  const there = fakeConnection('pixel', H264);
+  const load = () => new Promise<void>(() => {});
+  const { store, start, reconnect, back } = await setUp([], () => Promise.resolve(there.connection), [], 'pixel', load);
+  const calledOff = new AbortController();
+  const engine = vi.fn();
+  const run = lend(store, PLAY, told().report, start, reconnect, calledOff.signal, engine);
+
+  await vi.waitFor(() => expect(engine).toHaveBeenCalled());
+  calledOff.abort();
+
+  await expect(run).rejects.toBe(calledOff.signal.reason);
+  expect(there.ran.at(-1)).toMatch(/^settings put global stay_on_while_plugged_in/);
+  expect(store.phone).toBe(back.connection);
 });
 
 test('called off before the first frame, ends the demo phone’s Worker at once, which holds no device', async () => {

@@ -241,6 +241,53 @@ test('a stop before the phone’s first frame calls the lend off, and tells a ph
   expect(session.phase).toMatchObject({ failed: true, lines: [expect.any(String), 'the phone is unplugged'] });
 });
 
+test('an OCR engine that does not load ends the run as failed, with why alone', async () => {
+  vi.mocked(lend).mockImplementation(async (_store, _play, _report, _start, _reconnect, _signal, engine) => {
+    engine?.(false);
+    throw new Error('could not load what reads the phone’s screen. Check your connection and try again.');
+  });
+
+  const session = new Session();
+  await session.start(STORE, PLAY);
+
+  expect(session.phase).toStrictEqual({
+    kind: 'over',
+    lines: ['could not load what reads the phone’s screen. Check your connection and try again.'],
+    failed: true,
+  });
+});
+
+test('while the OCR engine loads the page says so, unless it is stopping', async () => {
+  let engine: (ready: boolean) => void = () => undefined;
+  vi.mocked(lend).mockImplementation(
+    (_store, _play, _report, _start, _reconnect, signal, told = () => undefined) =>
+      new Promise((_, reject) => {
+        engine = told;
+        signal?.addEventListener('abort', () => setTimeout(() => reject(signal.reason)));
+      }),
+  );
+
+  const session = new Session();
+  const started = session.start(STORE, PLAY);
+  await settle();
+  const waiting = session.phase;
+
+  engine(false);
+  expect(session.phase).toStrictEqual({
+    kind: 'connecting',
+    message: 'Loading what reads the phone’s screen, about 6 MB the first time…',
+    stopping: false,
+  });
+
+  engine(true);
+  expect(session.phase).toStrictEqual(waiting);
+
+  session.stop();
+  engine(false);
+  expect(session.phase).toStrictEqual({ kind: 'connecting', message: 'Stopping…', stopping: true });
+  await started;
+});
+
 test('a run that begins just as it is called off is already stopping', async () => {
   const { run, resolve } = aRun();
   lendUntilCalledOff(() => Promise.resolve(run));

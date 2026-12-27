@@ -19,8 +19,8 @@ const keptModel = () =>
 
 /**
  * The WebAssembly Tesseract, its worker and cores found against `base`, the page's URL. Tesseract.js resolves a
- * relative path against the page itself, but in a Worker it takes one as it is, and the worker it starts from a blob
- * has no URL of its own to resolve one against, so a battle's Worker hands its page's.
+ * relative path against the page itself, but in a Worker it takes one as it is, which is then found against a script's
+ * address rather than the page's, so a battle's Worker hands its page's.
  */
 export function wasmEngine(base: string, progress?: (fraction: number) => void) {
   return tesseractWasm({

@@ -68,7 +68,7 @@ export interface WasmOptions {
  * integer division by zero that kills the process there and the module instance here, so it reads as nothing read the
  * way `tesseractCli` answers that; anything else is thrown.
  */
-export function tesseractWasm(options: WasmOptions): Engine & { terminate(): Promise<void> } {
+export function tesseractWasm(options: WasmOptions): Engine & { load(): Promise<void>; terminate(): Promise<void> } {
   const idle: Worker[] = [];
 
   /** Every worker started and not yet let go, idle or reading, which is what `terminate` has to stop. */
@@ -86,11 +86,24 @@ export function tesseractWasm(options: WasmOptions): Engine & { terminate(): Pro
 
   const create = (cacheMethod: 'write' | 'refresh' | 'none') =>
     new Promise<Worker>((resolve, reject) => {
+      // With no `why` where it is the worker's own script, of which a browser says nothing more.
+      const failed = (why: unknown = 'its worker’s script did not load') =>
+        reject(
+          new Error('could not load what reads the phone’s screen. Check your connection and try again.', {
+            cause: new Error(String(why)),
+          }),
+        );
+
       createWorker('eng', OEM.LSTM_ONLY, {
         langPath: options.langPath,
         gzip: false,
         cacheMethod,
         ...(options.workerPath === undefined ? {} : { workerPath: options.workerPath }),
+
+        // Started from a blob, as is the default, a worker whose script does not load throws an error of its own. That
+        // goes on to what started it, from a battle's Worker to the page, and ends the run in the browser's words.
+        workerBlobURL: false,
+
         ...(options.corePath === undefined ? {} : { corePath: options.corePath }),
         logger: (message: { status: string; progress: number }) => {
           if (message.status === 'loading language traineddata') {
@@ -100,13 +113,8 @@ export function tesseractWasm(options: WasmOptions): Engine & { terminate(): Pro
 
         // All that says a model did not load, `createWorker` then answering nothing. A read that fails is told here as
         // well, to no effect with its worker made by then, and with no handler would be thrown past everything.
-        errorHandler: (why: unknown) =>
-          reject(
-            new Error('could not load what reads the phone’s screen. Check your connection and try again.', {
-              cause: new Error(String(why)),
-            }),
-          ),
-      }).then(resolve, reject);
+        errorHandler: failed,
+      }).then(resolve, failed);
     });
 
   /** Whether the kept model is the pinned one, which it is not where none is kept or the browser refuses storage. */
@@ -232,6 +240,12 @@ export function tesseractWasm(options: WasmOptions): Engine & { terminate(): Pro
   };
 
   return {
+    /**
+     * Starts the first worker ahead of any read, for a caller that has to know once everything a read needs has been
+     * downloaded.
+     */
+    load: async () => give(await take()),
+
     tsv: async (image, psm, whitelist) => {
       const worker = await take();
       const parameters: Record<string, string> = { tessedit_pageseg_mode: String(psm), debug_file: '/dev/null' };
