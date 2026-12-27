@@ -11,7 +11,8 @@
  *
  * A battle on a phone and a send to one end with the document, so while either runs nothing is reloaded and the failure
  * is reported. So is one with no connection behind it, where the browser's own error would take the place of the whole
- * site.
+ * site. A file the reader has just opened would go with the document too, so it is carried over the reload, and the
+ * failure reported where it cannot be.
  */
 
 import { fetchOk, PATIENCE_MS } from './core/fetch-ok.mts';
@@ -68,7 +69,14 @@ async function latestBuild(): Promise<string | null> {
   return main?.status === 'fulfilled' ? (main.value.headers.get('ETag') ?? '') : null;
 }
 
-export async function loadChunk<T>(load: () => Promise<T>): Promise<T> {
+/**
+ * What `load` imports. `carry` runs before a reload that would lose something the reader gave the page, to keep it for
+ * the next document, and answers whether it did. Where it did not, there is no reload.
+ */
+export async function loadChunk<T>(
+  load: () => Promise<T>,
+  carry: () => Promise<boolean> = () => Promise.resolve(true),
+): Promise<T> {
   try {
     return await load();
   } catch (e) {
@@ -86,6 +94,10 @@ export async function loadChunk<T>(load: () => Promise<T>): Promise<T> {
 
     // Reloaded for once already, and nothing says that another reload would bring a newer build than that one did.
     if (reloadedInto !== null && (build === '' || build === reloadedInto)) {
+      throw e;
+    }
+
+    if (!(await carry())) {
       throw e;
     }
 

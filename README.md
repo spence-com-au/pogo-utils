@@ -28,7 +28,8 @@ query string and have no opinion about which page they are on.
 
 Each page is reached through `import()`, so the chunk holding Leaflet is fetched only by the tabs that need it rather
 than by every reader of the events calendar. A battle on a phone fetches the rest as it starts, since a deploy can take
-them away while it runs and the reload that would fetch the new ones would end it. Where a script the site starts with
+them away while it runs and the reload that would fetch the new ones would end it. An export opened where a deploy has
+taken away what reads it is kept in the browser over that reload and read after it. Where a script the site starts with
 does not load, none of its code runs, so `index.html` holds the message and the button that say so.
 
 The one exception is the notifications control in the top bar, which every tab shows: it lists the events the Events

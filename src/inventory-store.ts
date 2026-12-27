@@ -7,6 +7,10 @@
  * export the browser would not keep stands in for the kept copy until the page is closed. Never published — the export
  * is the account itself, so it stays in the browser.
  *
+ * What reads an export is fetched only as one is read, so an update since the page loaded can have taken it away, and
+ * the page then loads itself again, as `chunks.ts` says. An export opened from a file or a folder is carried over that
+ * and read after it, while one on a phone is still there to read again.
+ *
  * On Android, where the browser can keep a folder the reader picked, as Chrome can, the export in the folder PGSharp
  * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since, and
  * once a site backup is restored: `export-file.ts` says why only there, why the folder rather than the file, and how
@@ -32,6 +36,9 @@ export type Status = { state: 'idle' } | { state: 'reading' } | { state: 'failed
 const DATABASE = `${KEY_PREFIX}inventory`;
 const STORE = 'export';
 const LATEST = 'latest';
+
+/** The key in that store of an export whose read an update cut off, as text, until the page has loaded itself again. */
+const CARRIED = 'carried';
 
 /**
  * What is kept: the export as it was read, when, and the trainer the parse found. `trainer` is optional for a record
@@ -64,10 +71,14 @@ async function storedCopy(): Promise<Kept | null> {
 
 /**
  * `inventory-read.ts`, fetched once a read starts. Where it or the game master does not load, the export is not at
- * fault, so what the reader can do stands in place of a read's result and the reason goes to the console.
+ * fault, so what the reader can do stands in place of a read's result and the reason goes to the console. `carry` is
+ * `loadChunk`'s, for an export that is nowhere but in this document.
  */
-const reader = (read: (module: typeof import('./inventory-read.js')) => Promise<Result>): Promise<Result> =>
-  loadChunk(() => import('./inventory-read.js'))
+const reader = (
+  read: (module: typeof import('./inventory-read.js')) => Promise<Result>,
+  carry?: () => Promise<boolean>,
+): Promise<Result> =>
+  loadChunk(() => import('./inventory-read.js'), carry)
     .then(read)
     .catch((error: unknown) => {
       console.error(`could not load what reads the inventory: ${said(error)}`);
@@ -139,6 +150,12 @@ export class InventoryStore extends Store {
   /** Whether the browser refused to keep the last read, which then lasts only until the page is closed. */
   unkept = false;
 
+  /** Whether the browser kept what the last read had to keep, once it has answered: true where that is nothing. */
+  written = Promise.resolve(true);
+
+  /** Whether this document opened an export carried over a reload, for the panel it was opened in to come back too. */
+  resumed = false;
+
   /**
    * Set while a read lands for a trainer other than the one the kept copy belongs to: the panel shows a prompt, and
    * `answerReplace` lets the reader say whether to replace the kept copy or keep it. Null outside a prompt.
@@ -199,9 +216,6 @@ export class InventoryStore extends Store {
    * once it is kept, after a Forget and where another tab or a site backup has kept one since.
    */
   #unsaved: Kept | null = null;
-
-  /** Whether the browser kept what the last read had to keep, once it has answered: true where that is nothing. */
-  #written = Promise.resolve(true);
 
   /**
    * The open prompt's resolver, called by `answerReplace` with the reader's choice, or by cancellation with `false`.
@@ -494,8 +508,48 @@ export class InventoryStore extends Store {
   open(file: Blob): Promise<boolean | 'declined'> {
     return this.#land(
       'file',
-      reader((module) => module.fileRows(file)),
+      reader(
+        (module) => module.fileRows(file),
+        () => this.#carry(file),
+      ),
     );
+  }
+
+  /**
+   * Keeps the `file` being read for `resume`, as an update has the page load itself again. Answers whether it is kept,
+   * which it is not after a Forget or where the browser refuses storage.
+   */
+  async #carry(file: Blob): Promise<boolean> {
+    try {
+      const text = await file.text();
+
+      if (this.#reading !== 'file') {
+        return false;
+      }
+
+      await inStore(DATABASE, STORE, 'readwrite', (store) => store.put(text, CARRIED));
+
+      return true;
+    } catch (error) {
+      console.error(`could not carry the export over a reload: ${said(error)}`);
+
+      return false;
+    }
+  }
+
+  /**
+   * Opens the export that `#carry` kept, where it kept one, over what `restore` brings back. It is deleted first, so
+   * that one the page cannot survive is not opened again on every visit.
+   */
+  async resume(): Promise<void> {
+    // Storage the browser refuses holds nothing.
+    const text: unknown = await inStore(DATABASE, STORE, 'readonly', (store) => store.get(CARRIED)).catch(() => null);
+
+    if (typeof text === 'string') {
+      await inStore(DATABASE, STORE, 'readwrite', (store) => store.delete(CARRIED));
+      this.resumed = true;
+      await this.open(new Blob([text]));
+    }
   }
 
   /**
@@ -674,7 +728,7 @@ export class InventoryStore extends Store {
 
       // Kept for the next visit only once the export itself is, so one whose write was refused or cut off is read again
       // then.
-      if (await this.#written) {
+      if (await this.written) {
         await keepFolder(this.#picked);
       }
     }
@@ -722,7 +776,7 @@ export class InventoryStore extends Store {
     // going down the accept path.
     this.#dropPending();
 
-    this.#written = Promise.resolve(true);
+    this.written = Promise.resolve(true);
     this.#reading = source;
     this.status = { state: 'reading' };
     this.emit();
@@ -799,12 +853,12 @@ export class InventoryStore extends Store {
       if (willKeep) {
         void this.#mark(landed.rows);
         this.#unsaved = kept;
-        this.#written = this.#keep((store) => store.put(kept, LATEST), {
+        this.written = this.#keep((store) => store.put(kept, LATEST), {
           type: 'kept',
           file: source === 'file',
         });
 
-        void this.#written.then((written) => {
+        void this.written.then((written) => {
           if (written && this.#unsaved === kept) {
             this.#unsaved = null;
           }
@@ -900,7 +954,7 @@ export class InventoryStore extends Store {
     this.#forget();
 
     await Promise.all([
-      this.#keep((store) => store.delete(LATEST), { type: 'forgot' }),
+      this.#keep((store) => store.clear(), { type: 'forgot' }),
       canKeep() ? keepFolder(null) : undefined,
     ]);
   }
@@ -908,7 +962,7 @@ export class InventoryStore extends Store {
   /**
    * Drops the demo phone's made-up rows and whatever came with it, then reads the kept copy back: a real export the
    * reader had opened or read off a real phone before trying the demo. Nothing kept leaves the panel reading as it did
-   * before the demo. The write side is left alone, so within this store only `clear`'s delete takes a kept copy out of
+   * before the demo. The write side is left alone, so within this store only `clear` takes a kept copy out of
    * IndexedDB.
    *
    * A file still being read goes on without the demo phone, to land or to ask whether to replace the kept copy. One
@@ -1016,7 +1070,11 @@ async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
  */
 async function markOwn(rows: readonly Row[]): Promise<boolean> {
   try {
-    const { markHeld } = await loadChunk(() => import('./pokedex/held.js'));
+    // An export the browser would not keep goes with the document, so it is not reloaded over one.
+    const { markHeld } = await loadChunk(
+      () => import('./pokedex/held.js'),
+      () => inventoryStore.written,
+    );
 
     // Not where they were forgotten as the chunk came in, in any tab, which may have taken their marks off.
     return inventoryStore.rows === rows && markHeld(rows);
@@ -1030,6 +1088,7 @@ async function markOwn(rows: readonly Row[]): Promise<boolean> {
 export const inventoryStore = new InventoryStore(phoneStore, markOwn);
 
 void inventoryStore.restore();
+void inventoryStore.resume();
 
 /** The document's store, with the calling component redrawn whenever it changes. */
 export function useInventory(): InventoryStore {

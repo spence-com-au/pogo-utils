@@ -202,6 +202,25 @@ test('a chunk a deploy took away while the document would ask before it goes is 
   expect(reload).toHaveBeenCalledTimes(1);
 });
 
+test('what the reader gave the page is kept before a reload, or nothing is reloaded', async () => {
+  const loadChunk = await load();
+
+  await expect(loadChunk(gone, async () => false)).rejects.toThrow('Failed to fetch dynamically imported module');
+  expect(reload).not.toHaveBeenCalled();
+
+  expect(await settled(loadChunk(gone, async () => calls.push('kept') > 0))).toBe(false);
+  expect(calls.slice(-2)).toEqual(['kept', 'reload']);
+});
+
+test('nothing is kept for the next document where the page is not to be reloaded', async () => {
+  const carry = vi.fn(async () => true);
+
+  vi.stubGlobal('navigator', { onLine: false });
+
+  await expect((await load())(gone, carry)).rejects.toThrow('Failed to fetch dynamically imported module');
+  expect(carry).not.toHaveBeenCalled();
+});
+
 test('offline, the failure is reported rather than reloaded for', async () => {
   vi.stubGlobal('navigator', { onLine: false });
 

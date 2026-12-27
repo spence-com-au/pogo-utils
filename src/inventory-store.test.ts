@@ -233,6 +233,88 @@ test.each([
   expect(told).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Failed to fetch dynamically imported module'));
 });
 
+/**
+ * Has an update take away what reads an export, as `loadChunk` has it: the page loads itself again once the export is
+ * carried, which is when this answers, and the failure is thrown where it is not.
+ */
+function updated(): Promise<void> {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  return new Promise((reloading) => {
+    mocks.loadChunk.mockImplementation(async (_: unknown, carry: () => Promise<boolean>) => {
+      if (!(await carry())) {
+        throw new Error('Failed to fetch dynamically imported module');
+      }
+
+      reloading();
+
+      return new Promise(() => {});
+    });
+  });
+}
+
+/** The next document's store, with what reads an export to be had again. */
+async function reloaded() {
+  mocks.loadChunk.mockImplementation((load: () => Promise<unknown>) => load());
+
+  const next = new InventoryStore(new PhoneStore());
+
+  await Promise.all([next.restore(), next.resume()]);
+
+  return next;
+}
+
+test('an export opened after an update is read once the page has loaded itself again, and only then', async () => {
+  numbered();
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['1']));
+
+  const reloading = updated();
+  void store.open(new Blob(['2']));
+  await reloading;
+
+  const next = await reloaded();
+  expect(next.rows).toStrictEqual([{ dex: 2 }]);
+  expect(next.resumed).toBe(true);
+  await kept([{ dex: 2 }]);
+
+  // What is kept by then is a newer one, as another tab reads it.
+  await store.open(new Blob(['3']));
+
+  const later = await reloaded();
+  expect(later.rows).toStrictEqual([{ dex: 3 }]);
+  expect(later.resumed).toBe(false);
+});
+
+test('an export the browser would not carry over the reload after an update fails in plain words', async () => {
+  const store = new InventoryStore(phones);
+
+  void updated();
+  vi.stubGlobal('indexedDB', undefined);
+  await store.open(new Blob(['the export']));
+  expect(store.status).toStrictEqual({ state: 'failed', reason: NOT_LOADED });
+});
+
+test('a Forget before or after an export is carried over a reload keeps it from being opened', async () => {
+  const store = new InventoryStore(phones);
+
+  void updated();
+
+  const opening = store.open(new Blob(['the export']));
+  await store.clear();
+  expect(await opening).toBe(false);
+  expect((await reloaded()).resumed).toBe(false);
+
+  void updated();
+  void store.open(new Blob(['the export']));
+  await vi.waitFor(async () =>
+    expect(await inStore('pogo-utils:inventory', 'export', 'readonly', (at) => at.count())).toBe(1),
+  );
+  await store.clear();
+  expect((await reloaded()).resumed).toBe(false);
+});
+
 test('a failed read keeps the rows the last one landed', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the export']));
@@ -1841,6 +1923,19 @@ test('the rows are said to be marked once they are, and not where the marks were
   expect(store.marked).toBe(false);
 });
 
+test('an export the browser would not keep is not reloaded over to mark the Pokédex from it', async () => {
+  onTestFinished(() => inventoryStore.clear());
+
+  /** What `loadChunk` was told as it last fetched what marks the Pokédex. */
+  const carries = () => (mocks.loadChunk.mock.lastCall as [unknown, () => Promise<boolean>])[1]();
+
+  await inventoryStore.open(new Blob(['the export']));
+  expect(await carries()).toBe(true);
+
+  await openUnkept(inventoryStore, 'the export');
+  expect(await carries()).toBe(false);
+});
+
 /** A Forget in another tab may have taken its marks off by then, which would only put them back. */
 test('an export forgotten before the Pokédex is marked from it marks nothing', async () => {
   let mark = () => {};
@@ -2185,7 +2280,9 @@ test('clear forgets an open prompt and resolves it as declined', async () => {
 });
 
 test('a visit with nothing kept leaves no database behind', async () => {
-  await new InventoryStore(phones).restore();
+  const store = new InventoryStore(phones);
+
+  await Promise.all([store.restore(), store.resume()]);
 
   expect(await indexedDB.databases()).toEqual([]);
 });
