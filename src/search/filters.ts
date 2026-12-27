@@ -18,11 +18,12 @@
 
 import { fold, foldKeepingSymbols } from '../pokemon/names.js';
 import { atomsIn, unquoted } from './atoms.js';
+import { laidOut } from './layout.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import { loadChoice, storeChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
 import { read } from './parse.js';
-import { builtInTree, fromFragment } from './query.js';
+import { builtInTree, fromFragment, toFragment } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
 import { type AtomLeaf, group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 import { isDefaultSort, type View } from './view.js';
@@ -449,17 +450,23 @@ const asksNothing = (node: Node): boolean =>
       : node.parts.length === 0 || node.parts.some(asksNothing);
 
 /**
- * The tree with each `filter(…)` in it replaced by that filter's search, and a filter that refers to another expanded
- * in turn. A reference to a name `filters` does not hold stays the pill it is, as does one that would come back round
- * to a filter it is already inside, which a list restored from elsewhere could hold though saving refuses one:
- * `unknown` names both, for the page to say and to turn Copy off over.
+ * The tree with each `filter(…)` in it that `which` picks, which is every one unless it says otherwise, replaced by
+ * that filter's search, and a filter that refers to another expanded in turn. A reference to a name `filters` does not
+ * hold stays the pill it is, as does one that would come back round to a filter it is already inside, which a list
+ * restored from elsewhere could hold though saving refuses one: `unknown` names both, for the page to say and to turn
+ * Copy off over.
  */
-export function expanded(node: Node, filters: Lookup = lookup(), inside: readonly string[] = []): Node {
+export function expanded(
+  node: Node,
+  filters: Lookup = lookup(),
+  inside: readonly string[] = [],
+  which: (reference: AtomLeaf) => boolean = () => true,
+): Node {
   if (isGroup(node)) {
-    return { ...node, parts: node.parts.map((part) => expanded(part, filters, inside)) };
+    return { ...node, parts: node.parts.map((part) => expanded(part, filters, inside, which)) };
   }
 
-  if (!isReference(node)) {
+  if (!isReference(node) || !which(node)) {
     return node;
   }
 
@@ -470,7 +477,7 @@ export function expanded(node: Node, filters: Lookup = lookup(), inside: readonl
     return node;
   }
 
-  const search = expanded(tree, filters, [...inside, key]);
+  const search = expanded(tree, filters, [...inside, key], which);
 
   return node.negated ? negated(search) : search;
 }
@@ -524,16 +531,12 @@ export const unknown = (node: Node): string[] => [...new Set(references(node).ma
 
 const references = (node: Node) => atomsIn(node).filter(isReference);
 
-/**
- * Whether saving `filter` into `own` would make it refer to itself, directly or through other filters, which saving
- * refuses rather than leave a search that would never finish expanding.
- */
-export function refersToItself(filter: OwnFilter, own: readonly OwnFilter[]): boolean {
+/** Whether a search refers to `filter` once that is saved into `own`, directly or through other filters. */
+function referringTo(filter: OwnFilter, own: readonly OwnFilter[]) {
   const filters = lookup(withOwnFilter(own, filter));
   const self = filters.get(keyOf(filter.label));
-  const seen = new Set<string>();
 
-  const reaches = (node: Node): boolean =>
+  const reaches = (node: Node, seen: Set<string>): boolean =>
     references(node).some(({ value }) => {
       const key = keyOf(value);
       const tree = filters.get(key);
@@ -549,8 +552,30 @@ export function refersToItself(filter: OwnFilter, own: readonly OwnFilter[]): bo
 
       seen.add(key);
 
-      return tree !== undefined && reaches(tree);
+      return tree !== undefined && reaches(tree, seen);
     });
 
-  return reaches(fromFragment(filter.fragment).tree);
+  return (node: Node) => reaches(node, new Set());
+}
+
+/**
+ * Whether saving `filter` into `own` would make it refer to itself, directly or through other filters, which saving
+ * refuses rather than leave a search that would never finish expanding.
+ */
+export const refersToItself = (filter: OwnFilter, own: readonly OwnFilter[]): boolean =>
+  referringTo(filter, own)(fromFragment(filter.fragment).tree);
+
+/**
+ * `filter` as it goes into `own`, each reference that would have it refer to itself opened up into the search it names
+ * until then: `filter(Tradeable) & !legendary` saved as Tradeable is what Tradeable was, without the Legendary ones.
+ * One that names no filter yet, or that a list restored from elsewhere already holds in a loop, has nothing to open up
+ * into and stays, for `refersToItself` to tell.
+ */
+export function withoutItself(filter: OwnFilter, own: readonly OwnFilter[]): OwnFilter {
+  const refers = referringTo(filter, own);
+  const state = fromFragment(filter.fragment);
+
+  return refers(state.tree)
+    ? { ...filter, fragment: toFragment({ ...state, tree: laidOut(expanded(state.tree, lookup(own), [], refers)) }) }
+    : filter;
 }

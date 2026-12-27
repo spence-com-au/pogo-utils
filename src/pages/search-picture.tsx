@@ -3,6 +3,7 @@
  * and where, and this draws it on a canvas, which holds every card whatever the grid has drawn.
  */
 
+import { zipSync } from 'fflate';
 import { cloneElement, render, type VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
@@ -16,7 +17,16 @@ import { greyed } from '../focus.js';
 import { LOCALE } from '../locale.js';
 import { closeOnBackdrop } from '../popover.js';
 import { dayOf } from '../search/detail.js';
-import { COLOURS, layOut, MOST_CARDS, SIZES, TEXT_WIDTH, type PictureCard, type Placed } from '../search/picture.js';
+import {
+  COLOURS,
+  GRIDS,
+  layOut,
+  MOST_CARDS,
+  SIZES,
+  TEXT_WIDTH,
+  type PictureCard,
+  type Placed,
+} from '../search/picture.js';
 import { passOverSecond } from './search-filters.js';
 import { CLOUDS, CORNERS, OVERLAYS } from './search-icons.js';
 
@@ -225,22 +235,8 @@ async function pngOf(canvas: HTMLCanvasElement) {
   return png;
 }
 
-/**
- * The PNG of `cards` under `title` and the day of their export, drawn once all their pictures are `coming` no more, and
- * how many of those failed to load.
- */
-async function pictureOf(
-  { cards, title, exportedOn }: { cards: readonly PictureCard[]; title: string; exportedOn: Date | null },
-  coming: ReturnType<typeof picturesOf>,
-  signal: AbortSignal,
-): Promise<{ png: Blob; failed: number }> {
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d');
-
-  if (context === null) {
-    throw new Error('the browser gave no canvas');
-  }
-
+/** What the cards are drawn with, once their pictures are `coming` no more, and how many of those failed to load. */
+async function imagesOf(coming: ReturnType<typeof picturesOf>): Promise<{ images: Images; failed: number }> {
   const [clouds, marks, { pictures, failed }] = await Promise.all([
     iconImage(CLOUDS, CLOUD),
     Promise.all(
@@ -252,7 +248,20 @@ async function pictureOf(
     coming,
   ]);
 
-  signal.throwIfAborted();
+  return { images: { pictures, marks: new Map(marks), clouds }, failed };
+}
+
+/** The PNG of `cards` under `title` and a line of `about` them, `columns` across or as `layOut` has it. */
+async function pictureOf(
+  { cards, title, about, columns }: { cards: readonly PictureCard[]; title: string; about: string; columns?: number },
+  images: Images,
+): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+
+  if (context === null) {
+    throw new Error('the browser gave no canvas');
+  }
 
   const { fontFamily } = getComputedStyle(document.body);
   const font = (size: number, weight = 400) => `${weight} ${size}px ${fontFamily}`;
@@ -263,11 +272,12 @@ async function pictureOf(
     return context.measureText(line).width;
   };
 
-  const { heading, placed, width, height, scale } = layOut(title, cards, {
-    title: widthIn(font(22, 700)),
-    name: widthIn(font(13, 600)),
-    extra: widthIn(font(11)),
-  });
+  const { heading, placed, width, height, scale } = layOut(
+    title,
+    cards,
+    { title: widthIn(font(22, 700)), name: widthIn(font(13, 600)), extra: widthIn(font(11)) },
+    columns,
+  );
 
   // Sizing a canvas resets everything set on it, so this comes before the rest.
   canvas.width = Math.floor(width * scale);
@@ -284,20 +294,14 @@ async function pictureOf(
   context.font = font(22, 700);
   heading.forEach((line, index) => context.fillText(line, margin, margin + 14 + index * titleLine, width - 2 * margin));
 
-  if (exportedOn !== null) {
-    context.fillStyle = COLOURS.muted;
-    context.font = font(13);
-    context.fillText(
-      `As of ${dayOf(exportedOn.getTime(), { locale: LOCALE })}`,
-      margin,
-      margin + 38 + (heading.length - 1) * titleLine,
-    );
-  }
+  context.fillStyle = COLOURS.muted;
+  context.font = font(13);
+  context.fillText(about, margin, margin + 38 + (heading.length - 1) * titleLine);
 
   context.textAlign = 'center';
 
   for (const one of placed) {
-    drawCard(context, one, { pictures, marks: new Map(marks), clouds }, font);
+    drawCard(context, one, images, font);
   }
 
   const png = await pngOf(canvas);
@@ -305,21 +309,21 @@ async function pictureOf(
   // Safari on an iPhone keeps a canvas's memory well after it is done with, and has room for only a few this large.
   canvas.width = 0;
 
-  letGo(pictures);
-
   if (png === null) {
     throw new Error('the browser could not write it');
   }
 
-  return { png, failed };
+  return png;
 }
 
 /**
  * The button that saves the results as a picture, with a bar while their images are fetched and a line for what went
- * wrong. It opens a dialog that asks for the picture's title first, and fetches the images meanwhile. `listed` is the
- * cards on the page, `cardOf` what the picture shows of each and `title` what it calls them where the reader gives it
- * no title of their own. Where the cards are groups, the dialog offers to leave out how many each holds: `uncounted` is
- * the title without the counts, and null for cards that are not.
+ * wrong. It opens a dialog that asks for the picture's title first, and fetches the images meanwhile. The dialog also
+ * offers to hold each picture to so many cards, and saves as many as that takes in one ZIP, since Chromium drops any
+ * downloads past ten in a second without a word. `listed` is the cards on the page, `cardOf` what the picture shows of
+ * each and `title` what it calls them where the reader gives it no title of their own. Where the cards are groups, the
+ * dialog offers to leave out how many each holds: `uncounted` is the title without the counts, and null for cards that
+ * are not.
  */
 export function SavePicture<T>({
   listed,
@@ -344,6 +348,9 @@ export function SavePicture<T>({
   const [counts, setCounts] = useState(true);
   const bare = !counts && uncounted !== null;
   const heading = bare ? uncounted : title;
+  const [grid, setGrid] = useState<(typeof GRIDS)[number] | null>(null);
+  const limit = grid === null ? listed.length : grid.columns * grid.rows;
+  const total = Math.ceil(listed.length / limit);
 
   // What went wrong, said for as long as the page lists the cards it went wrong for.
   const [problem, setProblem] = useState<{ of: readonly T[]; words: string } | null>(null);
@@ -399,23 +406,47 @@ export function SavePicture<T>({
     setSaving(true);
 
     try {
-      const cards = listed.map(cardOf);
+      const cards = listed.map(cardOf).map((card) => (bare ? { ...card, number: '' } : card));
+      const day = exportedOn === null ? [] : [`As of ${dayOf(exportedOn.getTime(), { locale: LOCALE })}`];
+      const { images, failed } = await imagesOf(coming);
 
-      const { png, failed } = await pictureOf(
-        {
-          cards: bare ? cards.map((card) => ({ ...card, number: '' })) : cards,
-          title: chosen,
-          exportedOn,
-        },
-        coming,
-        controller.signal,
-      );
+      // A browser takes out what a file's name cannot hold, but nothing does for those in a ZIP, where a slash would
+      // make a folder. Nor does Chromium save anything under one of over 244 bytes on Linux, and a character can take
+      // four.
+      const named = [...chosen.replaceAll(/[\\/:*?"<>|]/g, '_')].slice(0, 50).join('');
+      const name = `${named} ${dated(new Date())}`;
+      const files: Record<string, Uint8Array> = {};
 
-      // A browser takes out what a file's name cannot hold, but Chromium saves nothing under one of over 244 bytes on
-      // Linux, and a character can be four.
-      const named = [...chosen].slice(0, 50).join('');
+      for (let at = 0; at < total; at += 1) {
+        const part = total === 1 ? [] : [`${at + 1} of ${total}`];
 
-      download(png, `${named} ${dated(new Date())}.png`, 'image/png');
+        const png = await pictureOf(
+          {
+            cards: cards.slice(at * limit, (at + 1) * limit),
+            title: chosen,
+            about: [...day, ...part].join(' · '),
+            columns: grid?.columns,
+          },
+          images,
+        );
+
+        controller.signal.throwIfAborted();
+
+        if (total === 1) {
+          download(png, `${name}.png`, 'image/png');
+        } else {
+          // Numbered to one length, so that they are in order wherever they are listed by name.
+          const number = String(at + 1).padStart(String(total).length, '0');
+
+          files[`${name} (${number} of ${total}).png`] = new Uint8Array(await png.arrayBuffer());
+        }
+      }
+
+      if (total > 1) {
+        // A PNG is compressed already.
+        download(zipSync(files, { level: 0 }), `${name}.zip`, 'application/zip');
+      }
+
       setLabel('Saved');
 
       if (failed > 0) {
@@ -427,6 +458,7 @@ export function SavePicture<T>({
       }
     } finally {
       setSaving(false);
+      void coming.then(({ pictures }) => letGo(pictures));
     }
   }
 
@@ -463,6 +495,22 @@ export function SavePicture<T>({
             autofocus
             onInput={(event) => setTyped(event.currentTarget.value)}
           />
+          <label for="pictureLimit">Cards in each picture</label>
+          <select
+            id="pictureLimit"
+            class="field"
+            value={grid?.columns ?? ''}
+            onChange={({ currentTarget: { value } }) =>
+              setGrid(GRIDS.find(({ columns }) => String(columns) === value) ?? null)
+            }
+          >
+            <option value="">No limit</option>
+            {GRIDS.map(({ columns, rows }) => (
+              <option key={columns} value={columns}>
+                {columns * rows} ({columns} × {rows})
+              </option>
+            ))}
+          </select>
           {uncounted !== null && (
             <label class="toggle">
               <input type="checkbox" checked={counts} onChange={(event) => setCounts(event.currentTarget.checked)} />
@@ -475,7 +523,7 @@ export function SavePicture<T>({
               Cancel
             </button>
             <button type="submit" class="confirm">
-              Save
+              {total > 1 ? `Save ${total} in a ZIP` : 'Save'}
             </button>
           </div>
         </form>

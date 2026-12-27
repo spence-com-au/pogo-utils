@@ -291,13 +291,15 @@ the first tap, since not every favourite would be in sight. It has been run on a
 reference, not a copy: the pill keeps the name, in the box and in the link, and the filter's search is put in its place
 only when Copy writes the string and when the results are judged, multiplied into the rest as a bracketed group is. So
 saving a filter again changes every search that names it, rather than leaving copies of the old search behind.
-`!filter(Nundo)` rules a filter out. A filter may name another, and saving one that would come back round to itself is
-refused. Names are matched ignoring case, spaces and punctuation, so saving one as mr mime asks before it replaces your
-Mr. Mime. Symbols and emoji count, so Nidoran♂ and Nidoran♀ are two filters; `filter(Nidoran)` finds the one saved first
-where none has just that name. Where one of yours shares a built-in's name, yours wins, and a hidden filter still works.
-Typed in the box, a reference lays the results out as its filter does as well, where the view tail below does not say
-otherwise. A name this browser holds no filter under, such as one of a sender's own in a shared link, is a dashed pill
-that turns Copy off. A built-in works in any browser.
+`!filter(Nundo)` rules a filter out. A filter may name another, but not itself. So `filter(Tradeable) & !legendary`
+saved as Tradeable is saved with what Tradeable held in place of its name, which the box then holds as well, and a
+search naming a filter you do not have cannot be saved under that name. Names are matched ignoring case, spaces and
+punctuation, so saving one as mr mime asks before it replaces your Mr. Mime. Symbols and emoji count, so Nidoran♂ and
+Nidoran♀ are two filters; `filter(Nidoran)` finds the one saved first where none has just that name. Where one of yours
+shares a built-in's name, yours wins, and a hidden filter still works. Typed in the box, a reference lays the results
+out as its filter does as well, where the view tail below does not say otherwise. A name this browser holds no filter
+under, such as one of a sender's own in a shared link, is a dashed pill that turns Copy off. A built-in works in any
+browser.
 
 **Pressing a built-in in the panel puts in `filter(Name)` for it**, one pill in place of a search that can run to
 dozens, as Legacy moves does. Where one of yours shares its name, the pill would find yours, so the built-in's search is
@@ -553,9 +555,10 @@ group's Pokémon or the groups, with how many each holds. Each card has the CP, 
 background, the species and the costume, and leaves out the nickname, the favourite star and the moves. It holds 1,000
 cards at most, as smaller ones could not be read, so for more, group them or narrow the search. The button asks for a
 title to go over the cards and in the file's name, fetching their images meanwhile, and puts how many there are in its
-place where it is left empty. Over groups, it can leave out how many each holds.
-[`src/search/picture.ts`](src/search/picture.ts) lays it out and
-[`src/pages/search-picture.tsx`](src/pages/search-picture.tsx) draws it.
+place where it is left empty. Over groups, it can leave out how many each holds. It can also hold each picture to so
+many cards, from 18 in three columns to 112 in eight, each about the shape of a Google Pixel's screen. The cards then go
+on to as many pictures as they take, which come as one ZIP. [`src/search/picture.ts`](src/search/picture.ts) lays it out
+and [`src/pages/search-picture.tsx`](src/pages/search-picture.tsx) draws it.
 
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:
 `shiny | group by species, form | sort by pokedex, !cp`. A `|` is the game's AND everywhere else, so only a part that is

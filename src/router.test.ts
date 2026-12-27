@@ -32,6 +32,7 @@ import {
   type Arrival,
   type Page,
 } from './router.js';
+import { FakeStorage } from './testing/storage.js';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -230,6 +231,13 @@ function browse(hash: string, state: unknown = null) {
   return { location, history, entries };
 }
 
+/** The router as another document has it, which starts with nothing in memory. */
+async function freshRouter() {
+  vi.resetModules();
+
+  return import('./router.js');
+}
+
 test('a page writes its state over its own fragment, and never over one the shell has not read yet', () => {
   // The browser changes the address a moment before the shell hears of it, and a page can write in between.
   const { location } = browse(toHash('pokedex'));
@@ -285,6 +293,45 @@ test('a page is remembered at the last query it was at, and no other page is giv
   readFragment();
   expect(lastQuery('pokedex')).toBe('');
   expect(lastQuery('search')).toBe('q=A1_Tshiny');
+});
+
+test('a page is remembered through a reload, each at its last query', async () => {
+  vi.stubGlobal('sessionStorage', new FakeStorage());
+
+  const { location } = browse(toHash('search'));
+
+  replaceQuery('search', 'q=A1_Tshiny');
+  location.hash = toHash('pokedex', 'q=pika');
+  readFragment();
+  location.hash = toHash('events');
+  readFragment();
+
+  const reloaded = await freshRouter();
+
+  reloaded.readFragment();
+  expect(PAGES.map(({ name }) => reloaded.lastQuery(name)).filter(Boolean)).toEqual(['q=A1_Tshiny', 'q=pika']);
+
+  // The tab of a page pressed on it, which puts it back to its default state, for the next document as well.
+  location.hash = toHash('search');
+  reloaded.readFragment();
+  expect((await freshRouter()).lastQuery('search')).toBe('');
+});
+
+test('a query the browser will not store lasts as long as the document, and leaves no older one to come back', async () => {
+  const storage = new FakeStorage();
+  vi.stubGlobal('sessionStorage', storage);
+  browse(toHash('search', 'q=A1_Tshiny'));
+
+  storage.refusesWrites = true;
+  replaceQuery('search', 'q=A1_Tlucky');
+  expect(lastQuery('search')).toBe('q=A1_Tlucky');
+  expect((await freshRouter()).lastQuery('search')).toBe('');
+
+  // Where storage is blocked it raises for a read as well.
+  storage.throws = true;
+  replaceQuery('search', 'q=A1_Tshadow');
+  expect(lastQuery('search')).toBe('q=A1_Tshadow');
+  expect((await freshRouter()).lastQuery('search')).toBe('');
 });
 
 test('a page writing its query leaves what its history entry holds alone', () => {
@@ -357,9 +404,8 @@ test('closing what a link opened stays on the site', () => {
 /** A router that has written nothing yet, on a clock a test moves, and a key held on it for some ten seconds. */
 async function heldKey() {
   vi.useFakeTimers();
-  vi.resetModules();
 
-  const router = await import('./router.js');
+  const router = await freshRouter();
 
   const hold = (step: (to: number) => void) => {
     for (let to = 1; to <= 300; to++) {
@@ -394,6 +440,21 @@ test('a held arrow key writes the address as often as a browser takes, and leave
   write('m=shiny');
   vi.advanceTimersByTime(1000);
   expect(entries.map(({ hash }) => hash)).toEqual(['#/pokedex?m=shiny', '#/pokedex?n=301']);
+});
+
+test('what a page holds in its entry is written as often as a browser takes too, beside the address', async () => {
+  const { router, hold } = await heldKey();
+  const { history, entries } = browse(toHash('events'));
+  const written = vi.spyOn(history, 'replaceState');
+
+  // The month open on the Events page's calendar, and then a search typed before the last of them has its turn.
+  router.readFragment();
+  hold((month) => router.replaceHeld({ month }));
+  router.replaceHeld({ month: 301 });
+  router.replaceQuery('events', 'q=raid');
+  expect(written.mock.calls.length).toBeLessThanOrEqual(80);
+  vi.advanceTimersByTime(250);
+  expect(entries).toEqual([{ hash: '#/events?q=raid', state: { month: 301 } }]);
 });
 
 test('a write still waiting as the reader goes to another address is not made over that one', async () => {

@@ -1590,16 +1590,14 @@ test.each(['light', 'dark'] as const)('the accent and the text on a fill read at
   expect([...hovered].sort()).toEqual(FILLS);
 });
 
-test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 in the %s theme', (theme) => {
-  /*
-   * The dark palette is pale where the light one is deep, so a text colour that reads on one can vanish on the other,
-   * as white does on the dark one, and a bar's text is all the Tracks view has to name an event by. Weighed on every
-   * type the sheet colours, so one the feed adds later is held to it too, and on `--track`, which a type with no rule
-   * falls back to.
-   *
-   * The dark values stand after the light ones they replace, so reading the sheet in order leaves each property at what
-   * the cascade gives it in dark, and a type given no dark colour at its light one. Light passes over them.
-   */
+/**
+ * The colour the Events sheet gives each event type, by the selector of the rule that does, and `--track`, which a type
+ * with no rule falls back to. With them, the sheet and the palette it is drawn in.
+ *
+ * The dark values stand after the light ones they replace, so reading the sheet in order leaves each property at what
+ * the cascade gives it in dark, and a type given no dark colour at its light one. Light passes over them.
+ */
+function eventTypes(theme: 'light' | 'dark') {
   const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const sheet = postcss.parse(readFileSync(join(STYLES, 'events.css'), 'utf8'));
   const fills = new Map([['no type', 'var(--track)']]);
@@ -1618,6 +1616,16 @@ test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 
     }
   });
 
+  return { palette, sheet, fills };
+}
+
+test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 in the %s theme', (theme) => {
+  /*
+   * The dark palette is pale where the light one is deep, so a text colour that reads on one can vanish on the other,
+   * as white does on the dark one, and a bar's text is all the Tracks view has to name an event by. Weighed on every
+   * type the sheet colours, so one the feed adds later is held to it too.
+   */
+  const { palette, sheet, fills } = eventTypes(theme);
   const texts: string[] = [];
   const faint: string[] = [];
 
@@ -1643,6 +1651,42 @@ test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 
   // And that both were read, and the palette with them, rather than a walk that found nothing to weigh.
   expect(texts).toEqual(['.card .badge', '.bar']);
   expect(fills.size).toBeGreaterThan(1);
+});
+
+test.each(['light', 'dark'] as const)('the words of an event gone by read at 4.5:1 in the %s theme', (theme) => {
+  const { palette, fills } = eventTypes(theme);
+  const declared = declaredIn('events');
+
+  const ratioOf = (says: string, ground: string) =>
+    contrast(colourOf(declared.get(`${says} color`) ?? '', palette), ground);
+
+  for (const gone of ['ended', 'dismissed']) {
+    expect(ratioOf(`.agenda-row.${gone}`, colourOf('var(--panel)', palette)), gone).toBeGreaterThanOrEqual(4.5);
+    expect(ratioOf(`.bar.${gone} .beside`, colourOf('var(--bg)', palette)), gone).toBeGreaterThanOrEqual(4.5);
+
+    // It would fade the words with the colour they are on or beside.
+    expect(['.agenda-row', '.bar'].filter((box) => declared.has(`${box}.${gone} opacity`))).toEqual([]);
+
+    for (const [type, fill] of fills) {
+      const dimmed = declared.get(`.bar.${gone} --bar-fill`)?.replace('var(--type-color, var(--track))', fill) ?? '';
+      const hovered =
+        declared.get('.bar:hover background')?.replace('var(--bar-fill)', colourOf(dimmed, palette)) ?? '';
+
+      for (const ground of [dimmed, hovered]) {
+        expect(ratioOf(`.bar.${gone}`, colourOf(ground, palette)), `${gone}, ${type}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  }
+});
+
+test('an event gone by is in the grey of a contrast theme, which takes off the colours that dim it', () => {
+  const forced = forcedIn('events');
+
+  for (const says of ['.agenda-row', '.agenda-row .agenda-when', '.bar', '.bar .beside']) {
+    const gone = says.replace(/^[^ ]+/, '$&:is(.ended, .dismissed)');
+
+    expect(forced.get(`${gone} color`), gone).toBe('GrayText');
+  }
 });
 
 test.each(['light', 'dark'] as const)('the number beside a group reads at 4.5:1 in the %s theme', (theme) => {

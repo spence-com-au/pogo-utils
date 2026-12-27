@@ -191,6 +191,17 @@ test('← All groups and a reload take the entry of the group off', () => {
   expect(at).toBe(0);
 });
 
+test('← All groups is in one row with Copy a search for these', () => {
+  choose('2Pikachu');
+
+  const [leave, copy] = ['← All groups', 'Copy a search for these'].map((words) =>
+    [...page.getElementsByTagName('button')].find(({ textContent }) => textContent === words),
+  );
+
+  expect(copy).toBeDefined();
+  expect(copy?.parentNode).toBe(leave?.parentNode);
+});
+
 test('Back from another page returns to the open group', () => {
   choose('2Pikachu');
   open();

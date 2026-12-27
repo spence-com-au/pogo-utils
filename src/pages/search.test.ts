@@ -1,14 +1,16 @@
 /**
  * What the Search page says under its box of a search opened from a link, read off the page as it is drawn, what a
- * second press on a pill's ✕ does and whose folds of its panels it goes by.
+ * second press on a pill's ✕ does, what the box holds once a search is saved as a filter it names and whose folds of
+ * its panels it goes by.
  */
 
 import { h, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
-import { COLLAPSED_KEY, loadCollapsed, storeCollapsed } from '../search/filters.js';
+import { COLLAPSED_KEY, loadCollapsed, loadOwnFilters, storeCollapsed } from '../search/filters.js';
+import { layoutOf } from '../search/layout.js';
 import { toFragment, emptyState } from '../search/query.js';
-import { drawn, press } from '../testing/drawn.js';
+import { drawn, fill, press, send } from '../testing/drawn.js';
 import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
@@ -94,6 +96,33 @@ test('a ✕ on a pill pressed again in the same place takes out the next pill, a
   // Nothing has moved up into its place.
   expect(pressed(100, 200)).toBe(false);
   expect(pills()).toEqual(['Remove Shiny']);
+});
+
+test('a search saved over a filter it names goes on as what was saved, since the name now finds that', () => {
+  windowHeld();
+
+  const page = drawn(h(SearchPage, { query: toFragment({ ...emptyState(), tree: treeOf('!filter(Nundo)') }) }));
+  const crosses = crossesOf(() => page);
+  const saving = [...page.getElementsByTagName('dialog')].at(-1) as Element;
+
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+    },
+  );
+  Object.assign(saving, { close() {} });
+  fill(saving.getElementsByTagName('input')[0] as Element, 'Nundo');
+  send(saving.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
+
+  const tree = layoutOf(treeOf('!0attack, !0defense, !0hp'));
+
+  expect(loadOwnFilters()).toEqual([{ label: 'Nundo', fragment: toFragment({ ...emptyState(), tree }) }]);
+  expect(crosses().map((cross) => cross.getAttribute('aria-label'))).toEqual([
+    'Remove Attack IV Bars',
+    'Remove Defence IV Bars',
+    'Remove HP IV Bars',
+  ]);
 });
 
 test('a panel folded in another tab is folded here too, and stays so as one is folded here', () => {

@@ -2,7 +2,7 @@
 
 import { expect, test } from 'vitest';
 
-import { layOut, MOST_CARDS, SIZES, wrapped, type PictureCard } from './picture.js';
+import { GRIDS, layOut, MOST_CARDS, SIZES, wrapped, type PictureCard } from './picture.js';
 
 /** Seven to a letter, about what the picture's font takes at 13 pixels. */
 const widthOf = (line: string) => line.length * 7;
@@ -18,8 +18,8 @@ const card = (name = 'Pikachu', extra = ''): PictureCard => ({
   art: null,
 });
 
-const laidOut = (cards: PictureCard[], title = '5 Pokémon') =>
-  layOut(title, cards, { title: widthOf, name: widthOf, extra: widthOf });
+const laidOut = (cards: PictureCard[], title = '5 Pokémon', columns?: number) =>
+  layOut(title, cards, { title: widthOf, name: widthOf, extra: widthOf }, columns);
 
 test('text runs on to more lines rather than being cut short, a word too long for one having it to itself', () => {
   expect(wrapped('Zacian (Hero of Many Battles)', 120, widthOf)).toEqual(['Zacian (Hero of', 'Many Battles)']);
@@ -62,6 +62,19 @@ test('a title too long for one line runs on to more, and the cards make way for 
   expect(long.heading).toEqual(['Everything I can trade with you from far away', 'before the season ends']);
   expect((long.placed[0]?.y ?? 0) - (short.placed[0]?.y ?? 0)).toBe(SIZES.titleLine);
   expect(long.height - short.height).toBe(SIZES.titleLine);
+});
+
+test('a picture held to so many cards is about the shape of a Google Pixel’s screen', () => {
+  for (const { columns, rows } of GRIDS) {
+    const { placed, width, height } = laidOut(
+      Array.from({ length: columns * rows }, () => card('Pikachu', 'Shiny')),
+      '321 Pokémon · 274 groups',
+      columns,
+    );
+
+    expect(new Set(placed.map(({ x }) => x)).size).toBe(columns);
+    expect(Math.abs(height / width / (20 / 9) - 1)).toBeLessThan(0.1);
+  }
 });
 
 test('a few cards are drawn sharp', () => {

@@ -8,6 +8,7 @@
  */
 
 import { HOME, PAGES, toHash, UNDER_CONSTRUCTION, type Page } from './page-table.js';
+import { KEY_PREFIX } from './storage-namespace.js';
 
 /**
  * Re-exported so the pages keep one module to import routing from. The table lives apart because the build reads it
@@ -101,13 +102,40 @@ export const arriveBeside = (last: Arrival, hash: string, opened: boolean): Arri
 let known: string | undefined;
 
 /**
- * The query each page was last at, for its tab to go back to. Kept in memory rather than in storage, where two browser
- * tabs would write over each other's.
+ * The query each page was last at, for its tab to go back to. Each goes into `sessionStorage` as well, for the document
+ * that comes after this one: the site reloads itself after an update, and a phone reloads a browser tab it threw away
+ * to save memory. A browser tab has that storage to itself, where in `localStorage` two would write over each other's.
  */
 const lastQueries = new Map<Page, string>();
 
-/** The query `page` was last at since the document loaded, or an empty one where it has not been opened. */
-export const lastQuery = (page: Page) => lastQueries.get(page) ?? '';
+const lastKey = (page: Page) => `${KEY_PREFIX}router:last:${page}`;
+
+/** The query `page` was last at in this browser tab, or an empty one where it has not been opened. */
+export function lastQuery(page: Page): string {
+  const last = lastQueries.get(page);
+
+  if (last !== undefined) {
+    return last;
+  }
+
+  try {
+    return sessionStorage.getItem(lastKey(page)) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function setLastQuery(page: Page, query: string) {
+  lastQueries.set(page, query);
+
+  try {
+    // Taken out first: a query the browser has no room for would leave the last one there, to come back after a reload.
+    sessionStorage.removeItem(lastKey(page));
+    sessionStorage.setItem(lastKey(page), query);
+  } catch {
+    // It still lasts for as long as this document does.
+  }
+}
 
 /**
  * How often the current history entry is written over: so many times at once, then one every so many milliseconds. Past
@@ -122,34 +150,38 @@ const APART_MS = 250;
 /** When the writes made so far would end, with `APART_MS` for each. */
 let spaced = 0;
 
-/** The write waiting for its turn, and the timer that will make it. */
-let waiting: (() => void) | undefined;
+/** The writes waiting for their turn, the last there is of the entry's address and of its state. */
+const waiting = new Map<'address' | 'state', () => void>();
+
+/** The timer that will make them. */
 let turn: ReturnType<typeof setTimeout> | undefined;
 
-/** Lets go of the write that is waiting, whose entry the reader has left. */
+/** Lets go of the writes that are waiting, whose entry the reader has left. */
 function drop() {
   clearTimeout(turn);
-  waiting = undefined;
+  waiting.clear();
 }
 
-/** Makes the write that is waiting, as its turn comes or as a page is about to leave the entry it is for. */
+/** Makes the writes that are waiting, as their turn comes or as a page is about to leave the entry they are for. */
 function settle() {
-  const write = waiting;
+  const writes = [...waiting.values()];
 
   drop();
 
-  if (write && location.hash === known) {
-    spaced = Math.max(spaced, performance.now()) + APART_MS;
-    write();
+  if (location.hash === known) {
+    for (const write of writes) {
+      spaced = Math.max(spaced, performance.now()) + APART_MS;
+      write();
+    }
   }
 }
 
-/** Has `write` write over the current history entry, now or in its turn, in place of any write still waiting. */
-function overwrite(write: () => void) {
+/** Has `write` write over `part` of the current history entry, now or in its turn, in place of one still waiting to. */
+function overwrite(part: 'address' | 'state', write: () => void) {
   const wait = spaced - performance.now() - (AT_ONCE - 1) * APART_MS;
 
-  drop();
-  waiting = write;
+  clearTimeout(turn);
+  waiting.set(part, write);
 
   if (wait > 0) {
     turn = setTimeout(settle, wait);
@@ -165,7 +197,7 @@ export function readFragment() {
 
   const { page, query } = fromHash(known);
 
-  lastQueries.set(page, query);
+  setLastQuery(page, query);
 
   return known;
 }
@@ -189,14 +221,21 @@ export const isOpened = () => (history.state as { opened?: unknown } | null)?.op
  */
 export function replaceQuery(page: Page, query: string) {
   if (location.hash === known) {
-    lastQueries.set(page, query);
+    setLastQuery(page, query);
 
-    overwrite(() => {
+    overwrite('address', () => {
       history.replaceState(history.state, '', toHash(page, query));
       readFragment();
     });
   }
 }
+
+/**
+ * Has the current history entry hold `held` in place of what it held, for a page to read as the reader returns to the
+ * entry. As far behind the page as the address can be while a key is held.
+ */
+export const replaceHeld = (held: Readonly<Record<string, unknown>>) =>
+  overwrite('state', () => history.replaceState(held, ''));
 
 /**
  * `replaceQuery` for one press that puts another query in place of one the reader built, over an entry of its own, so
@@ -227,7 +266,7 @@ export function addOpened(held: Readonly<Record<string, unknown>>) {
 
 /** Has the entry `addOpened` added hold `held` instead, as the reader steps on from what was opened. */
 export const replaceOpened = (held: Readonly<Record<string, unknown>>) =>
-  overwrite(() => {
+  overwrite('state', () => {
     // The reader may have gone back since, to an entry that holds something else opened, as a group under a Pokémon.
     if (isOpened() && Object.keys(held).every((name) => name in history.state)) {
       history.replaceState({ ...held, opened: true }, '');

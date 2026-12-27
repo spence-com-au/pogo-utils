@@ -59,7 +59,7 @@ import { dateFormat } from '../locale.js';
 import { usePicture } from '../picture.js';
 import { contains } from '../pokemon/names.js';
 import { isRepeated } from '../popover.js';
-import { replaceQuery, toHash } from '../router.js';
+import { replaceHeld, replaceQuery, toHash } from '../router.js';
 
 import type { RouteIndex } from '../types.js';
 import { Subscribe } from './events-subscribe.js';
@@ -347,10 +347,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * The month the calendar view is showing, or the current one until the reader steps off it. `showMonth` keeps it with
-   * the history entry, as `keepScroll` keeps the scroll, which is a place in that month and no other. A count of months
-   * from year 0 rather than a `Date`, which a reader who has flown west since would find in the month before.
+   * the history entry, as `keepScroll` keeps the scroll, which is a place in that month and no other. A reload goes by
+   * that. Back goes by what `useKept` keeps, since a held key can leave the entry a few months behind. A count of
+   * months from year 0 rather than a `Date`, which a reader who has flown west since would find in the month before.
    */
-  const [calMonth, setCalMonth] = useState(() => (history.state as { month?: number | null } | null)?.month ?? null);
+  const [calMonth, setCalMonth] = useKept(
+    'calMonth',
+    (history.state as { month?: number | null } | null)?.month ?? null,
+  );
 
   const thisMonth = now.getFullYear() * 12 + now.getMonth();
 
@@ -757,7 +761,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const held = month === thisMonth ? null : month;
 
     setCalMonth(held);
-    history.replaceState({ month: held }, '');
+    replaceHeld({ month: held });
   }
 
   /**
