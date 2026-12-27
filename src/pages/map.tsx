@@ -552,6 +552,24 @@ export default function MapPage({ query: fragment }: { query: string }) {
       })
       .addTo(map);
 
+    const gone = new AbortController();
+
+    // Leaflet leaves a tile that failed blank until a zoom, so each is asked for again once the browser is back online.
+    // One off the page by then, as the map has moved on from it, is not. It is asked for by the address it had, as past
+    // the edge of the world the event's `coords` are not wrapped, and there is no tile at the address they give.
+    tiles.on('tileerror', ({ tile }) => {
+      const image = tile as HTMLImageElement;
+      const { src } = image;
+
+      const ask = () => {
+        if (image.isConnected) {
+          image.src = src;
+        }
+      };
+
+      addEventListener('online', ask, { once: true, signal: gone.signal });
+    });
+
     // Not heard for a drag, nor for a press on an entry, which its popup stops short of the map. With nothing selected
     // it is left alone, as a link can still be waiting for its entries to load.
     map.on('click', () => {
@@ -576,6 +594,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to remove them.
     return () => {
+      gone.abort();
       mapRef.current = null;
       afterZoom(map, () => map.remove());
     };

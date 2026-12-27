@@ -661,7 +661,7 @@ a type goes by — read out of the committed game master so the build reaches no
 leaves drawing a render. Scatterbug and Spewpa draw the species' render though none of their patterns has one. The rest
 have no artwork in the game at all, being species it has not released, and fall back to
 [PokeAPI](https://github.com/PokeAPI/sprites), which covers the dex by number. A species whose picture does not load
-keeps its number.
+keeps its number, and the picture is asked for again once the browser is back online.
 
 A species the game draws only as a form — Unown, Burmy, Mimikyu — has no picture of its own, so the table names one of
 its forms. Which one comes from [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts): `addForms` lists a species' forms in
