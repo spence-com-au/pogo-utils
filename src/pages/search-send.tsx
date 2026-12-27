@@ -260,11 +260,22 @@ function Picking({
   const count = keys.length;
   const over = tooMany(chosen.searches);
 
+  /** Why these cannot be sent, or nothing where they can. */
+  const why =
+    count === 0
+      ? 'Pick at least one to send.'
+      : over > 0
+        ? `The game keeps at most ${MOST_FAVOURITES} favourite searches. Untick ${over} to send.`
+        : '';
+
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        onSend(chosen);
+
+        if (why === '') {
+          onSend(chosen);
+        }
       }}
     >
       <h2 id="sendingLabel">Send to phone</h2>
@@ -297,18 +308,16 @@ function Picking({
           </label>
         ))}
       </fieldset>
-      <p class="help">
-        {count === 0
-          ? 'Pick at least one to send.'
-          : over > 0
-            ? `The game keeps at most ${MOST_FAVOURITES} favourite searches. Untick ${over} to send.`
-            : `Sends ${plural(count, 'filter', 'filters')}, which takes ${howLong(count)}. Leave the phone alone until it is done.`}
+      <p id="sendingNote" class="help">
+        <span role="status">{why}</span>
+        {why === '' &&
+          `Sends ${plural(count, 'filter', 'filters')}, which takes ${howLong(count)}. Leave the phone alone until it is done.`}
       </p>
       <div class="buttons">
         <button type="button" class="use" onClick={onShut}>
           Cancel
         </button>
-        <button type="submit" class="confirm" disabled={count === 0 || over > 0}>
+        <button type="submit" class="confirm" aria-disabled={why !== ''} aria-describedby="sendingNote">
           Send
         </button>
       </div>
