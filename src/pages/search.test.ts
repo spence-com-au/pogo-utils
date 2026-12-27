@@ -1,21 +1,32 @@
 /**
- * What the Search page says under its box of a search opened from a link, read off the page as it is drawn, and what a
- * second press on a pill's ✕ does.
+ * What the Search page says under its box of a search opened from a link, read off the page as it is drawn, what a
+ * second press on a pill's ✕ does and whose folds of its panels it goes by.
  */
 
-import { h } from 'preact';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { h, render } from 'preact';
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { COLLAPSED_KEY, loadCollapsed, storeCollapsed } from '../search/filters.js';
 import { toFragment, emptyState } from '../search/query.js';
-import { drawn } from '../testing/drawn.js';
+import { drawn, press } from '../testing/drawn.js';
 import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import SearchPage from './search.js';
 
-// The panels below the box want more of a browser than the tree the page is drawn into.
-vi.mock('./search-filters.js', async (original) => ({ ...(await original<object>()), FiltersPanel: () => null }));
-vi.mock('./search-results.js', () => ({ Results: () => null }));
+// The panels below the box want more of a browser than the tree the page is drawn into, so each is only its fold here.
+vi.mock('./search-filters.js', async (original) => ({
+  ...(await original<object>()),
+  FiltersPanel: panel('Filters'),
+}));
+
+vi.mock('./search-results.js', () => ({ Results: panel('Results') }));
+
+// A declaration, since the mocks go ahead of the rest of the file.
+function panel(name: string) {
+  return ({ folded, onFold }: { folded: boolean; onFold: () => void }) =>
+    h('button', { class: 'panel', onClick: onFold }, `${name} ${folded ? 'folded' : 'open'}`);
+}
 
 beforeEach(() => {
   installFakeStorage();
@@ -83,4 +94,48 @@ test('a ✕ on a pill pressed again in the same place takes out the next pill, a
   // Nothing has moved up into its place.
   expect(pressed(100, 200)).toBe(false);
   expect(pills()).toEqual(['Remove Shiny']);
+});
+
+test('a panel folded in another tab is folded here too, and stays so as one is folded here', () => {
+  const browser = new EventTarget();
+  const search = () => h(SearchPage, { query: '' });
+
+  onTestFinished(() => void vi.unstubAllGlobals());
+  vi.stubGlobal('addEventListener', browser.addEventListener.bind(browser));
+  vi.stubGlobal('document', { addEventListener() {}, getElementById: () => null });
+
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+    },
+  );
+
+  const page = drawn(search());
+
+  const panels = () =>
+    [...page.getElementsByTagName('button')].filter((button) => button.getAttribute('class') === 'panel');
+
+  const said = () => panels().map(({ textContent }) => textContent);
+
+  /** What the page says once it has heard that `key` was written elsewhere, or that storage was cleared. */
+  const saidAfter = (key: string | null) => {
+    browser.dispatchEvent(Object.assign(new Event('storage'), { key }));
+    render(search(), page);
+
+    return said();
+  };
+
+  // Drawn again, which runs the effects of the first drawing, for the page to listen.
+  render(search(), page);
+  expect(said()).toEqual(['Filters folded', 'Results open']);
+
+  storeCollapsed(['results']);
+  expect(saidAfter(COLLAPSED_KEY)).toEqual(['Filters open', 'Results folded']);
+
+  press(panels()[0] as Element);
+  expect(loadCollapsed()).toEqual(['results', 'filters']);
+
+  installFakeStorage();
+  expect(saidAfter(null)).toEqual(['Filters folded', 'Results folded']);
 });
