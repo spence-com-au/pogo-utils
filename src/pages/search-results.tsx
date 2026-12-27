@@ -1807,10 +1807,12 @@ export function Results({
   // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.
   const wanted = opened?.rows ?? found.matches;
   const offered = !folded && (local || opened !== null) && wanted.length > 0 && wanted.length < rows.length;
-  const inGroups =
-    groups === null ? '' : ` · ${groups.length.toLocaleString(LOCALE)} ${groups.length === 1 ? 'group' : 'groups'}`;
+  const groupCount =
+    groups === null ? null : `${groups.length.toLocaleString(LOCALE)} ${groups.length === 1 ? 'group' : 'groups'}`;
   const headingOf = (count: string) =>
-    opened === null ? count + inGroups : `${textOf(opened.label)} · ${counted(opened.rows.length)}`;
+    opened === null
+      ? [count, groupCount].filter(Boolean).join(' · ')
+      : `${textOf(opened.label)} · ${counted(opened.rows.length)}`;
   const heading = headingOf(total);
   const listed: readonly (Row | ResultsGroup)[] = opened?.rows ?? groups ?? ungrouped;
 
@@ -1859,6 +1861,7 @@ export function Results({
                   });
                 }}
                 title={headingOf(counted(matches.length))}
+                uncounted={opened === null ? groupCount : null}
                 exportedOn={exportedOn}
               />
             )}
