@@ -36,6 +36,7 @@ import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } fr
 import { Sprite } from '../sprite.js';
 import { listed as listedNames } from '../ticked.js';
 import { CLOUDS, CORNERS, OVERLAYS, STAR } from './search-icons.js';
+import { canKeep } from '../export-file.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
 import { dayOf } from '../notices.js';
 import { usePhone } from '../phone-store.js';
@@ -1309,7 +1310,7 @@ export function Results({
    */
   onPast: (back: (() => void) | null) => void;
 }) {
-  const { rows, exportedOn, status, restoring, unread } = useInventory();
+  const { rows, exportedOn, status, restoring, unread, folder } = useInventory();
   const phone = usePhone();
   const canConnect = useCanConnect();
   const [icons, setIcons] = useState<Icons>({});
@@ -1748,6 +1749,10 @@ export function Results({
   if (rows === null || found === null || spriteOf === null) {
     const landing = status.state === 'reading' || held;
 
+    // The button to press in the phone panel, or null where that is Connect or Open: Refresh reads the phone connected
+    // or the folder kept, and Chrome on Android has Choose folder in place of Open.
+    const button = phone !== null || folder !== null ? 'Refresh' : canKeep() ? 'Choose folder' : null;
+
     return (
       <section class="results" aria-label="Your Pokémon" tabIndex={-1}>
         <p class="empty">
@@ -1756,9 +1761,13 @@ export function Results({
           ) : unread === 'failed' ? (
             'Your Pokémon are kept, but could not be read just now.'
           ) : unread === 'corrupt' ? (
-            "The export kept from last time can't be read. Open a new one with 📱 in the top bar."
-          ) : phone ? (
-            'No export open yet. Press Refresh in 📱 in the top bar to read your Pokémon from the phone.'
+            `The export kept from last time can't be read. ${
+              button === null
+                ? 'Open a new one with 📱 in the top bar.'
+                : `Press ${button} in 📱 in the top bar to read a new one.`
+            }`
+          ) : button !== null ? (
+            `No export open yet. Press ${button} in 📱 in the top bar to read your Pokémon.`
           ) : (
             <>
               No export open yet. {canConnect ? 'Connect your phone or open' : 'Open'} your PGSharp export with 📱 in
