@@ -1470,7 +1470,6 @@ body[data-page='events'] {
   .bar {
     position: absolute;
     display: block;
-    overflow: hidden;
     padding: 0 var(--bar-pad);
     border-radius: 5px;
     background: var(--type-color, var(--track));
@@ -1478,7 +1477,6 @@ body[data-page='events'] {
     font-size: var(--bar-text);
     line-height: 22px;
     text-decoration: none;
-    text-overflow: ellipsis;
     white-space: nowrap;
     box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
 
@@ -1489,13 +1487,28 @@ body[data-page='events'] {
   }
 
   /**
+   * The name of an event goes along its bar as the timeline scrolls, so the part of the bar in sight has it: it stops
+   * beside the pinned row names, and where the bar ends. The box that scrolls has to be the timeline for that, so what
+   * does not fit is cut here rather than by the bar, whose own `overflow` would make it that box.
+   */
+
+  .bar .name {
+    position: sticky;
+    left: calc(var(--track-label) + var(--bar-pad));
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /**
    * The name of a bar too short to hold it, on the page beside the bar rather than on its colour. It stays inside the
    * link, so it is pressed and read out with the bar. `packLanes` keeps the lane clear for it, and `layoutTracks` picks
    * the side: after the bar, or before it at the end of the timeline, which it would otherwise widen.
    */
 
   .bar.short {
-    overflow: visible;
     padding: 0;
   }
 

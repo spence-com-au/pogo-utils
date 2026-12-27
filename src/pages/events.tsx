@@ -1405,7 +1405,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                 },
               },
               <>
-                {item.beside === null ? item.ev.name : <span class="beside">{item.ev.name}</span>}
+                <span class={item.beside === null ? 'name' : 'beside'}>{item.ev.name}</span>
                 {/* The ring is for the eye, and not every screen reader reads a title. */}
                 {fresh && (
                   <>
