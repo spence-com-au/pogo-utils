@@ -22,7 +22,7 @@ import { type Meta } from './meta.mts';
 import { type FrameKind } from './recognise.mts';
 import { type Reporter } from './reporter.mts';
 import { type Clock } from './run.mts';
-import { beforeFainting, bestButton, typesOf, type Pick } from './strategy.mts';
+import { beforeFainting, bestButton, formsOf, typesOf, type Pick } from './strategy.mts';
 
 /**
  * How long the HUD must show none of our charged-move buttons lit, unbroken, for a throw tapped to be playing, in
@@ -371,11 +371,11 @@ export function choose(
   const health = battle.steady.health;
   const threat = threatOf(battle, data, meta, facing, cap);
   const { estimate, raised, affordable, verdict, shielding, shield, fast, prioritising, losing, lastHit } = threat;
-  const ownTypes = typesOf(data, us);
+  const ownForms = formsOf(data, us);
   const theirTypes = typesOf(data, them);
   const lit = ready.map(([x]) => x);
   const mirror = us.species !== null && us.species === battle.seen.opponent ? us.species : undefined;
-  const pick = bestButton(data, battle.seen.moves, ownTypes, theirTypes, {
+  const pick = bestButton(data, battle.seen.moves, ownForms, theirTypes, {
     bait: battle.theirShields > 0,
     lastHit,
     mirror,
@@ -430,14 +430,14 @@ export function choose(
   const fears = [fast, afforded, worn].filter((fear) => fear !== undefined);
   const now =
     pick && fears.length > 0
-      ? beforeFainting(data, battle.seen.moves, lit, ownTypes, theirTypes, pick, fears.join('; '), { lastHit })
+      ? beforeFainting(data, battle.seen.moves, lit, ownForms, theirTypes, pick, fears.join('; '), { lastHit })
       : undefined;
 
   // Won, the throw a lost CMP would have made now, told once: the move it would have thrown as our last hit, as a lost
   // one counts it. Not where a finish or another fear throws anyway.
   const withheld =
     pick && prioritising?.wins && battle.prioritised !== prioritising.key && !finish && fears.length === 0
-      ? beforeFainting(data, battle.seen.moves, lit, ownTypes, theirTypes, pick, prioritising.why, {
+      ? beforeFainting(data, battle.seen.moves, lit, ownForms, theirTypes, pick, prioritising.why, {
           lastHit: true,
         })
       : undefined;

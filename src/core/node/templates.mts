@@ -289,13 +289,14 @@ export function costumeFormsOf(templates: Template[]): Set<string | number> {
 
 /**
  * The moves whose id reads wrong as words, by that id, among those the game's text has no name for: it stops at
- * `move_name_0487`. Not Multi-Attack, whose 18 ids each name a type. `combat` goes by the name, so one name would leave
- * it one type.
+ * `move_name_0487`. Multi-Attack has an id for each type, `MULTI_ATTACK_FIRE`, as Techno Blast does under the one name
+ * the text gives it.
  */
 const MOVE_SPELLINGS: Record<string, string> = {
   PYROBALL: 'Pyro Ball',
   GULP_MISSILE_GULPING: 'Gulp Missile',
   GULP_MISSILE_GORGING: 'Gulp Missile',
+  ...Object.fromEntries(SCALAR_ORDER.map((type) => [`MULTI_ATTACK_${type}`, 'Multi-Attack'])),
 };
 
 /** What the game calls the move of that number, or its id as words where the game's text does not name it. */
@@ -321,6 +322,7 @@ export function movesOf(templates: Template[], strings: ReadonlyMap<string, stri
   const moveNumbers: GameData['moveNumbers'] = {};
   const moveTypes: GameData['moveTypes'] = {};
   const animations = new Map<string, Move>();
+  const typed: { move: Move; type: string }[] = [];
 
   for (const { templateId, data } of templates) {
     // `movementId` is a name for most moves and a bare number for a few, so the template's own id is the one to read.
@@ -332,7 +334,7 @@ export function movesOf(templates: Template[], strings: ReadonlyMap<string, stri
     }
 
     const fast = id.endsWith('_FAST');
-    const move = { name: moveNameOf(strings, match[1], id), fast };
+    const move: Move = { name: moveNameOf(strings, match[1], id), fast };
     const { pokemonType, vfxName: animation } = data.moveSettings;
 
     moves.push(move);
@@ -340,11 +342,21 @@ export function movesOf(templates: Template[], strings: ReadonlyMap<string, stri
     moveNumbers[Number(match[1])] = move.name;
 
     if (pokemonType !== undefined) {
-      moveTypes[Number(match[1])] = typeName(pokemonType);
+      const type = typeName(pokemonType);
+
+      moveTypes[Number(match[1])] = type;
+      typed.push({ move, type });
     }
 
     if (!fast && animation !== undefined && !animations.has(animation)) {
       animations.set(animation, move);
+    }
+  }
+
+  // A name that covers moves of several types leaves each to say its own, which the form pools copy.
+  for (const { move, type } of typed) {
+    if (typed.some((other) => other.move.name === move.name && other.type !== type)) {
+      move.type = type;
     }
   }
 
@@ -385,7 +397,8 @@ export function combatMovesOf(
 
     // A name can be several templates — Blastoise's own 90-power Hydro Pump beside everyone's 130, Weather Ball once
     // per type — and the screen shows only the name, so the first-numbered stands for it: the ordinary move, or for a
-    // move varying by type, its first type. Splash and Transform have no power at all rather than a power of 0.
+    // move varying by type, its first type, `Move.type` saying which a form has. Splash and Transform have no power at
+    // all rather than a power of 0.
     if (data.combatMove && name && !(name in combat)) {
       combat[name] = combatOf(typeName, data.combatMove);
     }

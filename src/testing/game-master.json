@@ -3258,7 +3258,7 @@
         { "name": "Dark Pulse", "fast": false },
         { "name": "Ice Beam", "fast": false },
         { "name": "Blizzard", "fast": false },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Ice" },
         { "name": "Frustration", "fast": false, "special": true },
         { "name": "Return", "fast": false, "special": true }
       ],
@@ -3285,7 +3285,7 @@
         { "name": "Body Slam", "fast": false },
         { "name": "Flamethrower", "fast": false },
         { "name": "Flame Charge", "fast": false },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Fire" },
         { "name": "Frustration", "fast": false, "special": true },
         { "name": "Return", "fast": false, "special": true }
       ],
@@ -3314,7 +3314,7 @@
         { "name": "Ice Beam", "fast": false },
         { "name": "Blizzard", "fast": false },
         { "name": "Psyshock", "fast": false },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Ice" },
         { "name": "Chilling Water", "fast": false, "special": true },
         { "name": "Frustration", "fast": false, "special": true },
         { "name": "Return", "fast": false, "special": true }
@@ -3344,7 +3344,7 @@
         { "name": "Overheat", "fast": false },
         { "name": "Solar Beam", "fast": false },
         { "name": "Psyshock", "fast": false },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Fire" },
         { "name": "Scorching Sands", "fast": false },
         { "name": "Fire Blast", "fast": false, "special": true },
         { "name": "Flamethrower", "fast": false, "special": true },
@@ -8804,7 +8804,7 @@
         { "name": "Hydro Pump", "fast": false },
         { "name": "Blizzard", "fast": false },
         { "name": "Surf", "fast": false },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Water" },
         { "name": "Scald", "fast": false },
         { "name": "Earthquake", "fast": false, "special": true },
         { "name": "Ice Beam", "fast": false, "special": true },
@@ -12183,7 +12183,7 @@
         { "name": "Energy Ball", "fast": false },
         { "name": "Leaf Storm", "fast": false },
         { "name": "Scald", "fast": false },
-        { "name": "Weather Ball", "fast": false }
+        { "name": "Weather Ball", "fast": false, "type": "Water" }
       ],
       "family": "FAMILY_LOTAD",
       "evolutions": [],
@@ -12363,7 +12363,7 @@
         { "name": "Hydro Pump", "fast": false },
         { "name": "Hurricane", "fast": false },
         { "name": "Blizzard", "fast": false },
-        { "name": "Weather Ball", "fast": false }
+        { "name": "Weather Ball", "fast": false, "type": "Water" }
       ],
       "family": "FAMILY_WINGULL",
       "evolutions": [],
@@ -14398,7 +14398,7 @@
         { "name": "Psychic", "fast": false },
         { "name": "Rock Slide", "fast": false },
         { "name": "Moonblast", "fast": false },
-        { "name": "Weather Ball", "fast": false }
+        { "name": "Weather Ball", "fast": false, "type": "Ice" }
       ],
       "family": "FAMILY_LUNATONE",
       "evolutions": [],
@@ -14425,7 +14425,7 @@
         { "name": "Psychic", "fast": false },
         { "name": "Rock Slide", "fast": false },
         { "name": "Solar Beam", "fast": false },
-        { "name": "Weather Ball", "fast": false }
+        { "name": "Weather Ball", "fast": false, "type": "Fire" }
       ],
       "family": "FAMILY_SOLROCK",
       "evolutions": [],
@@ -14782,8 +14782,8 @@
         { "name": "Hex", "fast": true },
         { "name": "Hurricane", "fast": false },
         { "name": "Energy Ball", "fast": false },
-        { "name": "Weather Ball", "fast": false },
-        { "name": "Weather Ball", "fast": false }
+        { "name": "Weather Ball", "fast": false, "type": "Rock" },
+        { "name": "Weather Ball", "fast": false, "type": "Normal" }
       ],
       "family": "FAMILY_CASTFORM",
       "evolutions": [],
@@ -14807,7 +14807,7 @@
         { "name": "Tackle", "fast": true },
         { "name": "Hydro Pump", "fast": false },
         { "name": "Thunder", "fast": false },
-        { "name": "Weather Ball", "fast": false }
+        { "name": "Weather Ball", "fast": false, "type": "Water" }
       ],
       "family": "FAMILY_CASTFORM",
       "evolutions": [],
@@ -14831,7 +14831,7 @@
         { "name": "Tackle", "fast": true },
         { "name": "Blizzard", "fast": false },
         { "name": "Ice Beam", "fast": false },
-        { "name": "Weather Ball", "fast": false }
+        { "name": "Weather Ball", "fast": false, "type": "Ice" }
       ],
       "family": "FAMILY_CASTFORM",
       "evolutions": [],
@@ -14855,7 +14855,7 @@
         { "name": "Tackle", "fast": true },
         { "name": "Fire Blast", "fast": false },
         { "name": "Solar Beam", "fast": false },
-        { "name": "Weather Ball", "fast": false }
+        { "name": "Weather Ball", "fast": false, "type": "Fire" }
       ],
       "family": "FAMILY_CASTFORM",
       "evolutions": [],
@@ -16505,7 +16505,7 @@
         { "name": "Dazzling Gleam", "fast": false },
         { "name": "Grass Knot", "fast": false },
         { "name": "Leaf Storm", "fast": false },
-        { "name": "Weather Ball", "fast": false, "special": true }
+        { "name": "Weather Ball", "fast": false, "type": "Fire", "special": true }
       ],
       "family": "FAMILY_ROSELIA",
       "evolutions": [],
@@ -16983,7 +16983,7 @@
         { "name": "Dazzling Gleam", "fast": false },
         { "name": "Hyper Beam", "fast": false },
         { "name": "Solar Beam", "fast": false },
-        { "name": "Weather Ball", "fast": false }
+        { "name": "Weather Ball", "fast": false, "type": "Fire" }
       ],
       "family": "FAMILY_CHERUBI",
       "evolutions": [],
@@ -17454,7 +17454,7 @@
         { "name": "Bulldoze", "fast": false },
         { "name": "Psyshock", "fast": false },
         { "name": "Payback", "fast": false },
-        { "name": "Weather Ball", "fast": false }
+        { "name": "Weather Ball", "fast": false, "type": "Water" }
       ],
       "family": "FAMILY_BRONZOR",
       "evolutions": [],
@@ -17794,7 +17794,7 @@
         { "name": "Stone Edge", "fast": false },
         { "name": "Body Slam", "fast": false },
         { "name": "Earth Power", "fast": false },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Rock" },
         { "name": "Scorching Sands", "fast": false },
         { "name": "Frustration", "fast": false, "special": true },
         { "name": "Return", "fast": false, "special": true }
@@ -18061,7 +18061,7 @@
         { "name": "Blizzard", "fast": false },
         { "name": "Energy Ball", "fast": false },
         { "name": "Outrage", "fast": false },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Ice" },
         { "name": "Icy Wind", "fast": false },
         { "name": "Frustration", "fast": false, "special": true },
         { "name": "Return", "fast": false, "special": true }
@@ -24461,7 +24461,7 @@
         { "name": "X-Scissor", "fast": false },
         { "name": "Magnet Bomb", "fast": false },
         { "name": "Flamethrower", "fast": false },
-        { "name": "Techno Blast", "fast": false, "special": true }
+        { "name": "Techno Blast", "fast": false, "type": "Fire", "special": true }
       ],
       "family": "FAMILY_GENESECT",
       "evolutions": [],
@@ -24487,7 +24487,7 @@
         { "name": "X-Scissor", "fast": false },
         { "name": "Magnet Bomb", "fast": false },
         { "name": "Ice Beam", "fast": false },
-        { "name": "Techno Blast", "fast": false, "special": true }
+        { "name": "Techno Blast", "fast": false, "type": "Ice", "special": true }
       ],
       "family": "FAMILY_GENESECT",
       "evolutions": [],
@@ -24513,7 +24513,7 @@
         { "name": "X-Scissor", "fast": false },
         { "name": "Magnet Bomb", "fast": false },
         { "name": "Gunk Shot", "fast": false },
-        { "name": "Techno Blast", "fast": false, "special": true }
+        { "name": "Techno Blast", "fast": false, "type": "Water", "special": true }
       ],
       "family": "FAMILY_GENESECT",
       "evolutions": [],
@@ -24539,7 +24539,7 @@
         { "name": "X-Scissor", "fast": false },
         { "name": "Magnet Bomb", "fast": false },
         { "name": "Hyper Beam", "fast": false },
-        { "name": "Techno Blast", "fast": false, "special": true }
+        { "name": "Techno Blast", "fast": false, "type": "Normal", "special": true }
       ],
       "family": "FAMILY_GENESECT",
       "evolutions": [],
@@ -24565,7 +24565,7 @@
         { "name": "X-Scissor", "fast": false },
         { "name": "Magnet Bomb", "fast": false },
         { "name": "Zap Cannon", "fast": false },
-        { "name": "Techno Blast", "fast": false, "special": true }
+        { "name": "Techno Blast", "fast": false, "type": "Electric", "special": true }
       ],
       "family": "FAMILY_GENESECT",
       "evolutions": [],
@@ -27760,7 +27760,7 @@
       "moves": [
         { "name": "Powder Snow", "fast": true },
         { "name": "Frost Breath", "fast": true },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Ice" },
         { "name": "Ancient Power", "fast": false },
         { "name": "Aurora Beam", "fast": false },
         { "name": "Thunderbolt", "fast": false },
@@ -27788,7 +27788,7 @@
         { "name": "Powder Snow", "fast": true },
         { "name": "Frost Breath", "fast": true },
         { "name": "Rock Throw", "fast": true },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Ice" },
         { "name": "Ancient Power", "fast": false },
         { "name": "Blizzard", "fast": false },
         { "name": "Thunderbolt", "fast": false },
@@ -34116,7 +34116,7 @@
       "moves": [
         { "name": "Powder Snow", "fast": true },
         { "name": "Icy Wind", "fast": false },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Ice" },
         { "name": "Surf", "fast": false }
       ],
       "family": "FAMILY_EISCUE",
@@ -34139,7 +34139,7 @@
       "moves": [
         { "name": "Powder Snow", "fast": true },
         { "name": "Icy Wind", "fast": false },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Ice" },
         { "name": "Surf", "fast": false }
       ],
       "family": "FAMILY_EISCUE",
@@ -34211,7 +34211,7 @@
         { "name": "Thunder Shock", "fast": true },
         { "name": "Seed Bomb", "fast": false },
         { "name": "Outrage", "fast": false },
-        { "name": "Aura Wheel", "fast": false },
+        { "name": "Aura Wheel", "fast": false, "type": "Electric" },
         { "name": "Psychic Fangs", "fast": false }
       ],
       "family": "FAMILY_MORPEKO",
@@ -34237,7 +34237,7 @@
         { "name": "Thunder Shock", "fast": true },
         { "name": "Seed Bomb", "fast": false },
         { "name": "Outrage", "fast": false },
-        { "name": "Aura Wheel", "fast": false },
+        { "name": "Aura Wheel", "fast": false, "type": "Dark" },
         { "name": "Psychic Fangs", "fast": false }
       ],
       "family": "FAMILY_MORPEKO",
@@ -40828,10 +40828,10 @@
     { "name": "Origin Pulse", "fast": false },
     { "name": "Precipice Blades", "fast": false },
     { "name": "Present", "fast": true },
-    { "name": "Weather Ball", "fast": false },
-    { "name": "Weather Ball", "fast": false },
-    { "name": "Weather Ball", "fast": false },
-    { "name": "Weather Ball", "fast": false },
+    { "name": "Weather Ball", "fast": false, "type": "Fire" },
+    { "name": "Weather Ball", "fast": false, "type": "Ice" },
+    { "name": "Weather Ball", "fast": false, "type": "Rock" },
+    { "name": "Weather Ball", "fast": false, "type": "Water" },
     { "name": "Frenzy Plant", "fast": false },
     { "name": "Smack Down", "fast": true },
     { "name": "Blast Burn", "fast": false },
@@ -40872,11 +40872,11 @@
     { "name": "Payback", "fast": false },
     { "name": "Rock Wrecker", "fast": false },
     { "name": "Aeroblast", "fast": false },
-    { "name": "Techno Blast", "fast": false },
-    { "name": "Techno Blast", "fast": false },
-    { "name": "Techno Blast", "fast": false },
-    { "name": "Techno Blast", "fast": false },
-    { "name": "Techno Blast", "fast": false },
+    { "name": "Techno Blast", "fast": false, "type": "Normal" },
+    { "name": "Techno Blast", "fast": false, "type": "Fire" },
+    { "name": "Techno Blast", "fast": false, "type": "Ice" },
+    { "name": "Techno Blast", "fast": false, "type": "Water" },
+    { "name": "Techno Blast", "fast": false, "type": "Electric" },
     { "name": "Fly", "fast": false },
     { "name": "V-create", "fast": false },
     { "name": "Leaf Storm", "fast": false },
@@ -40885,7 +40885,7 @@
     { "name": "Incinerate", "fast": true },
     { "name": "Feather Dance", "fast": false },
     { "name": "Fairy Wind", "fast": true },
-    { "name": "Weather Ball", "fast": false },
+    { "name": "Weather Ball", "fast": false, "type": "Normal" },
     { "name": "Psychic Fangs", "fast": false },
     { "name": "Double Kick", "fast": true },
     { "name": "Magical Leaf", "fast": true },
@@ -40937,8 +40937,8 @@
     { "name": "Sand Attack", "fast": true },
     { "name": "Sunsteel Strike", "fast": false },
     { "name": "Moongeist Beam", "fast": false },
-    { "name": "Aura Wheel", "fast": false },
-    { "name": "Aura Wheel", "fast": false },
+    { "name": "Aura Wheel", "fast": false, "type": "Electric" },
+    { "name": "Aura Wheel", "fast": false, "type": "Dark" },
     { "name": "High Jump Kick", "fast": false },
     { "name": "Force Palm", "fast": true },
     { "name": "Sparkling Aria", "fast": false },
@@ -46177,7 +46177,7 @@
         { "name": "Blizzard", "fast": false },
         { "name": "Energy Ball", "fast": false },
         { "name": "Outrage", "fast": false },
-        { "name": "Weather Ball", "fast": false },
+        { "name": "Weather Ball", "fast": false, "type": "Ice" },
         { "name": "Icy Wind", "fast": false },
         { "name": "Frustration", "fast": false, "special": true },
         { "name": "Return", "fast": false, "special": true }

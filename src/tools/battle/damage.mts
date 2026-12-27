@@ -14,7 +14,7 @@
 
 import { cpOf, effectiveness, type CombatMove, type Form, type GameData, type IVs } from '../../core/game-master.mts';
 import { type Meta } from './meta.mts';
-import { chargedOf, formsOf, heldOf, STAB, stage, type Pick, type Shown } from './strategy.mts';
+import { chargedOf, formsOf, heldOf, STAB, stage, thrownBy, type Pick, type Shown } from './strategy.mts';
 
 /**
  * What a charged move's damage is multiplied by in a trainer battle and not in a raid: the game master's
@@ -388,7 +388,7 @@ export function wouldFaint(
 
   for (const attacker of theirs) {
     const names = heldOf(attacker.form, seen) ?? [...new Set([...seen, ...chargedOf(attacker.form, moveset)])];
-    const allowed = names.flatMap((name) => (data.combat[name] ? [{ name, move: data.combat[name] }] : []));
+    const allowed = names.flatMap((name) => thrownBy(data, name, [attacker.form]).map((move) => ({ name, move })));
     const payable = allowed.filter(({ move }) => affordable === undefined || -move.energy <= affordable);
     const counted = affordable !== undefined && payable.length > 0;
     const moves = counted ? payable : allowed;
@@ -632,15 +632,19 @@ export function finisher(
   }
 
   const finishing = [...lit].flatMap((x) => {
-    const move = data.combat[moves.get(x) ?? ''];
+    const name = moves.get(x) ?? '';
+    const move = data.combat[name];
 
     if (!move) {
       return [];
     }
 
     const shares = ours.flatMap((attacker) =>
-      theirs.map(
-        (defender) => hit(data, move, attacker, defender, stages.own.attack, stages.their.defense) / defender.build.hp,
+      thrownBy(data, name, [attacker.form]).flatMap((thrown) =>
+        theirs.map(
+          (defender) =>
+            hit(data, thrown, attacker, defender, stages.own.attack, stages.their.defense) / defender.build.hp,
+        ),
       ),
     );
 

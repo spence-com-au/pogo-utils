@@ -590,6 +590,27 @@ test('anything unknown finishes nothing, the move held for being thrown as befor
   expect(finishes(SWAMPERT, GIRATINA, null), 'their HP').toBe(undefined);
 });
 
+/** Weather Ball is Water from a Politoed, where `combat` has the first move of that name, a Fire one. */
+test('a move whose name covers several types hits as the one the form has', () => {
+  const politoed = { species: 'Politoed', cp: 2500 };
+  const [attacker] = buildsOf(DATA, politoed, ULTRA);
+  const [defender] = buildsOf(DATA, CHARIZARD, ULTRA);
+  const weatherBall = DATA.combat['Weather Ball'];
+
+  if (!attacker || !defender || !weatherBall) {
+    throw new Error('no Politoed, Charizard or Weather Ball');
+  }
+
+  const share = hit(DATA, { ...weatherBall, type: 'Water' }, attacker, defender) / defender.build.hp;
+  const lit = new Map([[0.31, 'Weather Ball']]);
+
+  expect(share).toBeGreaterThan(3 * (hit(DATA, weatherBall, attacker, defender) / defender.build.hp));
+  expect(
+    wouldFaint(DATA, CHARIZARD, politoed, 1, ULTRA, { meta: metaOf('Politoed', ['Weather Ball']) }).share,
+  ).toBeCloseTo(share);
+  expect(finisher(DATA, lit, lit.keys(), politoed, CHARIZARD, share / 2, 0, ULTRA)?.x).toBe(0.31);
+});
+
 test('our attack and their defense stages move the hit that finishes', () => {
   const at = (hp: number, stages: ReturnType<typeof staged>) =>
     finisher(DATA, HYDRO_CANNON, [0.31], SWAMPERT, GIRATINA, hp, 0, ULTRA, stages)?.x;
