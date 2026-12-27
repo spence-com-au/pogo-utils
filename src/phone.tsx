@@ -32,7 +32,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { AUTO_HOLD_KEY, AutoHold, loadAutoHold, storeAutoHold } from './auto-hold.js';
 import { putBack } from './battle/awake.js';
-import { loadChunk, unloadedAdvice } from './chunks.js';
+import { leftAt, loadChunk, unloadedAdvice } from './chunks.js';
 import type { About } from './core/adb.mts';
 import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone as Held } from './core/browser/webusb.js';
@@ -104,12 +104,32 @@ if (channel !== null) {
 /** One of the site's files did not load, with what the reader can do about it for its message. */
 class Unloaded extends Error {}
 
+/** The key a press is left under for the page a reload brings, where an update took away what it needed. */
+const PRESSED = `${KEY_PREFIX}phone:pressed`;
+
+/** The press this page was reloaded for: it goes on with the demo phone's, and asks for Connect to be pressed again. */
+const pressed = leftAt(PRESSED);
+
+/** Leaves a press for the page a reload brings, as `loadChunk`'s `carry`: it answers whether the browser kept it. */
+const leave = (press: 'connect' | 'demo') => async () => {
+  try {
+    sessionStorage.setItem(PRESSED, press);
+
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Said after a reload for a press of Connect, since only a press has the browser show its chooser. */
+const ONCE_MORE = { message: 'The page had to load again first. Press Connect once more.' };
+
 /**
- * A chunk a press or the panel waits on, through `loadChunk`. Why one did not load goes to the console, being the
- * browser's own words with the address of a file of the site's in them.
+ * A chunk a press or the panel waits on, through `loadChunk`, with its `carry`. Why one did not load goes to the
+ * console, being the browser's own words with the address of a file of the site's in them.
  */
-const panelChunk = <T,>(load: () => Promise<T>): Promise<T> =>
-  loadChunk(load).catch((e: unknown) => {
+const panelChunk = <T,>(load: () => Promise<T>, carry?: () => Promise<boolean>): Promise<T> =>
+  loadChunk(load, carry).catch((e: unknown) => {
     console.error(`could not load what the phone panel needs: ${said(e)}`);
 
     throw new Unloaded(unloadedAdvice(e), { cause: e });
@@ -553,10 +573,13 @@ export function Phone() {
     }
   }, [canForget]);
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(pressed !== null);
 
   /** What the last press of Connect has to say, and whether it failed, or null with nothing to add. */
-  const [status, setStatus] = useState<{ message: string; failed?: boolean } | null>(null);
+  const [status, setStatus] = useState<{ message: string; failed?: boolean } | null>(
+    pressed === 'connect' ? ONCE_MORE : null,
+  );
+
   const [connecting, setConnecting] = useState(false);
   const plugged = usePluggedIn(open, connecting);
 
@@ -570,8 +593,11 @@ export function Phone() {
   const [about, setAbout] = useState<{ phone: Held; about?: About; failed?: string } | null>(null);
   const known = about?.phone === phone ? about : null;
 
-  /** The control outside the bar the panel was last opened from, or null where its own button opened it. */
-  const [opener, setOpener] = useState<HTMLElement | null>(null);
+  /**
+   * The control outside the bar the panel was last opened from, the page itself where a reload had it open again, which
+   * can leave the bar out of view, or null where its own button opened it.
+   */
+  const [opener, setOpener] = useState<HTMLElement | null>(() => (pressed === null ? null : document.body));
 
   /** Closes the panel and what the last press said with it, the connection going on without them. */
   function close() {
@@ -612,6 +638,20 @@ export function Phone() {
       setOpen(true);
     }
   }, [inventory.resumed]);
+
+  // The demo phone needs no chooser, so the press that a reload cut short goes on by itself.
+  useEffect(() => {
+    if (pressed === 'demo') {
+      void holdDemo();
+    }
+  }, []);
+
+  // A phone can be held by itself or by another tab before Connect is pressed again, which takes Connect away.
+  useEffect(() => {
+    if (phone !== null || elsewhere !== null) {
+      setStatus((was) => (was === ONCE_MORE ? null : was));
+    }
+  }, [phone, elsewhere]);
 
   // Asked at every opening rather than kept, the charge being a part that moves, and again for a phone connected or
   // taken back from a battle while the panel is open.
@@ -730,7 +770,7 @@ export function Phone() {
       }
 
       setStatus({ message: 'Pick the phone in the browser’s chooser, then allow USB debugging on it…' });
-      const { connect } = await panelChunk(() => import('./core/browser/webusb.js'));
+      const { connect } = await panelChunk(() => import('./core/browser/webusb.js'), leave('connect'));
       const picked = await connect();
 
       // The chooser dismissed, or a phone picked in it that this page still has claimed, as one disconnected a moment
@@ -814,7 +854,7 @@ export function Phone() {
     setStatus(null);
 
     try {
-      const { demoPhone } = await panelChunk(() => import('./demo-phone.js'));
+      const { demoPhone } = await panelChunk(() => import('./demo-phone.js'), leave('demo'));
 
       // Asked again once the module is in, which a first use waits on: a phone picked in the chooser meanwhile is real,
       // and `hold` would close it, or have 📱 forget that it is in a battle.
