@@ -86,7 +86,8 @@ export function tesseractWasm(options: WasmOptions): Engine & { load(): Promise<
 
   const create = (cacheMethod: 'write' | 'refresh' | 'none') =>
     new Promise<Worker>((resolve, reject) => {
-      const failed = (why: unknown) =>
+      // With no `why` where it is the worker's own script, of which a browser says nothing more.
+      const failed = (why: unknown = 'its worker’s script did not load') =>
         reject(
           new Error('could not load what reads the phone’s screen. Check your connection and try again.', {
             cause: new Error(String(why)),
@@ -98,6 +99,11 @@ export function tesseractWasm(options: WasmOptions): Engine & { load(): Promise<
         gzip: false,
         cacheMethod,
         ...(options.workerPath === undefined ? {} : { workerPath: options.workerPath }),
+
+        // Started from a blob, as is the default, a worker whose script does not load throws an error of its own. That
+        // goes on to what started it, from a battle's Worker to the page, and ends the run in the browser's words.
+        workerBlobURL: false,
+
         ...(options.corePath === undefined ? {} : { corePath: options.corePath }),
         logger: (message: { status: string; progress: number }) => {
           if (message.status === 'loading language traineddata') {

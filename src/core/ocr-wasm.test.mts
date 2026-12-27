@@ -82,6 +82,18 @@ test('an engine loaded ahead of its first read reads with the worker that starte
   expect(createWorker).toHaveBeenCalledTimes(1);
 });
 
+test('an engine whose worker script does not load says so, though tesseract.js gives no reason', async () => {
+  createWorker.mockRejectedValue(undefined);
+
+  await expect(tesseractWasm({ langPath: '.', workers: 1, cache: false }).load()).rejects.toMatchObject({
+    message: expect.stringMatching(/^could not load what reads the phone’s screen/),
+    cause: { message: 'its worker’s script did not load' },
+  });
+
+  // From a blob, the page would be told of it in the browser's words as well.
+  expect(createWorker.mock.calls[0]?.[2]).toMatchObject({ workerBlobURL: false });
+});
+
 test('a model that is not the pinned one is refused before anything is read with it', async () => {
   vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(digestOf('00'.repeat(32)));
   createWorker.mockResolvedValue(worker(() => Promise.resolve({ data: { tsv: 'read' } })));
