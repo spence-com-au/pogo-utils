@@ -9,6 +9,7 @@
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { remembered } from './kinds.js';
 
 /** The costumes whose name in the game's files says nothing of what is worn. Mewtwo alone has one called `A`. */
 const TITLES: Readonly<Record<string, string>> = {
@@ -39,14 +40,16 @@ const FORM_LETTER = /^[AP] (?=\p{Letter})/u;
 const FIRST = /^(.*\b20\d\d)( .*[^ ]{2})? 01$/u;
 
 /** The title of the costume the game master calls `name`: `Wildarea 2026 01` is `GO Wild Area 2026`. */
-export const costumeTitle = (name: string): string =>
-  TITLES[name] ??
-  name
-    .replace(FORM_LETTER, '')
-    .replace(FIRST, '$1$2')
-    .split(' ')
-    .map((word) => WORDS[word] ?? word)
-    .join(' ');
+export const costumeTitle = remembered(
+  (name) =>
+    TITLES[name] ??
+    name
+      .replace(FORM_LETTER, '')
+      .replace(FIRST, '$1$2')
+      .split(' ')
+      .map((word) => WORDS[word] ?? word)
+      .join(' '),
+);
 
 /**
  * What `costume(…)` finds a costume by: its title, and the game master's name for it, which a search saved before the
