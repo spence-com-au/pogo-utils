@@ -1391,13 +1391,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     ).length;
 
     const drawnRows = rows.flatMap(({ track, items, lanes }) => {
+      // The least the row is tall. Larger text can put its name on more lines than that holds, and the lane follows.
       const height = Math.max(1, lanes) * (TRACK_BAR_H + TRACK_LANE_GAP) + TRACK_LANE_GAP;
 
       return [
-        <div key={`l-${track.type}`} class="track-label" style={{ height: `${height}px` }}>
+        <div key={`l-${track.type}`} class="track-label" style={{ minHeight: `${height}px` }}>
           {track.label}
         </div>,
-        <div key={`r-${track.type}`} class="track-lane" style={{ width: `${width}px`, height: `${height}px` }}>
+        <div key={`r-${track.type}`} class="track-lane" style={{ width: `${width}px` }}>
           {items.map((item) => {
             const bar = trackBar(item, rangeStartMs, rangeEndMs, TRACK_DAY_PX);
             const status = statusOf(item.ev, now).kind;
