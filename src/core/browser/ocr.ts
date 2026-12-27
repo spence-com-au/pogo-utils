@@ -4,6 +4,7 @@
  */
 
 import { TESSERACT_VENDOR } from '../../generated.js';
+import { inStore } from '../../indexed-db.js';
 import { MODEL, tesseractWasm } from '../ocr-wasm.mts';
 
 /**
@@ -11,6 +12,10 @@ import { MODEL, tesseractWasm } from '../ocr-wasm.mts';
  * phone is the thing that runs out first, and a screen's reads are a few dozen bands rather than a queue worth eight.
  */
 const MAX_WORKERS = 4;
+
+/** The model where tesseract.js keeps it, or undefined with none kept there yet. */
+const keptModel = () =>
+  inStore<Uint8Array>('keyval-store', 'keyval', 'readonly', (store) => store.get('./eng.traineddata'));
 
 /**
  * The WebAssembly Tesseract, its worker and cores found against `base`, the page's URL. Tesseract.js resolves a
@@ -23,7 +28,7 @@ export function wasmEngine(base: string, progress?: (fraction: number) => void) 
     workers: Math.min(navigator.hardwareConcurrency || 1, MAX_WORKERS),
     workerPath: new URL(TESSERACT_VENDOR + 'worker.min.js', base).href,
     corePath: new URL(TESSERACT_VENDOR, base).href,
-    cache: true,
+    cache: keptModel,
     ...(progress && { progress }),
   });
 }
