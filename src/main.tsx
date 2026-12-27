@@ -39,6 +39,7 @@ import { pgsharpReleaseStore } from './pgsharp/release-store.js';
 import { onSavedElsewhere } from './saved-elsewhere.js';
 import { keepScroll } from './scroll.js';
 import { Shell } from './shell.js';
+import './translated.js';
 
 const root = byId('root');
 

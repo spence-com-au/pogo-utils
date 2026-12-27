@@ -14,6 +14,7 @@ import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { all, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
+import '../translated.js';
 import PokedexPage from './pokedex.js';
 import { Results } from './search-results.js';
 import SearchPage from './search.js';
