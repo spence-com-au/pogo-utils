@@ -227,7 +227,7 @@ export function Shell() {
       {failed ? (
         <p class="unloaded" role="alert">
           Could not load the {pageOf(page).label} page.{' '}
-          {failed.heldOff ? 'Try again once the battle is over.' : 'Check your connection and try again.'}
+          {failed.heldOff ? 'Try again once the phone is free.' : 'Check your connection and try again.'}
           <button type="button" class="run" {...greyed(failed.retrying, retry)}>
             Try again
           </button>

@@ -91,6 +91,9 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
   };
 }
 
+/** Has the browser ask before the page goes, as in a reload or a closed tab, which would end the send partway. */
+const ask = (event: Event) => event.preventDefault();
+
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** What a finished send says. */
@@ -164,6 +167,12 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
 
       close = on.close;
 
+      // Not before the load above, which reloads the page itself where a deploy has taken a chunk away. The demo phone
+      // has nothing to lose.
+      if (phone.serial !== DEMO_SERIAL) {
+        addEventListener('beforeunload', ask);
+      }
+
       const sent = await sendSearches(on.favourites, searches, {
         signal: controller.signal,
         progress: (states) => sends.set({ ...(sends.run ?? { ...begun, said: null }), states }),
@@ -177,6 +186,7 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
     // Said only once the game is back on the map, a few seconds on: Send to phone offers a new send with it, and one
     // pressed before then would find the phone still busy.
     await close().catch(() => undefined);
+    removeEventListener('beforeunload', ask);
     sends.cancel = null;
     sends.set({ ...(sends.run ?? begun), said });
   });
