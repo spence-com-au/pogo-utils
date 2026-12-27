@@ -7,10 +7,12 @@ import { JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { groupsOf } from './groups.js';
 import { judging } from './judge.js';
 import { resultsOf } from './results.js';
 import { goesByAge, standIn, standInBySlices, standInSteps } from './stand-in.js';
 import { leafText } from './tree.js';
+import { GROUP_FIELDS } from './view.js';
 import { expect, test } from 'vitest';
 
 /** The Pokémon a typed search finds, failing loudly where it leaves any unsure. */
@@ -114,6 +116,46 @@ test('what a stand-in finds, read back as the game reads it, is what the search 
     const query = only(standIn(ROWS, wanted, judge)?.query);
 
     expect(found(query), `${search} as ${query}`).toEqual(wanted);
+  }
+});
+
+/** What Copy writes for the results group of a species, by dex number, under a typed search. */
+const ofSpecies = (dex: number, search: string) =>
+  standIn(
+    ROWS,
+    found(search).filter((row) => row.dex === dex),
+    judge,
+    treeOf(search),
+  )?.query;
+
+test('a results group keeps the search it is in, beside its species', () => {
+  expect(ofSpecies(4, '!shiny & !favorite & !costume & !#')).toBe('4&!shiny&!favorite&!costume&!#');
+  expect(ofSpecies(4, '(shiny, !costume) & cp500-')).toBe('4&shiny,!costume&cp500-');
+  expect(ofSpecies(4, 'charmander, mew')).toBe('4&charmander,mew');
+});
+
+test('a results group keeps only what the game reads as the search means it', () => {
+  // The game ignores the `!` on a Mega level, and gets a buddy level right once it has loaded.
+  expect(ofSpecies(4, '!mega1- & !shiny')).toBe('4&!shiny');
+  expect(ofSpecies(4, '!buddy5 & !shiny')).toBe('4&!buddy5&!shiny');
+
+  // Copy is off for the whole of a search with a function only the export answers.
+  expect(ofSpecies(4, 'attack(0-15) & !costume(gofest) & !shiny')).toBe('4');
+});
+
+test('a results group is found by what is copied for it and nothing else is', () => {
+  for (const search of ['!shiny & !favorite', 'cp500-', 'male, costume', '!4* & !shadow', 'year2016-']) {
+    for (const { id } of GROUP_FIELDS) {
+      for (const { rows } of groupsOf(found(search), [id], [])) {
+        const query = standIn(ROWS, rows, judge, treeOf(search))?.query;
+
+        if (query === undefined) {
+          expect(standIn(ROWS, rows, judge), `${search} by ${id}`).toBeNull();
+        } else {
+          expect(new Set(found(query)), `${search} by ${id} as ${query}`).toEqual(new Set(rows));
+        }
+      }
+    }
   }
 });
 

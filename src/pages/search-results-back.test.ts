@@ -1,13 +1,17 @@
-/** What Back and the page's own buttons shut of the results on Search, and the history entry each has. */
+/**
+ * What Back and the page's own buttons shut of the results on Search, and the history entry each has. And what an open
+ * group has copied for it.
+ */
 
 import { h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
+import type { Node } from '../search/tree.js';
 import { drawn, send } from '../testing/drawn.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { all } from '../testing/search.js';
+import { all, treeOf } from '../testing/search.js';
 import { Results } from './search-results.js';
 
 // They measure the page, which wants a browser.
@@ -18,11 +22,12 @@ let entries: { state: unknown; hash: string }[];
 let at: number;
 let page: Element;
 let query: string;
+let tree: Node;
 
 const results = () =>
   h(Results, {
     query,
-    tree: all(),
+    tree,
     filters: new Map(),
     view: { group: ['species'], sort: [] },
     onGroup() {},
@@ -57,6 +62,7 @@ beforeEach(() => {
   const browser = new EventTarget();
 
   query = 'g=species';
+  tree = all();
   entries = [{ state: null, hash: `#/search?${query}` }];
   at = 0;
   inventoryStore.rows = ROWS;
@@ -133,6 +139,18 @@ test('Back closes the details, and then the group', () => {
   back();
   expect(shown()).toEqual(['11 groups', false]);
   expect(at).toBe(0);
+});
+
+test('Copy a search for these keeps the search the open group is in', async () => {
+  const writeText = vi.fn(async () => {});
+
+  vi.stubGlobal('window', { isSecureContext: true });
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  tree = treeOf('!shiny & !favorite & !costume & !#');
+  open();
+  choose('1Charmander');
+  choose('Copy a search for these');
+  await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('4&!shiny&!favorite&!costume&!#'));
 });
 
 test('a search put in place of another keeps the group open for Back from the details, and Back from it undoes it', () => {
