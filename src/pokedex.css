@@ -139,7 +139,8 @@ body[data-page='pokedex'] {
   .dexroot {
     /**
      * The room kept clear of the bar floating over the foot of the screen: its height, which the page measures, and
-     * 50px more, so that the one line a hunt's grid adds to it does not come over the end of the page.
+     * 50px to spare. Going from the Pokémon mode to a hunt adds a row to the bar and leaves the page scrolled where it
+     * was, so a reader at the end of the page, with text of the usual size, still sees all of the footer.
      */
     --bar: calc(var(--pinned-h) + 50px);
 
