@@ -2,19 +2,22 @@
  * Which rows of cards the results grid draws for where it sits against the window: the rows in view and a few past
  * each edge, and never none while it has a row, since a grid drawing no card has none to measure itself by. And that
  * measuring what it drew comes to an end, whatever heights its cards have. And that the card at the reader's place in
- * the grid is found again once its rows change, that a press beside an open list goes no further than shutting it, and
- * what a step in the detail dialog says to a screen reader. And that a search typed before there are Pokémon to show
- * has its history entry to itself.
+ * the grid is found again once its rows change, that a press beside an open list goes no further than shutting it, what
+ * a second press on a sort's ✕ does and what a step in the detail dialog says to a screen reader. And that a search
+ * typed before there are Pokémon to show has its history entry to itself.
  */
 
 import { h, render } from 'preact';
+import { useState } from 'preact/hooks';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
+import type { SortKey } from '../search/view.js';
 import { drawn, press } from '../testing/drawn.js';
 import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
 import { all, treeOf } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import {
@@ -235,6 +238,37 @@ test.each([
   press(behind());
   expect(list.hasAttribute('hidden')).toBe(true);
   expect(behind()).toBe(opens);
+});
+
+test('a ✕ on a sort pressed again in the same place takes out the next, and turns none round after the last', () => {
+  const pressed = windowHeld();
+
+  function Sorted() {
+    const [sort, setSort] = useState<readonly SortKey[]>([
+      { by: 'cp', reversed: false },
+      { by: 'name', reversed: false },
+      { by: 'hp', reversed: false },
+    ]);
+
+    return h(Sorting, { sort, grouped: false, onSort: setSort });
+  }
+
+  const page = drawn(h(Sorted, null));
+  const crosses = crossesOf(() => page);
+  const orders = () => crosses().map((cross) => cross.getAttribute('aria-label'));
+
+  expect(orders()).toEqual(['Remove CP', 'Remove Name', 'Remove HP']);
+  pressCross(crosses()[1] as Element, 100, 200);
+  expect(orders()).toEqual(['Remove CP', 'Remove HP']);
+  expect(pressed(104, 210)).toBe(false);
+  expect(orders()).toEqual(['Remove CP']);
+
+  // The page's own press of that ✕ was made nowhere, so one in the window's corner is not taken for a second of it.
+  expect(pressed(10, 10)).toBe(true);
+
+  // Nothing has moved up into its place.
+  expect(pressed(100, 200)).toBe(false);
+  expect(orders()).toEqual(['Remove CP']);
 });
 
 test('a search that neither the export nor the game can run says what to take out of it', () => {
