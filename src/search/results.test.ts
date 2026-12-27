@@ -139,7 +139,7 @@ test('a Pokémon in a form the game data does not know is set aside where its co
 
   expect(results('costume', rows)).toEqual({ matches: ['Numbered'], ...set });
   expect(results('!costume', rows)).toEqual({ matches: ['Plain'], ...set });
-  expect(results('costume(new year)', rows)).toEqual({ matches: [], ...set });
+  expect(results('costume(new year 2027)', rows)).toEqual({ matches: [], ...set });
   expect(results('!form(alola)', rows)).toEqual({ matches: ['Plain', 'Numbered'], ...set });
 
   // It is a Pikachu whatever it wears.

@@ -12,11 +12,12 @@ test.each([
   ['A', 'Armored'],
 
   // Words run together or cut to initials.
-  ['Gofest 2024 Sscarf', 'GO Fest 2024 Sscarf'],
-  ['Gotour 2026 C 02', 'GO Tour 2026 C 02'],
+  ['Gofest 2026 Cap Red', 'GO Fest 2026 Cap Red'],
+  ['Gotour 2023 Bandana', 'GO Tour 2023 Bandana'],
   ['Wildarea 2024', 'GO Wild Area 2024'],
   ['Wcs 2026', 'World Championships 2026'],
   ['Tcg 2022', 'TCG 2022'],
+  ['Flying 5th Anniv', 'Flying 5th Anniversary'],
 
   // A last `01` beside a year goes, and one that tells two costumes apart stays.
   ['Winter 2026 01', 'Winter 2026'],
@@ -31,12 +32,23 @@ test.each([
 
   // Nobody has settled what these are, and the rest read well already.
   ['Bb 2026', 'Bb 2026'],
-  ['K 2026 A 01', 'K 2026 A 01'],
-  ['Pxp 2026', 'Pxp 2026'],
+  ['Costume 2020', 'Costume 2020'],
   ['Holiday 2016', 'Holiday 2016'],
 ])('%s is shown as %s, and found by both', (name, title) => {
   expect(costumeTitle(name)).toBe(title);
-  expect(costumeSpellings(name)).toEqual([title, name]);
+  expect(new Set(costumeSpellings(name))).toEqual(new Set([title, name]));
+});
+
+test.each([
+  ['Gofest 2024 Sscarf', 'Day Scarf', 'GO Fest 2024 Sscarf'],
+  ['Gofest 2024 Mscarf', 'Night Scarf', 'GO Fest 2024 Mscarf'],
+  ['Gotour 2026 C 02', 'Serena’s Hat', 'GO Tour 2026 C 02'],
+  ['Costume 1', 'World Cap', 'Costume 1'],
+  ['2020', '2020 Glasses', '2020'],
+  ['K 2026 A 01', 'Hanbok', 'K 2026 A 01'],
+])('%s, a code, is shown as %s, and found by %s as well', (name, title, inWords) => {
+  expect(costumeTitle(name)).toBe(title);
+  expect(costumeSpellings(name)).toEqual([...new Set([title, inWords, name])]);
 });
 
 test("Pikachu's two costumes called `Gofest 2022` are told apart by what is worn, and found by the name they share", () => {
