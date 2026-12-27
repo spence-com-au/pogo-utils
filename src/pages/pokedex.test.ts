@@ -13,6 +13,7 @@ import { MARK_KEYS } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import { UNSAVED } from '../stored-list.js';
 import { drawn, press, send } from '../testing/drawn.js';
+import { ROWS } from '../testing/export.js';
 import { installFakeStorage } from '../testing/storage.js';
 
 // A press would run the page's, which want a browser.
@@ -167,6 +168,22 @@ test('the button for the reader’s own Pokémon says that they are being read u
   expect(says()).toBe('Yours');
 });
 
+test('the button for the reader’s own Pokémon counts the demo phone’s as the demo’s', () => {
+  const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(false);
+  const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => / \d+$/.test(name ?? ''));
+
+  onTestFinished(() => {
+    madeUp.mockRestore();
+    inventoryStore.rows = null;
+  });
+
+  inventoryStore.rows = ROWS;
+  expect(says()).toMatch(/^Yours \d+$/);
+
+  madeUp.mockReturnValue(true);
+  expect(says()).toMatch(/^Demo \d+$/);
+});
+
 /** The page for `query`: its tiles by number, those on the grid with a star after the marked ones, and its buttons. */
 function grid(query: string) {
   const page = drawn(h(PokedexPage, { query }));
@@ -199,6 +216,39 @@ test('a tile is a link to its species under the search that is on, which only a 
 
   expect(press(tile('0001'))).toBe(false);
   expect(opened()).toBe(true);
+});
+
+test('an entry that closes gives the focus to its tile, or to a neighbour once a mark takes it off the grid', () => {
+  const { page, tile } = grid('m=xxl&q=saur&f=hunt-xxl&n=2');
+  const all = [...page.getElementsByTagName('*')];
+  const [dialog] = all.filter((one) => one.getAttribute('class') === 'detail') as [Element];
+  const [search] = all.filter((one) => one.getAttribute('class') === 'round search') as [Element];
+  const focused: string[] = [];
+
+  for (const [name, one] of [
+    ...['0001', '0002', '0003'].map((dex) => [dex, tile(dex)] as const),
+    ['search', search] as const,
+  ]) {
+    Object.assign(one, { focus: () => focused.push(name) });
+  }
+
+  const close = () => {
+    send(dialog, { type: 'close' });
+
+    return focused.at(-1);
+  };
+
+  expect(close()).toBe('0002');
+
+  for (const [opened, next] of [
+    ['0002', '0003'],
+    ['0003', '0001'],
+    ['0001', 'search'],
+  ] as const) {
+    press(tile(opened));
+    press([...dialog.getElementsByTagName('button')].find((one) => one.textContent === 'XXL') as Element);
+    expect(close()).toBe(next);
+  }
 });
 
 test('a tile is a button while marking', () => {
@@ -255,11 +305,12 @@ test('a species with several shiny forms says how many are marked, while marking
   expect(grid('m=shiny&f=hunt-shiny').tile('0001').textContent).toBe('0001');
 });
 
-test('Enter held down is one press, on the marking buttons, on a tile and on an entry’s switches and Close', () => {
+test('Enter held is one press, on the marking and search buttons, a tile and an entry’s switches and Close', () => {
   const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
 
   for (const [attribute, value] of [
     ['class', 'marking'],
+    ['class', 'round search'],
     ['class', 'grid'],
     ['aria-labelledby', 'registeredLabel'],
     ['class', 'close'],

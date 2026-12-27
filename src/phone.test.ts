@@ -17,6 +17,9 @@ vi.mock('preact/hooks', async (original) => ({
   useLayoutEffect() {},
 }));
 
+// A browser that can connect to a phone, as Chrome can, which the panel asks once as the page loads.
+vi.mock('./core/browser/usb-support.js', () => ({ noWebUsb: () => null }));
+
 /** What is drawn in the red of a failure. */
 const failures = (part: Element) =>
   [...part.getElementsByTagName('span')]
@@ -46,6 +49,28 @@ test('the Pokédex is said to be marked from them only once it is', () => {
   expect(yours().textContent).toContain(MARKED);
 });
 
+test('the demo phone’s Pokémon are named as its own, and the reader’s said to come back where some are kept', () => {
+  const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(false);
+  const ownWaiting = vi.spyOn(inventoryStore, 'ownWaiting', 'get').mockReturnValue(false);
+  const BACK = 'Yours come back when you disconnect the demo phone.';
+
+  onTestFinished(() => {
+    madeUp.mockRestore();
+    ownWaiting.mockRestore();
+  });
+
+  const named = () => yours().getElementsByTagName('h2')[0]?.textContent;
+
+  expect(named()).toBe('Your Pokémon');
+
+  madeUp.mockReturnValue(true);
+  expect(named()).toBe('The demo’s Pokémon');
+  expect(yours().textContent).not.toContain(BACK);
+
+  ownWaiting.mockReturnValue(true);
+  expect(yours().textContent).toContain(BACK);
+});
+
 test('Forget is offered for the reader’s own Pokémon with the demo phone held, and not for the demo phone’s', () => {
   const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(true);
 
@@ -71,6 +96,46 @@ test('Forget is offered for the reader’s own Pokémon with the demo phone held
 
   madeUp.mockReturnValue(false);
   expect(offered()).toContain('Forget');
+});
+
+/** Has the site open in Chrome on an Android phone, which can keep a folder picked. */
+function onAndroid() {
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 10; K)', maxTouchPoints: 5 });
+  vi.stubGlobal('showDirectoryPicker', () => {});
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+}
+
+test('on an Android phone the panel starts with the Pokémon on it, and a phone to connect is another one', () => {
+  /** What the panel's sections say, once a press on the phone button opens it. */
+  const said = () => {
+    const bar = drawn(h(Phone, null));
+
+    press(bar.getElementsByTagName('button')[0] as Element);
+
+    return [...bar.getElementsByTagName('section')].map(({ textContent }) => textContent);
+  };
+
+  Object.assign(inventoryStore, { rows: null, folder: null });
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)', maxTouchPoints: 0 });
+  expect(said()).toEqual([
+    expect.stringMatching(/^Plug in an Android phone /),
+    expect.stringMatching(/^Your Pokémon *Connect a phone or open PGSharp’s PGSStats.json./),
+  ]);
+
+  onAndroid();
+  expect(said()).toEqual([
+    expect.stringMatching(/^Your Pokémon *Choose the folder PGSharp saves PGSStats.json in.Choose folder$/),
+    expect.stringMatching(/^Plug in another Android phone /),
+  ]);
+});
+
+test('the export in the folder is said to be read again only where it was read before', () => {
+  expect(yours().textContent).toContain('Press Refresh to read PGSStats.json again.');
+
+  inventoryStore.rows = null;
+  expect(yours().textContent).toContain('Press Refresh to read PGSStats.json.');
 });
 
 test('Pokémon that were read are not drawn as a failure', () => {

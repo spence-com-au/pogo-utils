@@ -36,6 +36,7 @@ import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } fr
 import { Sprite } from '../sprite.js';
 import { listed as listedNames } from '../ticked.js';
 import { CLOUDS, CORNERS, OVERLAYS, STAR } from './search-icons.js';
+import { canKeep } from '../export-file.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
 import { dayOf } from '../notices.js';
 import { usePhone } from '../phone-store.js';
@@ -76,6 +77,7 @@ import {
 import { behindPanel, closeOnBackdrop, isRepeated, useDismiss } from '../popover.js';
 import { leafLabel, type Node } from '../search/tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { pressAgain } from './search-filters.js';
 import { useHeld } from './search-hooks.js';
 import { SavePicture } from './search-picture.js';
 
@@ -855,7 +857,9 @@ export function Sorting({
                 class="drop"
                 aria-label={`Remove ${label}`}
                 title={`Remove ${label}`}
-                onClick={() => {
+                onClick={(event) => {
+                  pressAgain(event, '.sort-key .drop');
+
                   // The default sort has no ✕, so the focus goes to the order itself.
                   keepFocus('.sort-key', 'button:last-child');
 
@@ -1306,7 +1310,7 @@ export function Results({
    */
   onPast: (back: (() => void) | null) => void;
 }) {
-  const { rows, exportedOn, status, restoring, unread } = useInventory();
+  const { rows, exportedOn, madeUp, status, restoring, unread, folder } = useInventory();
   const phone = usePhone();
   const canConnect = useCanConnect();
   const [icons, setIcons] = useState<Icons>({});
@@ -1745,6 +1749,10 @@ export function Results({
   if (rows === null || found === null || spriteOf === null) {
     const landing = status.state === 'reading' || held;
 
+    // The button to press in the phone panel, or null where that is Connect or Open: Refresh reads the phone connected
+    // or the folder kept, and Chrome on Android has Choose folder in place of Open.
+    const button = phone !== null || folder !== null ? 'Refresh' : canKeep() ? 'Choose folder' : null;
+
     return (
       <section class="results" aria-label="Your Pokémon" tabIndex={-1}>
         <p class="empty">
@@ -1753,9 +1761,13 @@ export function Results({
           ) : unread === 'failed' ? (
             'Your Pokémon are kept, but could not be read just now.'
           ) : unread === 'corrupt' ? (
-            "The export kept from last time can't be read. Open a new one with 📱 in the top bar."
-          ) : phone ? (
-            'No export open yet. Press Refresh in 📱 in the top bar to read your Pokémon from the phone.'
+            `The export kept from last time can't be read. ${
+              button === null
+                ? 'Open a new one with 📱 in the top bar.'
+                : `Press ${button} in 📱 in the top bar to read a new one.`
+            }`
+          ) : button !== null ? (
+            `No export open yet. Press ${button} in 📱 in the top bar to read your Pokémon.`
           ) : (
             <>
               No export open yet. {canConnect ? 'Connect your phone or open' : 'Open'} your PGSharp export with 📱 in
@@ -1805,7 +1817,7 @@ export function Results({
   }
 
   const matching = `${found.matches.length.toLocaleString(LOCALE)} of ${rows.length.toLocaleString(LOCALE)} match`;
-  const total = `${matching}${asOf(exportedOn)}`;
+  const total = `${matching}${madeUp ? ', from the demo' : asOf(exportedOn)}`;
 
   // A stand-in is offered for the Pokémon of an open group, which no search Copy writes finds alone, and for those of a
   // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.

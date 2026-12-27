@@ -9,9 +9,12 @@
  * new build too from reloading the page on every try is that the document the reload brings reports it instead, unless
  * another deploy has replaced that build meanwhile.
  *
- * A battle on a phone ends with the document, so while one runs nothing is reloaded and the failure is reported.
+ * A battle on a phone and a send to one end with the document, so while either runs nothing is reloaded and the failure
+ * is reported. So is one with no connection behind it, where the browser's own error would take the place of the whole
+ * site.
  */
 
+import { fetchOk, PATIENCE_MS } from './core/fetch-ok.mts';
 import { said } from './errors.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 
@@ -40,14 +43,14 @@ const reloadedInto = (() => {
 export class ReloadHeldOff extends Error {}
 
 /**
- * Whether the browser would ask the reader before it lets the document go, as it does while a battle runs on a phone.
- * Heard from whatever has asked it to, so that nothing has to tell this module as well.
+ * Whether the browser would ask the reader before it lets the document go, as it does while a phone is in a battle or
+ * being sent filters. Heard from whatever has asked it to, so that nothing has to tell this module as well.
  */
 const wouldAsk = () => !dispatchEvent(new Event('beforeunload', { cancelable: true }));
 
 /**
  * Fetches what the document names past the cache, and answers which build it is of: the `ETag` Pages sends with
- * `main.js`, which each deploy changes, or null where there is none to be had.
+ * `main.js`, which each deploy changes, empty where a server sends none, or null where `main.js` does not arrive.
  *
  * A plain reload revalidates only the document, and the entries it names are not named for their contents: Pages serves
  * them with `max-age=600`, so for ten minutes after this tab fetched them the reload would run the same `main.js`
@@ -59,9 +62,10 @@ async function latestBuild(): Promise<string | null> {
     ...[...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((link) => link.href),
   ];
 
-  const [main] = await Promise.allSettled(entries.map((url) => fetch(url, { cache: 'reload' })));
+  const signal = AbortSignal.timeout(PATIENCE_MS);
+  const [main] = await Promise.allSettled(entries.map((url) => fetchOk(url, { cache: 'reload', signal })));
 
-  return main?.status === 'fulfilled' && main.value.ok ? main.value.headers.get('ETag') : null;
+  return main?.status === 'fulfilled' ? (main.value.headers.get('ETag') ?? '') : null;
 }
 
 export async function loadChunk<T>(load: () => Promise<T>): Promise<T> {
@@ -72,20 +76,21 @@ export async function loadChunk<T>(load: () => Promise<T>): Promise<T> {
       throw new ReloadHeldOff(said(e), { cause: e });
     }
 
-    // Offline, a reload would trade the page for the browser's own error, and fetch nothing newer for it.
-    if (!navigator.onLine) {
+    // With no connection, a reload would trade the page for the browser's own error, and fetch nothing newer for it.
+    // The browser can say that it is online over one that has died, so the site has to answer as well.
+    const build = navigator.onLine ? await latestBuild() : null;
+
+    if (build === null) {
       throw e;
     }
 
-    const build = await latestBuild();
-
     // Reloaded for once already, and nothing says that another reload would bring a newer build than that one did.
-    if (reloadedInto !== null && (build === null || build === reloadedInto)) {
+    if (reloadedInto !== null && (build === '' || build === reloadedInto)) {
       throw e;
     }
 
     try {
-      sessionStorage.setItem(RELOADED, build ?? '');
+      sessionStorage.setItem(RELOADED, build);
     } catch {
       throw e;
     }

@@ -80,6 +80,36 @@ function inside(text: string, range: Range): string | null {
 }
 
 /**
+ * The span typed for a range: its `text`, the numbers either side of the dash as they were typed, whether it is
+ * `dashed` and whether its top is `opened`. Null where the text is not that range's at all or holds no number: `cp`
+ * alone is no span, nor is the `-` the dex range sees in any text holding one. That is also the whole of why the table
+ * needs no ordering where one prefix starts another — `countcandy248-` has `candy248-` for its `count` tail, which is
+ * no number, so the range it really names is the one that takes it.
+ *
+ * A nought on the right of the dash opens the top too, that being the one irregularity the phrase list records: "If
+ * `{M}` is 0, the search is treated as `{phrase}{N}-` instead". Read as the bound it looks like, `cp3000-0` came back
+ * as the *complementary* half of the range — `pill` saw 3000 above 0 and turned the span round into `cp0-3000` — so a
+ * reader pasting the game's own spelling got the Pokémon it does not match. `tree.js` refuses to write that string;
+ * this is the same rule on the half that reads one.
+ *
+ * Only where there is an `{N}` for the rule to leave behind. A bare `-0` has none, so it stays the `{phrase}-{N}` it
+ * looks like, which `tree.js` then writes as the single value nothing sits below.
+ */
+export function spanOf(typed: string, range: Range) {
+  const text = inside(typed, range);
+  const [, low, dash, high] = (text === null ? null : SPAN.exec(text)) ?? [];
+
+  if (text === null || (low === undefined && high === undefined)) {
+    return null;
+  }
+
+  const dashed = dash !== undefined;
+  const opened = dashed && (high === undefined || (low !== undefined && Number(high) === 0));
+
+  return { text, low, high, dashed, opened };
+}
+
+/**
  * The pill a word becomes.
  *
  * A catalogue term is tried first, so `shiny` arrives as the Status pill rather than as a name that happens to read the
@@ -112,15 +142,9 @@ function pill(text: string, negated: boolean): Leaf {
   }
 
   for (const range of RANGES) {
-    const tail = inside(text, range);
-    const [, low, dash, high] = (tail === null ? null : SPAN.exec(tail)) ?? [];
+    const span = spanOf(text, range);
 
-    /*
-     * A match with neither bound is not a span: `cp` alone, and the `-` the dex range sees in any text holding one.
-     * It is also the whole of why the table needs no ordering where one prefix starts another — `countcandy248-` has
-     * `candy248-` for its `count` tail, which is no number, so the range it really names is the one that takes it.
-     */
-    if (low === undefined && high === undefined) {
+    if (span === null) {
       continue;
     }
 
@@ -130,18 +154,9 @@ function pill(text: string, negated: boolean): Leaf {
      * a dash there is no open end at all — a bare `{phrase}{N}` is the one value, which is both bounds at once — but on
      * a range that reads it as a ceiling, as distance does, it is the span open below: `distance1000` is
      * `distance-1000`.
-     *
-     * A nought on the right of the dash opens the top too, that being the one irregularity the phrase list records:
-     * "If `{M}` is 0, the search is treated as `{phrase}{N}-` instead". Read as the bound it looks like, `cp3000-0`
-     * came back as the *complementary* half of the range — the swap below saw 3000 above 0 and turned the span round
-     * into `cp0-3000` — so a reader pasting the game's own spelling got the Pokémon it does not match. `tree.js`
-     * refuses to write that string; this is the same rule on the half that reads one.
-     *
-     * Only where there is an `{N}` for the rule to leave behind. A bare `-0` has none, so it stays the `{phrase}-{N}`
-     * it looks like, which `tree.js` then writes as the single value nothing sits below.
      */
-    const opened = dash !== undefined && (high === undefined || (low !== undefined && Number(high) === 0));
-    const ceiling = dash === undefined && range.bareIsCeiling === true;
+    const { low, high, dashed, opened } = span;
+    const ceiling = !dashed && range.bareIsCeiling === true;
 
     /*
      * Bounded on the way in, so a typed span is a pill the number boxes could have made. A digit run of 22 or more is

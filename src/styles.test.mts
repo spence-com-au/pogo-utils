@@ -960,6 +960,26 @@ test.each(['events', 'search'])('the room the %s sheet keeps above what the focu
   expect(readFileSync(join(STYLES, 'pages', `${page}.tsx`), 'utf8')).toMatch(/^ {2}usePinned\(/m);
 });
 
+test("a Pokémon's picture is as small in its details on Search as on the Pokédex, on a phone held sideways", () => {
+  // At its full size it left no room for any of the details, and nothing said that there were more below it (#2665).
+  const pictures = ['search.css', 'pokedex.css'].map((sheet) => {
+    const widths: string[] = [];
+
+    postcss.parse(readFileSync(join(STYLES, sheet), 'utf8')).walkDecls('width', ({ parent, value }) => {
+      if (parent instanceof Rule && (parent.parent as AtRule).params === '(height <= 480px)') {
+        widths.push(`${parent.selector} ${value}`);
+      }
+    });
+
+    return widths;
+  });
+
+  expect(pictures).toEqual([
+    ['.mon-detail .portrait clamp(80px, 30dvh, 120px)'],
+    ['.detail .picture .sprite clamp(80px, 30dvh, 120px)'],
+  ]);
+});
+
 test('nothing on the Pokédex is held to one line or to a number of columns on a phone', () => {
   // Larger text takes more room than either leaves it, so it is cut short or the page is wider than the phone (#2692).
   const held: string[] = [];
@@ -1190,6 +1210,13 @@ test('the Pokédex region list says what is open and how much is registered in a
   // The bar's outline is what the part filled is out of.
   expect(forced.get('.regioncard .bar border')).toBe('1px solid');
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
+});
+
+test('a box that is off on Battle is as faint as Stop is, in a browser that would leave it as it was', () => {
+  const declared = declaredIn('battle');
+
+  expect(declared.get(':where(.battle) :is(input, select):disabled opacity')).toBe('0.5');
+  expect(declared.get(".ghost[aria-disabled='true'] opacity")).toBe('0.5');
 });
 
 test('Battle says how much is left in a contrast theme', () => {
@@ -1661,6 +1688,17 @@ test('the row names and the dates in the Tracks view stay pinned, and off a bar 
   expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toContain(
     `'${padding?.slice('var('.length, -1)}': \`\${TRACK_LABEL_PX}px\``,
   );
+});
+
+test('what is written on the Tracks view is centred in its height, which larger text does not add to', () => {
+  // A line as tall as the bar grows with the text, and put every name through the bar's foot from 175% (#2703).
+  const declared = declaredIn('events');
+
+  for (const box of ['.track-label', '.axis-tick', '.bar', '.bar .beside']) {
+    expect(declared.get(`${box} display`), box).toBe('flex');
+    expect(declared.get(`${box} align-items`), box).toBe('center');
+    expect(declared.get(`${box} line-height`) ?? 'normal', box).toBe('normal');
+  }
 });
 
 test('a name in the Tracks view goes along its bar as the timeline scrolls, and stops beside the row names', () => {

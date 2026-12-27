@@ -275,11 +275,12 @@ and saves each one you tick as one of the game's favourite searches, named as th
 characters the game keeps and without emoji, which it drops from a name. It only adds: a search the game already has is
 skipped, and nothing in the game is removed or renamed. A filter that cannot be sent is dimmed, cannot be ticked and
 says why: one that searches for nothing, as All Pokémon does, since the game's empty search already finds every Pokémon;
-and one Copy cannot copy. The game saves a search from its recent searches, so sending replaces those. It says how long
-the ones you tick will take, up to two minutes a filter, and sends once you press **Send**. The game keeps at most 12
-favourite searches, so with more than that ticked it says how many to untick instead. The list then shows where each one
-stands: already in the game, being saved or added. **Hide** closes it while the send carries on, and **Send to phone**
-opens it again; **Stop** ends the send once the search being saved is in. What you tick is kept under
+one that uses a filter you don't have; and any other Copy cannot copy. The game saves a search from its recent searches,
+so sending replaces those. It says how long the ones you tick will take, up to two minutes a filter, and sends once you
+press **Send**. The game keeps at most 12 favourite searches, so with more than that ticked it says how many to untick
+instead. The list then shows where each one stands: already in the game, being saved or added. **Hide** closes it while
+the send carries on, and **Send to phone** opens it again; **Stop** ends the send once the search being saved is in.
+Closing or reloading the page would end it partway, so the browser asks first. What you tick is kept under
 `pogo-utils:search:send`, so the next send starts from it. Leave the game on the map and keep the phone unlocked while
 it runs. Any phone will do, held upright. An unfolded phone or a tablet, anything squatter than 16:9, is refused before
 the first tap, since not every favourite would be in sight. It has been run on a Pixel 8 Pro and a Pixel 4 XL.
@@ -376,13 +377,14 @@ Three costs are worth knowing. An `any` **multiplies** where an `all` adds, so a
 great many characters; the converter refuses past a thousand clauses, or past fifty thousand pills between them, rather
 than build a string no search box could hold. A clause that asks nothing is dropped — a pill with no bounds filled in
 yet, or a group with nothing in it, asks nothing and is read that way rather than guessed at. A term typed without the
-number it needs, as in `shiny & buddy`, is left out too, and a line under the box says so. And the conversion only means
-what it says if a comma binds tighter than an ampersand, which is the one thing everything here rests on — and which the
-[community phrase list](https://leidwesen.github.io/SearchPhrases/) states outright for this search box: "`&` and `,`
-can be used multiple times in one search. Ambiguity is resolved by always considering `,`s nested inside `&`s", with
-`meowth,alola&vulpix,galar` as the example. Niantic's own list never combines the two operators, so that is the source
-that settles it. The page used to warn whenever a string mixed them and no longer does: there is nothing to warn about,
-and the caveat would have been up for nearly every query worth building in any case.
+number it needs, as in `shiny & buddy`, is left out too, and a line under the box says so. It says as much where a
+number past what a term goes to was read as the nearest one it does go to, as in `14attack`. And the conversion only
+means what it says if a comma binds tighter than an ampersand, which is the one thing everything here rests on — and
+which the [community phrase list](https://leidwesen.github.io/SearchPhrases/) states outright for this search box: "`&`
+and `,` can be used multiple times in one search. Ambiguity is resolved by always considering `,`s nested inside `&`s",
+with `meowth,alola&vulpix,galar` as the example. Niantic's own list never combines the two operators, so that is the
+source that settles it. The page used to warn whenever a string mixed them and no longer does: there is nothing to warn
+about, and the caveat would have been up for nearly every query worth building in any case.
 
 [`src/search/tree.ts`](src/search/tree.ts) owns the arrangement itself: what a pill writes, and the one edit every press
 on a pill makes. A node is named by its **path** — `[2, 0]` is the first part of the third part of the root — which is
@@ -879,9 +881,9 @@ in Flabébé, has [`Views.java`](src/tools/adb/views/Views.java) set the bar's t
 in memory instead.
 
 With no phone to hand, **Try the demo phone** beside **Connect** in 📱's panel holds a demo phone instead, which answers
-from recorded screens rather than an account, so each tab can be tried without one; **Disconnect** puts it away. It is
-offered only while no phone the site was allowed is plugged in, and the browser's chooser cannot list it, offering USB
-devices alone.
+from recorded screens rather than an account, so each tab can be tried without one; **Disconnect** puts it away, and
+brings back your own Pokémon where its made-up ones took their place. It is offered only while no phone the site was
+allowed is plugged in, and the browser's chooser cannot list it, offering USB devices alone.
 
 The reader runs in the browser unchanged. [`png.mts`](src/core/png.mts) decodes with
 [fflate](https://github.com/101arrowz/fflate) rather than `node:zlib`, keeping both the `Viewport` chunk a stitch

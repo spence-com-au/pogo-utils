@@ -11,8 +11,9 @@
  * found then becomes the baseline rather than news — the reasoning `settleSeen` applies to the events. After that, any
  * other version is a notice until it is cleared, whether the app moved forward or (rarely) back.
  *
- * Nothing here is on a timer either. The file is read once per document, and a new release reaches a reader the next
- * time they load the page after the Vend workflow commits it.
+ * Nothing here is on a timer either. The file is read as the document loads, and again only where another browser tab
+ * or an import has stored a version other than the one held here, so a new release reaches a reader the next time they
+ * load the page after the Vend workflow commits it.
  */
 
 import { said } from './errors.js';
@@ -97,6 +98,20 @@ export class ReleaseStore extends Store {
     }
   }
 
+  /**
+   * Take in the version another browser tab has acknowledged, or an import has written. Where that is not the one held
+   * here, the other tab may have read a newer release, so the file is read again rather than show the older one as
+   * news. Nothing is settled here, since the other tab would hear that write and the two could go on answering each
+   * other.
+   */
+  async savedElsewhere() {
+    if (this.unacknowledged() !== null) {
+      this.release = (await this.#fetchRelease()) ?? this.release;
+    }
+
+    this.emit();
+  }
+
   async #load() {
     const release = await this.#fetchRelease();
 
@@ -111,8 +126,8 @@ export class ReleaseStore extends Store {
   }
 
   /**
-   * The stored version, or null where none is stored or storage will not answer. Read through on every call rather
-   * than cached, so an import that has just written the key is what the next render sees without being told.
+   * The stored version, or null where none is stored or storage will not answer. Read through on every call rather than
+   * cached, so what another browser tab or an import has just written is what the next render sees.
    */
   #readAcknowledged(): string | null {
     return loadChoice(this.acknowledgedKey, (value) => typeof value === 'string');
