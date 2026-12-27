@@ -890,7 +890,19 @@ export function Sorting({
  *
  * What draws it puts a `.stand-in` row around it, which in an open group it shares with the way back.
  */
-export function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: readonly Row[]; judge: Judge }) {
+export function StandInCopy({
+  rows,
+  matches,
+  judge,
+  search,
+}: {
+  rows: readonly Row[];
+  matches: readonly Row[];
+  judge: Judge;
+
+  /** The reader's own search where these are only some of what it finds, for what is copied to keep. */
+  search?: Node;
+}) {
   const [found, setFound] = useState<{ search: StandIn | null; copied: boolean; press: number } | null>(null);
 
   // The search being worked out, and how far it has got once it has taken longer than a slice.
@@ -943,13 +955,13 @@ export function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; ma
 
     const controller = new AbortController();
     const { signal } = controller;
-    const search = standInBySlices(rows, matches, judge, { onShare: setShare, signal });
+    const finding = standInBySlices(rows, matches, judge, { search, onShare: setShare, signal });
 
     working.current = controller;
     setBusy(true);
 
     // The clipboard is asked at once, while the press is fresh, and given the search when it lands.
-    const copied = await copyWhenReady(search.then((one) => one?.query ?? null));
+    const copied = await copyWhenReady(finding.then((one) => one?.query ?? null));
 
     if (signal.aborted) {
       return;
@@ -960,7 +972,7 @@ export function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; ma
     setShare(null);
 
     try {
-      const result = await search;
+      const result = await finding;
 
       // The button goes where there is none.
       if (result === null) {
@@ -1928,7 +1940,9 @@ export function Results({
               <button ref={backRef} type="button" class="back" onClick={leaveGroup}>
                 ← All groups
               </button>
-              {offered && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
+              {offered && judge !== null && (
+                <StandInCopy rows={rows} matches={wanted} judge={judge} search={searched} />
+              )}
             </div>
             <Grid
               key="opened"

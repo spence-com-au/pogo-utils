@@ -19,6 +19,11 @@
  * and never of a buddy or Mega level, which the export cannot settle. A span reaching past every Pokémon held is left
  * open at that end, which is shorter, except a dex number's, which reads better as the species it is.
  *
+ * **A results group's keeps the reader's own search** where the game can read that, as `4&!shiny&!favorite` does for
+ * the Charmander among what `!shiny & !favorite` finds, so that one caught, tagged or made a favourite since is held to
+ * what the reader asked. Its own clauses are the one naming the species and those that tell the group from what else
+ * the search finds.
+ *
  * **It is worked out a step at a time.** Judging terms over thousands of Pokémon takes a while on a phone, so
  * `standInSteps` hands back how far it has got after each step, and the page draws a bar between them. A
  * term is judged over the Pokémon wanted first, and over the rest only where it could be part of the search: most
@@ -28,6 +33,8 @@
 import { type Row } from '../tools/inventory/snapshot.mts';
 import { CLAUSES } from './clauses.js';
 import { type Verdict } from './judge.js';
+import { read as parse } from './parse.js';
+import { compose, copyable } from './query.js';
 import { writeable } from './species.js';
 import { CATEGORIES, RANGES, type Range } from './terms.js';
 import { group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -183,6 +190,25 @@ function best(candidates: readonly Literal[], ...scores: ((one: Literal) => numb
   return top;
 }
 
+/**
+ * What a results group's stand-in keeps of the reader's own search: the clauses Copy sends the game for it and the tree
+ * the game reads them as, or null where Copy is off for it. A clause with a term the game gets wrong is left out, but
+ * for a buddy level, which it gets right once it has loaded, and without which a Best Buddy could be found.
+ */
+function kept(search: Node): { clauses: string[]; tree: Node } | null {
+  const written = compose({ tree: search, optimise: false });
+
+  if (!copyable(written)) {
+    return null;
+  }
+
+  const wrong = new Set(written.mishandled.map(({ term }) => term).filter((term) => !term.startsWith('!buddy')));
+  const clauses = written.tight.split('&').filter((clause) => !clause.split(',').some((term) => wrong.has(term)));
+  const { tree } = parse(clauses.join('&'));
+
+  return tree && { clauses, tree };
+}
+
 /** How many Pokémon the search found is checked against between steps. */
 const CHECKED = 256;
 
@@ -202,8 +228,8 @@ interface Verdicts {
  * The search the game reads as finding exactly `wanted` among `rows`, or null where there is nothing to stand in for —
  * no Pokémon, or all of them — or where the export cannot tell one of the rest from one wanted.
  */
-export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Judge): StandIn | null {
-  const steps = standInSteps(rows, wanted, judge);
+export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Judge, search?: Node): StandIn | null {
+  const steps = standInSteps(rows, wanted, judge, search);
 
   for (;;) {
     const step = steps.next();
@@ -226,9 +252,14 @@ export async function standInBySlices(
   rows: readonly Row[],
   wanted: readonly Row[],
   judge: Judge,
-  { onShare, signal, slice = SLICE }: { onShare?: (share: number) => void; signal?: AbortSignal; slice?: number } = {},
+  {
+    search,
+    onShare,
+    signal,
+    slice = SLICE,
+  }: { search?: Node; onShare?: (share: number) => void; signal?: AbortSignal; slice?: number } = {},
 ): Promise<StandIn | null> {
-  const steps = standInSteps(rows, wanted, judge);
+  const steps = standInSteps(rows, wanted, judge, search);
 
   for (;;) {
     signal?.throwIfAborted();
@@ -258,6 +289,7 @@ export function* standInSteps(
   rows: readonly Row[],
   wanted: readonly Row[],
   judge: Judge,
+  search?: Node,
 ): Generator<number, StandIn | null, undefined> {
   const chosen = new Set(wanted);
   const inside = rows.map((row) => chosen.has(row));
@@ -549,11 +581,38 @@ export function* standInSteps(
       }),
     ].filter((one): one is Literal => one !== null && one.tier <= tier && !one.truth[at]);
 
+  let own = search === undefined ? null : kept(search);
+
+  // The Pokémon the reader's own search leaves out.
+  const spared = new Set<number>();
+
+  if (own !== null) {
+    for (const [at, row] of rows.entries()) {
+      const verdict = judge(own.tree, row);
+
+      if (inside[at] && verdict !== 'yes') {
+        // Too long to send as it is, a search can have its names read as species, which misses a nickname it found.
+        own = null;
+        spared.clear();
+        break;
+      }
+
+      if (verdict === 'no') {
+        spared.add(at);
+      }
+
+      if (at % CHECKED === CHECKED - 1) {
+        yield share();
+      }
+    }
+  }
+
   /*
    * The clauses ruling out every Pokémon not wanted out of alternatives no further down than `tier`, or null where they
    * cannot. A clause of one alternative true of them all first, while one rules anything out, the one ruling out most
    * and the plainest of those first. Then, for each Pokémon left, the fewest alternatives each false of it that are
-   * together true of every Pokémon wanted.
+   * together true of every Pokémon wanted. One the reader's own search leaves out is ruled out by that, once the
+   * species has been named whatever it says.
    */
   function* build(tier: number): Generator<number, Literal[][] | null, undefined> {
     const left = new Set(rows.flatMap((_, at) => (inside[at] ? [] : [at])));
@@ -577,6 +636,10 @@ export function* standInSteps(
 
       for (let one = best(among, kills); one !== null; one = best(among, kills)) {
         take([one]);
+      }
+
+      for (const at of spared) {
+        left.delete(at);
       }
     }
 
@@ -623,11 +686,13 @@ export function* standInSteps(
     // last naming only species stays all the same, so `25&cp764` is not cut to a `cp764` a Pokémon caught next could
     // meet.
     //
-    // Every Pokémon not wanted is ruled out by one clause or more, so a clause asks nothing where each Pokémon it rules
-    // out is ruled out by two: kept as a count for each Pokémon, which is quicker than asking the others of every one.
+    // Every Pokémon left to rule out is ruled out by one clause or more, so a clause asks nothing where each Pokémon it
+    // rules out is ruled out by two: kept as a count for each Pokémon, which is quicker than asking the others of every
+    // one.
     const species = (clause: readonly Literal[]) => clause.every((one) => one.tier === SPECIES_TIER);
     const ruling = new Uint32Array(rows.length);
-    const outs = clauses.map((clause) => rows.flatMap((_, at) => (!inside[at] && ruledOut(clause, at) ? [at] : [])));
+    const rest = rows.flatMap((_, at) => (inside[at] || spared.has(at) ? [] : [at]));
+    const outs = clauses.map((clause) => rest.filter((at) => ruledOut(clause, at)));
 
     for (const at of outs.flat()) {
       ruling[at] = (ruling[at] ?? 0) + 1;
@@ -660,9 +725,8 @@ export function* standInSteps(
     return null;
   }
 
-  const tree = group(
-    'all',
-    built.map((clause) => {
+  const tree = group('all', [
+    ...built.map((clause) => {
       const [only] = clause;
 
       return clause.length === 1 && only !== undefined
@@ -672,7 +736,8 @@ export function* standInSteps(
             clause.map(({ leaf }) => leaf),
           );
     }),
-  );
+    ...(own === null ? [] : [own.tree]),
+  ]);
 
   // The judge has the last word, so what is copied finds what the cards show. A long search takes a while to check,
   // so it is checked a few hundred Pokémon a step.
@@ -688,5 +753,7 @@ export function* standInSteps(
     }
   }
 
-  return { tree, query: built.map((clause) => clause.map(({ text }) => text).join(',')).join('&') };
+  const copied = [...built.map((clause) => clause.map(({ text }) => text).join(',')), ...(own?.clauses ?? [])];
+
+  return { tree, query: [...new Set(copied)].join('&') };
 }
