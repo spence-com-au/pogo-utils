@@ -20,8 +20,8 @@
  * export's tags where the word starts with a `#`.
  */
 
-import { ATOMS, inLine, isAtomName, quoted, type Answer } from './atoms.js';
-import { costumeSpellings, costumeTitle } from './costumes.js';
+import { ATOMS, inLine, isAtomName, NATIVE, quoted, type Answer } from './atoms.js';
+import { costumeSpellings, costumeTitle, titleSpellings } from './costumes.js';
 import {
   among,
   atomValue,
@@ -39,9 +39,20 @@ import { formShown } from '../pokedex/owned.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
-import { inGameWords, PUNCTUATION, read, words, type Read } from './parse.js';
+import { inGameWords, PUNCTUATION, read, spanOf, words, type Read } from './parse.js';
+import { copiesAs } from './query.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
-import { bounded, CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
+import {
+  bounded,
+  CATEGORIES,
+  IDS_BY_TERM,
+  RANGES,
+  RANGES_BY_ID,
+  SLOTS,
+  wanted,
+  type Category,
+  type Range,
+} from './terms.js';
 import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.js';
 import {
   GROUP_FIELDS,
@@ -967,6 +978,8 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const names = offeredFor(word.atom, owned);
   const wantsExact = ATOMS.get(word.atom)?.exact === true && word.atom !== 'filter';
   const { findsMore, findsAlone } = findingAmong(word.atom, names);
+  const spellings =
+    word.atom === 'form' ? formNames(typed, owned) : word.atom === 'costume' ? titleSpellings : undefined;
 
   const row = (value: string, label: string, help?: string): Completion => ({
     writes: word.closed ? value : `${value})`,
@@ -979,7 +992,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   // Two names written alike are offered once, the first met, as `distinct` keeps them in what an export holds.
   const offered = new Set<string>();
 
-  return nearestFirst(names, atomValue(typed), word.atom === 'form' ? formNames(typed, owned) : undefined)
+  return nearestFirst(names, atomValue(typed), spellings)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
       const plain = atomValue(name);
@@ -1204,8 +1217,8 @@ export function awaiting(text: string, caret: number) {
 
 /**
  * The word the caret is in: the run of text between two pieces of punctuation, without the spaces either side of it.
- * The caret is never left outside it, so a caret in the spaces after `&` is at the start of an empty word, and a caret
- * after `dra ` is in a word running up to it.
+ * The caret is never left outside it, but between a `!` and the bracket or the atom it rules out (`endOf`), so a caret
+ * in the spaces after `&` is at the start of an empty word, and a caret after `dra ` is in a word running up to it.
  *
  * `typed` is only what is in front of the caret, which is what a reader has typed so far; taking a row replaces the
  * whole word, so a caret put back into the middle of `dragon` swaps all of it.
@@ -1252,25 +1265,43 @@ export function wordAt(text: string, caret: number): Word | null {
   }
 
   let start = caret;
-  let end = caret;
 
   while (start > 0 && !breaks(text[start - 1])) {
     start -= 1;
-  }
-
-  while (end < text.length && !breaks(text[end])) {
-    end += 1;
   }
 
   while (start < caret && space(text[start])) {
     start += 1;
   }
 
+  const end = endOf(text, start, caret);
+
+  return inTail(text, { start: Math.min(start, end), end, typed: text.slice(start, caret) }, caret);
+}
+
+/**
+ * Where the word starting at `start` ends, for a caret inside it or in front of it. In front of a `!`, that takes in
+ * the `!` and the word it rules out. In front of a bracket or an atom, with a `!` or without, it takes in nothing, and
+ * the row taken goes in ahead of it (`joinerBehind`). A `!` in front of the caret there is the bracket's or the atom's,
+ * so the empty word is in front of that.
+ */
+function endOf(text: string, start: number, caret: number) {
+  const nots = start === caret ? /^[\s!]*!/.exec(text.slice(caret)) : null;
+  let end = caret + (nots?.[0].length ?? 0);
+
+  while (end < text.length && !breaks(text[end])) {
+    end += 1;
+  }
+
+  if (start === caret && text[end] === '(') {
+    return text.slice(0, caret).replace(/![\s!]*$/, '').length;
+  }
+
   while (end > caret && space(text[end - 1])) {
     end -= 1;
   }
 
-  return inTail(text, { start, end, typed: text.slice(start, caret) }, caret);
+  return end;
 }
 
 /**
@@ -1348,22 +1379,42 @@ function inTail(text: string, word: Word, caret: number): Word {
 
   // The fields or orders on either side of the word, the word itself being what the reader is choosing again.
   const start = Math.max(word.start, from);
-  const listed = [text.slice(from, start), text.slice(word.end, close)]
+  const end = endOf(text, start, caret);
+  const listed = [text.slice(from, start), text.slice(end, close)]
     .flatMap((side) => side.split(','))
     .map((one) => (part === 'group' ? groupFieldOf(one) : sortKeyOf(one)?.by))
     .filter((one) => one !== undefined);
 
   const descending = part === 'sort' && text.slice(from, start).split(',').at(-1)?.trim() === '!';
 
-  return { start, end: word.end, typed: text.slice(start, caret), view: part, listed, descending };
+  return { start, end, typed: text.slice(start, caret), view: part, listed, descending };
 }
 
-/** The text with a row taken in place of a word, and where the caret goes after it. */
+/**
+ * What goes behind a row taken in place of a word where a `!`, a bracket or an atom comes next, which it would run on
+ * to: a comma where one is in front of the word, so that the row joins the same list, and an `&` anywhere else.
+ */
+function joinerBehind(text: string, { start, end, atom, inKeyword }: Word) {
+  const next = text[beside(text, end, 1)];
+
+  if (atom !== undefined || inKeyword === true || next === undefined || next === ')' || JOINERS.includes(next)) {
+    return '';
+  }
+
+  const front = /[^\s!](?=[\s!]*$)/.exec(text.slice(0, start))?.[0] ?? '';
+  const joiner = PUNCTUATION[front] === 'any' ? ',' : ' &';
+
+  return space(text[end]) ? joiner : `${joiner} `;
+}
+
+/** The text with a row taken in place of a word, what was written there, and where the caret goes after the row. */
 export function taken(text: string, word: Word, completion: Completion) {
   const joiner = word.joiner ?? '';
+  const written = joiner + completion.writes + joinerBehind(text, word);
 
   return {
-    text: text.slice(0, word.start) + joiner + completion.writes + text.slice(word.end),
+    text: text.slice(0, word.start) + written + text.slice(word.end),
+    written,
     caret: word.start + joiner.length + (completion.caret ?? completion.writes.length),
   };
 }
@@ -1408,7 +1459,7 @@ export function startsClause(text: string, caret: number) {
     return false;
   }
 
-  let at = word.start;
+  let at = caret;
 
   while (at > 0 && space(text[at - 1])) {
     at -= 1;
@@ -1586,6 +1637,59 @@ export function whyLeftOut(phrase: string) {
     range === undefined ? 'a move after it' : `a number, as in \`${spanned(range, `${bounded(100, range)}`)}\``;
 
   return `\`${phrase}\` needs ${needs}, so it was left out.`;
+}
+
+/**
+ * What to type for a span that `range` has no such number for, and what that asks for: an IV as its own number rather
+ * than its bar, the HP that `100hp` may be or the month that `year2026-12` is. Undefined where nothing asks for it, as
+ * nothing does for `600hp`: `hp600` would be read as another number in its turn.
+ */
+function insteadOf(range: Range, span: string) {
+  const iv = ATOMS.get(NATIVE.find(({ pill }) => pill.kind === 'range' && pill.id === range.id)?.atom ?? '');
+  const month = span.replace(/-(?=\d$)/, '-0');
+
+  return [
+    ...(iv === undefined ? [] : [{ asks: `the ${iv.label} itself`, typed: `${iv.name}(${span})` }]),
+    ...(range.id === 'ivhp' ? [{ asks: 'its HP', typed: `hp${span}` }] : []),
+    ...(range.id === 'year' && /^\d+-\d+$/.test(month) ? [{ asks: 'one month', typed: `caught(${month})` }] : []),
+  ].find(({ typed }) => read(typed).tree !== null && whyChanged(typed).length === 0);
+}
+
+/**
+ * What the line under the box says of each span typed with a number its range does not go to, which `bounded` reads as
+ * the nearest one it does: what the span was read as, and what to type for the number itself.
+ */
+export function whyChanged(text: string): string[] {
+  const said = words(text.slice(0, tailOf(text).start)).map(({ start, end, leaf }) => {
+    const range = leaf.kind === 'range' ? RANGES_BY_ID.get(leaf.id) : undefined;
+    const typed = text.slice(start, end);
+    const span = range && spanOf(inGameWords(typed), range);
+
+    if (!range || !span) {
+      return '';
+    }
+
+    const numbers = [span.low, span.opened ? undefined : span.high];
+
+    if (numbers.every((one) => one === undefined || bounded(Number(one), range) === Number(one))) {
+      return '';
+    }
+
+    // Only the three IVs have a suffix.
+    const limits =
+      range.suffix === undefined
+        ? `The numbers for ${range.label} run from ${range.min ?? 0} to ${range.max} here`
+        : 'IVs count in bars from 0 to 4';
+    const instead = insteadOf(range, span.text);
+
+    return [
+      `${limits}, so \`${typed}\` was read as \`${leafText(leaf)}\`.`,
+      instead && ` For ${instead.asks}, type \`${instead.typed}\``,
+      instead && (copiesAs(instead.typed) === null ? ', which works on this page only.' : '.'),
+    ].join('');
+  });
+
+  return [...new Set(said)].filter((one) => one !== '');
 }
 
 /**

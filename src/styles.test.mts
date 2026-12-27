@@ -823,7 +823,8 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
   /*
    * The card holding the search stays at the top of the window, so whatever grows with the search has to stop short of
    * covering the results. The names Compact shortened did not, and thirty of them filled a phone's window (#1924). The
-   * Events toolbar is pinned whole, and what of it the window has no room for is out of reach (#1959).
+   * Events toolbar is pinned whole, and what of it the window has no room for is out of reach (#1959). A window it is
+   * let go of in is the one place it takes its own height.
    */
   const boxes = [
     ['search.css', '.output .pills'],
@@ -835,12 +836,33 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
     const style: Record<string, string> = {};
 
     postcss.parse(readFileSync(join(STYLES, sheet), 'utf8')).walkDecls(({ parent, prop, value }) => {
-      if (parent instanceof Rule && parent.selectors.includes(selector)) {
+      const free = parent?.some((one) => one.type === 'decl' && one.prop === 'position' && one.value === 'static');
+
+      if (parent instanceof Rule && parent.selectors.includes(selector) && !free) {
         style[prop] = value;
       }
     });
 
     expect(style, selector).toMatchObject({ 'max-height': expect.stringContaining('dvh'), 'overflow-y': 'auto' });
+  }
+});
+
+test('a narrow and short window lets go of what Events and Search pin over most of it', () => {
+  // What the toolbar covers is measured by the page, so the room kept for it has to go with it (#2777).
+  for (const [page, pinned, under, height] of [
+    ['search', '.output:not(:has(.typed))', '.output:not(:has(.typed)) ~ *', 320],
+    ['events', '.toolbar', 'main > *', 480],
+  ] as const) {
+    const style = new Map<string, string>();
+
+    postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
+      if (media.params === `(width <= 560px) and (height <= ${height}px)`) {
+        media.walkDecls(({ parent, prop, value }) => void style.set(`${(parent as Rule).selector} ${prop}`, value));
+      }
+    });
+
+    expect(style.get(`${pinned} position`), page).toMatch(/^(relative|static)$/);
+    expect(style.get(`${under} --pinned-h`), page).toBe('0px');
   }
 });
 
@@ -958,6 +980,26 @@ test.each(['events', 'search'])('the room the %s sheet keeps above what the focu
   expect(measured).toBeDefined();
   expect(readFileSync(join(STYLES, 'focus.ts'), 'utf8')).toContain(`setProperty('${measured}'`);
   expect(readFileSync(join(STYLES, 'pages', `${page}.tsx`), 'utf8')).toMatch(/^ {2}usePinned\(/m);
+});
+
+test("a Pokémon's picture is as small in its details on Search as on the Pokédex, on a phone held sideways", () => {
+  // At its full size it left no room for any of the details, and nothing said that there were more below it (#2665).
+  const pictures = ['search.css', 'pokedex.css'].map((sheet) => {
+    const widths: string[] = [];
+
+    postcss.parse(readFileSync(join(STYLES, sheet), 'utf8')).walkDecls('width', ({ parent, value }) => {
+      if (parent instanceof Rule && (parent.parent as AtRule).params === '(height <= 480px)') {
+        widths.push(`${parent.selector} ${value}`);
+      }
+    });
+
+    return widths;
+  });
+
+  expect(pictures).toEqual([
+    ['.mon-detail .portrait clamp(80px, 30dvh, 120px)'],
+    ['.detail .picture .sprite clamp(80px, 30dvh, 120px)'],
+  ]);
 });
 
 test('nothing on the Pokédex is held to one line or to a number of columns on a phone', () => {
@@ -1179,6 +1221,16 @@ test('which switches of a Pokédex entry are on is drawn by more than their colo
   expect(declared.get(".facts .chip[aria-pressed='true']::before border-width")).toBe('5px');
 });
 
+test('the dot on the phone button says that a phone is connected by more than its colour', () => {
+  const declared = declaredIn('nav');
+
+  expect(declared.get('.phone-held::after content')).toBe("''");
+  expect(declared.get('.phone-held::after border')).toBe('solid var(--panel)');
+
+  // Such a theme draws a border in its own text colour, which can be close to the dot's.
+  expect(forcedIn('nav').get('.phone-held::after border-color')).toBe('Canvas');
+});
+
 test('the Pokédex region list says what is open and how much is registered in a contrast theme', () => {
   // Such a theme draws every border in its own colour and takes every fill that is not one of its own.
   const forced = forcedIn('pokedex');
@@ -1190,6 +1242,13 @@ test('the Pokédex region list says what is open and how much is registered in a
   // The bar's outline is what the part filled is out of.
   expect(forced.get('.regioncard .bar border')).toBe('1px solid');
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
+});
+
+test('a box that is off on Battle is as faint as Stop is, in a browser that would leave it as it was', () => {
+  const declared = declaredIn('battle');
+
+  expect(declared.get(':where(.battle) :is(input, select):disabled opacity')).toBe('0.5');
+  expect(declared.get(".ghost[aria-disabled='true'] opacity")).toBe('0.5');
 });
 
 test('Battle says how much is left in a contrast theme', () => {
@@ -1289,14 +1348,18 @@ function inDark({ parent }: Node): boolean {
 }
 
 /**
- * The custom properties `theme.css` sets on `:root`, in the light palette and in the dark one: a `:root` rule at the
- * top level is light, one under the `prefers-color-scheme: dark` query is dark, and one anywhere else is neither.
+ * The custom properties `theme.css` sets on `on`, in the light palette and in the dark one: a rule for it at the top
+ * level is light, one under the `prefers-color-scheme: dark` query is dark, and one anywhere else is neither.
  */
-function palettes(css: string) {
+function palettes(css: string, on = ':root') {
   const light = new Map<string, string>();
   const dark = new Map<string, string>();
 
-  postcss.parse(css).walkRules(':root', (rule) => {
+  postcss.parse(css).walkRules((rule) => {
+    if (!rule.selectors.includes(on)) {
+      return;
+    }
+
     const into = rule.parent?.type === 'root' ? light : inDark(rule) ? dark : null;
 
     for (const node of rule.nodes) {
@@ -1308,6 +1371,14 @@ function palettes(css: string) {
 
   return { light, dark };
 }
+
+test('the map keeps every colour of the light theme in the dark one, as its tiles are light in both', () => {
+  const css = readFileSync(join(STYLES, 'theme.css'), 'utf8');
+  const map = palettes(css, '#map');
+
+  expect(map.light).toEqual(palettes(css).light);
+  expect(map.dark.size).toBe(0);
+});
 
 test('every copy of a theme colour outside the stylesheets matches the token it copies', () => {
   /*
@@ -1649,6 +1720,17 @@ test('the row names and the dates in the Tracks view stay pinned, and off a bar 
   expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toContain(
     `'${padding?.slice('var('.length, -1)}': \`\${TRACK_LABEL_PX}px\``,
   );
+});
+
+test('what is written on the Tracks view is centred in its height, which larger text does not add to', () => {
+  // A line as tall as the bar grows with the text, and put every name through the bar's foot from 175% (#2703).
+  const declared = declaredIn('events');
+
+  for (const box of ['.track-label', '.axis-tick', '.bar', '.bar .beside']) {
+    expect(declared.get(`${box} display`), box).toBe('flex');
+    expect(declared.get(`${box} align-items`), box).toBe('center');
+    expect(declared.get(`${box} line-height`) ?? 'normal', box).toBe('normal');
+  }
 });
 
 test('a name in the Tracks view goes along its bar as the timeline scrolls, and stops beside the row names', () => {

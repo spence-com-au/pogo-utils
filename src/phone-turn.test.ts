@@ -11,7 +11,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { AutoHold } from './auto-hold.js';
 import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
-import { PhoneTurn, type Channel } from './phone-turn.js';
+import { PhoneTurn, whereabouts, type Channel, type Elsewhere } from './phone-turn.js';
 
 /** Every tab a test opened, closed after it so no lock or channel outlives it. */
 let opened: { close(): void }[] = [];
@@ -67,12 +67,19 @@ interface Opening {
   /** Whether the tab opens in view, rather than behind another. */
   visible?: boolean;
 
+  /** Whether Connect automatically is on as the tab opens. */
+  on?: boolean;
+
   /** Opens the phone for its auto-hold, the phone claimed at once unless the test says otherwise. */
   take?: () => Promise<Phone>;
 }
 
 /** A tab of the site, opened: its turn started, so it gets in line and takes the phone if the turn is its own. */
-function tab(id: string, { device, name }: ReturnType<typeof site>, { visible = false, take }: Opening = {}) {
+function tab(
+  id: string,
+  { device, name }: ReturnType<typeof site>,
+  { visible = false, on = true, take }: Opening = {},
+) {
   const store = new PhoneStore();
   const closing = new AbortController();
   const watching: (() => void)[] = [];
@@ -121,6 +128,8 @@ function tab(id: string, { device, name }: ReturnType<typeof site>, { visible = 
     mine: () => turn.mine,
   });
 
+  auto.enabled = on;
+
   const opening = {
     store,
     turn,
@@ -148,7 +157,7 @@ function tab(id: string, { device, name }: ReturnType<typeof site>, { visible = 
 /** Lets a round of locks and messages go by, for a test that something did not happen. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-const PIXEL = { name: 'Pixel 8', lent: false, unread: null };
+const PIXEL = { name: 'Pixel 8', lent: false, busy: false, unread: null };
 
 test('the first tab has the turn and holds the phone, and the next waits, saying which phone the first holds', async () => {
   const shared = site();
@@ -383,7 +392,8 @@ test('a tab out of view keeps the phone while a send is walking it, and hands it
   const sending = first.store.using(() => new Promise<void>((resolve) => (done = resolve)));
   const second = tab('second', shared);
 
-  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual(PIXEL));
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual({ ...PIXEL, busy: true }));
+  expect(whereabouts(second.turn.elsewhere as Elsewhere)).toBe('Pixel 8 is busy in another tab');
   second.show();
   first.hide();
   await settle();
@@ -483,6 +493,30 @@ test('with Connect automatically off, a tab coming into view leaves the phone wh
   second.show();
 
   await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+});
+
+test('Connect automatically turned on takes a phone no tab has, and leaves one that another tab holds', async () => {
+  const shared = site();
+  const first = tab('first', shared, { on: false });
+  const second = tab('second', shared, { on: false });
+
+  await settle();
+  expect(first.turn.mine).toBe(true);
+  expect(shared.device.by).toBeNull();
+
+  // In every tab through storage, and pressed in the second.
+  first.auto.enabled = true;
+  second.auto.enabled = true;
+  await second.turn.hold(second.auto);
+
+  await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+  await vi.waitFor(() => expect(first.turn.elsewhere).toEqual(PIXEL));
+
+  await first.turn.hold(first.auto);
+  await settle();
+
+  expect(first.turn.mine).toBe(false);
+  expect(shared.device.by).toBe('second');
 });
 
 test('a phone being opened as the turn moves is let go of once it opens, and goes to the tab with the turn', async () => {

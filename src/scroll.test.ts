@@ -72,13 +72,23 @@ function draw(to: number) {
   frame();
 }
 
+/** The state of the entry the reader is at, which the browser clears the Navigation API's own for as it is replaced. */
+const hold = (state: unknown) =>
+  vi.stubGlobal('history', {
+    state,
+    replaceState(this: { state: unknown }, next: unknown) {
+      this.state = next;
+      navigation.replace();
+    },
+  });
+
 /** Open the document, as a first visit and a reload do. */
 function open() {
   const page = new EventTarget();
 
   grown = null;
   vi.stubGlobal('window', { navigation });
-  vi.stubGlobal('document', new EventTarget());
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'hidden' }));
   vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
   vi.stubGlobal('dispatchEvent', page.dispatchEvent.bind(page));
   draw(0);
@@ -89,7 +99,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   navigation = new FakeNavigation();
   vi.stubGlobal('navigation', navigation);
-  vi.stubGlobal('history', {});
+  hold(null);
   vi.stubGlobal('scrollY', 0);
   vi.stubGlobal('scrollTo', ({ top }: { top: number }) => scroll(top));
   vi.stubGlobal(
@@ -179,6 +189,19 @@ test('a reload returns to the same place', () => {
   expect(scrollY).toBe(3000);
 });
 
+test('a reload returns to the same place where the browser forgets what is written as the page goes', () => {
+  // As Firefox, which is left with what was written before that, here also as the reader last looked at another tab.
+  document.dispatchEvent(new Event('visibilitychange'));
+  scroll(4000);
+  dispatchEvent(new Event('beforeunload'));
+  vi.stubGlobal('history', { state: history.state, replaceState() {} });
+  vi.spyOn(navigation, 'updateCurrentEntry').mockImplementationOnce(() => {});
+  document.dispatchEvent(new Event('visibilitychange'));
+  open();
+  draw(5000);
+  expect(scrollY).toBe(4000);
+});
+
 test('a reader who scrolls before the page has loaded is not moved again', () => {
   follow();
   navigation.traverse(-1);
@@ -248,20 +271,44 @@ test('nothing is kept where the browser does not say which entry it is at', () =
   expect(update).not.toHaveBeenCalled();
 });
 
+test('a page brought back from memory at the top returns to its place', () => {
+  document.dispatchEvent(new Event('visibilitychange'));
+
+  // Safari says that the page is visible before it sends `pageshow`.
+  scroll(0);
+  Object.assign(document, { visibilityState: 'visible' });
+  document.dispatchEvent(new Event('visibilitychange'));
+  dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+  frame();
+  expect(scrollY).toBe(3000);
+});
+
+test('a tab thrown away returns to its place where the browser saves only `history.state` of its entry', () => {
+  hold({ month: 24312 });
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(history.state).toEqual({ month: 24312, scroll: 3000 });
+
+  navigation = new FakeNavigation();
+  vi.stubGlobal('navigation', navigation);
+  open();
+  draw(5000);
+  expect(scrollY).toBe(3000);
+});
+
 test('going back from what a page opened over itself moves nothing, and going back further does', () => {
   follow();
   scroll(1000);
 
   // A species opened from the Pokédex and stepped on from, which the grid beneath it follows.
   navigation.push();
-  vi.stubGlobal('history', { state: { opened: true } });
+  hold({ opened: true });
   scroll(4000);
   navigation.traverse(-1);
   draw(5000);
   expect(scrollY).toBe(4000);
 
   navigation.traverse(1);
-  vi.stubGlobal('history', { state: { opened: true } });
+  hold({ opened: true });
   navigation.traverse(-2);
   draw(0);
   draw(5000);
@@ -271,7 +318,7 @@ test('going back from what a page opened over itself moves nothing, and going ba
 test('a page uncovered before it has loaded goes to its own place, and one that has loaded is left where it is', () => {
   // Reloaded with the species open, further down than where it was opened, and shut at once.
   navigation.push();
-  vi.stubGlobal('history', { state: { opened: true } });
+  hold({ opened: true });
   scroll(4000);
   document.dispatchEvent(new Event('visibilitychange'));
   open();
@@ -282,7 +329,7 @@ test('a page uncovered before it has loaded goes to its own place, and one that 
   // Shut after it was back, and the page then scrolls itself.
   navigation.traverse(1);
   draw(5000);
-  vi.stubGlobal('history', { state: { opened: true } });
+  hold({ opened: true });
   navigation.traverse(-1);
   scroll(1000);
   draw(6000);

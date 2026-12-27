@@ -57,6 +57,94 @@ test('the bytes of a response are read whole', async () => {
   expect(await fetchBytes('https://example.test/icon.png')).toEqual(new Uint8Array([1, 2, 3]));
 });
 
+/**
+ * What `fetchBytes` answers where the network begins an answer, sends each byte of `sent` 10 seconds after the last and
+ * then ends it or, `stalling`, sends nothing for 15 seconds, all on fake timers. A call given up ends the answer as a
+ * browser does.
+ */
+async function trickle(sent: number[], stalling: boolean) {
+  let body: ReadableStreamDefaultController<Uint8Array> | undefined;
+
+  fetch.mockImplementationOnce((_url, init) => {
+    init?.signal?.addEventListener('abort', () => body?.error(init.signal?.reason));
+    return Promise.resolve(new Response(new ReadableStream({ start: (controller) => void (body = controller) })));
+  });
+
+  const { fetchBytes } = await load();
+  const bytes = fetchBytes('https://example.test/clip.h264');
+
+  // Handled here, since it can fail before the test looks.
+  bytes.catch(() => undefined);
+
+  for (const byte of sent) {
+    await vi.advanceTimersByTimeAsync(10_000);
+    body?.enqueue(new Uint8Array([byte]));
+  }
+
+  if (stalling) {
+    await vi.advanceTimersByTimeAsync(15_000);
+  } else {
+    body?.close();
+  }
+
+  return bytes;
+}
+
+test('a file is waited for as long as more of it arrives, and given up once nothing has for 15 seconds', async () => {
+  vi.useFakeTimers();
+
+  try {
+    await expect(trickle([1, 2, 3], false)).resolves.toEqual(new Uint8Array([1, 2, 3]));
+    expect(vi.getTimerCount(), 'no timer left behind').toBe(0);
+
+    await expect(trickle([1, 2, 3], true)).rejects.toThrow('nothing arrived for 15 seconds');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('one file of many is waited for while another still arrives, and given up once none does', async () => {
+  vi.useFakeTimers();
+
+  try {
+    const { untilSilent } = await load();
+    const bodies: ReadableStreamDefaultController<Uint8Array>[] = [];
+
+    const read = untilSilent((signal, hear) => {
+      signal.addEventListener('abort', () => bodies.at(-1)?.error(signal.reason));
+
+      const files = Array.from(
+        { length: 3 },
+        () => new Response(new ReadableStream({ start: (controller) => void bodies.push(controller) })),
+      );
+
+      return Promise.allSettled(files.map((file) => hear(file).text()));
+    });
+
+    const [quick, slow] = bodies;
+    const dot = new TextEncoder().encode('.');
+
+    // The slow one's first byte is 30 seconds in, twice what silence is given.
+    for (const body of [quick, quick, slow]) {
+      await vi.advanceTimersByTimeAsync(10_000);
+      body?.enqueue(dot);
+    }
+
+    quick?.close();
+    slow?.close();
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    expect(await read).toEqual([
+      { status: 'fulfilled', value: '..' },
+      { status: 'fulfilled', value: '.' },
+      { status: 'rejected', reason: new Error('nothing arrived for 15 seconds') },
+    ]);
+    expect(vi.getTimerCount(), 'no timer left behind').toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('the game master is fetched once, however many ask', async () => {
   const { gameData } = await load();
 

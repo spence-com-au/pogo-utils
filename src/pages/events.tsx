@@ -40,6 +40,7 @@ import {
 } from '../event-schedule.js';
 import {
   admits,
+  eventNamed,
   foldsFor,
   isDismissed,
   isNew as isNewIn,
@@ -54,7 +55,7 @@ import { fetchOrCached } from '../core/fetch-ok.mts';
 import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT } from '../generated.js';
 import { useKept } from '../kept.js';
-import { LOCALE } from '../locale.js';
+import { dateFormat } from '../locale.js';
 import { usePicture } from '../picture.js';
 import { contains } from '../pokemon/names.js';
 import { isRepeated } from '../popover.js';
@@ -86,14 +87,14 @@ const SOON_MS = DAY_MS;
  */
 const STAGGER_MAX = 14;
 
-const monthFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
-const monthNameFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long' });
-const dayFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' });
-const dayYearFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric', year: 'numeric' });
-const weekdayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
-const longDayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', month: 'long', day: 'numeric' });
-const hourFmt = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric' });
-const minuteFmt = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
+const monthFmt = dateFormat({ month: 'long', year: 'numeric' });
+const monthNameFmt = dateFormat({ month: 'long' });
+const dayFmt = dateFormat({ month: 'short', day: 'numeric' });
+const dayYearFmt = dateFormat({ month: 'short', day: 'numeric', year: 'numeric' });
+const weekdayFmt = dateFormat({ weekday: 'short' });
+const longDayFmt = dateFormat({ weekday: 'long', month: 'long', day: 'numeric' });
+const hourFmt = dateFormat({ hour: 'numeric' });
+const minuteFmt = dateFormat({ hour: 'numeric', minute: '2-digit' });
 
 /**
  * The format for a time of day, leaving the minutes off on the hour — "6 am" rather than "6:00 am" — since nearly every
@@ -197,7 +198,7 @@ function nameWidth(name: string) {
 function Thumb({ src }: { src: string }) {
   const { missing, onError } = usePicture(src);
 
-  return missing ? null : <img class="thumb" src={src} alt="" loading="lazy" onError={onError} />;
+  return missing ? null : <img class="thumb" loading="lazy" src={src} alt="" onError={onError} />;
 }
 
 /**
@@ -299,8 +300,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const [arrived, setArrived] = useState(false);
   const view = arrived ? 'cards' : prefs.view;
 
-  /** What is typed in the search box, which the address carries too, or the name of the event a link landed on. */
-  const [search, setSearch] = useState(() => searchIn(fragment));
+  /** What was last typed in the search box, which the address carries too, or a link's event's name as it landed. */
+  const [entered, setEntered] = useState(() => searchIn(fragment));
 
   /** The status buckets folded since the page was last narrowed, which stand in for the saved ones while it is. */
   const [foldedSince, setFoldedSince] = useState<ReadonlySet<StatusKind>>(new Set());
@@ -321,6 +322,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * narrows the page to it: the names of other events can hold its own, as "Super Mega Raid Day" holds "Raid Day".
    */
   const [linked, setLinked] = useState<string | null>(null);
+
+  /** That event as the last load has it, which a rename since the link landed has given another ID and name. */
+  const linkedEvent = linked === null ? undefined : eventNamed(events, linked);
+
+  /** What the search box holds, which for that event is the name it goes by now. */
+  const search = linkedEvent?.name ?? entered;
 
   /**
    * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read
@@ -343,14 +350,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * the history entry, as `keepScroll` keeps the scroll, which is a place in that month and no other. A count of months
    * from year 0 rather than a `Date`, which a reader who has flown west since would find in the month before.
    */
-  const [calMonth, setCalMonth] = useState<number | null>(() =>
-    typeof history.state === 'number' ? history.state : null,
-  );
+  const [calMonth, setCalMonth] = useState(() => (history.state as { month?: number | null } | null)?.month ?? null);
 
   const thisMonth = now.getFullYear() * 12 + now.getMonth();
 
-  // What the calendar view has unfolded: the events covering the whole month, and the days before today.
+  // What the calendar view has unfolded: the events covering the whole month, the days whose own list of what runs
+  // through them is, each as the time it starts at, and the days before today.
   const [showAllMonth, setShowAllMonth] = useKept('showAllMonth', false);
+  const [showAllDay, setShowAllDay] = useKept<readonly number[]>('showAllDay', []);
   const [showEarlier, setShowEarlier] = useKept('showEarlier', false);
 
   /**
@@ -379,7 +386,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const withDismissed = { ...filter, reveals: { ...reveals, showHidden: true } };
 
   /** Whether an event is the one a link landed on, or any while none is. */
-  const isLinked = (ev: ParsedEvent) => linked === null || ev.eventID === linked;
+  const isLinked = (ev: ParsedEvent) => linked === null || ev === linkedEvent;
 
   /** Whether an event passes the new and dismissed events filters, each while it is on, and is the one linked to. */
   const isNarrowedTo = (ev: ParsedEvent) =>
@@ -447,7 +454,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /** Change the search, which opens every status bucket again, so that none hides what it finds. */
   function searchFor(text: string) {
-    setSearch(text);
+    setEntered(text);
     setFoldedSince(new Set());
   }
 
@@ -460,9 +467,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   function applyPending(against: readonly ParsedEvent[]) {
     const id = pending.current;
-
-    // A link written before a rename names an ID the event has since left behind.
-    const match = id === null ? undefined : against.find((ev) => ev.eventID === id || ev.renamedFrom.includes(id));
+    const match = id === null ? undefined : eventNamed(against, id);
 
     if (match === undefined) {
       return;
@@ -582,12 +587,13 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }, [store.restores]);
 
   /**
-   * Scroll the start of the events to just under the pinned toolbar, where the reader is past it. The toolbar is
-   * measured each time because it wraps on a phone and grows with the filters open.
+   * Scroll the start of the events to just under the pinned toolbar, where the reader is past it, or to the top of a
+   * window too short to have it pinned. The toolbar is measured each time because it wraps on a phone and grows with
+   * the filters open.
    */
   function toStart() {
     const start = mainRef.current?.getBoundingClientRect().top ?? 0;
-    const covered = toolbarRef.current?.getBoundingClientRect().bottom ?? 0;
+    const covered = Math.max(0, toolbarRef.current?.getBoundingClientRect().bottom ?? 0);
 
     if (start < covered) {
       scrollBy({ top: start - covered });
@@ -705,6 +711,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const timer = setInterval(() => {
       tick += 1;
 
+      store.followZone();
       setNow(new Date());
 
       if (tick % REFETCH_EVERY === 0) {
@@ -750,7 +757,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const held = month === thisMonth ? null : month;
 
     setCalMonth(held);
-    history.replaceState(held, '');
+    history.replaceState({ month: held }, '');
   }
 
   /**
@@ -1183,8 +1190,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * The calendar view: the month as the days events start and end on, with the events covering the whole month folded
-   * into one list above them, and in the month holding today, the days before it folded away too.
+   * The calendar view: the month as the days events start and end on or run through, with the events covering the whole
+   * month folded into one list above them, and in the month holding today, the days before it folded away too. What
+   * runs through a day is folded away under it, but for today's.
    */
   function calendar() {
     const shown = calMonth ?? thisMonth;
@@ -1234,8 +1242,21 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         : `Starts ${clockFor(start).format(start)}, ends ${date(end)}`;
     }
 
-    /** For an event listed on no day of its own: running all month, or through today. */
+    /** For an event listed for running all month, or right through a day. */
     const until = ({ end }: ParsedEvent) => (end === null ? '' : `Ends ${date(end)}`);
+
+    /** The button that folds away the list with the ID `list`, which `running` is in. */
+    const fold = (label: string, list: string, running: readonly ParsedEvent[], open: boolean, press: () => void) => (
+      <button type="button" class="fold" aria-controls={list} aria-expanded={open} onClick={press}>
+        {label}
+        <span class="agenda-count">{running.length}</span>
+        <span class="swatches" aria-hidden="true">
+          {running.map((ev) => (
+            <span key={ev.eventID} class={`swatch${typeClass(ev.eventType)}`} />
+          ))}
+        </span>
+      </button>
+    );
 
     return {
       draws,
@@ -1258,23 +1279,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           <div class="agenda">
             {allMonth.length > 0 && (
               <section class="agenda-all">
-                <h2>
-                  <button
-                    type="button"
-                    class="fold"
-                    aria-controls="all-month"
-                    aria-expanded={showAllMonth}
-                    onClick={() => setShowAllMonth(!showAllMonth)}
-                  >
-                    All month
-                    <span class="agenda-count">{allMonth.length}</span>
-                    <span class="swatches" aria-hidden="true">
-                      {allMonth.map((ev) => (
-                        <span key={ev.eventID} class={`swatch${typeClass(ev.eventType)}`} />
-                      ))}
-                    </span>
-                  </button>
-                </h2>
+                <h2>{fold('All month', 'all-month', allMonth, showAllMonth, () => setShowAllMonth(!showAllMonth))}</h2>
                 <div id="all-month" class="agenda-list" hidden={!showAllMonth}>
                   {allMonth.map((ev) => renderRow(ev, until(ev)))}
                 </div>
@@ -1294,6 +1299,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
             {(showEarlier ? days : days.slice(earlier)).map(({ day, entries, running }) => {
               const isToday = +day === today;
+              const allDay = `all-day-${+day}`;
+              const open = isToday || showAllDay.includes(+day);
+
+              const press = () =>
+                setShowAllDay(open ? showAllDay.filter((one) => one !== +day) : [...showAllDay, +day]);
 
               return (
                 <section
@@ -1309,8 +1319,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                   </h2>
                   <div class="agenda-list">
                     {entries.map((entry) => renderRow(entry.ev, when(entry)))}
-                    {running.length > 0 && <h3 class="agenda-sub">On now</h3>}
-                    {running.map((ev) => renderRow(ev, until(ev)))}
+                    {running.length > 0 && (
+                      <>
+                        <h3 class="agenda-sub">{isToday ? 'On now' : fold('All day', allDay, running, open, press)}</h3>
+                        <div id={allDay} class="agenda-list" hidden={!open}>
+                          {open && running.map((ev) => renderRow(ev, until(ev)))}
+                        </div>
+                      </>
+                    )}
                     {entries.length + running.length === 0 && (
                       <p class="agenda-none">{narrowed ? none : 'Nothing starts or ends today.'}</p>
                     )}
@@ -1374,13 +1390,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     ).length;
 
     const drawnRows = rows.flatMap(({ track, items, lanes }) => {
+      // The least the row is tall. Larger text can put its name on more lines than that holds, and the lane follows.
       const height = Math.max(1, lanes) * (TRACK_BAR_H + TRACK_LANE_GAP) + TRACK_LANE_GAP;
 
       return [
-        <div key={`l-${track.type}`} class="track-label" style={{ height: `${height}px` }}>
+        <div key={`l-${track.type}`} class="track-label" style={{ minHeight: `${height}px` }}>
           {track.label}
         </div>,
-        <div key={`r-${track.type}`} class="track-lane" style={{ width: `${width}px`, height: `${height}px` }}>
+        <div key={`r-${track.type}`} class="track-lane" style={{ width: `${width}px` }}>
           {items.map((item) => {
             const bar = trackBar(item, rangeStartMs, rangeEndMs, TRACK_DAY_PX);
             const status = statusOf(item.ev, now).kind;

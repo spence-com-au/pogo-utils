@@ -67,8 +67,9 @@ export interface Term {
   /**
    * Why the page leaves the term to the game: what the game reads to answer it that the export does not carry. The
    * judge still answers it where the export settles it anyway, as `megaevolve` is no on a species with no Mega, and
-   * is unsure on the rest, which has the page refuse the search and say to run it in the game. A term without one is
-   * yes or no on every Pokémon the bundled game data knows all of, as `settles.test.ts` holds the judge to.
+   * is unsure on the rest, which has the page refuse the search, give this as the reason and say to run it in the game.
+   * A term without one is yes or no on every Pokémon the bundled game data knows all of, as `settles.test.ts` holds
+   * the judge to.
    */
   leftToGame?: string;
 
@@ -997,14 +998,13 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * a reader names with `filter(…)`. The point of pressing one is to land mid-way through a query rather than to hand
  * over a finished one.
  *
- * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer rules out most kinds
- * of Pokémon worth keeping, each of which matters, and forgetting any single one of them is how a shiny ends up as
- * candy. Nundo is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a
- * species, each a name typed by hand. Apex is two species and three terms that no label on the page puts together, the
- * community phrase list's own `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow
- * Lugia or Ho-Oh caught in a raid. Legacy moves is a run of species each with a move of its own, a list nobody keeps in
- * their head. A start a reader could have clicked together out of two terms they can find by name saves them nothing
- * and costs every reader a button to read past, so the terms carry those.
+ * Each earns its place by being tedious or hard to find to click together. Nundo is three spans, each set to 0 in its
+ * own pair of boxes, and Special moves rules out two moves and a species, each a name typed by hand. Apex is two
+ * species and three terms that no label on the page puts together, the community phrase list's own
+ * `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow Lugia or Ho-Oh caught in a
+ * raid. Legacy moves is a run of species each with a move of its own, a list nobody keeps in their head. A start a
+ * reader could have clicked together out of two terms they can find by name saves them nothing and costs every reader a
+ * button to read past, so the terms carry those.
  *
  * A species is named rather than numbered, so the pills a built-in filter lays out say what it is for: `lugia` reads as
  * the Pokémon where `249` reads as nothing. Compact writes the dex number where that is no longer.
@@ -1040,58 +1040,6 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
     label: 'Nundo',
     note: 'Attack, defence and HP IVs all 0.',
     query: '0attack & 0defense & 0hp',
-  },
-
-  /**
-   * Most of what is worth keeping, ruled out, for a mass transfer to be run from: one bracket behind a `!`, holding a
-   * term apiece for most of it and a bracketed `&` for what a Pokémon is kept only for having together.
-   *
-   * **High IVs.** Two IVs at 15 and the third at 11 or more is kept, and a hundo is that with all three at 15, so no
-   * `4*` stands beside them. The game ignores a negation on an IV term, so `clauses.ts` sends each of the three ways
-   * round, ruled out, as the bars left over: `!(4attack&4defense&3-hp)` goes out as `0-3attack,0-3defense,0-2hp`.
-   * 15, 15 and 11 make 41, a 3★ at least, so a Lucky, a Purified, a Legendary or an Ultra Beast that good is kept by
-   * the same groups and needs none of its own.
-   *
-   * **Shadows** are kept from 3★ up, `shadow & 3*` taking the 3★ and the high-IV groups the hundo.
-   *
-   * **A Best Buddy** and no level below it: `buddy5` is the one level the export marks, so local search settles it.
-   * `clauses.ts` names the game's own failure, where a level search finds only the buddy out.
-   *
-   * **The only one of a species**, by Pokédex number as the game counts: `count1`. With two or more, it keeps none of
-   * them, there being no search for the best of each, and it counts no form apart, so the note tells the reader to
-   * check first.
-   *
-   * `hypertraining` finds a Pokémon only while it is in training, and `candyxl` any over level 40, powered up or not.
-   *
-   * `languagetag` is left to the game, the export carrying no language tag, so local search is unsure of every Pokémon
-   * nothing else rules out and the Search page lists nothing for this filter. Those Pokémon cannot be caught again,
-   * which is worth more than the list.
-   */
-  {
-    id: 'transfer',
-    label: 'Safe to transfer',
-    note:
-      'Leaves out shinies, costumes, high IVs and other rare ones. It can still hold every one you have of a species ' +
-      'or form, so check before you transfer.',
-    query: `!(${[
-      'shiny',
-      '(xxl,xxs)',
-      'buddy5',
-      'hypertraining',
-      'candyxl',
-      'mythical',
-      '@special',
-      'background',
-      'costume',
-      'defender',
-      'gigantamax',
-      'languagetag',
-      'count1',
-      '#',
-      'favorite',
-      '(shadow & 3*)',
-      '((4attack&4defense&3-hp), (4attack&3-defense&4hp), (3-attack&4defense&4hp))',
-    ].join(', ')})`,
   },
 
   /**

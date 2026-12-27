@@ -1085,6 +1085,19 @@ body[data-page='search'] {
     overflow-wrap: anywhere;
   }
 
+  .naming label {
+    font-size: 13px;
+  }
+
+  .naming label:not(.toggle) {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .naming .toggle {
+    margin-top: 10px;
+  }
+
   .naming .field {
     width: 100%;
   }
@@ -1513,7 +1526,7 @@ body[data-page='search'] {
     justify-content: space-between;
   }
 
-  .results-head h2 {
+  .results-head > h2 {
     margin: 0;
     font-size: 18px;
   }
@@ -2625,6 +2638,29 @@ body[data-page='search'] {
 
     .mon .top {
       font-size: 14px;
+    }
+  }
+
+  /**
+   * A phone held sideways, where a Pokémon's picture would fill its detail as it opens, with nothing to say that there
+   * is more below. As on the Pokédex, the picture follows the height of the screen instead, and the detail takes nearly
+   * all of it.
+   */
+
+  @media (height <= 480px) {
+    .mon-detail {
+      @media (width > 560px) {
+        max-height: calc(100dvh - 16px);
+        margin-top: 8px;
+      }
+    }
+
+    .mon-detail .body {
+      padding-top: 8px;
+    }
+
+    .mon-detail .portrait {
+      width: clamp(80px, 30dvh, 120px);
     }
   }
 

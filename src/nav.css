@@ -130,9 +130,9 @@
 }
 
 /**
- * On the phone control, red with no phone and green while one, the demo's included, is held or in a battle: the bar
- * says which from any page without opening the panel, the icon itself drawn the same either way. A green outline says
- * another browser tab holds one. A browser that cannot connect a phone has no red dot, only the green one.
+ * On the phone control, red with no phone and green with a tick while one, the demo's included, is held or in a battle:
+ * the top bar says which from any page without opening the panel, the icon itself drawn the same either way. A green
+ * outline says another browser tab holds one. A browser that cannot connect a phone has no red dot, only the green one.
  */
 .phone-dot {
   position: absolute;
@@ -145,8 +145,29 @@
   box-shadow: 0 0 0 2px var(--panel);
 }
 
+/* Larger than the red one about the same middle, for the tick to be made out on it. */
 .phone-held {
+  top: 9px;
+  right: 5px;
+  width: 12px;
+  height: 12px;
   background: var(--start);
+}
+
+/**
+ * The tick, two sides of a box turned on its corner. It tells the green dot from the red one for a reader who cannot
+ * tell the colours apart. It is on this one, since a mark on the red one reads as an error where nothing is wrong.
+ */
+.phone-held::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 3.5px;
+  width: 3px;
+  height: 6px;
+  border: solid var(--panel);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 .phone-elsewhere {
@@ -600,9 +621,9 @@
 
 /**
  * A contrast theme draws a transparent border in the text's colour, which would underline every tab as the open one,
- * and drops the fill the dot on the phone control is drawn with. The dot is only made to show: a theme has no colours
- * for whether a phone is held, which the control's label says in words. A gradient it leaves as drawn, so the shade in
- * a panel goes, or the site's own ground would be behind the theme's text.
+ * and drops the fill the dot on the phone control is drawn with. The dot is made to show in one colour, so the tick on
+ * it is what says that a phone is held. A gradient it leaves as drawn, so the shade in a panel goes, or the site's own
+ * ground would be behind the theme's text.
  */
 @media (forced-colors: active) {
   .topnav .tab {
@@ -615,6 +636,10 @@
 
   .phone-dot {
     background: LinkText;
+  }
+
+  .phone-held::after {
+    border-color: Canvas;
   }
 
   .menu-panel {

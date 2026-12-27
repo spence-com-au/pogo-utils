@@ -522,7 +522,7 @@ test('two filters referred to are two pills, copy as both searches typed out, an
   expect(kept).toBe('filter(Apex) & filter(Nundo)');
   expect(fromFragment(toFragment({ ...emptyState(), tree: both })).tree).toEqual(both);
 
-  for (const search of ['filter(Nundo)', 'filter(Apex)', 'filter(Safe to transfer) & shiny']) {
+  for (const search of ['filter(Nundo)', 'filter(Apex)', 'filter(Tradeable) & shiny']) {
     const asked = expanded(treeOf(search));
 
     expect(
@@ -565,7 +565,7 @@ test('a filter true of everything for a blank pill in an any matches nothing rul
 });
 
 test('a name the box cannot read inside filter(…) is one saving refuses, and every built-in can be read', () => {
-  for (const name of ['Nundo', 'Safe to transfer', 'Raid 5★', ' Rare ', '⭐']) {
+  for (const name of ['Nundo', 'Special moves', 'Raid 5★', ' Rare ', '⭐']) {
     expect(referable(name), name).toBe(true);
   }
 
@@ -654,7 +654,7 @@ test('a name this browser holds no filter under is an unknown pill that turns Co
 
 test('a name is matched folded, one of the reader’s wins over a built-in, and a hidden one still resolves', () => {
   expect(copied('filter(apex)')).toBe(copied('filter(Apex)'));
-  expect(copied('filter(SAFE TO TRANSFER)')).toBe(copied('filter(Safe to transfer)'));
+  expect(copied('filter(LEGACY MOVES)')).toBe(copied('filter(Legacy moves)'));
 
   storeOwnFilters([own('nundo', 'shiny', true)]);
   storeHidden(['apex']);

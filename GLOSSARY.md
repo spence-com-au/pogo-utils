@@ -111,8 +111,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   allows.
 - **Results group:** The results gathered by **Group by**, one card per group with a count.
 - **Results picture:** The PNG **Save picture** downloads, every card the results list on one image.
-- **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo, Safe
-  to transfer, Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one.
+- **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo,
+  Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one.
 - **Game favourite:** A search saved in the game, under Favorite in its storage search panel. **Send to phone** saves
   the search filters the reader picks as game favourites. Not a PGSharp favourite.
 - **Search view:** The sort and grouping of the results, carried in the link.
@@ -128,7 +128,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Auto-hold:** Holding a phone this site was allowed before as it is plugged in, without the chooser, in the tab with
   the phone turn alone. Disconnect stops it in every tab until a phone is held again or Connect is pressed, and Connect
   automatically in the phone panel turns it off in every tab until it is turned on again, and keeps the phone turn from
-  following the tab in view meanwhile.
+  following the tab in view meanwhile. The tab it is turned on in holds a phone plugged in already, taking the phone
+  turn to do so unless another tab has a phone, held or in a battle.
 - **Background name:** Which background a Pokémon shows, such as `MLB 8 2024`, read off the card's name in the game's
   `LocationCard` enum, since the game's own text names none. Its _kind_ is Location or Event, its _picture_ is the one
   the game master's `imageUrl` names, and its _effect_ is the animation its `vfxAddress` names, which the game plays
@@ -139,7 +140,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   Pokédex walk records.
 - **Costume title:** The name Search shows for a costume, such as `GO Fest 2026 Cap Red`, in place of the game master's
   own, `Gofest 2026 Cap Red`, since the game's text names none. Where one Pokémon has two costumes the game master names
-  alike, each title says what is worn, as `GO Fest 2022 Scarf`. `costume(…)` finds a costume by either.
+  alike, each title says what is worn, as `GO Fest 2022 Scarf`, and so does the title of one it names in a code, as
+  `Day Scarf` for `Gofest 2024 Sscarf`. `costume(…)` finds a costume by either.
 - **Event key:** The game's own id for an event badge a Pokémon was caught under, such as
   `safari_city_2026_munich_title`, from the export's `originEvents`. Its **event title** is how Search offers it, such
   as `Safari City 2026 Munich`, made from the key's own letters so `event(…)` still finds it.

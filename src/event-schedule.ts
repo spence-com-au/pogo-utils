@@ -5,7 +5,7 @@
  */
 
 import { HAS_ZONE, type StampedEvent, webLink } from './event-feed.js';
-import { LOCALE } from './locale.js';
+import { dateFormat, LOCALE } from './locale.js';
 
 /**
  * A feed entry with its dates parsed — the only shape the page itself works in. Not `Event`, which would shadow the
@@ -130,8 +130,8 @@ export function relative(target: Date, now: Date) {
 export const relativeDay = (target: Date, now: Date) => relFmt.format(daysTo(target, now), 'day');
 
 const DATE_TIME = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } as const;
-const dateFmt = new Intl.DateTimeFormat(LOCALE, DATE_TIME);
-const dateYearFmt = new Intl.DateTimeFormat(LOCALE, { ...DATE_TIME, year: 'numeric' });
+const dateFmt = dateFormat(DATE_TIME);
+const dateYearFmt = dateFormat({ ...DATE_TIME, year: 'numeric' });
 
 /**
  * The absolute dates as a line of prose — a range, an open start, an open end, or that there are none. Four branches
@@ -233,7 +233,7 @@ export interface AgendaEntry {
 
 /**
  * A day of the Calendar view's agenda: what starts or ends on it, in the order it does so, and what runs right through
- * it. Only today carries the last, so `running` is empty on every other day.
+ * it, the soonest to end first.
  */
 export interface AgendaDay {
   day: Date;
@@ -242,15 +242,14 @@ export interface AgendaDay {
 }
 
 /**
- * A month as the Calendar view lists it: the days something starts or ends on, and the events that do neither because
- * they cover the whole month, listed once under `allMonth` rather than on every day. Regional events run for months at
- * a time, so drawn on every day of the month they buried what changes from one day to the next.
+ * A month as the Calendar view lists it: the days something starts on, ends on or runs through, and the events that
+ * cover the whole month, listed once under `allMonth` rather than on every day. Regional events run for months at a
+ * time, so drawn on every day of the month they buried what changes from one day to the next.
  *
  * The edges are the event's own `start` and `end` rather than its `windowOf`, which rounds a one-ended event out to
  * midnight and would lose the time the agenda prints. A one-ended event has the one edge to list and never covers a
- * month. Today is a day of the agenda whenever it falls in the month, with or without anything on it, and carries the
- * events running through it that are not already listed under `allMonth`, the soonest to end first. One that has
- * started and has no end is among them, since `statusOf` has it running, and it comes last.
+ * month. One that has started and has no end runs through today alone, since `statusOf` has it running and nothing says
+ * for how long. Today is a day of the agenda whenever it falls in the month, with or without anything on it.
  */
 export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date) {
   const monthStart = new Date(month.getFullYear(), month.getMonth(), 1);
@@ -272,8 +271,6 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
 
     return made;
   };
-
-  const today = within(now) ? dayOf(now) : null;
 
   for (const ev of events) {
     const { start, end } = ev;
@@ -301,13 +298,19 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
     }
   }
 
-  if (today !== null) {
-    const tomorrow = addDays(today.day, 1);
+  const rest = events.filter((ev) => !allMonth.includes(ev)).sort(bySoonestEnd);
 
-    today.running = events
-      .filter(({ start, end }) => start !== null && start < today.day && (end === null || end >= tomorrow))
-      .filter((ev) => !allMonth.includes(ev))
-      .sort(bySoonestEnd);
+  for (let day = monthStart; day < monthEnd; day = addDays(day, 1)) {
+    const tomorrow = addDays(day, 1);
+    const isToday = day <= now && now < tomorrow;
+
+    const running = rest.filter(
+      ({ start, end }) => start !== null && start < day && (end === null ? isToday : end >= tomorrow),
+    );
+
+    if (isToday || running.length > 0) {
+      dayOf(day).running = running;
+    }
   }
 
   const edgeOf = ({ ev, edge }: AgendaEntry) => Number(edge === 'end' ? ev.end : ev.start);

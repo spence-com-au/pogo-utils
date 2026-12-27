@@ -61,6 +61,16 @@ test("each of the reader's own filters has its name on its buttons, so a list of
   ]);
 });
 
+test('a saved filter is known whatever order its toggles are kept in', () => {
+  saveFilter({ name: 'Shiny legends', search: 'f=legendary.shiny' });
+
+  for (const toggles of ['shiny.legendary', 'legendary.shiny']) {
+    expect(sheet(`f=${toggles}&s=pgsharp`).textContent).toContain('What the Pokédex shows is saved as Shiny legends.');
+  }
+
+  expect(sheet('f=shiny&s=pgsharp').textContent).not.toContain('is saved as');
+});
+
 /** Saves a filter for each of three regions and draws the sheet, answering it and what presses one of its buttons. */
 function regions() {
   for (const region of [1, 2, 3]) {

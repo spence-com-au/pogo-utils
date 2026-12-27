@@ -8,6 +8,14 @@
  * it. `replaceQuery` clears that state, which loses nothing: it is read on arrival, before a page can write its query,
  * and written as the reader leaves. A browser without the API is left to its own restoration.
  *
+ * As the page is hidden, the place goes into `history.state` too. Firefox and WebKit save that with a tab they throw
+ * away to save memory, and not the entry's own state, so a document that finds none goes by it as it loads. So does a
+ * page that WebKit brings back from memory, at the top, as the reader comes back from another site.
+ *
+ * The entry's own state is read first, since a reload in Firefox leaves `history.state` with the place from when the
+ * page was last in the background. And `history.state` cannot do alone: written in the `navigate` event of a link, it
+ * cancels the link.
+ *
  * Going back from something a page opened over itself moves nothing. The page was there beneath it all along, and has
  * followed a reader who stepped on from what they opened. One that has yet to load goes to its own place as it grows.
  */
@@ -22,6 +30,9 @@ const PATIENCE_MS = 10_000;
  * screen reader may send the click alone.
  */
 const TAKING_OVER = ['wheel', 'touchmove', 'keydown', 'pointerdown', 'click'] as const;
+
+/** The place `history.state` has, which is where the page was as it was last hidden. */
+const lastHidden = () => (history.state as { scroll?: unknown } | null)?.scroll;
 
 /** `root` is what grows as a page is drawn, the body being held to the window's height. */
 export function keepScroll(root: HTMLElement) {
@@ -69,9 +80,7 @@ export function keepScroll(root: HTMLElement) {
     place = null;
   };
 
-  const restore = () => {
-    const kept: unknown = navigation.currentEntry?.getState();
-
+  const restore = (kept: unknown = navigation.currentEntry?.getState()) => {
     stop();
 
     if (typeof kept === 'number') {
@@ -83,23 +92,37 @@ export function keepScroll(root: HTMLElement) {
 
   // A place not reached yet is kept as it was, for a reader who leaves again before the page has loaded. Leaving can
   // take a key or a press, which is taking over, so what says they chose another place is having moved.
+  const reached = () => (place !== null && scrollY === put ? place : scrollY);
+
   const keep = () => {
     // WebKitGTK names no entry once the reader has gone Back and Forward past one `pushState` added, and throws for a
     // state with no entry to go in.
     if (navigation.currentEntry !== null) {
-      navigation.updateCurrentEntry({ state: place !== null && scrollY === put ? place : scrollY });
+      navigation.updateCurrentEntry({ state: reached() });
     }
   };
 
   history.scrollRestoration = 'manual';
 
   // The first is sent before the entry changes. The second is sent as the page is reloaded, and as it goes into the
-  // background, where a phone may throw it away and reload it later.
+  // background, where a phone may throw it away and reload it later. It is sent as the page is shown again too, when
+  // WebKit can have put it at the top.
   navigation.addEventListener('navigate', () => {
     keep();
     over = isOpened();
   });
-  document.addEventListener('visibilitychange', keep);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      // Ahead of `keep`, since it clears the entry's own state.
+      history.replaceState({ ...history.state, scroll: reached() }, '');
+      keep();
+    }
+  });
+
+  // Firefox forgets what is written at `visibilitychange` by a page being reloaded, and not what is written before it.
+  addEventListener('beforeunload', keep);
+
+  addEventListener('pageshow', ({ persisted }) => persisted && restore(lastHidden()));
 
   // An entry a link has just made starts with a copy of the last one's state, so it is not one to restore.
   navigation.addEventListener('currententrychange', ({ navigationType, from }) => {
@@ -122,5 +145,5 @@ export function keepScroll(root: HTMLElement) {
 
   TAKING_OVER.forEach((type) => addEventListener(type, unwatch, { passive: true }));
 
-  restore();
+  restore(navigation.currentEntry?.getState() ?? lastHidden());
 }

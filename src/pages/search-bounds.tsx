@@ -6,7 +6,7 @@
  * when it replaces the arrangement under the reader.
  */
 
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import {
   boxText,
@@ -24,6 +24,7 @@ import {
 } from '../search/controls.js';
 import { bounded, type Range } from '../search/terms.js';
 import { update, type Group, type Node, type Path } from '../search/tree.js';
+import { roundBox, watchPresses } from './search-typeahead.js';
 
 /** A path as a key. */
 export const pathAttribute = (path: Path) => path.join('.');
@@ -61,6 +62,22 @@ export function useSpanBounds() {
 
   /** The span pill the focus is in, and whether it shows both ends — `Held` says why that is held rather than read. */
   const [heldSpan, setHeld] = useState<Held | null>(null);
+
+  /**
+   * The span the focus has just left, drawn as it was until the press that took the focus has clicked: shutting it
+   * moves the pills after it and, on a phone, *Copy* and the rest under the box.
+   */
+  const [leftSpan, setLeft] = useState<Held | null>(null);
+
+  const afterPressRef = useRef((change: () => void) => change());
+
+  useEffect(() => {
+    const leaving = new AbortController();
+
+    afterPressRef.current = watchPresses(document, leaving.signal, roundBox).afterPress;
+
+    return () => leaving.abort();
+  }, []);
 
   /** Whether the dash is moving the focus to a shut span's second end, which asks for it as Tab from the first does. */
   const askedRef = useRef(false);
@@ -173,7 +190,8 @@ export function useSpanBounds() {
    */
   function renderBounds(edit: Edit, path: Path, range: Range, from: number | null, to: number | null) {
     const key = pathAttribute(path);
-    const shut = isShut(heldSpan, key, from, to);
+    const held = heldSpan?.key === key ? heldSpan : leftSpan;
+    const shut = isShut(held, key, from, to);
 
     return (
       <span
@@ -182,7 +200,7 @@ export function useSpanBounds() {
           const bounds = event.currentTarget;
           const edge = (event.target as Element).closest('.bounds > :last-child') === null ? 'from' : 'to';
           const asked = askedRef.current || event.relatedTarget === bounds.firstElementChild;
-          const landed = entered(heldSpan, key, edge, from, to, asked);
+          const landed = entered(held, key, edge, from, to, asked);
 
           askedRef.current = false;
           setHeld(landed.held);
@@ -196,6 +214,8 @@ export function useSpanBounds() {
 
           if (!outlives(inside, document.hasFocus())) {
             setHeld(null);
+            setLeft(held);
+            afterPressRef.current(() => setLeft((now) => (now === held ? null : now)));
           }
         }}
       >
@@ -225,7 +245,10 @@ export function useSpanBounds() {
     /** The digits being typed let go, for an arrangement that has replaced the tree they named a path in. */
     dropTyped: () => setTypedBound(null),
 
-    /** The span the focus was held in let go. */
-    dropHeld: () => setHeld(null),
+    /** The span the focus is in or has just left let go, for a change that can put another pill in its place. */
+    dropHeld: () => {
+      setHeld(null);
+      setLeft(null);
+    },
   };
 }

@@ -36,6 +36,8 @@ import {
   tabbed,
   taken,
   waitingAfter,
+  whyChanged,
+  whyLeftOut,
   wordAt,
   type Completion,
   type Owned,
@@ -75,10 +77,10 @@ export interface TypeaheadInputs {
   setEditing: (editing: boolean) => void;
 
   /**
-   * The tree a typed query reads as, put in place of the one there, the view its text says and what was left out of it
-   * (`readBox`).
+   * The tree a typed query reads as, put in place of the one there, the view its text says and a sentence on each
+   * phrase left out of it (`whyLeftOut`) and each number changed (`whyChanged`).
    */
-  setTree: (tree: Node, view: View, leftOut: readonly string[]) => void;
+  setTree: (tree: Node, view: View, changes: readonly string[]) => void;
 
   /** The view the text of a refused query says, its search leaving the tree as it is. */
   setView: (view: View) => void;
@@ -109,13 +111,13 @@ export interface TypeaheadInputs {
 }
 
 /**
- * How long after a press on one of the buttons round the box, or on a filter, another may be meant for the same one, in
+ * How long after a press on one of the buttons round the box, a filter or a ✕ another may be meant for the same one, in
  * milliseconds. #2179 saw the second tap of a pair go astray with up to 400 ms between the two, which this clears.
  */
 export const AGAIN = 500;
 
 /** Whether `target` is in one of the buttons round the box, which a change to its height moves. */
-const roundBox = (target: EventTarget | null) =>
+export const roundBox = (target: EventTarget | null) =>
   target instanceof Element && target.closest('.output :is(button, label, summary)') !== null;
 
 /** Whether `target` is in a result card, which a new search can take off the page. */
@@ -493,10 +495,11 @@ export function useTypeahead({
   function importTyped(text: string) {
     const { tree: typed, error: readError, view: wanted, leftOut } = readBox(text, views);
     const tree = typed === null ? null : speltOut(typed, rows ?? []);
+    const changes = [...leftOut.map(whyLeftOut), ...whyChanged(text)];
 
     if (tree === null && readError === null) {
       setRawError(null);
-      setTree(emptyState().tree, wanted, leftOut);
+      setTree(emptyState().tree, wanted, changes);
       dropTyped();
 
       return;
@@ -511,7 +514,7 @@ export function useTypeahead({
     if (laid === null) {
       setView(wanted);
     } else {
-      setTree(layoutOf(laid, known), wanted, leftOut);
+      setTree(layoutOf(laid, known), wanted, changes);
       dropTyped();
     }
   }
@@ -677,7 +680,7 @@ export function useTypeahead({
 
     waitingRef.current = null;
     inputRef.current?.setSelectionRange(word.start, word.end);
-    document.execCommand('insertText', false, (word.joiner ?? '') + row.writes);
+    document.execCommand('insertText', false, after.written);
 
     // After the edit, as `onInput` hears it and offers rows for the word just taken. What it wrote is what is set here.
     typeText(after.text);
