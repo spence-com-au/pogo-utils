@@ -27,7 +27,7 @@ import {
   type Waypoint,
 } from '../routes.js';
 import { copyText, el, isModified } from '../dom.js';
-import { eventStore, useEventStore } from '../event-store.js';
+import { eventNamed, eventStore, useEventStore } from '../event-store.js';
 import { fetchOrCached, PATIENCE_MS } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
@@ -95,8 +95,7 @@ async function loadGpxFile(file: string): Promise<{ routes: Route[]; waypoints: 
  * which reads well enough and still links to the right place, so a slow or missing calendar is not worth withholding a
  * page of routes over.
  */
-const eventFor = (id: string) =>
-  eventStore.events.find((event) => event.eventID === id || event.renamedFrom.includes(id));
+const eventFor = (id: string) => eventNamed(eventStore.events, id);
 
 /**
  * How an unselected line and dot are drawn. Both the layer's creation and the deselect that returns it here read these,
