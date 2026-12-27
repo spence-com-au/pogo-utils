@@ -1,12 +1,12 @@
 /**
  * The phone control in the top bar, between the notifications and the settings, on every tab: a phone with a dot, red
- * with a bar across it while no Android phone is held over WebUSB and green while one is, or is lent to a battle, so
- * the top bar says which from any tab. A press opens a panel. With a phone held, it says which phone it is, with a
- * button to let it go; with none, its button offers the browser's chooser to connect one, so the press itself touches
- * nothing. With none held, lent or plugged in, a second button holds the demo phone, which answers with a made-up
- * PGSharp export in place of a phone, the browser's chooser listing USB devices alone. A browser that cannot reach a
- * phone at all, as on iOS, gets the reason in place of the Connect button, the demo phone alone and no red dot, which
- * would ask for what it cannot do.
+ * while no Android phone is held over WebUSB and green with a tick while one is, or is lent to a battle, so the top bar
+ * says which from any tab. A press opens a panel. With a phone held, it says which phone it is, with a button to let it
+ * go; with none, its button offers the browser's chooser to connect one, so the press itself touches nothing. With none
+ * held, lent or plugged in, a second button holds the demo phone, which answers with a made-up PGSharp export in place
+ * of a phone, the browser's chooser listing USB devices alone. A browser that cannot reach a phone at all, as on iOS,
+ * gets the reason in place of the Connect button, the demo phone alone and no red dot, which would ask for what it
+ * cannot do.
  *
  * A phone this site was allowed before, plugged in on its own, is held without the chooser or the panel — at the
  * document's load and as a phone is plugged in later. Pressing Disconnect blocks that for the rest of the tab, so a
@@ -870,9 +870,9 @@ export function Phone() {
       >
         <span aria-hidden="true">📱</span>
         {/*
-         * A dot rather than a count, there being one phone at most: green while one is held or lent, red with a bar
-         * across it while none is, and a green outline while another tab holds one. No red one where this browser
-         * cannot connect a phone, since nothing there is waiting for the reader.
+         * A dot rather than a count, there being one phone at most: green with a tick while one is held or lent, red
+         * while none is, and a green outline while another tab holds one. No red one where this browser cannot connect
+         * a phone, since nothing there is waiting for the reader.
          */}
         {(unsupported === null || (phone ?? lent)) && (
           <span
