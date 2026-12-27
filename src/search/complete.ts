@@ -1620,7 +1620,7 @@ function insteadOf(range: Range, span: string) {
  * What the line under the box says of each span typed with a number its range does not go to, which `bounded` reads as
  * the nearest one it does: what the span was read as, and what to type for the number itself.
  */
-export function whyChanged(text: string) {
+export function whyChanged(text: string): string[] {
   const said = words(text.slice(0, tailOf(text).start)).map(({ start, end, leaf }) => {
     const range = leaf.kind === 'range' ? RANGES_BY_ID.get(leaf.id) : undefined;
 
