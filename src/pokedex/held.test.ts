@@ -12,7 +12,7 @@ import { SNAPSHOT } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { marksOf } from '../testing/marks.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
-import { rowsOf, type Display, type Mon } from '../tools/inventory/snapshot.mts';
+import { rowsOf, type Display, type Mon, type Row } from '../tools/inventory/snapshot.mts';
 
 const PIKACHU = SNAPSHOT.pokemons.find(({ pokemonId }) => pokemonId === 25);
 
@@ -93,19 +93,28 @@ test('a shiny in a costume marks the form under it', () => {
 });
 
 /** The converter fills the form in with the plainest, `A` and Red Striped, which would be a mark on a guess. */
-test('a form the export leaves unset marks no shiny where the species is its forms', () => {
+test('a form the export leaves unset marks no shiny where it could be one of several', () => {
   expect(rows({ pokemonId: 201, display: { formName: 'Unset' } })[0]?.form).toBe('A');
   expect(shinyOf(201, 'Unset')).toEqual([]);
   expect(shinyOf(550, 'BasculinUnset')).toEqual([]);
 
-  // Pikachu has no other form for it to be.
+  // Pikachu has no other form for it to be, and Meloetta no other whose shiny is in the game.
   expect(shinyOf(25, 'Unset')).toEqual(['25']);
+  expect(shinyOf(648, 'MeloettaUnset')).toEqual(['648/ARIA_FORME']);
 });
 
-test('a form that is worked out from a costume, or is not in the game master, marks no shiny', () => {
-  expect(shinyOf(854, 'SinisteaAHalloween202601')).toEqual([]);
-  expect(shinyOf(999, 'GimmighoulCoinA1')).toEqual([]);
+test('a costume marks the shiny of the form it is named for, or of the only one in the game', () => {
+  expect(shinyOf(854, 'SinisteaAHalloween202601')).toEqual(['854/ANTIQUE_FORM']);
+  expect(shinyOf(855, 'PolteageistPHalloween202601')).toEqual(['855/PHONY_FORM']);
+  expect(shinyOf(999, 'GimmighoulCoinA1')).toEqual(['999/ROAMING_FORM']);
+});
+
+test('a form that is worked out from a costume with neither to go by, or is not in the game master, marks none', () => {
+  const [sinistea] = rows({ pokemonId: 854, display: { formName: 'SinisteaAHalloween202601', shiny: true } }) as [Row];
+
+  expect(heldIn([{ ...sinistea, costume: ['Halloween 2027'] }]).shiny).toEqual([]);
   expect(shinyOf(25, 'PikachuNotAForm')).toEqual([]);
+  expect(shinyOf(999, 'GimmighoulNotAForm')).toEqual([]);
 });
 
 test('a Pokémon whose form is unclear still marks its species’ size and 100%', () => {
