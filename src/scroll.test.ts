@@ -189,6 +189,19 @@ test('a reload returns to the same place', () => {
   expect(scrollY).toBe(3000);
 });
 
+test('a reload returns to the same place where the browser forgets what is written as the page goes', () => {
+  // As Firefox, which is left with what was written before that, here also as the reader last looked at another tab.
+  document.dispatchEvent(new Event('visibilitychange'));
+  scroll(4000);
+  dispatchEvent(new Event('beforeunload'));
+  vi.stubGlobal('history', { state: history.state, replaceState() {} });
+  vi.spyOn(navigation, 'updateCurrentEntry').mockImplementationOnce(() => {});
+  document.dispatchEvent(new Event('visibilitychange'));
+  open();
+  draw(5000);
+  expect(scrollY).toBe(4000);
+});
+
 test('a reader who scrolls before the page has loaded is not moved again', () => {
   follow();
   navigation.traverse(-1);

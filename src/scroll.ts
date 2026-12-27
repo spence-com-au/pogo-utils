@@ -8,9 +8,13 @@
  * it. `replaceQuery` clears that state, which loses nothing: it is read on arrival, before a page can write its query,
  * and written as the reader leaves. A browser without the API is left to its own restoration.
  *
- * As the page is hidden, the place goes into `history.state` too. WebKit saves that with a tab it throws away to save
- * memory, and not the entry's own state, so a document that finds none goes by it as it loads. So does a page that
- * WebKit brings back from memory, at the top, as the reader comes back from another site.
+ * As the page is hidden, the place goes into `history.state` too. Firefox and WebKit save that with a tab they throw
+ * away to save memory, and not the entry's own state, so a document that finds none goes by it as it loads. So does a
+ * page that WebKit brings back from memory, at the top, as the reader comes back from another site.
+ *
+ * The entry's own state is read first, since a reload in Firefox leaves `history.state` with the place from when the
+ * page was last in the background. And `history.state` cannot do alone: written in the `navigate` event of a link, it
+ * cancels the link.
  *
  * Going back from something a page opened over itself moves nothing. The page was there beneath it all along, and has
  * followed a reader who stepped on from what they opened. One that has yet to load goes to its own place as it grows.
@@ -114,6 +118,9 @@ export function keepScroll(root: HTMLElement) {
       keep();
     }
   });
+
+  // Firefox forgets what is written at `visibilitychange` by a page being reloaded, and not what is written before it.
+  addEventListener('beforeunload', keep);
 
   addEventListener('pageshow', ({ persisted }) => persisted && restore(lastHidden()));
 
