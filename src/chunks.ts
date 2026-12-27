@@ -9,10 +9,14 @@
  * new build too from reloading the page on every try is that the document the reload brings reports it instead, unless
  * another deploy has replaced that build meanwhile.
  *
+ * A reload loses what the reader was typing, so a chunk is imported a second time before it, which brings one that was
+ * only lost on the way. Safari's engine (WebKitGTK 2.52.6) answers a second import as it did the first, without asking
+ * for the file, so there it takes the reload.
+ *
  * A battle on a phone and a send to one end with the document, so while either runs nothing is reloaded and the failure
  * is reported. So is one with no connection behind it, where the browser's own error would take the place of the whole
- * site. A file the reader has just opened would go with the document too, so it is carried over the reload, and the
- * failure reported where it cannot be.
+ * site, and one of a chunk that nobody waits for. A file the reader has just opened would go with the document too, so
+ * it is carried over the reload, and the failure reported where it cannot be.
  */
 
 import { fetchOk, PATIENCE_MS } from './core/fetch-ok.mts';
@@ -74,8 +78,8 @@ async function latestBuild(): Promise<string | null> {
 }
 
 /**
- * What `load` imports. `carry` runs before a reload that would lose something the reader gave the page, to keep it for
- * the next document, and answers whether it did. Where it did not, there is no reload.
+ * What `load` imports. `carry` runs before a reload and answers whether to go on with it: true once what the reader
+ * gave the page is kept for the next document, and false where that failed or nobody waits for the chunk.
  */
 export async function loadChunk<T>(
   load: () => Promise<T>,
@@ -84,16 +88,22 @@ export async function loadChunk<T>(
   try {
     return await load();
   } catch (e) {
-    if (wouldAsk()) {
-      throw new ReloadHeldOff(said(e), { cause: e });
-    }
-
     // With no connection, a reload would trade the page for the browser's own error, and fetch nothing newer for it.
     // The browser can say that it is online over one that has died, so the site has to answer as well.
     const build = navigator.onLine ? await latestBuild() : null;
 
     if (build === null) {
       throw e;
+    }
+
+    try {
+      return await load();
+    } catch {
+      // Told as it failed the first time.
+    }
+
+    if (wouldAsk()) {
+      throw new ReloadHeldOff(said(e), { cause: e });
     }
 
     // Reloaded for once already, and nothing says that another reload would bring a newer build than that one did.

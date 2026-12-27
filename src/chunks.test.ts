@@ -89,6 +89,25 @@ test('a chunk that arrives is handed over untouched', async () => {
   expect(reload).not.toHaveBeenCalled();
 });
 
+test('a chunk lost on the way is asked for again once the site has answered, and nothing is reloaded', async () => {
+  const loadChunk = await load();
+  const lostOnce = vi.fn(async () => 'page').mockImplementationOnce(gone);
+
+  await expect(
+    loadChunk(() => {
+      calls.push('import');
+
+      return lostOnce();
+    }),
+  ).resolves.toBe('page');
+  expect(calls).toEqual([
+    'import',
+    'reload https://spence.com.au/pogo-utils/src/main.js',
+    'reload https://spence.com.au/pogo-utils/src/main.css',
+    'import',
+  ]);
+});
+
 test('a chunk a deploy took away reloads the page, and the reloaded page reports it failing again', async () => {
   // The first failure reloads, and is never reported: the page is going.
   expect(await settled((await load())(gone))).toBe(false);
@@ -195,7 +214,7 @@ test('a chunk a deploy took away while the document would ask before it goes is 
 
   page.addEventListener('beforeunload', ask);
   await expect(loadChunk(gone)).rejects.toThrow(ReloadHeldOff);
-  expect(calls).toEqual([]);
+  expect(reload).not.toHaveBeenCalled();
 
   page.removeEventListener('beforeunload', ask);
   expect(await settled(loadChunk(gone))).toBe(false);
