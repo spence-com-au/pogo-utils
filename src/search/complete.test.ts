@@ -38,6 +38,7 @@ import {
   taken,
   tints,
   waitingAfter,
+  whyChanged,
   whyLeftOut,
   wordAt,
   type Completion,
@@ -1097,6 +1098,38 @@ test('what is left out of a search for want of a number or a move is said, and w
   }
 
   expect([...said('shiny & '), ...said('shiny & mega'), ...said('cp1500'), ...said('')]).toEqual([]);
+});
+
+test('a number past what a term goes to is said to be read as another, with what to type for it', () => {
+  expect(whyChanged('shiny & !14attack')).toEqual([
+    'IVs count in bars from 0 to 4, so `14attack` was read as `4attack`. For the Attack IV itself, type ' +
+      '`attack(14)`, which works on this page only.',
+  ]);
+  expect(whyChanged('year2026-12 | sort by cp')).toEqual([
+    'The numbers for Year Caught run from 2016 to 2099 here, so `year2026-12` was read as `year2016-2026`. For one ' +
+      'month, type `caught(2026-12)`, which works on this page only.',
+  ]);
+  expect(whyChanged('buddy9, buddy9')).toEqual([
+    'The numbers for Buddy Level run from 0 to 5 here, so `buddy9` was read as `buddy5`.',
+  ]);
+
+  // What to type is what asks for the number, and Copy has a term for the bar a 15 fills.
+  for (const [typed, instead] of [
+    ['3-12defence', 'For the Defence IV itself, type `defense(3-12)`, which works on this page only.'],
+    ['15hp', 'For the HP IV itself, type `stamina(15)`.'],
+    ['100-hp', 'For its HP, type `hp100-`.'],
+    ['year2026-3', 'For one month, type `caught(2026-03)`, which works on this page only.'],
+    ['year2010-2030', '`year2010-2030` was read as `year2016-2030`.'],
+    ['20attack', '`20attack` was read as `4attack`.'],
+    ['0', '`0` was read as `1`.'],
+  ] as const) {
+    expect(whyChanged(typed)[0]?.endsWith(instead), typed).toBe(true);
+  }
+
+  // Nothing is said of a number the term goes to, nor of a nought that opens the top.
+  for (const typed of ['4attack', 'cp3000-0', 'year2020-0', '2000-cp', 'mega', 'attack(14)', '#14attack', 'cp', '']) {
+    expect(whyChanged(typed), typed).toEqual([]);
+  }
 });
 
 test('a species typed without its signs, accents or spaces is written as the game spells it', () => {
