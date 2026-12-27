@@ -9,7 +9,7 @@
  * and written as the reader leaves. A browser without the API is left to its own restoration.
  *
  * Going back from something a page opened over itself moves nothing. The page was there beneath it all along, and has
- * followed a reader who stepped on from what they opened.
+ * followed a reader who stepped on from what they opened. One that has yet to load goes to its own place as it grows.
  */
 
 import { isOpened } from './router.js';
@@ -104,7 +104,11 @@ export function keepScroll(root: HTMLElement) {
   // An entry a link has just made starts with a copy of the last one's state, so it is not one to restore.
   navigation.addEventListener('currententrychange', ({ navigationType, from }) => {
     if (navigationType === 'traverse') {
-      if (!over || navigation.currentEntry?.index !== from.index - 1) {
+      const loaded = place === null || scrollY === place;
+
+      if (loaded && over && navigation.currentEntry?.index === from.index - 1) {
+        stop();
+      } else {
         restore();
       }
     } else if (navigationType === 'push') {

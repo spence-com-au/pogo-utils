@@ -506,8 +506,8 @@ a species that game master does not hold, as Basculegion, keeps the shortening a
 Under the string, the Pokémon of yours the search finds are drawn as cards read from the PGSharp export
 ([`src/pages/search-results.tsx`](src/pages/search-results.tsx)). **Group** gathers them into one card per group — every
 Pokémon that agrees on each field picked — with how many it holds in a badge in its corner, so grouping by species, form
-and costume counts how many of each variant a search found. Pressing a card opens its group as ordinary cards, with a
-way back to the groups.
+and costume counts how many of each variant a search found. Pressing a card opens its group as ordinary cards, and **←
+All groups** or the browser's Back returns to the groups.
 
 The fields are the ones a Pokémon has exactly one value of — family, species, form, costume, shiny, gender, size, shadow
 or purified, Dynamax or Gigantamax, lucky and background — which is what keeps a Pokémon out of two groups at once, and
