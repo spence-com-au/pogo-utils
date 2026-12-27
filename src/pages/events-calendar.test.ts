@@ -74,3 +74,20 @@ test('a day folds away what runs through it, and is listed for that alone, where
   press(fold);
   expect(days()).toEqual(folded);
 });
+
+test('a row says what type of event it is, in its tip and for a screen reader', async () => {
+  const event = { ...feedEvent('National Trust', '05T10:00', '05T20:00'), heading: 'Regional Event' };
+
+  vi.stubGlobal('fetch', async (url: string) => Response.json(url.endsWith('events-feed.json') ? [event] : []));
+  eventStore.restored();
+  await eventStore.load();
+
+  const row = [...drawn(h(EventsPage, { query: '' })).getElementsByTagName('a')].find((link) =>
+    link.getAttribute('class')?.startsWith('agenda-row'),
+  );
+
+  const said = [...(row?.childNodes ?? [])].map((part) => part.textContent);
+
+  expect(said).toEqual([expect.stringContaining('National Trust'), 'Regional Event', expect.stringContaining('10')]);
+  expect(row?.getAttribute('title')).toMatch(/^Regional Event · /);
+});

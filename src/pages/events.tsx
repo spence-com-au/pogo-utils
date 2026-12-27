@@ -1061,15 +1061,18 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * one; opening the row clears it, as the header's button does. That an event is dismissed is a label for the same
    * reason, and restoring it is left to the cards. Each label starts with a space, without which a screen reader runs
    * it into the word before it.
+   *
+   * On the page the swatch alone gives the event's type, so it is in words in the tip and for a screen reader.
    */
   function renderRow(ev: ParsedEvent, when: string) {
     const dismissed = isDismissed(prefs, ev);
+    const type = ev.heading || ev.eventType;
 
     return eventBar(
       ev,
       {
         class: `agenda-row ${statusOf(ev, now).kind}${dismissed ? ' dismissed' : ''}${typeClass(ev.eventType)}`,
-        title: timeRange(ev, now),
+        title: `${type} · ${timeRange(ev, now)}`,
       },
       <>
         <span class="agenda-name">
@@ -1087,6 +1090,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             </>
           )}
         </span>
+        <span class="sr">{type}</span>
         <span class="agenda-when">{when}</span>
       </>,
       opening(ev),
