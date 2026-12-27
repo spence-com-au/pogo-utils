@@ -676,8 +676,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class="pills"
                 onClick={(event) => {
                   // The words between the pills and a group's outline are the box's too. A pill's presses are its own,
-                  // and *Type to add* hears its own.
-                  if (!(event.target as Element).closest('.pill, .add')) {
+                  // and *Type to add* hears its own. The path is the one the press went down, as a pill's button can be
+                  // out of its pill by now: the pills are drawn again before the box hears of a press on one.
+                  if (!event.composedPath().some((one) => one instanceof Element && one.matches('.pill, .add'))) {
                     typing.startTyping();
                   }
                 }}
