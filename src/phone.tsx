@@ -32,7 +32,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { AUTO_HOLD_KEY, AutoHold, loadAutoHold, storeAutoHold } from './auto-hold.js';
 import { putBack } from './battle/awake.js';
-import { loadChunk, ReloadHeldOff } from './chunks.js';
+import { loadChunk, unloadedAdvice } from './chunks.js';
 import type { About } from './core/adb.mts';
 import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone as Held } from './core/browser/webusb.js';
@@ -112,10 +112,7 @@ const panelChunk = <T,>(load: () => Promise<T>): Promise<T> =>
   loadChunk(load).catch((e: unknown) => {
     console.error(`could not load what the phone panel needs: ${said(e)}`);
 
-    throw new Unloaded(
-      e instanceof ReloadHeldOff ? 'Try again once the phone is free.' : 'Check your connection and try again.',
-      { cause: e },
-    );
+    throw new Unloaded(unloadedAdvice(e), { cause: e });
   });
 
 /** That `what` could not be done, with the reason given, as by the phone, or what to do where a file did not load. */
