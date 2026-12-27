@@ -86,6 +86,19 @@ test('the page names the search and the filters that are on, and not the region 
   expect(named('m=xxl&g=1')).toBeUndefined();
 });
 
+test('every round button in the bar has an icon, and no words outside its tag', () => {
+  // The ✕ was a character, which larger text drew taller than the icons and its button with it (#3109).
+  const [actions] = [...drawn(h(PokedexPage, { query: 'q=char' })).getElementsByTagName('div')].filter(
+    (one) => one.getAttribute('class') === 'actions',
+  );
+
+  const round = [...(actions?.getElementsByTagName('button') ?? [])];
+  const outside = (button: Element) => [...button.childNodes].filter((one) => one.nodeName === '#text');
+
+  expect(round.map((button) => button.getElementsByTagName('svg').length)).toEqual([1, 1, 1, 1, 1]);
+  expect(round.flatMap(outside)).toEqual([]);
+});
+
 test('the foot of the page says that a link does not hold what the reader has marked', () => {
   const [foot] = drawn(h(PokedexPage, { query: 'm=shiny&f=hunt-shiny' })).getElementsByTagName('footer');
 
