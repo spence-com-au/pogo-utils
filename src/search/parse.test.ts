@@ -15,6 +15,7 @@ import { expect, test } from 'vitest';
 
 import { all, any, assignments, holds, named, no, shape, treeOf, yes } from '../testing/search.js';
 import { clausesOf } from './clauses.js';
+import { laidOut } from './layout.js';
 import { read } from './parse.js';
 import { emptyState, fromFragment, toFragment } from './query.js';
 import { CATEGORIES, RANGES, SHORTCUTS, TERMS_BY_ID } from './terms.js';
@@ -498,6 +499,15 @@ test('the box refuses a query nested deeper than a link can carry, and a link ca
 
   expect(over.tree).toBeNull();
   expect(over.error).toContain(String(NESTING));
+
+  // The box lays an outermost comma inside an `all`, a group more. Ruling a query out turns its joins round, so the one
+  // that fits above has a comma outermost.
+  expect(read(`!(${nested(NESTING / 2)})`).error).toContain(String(NESTING));
+
+  const comma = laidOut(treeOf(`(${nested(NESTING / 2 - 1)}), nzz`));
+
+  expect(levels(comma)).toBe(NESTING);
+  expect(fromFragment(toFragment({ ...emptyState(), tree: comma })).tree).toEqual(comma);
 
   // Brackets that build no group cost nothing past the guard on the stack.
   expect(read(`${'('.repeat(NESTING)}shiny${')'.repeat(NESTING)}`).error).toBeNull();
