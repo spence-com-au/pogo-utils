@@ -55,14 +55,16 @@ const pathOf = (key: string) => key.slice(KEY_PREFIX.length).split(':');
 const keyOf = (path: readonly string[]) => `${KEY_PREFIX}${path.join(':')}`;
 
 /**
- * A backup's date in its name, so successive exports do not land as `… (1).json` and stop saying which is which.
+ * The date in the name of a file the site saves, so successive ones do not land as `… (1).json` and stop saying which
+ * is which.
  *
  * Read off the local calendar, because the only clock a reader checks the name against is their own: a `toISOString`
  * here named the file 9 October for an export taken at 09:00 on the 10th anywhere east of UTC. Spelled out rather than
  * formatted through `Intl`, which answers a locale's shape where a filename wants one that sorts — the page's
  * `dayFmt` and the rest are for prose a reader reads, not for a name they scan a directory of.
  */
-const dated = (when: Date) => `${when.getFullYear()}-${twoDigit(when.getMonth() + 1)}-${twoDigit(when.getDate())}`;
+export const dated = (when: Date) =>
+  `${when.getFullYear()}-${twoDigit(when.getMonth() + 1)}-${twoDigit(when.getDate())}`;
 
 const twoDigit = (part: number) => String(part).padStart(2, '0');
 

@@ -1,0 +1,348 @@
+/**
+ * **Save picture**: the results' cards drawn as one PNG and handed over as a file. `picture.ts` says what goes in it
+ * and where, and this draws it on a canvas, which holds every card whatever the grid has drawn.
+ */
+
+import { cloneElement, render, type VNode } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+
+import { dated } from '../backup.js';
+import { useBrieflySaid } from '../copy.js';
+import { httpStatus, PATIENCE_MS } from '../core/fetch-ok.mts';
+import { download } from '../dom.js';
+import { said } from '../errors.js';
+import { greyed } from '../focus.js';
+import { LOCALE } from '../locale.js';
+import { FETCH_BATCH } from '../pokedex/icons.js';
+import { dayOf } from '../search/detail.js';
+import { COLOURS, layOut, MOST_CARDS, SIZES, TEXT_WIDTH, type PictureCard, type Placed } from '../search/picture.js';
+import { CLOUDS, OVERLAYS } from './search-icons.js';
+
+/** The marks' height and width, and the clouds' width: twice what they are drawn at, for a picture at its sharpest. */
+const MARK = 16;
+const CLOUD = { width: SIZES.stage, height: (SIZES.stage * 15.5) / 59 };
+
+/** Which side of the sprite each mark is on, at its feet, but for shiny, which is in the card's top corner. */
+const ON_LEFT = ['shadow', 'purified', 'dynamax', 'gigantamax'];
+
+/** One of the cards' icons as an image a canvas can draw, inked in `color`. */
+async function iconImage(icon: VNode, { width, height }: { width: number; height: number }, color?: string) {
+  const holder = document.createElement('div');
+  const image = new Image();
+
+  render(cloneElement(icon, { width: 2 * width, height: 2 * height, style: { color } }), holder);
+  image.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(holder.firstChild as Node))}`;
+  await image.decode();
+
+  return image;
+}
+
+/**
+ * The pictures at `urls` by their URL, and how many failed to load, telling `onShare` how far along it is. One the
+ * other site does not have is no failure: the page's card goes without it too, and saving again would not bring it.
+ * Fetched rather than put in an `<img>`, so that one that never arrives is given up on.
+ */
+async function picturesAt(urls: readonly string[], signal: AbortSignal, onShare: (share: number) => void) {
+  const pictures = new Map<string, ImageBitmap>();
+  let failed = 0;
+
+  for (let at = 0; at < urls.length && !signal.aborted; at += FETCH_BATCH) {
+    onShare(at / urls.length);
+
+    await Promise.all(
+      urls.slice(at, at + FETCH_BATCH).map(async (url) => {
+        try {
+          const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(PATIENCE_MS)]) });
+
+          if (response.ok) {
+            pictures.set(url, await createImageBitmap(await response.blob()));
+          } else if (response.status !== 404) {
+            throw new Error(httpStatus(response));
+          }
+        } catch (error) {
+          failed += 1;
+          console.error(`${url}: ${said(error)}`);
+        }
+      }),
+    );
+  }
+
+  return { pictures, failed };
+}
+
+/** The images a card is drawn with, by the URL of a sprite or an art and by the kind of a mark. */
+interface Images {
+  pictures: ReadonlyMap<string, ImageBitmap>;
+  marks: ReadonlyMap<string, HTMLImageElement>;
+  clouds: HTMLImageElement;
+}
+
+/** Draws one card where `layOut` put it. */
+function drawCard(
+  context: CanvasRenderingContext2D,
+  { card, x, y, height, name, extra }: Placed,
+  { pictures, marks, clouds }: Images,
+  font: (size: number, weight?: number) => string,
+) {
+  const { card: across, padding, top, stage, nameLine, extraLine, gap } = SIZES;
+  const middle = x + across / 2;
+  const left = x + padding;
+  const right = x + across - padding;
+  const head = y + padding + top;
+  const art = card.art === null ? undefined : pictures.get(card.art);
+  const sprite = card.sprite ? pictures.get(card.sprite) : undefined;
+
+  const mark = (kind: string, at: number, down: number) => {
+    const image = marks.get(kind);
+
+    if (image !== undefined) {
+      context.drawImage(image, at, down, MARK, MARK);
+    }
+  };
+
+  const box = (at: number, down: number, width: number, tall: number, radius: number) => {
+    context.beginPath();
+    context.roundRect(at, down, width, tall, radius);
+  };
+
+  box(x, y, across, height, 10);
+  context.fillStyle = COLOURS.panel;
+  context.fill();
+  context.strokeStyle = COLOURS.border;
+  context.stroke();
+
+  context.fillStyle = COLOURS.text;
+  context.font = font(14, 700);
+  context.fillText(card.number, middle, y + padding + top / 2);
+
+  if (card.marks.includes('shiny')) {
+    mark('shiny', left, y + padding);
+  }
+
+  // The art fills the stage, cropped to its shape from the top, as the page's cards have it.
+  if (art !== undefined) {
+    const share = Math.min(art.width / TEXT_WIDTH, art.height / stage);
+    const [width, tall] = [TEXT_WIDTH * share, stage * share];
+
+    context.save();
+    box(left, head, TEXT_WIDTH, stage, 6);
+    context.clip();
+    context.drawImage(art, (art.width - width) / 2, 0, width, tall, left, head, TEXT_WIDTH, stage);
+    context.restore();
+  }
+
+  if (card.lucky) {
+    const glow = context.createRadialGradient(middle, head + stage / 2, 0, middle, head + stage / 2, stage / 2);
+
+    glow.addColorStop(0, '#fff3c4');
+    glow.addColorStop(0.7, '#f6cf5a');
+    glow.addColorStop(1, 'rgb(246 207 90 / 0%)');
+    context.fillStyle = glow;
+    context.fillRect(middle - stage / 2, head, stage, stage);
+  }
+
+  if (sprite !== undefined) {
+    context.drawImage(sprite, middle - stage / 2, head, stage, stage);
+  } else if (card.sprite === null) {
+    context.fillStyle = COLOURS.muted;
+    context.font = font(28);
+    context.fillText('?', middle, head + stage / 2);
+  }
+
+  if (card.clouds) {
+    context.drawImage(clouds, middle - CLOUD.width / 2, head, CLOUD.width, CLOUD.height);
+  }
+
+  const feet = card.marks.filter((kind) => kind !== 'shiny');
+  const onLeft = feet.filter((kind) => ON_LEFT.includes(kind));
+  const onRight = feet.filter((kind) => !ON_LEFT.includes(kind));
+  const foot = head + stage - MARK;
+
+  const discs = (kinds: string[], from: number) =>
+    kinds.forEach((kind, index) => {
+      const at = from + index * (MARK + 3);
+
+      // On a disc of the card's own colour over the art, so that a busy one does not hide it.
+      if (art !== undefined) {
+        box(at - 2, foot - 2, MARK + 4, MARK + 4, MARK);
+        context.fillStyle = COLOURS.panel;
+        context.fill();
+      }
+
+      mark(kind, at, foot);
+    });
+
+  discs(onLeft, left);
+  discs(onRight, right - onRight.length * (MARK + 3) + 3);
+
+  let line = head + stage + gap / 2;
+
+  const write = (lines: readonly string[], tall: number) => {
+    for (const words of lines) {
+      // Narrowed to fit where a word alone is wider than the card.
+      context.fillText(words, middle, line + tall / 2, TEXT_WIDTH);
+      line += tall;
+    }
+  };
+
+  context.fillStyle = COLOURS.text;
+  context.font = font(13, 600);
+  write(name, nameLine);
+  context.fillStyle = COLOURS.muted;
+  context.font = font(11);
+  write(extra, extraLine);
+}
+
+/** The PNG of `cards` under `title` and the day of their export, and how many of its images failed to load. */
+async function pictureOf(
+  { cards, title, exportedOn }: { cards: readonly PictureCard[]; title: string; exportedOn: Date | null },
+  signal: AbortSignal,
+  onShare: (share: number) => void,
+): Promise<{ png: Blob; failed: number }> {
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+
+  if (context === null) {
+    throw new Error('the browser gave no canvas');
+  }
+
+  const urls = [...new Set(cards.flatMap(({ sprite, art }) => [sprite, art]).filter((url) => typeof url === 'string'))];
+
+  const [clouds, marks, { pictures, failed }] = await Promise.all([
+    iconImage(CLOUDS, CLOUD),
+    Promise.all(
+      Object.entries(OVERLAYS).map(
+        async ([kind, icon]) =>
+          [kind, await iconImage(icon, { width: MARK, height: MARK }, COLOURS.marks[kind])] as const,
+      ),
+    ),
+    picturesAt(urls, signal, onShare),
+  ]);
+
+  signal.throwIfAborted();
+
+  const { fontFamily } = getComputedStyle(document.body);
+  const font = (size: number, weight = 400) => `${weight} ${size}px ${fontFamily}`;
+
+  const widthIn = (style: string) => (line: string) => {
+    context.font = style;
+
+    return context.measureText(line).width;
+  };
+
+  const { placed, width, height, scale } = layOut(cards, { name: widthIn(font(13, 600)), extra: widthIn(font(11)) });
+
+  // Sizing a canvas resets everything set on it, so this comes before the rest.
+  canvas.width = Math.floor(width * scale);
+  canvas.height = Math.floor(height * scale);
+  context.scale(scale, scale);
+  context.imageSmoothingQuality = 'high';
+  context.textBaseline = 'middle';
+  context.fillStyle = COLOURS.bg;
+  context.fillRect(0, 0, width, height);
+
+  const { margin } = SIZES;
+
+  context.fillStyle = COLOURS.text;
+  context.font = font(22, 700);
+  context.fillText(title, margin, margin + 14, width - 2 * margin);
+
+  if (exportedOn !== null) {
+    context.fillStyle = COLOURS.muted;
+    context.font = font(13);
+    context.fillText(`As of ${dayOf(exportedOn.getTime(), { locale: LOCALE })}`, margin, margin + 38);
+  }
+
+  context.textAlign = 'center';
+
+  for (const one of placed) {
+    drawCard(context, one, { pictures, marks: new Map(marks), clouds }, font);
+  }
+
+  const png = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+
+  // Safari on an iPhone keeps a canvas's memory well after it is done with, and has room for only a few this large.
+  canvas.width = 0;
+
+  for (const picture of pictures.values()) {
+    picture.close();
+  }
+
+  if (png === null) {
+    throw new Error('the browser could not write it');
+  }
+
+  return { png, failed };
+}
+
+/**
+ * The button that saves the results as a picture, with a bar while their images are fetched and a line for what went
+ * wrong. `listed` is the cards on the page, `cardOf` what the picture shows of each and `title` what it calls them.
+ */
+export function SavePicture<T>({
+  listed,
+  cardOf,
+  title,
+  exportedOn,
+}: {
+  listed: readonly T[];
+  cardOf: (one: T) => PictureCard;
+  title: string;
+  exportedOn: Date | null;
+}) {
+  const [label, setLabel] = useBrieflySaid('Save picture');
+  const [share, setShare] = useState<number | null>(null);
+  const working = useRef<AbortController | null>(null);
+
+  // What went wrong, said for as long as the page lists the cards it went wrong for.
+  const [problem, setProblem] = useState<{ of: readonly T[]; words: string } | null>(null);
+  const tell = (words: string) => setProblem({ of: listed, words });
+
+  useEffect(() => () => working.current?.abort(), []);
+
+  async function save() {
+    if (listed.length > MOST_CARDS) {
+      tell(`One picture holds ${MOST_CARDS.toLocaleString(LOCALE)} cards at most. Search for fewer, or group them.`);
+
+      return;
+    }
+
+    const controller = new AbortController();
+
+    working.current = controller;
+    setProblem(null);
+    setShare(0);
+
+    try {
+      const { png, failed } = await pictureOf(
+        { cards: listed.map(cardOf), title, exportedOn },
+        controller.signal,
+        setShare,
+      );
+
+      download(png, `pokemon-${dated(new Date())}.png`, 'image/png');
+      setLabel('Saved');
+
+      if (failed > 0) {
+        tell('Some of its images did not load. Check your connection and save it again.');
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        tell(`Could not save the picture: ${said(error)}`);
+      }
+    } finally {
+      setShare(null);
+    }
+  }
+
+  return (
+    <div class="saving offer">
+      <button type="button" class="back" {...greyed(share !== null, save)}>
+        {label}
+      </button>
+      {share !== null && <progress value={share} aria-label="Drawing the picture" />}
+      {/* Drawn empty until there is something to say, since a screen reader follows only a region already there. */}
+      <span role="status">{problem?.of === listed && problem.words}</span>
+    </div>
+  );
+}

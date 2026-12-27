@@ -1,0 +1,143 @@
+/**
+ * The results picture: the results' cards as one image, which **Save picture** draws for the reader to send to someone
+ * with neither their export nor this site, as a list of what they have to trade. This says what is where in it, and
+ * `search-picture.tsx` in the pages draws it.
+ *
+ * Each card is smaller than the page's and leaves out what is of use to the reader alone, so that hundreds fit: the
+ * nickname, the favourite star and the moves. Nobody can hover over a picture to read the end of a name, so none is cut
+ * short: it runs to as many lines as it takes, and a row of cards is as tall as its tallest.
+ */
+
+/** What the picture shows of one of the results' cards. */
+export interface PictureCard {
+  /** Over its picture: a Pokémon's CP, or how many a group holds. */
+  number: string;
+  name: string;
+
+  /** Under the name, its costume and its background, or the rest of a group's label. Empty for none. */
+  extra: string;
+
+  /** The status marks it carries, by their kind in `OVERLAYS`. */
+  marks: readonly string[];
+  lucky: boolean;
+  clouds: boolean;
+
+  /** As the page's cards have them: null for a species with no picture, undefined for a group of many species. */
+  sprite: string | null | undefined;
+
+  /** Its background's art, relative to the page, or null for none. */
+  art: string | null;
+}
+
+/**
+ * The most cards one picture holds. This many fill `MOST_PIXELS` with the names some 10 pixels high, and more would be
+ * too small to read.
+ */
+export const MOST_CARDS = 1000;
+
+/** The most pixels a canvas can have in Safari on an iPhone, which draws nothing on a larger one. */
+const MOST_PIXELS = 4096 * 4096;
+
+/** The most pixels drawn to each of the picture's own, so a few cards are sharp on a phone's screen. */
+const MOST_SCALE = 2;
+
+/** The sizes the picture is laid out in, before it is scaled. */
+export const SIZES = {
+  margin: 16,
+  gap: 8,
+
+  /** The title over the cards, with the date under it. */
+  head: 56,
+  card: 136,
+  padding: 8,
+
+  /** The line the number is on, and the corner mark beside it. */
+  top: 20,
+  stage: 84,
+  nameLine: 16,
+  extraLine: 14,
+} as const;
+
+/** How wide a line of a card's text can be. */
+export const TEXT_WIDTH = SIZES.card - 2 * SIZES.padding;
+
+/** A card, where it goes and the lines its text takes. */
+export interface Placed {
+  card: PictureCard;
+  x: number;
+  y: number;
+  height: number;
+  name: string[];
+  extra: string[];
+}
+
+/** `text` in lines of whole words, `widthOf` each no more than `width` but for a word that is wider by itself. */
+export function wrapped(text: string, width: number, widthOf: (line: string) => number): string[] {
+  const lines: string[] = [];
+
+  for (const word of text.split(' ').filter(Boolean)) {
+    const longer = `${lines.at(-1)} ${word}`;
+
+    if (lines.length > 0 && widthOf(longer) <= width) {
+      lines[lines.length - 1] = longer;
+    } else {
+      lines.push(word);
+    }
+  }
+
+  return lines;
+}
+
+/**
+ * Where each of `cards` goes, in the results' order, in about as many columns as rows, and how large the picture is.
+ * Never under three columns, which leave the title room. `scale` is how many pixels to draw to each of these.
+ */
+export function layOut(
+  cards: readonly PictureCard[],
+  widthOf: { name: (line: string) => number; extra: (line: string) => number },
+): { placed: Placed[]; width: number; height: number; scale: number } {
+  const { margin, gap, head, card: across, padding, top, stage, nameLine, extraLine } = SIZES;
+  const columns = Math.max(3, Math.ceil(Math.sqrt(cards.length)));
+  const placed: Placed[] = [];
+  let y = margin + head;
+
+  for (let at = 0; at < cards.length; at += columns) {
+    const row = cards.slice(at, at + columns).map((card) => ({
+      card,
+      name: wrapped(card.name, TEXT_WIDTH, widthOf.name),
+      extra: wrapped(card.extra, TEXT_WIDTH, widthOf.extra),
+    }));
+
+    const text = Math.max(...row.map(({ name, extra }) => name.length * nameLine + extra.length * extraLine));
+    const tall = padding + top + stage + gap / 2 + text + padding;
+
+    placed.push(...row.map((one, column) => ({ ...one, x: margin + column * (across + gap), y, height: tall })));
+    y += tall + gap;
+  }
+
+  const width = 2 * margin + columns * (across + gap) - gap;
+  const height = y - gap + margin;
+
+  return { placed, width, height, scale: Math.min(MOST_SCALE, Math.sqrt(MOST_PIXELS / (width * height))) };
+}
+
+/**
+ * The picture's colours, the light theme's whichever the reader is in, so that it looks one way to whoever is sent it.
+ * A canvas takes none from a stylesheet: the first of these are `theme.css`'s tokens and `marks` is what `search.css`
+ * inks each mark.
+ */
+export const COLOURS = {
+  bg: '#f7f8fa',
+  panel: '#fff',
+  border: '#e2e5ea',
+  text: '#1c1f26',
+  muted: '#6b7280',
+  marks: {
+    shiny: '#7a5c00',
+    shadow: '#5b1f91',
+    purified: '#1d5d94',
+    dynamax: '#9c1249',
+    gigantamax: '#9c1249',
+    background: '#2a5d94',
+  } as Readonly<Record<string, string>>,
+} as const;

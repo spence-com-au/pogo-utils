@@ -55,6 +55,7 @@ import {
   type OpenMon,
 } from '../search/detail.js';
 import { cloudsOver, resultsOf, shownName, sorted, sprites } from '../search/results.js';
+import type { PictureCard } from '../search/picture.js';
 import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import {
   falling,
@@ -73,6 +74,7 @@ import { behindPanel, closeOnBackdrop, isRepeated, useDismiss } from '../popover
 import type { Node } from '../search/tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { useHeld } from './search-hooks.js';
+import { SavePicture } from './search-picture.js';
 
 /**
  * The table `build:sprites` writes of the species whose picture the dex number cannot derive, which the Pokédex draws
@@ -268,6 +270,20 @@ function Card({
     </li>
   );
 }
+
+/** What the results picture shows of a Pokémon, or of a group's `sample`, beside the words that differ between them. */
+const pictured = (
+  row: Row,
+  sprite: string | null | undefined,
+  words: Pick<PictureCard, 'number' | 'name' | 'extra'>,
+): PictureCard => ({
+  ...words,
+  marks: badgesOf(row).map(({ kind }) => kind),
+  lucky: row.lucky,
+  clouds: typeof sprite === 'string' && cloudsOver(row, sprite),
+  sprite,
+  art: backgroundArt(row.backgroundImage, row.backgroundEffect),
+});
 
 /**
  * How tall a row of cards is with the gap under it, and how many columns the grid is laying out at the current width —
@@ -970,7 +986,7 @@ export function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; ma
   // when asked for. Where the clipboard refused, the layout effect above opens it. It sits in a read-only text box so
   // that Select All, by keys or a phone's menu, takes the search rather than the whole page.
   return (
-    <div class="stand-in">
+    <div class="stand-in offer">
       {standIn !== null && (
         <button type="button" class="back" aria-disabled={busy} onClick={copy}>
           Copy a search for these
@@ -1804,12 +1820,12 @@ export function Results({
   // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.
   const wanted = opened?.rows ?? found.matches;
   const offered = !folded && (local || opened !== null) && wanted.length > 0 && wanted.length < rows.length;
-  const heading =
-    opened !== null
-      ? `${textOf(opened.label)} · ${counted(opened.rows.length)}`
-      : groups !== null
-        ? `${total} · ${groups.length.toLocaleString(LOCALE)} ${groups.length === 1 ? 'group' : 'groups'}`
-        : total;
+  const inGroups =
+    groups === null ? '' : ` · ${groups.length.toLocaleString(LOCALE)} ${groups.length === 1 ? 'group' : 'groups'}`;
+  const headingOf = (count: string) =>
+    opened === null ? count + inGroups : `${textOf(opened.label)} · ${counted(opened.rows.length)}`;
+  const heading = headingOf(total);
+  const listed: readonly (Row | ResultsGroup)[] = opened?.rows ?? groups ?? ungrouped;
 
   return (
     <section ref={sectionRef} class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
@@ -1835,6 +1851,30 @@ export function Results({
           <div class="arrange">
             <Grouping view={view} onGroup={onGroup} />
             <Sorting sort={sort} grouped={grouped} onSort={onSort} />
+            {matches !== null && matches.length > 0 && (
+              <SavePicture
+                listed={listed}
+                cardOf={(one) => {
+                  if (!('rows' in one)) {
+                    // By its species, as its nickname is the reader's own.
+                    const name = shownName({ ...one, nickname: null });
+
+                    return pictured(one, spriteOf(one), { number: `CP ${one.cp}`, name, extra: extraOf(one) });
+                  }
+
+                  const sample = sampleOf(one, looks);
+                  const [first, ...rest] = one.label;
+
+                  return pictured(sample, oneSpecies(one) ? spriteOf(sample) : undefined, {
+                    number: `×${one.rows.length.toLocaleString(LOCALE)}`,
+                    name: first?.text ?? '',
+                    extra: textOf(rest),
+                  });
+                }}
+                title={headingOf(counted(matches.length))}
+                exportedOn={exportedOn}
+              />
+            )}
           </div>
         )}
       </div>

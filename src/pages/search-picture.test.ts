@@ -1,0 +1,166 @@
+/**
+ * What **Save picture** draws of the results and hands over, and what it says where it cannot. The canvas here notes
+ * the words and the pictures it is told to draw, there being no browser to draw them.
+ */
+
+import { XMLSerializer } from '@xmldom/xmldom';
+import { h, options } from 'preact';
+import { expect, onTestFinished, test, vi } from 'vitest';
+
+import { download } from '../dom.js';
+import { inventoryStore } from '../inventory-store.js';
+import { judging } from '../search/judge.js';
+import { MOST_CARDS } from '../search/picture.js';
+import type { GroupField } from '../search/view.js';
+import { drawn, press } from '../testing/drawn.js';
+import { byForm, NOW } from '../testing/export.js';
+import { DATA } from '../testing/game-master.mts';
+import { all } from '../testing/search.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
+import { Results } from './search-results.js';
+
+// They measure the page, which wants a browser.
+vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useLayoutEffect() {} }));
+
+vi.mock('../dom.js', async (original) => ({ ...(await original<object>()), download: vi.fn() }));
+
+/** The results of a search for all of `rows`, each picture they ask for answered with `status`. */
+function results(rows: readonly Row[], { group = [], status = 200 }: { group?: GroupField[]; status?: number } = {}) {
+  const words: string[] = [];
+  const pictures: string[] = [];
+  const gradient = { addColorStop() {} };
+
+  const context = new Proxy({} as Record<string, unknown>, {
+    get: (set, name) =>
+      ({
+        measureText: (text: string) => ({ width: text.length * 7 }),
+        fillText: (text: string) => void words.push(text),
+        drawImage: ({ url }: { url?: string }) => void (url !== undefined && pictures.push(url)),
+        createRadialGradient: () => gradient,
+      })[String(name)] ??
+      set[String(name)] ??
+      (() => {}),
+  });
+
+  const png = new Blob(['a picture']);
+  const canvas = { getContext: () => context, toBlob: (done: (blob: Blob) => void) => done(png) };
+
+  inventoryStore.rows = rows;
+  inventoryStore.exportedOn = new Date(2026, 10, 30);
+  vi.setSystemTime(NOW);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.mocked(download).mockClear();
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('history', { state: null });
+  vi.stubGlobal('XMLSerializer', XMLSerializer);
+  vi.stubGlobal('getComputedStyle', () => ({ fontFamily: 'sans-serif' }));
+  vi.stubGlobal(
+    'Image',
+    class {
+      async decode() {}
+    },
+  );
+  vi.stubGlobal('fetch', async (url: string) => ({
+    ok: status === 200,
+    status,
+    statusText: '',
+    blob: async () => url,
+  }));
+  vi.stubGlobal('createImageBitmap', async (url: string) => ({ url, width: 256, height: 256, close() {} }));
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const page = drawn(
+    h(Results, {
+      query: '',
+      tree: all(),
+      filters: new Map(),
+      view: { group, sort: [{ by: 'number', reversed: false }] },
+      onGroup() {},
+      onSort() {},
+      folded: false,
+      onFold() {},
+      local: false,
+      canCopy: true,
+      onPast() {},
+      data: DATA,
+      judge: judging({ rows, data: DATA, now: NOW }),
+    }),
+  );
+
+  const { ownerDocument } = page;
+
+  vi.stubGlobal('document', {
+    body: null,
+    createElement: (tag: string) => (tag === 'canvas' ? canvas : ownerDocument.createElement(tag)),
+  });
+
+  const button = [...page.getElementsByTagName('button')].find(({ textContent }) => textContent === 'Save picture');
+  const said = [...page.getElementsByTagName('span')].find((line) => line.getAttribute('role') === 'status');
+
+  /** Presses the button, what comes of it later being drawn as it does. */
+  const save = () => {
+    press(button as Element);
+    options.debounceRendering = (draw) => draw();
+  };
+
+  return { words, pictures, png, button, save, said: () => said?.textContent };
+}
+
+const pikachu = byForm('PikachuNormal');
+
+test('saves every Pokémon found by its species, whatever the reader calls it, with its picture', async () => {
+  const rows = Array.from({ length: 100 }, (_, index) => ({ ...pikachu, index, nickname: 'Sparky', cp: 1000 + index }));
+  const { words, pictures, png, save, said } = results(rows);
+
+  save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalledWith(png, 'pokemon-2026-12-01.png', 'image/png'));
+
+  expect(words.slice(0, 2)).toEqual(['100 Pokémon', expect.stringMatching(/^As of .*2026$/)]);
+  expect(words.filter((word) => word.startsWith('CP '))).toHaveLength(100);
+  expect(words.filter((word) => word === 'Pikachu')).toHaveLength(100);
+  expect(words).not.toContain('Sparky');
+  expect(pictures).toHaveLength(100);
+  expect(new Set(pictures)).toEqual(new Set([expect.stringMatching(/pm25\.icon\.png$/)]));
+  expect(said()).toBe('');
+});
+
+test('saves the groups with how many each holds where the results are grouped', async () => {
+  const rows = [pikachu, { ...pikachu, index: 50 }, byForm('CharmanderNormal')];
+  const { words, save } = results(rows, { group: ['species'] });
+
+  save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+  expect(words[0]).toBe('3 Pokémon · 2 groups');
+  expect(words.slice(2)).toEqual(['×1', 'Charmander', '×2', 'Pikachu']);
+});
+
+test('says so where some of the images did not load, but not of one the other site does not have', async () => {
+  const offline = results([pikachu], { status: 503 });
+
+  offline.save();
+  await vi.waitFor(() => expect(offline.said()).toMatch(/^Some of its images did not load\./));
+  expect(download).toHaveBeenCalledOnce();
+
+  const lacking = results([pikachu], { status: 404 });
+
+  lacking.save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+  expect(lacking.pictures).toEqual([]);
+  expect(lacking.said()).toBe('');
+});
+
+test('draws nothing of more cards than could be read, and says what to do', () => {
+  const { words, save, said } = results(Array.from({ length: MOST_CARDS + 1 }, (_, index) => ({ ...pikachu, index })));
+
+  save();
+  expect(said()).toBe('One picture holds 1,000 cards at most. Search for fewer, or group them.');
+  expect(words).toEqual([]);
+});
+
+test('is not offered for a search that finds nothing', () => {
+  expect(results([]).button).toBeUndefined();
+});

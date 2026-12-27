@@ -1511,12 +1511,13 @@ body[data-page='search'] {
   }
 
   /**
-   * The offer of a search the game can read for one it cannot, under the count: its button wears the order's pill, and
-   * the search it found folds away on a line of its own, in a read-only box that scrolls past eight lines, since it can
-   * run to thousands of characters.
+   * What the results offer that takes a while: its button, which wears the Group button's pill, then a bar while it is
+   * worked out and what came of it. One is Save picture, beside the sort. The other is a search the game can read for
+   * one it cannot, under the count: the search it found folds away on a line of its own, in a read-only box that
+   * scrolls past eight lines, since it can run to thousands of characters.
    */
 
-  .stand-in {
+  .offer {
     display: flex;
     flex-wrap: wrap;
     gap: 8px 12px;
@@ -1526,18 +1527,24 @@ body[data-page='search'] {
     font-size: 13px;
   }
 
-  .results .stand-in .back {
+  .results .offer .back {
     margin-bottom: 0;
   }
 
-  .results .stand-in .back[aria-disabled='true'] {
+  .results .offer .back[aria-disabled='true'] {
     color: var(--muted);
     cursor: progress;
   }
 
-  /* How far the search is worked out, drawn as the detail's IV bars are, in the colour of the pill's focus ring. */
+  /* Taken out of the row while it has nothing to say, so that the button ends where the cards do. */
 
-  .stand-in progress {
+  .saving [role='status']:empty {
+    position: absolute;
+  }
+
+  /* How far it is worked out, drawn as the detail's IV bars are, in the colour of the pill's focus ring. */
+
+  .offer progress {
     width: 160px;
     max-width: 100%;
     height: 8px;
@@ -1548,15 +1555,15 @@ body[data-page='search'] {
     appearance: none;
   }
 
-  .stand-in progress::-webkit-progress-bar {
+  .offer progress::-webkit-progress-bar {
     background: transparent;
   }
 
-  .stand-in progress::-webkit-progress-value {
+  .offer progress::-webkit-progress-value {
     background: var(--track);
   }
 
-  .stand-in progress::-moz-progress-bar {
+  .offer progress::-moz-progress-bar {
     background: var(--track);
   }
 
@@ -2076,16 +2083,6 @@ body[data-page='search'] {
     left: 0;
     width: 100%;
     pointer-events: none;
-  }
-
-  /* The game never tints the clouds, so they keep their red and black in either theme. */
-
-  .mon .clouds .cloud {
-    fill: #b3162a;
-  }
-
-  .mon .clouds .swirl {
-    fill: #2a0508;
   }
 
   .mon .portrait .sprite {
