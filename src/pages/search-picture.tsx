@@ -3,7 +3,7 @@
  * and where, and this draws it on a canvas, which holds every card whatever the grid has drawn.
  */
 
-import { zipSync } from 'fflate';
+import { Zip, ZipDeflate } from 'fflate';
 import { cloneElement, render, type VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
@@ -53,37 +53,46 @@ async function iconImage(icon: VNode, { width, height }: { width: number; height
   return image;
 }
 
+/** The URLs of the pictures `cards` are drawn with, each once. */
+const urlsIn = (cards: readonly PictureCard[]) => [
+  ...new Set(cards.flatMap(({ sprite, art }) => [sprite, art]).filter((url) => typeof url === 'string')),
+];
+
+/** The most pictures to ask for at once. Chromium refuses some of a few thousand, with `ERR_INSUFFICIENT_RESOURCES`. */
+const AT_ONCE = 500;
+
 /**
- * The pictures `cards` are drawn with by their URL, and how many failed to load, telling `onShare` how far along it is.
- * One the other site does not have is no failure: the page's card goes without it too, and saving again would not bring
- * it. Nor is one `signal` stopped.
+ * The pictures `cards` are drawn with by their URL, as files, and the URLs of those that failed to load, telling
+ * `onShare` how far along it is. One the other site does not have is no failure: the page's card goes without it too,
+ * and saving again would not bring it. Nor is one `signal` stopped.
  *
- * Fetched rather than put in an `<img>`, so that those that never arrive are given up on. All are asked for at once,
- * for the browser to queue, since most of the time goes on waiting for each to start. On a slow connection each can
- * then take as long as all of them, so it is silence from the lot that is given up on and not a slow one.
+ * Fetched rather than put in an `<img>`, so that those that never arrive are given up on. Hundreds are asked for at
+ * once, for the browser to queue, since most of the time goes on waiting for each to start. On a slow connection each
+ * can then take as long as all of them, so it is silence from the lot that is given up on and not a slow one.
  */
 async function picturesOf(cards: readonly PictureCard[], signal: AbortSignal, onShare: (share: number) => void) {
-  const urls = [...new Set(cards.flatMap(({ sprite, art }) => [sprite, art]).filter((url) => typeof url === 'string'))];
-  const pictures = new Map<string, ImageBitmap>();
+  const urls = urlsIn(cards);
+  const left = urls.values();
+  const files = new Map<string, Blob>();
+  const failed = new Set<string>();
   let done = 0;
-  let failed = 0;
 
   await untilSilent(async (silent, hear) => {
     const either = AbortSignal.any([signal, silent]);
 
-    await Promise.all(
-      urls.map(async (url) => {
+    const fetchOn = async () => {
+      for (const url of left) {
         try {
           const response = await fetch(url, { signal: either });
 
           if (response.ok) {
-            pictures.set(url, await createImageBitmap(await hear(response).blob()));
+            files.set(url, await hear(response).blob());
           } else if (response.status !== 404) {
             throw new Error(httpStatus(response));
           }
         } catch (error) {
           if (!signal.aborted) {
-            failed += 1;
+            failed.add(url);
             console.error(`${url}: ${said(error)}`);
           }
         }
@@ -93,18 +102,13 @@ async function picturesOf(cards: readonly PictureCard[], signal: AbortSignal, on
           done += 1;
           onShare(done / urls.length);
         }
-      }),
-    );
+      }
+    };
+
+    await Promise.all(Array.from({ length: AT_ONCE }, fetchOn));
   });
 
-  return { pictures, failed };
-}
-
-/** Frees the memory `pictures` take, some 180 MB for 700 of them, ahead of the browser's own time for it. */
-function letGo(pictures: ReadonlyMap<string, ImageBitmap>) {
-  for (const picture of pictures.values()) {
-    picture.close();
-  }
+  return { files, failed };
 }
 
 /** The images a card is drawn with, by the URL of a sprite or an art and by the kind of a mark. */
@@ -242,9 +246,9 @@ async function pngOf(canvas: HTMLCanvasElement) {
   return png;
 }
 
-/** What the cards are drawn with, once their pictures are `coming` no more, and how many of those failed to load. */
-async function imagesOf(coming: ReturnType<typeof picturesOf>): Promise<{ images: Images; failed: number }> {
-  const [clouds, marks, { pictures, failed }] = await Promise.all([
+/** The cards' icons as images a canvas can draw. */
+async function iconsOf(): Promise<Pick<Images, 'marks' | 'clouds'>> {
+  const [clouds, marks] = await Promise.all([
     iconImage(CLOUDS, CLOUD),
     Promise.all(
       Object.entries(OVERLAYS).map(
@@ -252,16 +256,20 @@ async function imagesOf(coming: ReturnType<typeof picturesOf>): Promise<{ images
           [kind, await iconImage(icon, { width: MARK, height: MARK }, COLOURS.marks[kind])] as const,
       ),
     ),
-    coming,
   ]);
 
-  return { images: { pictures, marks: new Map(marks), clouds }, failed };
+  return { marks: new Map(marks), clouds };
 }
 
-/** The PNG of `cards` under `title` and a line of `about` them, `columns` across or as `layOut` has it. */
+/**
+ * The PNG of `cards` under `title` and a line of `about` them, `columns` across or as `layOut` has it. It reads the
+ * pictures it needs out of `files` and frees them again, as each takes 256 KB once read and thousands would not fit in
+ * a phone's memory. One it cannot read goes in `failed`.
+ */
 async function pictureOf(
   { cards, title, about, columns }: { cards: readonly PictureCard[]; title: string; about: string; columns?: number },
-  images: Images,
+  { files, failed }: Awaited<ReturnType<typeof picturesOf>>,
+  icons: Pick<Images, 'marks' | 'clouds'>,
 ): Promise<Blob> {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
@@ -269,6 +277,23 @@ async function pictureOf(
   if (context === null) {
     throw new Error('the browser gave no canvas');
   }
+
+  const pictures = new Map<string, ImageBitmap>();
+
+  await Promise.all(
+    urlsIn(cards).map(async (url) => {
+      const file = files.get(url);
+
+      if (file !== undefined) {
+        try {
+          pictures.set(url, await createImageBitmap(file));
+        } catch (error) {
+          failed.add(url);
+          console.error(`${url}: ${said(error)}`);
+        }
+      }
+    }),
+  );
 
   const { fontFamily } = getComputedStyle(document.body);
   const font = (size: number, weight = 400) => `${weight} ${size}px ${fontFamily}`;
@@ -308,13 +333,18 @@ async function pictureOf(
   context.textAlign = 'center';
 
   for (const one of placed) {
-    drawCard(context, one, images, font);
+    drawCard(context, one, { pictures, ...icons }, font);
   }
 
   const png = await pngOf(canvas);
 
   // Safari on an iPhone keeps a canvas's memory well after it is done with, and has room for only a few this large.
   canvas.width = 0;
+
+  // Nor are these freed before the browser's own time for it, unless they are closed.
+  for (const picture of pictures.values()) {
+    picture.close();
+  }
 
   if (png === null) {
     throw new Error('the browser could not write it');
@@ -357,7 +387,7 @@ export function SavePicture<T>({
   const heading = bare ? uncounted : title;
   const [across, setAcross] = useState(() => loadChoice(COLUMNS_KEY, isColumns));
   const grid = GRIDS.find(({ columns }) => columns === across);
-  const limit = grid === undefined ? listed.length : grid.columns * grid.rows;
+  const limit = grid === undefined ? MOST_CARDS : grid.columns * grid.rows;
   const total = Math.ceil(listed.length / limit);
 
   // What went wrong, said for as long as the page lists the cards it went wrong for.
@@ -378,7 +408,6 @@ export function SavePicture<T>({
 
   function dropEarly() {
     early.current?.controller.abort();
-    void early.current?.coming.then(({ pictures }) => letGo(pictures));
     early.current = null;
   }
 
@@ -391,12 +420,8 @@ export function SavePicture<T>({
   );
 
   function ask() {
-    if (listed.length > MOST_CARDS) {
-      tell(`One picture holds ${MOST_CARDS.toLocaleString(LOCALE)} cards at most. Search for fewer, or group them.`);
-    } else {
-      early.current = fetchImages();
-      dialogRef.current?.showModal();
-    }
+    early.current = fetchImages();
+    dialogRef.current?.showModal();
   }
 
   async function save() {
@@ -416,14 +441,18 @@ export function SavePicture<T>({
     try {
       const cards = listed.map(cardOf).map((card) => (bare ? { ...card, number: '' } : card));
       const day = exportedOn === null ? [] : [`As of ${dayOf(exportedOn.getTime(), { locale: LOCALE })}`];
-      const { images, failed } = await imagesOf(coming);
+      const [icons, pictures] = await Promise.all([iconsOf(), coming]);
 
       // A browser takes out what a file's name cannot hold, but nothing does for those in a ZIP, where a slash would
       // make a folder. Nor does Chromium save anything under one of over 244 bytes on Linux, and a character can take
       // four.
       const named = [...chosen.replaceAll(/[\\/:*?"<>|]/g, '_')].slice(0, 50).join('');
       const name = `${named} ${dated(new Date())}`;
-      const files: Record<string, Uint8Array> = {};
+
+      // Into a blob as it is written, for the browser to keep out of the page's memory: hundreds of pictures come to
+      // hundreds of megabytes.
+      const written: Blob[] = [];
+      const zip = new Zip((_, bytes) => written.push(new Blob([bytes])));
 
       for (let at = 0; at < total; at += 1) {
         const part = total === 1 ? [] : [`${at + 1} of ${total}`];
@@ -435,10 +464,12 @@ export function SavePicture<T>({
             about: [...day, ...part].join(' · '),
             columns: grid?.columns,
           },
-          images,
+          pictures,
+          icons,
         );
 
         controller.signal.throwIfAborted();
+        setShare((at + 1) / total);
 
         if (total === 1) {
           download(png, `${name}.png`, 'image/png');
@@ -446,18 +477,23 @@ export function SavePicture<T>({
           // Numbered to one length, so that they are in order wherever they are listed by name.
           const number = String(at + 1).padStart(String(total).length, '0');
 
-          files[`${name} (${number} of ${total}).png`] = new Uint8Array(await png.arrayBuffer());
+          // A PNG is compressed already. It is deflated at no level rather than stored, since Java cannot read a stored
+          // file whose length comes after it, as in a ZIP written this way.
+          const file = new ZipDeflate(`${name} (${number} of ${total}).png`, { level: 0 });
+
+          zip.add(file);
+          file.push(new Uint8Array(await png.arrayBuffer()), true);
         }
       }
 
       if (total > 1) {
-        // A PNG is compressed already.
-        download(zipSync(files, { level: 0 }), `${name}.zip`, 'application/zip');
+        zip.end();
+        download(new Blob(written), `${name}.zip`, 'application/zip');
       }
 
       setLabel('Saved');
 
-      if (failed > 0) {
+      if (pictures.failed.size > 0) {
         tell('Some of its images did not load. Check your connection and save it again.');
       }
     } catch (error) {
@@ -466,7 +502,6 @@ export function SavePicture<T>({
       }
     } finally {
       setSaving(false);
-      void coming.then(({ pictures }) => letGo(pictures));
     }
   }
 
@@ -515,7 +550,9 @@ export function SavePicture<T>({
               storeChoice(COLUMNS_KEY, picked);
             }}
           >
-            <option value="">No limit</option>
+            <option value="">
+              {listed.length > MOST_CARDS ? `${MOST_CARDS.toLocaleString(LOCALE)} (the most)` : 'No limit'}
+            </option>
             {GRIDS.map(({ columns, rows }) => (
               <option key={columns} value={columns}>
                 {columns * rows} ({columns} × {rows})
