@@ -350,9 +350,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * the history entry, as `keepScroll` keeps the scroll, which is a place in that month and no other. A count of months
    * from year 0 rather than a `Date`, which a reader who has flown west since would find in the month before.
    */
-  const [calMonth, setCalMonth] = useState<number | null>(() =>
-    typeof history.state === 'number' ? history.state : null,
-  );
+  const [calMonth, setCalMonth] = useState(() => (history.state as { month?: number | null } | null)?.month ?? null);
 
   const thisMonth = now.getFullYear() * 12 + now.getMonth();
 
@@ -759,7 +757,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const held = month === thisMonth ? null : month;
 
     setCalMonth(held);
-    history.replaceState(held, '');
+    history.replaceState({ month: held }, '');
   }
 
   /**
