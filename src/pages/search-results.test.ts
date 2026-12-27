@@ -403,3 +403,45 @@ test('a search changed with no export to show an opened Pokémon from takes over
   render(results('q=A1_Rcp.10.'), page);
   expect(history.state).toBeNull();
 });
+
+test('with no export open, or none that can be read, Search names the button that the phone panel has', () => {
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('history', { state: null });
+  onTestFinished(() => {
+    Object.assign(inventoryStore, { unread: null, folder: null });
+  });
+
+  const said = (unread: 'corrupt' | null) => {
+    inventoryStore.unread = unread;
+
+    return drawn(
+      h(Results, {
+        query: '',
+        tree: all(),
+        filters: new Map(),
+        view: { group: [], sort: [] },
+        onGroup() {},
+        onSort() {},
+        folded: false,
+        onFold() {},
+        local: false,
+        canCopy: true,
+        onPast() {},
+        data: null,
+        judge: null,
+      }),
+    ).textContent;
+  };
+
+  expect(said(null)).toMatch(/ [Oo]pen your PGSharp export with 📱 /);
+  expect(said('corrupt')).toContain('Open a new one with 📱 ');
+
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 10; K)', maxTouchPoints: 5 });
+  vi.stubGlobal('showDirectoryPicker', () => {});
+  expect(said(null)).toContain('Press Choose folder in 📱 ');
+  expect(said('corrupt')).toContain('Press Choose folder in 📱 ');
+
+  inventoryStore.folder = { name: 'PGSharp', asks: true };
+  expect(said(null)).toContain('Press Refresh in 📱 ');
+  expect(said('corrupt')).toContain('Press Refresh in 📱 ');
+});
