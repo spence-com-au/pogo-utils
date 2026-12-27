@@ -287,6 +287,21 @@ export function costumeFormsOf(templates: Template[]): Set<string | number> {
   return costumes;
 }
 
+/**
+ * The moves whose id reads wrong as words, by that id, among those the game's text has no name for: it stops at
+ * `move_name_0487`. Not Multi-Attack, whose 18 ids each name a type. `combat` goes by the name, so one name would leave
+ * it one type.
+ */
+const MOVE_SPELLINGS: Record<string, string> = {
+  PYROBALL: 'Pyro Ball',
+  GULP_MISSILE_GULPING: 'Gulp Missile',
+  GULP_MISSILE_GORGING: 'Gulp Missile',
+};
+
+/** What the game calls the move of that number, or its id as words where the game's text does not name it. */
+const moveNameOf = (strings: ReadonlyMap<string, string>, number: string | undefined, id: string) =>
+  strings.get(`move_name_${number}`) ?? MOVE_SPELLINGS[id] ?? titleise(id.replace(/_FAST$/, ''));
+
 /** Every move, and the ways to find one. */
 interface Moves {
   moves: Move[];
@@ -317,7 +332,7 @@ export function movesOf(templates: Template[], strings: ReadonlyMap<string, stri
     }
 
     const fast = id.endsWith('_FAST');
-    const move = { name: strings.get(`move_name_${match[1]}`) ?? titleise(id.replace(/_FAST$/, '')), fast };
+    const move = { name: moveNameOf(strings, match[1], id), fast };
     const { pokemonType, vfxName: animation } = data.moveSettings;
 
     moves.push(move);
@@ -366,7 +381,7 @@ export function combatMovesOf(
 
   for (const { templateId, data } of templates) {
     const match = /^COMBAT_V(\d{4})_MOVE_(\w+)$/.exec(templateId);
-    const name = match && (strings.get(`move_name_${match[1]}`) ?? titleise(match[2]?.replace(/_FAST$/, '') ?? ''));
+    const name = match && moveNameOf(strings, match[1], match[2] ?? '');
 
     // A name can be several templates — Blastoise's own 90-power Hydro Pump beside everyone's 130, Weather Ball once
     // per type — and the screen shows only the name, so the first-numbered stands for it: the ordinary move, or for a
