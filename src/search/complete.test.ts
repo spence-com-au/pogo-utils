@@ -1674,6 +1674,17 @@ test('an order notes the way it will run, from low to high, or from high to low 
   expect(Object.values(notes('| group by ')).every((note) => note === undefined)).toBe(true);
 });
 
+test('Count’s help leaves which groups go first to its note', () => {
+  const count = (text: string) =>
+    offers(wordAt(text, text.length), NOTHING, false).find((row) => row.writes === 'count');
+
+  expect(count('| group by species | sort by c')).toMatchObject({
+    note: 'Smallest first',
+    help: 'Orders the groups by how many they hold, while the results are grouped.',
+  });
+  expect(count('| group by species | sort by !c')?.note).toBe('Biggest first');
+});
+
 test('a sort part’s CP or HP is an order, with no number wanted after it as the range’s phrase would', () => {
   for (const text of ['shiny | sort by cp', '| sort by hp', '| group by species | sort by cp']) {
     expect(hint(text, wordAt(text, text.length)), text).toBeUndefined();
