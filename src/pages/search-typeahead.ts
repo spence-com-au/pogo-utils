@@ -345,8 +345,9 @@ export function useTypeahead({
   }, [owned]);
 
   /**
-   * A search typed with no export open, read again as one opens: a word of it that is a term's name can be a nickname
-   * or a tag there (`speltOut`). Not one the box has not read, which is the pills written out for the reader to add to.
+   * A search typed with no export open, read again as one opens: a word of it that is a term's name or a filter's can
+   * be a nickname or a tag there (`speltOut`). Not one the box has not read, which is the pills written out for the
+   * reader to add to.
    */
   useEffect(() => {
     if (rows !== null && raw !== '' && raw === importedRef.current) {
@@ -443,6 +444,9 @@ export function useTypeahead({
     setPicked(undefined);
   }
 
+  /** A search typed in the box with the names in it read as the page reads them (`speltOut`). */
+  const spelt = (tree: Node) => speltOut(tree, rows ?? [], named);
+
   /**
    * The names an atom at the caret is offered from: those on the Pokémon the rest of the query finds, where it narrows
    * the atom, and the whole export's where it does not. A Pokémon the judge cannot answer for is kept, as the search
@@ -450,7 +454,7 @@ export function useTypeahead({
    */
   function ownedAround(text: string, at: Word | null): Owned {
     const typed = at === null ? null : restOf(text, at);
-    const rest = typed === null ? null : speltOut(typed, rows ?? []);
+    const rest = typed === null ? null : spelt(typed);
 
     if (rest !== null && rows === null) {
       return possible(data, expanded(rest, known));
@@ -514,14 +518,13 @@ export function useTypeahead({
    * starts from a tail saying the view there is, so only deleting a part changes it.
    *
    * Not through `arrange`, which would wipe `raw` — the reader is the one driving the tree, so their typed form stays
-   * as it is and the next time they type it shows again. The pills have a term typed by its name and a species' name as
-   * the game spells them instead (`speltOut`).
+   * as it is and the next time they type it shows again. The pills have a term or a filter typed by its name as its row
+   * writes it instead, and a species' name as the game spells it (`speltOut`).
    */
   function importTyped(text: string) {
     importedRef.current = text;
 
-    const { tree: typed, error: readError, view: wanted, leftOut } = readBox(text, views);
-    const tree = typed === null ? null : speltOut(typed, rows ?? []);
+    const { tree, error: readError, view: wanted, leftOut } = readBox(text, views, spelt);
     const changes = [...leftOut.map(whyLeftOut), ...whyChanged(text)];
 
     if (tree === null && readError === null) {
@@ -601,7 +604,7 @@ export function useTypeahead({
     const seed = raw === '' ? unshortened : raw;
     const before = seed.slice(0, tailOf(seed).start);
     const search = rawError !== null ? before.trimEnd() : finished(before);
-    const tail = writeTail(view, readBox(before, views).view);
+    const tail = writeTail(view, readBox(before, views, spelt).view);
     const text = tail === '' ? search : `${search} ${tail}`;
 
     const joiner = rawError !== null ? '' : joined(search).slice(search.length);
@@ -782,7 +785,7 @@ export function useTypeahead({
       return;
     }
 
-    const joiner = past ?? joinerFor(value.slice(0, caret), event.data, waiting.taken);
+    const joiner = past ?? joinerFor(value.slice(0, caret), event.data, waiting.taken, named);
     const at = past === null ? caret : waiting.front.length;
 
     if (joiner === '' && past === null) {

@@ -37,7 +37,7 @@ import {
   text as textNeedle,
 } from './kinds.js';
 import { eventTitle } from './events.js';
-import { referredViews, type Views } from './filters.js';
+import { FILTER, referredViews, sameName, type Views } from './filters.js';
 import { formShown } from '../pokedex/owned.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
@@ -590,14 +590,18 @@ const BY_NAME = [
 ] as const;
 
 /**
+ * Whether a word typed on its own may be one of those names. Not a single letter or a word with one of the game's marks
+ * in front, which asks for something else, nor a number, which is a dex number rather than the year of a costume.
+ */
+const mayName = (typed: string) => typed.length >= SHORTEST && !/^[#@<>+]|^[\d\s-]+$/.test(typed);
+
+/**
  * The filters, costumes and forms with what was typed in their name, each written as the atom that finds it, as
  * `filter(Tradeable)` for `tradeable`, and once where two are written alike. One `leads` where any of the names it is
- * offered by starts with what was typed, as `alolan` does one of Alola's. None for a single letter or a word with one
- * of the game's marks in front, which asks for something else. None for a number either, which is a dex number rather
- * than the year of a costume.
+ * offered by starts with what was typed, as `alolan` does one of Alola's.
  */
 const called = (sought: string, owned: Owned): { row: Completion; leads: boolean }[] =>
-  sought.length < SHORTEST || /^[#@<>+]|^[\d\s-]+$/.test(sought)
+  !mayName(sought)
     ? []
     : BY_NAME.flatMap(([atom, kind]) => {
         const spellings = spellingsFor(atom, sought, owned);
@@ -1582,17 +1586,20 @@ export function finished(text: string) {
  * on the text as typed, since finishing can turn a part it refused into one, as `| group by species & |` would be
  * without its `&`. A text holding only a tail reads as no tree and no error, as an empty one does. `leftOut` is each
  * phrase and move slot that finishing took out, once each.
+ *
+ * `spelt` is what the page makes of the names typed (`speltOut`), one of which can be a filter's.
  */
-export function readBox(text: string, filters: Views = new Map()): Read & { view: View; leftOut: string[] } {
+export function readBox(
+  text: string,
+  filters: Views = new Map(),
+  spelt = (node: Node) => node,
+): Read & { view: View; leftOut: string[] } {
   const { start, said } = tailOf(text);
   const { kept, leftOut } = finishedSearch(text.slice(0, start));
-  const search = read(kept, true);
+  const { tree: typed, error } = read(kept, true);
+  const tree = typed === null ? null : spelt(typed);
 
-  return {
-    ...search,
-    view: viewOf(said, ...(search.tree === null ? [] : referredViews(search.tree, filters))),
-    leftOut,
-  };
+  return { tree, error, view: viewOf(said, ...(tree === null ? [] : referredViews(tree, filters))), leftOut };
 }
 
 /** Each species' name as a row writes it, by its fold, and null where two fold alike, as both Nidoran do. */
@@ -1622,8 +1629,21 @@ const BY_ROW_NAME: ReadonlyMap<string, Leaf> = new Map(
     .flatMap(({ row }) => words(row.writes).map(({ leaf }) => [fold(row.label), leaf] as const)),
 );
 
-/** What the row whose whole name was typed puts in the box, where there is one. */
-const rowNamed = (typed: string) => (PLAIN.test(typed) ? BY_ROW_NAME.get(fold(typed)) : undefined);
+/** The filter of `named` whose whole name was typed, as `filter(…)` reads names, where no species goes by it too. */
+function filterNamed(typed: string, named: readonly string[]): Leaf | undefined {
+  const name = mayName(typed) ? named.find((filter) => sameName(filter, typed)) : undefined;
+
+  return name === undefined || SPECIES_NAMES.some((species) => sameName(species, name))
+    ? undefined
+    : { kind: 'atom', name: FILTER, value: atomValue(name), negated: false };
+}
+
+/**
+ * What the row whose whole name was typed puts in the box, where there is one: a term's or a level's before that of one
+ * of the filters `named`.
+ */
+const rowNamed = (typed: string, named: readonly string[] = []) =>
+  (PLAIN.test(typed) ? BY_ROW_NAME.get(fold(typed)) : undefined) ?? filterNamed(typed, named);
 
 /** Whether a nickname in the export starts with a word or a tag is it, as the game finds those by it. */
 const isOwn = (typed: string, rows: readonly Row[]) => {
@@ -1639,12 +1659,12 @@ const isOwn = (typed: string, rows: readonly Row[]) => {
  * A word that is the whole name of a row as the row itself, so typing `tagged` asks what taking Tagged does. One of the
  * reader's own nicknames or tags is left as the name it is.
  */
-function asRow(leaf: Leaf, rows: readonly Row[]): Leaf {
+function asRow(leaf: Leaf, rows: readonly Row[], named: readonly string[] = []): Leaf {
   if (leaf.kind !== 'name') {
     return leaf;
   }
 
-  const row = rowNamed(leaf.text);
+  const row = rowNamed(leaf.text, named);
 
   return row === undefined || isOwn(leaf.text, rows) ? leaf : { ...row, negated: leaf.negated };
 }
@@ -1654,9 +1674,9 @@ function asRow(leaf: Leaf, rows: readonly Row[]): Leaf {
  * it: `mrmime`, `flabebe` and `+hooh` find the species on the page, which folds the names it compares, and Copy would
  * write a name the game does not know. A word stays as typed where it is one of the reader's own (`isOwn`).
  */
-export function speltOut(node: Node, rows: readonly Row[]): Node {
+export function speltOut(node: Node, rows: readonly Row[], named: readonly string[] = []): Node {
   if (isGroup(node)) {
-    return { ...node, parts: node.parts.map((part) => speltOut(part, rows)) };
+    return { ...node, parts: node.parts.map((part) => speltOut(part, rows, named)) };
   }
 
   // `family(…)` is copied as a `+` and its value.
@@ -1664,7 +1684,7 @@ export function speltOut(node: Node, rows: readonly Row[]): Node {
     return { ...node, value: asSpelt(node.value) };
   }
 
-  const leaf = asRow(node, rows);
+  const leaf = asRow(node, rows, named);
 
   if (leaf.kind !== 'name' || MARKED.test(leaf.text)) {
     return leaf;
@@ -1819,7 +1839,7 @@ export function joined(text: string) {
  * A name is finished only where it is a whole species or the whole name of a row, since any other could have its next
  * letter still to come, as `pika` does.
  */
-function endsFinished(text: string) {
+function endsFinished(text: string, named: readonly string[]) {
   const last = words(text).at(-1);
 
   if (last === undefined || last.end < text.length) {
@@ -1834,7 +1854,7 @@ function endsFinished(text: string) {
 
   const species = !MARKED.test(leaf.text) && SPECIES_NAMES.some((name) => fold(name) === fold(leaf.text));
 
-  return species || rowNamed(leaf.text) !== undefined;
+  return species || rowNamed(leaf.text, named) !== undefined;
 }
 
 /** Whether a character typed after a clause goes on with it: any punctuation but `!` and `(`, which start another. */
@@ -1850,7 +1870,7 @@ const goesOn = (character: string) => breaks(character) && !['!', '('].includes(
  * Any other punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could
  * have either after them, so they say nothing yet (`stillWaits`).
  */
-export function joinerFor(front: string, added: string, done = false) {
+export function joinerFor(front: string, added: string, done = false, named: readonly string[] = []) {
   const first = added.trimStart()[0];
 
   if (first === undefined || first === '-' || goesOn(first)) {
@@ -1861,7 +1881,7 @@ export function joinerFor(front: string, added: string, done = false) {
     (/[\d-]$/.test(front) && /^\d/.test(added)) ||
     (added.startsWith('(') && isAtomName(front.slice(words(front).at(-1)?.start)));
 
-  if (!done && (!endsFinished(front.trimEnd()) || sameWord)) {
+  if (!done && (!endsFinished(front.trimEnd(), named) || sameWord)) {
     return '';
   }
 
@@ -1990,7 +2010,8 @@ const HUES: ReadonlyMap<string, number> = new Map(
 /**
  * The tint each word of a query wears: where it is, the kind of pill it reads as beside an export's `rows`, and its
  * category's hue where it is a term. A range takes the hue the page gives a value the reader has set, and a name or an
- * atom the page's own grey, which are the stylesheet's to say.
+ * atom the page's own grey, which are the stylesheet's to say. A filter's name typed alone is given as a name, although
+ * its pill is an atom, the two being tinted alike.
  */
 export const tints = (text: string, rows: readonly Row[] = []) => [
   ...words(text.slice(0, tailOf(text).start)).map(({ start, end, leaf: typed }) => {

@@ -452,11 +452,11 @@ It is an **import rather than a second composer**. Nothing in it writes a string
 and the one composer takes it from there, so the pills it leaves can be pressed and edited like any others. A word the
 catalogue knows arrives as its own pill, so `shiny` arrives as the Status term and `cp1500-3000` as a span pill with its
 two ends set — boxes where the range counts, named dropdowns where it names, so `buddy2-5` arrives reading _Good Buddy_
-to _Best Buddy_; `1-151` arrives as _Gen 1_, that being the term which already spells it. A term or a buddy level typed
-by its name in the list arrives as that row, so `tagged` is `#`. Anything else is a name, which is what the game does
-with a word it does not know. A species typed without its signs, accents or spaces arrives as the game spells it,
-`mrmime` as `mr. mime`. Either stays as it was typed where a nickname in the open export starts with it or a tag there
-is it, as the game finds those by it.
+to _Best Buddy_; `1-151` arrives as _Gen 1_, that being the term which already spells it. A term, a buddy level or a
+filter typed by its name in the list arrives as that row, so `tagged` is `#` and `nundo` is `filter(Nundo)`. Anything
+else is a name, which is what the game does with a word it does not know. A species typed without its signs, accents or
+spaces arrives as the game spells it, `mrmime` as `mr. mime`. Either stays as it was typed where a nickname in the open
+export starts with it or a tag there is it, as the game finds those by it.
 
 Both of the game's spellings of each operator are read: `&` and `|` are _and_, `,` and `;` and `:` are _or_, and `!`
 rules out what follows — a bracket included, which arrives as the other junction with its pills turned, De Morgan being

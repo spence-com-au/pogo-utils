@@ -44,6 +44,7 @@ import {
   type Completion,
   type Owned,
 } from './complete.js';
+import { views } from './filters.js';
 import { inForm, startsSpecies, text as textNeedle } from './kinds.js';
 import { PUNCTUATION, read } from './parse.js';
 import { copiesAs } from './query.js';
@@ -1351,6 +1352,70 @@ test('a term or a buddy level typed by its name in the list is read as its row',
   expect(readAs('!baby', row({ tags: ['Baby'] }))).toEqual(treeOf('!baby'));
   expect(readAs('gen 1, buddy', row({ nickname: 'Buddy 3' }))).toEqual(treeOf('1-151, buddy'));
   expect(readAs('baby', row({ nickname: 'Crybaby', tags: ['Babies'] }))).toEqual(treeOf('eggsonly'));
+});
+
+test('a filter typed by its name in the list is read as its row', () => {
+  const named = [
+    'All Pokémon',
+    'My keepers',
+    "I'm keeping",
+    '4* only',
+    'Mew 🔥',
+    'Mew',
+    'Mr. Mime',
+    'Shiny',
+    'Baby',
+    'x',
+  ];
+
+  const readAs = (text: string, rows: readonly Row[] = []) => {
+    const { tree, error } = readBox(text);
+
+    expect(error, text).toBeNull();
+
+    return tree === null ? null : speltOut(tree, rows, named);
+  };
+
+  for (const name of named.slice(0, 5)) {
+    for (const typed of [name, name.toLowerCase(), name.replaceAll(/[ é']/g, (at) => (at === 'é' ? 'e' : ''))]) {
+      const offered = offers(wordAt(typed, typed.length), { filter: named }, true);
+      const chosen = offered.find(({ kind, label }) => kind === 'Filter' && label === name)?.writes ?? '';
+
+      expect(readAs(typed), typed).toEqual(treeOf(chosen));
+      expect(readAs(`shiny, (lucky & !${typed})`), typed).toEqual(treeOf(`shiny, (lucky & !${chosen})`));
+    }
+  }
+
+  // Not where a species, a term or a level goes by the name, nor for a word the list offers no filters for, part of a
+  // name, another mark's word or an atom's value.
+  for (const [typed, found] of [
+    ['mew', 'mew'],
+    ['mr mime', 'mr. mime'],
+    ['shiny', 'shiny'],
+    ['baby', 'eggsonly'],
+    ['x', 'x'],
+    ['keepers', 'keepers'],
+    ['#my keepers', '#my keepers'],
+    ['tag(my keepers)', 'tag(my keepers)'],
+  ] as const) {
+    expect(readAs(typed), typed).toEqual(treeOf(found));
+  }
+
+  // One of the reader's own tags or nicknames stays a name.
+  const row = (own: Partial<Row>) => [{ ...ROWS[0], nickname: null, tags: [], ...own } as Row];
+
+  expect(readAs('!my keepers', row({ tags: ['My Keepers'] }))).toEqual(treeOf('!my keepers'));
+  expect(readAs('my keepers', row({ nickname: 'My keepers 2' }))).toEqual(treeOf('my keepers'));
+
+  // The results are laid out as the filter's are, as they are for its row.
+  const laidOutBy = views([]);
+  const { view } = readBox('all pokemon', laidOutBy, (tree) => speltOut(tree, [], named));
+
+  expect(view).toEqual(readBox('filter(All Pokémon)', laidOutBy).view);
+  expect(view).not.toEqual(emptyView());
+
+  // And the box, opened again, starts another clause after it.
+  expect(joinerFor('my keepers', 's', false, named)).toBe(' & ');
 });
 
 test('a range phrase or a move slot with a bracket after it is refused, not dropped to leave a dex number', () => {
