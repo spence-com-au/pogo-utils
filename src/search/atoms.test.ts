@@ -327,6 +327,28 @@ test('a costume is found by its title and by the game master’s name for it, qu
     expect(judged('costume', value, clone), value).toBe(false);
   }
 
+  // One name is a costume of its own on each species, found by its title there and by the name they share.
+  const [gengar, sableye, slowpoke] = [
+    ['Gengar', 'Costume 2020'],
+    ['Sableye', 'Costume 2020'],
+    ['Slowpoke', 'Pi'],
+  ].map(([species = '', name = '']): Row => ({ ...wearing(name), species })) as [Row, Row, Row];
+
+  for (const [value, ...found] of [
+    ['litwick hat', sableye],
+    ['"Halloween 2020"', gengar],
+    ['costume 2020', gengar, sableye],
+    ['"Costume 2020"', gengar, sableye],
+    ['pi', slowpoke],
+    ['hat', sableye, slowpoke],
+    ['"Hat"', slowpoke],
+  ] as const) {
+    expect(
+      [gengar, sableye, slowpoke].filter((row) => judged('costume', value, row)),
+      value,
+    ).toEqual(found);
+  }
+
   // An Armored Mewtwo's is only `A` in the game master, which is a form of Unown's and no costume there.
   for (const value of ['armored', 'a', '"Armored"', '"A"']) {
     expect(judged('costume', value, { ...wearing('A'), dex: 150, species: 'Mewtwo' }), value).toBe(true);

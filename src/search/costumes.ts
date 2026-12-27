@@ -59,6 +59,24 @@ const TITLES: Readonly<Record<string, string>> = {
   'Vs 2019': 'Libre',
 };
 
+/**
+ * The names the game's files give to one costume on some species and to another on others, with the title of the one
+ * each species wears, as Leek Duck's shiny checklist tells them apart.
+ */
+const TITLES_BY_SPECIES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'Costume 2020': {
+    Gengar: 'Halloween 2020',
+    Lapras: 'Scarf',
+    Pikachu: '4th Anniversary Balloons',
+    Sableye: 'Litwick Hat',
+  },
+  'Pi': {
+    Pikachu: 'Detective Hat',
+    Raichu: 'Detective Hat',
+    Slowpoke: 'Hat',
+  },
+};
+
 /** The words that are run together or cut short, as `CARD_WORDS` in `protocol.mts` spells out a background's. */
 const WORDS: Readonly<Record<string, string>> = {
   Anniv: 'Anniversary',
@@ -92,26 +110,31 @@ const spelledOut = remembered((name) =>
     .join(' '),
 );
 
-/** The title of the costume the game master calls `name`. */
-export const costumeTitle = (name: string): string => TITLES[name] ?? spelledOut(name);
+/** The title of the costume the game master calls `name` on a Pokémon of `species`, null where that is not known. */
+export const costumeTitle = (name: string, species: string | null): string =>
+  TITLES_BY_SPECIES[name]?.[species ?? ''] ?? TITLES[name] ?? spelledOut(name);
 
 /**
  * What `costume(…)` finds a costume by: its title, and the game master's name for it, in whole words and as it stands,
  * either of which a search saved before the costume had that title is written with.
  */
-export const costumeSpellings = remembered((name): string[] => [
-  ...new Set([costumeTitle(name), spelledOut(name), name]),
-]);
+export const costumeSpellings = (name: string, species: string | null): string[] => [
+  ...new Set([costumeTitle(name, species), spelledOut(name), name]),
+];
+
+/** The names that have a title in one of the tables, with every title each has. */
+const TITLED = [
+  ...Object.entries(TITLES).map(([name, title]) => ({ name, titles: [title] })),
+  ...Object.entries(TITLES_BY_SPECIES).map(([name, titles]) => ({ name, titles: Object.values(titles) })),
+];
 
 /**
- * What the Search box offers a costume with this title by: the title, and each name in `TITLES` that has it, in whole
+ * What the Search box offers a costume with this title by: the title, and each name in the tables that has it, in whole
  * words, so `costume(go fest 2024` is offered `Day Scarf`, which it finds.
  */
 export const titleSpellings = (title: string): string[] => [
   title,
-  ...Object.keys(TITLES)
-    .filter((name) => TITLES[name] === title)
-    .map(spelledOut),
+  ...TITLED.filter(({ titles }) => titles.includes(title)).map(({ name }) => spelledOut(name)),
 ];
 
 /** What an export says of a Pokémon's costume, and of whose it is. */
@@ -124,7 +147,7 @@ type Worn = Pick<Row, 'species' | 'costume' | 'costumeEvolves'>;
  * which the export gives by number, or the scarf, which is a form and so has a null `costumeEvolves`.
  */
 export function wornTitles({ species, costume, costumeEvolves }: Worn): string[] {
-  const titles = (costume ?? []).map(costumeTitle);
+  const titles = (costume ?? []).map((name) => costumeTitle(name, species));
 
   return species === 'Pikachu' && costume?.length === 1 && costume[0] === 'Gofest 2022'
     ? titles.map((title) => `${title} ${costumeEvolves === null ? 'Scarf' : 'Flowers'}`)
@@ -146,5 +169,5 @@ export function wornSpellings(worn: Worn & Pick<Row, 'unknownForm'>): string[][]
 
   const titles = wornTitles(worn);
 
-  return worn.costume?.map((name, at) => [titles[at] ?? name, ...costumeSpellings(name)]) ?? null;
+  return worn.costume?.map((name, at) => [titles[at] ?? name, ...costumeSpellings(name, worn.species)]) ?? null;
 }
