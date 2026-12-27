@@ -677,7 +677,7 @@ export function useTypeahead({
 
     waitingRef.current = null;
     inputRef.current?.setSelectionRange(word.start, word.end);
-    document.execCommand('insertText', false, (word.joiner ?? '') + row.writes);
+    document.execCommand('insertText', false, after.written);
 
     // After the edit, as `onInput` hears it and offers rows for the word just taken. What it wrote is what is set here.
     typeText(after.text);

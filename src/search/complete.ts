@@ -1252,25 +1252,40 @@ export function wordAt(text: string, caret: number): Word | null {
   }
 
   let start = caret;
-  let end = caret;
 
   while (start > 0 && !breaks(text[start - 1])) {
     start -= 1;
-  }
-
-  while (end < text.length && !breaks(text[end])) {
-    end += 1;
   }
 
   while (start < caret && space(text[start])) {
     start += 1;
   }
 
+  return inTail(text, { start, end: endOf(text, start, caret), typed: text.slice(start, caret) }, caret);
+}
+
+/**
+ * Where the word starting at `start` ends, for a caret inside it or in front of it. In front of a `!`, that takes in
+ * the `!` and the word it rules out. In front of a bracket or an atom, with a `!` or without, it takes in nothing, and
+ * the row taken goes in ahead of it (`joinerBehind`).
+ */
+function endOf(text: string, start: number, caret: number) {
+  const nots = start === caret ? /^[\s!]*!/.exec(text.slice(caret)) : null;
+  let end = caret + (nots?.[0].length ?? 0);
+
+  while (end < text.length && !breaks(text[end])) {
+    end += 1;
+  }
+
+  if (start === caret && text[end] === '(') {
+    return caret;
+  }
+
   while (end > caret && space(text[end - 1])) {
     end -= 1;
   }
 
-  return inTail(text, { start, end, typed: text.slice(start, caret) }, caret);
+  return end;
 }
 
 /**
@@ -1348,22 +1363,42 @@ function inTail(text: string, word: Word, caret: number): Word {
 
   // The fields or orders on either side of the word, the word itself being what the reader is choosing again.
   const start = Math.max(word.start, from);
-  const listed = [text.slice(from, start), text.slice(word.end, close)]
+  const end = endOf(text, start, caret);
+  const listed = [text.slice(from, start), text.slice(end, close)]
     .flatMap((side) => side.split(','))
     .map((one) => (part === 'group' ? groupFieldOf(one) : sortKeyOf(one)?.by))
     .filter((one) => one !== undefined);
 
   const descending = part === 'sort' && text.slice(from, start).split(',').at(-1)?.trim() === '!';
 
-  return { start, end: word.end, typed: text.slice(start, caret), view: part, listed, descending };
+  return { start, end, typed: text.slice(start, caret), view: part, listed, descending };
 }
 
-/** The text with a row taken in place of a word, and where the caret goes after it. */
+/**
+ * What goes behind a row taken in place of a word where a `!`, a bracket or an atom comes next, which it would run on
+ * to: a comma where one is in front of the word, so that the row joins the same list, and an `&` anywhere else.
+ */
+function joinerBehind(text: string, { start, end, atom, inKeyword }: Word) {
+  const next = text[beside(text, end, 1)];
+
+  if (atom !== undefined || inKeyword === true || next === undefined || next === ')' || JOINERS.includes(next)) {
+    return '';
+  }
+
+  const front = /[^\s!](?=[\s!]*$)/.exec(text.slice(0, start))?.[0] ?? '';
+  const joiner = PUNCTUATION[front] === 'any' ? ',' : ' &';
+
+  return space(text[end]) ? joiner : `${joiner} `;
+}
+
+/** The text with a row taken in place of a word, what was written there, and where the caret goes after the row. */
 export function taken(text: string, word: Word, completion: Completion) {
   const joiner = word.joiner ?? '';
+  const written = joiner + completion.writes + joinerBehind(text, word);
 
   return {
-    text: text.slice(0, word.start) + joiner + completion.writes + text.slice(word.end),
+    text: text.slice(0, word.start) + written + text.slice(word.end),
+    written,
     caret: word.start + joiner.length + (completion.caret ?? completion.writes.length),
   };
 }

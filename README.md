@@ -407,7 +407,8 @@ terms whose label, word or alias it matches, each range by its phrase, each atom
 brackets, each named level, the move slots, the open export's tags behind a `#`, and the species, the first of them with
 its family. That list is eight rows at most, with each row's kind beside it, so a reader who has not found theirs types
 on rather than reads on. Once a row is taken at the end of the search, the next term typed gets an `&` in front of it by
-itself, as it does after _Type to add_, whether it starts with a letter, a `(` or a `!`. A word not yet started is
+itself, as it does after _Type to add_, whether it starts with a letter, a `(` or a `!`. One taken in front of a bracket
+or an atom gets a joiner behind it, and one taken in front of `!lucky` takes its place. A word not yet started is
 offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each opening its own rows, which is how a
 reader who does not know what to type finds out what there is.
 

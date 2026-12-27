@@ -1214,13 +1214,40 @@ test('a word with a joiner writes it in front of the row taken, and leaves the c
   const word = { start: 5, end: 5, typed: '', joiner: ' & ' };
   const after = taken(text, word, { writes: 'lucky', label: 'Lucky', kind: 'Status' });
 
-  expect(after).toEqual({ text: 'shiny & lucky | group by family', caret: 13 });
+  expect(after).toEqual({ text: 'shiny & lucky | group by family', written: ' & lucky', caret: 13 });
 
   // An atom's row leaves the caret between its brackets, past the joiner.
   expect(taken('shiny', word, { writes: 'species()', caret: 8, label: 'Species', kind: 'Atoms' })).toEqual({
     text: 'shiny & species()',
+    written: ' & species()',
     caret: 16,
   });
+});
+
+test('a row taken in front of a `!`, a bracket or an atom does not run on to it', () => {
+  for (const [text, chosen, after] of [
+    // What a `!` rules out goes with it, as a word without one does.
+    ['shiny & |!lucky', 'shadow', 'shiny & shadow|'],
+    ['shiny & | ! lucky, fire', 'shadow', 'shiny & shadow|, fire'],
+
+    // Brackets stay, the row joined to them by a comma in a list of either, or else by an `&`.
+    ['shiny, |(lucky & shadow)', 'water', 'shiny, water|, (lucky & shadow)'],
+    ['shiny & |(lucky, shadow)', 'water', 'shiny & water| & (lucky, shadow)'],
+    ['shiny,| (lucky & shadow)', 'water', 'shiny,water|, (lucky & shadow)'],
+    ['|!(lucky, shadow)', 'water', 'water| & !(lucky, shadow)'],
+    ['shiny, !|(lucky & shadow)', 'water', 'shiny, !water|, (lucky & shadow)'],
+    ['shiny, wat|!lucky', 'water', 'shiny, water|, !lucky'],
+
+    // So do an atom's, and the caret still goes between the brackets of one taken.
+    ['|iv(40-)', 'costume()', 'costume(|) & iv(40-)'],
+    ['shiny, |!iv(40-', 'water', 'shiny, water|, !iv(40-'],
+
+    // Nothing is written in front of anything else.
+    ['(|, lucky)', 'water', '(water|, lucky)'],
+    ['(shiny & |)', 'water', '(shiny & water|)'],
+  ] as const) {
+    expect(take(text, chosen)).toBe(after);
+  }
 });
 
 test('a term typed or pasted after a finished search has an `&` put in front of it', () => {
@@ -1520,6 +1547,10 @@ test('a part’s keyword taken goes on to its fields or its orders, and one take
   expect(takeAt('shiny | group by ▌', 'species')).toBe('shiny | group by species▌');
   expect(takeAt('shiny | group by species, sha▌', 'alignment')).toBe('shiny | group by species, alignment▌');
   expect(takeAt('shiny | sort by pok▌ | group by form', 'pokedex')).toBe('shiny | sort by pokedex▌ | group by form');
+
+  // An order's `!` goes with it, and it is offered again once it is the word being swapped.
+  expect(takeAt('shiny | sort by ▌!cp', 'hp')).toBe('shiny | sort by hp▌');
+  expect(takeAt('shiny | sort by hp, ▌!cp', 'cp')).toBe('shiny | sort by hp, cp▌');
 
   // A keyword taken again from inside it leaves the fields or the order after it as they were.
   expect(takeAt('shiny | so▌rt by cp', 'sort by ')).toBe('shiny | sort by ▌cp');
