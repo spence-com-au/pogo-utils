@@ -22,6 +22,12 @@ beforeEach(async () => {
   vi.stubGlobal('history', { state: null });
   vi.stubGlobal('window', {});
   vi.stubGlobal('document', { baseURI: 'https://example.invalid/' });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+    },
+  );
   vi.stubGlobal('fetch', async () => Response.json([]));
   onTestFinished(() => {
     vi.useRealTimers();
