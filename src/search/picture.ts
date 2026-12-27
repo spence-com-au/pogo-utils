@@ -36,6 +36,20 @@ export interface PictureCard {
  */
 export const MOST_CARDS = 1000;
 
+/**
+ * How many cards each picture can be held to, across and down, for the rest to go on to more pictures. Each is about
+ * the shape of a Google Pixel's screen, 20 high to 9 across, with groups on it and how many each holds. It is somewhat
+ * taller where names take more lines, and shorter without the counts.
+ */
+export const GRIDS = [
+  { columns: 3, rows: 6 },
+  { columns: 4, rows: 7 },
+  { columns: 5, rows: 9 },
+  { columns: 6, rows: 11 },
+  { columns: 7, rows: 13 },
+  { columns: 8, rows: 14 },
+];
+
 /** The most pixels a canvas can have in Safari on an iPhone, which draws nothing on a larger one. */
 const MOST_PIXELS = 4096 * 4096;
 
@@ -106,18 +120,18 @@ export function wrapped(text: string, width: number, widthOf: (line: string) => 
 }
 
 /**
- * Where each of `cards` goes, in the results' order, in about as many columns as rows, and how large the picture is.
- * Never under three columns, which leave the title room. `heading` is the lines the title takes over them, and `scale`
- * how many pixels to draw to each of these.
+ * Where each of `cards` goes, in the results' order, and how large the picture is. Left to itself it has about as many
+ * columns as rows, but never under three, which leave the title room. `heading` is the lines the title takes over them,
+ * and `scale` how many pixels to draw to each of these.
  */
 export function layOut(
   title: string,
   cards: readonly PictureCard[],
   widthOf: Record<'title' | 'name' | 'extra', (line: string) => number>,
+  columns = Math.max(3, Math.ceil(Math.sqrt(cards.length))),
 ): { heading: string[]; placed: Placed[]; width: number; height: number; scale: number } {
   const { margin, head, titleLine, nameLine, extraLine, card: across, padding, gap, stage } = SIZES;
   const top = cards.some(({ number }) => number !== '') ? SIZES.top : SIZES.bare;
-  const columns = Math.max(3, Math.ceil(Math.sqrt(cards.length)));
   const width = 2 * margin + columns * (across + gap) - gap;
   const heading = wrapped(title, width - 2 * margin, widthOf.title);
   const placed: Placed[] = [];

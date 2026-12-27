@@ -4,6 +4,7 @@
  */
 
 import { XMLSerializer } from '@xmldom/xmldom';
+import { unzipSync } from 'fflate';
 import { h, options } from 'preact';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
@@ -147,6 +148,7 @@ function results(
     png,
     button,
     box,
+    limit: [...page.getElementsByTagName('select')].find((one) => one.getAttribute('id') === 'pictureLimit'),
     counts: counts?.firstChild,
     dialog,
     form,
@@ -196,6 +198,48 @@ test('leaves out how many each group holds where that is unticked, which only gr
   expect(words.slice(2).filter(Boolean)).toEqual(['Charmander', 'Pikachu']);
 
   expect(results(rows).counts).toBeUndefined();
+});
+
+test('goes on to more pictures past the limit picked, each saying which it is, and saves them in one ZIP', async () => {
+  const rows = Array.from({ length: 200 }, (_, index) => ({ ...pikachu, index, cp: 1000 + index }));
+  const { words, asked, png, form, limit, save, said } = results(rows);
+  const parts = Array.from({ length: 12 }, (_, index) => index + 1);
+
+  send(limit as Element, { type: 'change', currentTarget: { value: '3' } });
+  expect(form?.textContent).toContain('Save 12 in a ZIP');
+  save('Trades: Sam/Alex');
+  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+
+  expect(download).toHaveBeenCalledOnce();
+
+  const [zip, name, type] = vi.mocked(download).mock.lastCall ?? [];
+  const files = unzipSync(zip as Uint8Array);
+
+  expect([name, type]).toEqual(['Trades_ Sam_Alex 2026-12-01.zip', 'application/zip']);
+  expect(Object.keys(files)).toEqual(
+    parts.map((part) => `Trades_ Sam_Alex 2026-12-01 (${String(part).padStart(2, '0')} of 12).png`),
+  );
+  expect(Object.values(files)[11]).toEqual(new Uint8Array(await png.arrayBuffer()));
+
+  expect(words.filter((word) => word === 'Trades: Sam/Alex')).toHaveLength(12);
+  expect(words.filter((word) => word.startsWith('As of ')).map((word) => word.split(' · ')[1])).toEqual(
+    parts.map((part) => `${part} of 12`),
+  );
+  expect(words.filter((word) => word.startsWith('CP ')).toSorted()).toEqual(
+    rows.map(({ cp }) => `CP ${cp}`).toSorted(),
+  );
+  expect(asked).toHaveLength(1);
+  expect(said()).toBe('');
+});
+
+test('saves one picture as itself where all the cards are within the limit picked', async () => {
+  const { words, png, form, limit, save } = results([pikachu]);
+
+  send(limit as Element, { type: 'change', currentTarget: { value: '8' } });
+  expect(form?.textContent).not.toContain('ZIP');
+  save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalledWith(png, '1 Pokémon 2026-12-01.png', 'image/png'));
+  expect(words[1]).toMatch(/2026$/);
 });
 
 test('asks for every image at once, so that none waits on another', async () => {
