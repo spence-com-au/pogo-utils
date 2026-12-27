@@ -2,7 +2,7 @@
  * What the phone panel and the read bar say of the reader's Pokémon, read off them as they are drawn.
  */
 
-import { h } from 'preact';
+import { h, options } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { DEMO_SERIAL } from './demo-serial.js';
@@ -19,6 +19,12 @@ vi.mock('preact/hooks', async (original) => ({
 
 // A browser that can connect to a phone, as Chrome can, which the panel asks once as the page loads.
 vi.mock('./core/browser/usb-support.js', () => ({ noWebUsb: () => null }));
+
+/** What a browser says of a chunk it could not fetch, which names a file of the site's. */
+const UNFETCHED = 'Failed to fetch dynamically imported module: https://example.com/src/demo-phone-Z4XY6BJ7.js';
+
+// No connection to fetch what the panel loads only once it is wanted.
+vi.mock('./chunks.js', () => ({ loadChunk: () => Promise.reject(new Error(UNFETCHED)) }));
 
 /** What is drawn in the red of a failure. */
 const failures = (part: Element) =>
@@ -96,6 +102,29 @@ test('Forget is offered for the reader’s own Pokémon with the demo phone held
 
   madeUp.mockReturnValue(false);
   expect(offered()).toContain('Forget');
+});
+
+test('a demo phone that could not be fetched is said without the browser’s own words', async () => {
+  const logged = vi.spyOn(console, 'error').mockReturnValue();
+  const bar = drawn(h(Phone, null));
+
+  const pressed = (name: string) =>
+    press([...bar.getElementsByTagName('button')].find((button) => button.textContent.includes(name)) as Element);
+
+  onTestFinished(() => logged.mockRestore());
+  pressed('📱');
+  pressed('Try the demo phone');
+  options.debounceRendering = (redraw) => redraw();
+
+  await vi.waitFor(() =>
+    expect(
+      [...bar.getElementsByTagName('p')]
+        .filter((line) => line.getAttribute('role') === 'alert')
+        .map((p) => p.textContent),
+    ).toEqual(['Could not start the demo. Check your connection and try again.']),
+  );
+
+  expect(logged).toHaveBeenCalledWith(expect.stringContaining(UNFETCHED));
 });
 
 /** Has the site open in Chrome on an Android phone, which can keep a folder picked. */
