@@ -798,7 +798,9 @@ export function Phone() {
         await phoneStore.hold(demoPhone());
       }
     } catch (e) {
-      tell(`Could not start the demo: ${said(e)}`);
+      // The reason is the browser's own words, and names a file of the site's.
+      console.error(`could not load the demo phone: ${said(e)}`);
+      tell('Could not start the demo. Check your connection and try again.');
     }
   }
 
