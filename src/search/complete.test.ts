@@ -791,21 +791,37 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
   expect(offeredAt('costume(go fest 2024|', scarf).map((row) => row.label)).toEqual(['Day Scarf']);
 
   // A name that is another costume on each species is offered as the title it has on those in the export.
+  const wearing = (name: string, species: string | null, costumeEvolves: boolean | null = null) => ({
+    species,
+    dex: null,
+    costume: [name],
+    costumeEvolves,
+    form: null,
+    nickname: null,
+    tags: [],
+    events: [],
+    ball: null,
+    backgroundName: null,
+  });
   const shared = ownedBy(
-    ['Gengar', 'Lapras', 'Snorlax', null].map((species) => ({
-      species,
-      dex: null,
-      costume: ['Costume 2020'],
-      form: null,
-      nickname: null,
-      tags: [],
-      events: [],
-      ball: null,
-      backgroundName: null,
-    })) as unknown as Parameters<typeof ownedBy>[0],
+    ['Gengar', 'Lapras', 'Snorlax', null].map((species) => wearing('Costume 2020', species)) as unknown as Parameters<
+      typeof ownedBy
+    >[0],
   );
 
   expect(shared.costume).toEqual(['Costume 2020', 'Halloween 2020', 'Scarf']);
+
+  // So are Pikachu's two of one name. Snorlax's is not offered in quotes, as it would find those two as well.
+  const gofest = ownedBy([
+    wearing('Gofest 2022', 'Pikachu'),
+    wearing('Gofest 2022', 'Pikachu', false),
+    wearing('Gofest 2022', 'Snorlax', false),
+  ] as unknown as Parameters<typeof ownedBy>[0]);
+
+  expect(gofest.costume).toEqual(['GO Fest 2022', 'GO Fest 2022 Flowers', 'GO Fest 2022 Scarf']);
+  expect(everyAt('costume(go fest 2022|', gofest).map((row) => row.label)).toEqual(gofest.costume);
+  expect(offeredAt('costume(go fest 2022 s|', gofest).map((row) => row.label)).toEqual(['GO Fest 2022 Scarf']);
+  expect(offeredAt('flowers|', gofest)).toMatchObject([{ writes: 'costume(GO Fest 2022 Flowers)' }]);
 
   // Written as an atom can hold it: in the export's own case, with the punctuation an atom refuses turned to a space.
   expect(take('nickname(ul|)', 'pvp ultra', owned)).toBe('nickname(pvp ultra)|');
@@ -989,6 +1005,15 @@ test('with no export open, an atom is offered what the game master has of what t
   expect(possibleAt('species(sableye) & costume(|')).toEqual(['Litwick Hat']);
   expect(possibleAt('costume(litwick hat) & species(|')).toEqual(['Sableye']);
   expect(possibleAt('costume(costume 2020) & species(|')).toEqual(['Pikachu', 'Gengar', 'Lapras', 'Sableye']);
+
+  // Pikachu's two costumes called `Gofest 2022`, of which the game master has one as a form and its artwork the other.
+  expect(possibleAt('species(pikachu) & costume(go fest 2022|')).toEqual([
+    'GO Fest 2022 Flowers',
+    'GO Fest 2022 Scarf',
+  ]);
+  expect(possibleAt('species(snorlax) & costume(go fest 2022|')).toEqual(['GO Fest 2022']);
+  expect(possibleAt('costume(go fest 2022 flowers) & species(|')).toEqual(['Pikachu']);
+  expect(possibleAt('costume(go fest 2022) & species(|')).toEqual(['Pikachu', 'Snorlax']);
 
   // A form by its title, and Spinda's patterns by their numbers.
   expect(possibleAt('species(zacian) & form(|')).toEqual(['Crowned Sword', 'Hero of Many Battles']);

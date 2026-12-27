@@ -92,6 +92,7 @@ test("Pikachu's two costumes called `Gofest 2022` are told apart by what is worn
   expect(wornTitles(flowers)).toEqual(['GO Fest 2022 Flowers']);
   expect(wornTitles(scarf)).toEqual(['GO Fest 2022 Scarf']);
   expect(wornSpellings(flowers)).toEqual([['GO Fest 2022 Flowers', 'GO Fest 2022', 'Gofest 2022']]);
+  expect(titleSpellings('GO Fest 2022 Scarf')).toEqual(['GO Fest 2022 Scarf', 'GO Fest 2022']);
 
   // Snorlax wears another by that name, and a Pikachu the export does not settle on one for may be wearing either.
   expect(wornTitles({ ...flowers, species: 'Snorlax' })).toEqual(['GO Fest 2022']);
