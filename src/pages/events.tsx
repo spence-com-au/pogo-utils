@@ -349,8 +349,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   const thisMonth = now.getFullYear() * 12 + now.getMonth();
 
-  // What the calendar view has unfolded: the events covering the whole month, and the days before today.
+  // What the calendar view has unfolded: the events covering the whole month, the days whose own list of what runs
+  // through them is, each as the time it starts at, and the days before today.
   const [showAllMonth, setShowAllMonth] = useKept('showAllMonth', false);
+  const [showAllDay, setShowAllDay] = useKept<readonly number[]>('showAllDay', []);
   const [showEarlier, setShowEarlier] = useKept('showEarlier', false);
 
   /**
@@ -1183,8 +1185,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * The calendar view: the month as the days events start and end on, with the events covering the whole month folded
-   * into one list above them, and in the month holding today, the days before it folded away too.
+   * The calendar view: the month as the days events start and end on or run through, with the events covering the whole
+   * month folded into one list above them, and in the month holding today, the days before it folded away too. What
+   * runs through a day is folded away under it, but for today's.
    */
   function calendar() {
     const shown = calMonth ?? thisMonth;
@@ -1234,8 +1237,21 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         : `Starts ${clockFor(start).format(start)}, ends ${date(end)}`;
     }
 
-    /** For an event listed on no day of its own: running all month, or through today. */
+    /** For an event listed for running all month, or right through a day. */
     const until = ({ end }: ParsedEvent) => (end === null ? '' : `Ends ${date(end)}`);
+
+    /** The button that folds away the list with the ID `list`, which `running` is in. */
+    const fold = (label: string, list: string, running: readonly ParsedEvent[], open: boolean, press: () => void) => (
+      <button type="button" class="fold" aria-controls={list} aria-expanded={open} onClick={press}>
+        {label}
+        <span class="agenda-count">{running.length}</span>
+        <span class="swatches" aria-hidden="true">
+          {running.map((ev) => (
+            <span key={ev.eventID} class={`swatch${typeClass(ev.eventType)}`} />
+          ))}
+        </span>
+      </button>
+    );
 
     return {
       draws,
@@ -1258,23 +1274,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           <div class="agenda">
             {allMonth.length > 0 && (
               <section class="agenda-all">
-                <h2>
-                  <button
-                    type="button"
-                    class="fold"
-                    aria-controls="all-month"
-                    aria-expanded={showAllMonth}
-                    onClick={() => setShowAllMonth(!showAllMonth)}
-                  >
-                    All month
-                    <span class="agenda-count">{allMonth.length}</span>
-                    <span class="swatches" aria-hidden="true">
-                      {allMonth.map((ev) => (
-                        <span key={ev.eventID} class={`swatch${typeClass(ev.eventType)}`} />
-                      ))}
-                    </span>
-                  </button>
-                </h2>
+                <h2>{fold('All month', 'all-month', allMonth, showAllMonth, () => setShowAllMonth(!showAllMonth))}</h2>
                 <div id="all-month" class="agenda-list" hidden={!showAllMonth}>
                   {allMonth.map((ev) => renderRow(ev, until(ev)))}
                 </div>
@@ -1294,6 +1294,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
             {(showEarlier ? days : days.slice(earlier)).map(({ day, entries, running }) => {
               const isToday = +day === today;
+              const allDay = `all-day-${+day}`;
+              const open = isToday || showAllDay.includes(+day);
+
+              const press = () =>
+                setShowAllDay(open ? showAllDay.filter((one) => one !== +day) : [...showAllDay, +day]);
 
               return (
                 <section
@@ -1309,8 +1314,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                   </h2>
                   <div class="agenda-list">
                     {entries.map((entry) => renderRow(entry.ev, when(entry)))}
-                    {running.length > 0 && <h3 class="agenda-sub">On now</h3>}
-                    {running.map((ev) => renderRow(ev, until(ev)))}
+                    {running.length > 0 && (
+                      <>
+                        <h3 class="agenda-sub">{isToday ? 'On now' : fold('All day', allDay, running, open, press)}</h3>
+                        <div id={allDay} class="agenda-list" hidden={!open}>
+                          {open && running.map((ev) => renderRow(ev, until(ev)))}
+                        </div>
+                      </>
+                    )}
                     {entries.length + running.length === 0 && (
                       <p class="agenda-none">{narrowed ? none : 'Nothing starts or ends today.'}</p>
                     )}
