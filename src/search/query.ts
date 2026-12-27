@@ -11,7 +11,7 @@
 import { ATOMS } from './atoms.js';
 import { clausesOf } from './clauses.js';
 import { lookup, type Lookup } from './filters.js';
-import { read as readTyped } from './parse.js';
+import { levels, read as readTyped } from './parse.js';
 import { writeable } from './species.js';
 import { emptyTree, group, isGroup, NESTING, type AtomLeaf, type Leaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
@@ -177,6 +177,9 @@ function tokens(node: Node): string[] {
   return [`R${not}${node.id}.${node.from ?? ''}.${node.to ?? ''}`];
 }
 
+/** A tree as a link carries it. Two that are laid out alike have the same text. */
+export const treeText = (tree: Node) => tokens(tree).join('_');
+
 /** A sort as `o` carries it. */
 const sortText = (sort: readonly SortKey[]) => sort.map(({ by, reversed }) => (reversed ? `-${by}` : by)).join(',');
 
@@ -191,8 +194,12 @@ const sortText = (sort: readonly SortKey[]) => sort.map(({ by, reversed }) => (r
  * opens laid out the way it was sent. The sort is its keys in turn, each one's order by its id and a reversed one with
  * a `-` before it, so `o=number,shiny,-cp` is Pokédex, then Shiny, then CP lowest first. Neither is written while it
  * says what a link without it would, ungrouped and Recent.
+ *
+ * Each `f` is one of `searches`, those of the filters the search names, as `f=transfer.A2_Tstar0_T!shiny`: the name, a
+ * `.` and the search as `q` has one. One nested past what the reader below takes is left out, since the link would be
+ * read as cut short.
  */
-export function toFragment(state: State) {
+export function toFragment(state: State, searches: Lookup = new Map()) {
   const parts = [];
   const written = tokens(state.tree);
 
@@ -213,6 +220,12 @@ export function toFragment(state: State) {
 
   if (sort !== sortText(DEFAULT_SORT)) {
     parts.push(`o=${sort}`);
+  }
+
+  for (const [name, search] of searches) {
+    if (levels(search) <= NESTING) {
+      parts.push(`f=${encodeURIComponent(`${encodeName(name).replaceAll('.', '%2E')}.${treeText(search)}`)}`);
+    }
   }
 
   return parts.join('&');
@@ -415,5 +428,28 @@ function readTree(written: string | null) {
   return { root, lost: at.lost || root === null || at.index < all.length };
 }
 
-/** Whether part of the search in a fragment could not be read, as in a link cut short, which finds more than it did. */
-export const isPartial = (fragment: string) => readTree(new URLSearchParams(fragment).get('q')).lost;
+/**
+ * The filters' searches a link carries, by the names it has them under, and whether any could not be read. One that
+ * could be read only in part is left out, since a filter without some of its pills finds more than it did.
+ */
+export function carriedIn(fragment: string): { searches: Lookup; lost: boolean } {
+  const searches = new Map<string, Node>();
+  let lost = false;
+
+  for (const written of new URLSearchParams(fragment).getAll('f')) {
+    const [, name = '', search = ''] = /^([^.]+)\.(.+)$/.exec(written) ?? [];
+    const { root, lost: cut } = readTree(search);
+
+    if (root === null || cut) {
+      lost = true;
+    } else {
+      searches.set(decodeName(name), root);
+    }
+  }
+
+  return { searches, lost };
+}
+
+/** Whether part of a fragment's search, or of a filter's it carries, could not be read, as in a link cut short. */
+export const isPartial = (fragment: string) =>
+  readTree(new URLSearchParams(fragment).get('q')).lost || carriedIn(fragment).lost;

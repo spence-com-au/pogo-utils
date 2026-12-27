@@ -686,8 +686,8 @@ body[data-page='search'] {
   }
 
   /**
-   * A note about the string that is worth a second look rather than a refusal — which is the `mishandled` list and
-   * nothing else. `.broken` below borrows this shape for the refusals, and takes the accent red to tell the two apart.
+   * A note about the search that is worth a second look rather than a refusal. `.broken` below borrows this shape for
+   * the refusals, and takes the accent red to tell the two apart.
    */
 
   .output .caveat {
@@ -714,6 +714,14 @@ body[data-page='search'] {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11px;
     overflow-wrap: anywhere;
+  }
+
+  /* On the caveat's tint, where the muted text and the faint edge a button has on the panel would be hard to see. */
+
+  .caveat button.ghost {
+    margin-block: 2px;
+    border-color: var(--city);
+    color: inherit;
   }
 
   /**

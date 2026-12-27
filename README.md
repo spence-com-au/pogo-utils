@@ -299,8 +299,15 @@ punctuation, so saving one as mr mime asks before it replaces your Mr. Mime. Sym
 Nidoran♀ are two filters; `filter(Nidoran)` finds the one saved first where none has just that name. Where one of yours
 shares a built-in's name, yours wins, and a hidden filter still works. Typed in the box, a reference lays the results
 out as its filter does as well, where the view tail below does not say otherwise. A name this browser holds no filter
-under, such as one of a sender's own in a shared link, is a dashed pill that turns Copy off. A built-in works in any
-browser.
+under, such as one you have removed, is a dashed pill that turns Copy off.
+
+**A link has the search of each of your own filters it names**, at its end, as `f=transfer.A2_O2_Tstar0_Tstar1_T!shiny`,
+with that of any other of yours inside it put in. A built-in goes by its name alone, since every browser has it. So the
+link finds the same Pokémon in a browser with no filter of that name, where the pill opens up into the search. Where the
+browser has another filter of that name, that one is used, since nothing in a link tells somebody else's filter from
+your own before you last saved it. The page then says that the two differ, and **Use the link's** puts the link's search
+in the box in place of the pill. Until the search is changed, the address keeps what the link had. A filter you save has
+only the names in it. [`src/search/carried.ts`](src/search/carried.ts) compares the two.
 
 **Pressing a built-in in the panel puts in `filter(Name)` for it**, one pill in place of a search that can run to
 dozens, as Legacy moves does. Where one of yours shares its name, the pill would find yours, so the built-in's search is

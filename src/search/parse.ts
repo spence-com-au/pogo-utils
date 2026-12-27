@@ -488,7 +488,7 @@ const TOO_DEEP = `That nests more than ${NESTING} deep — there is no search in
  * How many groups deep a tree goes, the root among them, which is the measure the link reader in `query.ts` drops a
  * group past. The box holds a query to the same, so every query it takes survives a link whole.
  */
-const levels = (node: Node): number =>
+export const levels = (node: Node): number =>
   isGroup(node) ? 1 + node.parts.reduce((most, part) => Math.max(most, levels(part)), 0) : 0;
 
 /**

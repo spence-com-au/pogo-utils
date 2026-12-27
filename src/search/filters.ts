@@ -12,8 +12,9 @@
  *
  * **`filter(Name)` is a reference, not a copy.** The pill keeps the name and nothing else, and `expanded` below puts
  * the filter's search in its place each time a search is written out or judged, reading the filters from storage as it
- * does. So saving a filter again changes every search that names it, and a link naming one carries the name: a
- * built-in resolves in any browser, and one of the reader's own only in a browser that holds it.
+ * does. So saving a filter again changes every search that names it. A built-in resolves in any browser, and one of the
+ * reader's own only in a browser that holds it, so a link has the search of each of those beside the names
+ * (`carried.ts`).
  */
 
 import { fold, foldKeepingSymbols } from '../pokemon/names.js';
@@ -156,7 +157,7 @@ export const storeCollapsed = (ids: readonly string[]): boolean => storeChoice(C
  * own text, lowercased, rather than every such name being one. `filter(…)` always wants the whole name, so
  * `filter("Nundo")` is `filter(Nundo)`.
  */
-const keyOf = (name: string): string => {
+export const keyOf = (name: string): string => {
   const bare = unquoted(name);
 
   return foldKeepingSymbols(bare) || bare.trim().toLowerCase();
@@ -360,6 +361,29 @@ export const lookup = (own: readonly OwnFilter[] = loadOwnFilters()): Lookup =>
   everyFilter(own, builtInTree, (fragment) => fromFragment(fragment).tree);
 
 /**
+ * The search of each of the reader's own filters that `node` names, for its link to carry: by its name, as `lookup` has
+ * them, with that of any other of theirs it names put in its place. A built-in's name stays, in the search as in the
+ * link, since every browser holds it.
+ */
+export function ownSearches(node: Node, own: readonly OwnFilter[] = loadOwnFilters()): Lookup {
+  const every = everyFilter(
+    own,
+    () => null,
+    (fragment) => fromFragment(fragment).tree,
+  );
+
+  const theirs: Lookup = new Map([...every].flatMap(([key, tree]) => (tree === null ? [] : [[key, tree]])));
+
+  return new Map(
+    references(node).flatMap((pill) => {
+      const key = keyOf(pill.value);
+
+      return theirs.has(key) ? [[key, laidOut(expanded({ ...pill, negated: false }, theirs))]] : [];
+    }),
+  );
+}
+
+/**
  * Every filter's grouping and order, by its name as `everyFilter` finds it, where it has either: a built-in's own, and
  * what the link one of the reader's is saved as carries. A filter that has neither, as Apex has not, says nothing.
  */
@@ -525,6 +549,12 @@ export function opened(node: Node, filters: Lookup): Node | null {
 
   return node.negated ? negated(tree) : tree;
 }
+
+/** A tree with every reference in it that names something `filters` holds opened up as `opened` does one. */
+export const allOpened = (node: Node, filters: Lookup): Node =>
+  isGroup(node)
+    ? { ...node, parts: node.parts.map((part) => allOpened(part, filters)) }
+    : (opened(node, filters) ?? node);
 
 /** The references left in an expanded tree, each named once by its value: the filters that could not be found. */
 export const unknown = (node: Node): string[] => [...new Set(references(node).map(({ value }) => unquoted(value)))];
