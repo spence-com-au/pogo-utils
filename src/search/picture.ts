@@ -60,8 +60,8 @@ export const SIZES = {
 
   /**
    * How tall a card's art is, and the height and width of the Pokémon over it. That stands on the bottom of the art and
-   * rises above its top, into the number's line, where its picture is blank: of 120 of the game's, 95% have nothing in
-   * the top tenth.
+   * rises above its top, into the number's line, or to the card's edge in a picture without one. Its own picture is
+   * mostly blank there: of 120 of the game's, 95% have nothing in the top tenth.
    */
   stage: 74,
   sprite: 84,
@@ -111,7 +111,7 @@ export function layOut(
   widthOf: Record<'title' | 'name' | 'extra', (line: string) => number>,
 ): { heading: string[]; placed: Placed[]; width: number; height: number; scale: number } {
   const { margin, gap, head, titleLine, card: across, padding, stage, nameLine, extraLine } = SIZES;
-  const top = cards.some(({ number }) => number !== '') ? SIZES.top : 0;
+  const top = cards.some(({ number }) => number !== '') ? SIZES.top : SIZES.sprite - stage - padding;
   const columns = Math.max(3, Math.ceil(Math.sqrt(cards.length)));
   const width = 2 * margin + columns * (across + gap) - gap;
   const heading = wrapped(title, width - 2 * margin, widthOf.title);

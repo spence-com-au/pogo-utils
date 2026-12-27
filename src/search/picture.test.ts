@@ -41,14 +41,14 @@ test('the cards go in the results’ order, each row as tall as its tallest card
   expect(height).toBe((fourth?.y ?? 0) + (fourth?.height ?? 0) + SIZES.margin);
 });
 
-test('a picture without numbers goes without their line, on every row', () => {
+test('a picture without numbers closes up their line, as far as keeps each Pokémon on its card', () => {
   const cards = Array.from({ length: 9 }, () => card());
   const numbered = laidOut(cards);
   const bare = laidOut(cards.map((one) => ({ ...one, number: '' })));
 
-  expect(numbered.height - bare.height).toBe(3 * SIZES.top);
   expect(numbered.placed.map(({ y, stageY }) => stageY - y)).toEqual(Array(9).fill(SIZES.padding + SIZES.top));
-  expect(bare.placed.map(({ y, stageY }) => stageY - y)).toEqual(Array(9).fill(SIZES.padding));
+  expect(bare.placed.map(({ y, stageY }) => stageY + SIZES.stage - SIZES.sprite - y)).toEqual(Array(9).fill(0));
+  expect(numbered.height - bare.height).toBe(3 * (SIZES.padding + SIZES.top + SIZES.stage - SIZES.sprite));
 });
 
 test('a title too long for one line runs on to more, and the cards make way for it', () => {
