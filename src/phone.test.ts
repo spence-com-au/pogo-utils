@@ -11,6 +11,7 @@ import { inventoryStore } from './inventory-store.js';
 import { phoneStore } from './phone-store.js';
 import { Phone, ReadBar, Yours } from './phone.js';
 import { drawn, press, send } from './testing/drawn.js';
+import { FakeStorage } from './testing/storage.js';
 
 vi.mock('preact/hooks', async (original) => ({
   ...(await original<object>()),
@@ -37,6 +38,8 @@ const failures = (part: Element) =>
 const yours = () => drawn(h(Yours, { held: null, lent: null, onForget: null }));
 
 beforeEach(() => {
+  mocks.loadChunk.mockReset();
+
   // No connection to fetch what the panel loads only once it is wanted.
   mocks.loadChunk.mockRejectedValue(new Error(UNFETCHED));
 
@@ -157,6 +160,38 @@ test.each([
   mocks.loadChunk.mockRejectedValue(new ReloadHeldOff(UNFETCHED));
   pressed(name);
   await says(`${failed} Try again once the phone is free.`);
+});
+
+test.each([
+  ['Connect', ['The page had to load again first. Press Connect once more.']],
+  ['Try the demo phone', []],
+])('a page that %s had load itself again opens the panel, and the one after it does not', async (name, asked) => {
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  vi.stubGlobal('sessionStorage', new FakeStorage());
+  vi.stubGlobal('document', { body: {} });
+  quiet();
+  openPanel().pressed(name);
+  await vi.waitFor(() => expect(mocks.loadChunk).toHaveBeenCalled());
+
+  // An update took the chunk away, so `loadChunk` asks for the press to be kept and loads the page again.
+  const [, carry] = mocks.loadChunk.mock.lastCall as [unknown, () => Promise<boolean>];
+
+  expect(await carry()).toBe(true);
+
+  /** The panel as the next page is first drawn, by what it alerts to, or null where it is shut. */
+  const nextPage = async () => {
+    vi.resetModules();
+
+    const bar = drawn(h((await import('./phone.js')).Phone, null));
+    const alerts = [...bar.getElementsByTagName('p')].filter((p) => p.getAttribute('role') === 'alert');
+
+    return bar.getElementsByTagName('section').length === 0 ? null : alerts.map(({ textContent }) => textContent);
+  };
+
+  expect(await nextPage()).toEqual(asked);
+  expect(await nextPage()).toBeNull();
 });
 
 test('a phone that refuses the connection says why', async () => {
