@@ -250,7 +250,7 @@ test('leaves the bar to the images being saved, whatever becomes of those stoppe
   press(button as Element);
   send(form as Element, { type: 'submit', preventDefault() {} });
   options.debounceRendering = (draw) => draw();
-  await new Promise(setImmediate);
+  await new Promise((done) => setTimeout(done));
 
   expect(page.getElementsByTagName('progress')[0]?.getAttribute('value')).toBe('0');
 });
