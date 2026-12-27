@@ -170,7 +170,8 @@ export function Yours({
   lent: Held | null;
   onForget: (() => void) | null;
 }) {
-  const { rows: owned, trainer, exportedOn, readAt, unkept, marked, status, restoring, folder } = useInventory();
+  const inventory = useInventory();
+  const { rows: owned, trainer, exportedOn, readAt, unkept, marked, status, restoring, folder } = inventory;
   const reading = status.state === 'reading';
   const phone = held ?? lent;
   const canConnect = useCanConnect();
@@ -189,7 +190,7 @@ export function Yours({
 
   return (
     <section class="menu-section" aria-labelledby="phone-yours">
-      <h2 id="phone-yours">Your Pokémon</h2>
+      <h2 id="phone-yours">{inventory.madeUp ? 'The demo’s Pokémon' : 'Your Pokémon'}</h2>
       <p class="menu-note">
         {/* The Pokémon read before are still the ones in use where a read fails. */}
         <span aria-live="polite">{reading ? 'Reading your Pokémon…' : landed?.count}</span>
@@ -207,6 +208,7 @@ export function Yours({
                   {' This browser could not save them, so they last until you close the page.'}
                 </span>
               )}
+              {inventory.ownWaiting && ' Yours come back when you disconnect the demo phone.'}
               {marked && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
               {phone === null &&
                 (folder !== null

@@ -1310,7 +1310,7 @@ export function Results({
    */
   onPast: (back: (() => void) | null) => void;
 }) {
-  const { rows, exportedOn, status, restoring, unread, folder } = useInventory();
+  const { rows, exportedOn, madeUp, status, restoring, unread, folder } = useInventory();
   const phone = usePhone();
   const canConnect = useCanConnect();
   const [icons, setIcons] = useState<Icons>({});
@@ -1817,7 +1817,7 @@ export function Results({
   }
 
   const matching = `${found.matches.length.toLocaleString(LOCALE)} of ${rows.length.toLocaleString(LOCALE)} match`;
-  const total = `${matching}${asOf(exportedOn)}`;
+  const total = `${matching}${madeUp ? ', from the demo' : asOf(exportedOn)}`;
 
   // A stand-in is offered for the Pokémon of an open group, which no search Copy writes finds alone, and for those of a
   // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.

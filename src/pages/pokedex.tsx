@@ -457,7 +457,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const lastOpen = useRef<number | null>(null);
 
   /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
-  const { rows, status, restoring } = useInventory();
+  const { rows, madeUp, status, restoring } = useInventory();
 
   /** What the reader has marked as registered, and whether storage refused the press they have yet to move on from. */
   const [marks, setMarks] = useState(loadMarks);
@@ -826,7 +826,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </svg>
             <span class="tag">
               {mineHeld !== null ? (
-                `Yours ${mineHeld.toLocaleString(LOCALE)}`
+                `${madeUp ? 'Demo' : 'Yours'} ${mineHeld.toLocaleString(LOCALE)}`
               ) : restoring || status.state === 'reading' ? (
                 <>
                   <span class="sr">Yours: </span>Reading…

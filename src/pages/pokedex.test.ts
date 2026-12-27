@@ -13,6 +13,7 @@ import { MARK_KEYS } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import { UNSAVED } from '../stored-list.js';
 import { drawn, press, send } from '../testing/drawn.js';
+import { ROWS } from '../testing/export.js';
 import { installFakeStorage } from '../testing/storage.js';
 
 // A press would run the page's, which want a browser.
@@ -165,6 +166,22 @@ test('the button for the reader’s own Pokémon says that they are being read u
 
   inventoryStore.status = { state: 'idle' };
   expect(says()).toBe('Yours');
+});
+
+test('the button for the reader’s own Pokémon counts the demo phone’s as the demo’s', () => {
+  const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(false);
+  const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => / \d+$/.test(name ?? ''));
+
+  onTestFinished(() => {
+    madeUp.mockRestore();
+    inventoryStore.rows = null;
+  });
+
+  inventoryStore.rows = ROWS;
+  expect(says()).toMatch(/^Yours \d+$/);
+
+  madeUp.mockReturnValue(true);
+  expect(says()).toMatch(/^Demo \d+$/);
 });
 
 /** The page for `query`: its tiles by number, those on the grid with a star after the marked ones, and its buttons. */

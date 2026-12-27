@@ -1557,6 +1557,44 @@ test.each([
   expect(store.unkept).toBe(false);
 });
 
+test('the reader’s own export is said to be waiting while the demo phone’s is on show, in every tab', async () => {
+  numbered();
+
+  const { first, second } = tabs();
+  const demo = phone(async () => bytes('7'), DEMO_SERIAL).phone;
+  const says = (ownWaiting: boolean) => vi.waitFor(() => expect(first.ownWaiting).toBe(ownWaiting));
+
+  await first.open(new Blob(['1']));
+  await kept([{ dex: 1 }]);
+  expect(first.ownWaiting).toBe(false);
+
+  await phones.hold(demo);
+  await landed(first);
+  await says(true);
+
+  await second.clear();
+  await says(false);
+  await second.open(new Blob(['2']));
+  await says(true);
+
+  phones.release();
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 2 }]));
+  expect(first.ownWaiting).toBe(false);
+});
+
+test('no export is said to be waiting after a site backup with none in it is restored in another tab', async () => {
+  const { first, second, told } = tabs();
+
+  await phones.hold(phone(async () => bytes('the demo'), DEMO_SERIAL).phone);
+  await landed(first);
+  await second.restored();
+  await vi.waitFor(() => expect(told).toStrictEqual([{ type: 'kept' }]));
+
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(first.madeUp).toBe(true);
+  expect(first.ownWaiting).toBe(false);
+});
+
 test('an export read back while the browser is still saving it is not said to be unsaved', async () => {
   numbered();
 

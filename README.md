@@ -881,9 +881,9 @@ in Flabébé, has [`Views.java`](src/tools/adb/views/Views.java) set the bar's t
 in memory instead.
 
 With no phone to hand, **Try the demo phone** beside **Connect** in 📱's panel holds a demo phone instead, which answers
-from recorded screens rather than an account, so each tab can be tried without one; **Disconnect** puts it away. It is
-offered only while no phone the site was allowed is plugged in, and the browser's chooser cannot list it, offering USB
-devices alone.
+from recorded screens rather than an account, so each tab can be tried without one; **Disconnect** puts it away, and
+brings back your own Pokémon where its made-up ones took their place. It is offered only while no phone the site was
+allowed is plugged in, and the browser's chooser cannot list it, offering USB devices alone.
 
 The reader runs in the browser unchanged. [`png.mts`](src/core/png.mts) decodes with
 [fflate](https://github.com/101arrowz/fflate) rather than `node:zlib`, keeping both the `Viewport` chunk a stitch
