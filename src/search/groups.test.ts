@@ -8,7 +8,7 @@ import { ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { drawnBy, groupsOf as grouped, labelOf, oneSpecies, sampleOf, type ResultsGroup } from './groups.js';
+import { drawnBy, groupsOf as grouped, hasPicture, labelOf, sampleOf, type ResultsGroup } from './groups.js';
 import { sprites } from './results.js';
 import type { GroupField } from './view.js';
 import { expect, test } from 'vitest';
@@ -103,6 +103,13 @@ test('a family is one card for every species in it, named after the species its 
   expect(named(['family', 'species'], pichu)).toBe('Pichu');
   expect(named(['family', 'shiny'], pichu)).toBe('Pikachu family');
   expect(named(['family'], { family: null })).toBe('Unknown family');
+
+  // The card draws the species the family is named after, or without that one the first it has in the Pokédex.
+  const drawnAs = (rows: readonly Row[]) =>
+    groupsOf(rows, ['family'], 'number').map((one) => [hasPicture(one, ['family']), sampleOf(one, ['family']).species]);
+
+  expect(drawnAs([pichu, raichu, row(1)])).toEqual([[true, 'Pikachu']]);
+  expect(drawnAs([pichu, raichu])).toEqual([[true, 'Raichu']]);
 
   // A card of one species is drawn as that species, not the one the family is named after.
   const [group] = groupsOf([raichu], ['family', 'form'], 'recent');
@@ -676,15 +683,16 @@ test("a costume drawn on a form is drawn on its group's card, which does not nam
   }
 });
 
-test('a group of many species draws none of them', () => {
-  const species = (fields: readonly GroupField[]) => groupsOf(ROWS, fields, 'recent').map(oneSpecies);
+test('a group of many species that are no family draws none of them', () => {
+  const drawn = (fields: readonly GroupField[]) =>
+    groupsOf(ROWS, fields, 'recent').map((group) => hasPicture(group, fields));
 
   // Split by species, every group is one; by costume alone, the costumeless group holds several.
-  expect(species(['species']).every(Boolean)).toBe(true);
+  expect(drawn(['species']).every(Boolean)).toBe(true);
   expect(groupsOf(ROWS, ['costume'], 'recent').find(({ key }) => key === '')).toSatisfy(
-    (group: ResultsGroup) => !oneSpecies(group),
+    (group: ResultsGroup) => !hasPicture(group, ['costume']),
   );
 
   // Two Pikachu share a species whatever else they are.
-  expect(oneSpecies({ key: '', rows: [row(1), row(8)], label: [] })).toBe(true);
+  expect(hasPicture({ key: '', rows: [row(1), row(8)], label: [] }, ['costume'])).toBe(true);
 });

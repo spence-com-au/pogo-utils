@@ -46,7 +46,7 @@ import { clausesOf } from '../search/clauses.js';
 import { wornTitles } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { fromFragment } from '../search/query.js';
-import { drawnBy, groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
+import { drawnBy, groupsOf, hasPicture, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import {
   cardLabel,
   foundAgain,
@@ -1907,7 +1907,7 @@ export function Results({
                   const sample = sampleOf(one, looks);
                   const [first, ...rest] = one.label;
 
-                  return pictured(sample, oneSpecies(one) ? spriteOf(sample) : undefined, {
+                  return pictured(sample, hasPicture(one, looks) ? spriteOf(sample) : undefined, {
                     number: `×${one.rows.length.toLocaleString(LOCALE)}`,
                     name: first?.text ?? '',
                     extra: textOf(rest),
@@ -1989,7 +1989,7 @@ export function Results({
                 <GroupCard
                   group={one}
                   sample={sample}
-                  sprite={oneSpecies(one) ? spriteOf(sample) : undefined}
+                  sprite={hasPicture(one, looks) ? spriteOf(sample) : undefined}
                   place={place}
                   of={of}
                   onOpen={(card) => enterGroup(one.key, card)}

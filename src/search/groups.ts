@@ -334,10 +334,12 @@ export function groupsOf(
 }
 
 /**
- * Whether every Pokémon in `group` is one species, which a card needs before it draws one. A group not split by
- * species can hold many, and drawing its first would show a Pokémon the rest of the group is not.
+ * Whether a group's card draws a Pokémon, which it does of one species and of a family. Any other group can hold
+ * species that have nothing to do with each other, and drawing its first would show a Pokémon the rest of the group is
+ * not.
  */
-export const oneSpecies = ({ rows: [first, ...rest] }: ResultsGroup) => rest.every(({ dex }) => dex === first.dex);
+export const hasPicture = ({ rows: [first, ...rest] }: ResultsGroup, fields: readonly GroupField[]) =>
+  (fields.includes('family') && first.family !== null) || rest.every(({ dex }) => dex === first.dex);
 
 /** The fields a card shows by a status mark: a badge, the gold ring of a lucky one or a background's art. */
 const MARKED: readonly GroupField[] = ['shiny', 'alignment', 'max', 'lucky', 'background'];
@@ -353,15 +355,25 @@ export const drawnBy = (found: readonly Row[], fields: readonly GroupField[]): r
 ];
 
 /**
- * The Pokémon a group's card is drawn as: its first, with what the fields it is drawn by do not share taken off, so the
- * picture shows what the group has in common. A group of Pikachu not drawn by shiny is in its ordinary colours even
- * when a shiny one sorts first, one not grouped by costume wears none, and one not grouped by gender is drawn as the
- * male where the female looks different. One grouped by gender keeps a form that is the gender, as the female's of
- * Frillish is, since the whole group has it. One in a costume keeps the form wearing it, since some costumes are only
- * drawn on a form, as Ponyta's of 2021 is on the Galarian one. So Pumpkaboo of several sizes are drawn in the first's.
+ * The Pokémon a family's card is drawn as, always one that it holds: its first of the species the family is named
+ * after, or where it has none of that one, of the species it has that comes first in the Pokédex.
  */
-export function sampleOf({ rows: [first] }: ResultsGroup, fields: readonly GroupField[]): Row {
+const kinOf = (rows: ResultsGroup['rows']) =>
+  rows.find(({ dex, family }) => dex === family?.dex) ??
+  rows.reduce((low, row) => ((row.dex ?? Infinity) < (low.dex ?? Infinity) ? row : low));
+
+/**
+ * The Pokémon a group's card is drawn as: its first, or a family's `kinOf`, with what the fields it is drawn by do not
+ * share taken off, so the picture shows what the group has in common. A group of Pikachu not drawn by shiny is in its
+ * ordinary colours even when a shiny one sorts first, one not grouped by costume wears none, and one not grouped by
+ * gender is drawn as the male where the female looks different. One grouped by gender keeps a form that is the gender,
+ * as the female's of Frillish is, since the whole group has it. One in a costume keeps the form wearing it, since some
+ * costumes are only drawn on a form, as Ponyta's of 2021 is on the Galarian one. So Pumpkaboo of several sizes are
+ * drawn in the first's.
+ */
+export function sampleOf({ rows }: ResultsGroup, fields: readonly GroupField[]): Row {
   const has = (field: GroupField) => fields.includes(field);
+  const first = has('family') ? kinOf(rows) : rows[0];
   const dressed = has('costume') && first.costume?.length === 1;
   const gendered = has('gender') && first.form?.toLowerCase() === first.gender;
 
