@@ -71,7 +71,10 @@ function results(
   );
   vi.stubGlobal('fetch', async (url: string, { signal }: { signal: AbortSignal }) => {
     asked.push({ url, signal });
-    await answer();
+    await Promise.race([
+      answer(),
+      new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error))),
+    ]);
 
     return new Response(url, { status });
   });
@@ -137,6 +140,7 @@ function results(
   };
 
   return {
+    page,
     words,
     pictures,
     asked,
@@ -236,6 +240,19 @@ test('stops fetching them where the dialog is closed, but not where it saves', a
   send(form as Element, { type: 'submit', preventDefault() {} });
   close();
   expect(asked.map(({ signal }) => signal.aborted)).toEqual([true, false]);
+});
+
+test('leaves the bar to the images being saved, whatever becomes of those stopped before them', async () => {
+  const { button, page, form } = results([pikachu], { answer: () => new Promise(() => {}) });
+
+  press(button as Element);
+  send(form?.parentNode as Element, { type: 'close' });
+  press(button as Element);
+  send(form as Element, { type: 'submit', preventDefault() {} });
+  options.debounceRendering = (draw) => draw();
+  await new Promise(setImmediate);
+
+  expect(page.getElementsByTagName('progress')[0]?.getAttribute('value')).toBe('0');
 });
 
 test('says so where some of the images did not load, but not of one the other site does not have', async () => {

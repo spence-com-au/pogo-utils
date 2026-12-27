@@ -71,8 +71,11 @@ async function picturesOf(cards: readonly PictureCard[], signal: AbortSignal, on
           }
         }
 
-        done += 1;
-        onShare(done / urls.length);
+        // Nor does one that was stopped move the bar, which may by now be for others.
+        if (!signal.aborted) {
+          done += 1;
+          onShare(done / urls.length);
+        }
       }),
     );
   });
@@ -302,6 +305,7 @@ async function pictureOf(
 
   // Safari on an iPhone keeps a canvas's memory well after it is done with, and has room for only a few this large.
   canvas.width = 0;
+
   letGo(pictures);
 
   if (png === null) {
