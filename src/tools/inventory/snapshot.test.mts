@@ -285,7 +285,7 @@ test('a costume stated by number alone is the one the game’s costume enum name
   expect(byDex(25)?.costume).toEqual([]);
 });
 
-test('a costume numbered past the vended enum lists the dex candidates, not null', () => {
+test('a costume numbered past the vended enum lists the dex candidates, and is null where there is one alone', () => {
   const sylveon = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 700);
 
   if (!sylveon?.pokemonDisplay) {
@@ -302,6 +302,12 @@ test('a costume numbered past the vended enum lists the dex candidates, not null
 
   expect(candidates.length).toBeGreaterThan(1);
   expect(rowsOf({ ...SNAPSHOT, pokemons: [newer] }, DATA)[0]?.costume).toEqual(candidates);
+
+  // Psyduck has had one, which on its own would say that is the costume it wears.
+  const display = { ...newer.pokemonDisplay, formName: 'PsyduckNormal' };
+  const [psyduck] = rowsOf({ ...SNAPSHOT, pokemons: [{ ...newer, pokemonId: 54, pokemonDisplay: display }] }, DATA);
+
+  expect(psyduck).toMatchObject({ species: 'Psyduck', unknownForm: false, costume: null });
 });
 
 test('a tag the export does not list is dropped', () => {

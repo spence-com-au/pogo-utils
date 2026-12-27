@@ -738,7 +738,8 @@ function maxMovesOf(slots: readonly BreadMove[]): MaxMoves {
  * The costumes a dex could be wearing when the export gives one by a number the vended `costumes` does not have,
  * one newer than the protocol package: the game master's costumes for the dex, minus the ones that are costume forms,
  * since `formName` would have named those. Null where that leaves nothing, the schema's "nothing answered" — not the
- * empty list, which says a costume was worn and none of them fit.
+ * empty list, which says a costume was worn and none of them fit — or one alone, which would read as a costume the
+ * export settled on.
  */
 function enumCostumes(data: GameData, dex: number | null): string[] | null {
   if (dex === null) {
@@ -752,7 +753,7 @@ function enumCostumes(data: GameData, dex: number | null): string[] | null {
     ),
   ];
 
-  return names.length > 0 ? names : null;
+  return names.length > 1 ? names : null;
 }
 
 /** What a background card shows, by its number: 0 is the enum's unset, and a number the game master lacks is null. */

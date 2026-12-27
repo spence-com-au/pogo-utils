@@ -234,11 +234,13 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 - **Availability:** Whether a species or regional variant is released, and whether it has a shiny. Vended.
 - **Dex number:** A species' National Pokédex number.
+- **Unknown costume:** One the export gives by a number the bundled game data does not have yet. A new costume that it
+  gives as a form is an unknown form.
 - **Unknown form:** One the bundled game data does not know yet, most often a new costume that the export gives as a
   form. A Pokémon's details name it as the export does.
 - **Unknown move:** One the bundled game data does not know yet. A Pokémon's card and details say so in its move slot.
-- **Unknown Pokémon:** One of a species the bundled game data does not know yet, in an unknown form or with an unknown
-  move. Search sets it aside rather than judge it.
+- **Unknown Pokémon:** One of a species the bundled game data does not know yet, in an unknown form, in an unknown
+  costume or with an unknown move. Search sets it aside rather than judge it.
 - **Hunt:** Shiny, XXL, XXS or 100%: what a species can be registered as beyond being caught. Each has a Pokédex mode
   and a built-in feed filter.
 - **In the wild:** Spawns in the wild.
