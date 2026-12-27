@@ -863,6 +863,29 @@ test('a panel under the top bar takes the height the window has left, and shades
   expect(layers.map((layer) => layer.endsWith(' local'))).toEqual([true, false, false]);
 });
 
+test('the Search box fades at an edge that hides more of the search', () => {
+  // On a phone it often ended right under a row of pills, and looked complete with up to five terms below it (#2644).
+  const declared = declaredIn('search');
+  const masks: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkAtRules('keyframes', ({ params, nodes = [] }) => {
+    if (declared.get('.output .pills animation')?.startsWith(`${params} `)) {
+      nodes.forEach((stop) => (stop as Rule).walkDecls('mask', ({ value }) => void masks.push(value)));
+    }
+  });
+
+  // The mask is taller than the box by one of its two fades, so the edge it is held to is the one that fades.
+  expect(declared.get('.output .pills animation-timeline')).toBe('scroll(self)');
+  expect(masks).toEqual([
+    'var(--edges) bottom / 100% calc(100% + 24px) no-repeat',
+    'var(--edges) top / 100% calc(100% + 24px) no-repeat',
+  ]);
+
+  // What the focus goes to is scrolled clear of the fade.
+  expect(declared.get('.output .pills --edges')).toContain('#000 24px calc(100% - 24px)');
+  expect(declared.get('.output .pills scroll-padding-block')).toBe('24px');
+});
+
 test("the layer behind Search's lists covers the pinned search, and neither the lists nor the top bar", () => {
   // It takes a press beside the list on a phone, but for one on a tab, which still goes to that page (#2605).
   const bar = declaredIn('nav');
