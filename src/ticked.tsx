@@ -21,3 +21,25 @@ export function spans(message: string): string[] {
  */
 export const ticked = (message: string) =>
   spans(message).map((part, index) => (index % 2 === 0 ? part : <code key={index}>{part}</code>));
+
+const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
+
+/** How many names a note on the Search page gives, as twenty would cover a phone's screen. */
+const NAMED = 3;
+
+/**
+ * Names run together as the page's English reads them, `a`, `b` and `c`, each set in `<code>` here rather than by
+ * `ticked`, which would pair a backtick in one with those round it. Those past the first few are counted, but for one
+ * alone, whose name says more than `1 more` does.
+ */
+export function listed(names: readonly string[]) {
+  const named = names.length > NAMED + 1 ? names.slice(0, NAMED) : names;
+  const rest = names.length - named.length;
+
+  const parts = LIST.formatToParts(rest > 0 ? [...named, `${rest} more`] : named);
+
+  // The names come first, with a comma or an `and` after each.
+  return parts.map(({ type, value }, index) =>
+    type === 'element' && index < 2 * named.length ? <code key={index}>{value}</code> : value,
+  );
+}

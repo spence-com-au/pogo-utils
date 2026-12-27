@@ -9,15 +9,16 @@
 
 import { h, render } from 'preact';
 import { useState } from 'preact/hooks';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { inventoryStore } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
 import type { SortKey } from '../search/view.js';
 import { drawn, press } from '../testing/drawn.js';
-import { byForm, NOW, ROWS } from '../testing/export.js';
+import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
-import { all } from '../testing/search.js';
+import { all, treeOf } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import {
   anchorAt,
@@ -262,9 +263,45 @@ test('a ✕ on a sort pressed again in the same place takes out the next, and tu
   expect(pressed(104, 210)).toBe(false);
   expect(orders()).toEqual(['Remove CP']);
 
+  // The page's own press of that ✕ was made nowhere, so one in the window's corner is not taken for a second of it.
+  expect(pressed(10, 10)).toBe(true);
+
   // Nothing has moved up into its place.
   expect(pressed(100, 200)).toBe(false);
   expect(orders()).toEqual(['Remove CP']);
+});
+
+test('a search that neither the export nor the game can run says what to take out of it', () => {
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('document', { baseURI: 'https://example.invalid/' });
+  vi.stubGlobal('history', { state: null });
+  inventoryStore.rows = ROWS;
+  onTestFinished(() => void (inventoryStore.rows = null));
+
+  const said = (typed: string, local: boolean) =>
+    drawn(
+      h(Results, {
+        query: '',
+        tree: treeOf(typed),
+        filters: new Map(),
+        view: { group: [], sort: [] },
+        onGroup() {},
+        onSort() {},
+        folded: false,
+        onFold() {},
+        local,
+        canCopy: !local,
+        onPast() {},
+        data: DATA,
+        judge: JUDGE,
+      }),
+    ).textContent;
+
+  expect(said('evolve, caught(2026-12) & form(alola)', true)).toContain(
+    'To run it in the game, take out caught(2026-12) and form(alola). Age can take the place of the catch date.',
+  );
+  expect(said('evolve, attack(14)', true)).toMatch(/take out attack\(14\)\.$/);
+  expect(said('evolve', false)).toMatch(/Run this search in the game instead\.$/);
 });
 
 test('a step to the last Pokémon hands the focus to the arrow back, before the browser takes it off the other', () => {
