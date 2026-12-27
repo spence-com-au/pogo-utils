@@ -77,6 +77,9 @@ const TITLES_BY_SPECIES: Readonly<Record<string, Readonly<Record<string, string>
   },
 };
 
+/** The titles of Pikachu's two costumes the game's files call `Gofest 2022`, each saying what is worn. */
+const GOFEST_2022 = { flowers: 'GO Fest 2022 Flowers', scarf: 'GO Fest 2022 Scarf' };
+
 /** The words that are run together or cut short, as `CARD_WORDS` in `protocol.mts` spells out a background's. */
 const WORDS: Readonly<Record<string, string>> = {
   Anniv: 'Anniversary',
@@ -122,14 +125,15 @@ export const costumeSpellings = (name: string, species: string | null): string[]
   ...new Set([costumeTitle(name, species), spelledOut(name), name]),
 ];
 
-/** The names that have a title in one of the tables, with every title each has. */
+/** The names that have a title of their own above, with every title each has. */
 const TITLED = [
   ...Object.entries(TITLES).map(([name, title]) => ({ name, titles: [title] })),
   ...Object.entries(TITLES_BY_SPECIES).map(([name, titles]) => ({ name, titles: Object.values(titles) })),
+  { name: 'Gofest 2022', titles: Object.values(GOFEST_2022) },
 ];
 
 /**
- * What the Search box offers a costume with this title by: the title, and each name in the tables that has it, in whole
+ * What the Search box offers a costume with this title by: the title, and each name in `TITLED` that has it, in whole
  * words, so `costume(go fest 2024` is offered `Day Scarf`, which it finds.
  */
 export const titleSpellings = (title: string): string[] => [
@@ -143,15 +147,13 @@ type Worn = Pick<Row, 'species' | 'costume' | 'costumeEvolves'>;
 /**
  * The title of the costume a Pokémon wears, or of each it could be wearing where the export does not settle on one.
  *
- * Pikachu has two costumes the game master calls `Gofest 2022`, so the title of each says what is worn: the flowers,
- * which the export gives by number, or the scarf, which is a form and so has a null `costumeEvolves`.
+ * Of Pikachu's two called `Gofest 2022`, the flowers are given by number and the scarf is a form, which has a null
+ * `costumeEvolves`.
  */
 export function wornTitles({ species, costume, costumeEvolves }: Worn): string[] {
-  const titles = (costume ?? []).map((name) => costumeTitle(name, species));
-
   return species === 'Pikachu' && costume?.length === 1 && costume[0] === 'Gofest 2022'
-    ? titles.map((title) => `${title} ${costumeEvolves === null ? 'Scarf' : 'Flowers'}`)
-    : titles;
+    ? [costumeEvolves === null ? GOFEST_2022.scarf : GOFEST_2022.flowers]
+    : (costume ?? []).map((name) => costumeTitle(name, species));
 }
 
 /**
