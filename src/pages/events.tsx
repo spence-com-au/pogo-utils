@@ -1040,7 +1040,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         >
           Undo
         </button>
-        Dismissed
+        Dismissed {ev.name}
       </div>
     );
   }
