@@ -58,6 +58,7 @@ import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node,
 import { keepUnread, keptUnread } from '../search/unread.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import { listed, ticked } from '../ticked.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
 import { FiltersPanel, passOverSecond, pressAgain, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
@@ -79,11 +80,11 @@ const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 
 const DEFAULT_COLLAPSED: readonly string[] = ['filters'];
 
 /** The text of the box with each word wrapped in a tint, the spaces and punctuation between them left as they are. */
-function tinted(text: string) {
+function tinted(text: string, rows: readonly Row[]) {
   const parts = [];
   let at = 0;
 
-  for (const { start, end, kind, hue } of tints(text)) {
+  for (const { start, end, kind, hue } of tints(text, rows)) {
     parts.push(text.slice(at, start));
     parts.push(
       <mark key={start} data-kind={kind} style={hue === undefined ? undefined : { '--hue': String(hue) }}>
@@ -579,7 +580,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                  * each word; `useTypeahead` keeps the two scrolled alike.
                  */}
                 <div ref={typing.tintsRef} class="tints" aria-hidden="true" translate={false}>
-                  {tinted(raw)}
+                  {tinted(raw, rows ?? [])}
                 </div>
                 <input
                   ref={typing.inputRef}

@@ -1609,10 +1609,50 @@ function asSpelt(text: string) {
   return name === text.toLowerCase() ? text : name;
 }
 
+/** Letters, digits and spaces alone, as `fold` drops any sign and would have `@ Fire`, `< Fire` and `"fire"` be one. */
+const PLAIN = /^[\p{Letter}\p{Mark}\p{Number} ]+$/u;
+
 /**
- * A typed search with each species' name spelt as the game spells it: `mrmime`, `flabebe` and `+hooh` find the species
- * on the page, which folds the names it compares, and Copy would write a name the game does not know. A word stays as
- * typed where a nickname in the export starts with it or a tag is it, as the game finds those by it.
+ * What each row that is a search by itself puts in the box, by its name folded: `#` for Tagged and `buddy5` for Best
+ * Buddy. Those are the terms and the named levels, as a range or an atom taken still wants its value.
+ */
+const BY_ROW_NAME: ReadonlyMap<string, Leaf> = new Map(
+  [...CATEGORIES.flatMap(termRows), ...LEVEL_ROWS]
+    .filter(({ row }) => PLAIN.test(row.label))
+    .flatMap(({ row }) => words(row.writes).map(({ leaf }) => [fold(row.label), leaf] as const)),
+);
+
+/** What the row whose whole name was typed puts in the box, where there is one. */
+const rowNamed = (typed: string) => (PLAIN.test(typed) ? BY_ROW_NAME.get(fold(typed)) : undefined);
+
+/** Whether a nickname in the export starts with a word or a tag is it, as the game finds those by it. */
+const isOwn = (typed: string, rows: readonly Row[]) => {
+  const word = typed.toLowerCase();
+
+  return rows.some(
+    ({ nickname, tags }) =>
+      nickname?.toLowerCase().startsWith(word) === true || tags.some((tag) => tag.toLowerCase() === word),
+  );
+};
+
+/**
+ * A word that is the whole name of a row as the row itself, so typing `tagged` asks what taking Tagged does. One of the
+ * reader's own nicknames or tags is left as the name it is.
+ */
+function asRow(leaf: Leaf, rows: readonly Row[]): Leaf {
+  if (leaf.kind !== 'name') {
+    return leaf;
+  }
+
+  const row = rowNamed(leaf.text);
+
+  return row === undefined || isOwn(leaf.text, rows) ? leaf : { ...row, negated: leaf.negated };
+}
+
+/**
+ * A typed search with each row typed by its name as that row (`asRow`), and each species' name spelt as the game spells
+ * it: `mrmime`, `flabebe` and `+hooh` find the species on the page, which folds the names it compares, and Copy would
+ * write a name the game does not know. A word stays as typed where it is one of the reader's own (`isOwn`).
  */
 export function speltOut(node: Node, rows: readonly Row[]): Node {
   if (isGroup(node)) {
@@ -1624,21 +1664,17 @@ export function speltOut(node: Node, rows: readonly Row[]): Node {
     return { ...node, value: asSpelt(node.value) };
   }
 
-  if (node.kind !== 'name' || MARKED.test(node.text)) {
-    return node;
+  const leaf = asRow(node, rows);
+
+  if (leaf.kind !== 'name' || MARKED.test(leaf.text)) {
+    return leaf;
   }
 
-  if (node.text.startsWith('+')) {
-    return { ...node, text: `+${asSpelt(node.text.slice(1))}` };
+  if (leaf.text.startsWith('+')) {
+    return { ...leaf, text: `+${asSpelt(leaf.text.slice(1))}` };
   }
 
-  const word = node.text.toLowerCase();
-  const own = rows.some(
-    ({ nickname, tags }) =>
-      nickname?.toLowerCase().startsWith(word) === true || tags.some((tag) => tag.toLowerCase() === word),
-  );
-
-  return own ? node : { ...node, text: asSpelt(node.text) };
+  return isOwn(leaf.text, rows) ? leaf : { ...leaf, text: asSpelt(leaf.text) };
 }
 
 /** `finished` for the search alone, the text in front of any view tail, and what it took out. */
@@ -1647,7 +1683,8 @@ function finishedSearch(text: string) {
   let kept = text;
 
   for (const { start, end } of words(text).reverse()) {
-    if (unfinished(kept, { start, end, typed: '' }) === undefined) {
+    // `buddy` is a whole search too, being the name of a level as well as the phrase each level is written with.
+    if (unfinished(kept, { start, end, typed: '' }) === undefined || rowNamed(kept.slice(start, end)) !== undefined) {
       continue;
     }
 
@@ -1779,8 +1816,8 @@ export function joined(text: string) {
 
 /**
  * Whether the text ends in a finished pill or group: a term, a range with its number, an atom or a group with its `)`.
- * A name is finished only where it is a whole species, since any other could have its next letter still to come, as
- * `pika` does.
+ * A name is finished only where it is a whole species or the whole name of a row, since any other could have its next
+ * letter still to come, as `pika` does.
  */
 function endsFinished(text: string) {
   const last = words(text).at(-1);
@@ -1795,7 +1832,9 @@ function endsFinished(text: string) {
     return closed !== false;
   }
 
-  return !MARKED.test(leaf.text) && SPECIES_NAMES.some((name) => fold(name) === fold(leaf.text));
+  const species = !MARKED.test(leaf.text) && SPECIES_NAMES.some((name) => fold(name) === fold(leaf.text));
+
+  return species || rowNamed(leaf.text) !== undefined;
 }
 
 /** Whether a character typed after a clause goes on with it: any punctuation but `!` and `(`, which start another. */
@@ -1949,17 +1988,16 @@ const HUES: ReadonlyMap<string, number> = new Map(
 );
 
 /**
- * The tint each word of a query wears: where it is, the kind of pill it reads as, and its category's hue where it is a
- * term. A range takes the hue the page gives a value the reader has set, and a name or an atom the page's own grey,
- * which are the stylesheet's to say.
+ * The tint each word of a query wears: where it is, the kind of pill it reads as beside an export's `rows`, and its
+ * category's hue where it is a term. A range takes the hue the page gives a value the reader has set, and a name or an
+ * atom the page's own grey, which are the stylesheet's to say.
  */
-export const tints = (text: string) => [
-  ...words(text.slice(0, tailOf(text).start)).map(({ start, end, leaf }) => ({
-    start,
-    end,
-    kind: leaf.kind,
-    hue: leaf.kind === 'term' ? HUES.get(leaf.id) : undefined,
-  })),
+export const tints = (text: string, rows: readonly Row[] = []) => [
+  ...words(text.slice(0, tailOf(text).start)).map(({ start, end, leaf: typed }) => {
+    const leaf = asRow(typed, rows);
+
+    return { start, end, kind: leaf.kind, hue: leaf.kind === 'term' ? HUES.get(leaf.id) : undefined };
+  }),
   ...tailOf(text).parts.map(({ start, end }) => ({ start, end, kind: 'view', hue: undefined })),
 ];
 

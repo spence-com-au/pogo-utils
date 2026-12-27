@@ -9,8 +9,11 @@ import { h, options, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { browse, hint, wordAt, type Completion, type Owned } from '../search/complete.js';
+import { arranged, type Node } from '../search/tree.js';
 import { emptyView } from '../search/view.js';
 import { drawn, send as sendTo } from '../testing/drawn.js';
+import { ROWS } from '../testing/export.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import { AGAIN, useTypeahead, watchPresses, type TypeaheadInputs } from './search-typeahead.js';
 
 // Run as the page is drawn, there being no frame to wait for.
@@ -433,6 +436,55 @@ test('a range just taken keeps the line saying what goes after it as the names l
   expect(before).toEqual({ rows: [], active: -1, footer: hint('cp', wordAt('cp', 2)) });
   expect(before.footer).toBeDefined();
   expect(after).toEqual(before);
+});
+
+test('a search typed before the export opens is read again as it does, a word of it being a tag there', async () => {
+  const rows = [{ ...ROWS[0], nickname: null, tags: ['Baby'] }] as Row[];
+
+  vi.stubGlobal('Element', EventTarget);
+  vi.stubGlobal('document', { addEventListener() {}, getElementById: () => null });
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  /** What the box reads its search as, each time it does, with the export opened once `step` has been taken. */
+  async function reads(step: (box: ReturnType<typeof useTypeahead>) => void) {
+    const read: string[] = [];
+    let box = {} as ReturnType<typeof useTypeahead>;
+
+    const Box = ({ rows: held }: Pick<TypeaheadInputs, 'rows'>) => {
+      box = useTypeahead({
+        rows: held,
+        unshortened: 'baby',
+        setTree: (tree: Node) => read.push(arranged(tree)),
+        setView() {},
+        setEditing() {},
+        dropTyped() {},
+        known: new Map(),
+        views: new Map(),
+        named: [],
+        view: emptyView(),
+      } as unknown as TypeaheadInputs);
+
+      return null;
+    };
+
+    const root = drawn(h(Box, { rows: null }));
+
+    options.debounceRendering = queueMicrotask;
+    box.inputRef.current = { value: 'baby', focus() {}, setSelectionRange() {} } as unknown as HTMLInputElement;
+    step(box);
+    await nextTask();
+    box.stopTyping({ relatedTarget: null } as FocusEvent);
+    await nextTask();
+    render(h(Box, { rows }), root);
+    await nextTask();
+
+    return read;
+  }
+
+  expect(await reads((box) => box.onInput({} as InputEvent))).toEqual(['eggsonly', 'baby']);
+
+  // A box only opened has nothing typed in it, so a link's search stays as the link has it.
+  expect(await reads((box) => box.startTyping())).toEqual([]);
 });
 
 test('text typed is not read while a press is down on Group or the sort, which the results could move', () => {

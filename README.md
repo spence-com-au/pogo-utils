@@ -387,7 +387,7 @@ Three costs are worth knowing. An `any` **multiplies** where an `all` adds, so a
 great many characters; the converter refuses past a thousand clauses, or past fifty thousand pills between them, rather
 than build a string no search box could hold. A clause that asks nothing is dropped — a pill with no bounds filled in
 yet, or a group with nothing in it, asks nothing and is read that way rather than guessed at. A term typed without the
-number it needs, as in `shiny & buddy`, is left out too, and a line under the box says so. It says as much where a
+number it needs, as in `fire & attack`, is left out too, and a line under the box says so. It says as much where a
 number past what a term goes to was read as the nearest one it does go to, as in `14attack`. And the conversion only
 means what it says if a comma binds tighter than an ampersand, which is the one thing everything here rests on — and
 which the [community phrase list](https://leidwesen.github.io/SearchPhrases/) states outright for this search box: "`&`
@@ -452,9 +452,11 @@ It is an **import rather than a second composer**. Nothing in it writes a string
 and the one composer takes it from there, so the pills it leaves can be pressed and edited like any others. A word the
 catalogue knows arrives as its own pill, so `shiny` arrives as the Status term and `cp1500-3000` as a span pill with its
 two ends set — boxes where the range counts, named dropdowns where it names, so `buddy2-5` arrives reading _Good Buddy_
-to _Best Buddy_; `1-151` arrives as _Gen 1_, that being the term which already spells it. Anything else is a name, which
-is what the game does with a word it does not know. A species typed without its signs, accents or spaces arrives as the
-game spells it, `mrmime` as `mr. mime`, unless a nickname or a tag in the open export is spelt the way it was typed.
+to _Best Buddy_; `1-151` arrives as _Gen 1_, that being the term which already spells it. A term or a buddy level typed
+by its name in the list arrives as that row, so `tagged` is `#`. Anything else is a name, which is what the game does
+with a word it does not know. A species typed without its signs, accents or spaces arrives as the game spells it,
+`mrmime` as `mr. mime`. Either stays as it was typed where a nickname in the open export starts with it or a tag there
+is it, as the game finds those by it.
 
 Both of the game's spellings of each operator are read: `&` and `|` are _and_, `,` and `;` and `:` are _or_, and `!`
 rules out what follows — a bracket included, which arrives as the other junction with its pills turned, De Morgan being
