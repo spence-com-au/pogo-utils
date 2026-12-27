@@ -68,8 +68,11 @@ export interface Spacing {
   /** What is between one card and the next, and twice what is between a card's art and its name. */
   gap: number;
 
-  /** The line the number is on, which a picture without numbers goes without. */
+  /** The line the number is on. */
   top: number;
+
+  /** What there is in place of that line in a picture without numbers, enough to keep each Pokémon on its card. */
+  bare: number;
 
   /** How tall a card's art is. */
   stage: number;
@@ -77,9 +80,9 @@ export interface Spacing {
 
 /** How close together the cards can go, by the words the dialog offers it in. */
 export const SPACINGS = {
-  Wide: { card: 136, padding: 8, gap: 8, top: 20, stage: 84 },
-  Normal: { card: 112, padding: 6, gap: 4, top: 14, stage: 74 },
-  Tight: { card: 100, padding: 4, gap: 2, top: 12, stage: 74 },
+  Wide: { card: 136, padding: 8, gap: 8, top: 20, bare: 20, stage: 84 },
+  Normal: { card: 112, padding: 6, gap: 4, top: 14, bare: 4, stage: 74 },
+  Tight: { card: 100, padding: 4, gap: 2, top: 12, bare: 6, stage: 74 },
 } satisfies Record<string, Spacing>;
 
 /** How wide a line of a card's text can be. */
@@ -126,9 +129,9 @@ export function layOut(
   spacing: Spacing,
   widthOf: Record<'title' | 'name' | 'extra', (line: string) => number>,
 ): { heading: string[]; placed: Placed[]; width: number; height: number; scale: number } {
-  const { margin, head, titleLine, nameLine, extraLine, sprite } = SIZES;
+  const { margin, head, titleLine, nameLine, extraLine } = SIZES;
   const { card: across, padding, gap, stage } = spacing;
-  const top = cards.some(({ number }) => number !== '') ? spacing.top : Math.max(0, sprite - stage - padding);
+  const top = cards.some(({ number }) => number !== '') ? spacing.top : spacing.bare;
   const columns = Math.max(3, Math.ceil(Math.sqrt(cards.length)));
   const width = 2 * margin + columns * (across + gap) - gap;
   const heading = wrapped(title, width - 2 * margin, widthOf.title);

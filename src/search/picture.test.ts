@@ -42,10 +42,10 @@ test('the cards go in the results’ order, each row as tall as its tallest card
   expect(height).toBe((fourth?.y ?? 0) + (fourth?.height ?? 0) + SIZES.margin);
 });
 
-test.each(Object.entries(SPACINGS))(
-  'a picture spaced %s closes up the line of numbers it has none of, and keeps each Pokémon on its card',
-  (_, spacing) => {
-    const cards = Array.from({ length: 9 }, () => card());
+test('a picture without numbers closes up their line but for a wide one, and keeps each Pokémon on its card', () => {
+  const cards = Array.from({ length: 9 }, () => card());
+
+  const saved = Object.values(SPACINGS).map((spacing) => {
     const numbered = laidOut(cards, { spacing });
 
     const bare = laidOut(
@@ -53,13 +53,16 @@ test.each(Object.entries(SPACINGS))(
       { spacing },
     );
 
-    expect(bare.height).toBeLessThan(numbered.height);
-
     for (const { y, stageY } of [...numbered.placed, ...bare.placed]) {
       expect(stageY + spacing.stage - SIZES.sprite).toBeGreaterThanOrEqual(y);
     }
-  },
-);
+
+    return numbered.height - bare.height;
+  });
+
+  expect(saved).toEqual([0, expect.any(Number), expect.any(Number)]);
+  expect(Math.min(...saved.slice(1))).toBeGreaterThan(0);
+});
 
 test('a title too long for one line runs on to more, and the cards make way for it', () => {
   const short = laidOut([card()]);
