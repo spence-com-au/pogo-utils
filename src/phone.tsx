@@ -589,6 +589,13 @@ export function Phone() {
     };
   }, []);
 
+  // The panel is where an export carried over a reload was opened, and where what comes of it is said.
+  useEffect(() => {
+    if (inventory.resumed) {
+      setOpen(true);
+    }
+  }, [inventory.resumed]);
+
   // Asked at every opening rather than kept, the charge being a part that moves, and again for a phone connected or
   // taken back from a battle while the panel is open.
   useEffect(() => {
