@@ -439,7 +439,7 @@ test('a range just taken keeps the line saying what goes after it as the names l
 });
 
 test('a search typed before the export opens is read again as it does, a word of it being a tag there', async () => {
-  const rows = [{ ...ROWS[0], nickname: null, tags: ['Baby'] }] as Row[];
+  const rows = [{ ...ROWS[0], nickname: null, tags: ['Baby', 'Keepers'] }] as Row[];
 
   vi.stubGlobal('Element', EventTarget);
   vi.stubGlobal('document', { addEventListener() {}, getElementById: () => null });
@@ -453,14 +453,14 @@ test('a search typed before the export opens is read again as it does, a word of
     const Box = ({ rows: held }: Pick<TypeaheadInputs, 'rows'>) => {
       box = useTypeahead({
         rows: held,
-        unshortened: 'baby',
+        unshortened: 'baby, keepers',
         setTree: (tree: Node) => read.push(arranged(tree)),
         setView() {},
         setEditing() {},
         dropTyped() {},
         known: new Map(),
         views: new Map(),
-        named: [],
+        named: ['Keepers'],
         view: emptyView(),
       } as unknown as TypeaheadInputs);
 
@@ -470,7 +470,11 @@ test('a search typed before the export opens is read again as it does, a word of
     const root = drawn(h(Box, { rows: null }));
 
     options.debounceRendering = queueMicrotask;
-    box.inputRef.current = { value: 'baby', focus() {}, setSelectionRange() {} } as unknown as HTMLInputElement;
+    box.inputRef.current = {
+      value: 'baby, keepers',
+      focus() {},
+      setSelectionRange() {},
+    } as unknown as HTMLInputElement;
     step(box);
     await nextTask();
     box.stopTyping({ relatedTarget: null } as FocusEvent);
@@ -481,7 +485,7 @@ test('a search typed before the export opens is read again as it does, a word of
     return read;
   }
 
-  expect(await reads((box) => box.onInput({} as InputEvent))).toEqual(['eggsonly', 'baby']);
+  expect(await reads((box) => box.onInput({} as InputEvent))).toEqual(['eggsonly,filter(Keepers)', 'baby,keepers']);
 
   // A box only opened has nothing typed in it, so a link's search stays as the link has it.
   expect(await reads((box) => box.startTyping())).toEqual([]);
