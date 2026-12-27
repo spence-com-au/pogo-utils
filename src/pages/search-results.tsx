@@ -1806,7 +1806,7 @@ export function Results({
       <section class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
         <div class="results-head">
           <h2 id="resultsLabel" aria-live="polite">
-            <span key={pills}>Can't check {pills} against your export</span>
+            Can't check {pills} against your export
           </h2>
         </div>
         {whyUnchecked(found.unchecked, tree, filters).map((why) => (
@@ -1849,13 +1849,10 @@ export function Results({
          * The count sits inside a button so the whole heading row is the fold control, matching the Filters panel
          * above. `aria-live` stays on the `<h2>`, so a screen reader still reads the new count out even while the grid
          * is folded — a reader editing the query can tell what a change does without unfolding.
-         *
-         * Each new count is a new element. A browser translating the page puts elements of its own in place of the text
-         * it finds, so a count written into the old text would never be seen, while a new element is translated too.
          */}
         <h2 id="resultsLabel" aria-live="polite">
           <button type="button" class="fold" aria-controls="resultsBody" aria-expanded={!folded} onClick={onFold}>
-            <span key={heading}>{heading}</span>
+            {heading}
           </button>
         </h2>
         {/*
