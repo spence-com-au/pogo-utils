@@ -790,7 +790,11 @@ body[data-page='pokedex'] {
     accent-color: var(--go);
   }
 
-  .feeds .name {
+  /* The lines that say the name or the search of a filter, either of which can be one long word. */
+  .pgsharp p,
+  .feeds .name,
+  .feeds .note,
+  .feeds .deleted {
     overflow-wrap: anywhere;
   }
 
@@ -827,7 +831,6 @@ body[data-page='pokedex'] {
   .feeds .deleted {
     flex: 1;
     min-width: 0;
-    overflow-wrap: anywhere;
   }
 
   .pgsharp form p:not(:empty) {
