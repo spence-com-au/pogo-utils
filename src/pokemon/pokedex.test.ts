@@ -4,6 +4,7 @@ import { classesOf, type PokemonClass } from '../core/game-master.mts';
 import { siteGameMaster } from '../testing/game-master.mts';
 import CLASSES from './classes.json' with { type: 'json' };
 import { speciesNamed } from './pokedex.ts';
+import { ALOLA, HISUI } from './regions.ts';
 
 /**
  * The site's game master rather than the tests' copy in `testing/game-master.mts`: the classes are vended from it, so
@@ -51,4 +52,23 @@ test('a species that comes only from Eggs, research and the GO Pass does not spa
   ].filter(({ spawns }) => spawns);
 
   expect(spawning.map(String)).toEqual([]);
+});
+
+test('what spawns is what the game’s own news puts in the wild, in events alone or not', () => {
+  // Each under "Wild Encounters": Twilight Wishes, Spark’s Caretaking Quest, Tropical Paradise and Final Justice.
+  const wild = [
+    speciesNamed('ROCKRUFF'),
+    speciesNamed('RAICHU').region(ALOLA),
+    speciesNamed('EXEGGUTOR').region(ALOLA),
+    speciesNamed('SNEASEL').region(HISUI),
+  ];
+
+  expect(wild.filter(({ spawns }) => !spawns).map(String)).toEqual([]);
+
+  // Each among those "not normally found in the wild" in the news of the 30th anniversary.
+  const elsewhere = ['SHEDINJA', 'ZOROARK', 'LARVESTA', 'VOLCARONA', 'MUDSDALE', 'MORPEKO', 'MAUSHOLD', 'DUDUNSPARCE']
+    .map(speciesNamed)
+    .flatMap((species) => [species, ...species.variants.map(({ pokemon }) => pokemon)]);
+
+  expect(elsewhere.filter(({ spawns }) => spawns).map(String)).toEqual([]);
 });
