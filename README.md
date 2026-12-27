@@ -407,8 +407,8 @@ at another page, Back or a reload it is back in the box, with the line that says
 While the reader types, [`src/search/complete.ts`](src/search/complete.ts) tints each word by what it reads as — a term
 in its category's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
 terms whose label, word or alias it matches, each range by its phrase, each atom empty with the caret between its
-brackets, each named level, the move slots, the open export's tags behind a `#`, the species, the first of them with its
-family, and the filters, costumes and forms by name, as `filter(Tradeable)` for `tradeable`. That list is eight rows at
+brackets, each named level, the move slots, the open export's tags behind a `#`, the species (the first of them with its
+family) and the filters, costumes and forms by name, as `filter(Tradeable)` for `tradeable`. That list is eight rows at
 most, with each row's kind beside it, so a reader who has not found theirs types on rather than reads on. Once a row is
 taken at the end of the search, the next term typed gets an `&` in front of it by itself, as it does after _Type to
 add_, whether it starts with a letter, a `(` or a `!`. One taken behind a `)` gets a joiner in front of it. One taken in

@@ -17,8 +17,8 @@
  * query rules out, and every ball and background (`possible`).
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
- * an empty atom, every named level by its own word and the move slots — with the species list behind them, and the
- * filters, costumes and forms by name, or the open export's tags where the word starts with a `#`.
+ * an empty atom, every named level by its own word and the move slots — with the species list and the filters, costumes
+ * and forms by name behind them, or the open export's tags where the word starts with a `#`.
  */
 
 import { ATOMS, inLine, isAtomName, NATIVE, quoted, type Answer } from './atoms.js';
