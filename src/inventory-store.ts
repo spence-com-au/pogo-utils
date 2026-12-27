@@ -94,8 +94,11 @@ export interface PendingReplace {
   next: Trainer;
 }
 
-/** What a tab tells the site's other tabs: another copy kept in place of the last, a Forget or a folder picked. */
-export type KeptNotice = { type: 'kept' } | { type: 'forgot' } | { type: 'folder' };
+/**
+ * What a tab tells the site's other tabs: another copy kept in place of the last, by whether it is of a `file` the
+ * reader opened, a Forget or a folder picked.
+ */
+export type KeptNotice = { type: 'kept'; file: boolean } | { type: 'forgot' } | { type: 'folder' };
 
 /** What is used of a BroadcastChannel, so a test can pass its own. */
 export interface KeptChannel {
@@ -304,10 +307,10 @@ export class InventoryStore extends Store {
 
   /**
    * Tells the site's other browser tabs over `channel` each time the kept copy changes here, and follows them as they
-   * tell this one: a read off the phone in the tab with the phone turn shows in every tab, and a Forget forgets in
-   * every tab. A tab showing the demo phone's made-up rows keeps them, and one partway through a read or a prompt of
-   * its own lets that finish, its outcome being the newer. Where that brings nothing, as a read that fails or a prompt
-   * turned down, the tab then shows what the other one kept.
+   * tell this one: a read off the phone in the tab with the phone turn shows in every tab, a file opened in another tab
+   * leaves the phone here unread, and a Forget forgets in every tab. A tab showing the demo phone's made-up rows keeps
+   * them, and one partway through a read or a prompt of its own lets that finish, its outcome being the newer. Where
+   * that brings nothing, as a read that fails or a prompt turned down, the tab then shows what the other one kept.
    */
   share(channel: KeptChannel): void {
     this.#channel = channel;
@@ -333,6 +336,11 @@ export class InventoryStore extends Store {
       if (this.#madeUp) {
         void this.#lookForOwn();
       } else if (!this.#busy()) {
+        // As `#land` does for a file opened here, or the tab the phone goes to next would read it over the file.
+        if (notice.file) {
+          this.#phones.leaveUnread();
+        }
+
         void this.restore();
       }
 
@@ -368,7 +376,7 @@ export class InventoryStore extends Store {
 
     // Asked once the look is over, as an export read here can land during it.
     if (this.#unsaved === null && kept !== undefined && (kept?.at ?? null) !== this.readAt) {
-      this.#heard({ type: kept === null ? 'forgot' : 'kept' });
+      this.#heard(kept === null ? { type: 'forgot' } : { type: 'kept', file: false });
     }
   }
 
@@ -386,7 +394,7 @@ export class InventoryStore extends Store {
    */
   async restored(): Promise<void> {
     this.#unsaved = null;
-    this.#channel?.postMessage({ type: 'kept' });
+    this.#channel?.postMessage({ type: 'kept', file: false });
 
     if (this.#picked) {
       this.#picked = { folder: this.#picked.folder, modified: Number.NaN };
@@ -791,7 +799,10 @@ export class InventoryStore extends Store {
       if (willKeep) {
         void this.#mark(landed.rows);
         this.#unsaved = kept;
-        this.#written = this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
+        this.#written = this.#keep((store) => store.put(kept, LATEST), {
+          type: 'kept',
+          file: source === 'file',
+        });
 
         void this.#written.then((written) => {
           if (written && this.#unsaved === kept) {
