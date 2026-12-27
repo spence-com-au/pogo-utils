@@ -888,6 +888,8 @@ export function Sorting({
  * terms over every Pokémon, which is too long to spend on each change to the search. It is worked out a slice at a
  * time, with a bar to show how far it has got, and pressing again copies what it found without working it out again.
  * What it found, or is still working out, goes once the Pokémon found change.
+ *
+ * What draws it puts a `.stand-in` row around it, which in an open group it shares with the way back.
  */
 export function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: readonly Row[]; judge: Judge }) {
   const [found, setFound] = useState<{ search: StandIn | null; copied: boolean; press: number } | null>(null);
@@ -983,7 +985,7 @@ export function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; ma
   // when asked for. Where the clipboard refused, the layout effect above opens it. It sits in a read-only text box so
   // that Select All, by keys or a phone's menu, takes the search rather than the whole page.
   return (
-    <div class="stand-in offer">
+    <>
       {standIn !== null && (
         <button type="button" class="back" aria-disabled={busy} onClick={copy}>
           Copy a search for these
@@ -1016,7 +1018,7 @@ export function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; ma
           />
         </details>
       )}
-    </div>
+    </>
   );
 }
 
@@ -1930,7 +1932,11 @@ export function Results({
         canCopy={canCopy}
       />
 
-      {offered && opened === null && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
+      {offered && opened === null && judge !== null && (
+        <div class="stand-in offer">
+          <StandInCopy rows={rows} matches={wanted} judge={judge} />
+        </div>
+      )}
 
       {/*
        * The grid is not rendered while folded — rather than kept in the DOM under `hidden` — because its virtualiser
@@ -1950,10 +1956,12 @@ export function Results({
       <div id="resultsBody" hidden={folded}>
         {!folded && opened !== null && (
           <>
-            <button ref={backRef} type="button" class="back" onClick={leaveGroup}>
-              ← All groups
-            </button>
-            {offered && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
+            <div class="way-back stand-in offer">
+              <button ref={backRef} type="button" class="back" onClick={leaveGroup}>
+                ← All groups
+              </button>
+              {offered && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
+            </div>
             <Grid
               key="opened"
               items={opened.rows}
