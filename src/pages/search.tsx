@@ -40,10 +40,12 @@ import {
   loadCollapsed,
   lookup,
   opened,
+  ownPressed,
   referable,
   storeCollapsed,
   toggled,
   views,
+  type OwnFilter,
 } from '../search/filters.js';
 import { asLayout, laidOut, layoutOf } from '../search/layout.js';
 import { current } from '../search/optimise.js';
@@ -427,6 +429,19 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   function openNaming() {
     filters.setUnsaved(false);
     namingRef.current?.showModal();
+  }
+
+  /**
+   * The search saved as a filter. Where it named the filter it was saved over, the box goes on with what was saved, as
+   * pressing that filter puts it in: the name finds the new filter by now, so `!filter(Nundo)` saved as Nundo would
+   * leave the box searching for the opposite.
+   */
+  function onSaved({ label, fragment: kept }: OwnFilter) {
+    setSaveLabel('Saved');
+
+    if (kept !== keeping) {
+      edit(() => ownPressed(label, fromFragment(kept).tree));
+    }
   }
 
   /**
@@ -888,7 +903,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       </main>
 
       <SearchHelp dialogRef={helpRef} open={helping} onClose={() => setHelping(false)} />
-      <SavingDialog dialogRef={namingRef} filters={filters} fragment={keeping} onSaved={() => setSaveLabel('Saved')} />
+      <SavingDialog dialogRef={namingRef} filters={filters} fragment={keeping} onSaved={onSaved} />
     </>
   );
 }
