@@ -86,12 +86,13 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
   /*
    * The species that declare their forms over more than one `addForms`, held here and not only printed. For these the
    * order in `pokedex.ts` is the only thing saying which form stands for the species — a second call scopes a trailing
-   * modifier and claims nothing about display order — so a thirteenth is a species whose leading group is suddenly
-   * load-bearing and which nobody has checked. That is the case this list exists to stop passing quietly; four of the
-   * twelve are also pinned below to the form the game shows.
+   * modifier and claims nothing about display order — so an eighteenth is a species whose leading group is suddenly
+   * load-bearing and which nobody has checked. That is the case this list exists to stop passing quietly; all but 479,
+   * 648, 800 and 999 are also pinned below to the form the game shows.
    */
   expect(stderr).toContain(
-    '12 species split their forms over several calls — 327, 479, 550, 555, 648, 666, 669, 670, 671, 800, 931, 999',
+    '17 species split their forms over several calls — 327, 479, 550, 555, 648, 666, 669, 670, 671, 676, 681, 746, ' +
+      '774, 778, 800, 931, 999',
   );
 
   /*
@@ -130,8 +131,10 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
     550: 'pm550.fRED_STRIPED.icon.png',
     555: 'pm555.fSTANDARD.icon.png',
     666: 'pm666.fICY_SNOW.icon.png',
+    676: 'pm676.fNATURAL.icon.png',
     681: 'pm681.fSHIELD.icon.png',
     745: 'pm745.fMIDDAY.icon.png',
+    746: 'pm746.fSOLO.icon.png',
     774: 'pm774.fMETEOR.icon.png',
     778: 'pm778.fDISGUISED.icon.png',
     854: 'pm854.fPHONY.icon.png',
