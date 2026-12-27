@@ -499,10 +499,10 @@ body[data-page='search'] {
   }
 
   button.use:hover:not(:disabled),
-  .output button.copy:hover:not(:disabled),
+  .output button.copy:hover:not([aria-disabled='true']),
   .output button.save:hover:not(:disabled),
   .naming button.confirm:hover:not(:disabled),
-  .sending button.confirm:hover:not(:disabled, [aria-disabled='true']),
+  .sending button.confirm:hover:not([aria-disabled='true']),
   .syntax button.confirm:hover,
   .mon-detail button.confirm:hover {
     filter: brightness(1.05);
@@ -548,14 +548,20 @@ body[data-page='search'] {
    * broken button, where an outline reads as one waiting for something to do.
    */
 
-  .output button.copy:disabled,
+  .output button.copy[aria-disabled='true'],
   .naming button.confirm:disabled,
-  .sending button.confirm:is(:disabled, [aria-disabled='true']) {
+  .sending button.confirm[aria-disabled='true'] {
     border-color: var(--border);
     background: transparent;
     color: var(--muted);
     font-weight: 500;
     cursor: default;
+
+    /* A contrast theme greys only what is `disabled`, and would draw the others as if they could be pressed. */
+    @media (forced-colors: active) {
+      border-color: GrayText;
+      color: GrayText;
+    }
   }
 
   /**
@@ -683,6 +689,18 @@ body[data-page='search'] {
   .tools button.ghost:hover {
     border-color: var(--accent);
     color: var(--accent);
+  }
+
+  /* The notes, as far apart as the card's rows. With none up they are out of the column, which would leave a gap. */
+
+  .output .notes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .output .notes:not(:has(> :not([hidden]))) {
+    position: absolute;
   }
 
   /**

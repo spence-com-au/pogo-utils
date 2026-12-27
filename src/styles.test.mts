@@ -1363,6 +1363,15 @@ test('Tracks marks today and a new event, and Search a lucky Pokémon, in a cont
   expect(forcedIn('search').get('.mon.lucky .portrait outline')).toBe('2px solid');
 });
 
+test('Copy and Send on Search are in the grey of a contrast theme while they are off', () => {
+  const forced = forcedIn('search');
+
+  for (const off of [".output button.copy[aria-disabled='true']", ".sending button.confirm[aria-disabled='true']"]) {
+    expect(forced.get(`${off} color`), off).toBe('GrayText');
+    expect(forced.get(`${off} border-color`), off).toBe('GrayText');
+  }
+});
+
 test('the words of the Pokédex region list keep clear of the starters and of each other, however large', () => {
   const declared = declaredIn('pokedex');
 

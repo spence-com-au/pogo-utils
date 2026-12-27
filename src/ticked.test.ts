@@ -8,7 +8,7 @@
 import { expect, test } from 'vitest';
 
 import { read } from './search/parse.js';
-import { spans } from './ticked.js';
+import { spans, ticked } from './ticked.js';
 
 /**
  * Both halves of what `spans` promises, for any message at all: an odd number of pieces, so the last one is prose and
@@ -27,6 +27,12 @@ test('a sentence is split on its backtick pairs', () => {
   expect(spans('the game has no `gen1`')).toEqual(['the game has no ', 'gen1', '']);
   expect(spans('`a` and `b`')).toEqual(['', 'a', ' and ', 'b', '']);
   expect(spans('no ticks at all')).toEqual(['no ticks at all']);
+});
+
+test('no empty text is drawn beside a span at either end, as Preact would write it over again with the page', () => {
+  expect(ticked('`a` and `b`').filter((part) => typeof part !== 'object')).toEqual([' and ']);
+  expect(ticked('no ticks at all')).toEqual(['no ticks at all']);
+  expect(ticked('')).toEqual([null]);
 });
 
 test('an unpaired tick leaves the sentence prose rather than opening a span it cannot close', () => {

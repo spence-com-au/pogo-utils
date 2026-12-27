@@ -1,13 +1,14 @@
 /**
- * What the Search page has a screen reader read out of the search in its box, off the page as a link opens it, and once
- * the search is copied.
+ * What the Search page has a screen reader read out: the search in its box, off the page as a link opens it, that the
+ * search was copied, and the notes under it, which also say why Copy is off.
  */
 
 import { h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { nameFragment } from '../search/query.js';
+import { emptyState, nameFragment, toFragment } from '../search/query.js';
 import { drawn, press } from '../testing/drawn.js';
+import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import SearchPage from './search.js';
 
@@ -63,4 +64,93 @@ test('Copy says that it copied the search, in a region that was there before', a
   });
 
   expect(copied).toEqual(['shiny']);
+});
+
+/** The page opened on `query`, with the notes under the box as they are when asked. */
+function opened(query: string) {
+  const page = drawn(h(SearchPage, { query }));
+  const region = [...page.getElementsByTagName('div')].find((one) => one.getAttribute('role') === 'status');
+
+  return {
+    page,
+    region,
+
+    /** The notes in the region that are not hidden. */
+    notes: () =>
+      [...(region?.childNodes ?? [])]
+        .filter((one) => (one as Element).hasAttribute('hidden') === false)
+        .map((one) => one.textContent),
+
+    /** The page drawn again on `next`, and once more with what that changed. */
+    onto(next: string) {
+      render(h(SearchPage, { query: next }), page);
+      render(h(SearchPage, { query: next }), page);
+    },
+  };
+}
+
+/** The link to what is typed. */
+const linkTo = (query: string) => toFragment({ ...emptyState(), tree: treeOf(query) });
+
+const LOCAL = linkTo('level(50) & shiny');
+
+test('a note comes up in a region that was there before it, alone of what is in there', () => {
+  const { page, region, notes, onto } = opened('q=A1_Tshiny');
+
+  expect(region?.getAttribute('aria-atomic')).toBe('false');
+  expect(notes()).toEqual([]);
+
+  onto(LOCAL);
+
+  expect(notes()).toEqual([expect.stringMatching(/^This search uses level\(50\), which only works locally/)]);
+  expect([...page.getElementsByTagName('div')]).toContain(region);
+});
+
+test('the notes on a link are there as the page is first drawn, so none comes up once it is open', () => {
+  for (const query of [LOCAL, 'q=A2_Tshiny_Tnosuchterm', linkTo('!counter'), linkTo('filter(nosuch)')]) {
+    const { notes, onto } = opened(query);
+    const first = notes();
+
+    expect(first, query).toHaveLength(1);
+    onto(query);
+    expect(notes(), query).toEqual(first);
+  }
+});
+
+test('Copy can be reached while it is off, does nothing and is described by the notes that say why', () => {
+  const writeText = vi.fn(async () => undefined);
+  const pairs = Array.from({ length: 11 }, (_, at) => `A2_Na${at}_Nb${at}`).join('_');
+
+  vi.stubGlobal('window', { isSecureContext: true });
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+  /** Whether Copy is off on `query`, and the start of each note it is described by. */
+  function copyOn(query: string) {
+    const { page } = opened(query);
+    const copy = [...page.getElementsByTagName('button')].find((one) => one.getAttribute('aria-label') === 'Copy');
+    const notes = [...page.getElementsByTagName('p')];
+
+    expect(copy?.hasAttribute('disabled')).toBe(false);
+    press(copy as Element);
+
+    return {
+      off: copy?.getAttribute('aria-disabled') === 'true',
+      why: copy
+        ?.getAttribute('aria-describedby')
+        ?.split(' ')
+        .map((id) => notes.find((one) => one.getAttribute('id') === id)?.textContent?.slice(0, 16)),
+    };
+  }
+
+  expect(copyOn(LOCAL)).toEqual({ off: true, why: ['This search uses'] });
+  expect(copyOn(linkTo('filter(nosuch) & level(50)'))).toEqual({
+    off: true,
+    why: ['This search uses', 'This browser has'],
+  });
+  expect(copyOn(`q=O11_${pairs}`)).toMatchObject({ off: true, why: [expect.any(String)] });
+  expect(copyOn('')).toEqual({ off: true, why: undefined });
+  expect(writeText).not.toHaveBeenCalled();
+
+  expect(copyOn(linkTo('!counter'))).toEqual({ off: false, why: undefined });
+  expect(writeText).toHaveBeenCalledOnce();
 });
