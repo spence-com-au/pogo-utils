@@ -11,7 +11,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { AutoHold } from './auto-hold.js';
 import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
-import { PhoneTurn, type Channel } from './phone-turn.js';
+import { PhoneTurn, whereabouts, type Channel, type Elsewhere } from './phone-turn.js';
 
 /** Every tab a test opened, closed after it so no lock or channel outlives it. */
 let opened: { close(): void }[] = [];
@@ -148,7 +148,7 @@ function tab(id: string, { device, name }: ReturnType<typeof site>, { visible = 
 /** Lets a round of locks and messages go by, for a test that something did not happen. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-const PIXEL = { name: 'Pixel 8', lent: false, unread: null };
+const PIXEL = { name: 'Pixel 8', lent: false, busy: false, unread: null };
 
 test('the first tab has the turn and holds the phone, and the next waits, saying which phone the first holds', async () => {
   const shared = site();
@@ -383,7 +383,8 @@ test('a tab out of view keeps the phone while a send is walking it, and hands it
   const sending = first.store.using(() => new Promise<void>((resolve) => (done = resolve)));
   const second = tab('second', shared);
 
-  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual(PIXEL));
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual({ ...PIXEL, busy: true }));
+  expect(whereabouts(second.turn.elsewhere as Elsewhere)).toBe('Pixel 8 is busy in another tab');
   second.show();
   first.hide();
   await settle();

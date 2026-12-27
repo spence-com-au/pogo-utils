@@ -15,8 +15,8 @@
  *
  * Only one of the site's browser tabs can hold the phone, the one with the phone turn, in `phone-turn.ts`: the first
  * opened, then the next one as it closes, and the one in view where the tab with it is out of view and has no battle
- * running. Another tab's panel names the phone and says it is connected there, or in a battle there, with a Use here
- * button that moves it, and its dot is an outline. Disconnect's block reaches every tab.
+ * running. Another tab's panel names the phone and says it is connected there, with a Use here button that moves it, or
+ * in a battle or being sent filters there, and its dot is an outline. Disconnect's block reaches every tab.
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
  * it is held, and offers to read it again or open a copy of the export instead. On Android, where the browser can keep
@@ -43,7 +43,7 @@ import { inventoryStore, useInventory, type InventoryStore, type KeptFolder } fr
 import { JsonFileButton } from './json-file-button.js';
 import { LOCALE } from './locale.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
-import { phoneTurn, useCanConnect, usePhoneTurn } from './phone-turn.js';
+import { phoneTurn, useCanConnect, usePhoneTurn, whereabouts } from './phone-turn.js';
 import { behindPanel, closeOnBackdrop, useDismiss } from './popover.js';
 import { onBroughtBack, onSavedElsewhere } from './saved-elsewhere.js';
 import { KEY_PREFIX } from './storage-namespace.js';
@@ -835,7 +835,7 @@ export function Phone() {
       : lent !== null
         ? `${lent.name} is in a battle`
         : elsewhere !== null
-          ? `${elsewhere.name} is ${elsewhere.lent ? 'in a battle' : 'connected'} in another tab`
+          ? whereabouts(elsewhere)
           : 'No phone connected';
 
   return (
@@ -880,7 +880,13 @@ export function Phone() {
 
           <section class="menu-section">
             {elsewhere ? (
-              <p class="menu-note">{elsewhere.lent ? 'In a battle in another tab.' : 'Connected in another tab.'}</p>
+              <p class="menu-note">
+                {elsewhere.lent
+                  ? 'In a battle in another tab.'
+                  : elsewhere.busy
+                    ? 'Another tab is sending filters to it.'
+                    : 'Connected in another tab.'}
+              </p>
             ) : lent ? (
               <p class="menu-note">In a battle.</p>
             ) : phone === null ? (
@@ -911,8 +917,8 @@ export function Phone() {
                 </button>
               ) : elsewhere ? (
                 <>
-                  {/* A battle there keeps its phone until it stops. */}
-                  {!elsewhere.lent && (
+                  {/* A battle there keeps its phone until it stops, and a send would be cut off. */}
+                  {!elsewhere.lent && !elsewhere.busy && (
                     <button type="button" {...greyed(connecting, useHere)}>
                       Use here
                     </button>
