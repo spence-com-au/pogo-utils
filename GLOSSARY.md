@@ -115,7 +115,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo,
   Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one.
 - **Carried search:** The search of one of the reader's own search filters that a link has beside the filter's name. It
-  is put in place of the name in a browser with no filter of that name, and offered in one with another.
+  is put in place of the name in a browser with no filter of that name, and offered in one with another. A link has none
+  for a built-in filter, whose name alone means it, but the page offers its search in the same way.
 - **Game favourite:** A search saved in the game, under Favorite in its storage search panel. **Send to phone** saves
   the search filters the reader picks as game favourites. Not a PGSharp favourite.
 - **Search view:** The sort and grouping of the results, carried in the link.
