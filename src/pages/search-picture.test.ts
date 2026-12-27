@@ -51,7 +51,15 @@ function results(
   });
 
   const png = new Blob(['a picture']);
-  const canvas = { getContext: () => context, toBlob: (done: (blob: Blob) => void) => done(png) };
+  const widths: number[] = [];
+
+  const canvas = {
+    getContext: () => context,
+    toBlob: (done: (blob: Blob) => void) => done(png),
+    set width(width: number) {
+      widths.push(width);
+    },
+  };
 
   inventoryStore.rows = rows;
   inventoryStore.exportedOn = new Date(2026, 10, 30);
@@ -121,6 +129,7 @@ function results(
   const [form] = page.getElementsByTagName('form');
   const box = [...page.getElementsByTagName('input')].find((one) => one.getAttribute('id') === 'pictureTitle');
   const counts = [...page.getElementsByTagName('label')].find((one) => one.textContent?.includes('in each group'));
+  const [spacing] = page.getElementsByTagName('select');
   const dialog = { showModal: vi.fn(), close() {} };
 
   if (form !== undefined) {
@@ -142,12 +151,14 @@ function results(
   return {
     page,
     words,
+    widths,
     pictures,
     asked,
     png,
     button,
     box,
     counts: counts?.firstChild,
+    spacing,
     dialog,
     form,
     save,
@@ -196,6 +207,23 @@ test('leaves out how many each group holds where that is unticked, which only gr
   expect(words.slice(2).filter(Boolean)).toEqual(['Charmander', 'Pikachu']);
 
   expect(results(rows).counts).toBeUndefined();
+});
+
+test('spaces the cards as the reader picks', async () => {
+  const { widths, spacing, save } = results([pikachu]);
+
+  for (const value of ['Wide', 'Normal', 'Tight']) {
+    vi.mocked(download).mockClear();
+    send(spacing as Element, { type: 'change', currentTarget: { value } });
+    save();
+    await vi.waitFor(() => expect(download).toHaveBeenCalled());
+  }
+
+  // The canvas is emptied after each.
+  const [wide = 0, normal = 0, tight = 0] = widths.filter((width) => width > 0);
+
+  expect(wide).toBeGreaterThan(normal);
+  expect(normal).toBeGreaterThan(tight);
 });
 
 test('asks for every image at once, so that none waits on another', async () => {

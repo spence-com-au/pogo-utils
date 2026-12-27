@@ -16,13 +16,23 @@ import { greyed } from '../focus.js';
 import { LOCALE } from '../locale.js';
 import { closeOnBackdrop } from '../popover.js';
 import { dayOf } from '../search/detail.js';
-import { COLOURS, layOut, MOST_CARDS, SIZES, TEXT_WIDTH, type PictureCard, type Placed } from '../search/picture.js';
+import {
+  COLOURS,
+  layOut,
+  MOST_CARDS,
+  SIZES,
+  SPACINGS,
+  textWidth,
+  type PictureCard,
+  type Placed,
+  type Spacing,
+} from '../search/picture.js';
 import { passOverSecond } from './search-filters.js';
 import { CLOUDS, CORNERS, OVERLAYS } from './search-icons.js';
 
 /** The marks' height and width, and the clouds' width: twice what they are drawn at, for a picture at its sharpest. */
 const MARK = 16;
-const CLOUD = { width: SIZES.stage, height: (SIZES.stage * 15.5) / 59 };
+const CLOUD = { width: SIZES.sprite, height: (SIZES.sprite * 15.5) / 59 };
 
 /** One of the cards' icons as an image a canvas can draw, inked in `color`. */
 async function iconImage(icon: VNode, { width, height }: { width: number; height: number }, color?: string) {
@@ -97,18 +107,20 @@ interface Images {
   clouds: HTMLImageElement;
 }
 
-/** Draws one card where `layOut` put it. */
+/** Draws one card where `layOut` put it for `spacing`. */
 function drawCard(
   context: CanvasRenderingContext2D,
-  { card, x, y, height, name, extra }: Placed,
+  { card, x, y, height, stageY, name, extra }: Placed,
+  spacing: Spacing,
   { pictures, marks, clouds }: Images,
   font: (size: number, weight?: number) => string,
 ) {
-  const { card: across, padding, top, stage, nameLine, extraLine, gap } = SIZES;
+  const { sprite: size, nameLine, extraLine } = SIZES;
+  const { card: across, padding, gap, top, stage } = spacing;
+  const inside = textWidth(spacing);
   const middle = x + across / 2;
   const left = x + padding;
   const right = x + across - padding;
-  const head = y + padding + top;
   const art = card.art === null ? undefined : pictures.get(card.art);
   const sprite = card.sprite ? pictures.get(card.sprite) : undefined;
 
@@ -123,24 +135,20 @@ function drawCard(
   context.strokeStyle = COLOURS.border;
   context.stroke();
 
-  context.fillStyle = COLOURS.text;
-  context.font = font(14, 700);
-  context.fillText(card.number, middle, y + padding + top / 2);
-
   // The art fills the stage, cropped to its shape from the top, as the page's cards have it.
   if (art !== undefined) {
-    const share = Math.min(art.width / TEXT_WIDTH, art.height / stage);
-    const [width, tall] = [TEXT_WIDTH * share, stage * share];
+    const share = Math.min(art.width / inside, art.height / stage);
+    const [width, tall] = [inside * share, stage * share];
 
     context.save();
-    box(left, head, TEXT_WIDTH, stage, 6);
+    box(left, stageY, inside, stage, 6);
     context.clip();
-    context.drawImage(art, (art.width - width) / 2, 0, width, tall, left, head, TEXT_WIDTH, stage);
+    context.drawImage(art, (art.width - width) / 2, 0, width, tall, left, stageY, inside, stage);
     context.restore();
   }
 
   if (card.lucky) {
-    const glow = context.createRadialGradient(middle, head + stage / 2, 0, middle, head + stage / 2, stage / 2);
+    const glow = context.createRadialGradient(middle, stageY + stage / 2, 0, middle, stageY + stage / 2, stage / 2);
     const [inner, gold, edge] = COLOURS.lucky;
 
     // The stylesheet's 50% and 71% are of the way to the portrait's corner, and these of the way to its side.
@@ -148,32 +156,32 @@ function drawCard(
     glow.addColorStop(0.7, gold);
     glow.addColorStop(1, edge);
     context.fillStyle = glow;
-    context.fillRect(middle - stage / 2, head, stage, stage);
+    context.fillRect(middle - stage / 2, stageY, stage, stage);
   }
 
   if (sprite !== undefined) {
-    context.drawImage(sprite, middle - stage / 2, head, stage, stage);
+    context.drawImage(sprite, middle - size / 2, stageY + stage - size, size, size);
   } else if (card.sprite === null) {
     context.fillStyle = COLOURS.muted;
     context.font = font(28);
-    context.fillText('?', middle, head + stage / 2);
+    context.fillText('?', middle, stageY + stage / 2);
   }
 
   if (card.clouds) {
-    context.drawImage(clouds, middle - CLOUD.width / 2, head, CLOUD.width, CLOUD.height);
+    context.drawImage(clouds, middle - CLOUD.width / 2, stageY, CLOUD.width, CLOUD.height);
   }
 
   for (const corner of ['top-left', 'bottom-left', 'bottom-right'] as const) {
     const kinds = card.marks.filter((kind) => CORNERS[kind] === corner);
     const from = corner === 'bottom-right' ? right - kinds.length * (MARK + 3) + 3 : left;
-    const down = corner === 'top-left' ? y + padding : head + stage - MARK;
+    const down = corner === 'top-left' ? y + padding : stageY + stage - MARK;
 
     kinds.forEach((kind, index) => {
       const image = marks.get(kind);
       const at = from + index * (MARK + 3);
 
       // On a disc of the card's own colour over the art, so that a busy one does not hide it.
-      if (art !== undefined && corner !== 'top-left') {
+      if (art !== undefined) {
         box(at - 2, down - 2, MARK + 4, MARK + 4, MARK);
         context.fillStyle = COLOURS.panel;
         context.fill();
@@ -185,17 +193,21 @@ function drawCard(
     });
   }
 
-  let line = head + stage + gap / 2;
+  // Over the few pictures tall enough to reach it, and the disc of a mark beside it.
+  context.fillStyle = COLOURS.text;
+  context.font = font(14, 700);
+  context.fillText(card.number, middle, y + padding + top / 2);
+
+  let line = stageY + stage + gap / 2;
 
   const write = (lines: readonly string[], tall: number) => {
     for (const words of lines) {
       // Narrowed to fit where a word alone is wider than the card.
-      context.fillText(words, middle, line + tall / 2, TEXT_WIDTH);
+      context.fillText(words, middle, line + tall / 2, inside);
       line += tall;
     }
   };
 
-  context.fillStyle = COLOURS.text;
   context.font = font(13, 600);
   write(name, nameLine);
   context.fillStyle = COLOURS.muted;
@@ -231,7 +243,12 @@ async function pngOf(canvas: HTMLCanvasElement) {
  * how many of those failed to load.
  */
 async function pictureOf(
-  { cards, title, exportedOn }: { cards: readonly PictureCard[]; title: string; exportedOn: Date | null },
+  {
+    cards,
+    title,
+    spacing,
+    exportedOn,
+  }: { cards: readonly PictureCard[]; title: string; spacing: Spacing; exportedOn: Date | null },
   coming: ReturnType<typeof picturesOf>,
   signal: AbortSignal,
 ): Promise<{ png: Blob; failed: number }> {
@@ -264,7 +281,7 @@ async function pictureOf(
     return context.measureText(line).width;
   };
 
-  const { heading, placed, width, height, scale } = layOut(title, cards, {
+  const { heading, placed, width, height, scale } = layOut(title, cards, spacing, {
     title: widthIn(font(22, 700)),
     name: widthIn(font(13, 600)),
     extra: widthIn(font(11)),
@@ -298,7 +315,7 @@ async function pictureOf(
   context.textAlign = 'center';
 
   for (const one of placed) {
-    drawCard(context, one, { pictures, marks: new Map(marks), clouds }, font);
+    drawCard(context, one, spacing, { pictures, marks: new Map(marks), clouds }, font);
   }
 
   const png = await pngOf(canvas);
@@ -343,6 +360,7 @@ export function SavePicture<T>({
   // Kept once it is saved, so that saving it again does not have the reader say it again.
   const [typed, setTyped] = useState('');
   const [counts, setCounts] = useState(true);
+  const [spacing, setSpacing] = useState<keyof typeof SPACINGS>('Normal');
   const bare = !counts && uncounted !== null;
   const heading = bare ? uncounted : title;
 
@@ -405,6 +423,7 @@ export function SavePicture<T>({
         {
           cards: bare ? cards.map((card) => ({ ...card, number: '' })) : cards,
           title: typed.trim() || heading,
+          spacing: SPACINGS[spacing],
           exportedOn,
         },
         coming,
@@ -459,6 +478,17 @@ export function SavePicture<T>({
             autofocus
             onInput={(event) => setTyped(event.currentTarget.value)}
           />
+          <label for="pictureSpacing">Spacing</label>
+          <select
+            id="pictureSpacing"
+            class="field"
+            value={spacing}
+            onChange={(event) => setSpacing(event.currentTarget.value as keyof typeof SPACINGS)}
+          >
+            {Object.keys(SPACINGS).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
           {uncounted !== null && (
             <label class="toggle">
               <input type="checkbox" checked={counts} onChange={(event) => setCounts(event.currentTarget.checked)} />

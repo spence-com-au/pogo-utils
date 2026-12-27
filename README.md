@@ -552,8 +552,9 @@ group's Pokémon or the groups, with how many each holds. Each card has the CP, 
 background, the species and the costume, and leaves out the nickname, the favourite star and the moves. It holds 1,000
 cards at most, as smaller ones could not be read, so for more, group them or narrow the search. The button asks for a
 title to go over the cards, fetching their images meanwhile, and puts how many there are in its place where it is left
-empty. Over groups, it can leave out how many each holds. [`src/search/picture.ts`](src/search/picture.ts) lays it out
-and [`src/pages/search-picture.tsx`](src/pages/search-picture.tsx) draws it.
+empty. It also asks how close together the cards go, each Pokémon in a large picture coming out larger the closer they
+are. Over groups, it can leave out how many each holds. [`src/search/picture.ts`](src/search/picture.ts) lays it out and
+[`src/pages/search-picture.tsx`](src/pages/search-picture.tsx) draws it.
 
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:
 `shiny | group by species, form | sort by pokedex, !cp`. A `|` is the game's AND everywhere else, so only a part that is
