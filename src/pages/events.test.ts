@@ -93,6 +93,24 @@ test('the row a dismissed card leaves names its event, as several in a row look 
   expect(rows.map((row) => row.textContent)).toEqual(['UndoDismissed Event one', 'UndoDismissed Event three']);
 });
 
+test('the calendar opens on the month its history entry holds, and holds the one stepped to', () => {
+  const history = { state: { month: 2099 * 12 } as unknown, replaceState: (state: unknown) => (history.state = state) };
+
+  vi.stubGlobal('history', history);
+  localStorage.setItem(KEYS.view, JSON.stringify('calendar'));
+  eventStore.restored();
+  entry = { key: 'calendar' };
+
+  const page = drawn(h(EventsPage, { query: '' }));
+  const month = () => [...page.getElementsByTagName('span')].find((one) => one.getAttribute('class') === 'callabel');
+  const next = [...page.getElementsByTagName('button')].find((one) => one.getAttribute('aria-label') === 'Next month');
+
+  expect(month()?.textContent).toBe('January 2099');
+  press(next as Element);
+  expect(month()?.textContent).toBe('February 2099');
+  expect(history.state).toEqual({ month: 2099 * 12 + 1 });
+});
+
 test('Back shows only the new or dismissed events where they were left so, and a new visit every one', async () => {
   const feed = ['seen', 'new', 'dismissed'].map(feedEvent);
 
