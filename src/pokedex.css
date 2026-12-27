@@ -137,14 +137,13 @@ body[data-page='pokedex'] {
   }
 
   .dexroot {
+    /**
+     * The room kept clear of the bar floating over the foot of the screen: its height, which the page measures, and
+     * 50px more, so that the one line a hunt's grid adds to it does not come over the end of the page.
+     */
+    --bar: calc(var(--pinned-h) + 50px);
+
     color: var(--go-ink);
-  }
-
-  /* The height of the bar floating over the foot of the screen, which a hunt's grid adds the marking row to. */
-  --bar: 180px;
-
-  &:has(.marking) {
-    --bar: 230px;
   }
 
   /**

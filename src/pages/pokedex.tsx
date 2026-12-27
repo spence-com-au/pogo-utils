@@ -40,7 +40,7 @@ import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
-import { isFocusLost, pressOnce, showTabbedTo } from '../focus.js';
+import { isFocusLost, pressOnce, showTabbedTo, usePinned } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { toHash, writeQuery } from '../router.js';
@@ -440,6 +440,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     'entries will show no types, and a search for one will not find them',
   );
 
+  const barRef = useRef<HTMLElement>(null);
   const modesRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLDialogElement>(null);
@@ -484,6 +485,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   /** The Pokédex walk's file the reader picked, until they choose what to do with it. */
   const [picked, setPicked] = useState<Picked | null>(null);
 
+  usePinned(barRef, '.dexroot');
   useEffect(() => onSavedElsewhere(Object.values(MARK_KEYS), () => setMarks(loadMarks())), []);
 
   /**
@@ -740,7 +742,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        * Ahead of the grid here, though it is drawn over the foot of it, so that Tab gets to it without going through
        * every tile.
        */}
-      <nav class="dexbar" aria-label="Pokédex">
+      <nav ref={barRef} class="dexbar" aria-label="Pokédex">
         {state.mode !== 'pokemon' && (
           <div class="marking" onKeyDown={pressOnce}>
             <p role="status">
