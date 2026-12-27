@@ -50,6 +50,13 @@ const isKept = (value: unknown): value is Kept =>
   typeof (value as Kept).text === 'string' &&
   typeof (value as Kept).at === 'number';
 
+/** The kept record on IndexedDB, or null with none there. Throws where the browser refuses storage. */
+async function storedCopy(): Promise<Kept | null> {
+  const value: unknown = await inStore(DATABASE, STORE, 'readonly', (store) => store.get(LATEST));
+
+  return isKept(value) ? value : null;
+}
+
 /**
  * `inventory-read.ts`, fetched once a read starts. Where it or the game master does not load, the export is not at
  * fault, so what the reader can do stands in place of a read's result and the reason goes to the console.
@@ -319,6 +326,22 @@ export class InventoryStore extends Store {
       this.emit();
     } else {
       this.#forget();
+    }
+  }
+
+  /**
+   * The browser has brought this page back as it was before the reader went to another site, and the page has heard
+   * nothing of the other tabs meanwhile. So it looks whether the kept copy is still the one its rows came from, and
+   * does as if told where it is not. An export read here that the browser would not keep stays, as does the one on show
+   * where the browser refuses storage by now. The kept folder is left out: only Chrome keeps one, and it loads the page
+   * anew, as it does any that uses WebUSB.
+   */
+  async broughtBack(): Promise<void> {
+    const kept = await storedCopy().catch(() => undefined);
+
+    // Asked once the look is over, as an export read here can land during it.
+    if (this.#unsaved === null && kept !== undefined && (kept?.at ?? null) !== this.readAt) {
+      this.#heard({ type: kept === null ? 'forgot' : 'kept' });
     }
   }
 
@@ -801,15 +824,10 @@ export class InventoryStore extends Store {
    * what tells whether that export is kept.
    */
   async #readKept(): Promise<Kept | null> {
-    let value: unknown;
+    // Storage the browser refuses holds nothing.
+    const stored = await storedCopy().catch(() => null);
 
-    try {
-      value = await inStore(DATABASE, STORE, 'readonly', (store) => store.get(LATEST));
-    } catch {
-      /* Storage the browser refuses holds nothing. */
-    }
-
-    return this.#unsaved ?? (isKept(value) ? value : null);
+    return this.#unsaved ?? stored;
   }
 
   /** Whose the kept copy is, or null with none kept or where it names nobody. */
