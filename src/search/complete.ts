@@ -21,7 +21,7 @@
  */
 
 import { ATOMS, inLine, isAtomName, NATIVE, quoted, type Answer } from './atoms.js';
-import { costumeSpellings, costumeTitle } from './costumes.js';
+import { costumeSpellings, costumeTitle, titleSpellings } from './costumes.js';
 import {
   among,
   atomValue,
@@ -978,6 +978,8 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const names = offeredFor(word.atom, owned);
   const wantsExact = ATOMS.get(word.atom)?.exact === true && word.atom !== 'filter';
   const { findsMore, findsAlone } = findingAmong(word.atom, names);
+  const spellings =
+    word.atom === 'form' ? formNames(typed, owned) : word.atom === 'costume' ? titleSpellings : undefined;
 
   const row = (value: string, label: string, help?: string): Completion => ({
     writes: word.closed ? value : `${value})`,
@@ -990,7 +992,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   // Two names written alike are offered once, the first met, as `distinct` keeps them in what an export holds.
   const offered = new Set<string>();
 
-  return nearestFirst(names, atomValue(typed), word.atom === 'form' ? formNames(typed, owned) : undefined)
+  return nearestFirst(names, atomValue(typed), spellings)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
       const plain = atomValue(name);

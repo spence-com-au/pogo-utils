@@ -308,7 +308,16 @@ test('a costume is found by its title and by the game master’s name for it, qu
     expect(judged('costume', value, espeon), value).toBe(false);
   }
 
-  for (const value of ['go fest', 'gofest', '"GO Fest 2024 Sscarf"', '"Gofest 2024 Sscarf"']) {
+  // Its name in whole words holds the event, which the title does not.
+  for (const value of [
+    'day scarf',
+    'go fest',
+    'gofest',
+    'sscarf',
+    '"Day Scarf"',
+    '"GO Fest 2024 Sscarf"',
+    '"Gofest 2024 Sscarf"',
+  ]) {
     expect(judged('costume', value, espeon), value).toBe(true);
     expect(judged('costume', value, champion), value).toBe(false);
   }

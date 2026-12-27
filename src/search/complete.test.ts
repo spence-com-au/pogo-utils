@@ -718,6 +718,11 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
   expect(offeredAt('costume(2026|', owned).map((row) => row.label)).toEqual(['GO Fest 2026 Cap Red']);
   expect(offeredAt('nickname(pv|', owned).map((row) => row.label)).toEqual(['pvp: ultra', 'Great PvP']);
 
+  // One named by what is worn in place of a code is offered for that code in whole words too, which finds it.
+  const scarf = { costume: ['Holiday 2022', 'Day Scarf'] };
+
+  expect(offeredAt('costume(go fest 2024|', scarf).map((row) => row.label)).toEqual(['Day Scarf']);
+
   // Written as an atom can hold it: in the export's own case, with the punctuation an atom refuses turned to a space.
   expect(take('nickname(ul|)', 'pvp ultra', owned)).toBe('nickname(pvp ultra)|');
   expect(read('nickname(pvp ultra)').error).toBeNull();
@@ -735,7 +740,9 @@ test('with no export open, the atoms are offered every costume, form, ball and b
   expect(owned.costume).toContain('GO Fest 2026 Cap Red');
   expect(owned.costume).toContain('Holiday 2016');
   expect(new Set(owned.costume).size).toBe(owned.costume?.length);
-  expect(owned.costume).toEqual([...(owned.costume ?? [])].sort((one, other) => one.localeCompare(other)));
+  expect(owned.costume).toEqual(
+    owned.costume?.toSorted((one, other) => one.localeCompare(other, undefined, { numeric: true })),
+  );
 
   // The forms that are not costumes, and every ball in the game's own order, the two Safari Balls as one.
   expect(owned.form).toContain('Alola');
