@@ -1044,12 +1044,15 @@ body[data-page='events'] {
 
   .viewtoggle {
     display: inline-flex;
+    flex-wrap: wrap;
     border: 1px solid var(--border);
     border-radius: 8px;
     overflow: hidden;
   }
 
+  /* Growing to fill the lines they are on where a narrow window puts them on more than one. */
   .viewtoggle button {
+    flex: auto;
     padding: 8px 12px;
     border: none;
     border-radius: 0;
@@ -1085,7 +1088,7 @@ body[data-page='events'] {
   }
 
   .calbar .callabel {
-    min-width: 150px;
+    min-width: min(150px, 100%);
     font-size: 16px;
     font-weight: 700;
   }

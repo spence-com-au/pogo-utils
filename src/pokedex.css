@@ -470,13 +470,17 @@ body[data-page='pokedex'] {
   /* The switch into marking, at the far end over the tabs, and beside it what a press on a tile then does. */
   .marking {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
     pointer-events: none;
   }
 
+  /* As wide as its words, or as the room beside the buttons, with a line of its own where that is under 8em. */
   .marking p {
+    flex: 1 1 8em;
+    max-width: max-content;
     margin: 0;
     padding: 8px 16px;
     border-radius: 16px;
@@ -487,15 +491,18 @@ body[data-page='pokedex'] {
     box-shadow: 0 1px 4px rgb(0 0 0 / 10%);
   }
 
-  /* Drawn as nothing rather than taken out, since a live region that comes with its first message goes unannounced. */
+  /**
+   * Drawn as nothing rather than taken out, since a live region that comes with its first message goes unannounced. The
+   * margin takes back the gap after it, which would put the two buttons on lines of their own sooner.
+   */
   .marking p:empty {
+    margin-inline-end: -10px;
     padding: 0;
     box-shadow: none;
   }
 
   /* On a solid ground, as the words beside it are, since the tiles scroll under it and a pill lets them through. */
   .marking .ghost {
-    flex: 0 0 auto;
     background: var(--card);
     pointer-events: auto;
   }

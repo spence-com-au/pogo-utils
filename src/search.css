@@ -1113,6 +1113,7 @@ body[data-page='search'] {
   .naming .buttons,
   .sending .buttons {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 10px;
     margin-top: 14px;

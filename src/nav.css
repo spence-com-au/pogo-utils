@@ -221,6 +221,7 @@
 
 .read-bar-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -423,6 +424,7 @@
 
 .menu-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
