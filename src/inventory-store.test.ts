@@ -287,7 +287,7 @@ test('an export opened after an update is read once the page has loaded itself a
   expect(later.resumed).toBe(false);
 });
 
-test('an export opened after an update that the browser would not carry over a reload fails in plain words', async () => {
+test('an export the browser would not carry over the reload after an update fails in plain words', async () => {
   const store = new InventoryStore(phones);
 
   void updated();

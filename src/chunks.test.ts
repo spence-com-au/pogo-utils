@@ -202,7 +202,7 @@ test('a chunk a deploy took away while the document would ask before it goes is 
   expect(reload).toHaveBeenCalledTimes(1);
 });
 
-test('what the reader gave the page is kept before a reload for the next document, or nothing is reloaded', async () => {
+test('what the reader gave the page is kept before a reload, or nothing is reloaded', async () => {
   const loadChunk = await load();
 
   await expect(loadChunk(gone, async () => false)).rejects.toThrow('Failed to fetch dynamically imported module');
