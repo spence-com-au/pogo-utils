@@ -46,6 +46,9 @@ const root = byId('root');
 // the preferences for the first time, so no save falls between the two.
 onSavedElsewhere(Object.values(KEYS), () => eventStore.savedElsewhere());
 
+// The computer may have gone to another time zone while the tab was out of view, as on a flight.
+document.addEventListener('visibilitychange', () => eventStore.followZone());
+
 for (const store of [pgsharpReleaseStore, coinBagReleaseStore]) {
   onSavedElsewhere([store.acknowledgedKey], () => void store.savedElsewhere());
 }
