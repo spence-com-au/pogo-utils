@@ -943,6 +943,16 @@ test("the layer behind Search's lists covers the pinned search, and neither the 
   expect(layer).toBeLessThan(Number(bar.get('.topbar z-index')));
 });
 
+test("the headings of Search's lists are inside them in Safari", () => {
+  // Floated, a legend is laid out in its fieldset, but Safari does so only where that is a block (#2678).
+  const declared = declaredIn('search');
+
+  for (const list of ['.group-fields', '.sort-orders']) {
+    expect(declared.get(`${list} legend float`)).toBe('left');
+    expect(declared.get(`${list} display`) ?? 'block').toBe('block');
+  }
+});
+
 test('the Pokédex tabs show part of the next one beside the one they scroll to', () => {
   // A row that ends with the open tab looks complete, though more of them follow (#2682).
   const declared = declaredIn('pokedex');

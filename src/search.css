@@ -1801,10 +1801,8 @@ body[data-page='search'] {
   .sort-orders {
     position: absolute;
     z-index: 1;
-    display: grid;
-    gap: 2px;
     margin: 6px 0 0;
-    padding: 8px 12px 10px;
+    padding: 8px 12px;
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--panel);
@@ -1834,15 +1832,16 @@ body[data-page='search'] {
     min-width: min(13em, 100%);
   }
 
-  .group-fields[hidden],
-  .sort-orders[hidden] {
-    display: none !important;
-  }
+  /**
+   * Floated, or the browser would draw the heading across the list's top edge. Safari ignores the float where the list
+   * is a grid or a flex box, so it is neither: its rows are set below the heading by `clear` and apart by margins.
+   */
 
   .group-fields legend,
   .sort-orders legend {
     float: left;
     width: 100%;
+    margin-bottom: 2px;
     padding: 4px 0 6px;
     color: var(--muted);
     font-size: 12px;
@@ -1852,13 +1851,16 @@ body[data-page='search'] {
   .sort-orders button {
     display: flex;
     min-height: 36px;
+    clear: left;
     gap: 10px;
     align-items: center;
+    margin: 0 0 2px;
     font-size: 14px;
     cursor: pointer;
   }
 
   .sort-orders button {
+    width: 100%;
     padding: 0;
     border-radius: 4px;
   }
