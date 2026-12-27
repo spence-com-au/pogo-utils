@@ -1118,6 +1118,8 @@ test('a number past what a term goes to is said to be read as another, with what
     ['3-12defence', 'For the Defence IV itself, type `defense(3-12)`, which works on this page only.'],
     ['15hp', 'For the HP IV itself, type `stamina(15)`.'],
     ['100-hp', 'For its HP, type `hp100-`.'],
+    ['600hp', '`600hp` was read as `4hp`.'],
+    ['100-600hp', '`100-600hp` was read as `4hp`.'],
     ['year2026-3', 'For one month, type `caught(2026-03)`, which works on this page only.'],
     ['year2010-2030', '`year2010-2030` was read as `year2016-2030`.'],
     ['20attack', '`20attack` was read as `4attack`.'],

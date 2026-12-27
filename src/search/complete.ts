@@ -1602,7 +1602,8 @@ export function whyLeftOut(phrase: string) {
 
 /**
  * What to type for a span that `range` has no such number for, and what that asks for: an IV as its own number rather
- * than its bar, the HP that `100hp` may be, or the month that `year2026-12` is. Undefined where nothing asks for it.
+ * than its bar, the HP that `100hp` may be, or the month that `year2026-12` is. Undefined where nothing asks for it, as
+ * nothing does for `600hp`: `hp600` would be read as another number in its turn.
  */
 function insteadOf(range: Range, span: string) {
   const iv = ATOMS.get(NATIVE.find(({ pill }) => pill.kind === 'range' && pill.id === range.id)?.atom ?? '');
@@ -1612,7 +1613,7 @@ function insteadOf(range: Range, span: string) {
     ...(iv === undefined ? [] : [{ asks: `the ${iv.label} itself`, typed: `${iv.name}(${span})` }]),
     ...(range.id === 'ivhp' ? [{ asks: 'its HP', typed: `hp${span}` }] : []),
     ...(range.id === 'year' && /^\d+-\d+$/.test(month) ? [{ asks: 'one month', typed: `caught(${month})` }] : []),
-  ].find(({ typed }) => read(typed).tree !== null);
+  ].find(({ typed }) => read(typed).tree !== null && whyChanged(typed).length === 0);
 }
 
 /**
