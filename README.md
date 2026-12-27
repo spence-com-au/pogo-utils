@@ -517,9 +517,10 @@ nothing else would be said; a family reads `Pikachu family`, and nothing beside 
 costume the export gives by a number newer than the game data's is grouped as every name it could be, apart from each of
 them, and reads `Unknown costume` where those are more than four; a form the game data does not know, which is most
 often a new costume, reads `Unknown form` and `Unknown costume`; and the picture is drawn from the grouped fields alone,
-so a group not split by shiny is drawn in its ordinary colours unless every Pokémon the search finds is shiny, and one
-not split by form as its species, in the picture the Pokédex draws it in, while a group of more than one species, as a
-family can be, draws none.
+so a group not split by shiny is drawn in its ordinary colours, and one not split by form as its species, in the picture
+the Pokédex draws it in, while a group of more than one species, as a family can be, draws none. Where every Pokémon the
+search finds is shiny, lucky, shadow, purified, Dynamax or Gigantamax, or has the same background, the groups are drawn
+so all the same.
 
 The game gives some costumes and backgrounds one name, as GO Wild Area 2026. Where a group of each would read the same,
 the background's reads `GO Wild Area 2026 background`.

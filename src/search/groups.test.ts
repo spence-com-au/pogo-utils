@@ -562,6 +562,44 @@ test('groups are drawn shiny only where every Pokémon the search finds is shiny
   expect(shiny(found.slice(1), ['species'])).toEqual([true, true, true]);
 });
 
+test('groups are drawn lucky, shadow or the like only where every Pokémon the search finds is', () => {
+  const plain = { lucky: false, shadow: false, purified: false, max: null, background: 'none' } as const;
+  const barcelona = { backgroundName: 'Barcelona', backgroundImage: 'lc_CitySafari2023_barcelona_2023' };
+
+  const drawn = (one: Partial<Row>, two: Partial<Row>) => {
+    const found = [
+      { ...row(1), ...plain, ...one },
+      { ...row(5), ...plain, ...two },
+    ];
+
+    return groupsOf(found, ['species'], 'number').map((group) => sampleOf(group, drawnBy(found, ['species'])));
+  };
+
+  const marks: Partial<Row>[] = [
+    { lucky: true },
+    { shadow: true },
+    { purified: true },
+    { max: 'dynamax' },
+    { max: 'gigantamax' },
+    { background: 'location', ...barcelona },
+  ];
+
+  for (const mark of marks) {
+    expect(drawn(mark, mark)).toEqual([expect.objectContaining(mark), expect.objectContaining(mark)]);
+    expect(drawn(mark, {})).toEqual([expect.objectContaining(plain), expect.objectContaining(plain)]);
+  }
+
+  // Both have a background, both a badge or both a Max form, but not the same one.
+  expect(drawn({ background: 'location', ...barcelona }, { background: 'location', backgroundName: 'Seoul' })).toEqual([
+    expect.objectContaining(plain),
+    expect.objectContaining(plain),
+  ]);
+  expect(drawn({ shadow: true, max: 'dynamax' }, { purified: true, max: 'gigantamax' })).toEqual([
+    expect.objectContaining(plain),
+    expect.objectContaining(plain),
+  ]);
+});
+
 test("a costume drawn on a form is drawn on its group's card, which does not name the form", () => {
   const costumeIcons = ['Average', 'Super'].map((form) => ({
     dex: 710,
