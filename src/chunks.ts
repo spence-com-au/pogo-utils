@@ -43,6 +43,10 @@ const reloadedInto = (() => {
 /** Why a chunk is not to be had while the document has something under way that a reload would end. */
 export class ReloadHeldOff extends Error {}
 
+/** What the reader can do about a chunk `loadChunk` could not load, going by what it threw. */
+export const unloadedAdvice = (e: unknown) =>
+  e instanceof ReloadHeldOff ? 'Try again once the phone is free.' : 'Check your connection and try again.';
+
 /**
  * Whether the browser would ask the reader before it lets the document go, as it does while a phone is in a battle or
  * being sent filters. Heard from whatever has asked it to, so that nothing has to tell this module as well.
