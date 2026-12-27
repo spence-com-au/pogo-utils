@@ -175,7 +175,7 @@ test('saves every Pokémon found by its species, whatever the reader calls it, w
   const { words, pictures, png, save, said } = results(rows);
 
   save();
-  await vi.waitFor(() => expect(download).toHaveBeenCalledWith(png, 'pokemon-2026-12-01.png', 'image/png'));
+  await vi.waitFor(() => expect(download).toHaveBeenCalledWith(png, '100 Pokémon 2026-12-01.png', 'image/png'));
 
   expect(words.slice(0, 2)).toEqual(['100 Pokémon', expect.stringMatching(/^As of .*2026$/)]);
   expect(words.filter((word) => word.startsWith('CP '))).toHaveLength(100);
@@ -318,6 +318,7 @@ test('goes by the title typed for it, or by the count where that is blank', asyn
   titled.save(' Trades for Sam ');
   await vi.waitFor(() => expect(download).toHaveBeenCalled());
   expect(titled.words[0]).toBe('Trades for Sam');
+  expect(vi.mocked(download).mock.lastCall?.[1]).toMatch(/^Trades for Sam \d{4}-\d\d-\d\d\.png$/);
   expect(titled.words).not.toContain('1 Pokémon');
 
   const blank = results([pikachu]);
@@ -325,6 +326,20 @@ test('goes by the title typed for it, or by the count where that is blank', asyn
   blank.save('  ');
   await vi.waitFor(() => expect(download).toHaveBeenCalled());
   expect(blank.words[0]).toBe('1 Pokémon');
+});
+
+test('cuts a long title short in the name of the file, but not in the picture', async () => {
+  const title = '✨🎁'.repeat(100);
+  const { words, save } = results([pikachu]);
+
+  save(title);
+  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+
+  const name = vi.mocked(download).mock.lastCall?.[1] ?? '';
+
+  expect(words.join('')).toContain(title);
+  expect(name).toMatch(/^(✨🎁){25} \d{4}-\d\d-\d\d\.png$/u);
+  expect(new TextEncoder().encode(name).length).toBeLessThan(244);
 });
 
 test('asks for no title for more cards than could be read, and says what to do', () => {

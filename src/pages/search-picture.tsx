@@ -418,6 +418,7 @@ export function SavePicture<T>({
     }
 
     const { controller, coming } = early.current ?? fetchImages();
+    const chosen = typed.trim() || heading;
 
     early.current = null;
     working.current = controller;
@@ -430,7 +431,7 @@ export function SavePicture<T>({
       const { png, failed } = await pictureOf(
         {
           cards: bare ? cards.map((card) => ({ ...card, number: '' })) : cards,
-          title: typed.trim() || heading,
+          title: chosen,
           spacing: SPACINGS[spacing],
           exportedOn,
         },
@@ -438,7 +439,11 @@ export function SavePicture<T>({
         controller.signal,
       );
 
-      download(png, `pokemon-${dated(new Date())}.png`, 'image/png');
+      // A browser takes out what a file's name cannot hold, but Chromium saves nothing under one of over 244 bytes on
+      // Linux, and a character can be four.
+      const named = [...chosen].slice(0, 50).join('');
+
+      download(png, `${named} ${dated(new Date())}.png`, 'image/png');
       setLabel('Saved');
 
       if (failed > 0) {
