@@ -5,9 +5,17 @@
 import { h } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { DEMO_SERIAL } from './demo-serial.js';
 import { inventoryStore } from './inventory-store.js';
-import { ReadBar, Yours } from './phone.js';
-import { drawn } from './testing/drawn.js';
+import { phoneStore } from './phone-store.js';
+import { Phone, ReadBar, Yours } from './phone.js';
+import { drawn, press } from './testing/drawn.js';
+
+vi.mock('preact/hooks', async (original) => ({
+  ...(await original<object>()),
+  useEffect() {},
+  useLayoutEffect() {},
+}));
 
 /** What is drawn in the red of a failure. */
 const failures = (part: Element) =>
@@ -36,6 +44,33 @@ test('the Pokédex is said to be marked from them only once it is', () => {
 
   marked.mockReturnValue(true);
   expect(yours().textContent).toContain(MARKED);
+});
+
+test('Forget is offered for the reader’s own Pokémon with the demo phone held, and not for the demo phone’s', () => {
+  const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(true);
+
+  Object.assign(phoneStore, { phone: { serial: DEMO_SERIAL, name: 'Demo phone' } });
+  onTestFinished(() => {
+    Object.assign(phoneStore, { phone: null });
+    madeUp.mockRestore();
+  });
+
+  /** The buttons in the panel, once a press on the phone button opens it. */
+  const offered = () => {
+    const bar = drawn(h(Phone, null));
+    const buttons = bar.getElementsByTagName('button');
+
+    press(buttons[0] as Element);
+
+    const panel = [...bar.getElementsByTagName('section')].at(-1) as Element;
+
+    return [...panel.getElementsByTagName('button')].map(({ textContent }) => textContent);
+  };
+
+  expect(offered()).not.toContain('Forget');
+
+  madeUp.mockReturnValue(false);
+  expect(offered()).toContain('Forget');
 });
 
 test('Pokémon that were read are not drawn as a failure', () => {

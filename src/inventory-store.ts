@@ -250,6 +250,11 @@ export class InventoryStore extends Store {
     return this.rows !== null && this.#marked.has(this.rows);
   }
 
+  /** Whether the rows on show are the demo phone's made-up ones, which are kept nowhere. */
+  get madeUp(): boolean {
+    return this.#madeUp;
+  }
+
   /** Has `rows` marked on the Pokédex, and tells the store's readers once they are. */
   async #mark(rows: readonly Row[]): Promise<void> {
     if (await this.#own(rows)) {
