@@ -22,6 +22,7 @@
 
 import { said } from '../errors.js';
 import { ATOMS, isAtomName } from './atoms.js';
+import { asCode } from './kinds.js';
 import { bounded, IDS_BY_TERM, RANGES, RANGES_BY_ID, SHORTCUTS, SITE_WORDS, SPAN, type Range } from './terms.js';
 import { group, isGroup, NESTING, type Junction, type Leaf, type Node } from './tree.js';
 
@@ -454,7 +455,7 @@ function parse(all: readonly Token[], inBox: boolean): Node {
         throw new Error(
           isAtomName(inBox ? inGameWords(name) : name)
             ? `An \`&\` or a \`,\` is missing in front of \`${name}\``
-            : `There is no function called \`${name}\``,
+            : `There is no function called ${asCode(name)}`,
         );
       }
     }
@@ -475,7 +476,7 @@ function parse(all: readonly Token[], inBox: boolean): Node {
     throw new Error(
       over.kind === 'close'
         ? 'A `)` has no `(` to close'
-        : `An \`&\` or a \`,\` is missing in front of \`${over.text}\``,
+        : `An \`&\` or a \`,\` is missing in front of ${asCode(over.text)}`,
     );
   }
 

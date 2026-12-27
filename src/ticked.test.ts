@@ -11,9 +11,9 @@ import { read } from './search/parse.js';
 import { spans, ticked } from './ticked.js';
 
 /**
- * Both halves of what `spans` promises, for any message at all: an odd number of pieces, so the last one is prose and
- * every `<code>` the sentence opened is one it closed; and a join on the tick that gives the message back, so nothing
- * has been dropped or merged away on the way.
+ * Both halves of what `spans` promises: for any message at all, an odd number of pieces, so the last one is prose and
+ * every `<code>` the sentence opened is one it closed; and a join on the tick that gives back a message whose code is
+ * between single ones, so nothing has been dropped or merged away on the way.
  */
 const faithful = (message: string) => ({
   message,
@@ -41,17 +41,13 @@ test('an unpaired tick leaves the sentence prose rather than opening a span it c
   }
 });
 
-test('a refusal quoting a tick the reader typed keeps it, and keeps the rest of the sentence prose', () => {
-  /*
-   * The reachable case: a name holding a tick, the box splitting on commas and leaving everything else alone, so the
-   * token this refusal quotes is the reader's own text. Seven ticks cannot be paired — before this, the stray one
-   * vanished off the page and the tail of the refusal was handed to `<code>`.
-   */
-  const refusal = read('(shiny)`a').error ?? '';
+test('a refusal sets what the reader typed as code whole, whatever ticks are in it', () => {
+  const coded = (typed: string) => spans(read(typed).error ?? '').filter((_, index) => index % 2 === 1);
 
-  expect([...refusal].filter((character) => character === '`')).toHaveLength(7);
-  expect(faithful(refusal)).toEqual(kept(refusal));
-
-  // The tick is still there to be read, in the prose at the end rather than swallowed as a delimiter.
-  expect(spans(refusal).at(-1)).toBe('a`');
+  expect(coded('a`b(c)')).toEqual(['a`b']);
+  expect(coded('(shiny)`a')).toEqual(['&', ',', '`a']);
+  expect(coded('(shiny) a``b `c`')).toEqual(['&', ',', 'a``b `c`']);
+  expect(coded('tag(a`b, c)')).toEqual(['tag(…)', 'tag(a`b),tag(c)']);
+  expect(coded('iv(4`0)')).toEqual(['4`0', '40-45', '40..']);
+  expect(coded('caught(`)')).toEqual(['`', '2024-06', '2024-06-01..2024-06-15']);
 });
