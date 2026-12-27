@@ -1448,17 +1448,24 @@ export function Results({
     }
   }, []);
 
+  /**
+   * How far down the window the top of the panel is, and where it is with the reader at its start: below the card that
+   * holds the search, which would otherwise cover the heading, and the gap the page leaves under it, read off the page
+   * rather than copied out of the stylesheet.
+   */
+  function whereTop() {
+    const section = sectionRef.current;
+    const gap = section?.parentElement ? parseFloat(getComputedStyle(section.parentElement).rowGap) || 0 : 0;
+
+    return { top: section?.getBoundingClientRect().top ?? 0, start: coveredBySearch() + gap };
+  }
+
   /** Scrolls the top of the panel into view, where the reader is past it. */
   function toStart() {
-    // Below the card that holds the search, which would otherwise cover the heading, and the gap the page leaves
-    // under it, read off the page rather than copied out of the stylesheet.
-    const section = sectionRef.current;
-    const top = section?.getBoundingClientRect().top ?? 0;
-    const gap = section?.parentElement ? parseFloat(getComputedStyle(section.parentElement).rowGap) || 0 : 0;
-    const covered = coveredBySearch() + gap;
+    const { top, start } = whereTop();
 
-    if (top < covered) {
-      scrollBy({ top: top - covered });
+    if (top < start) {
+      scrollBy({ top: top - start });
     }
   }
 
@@ -1494,6 +1501,34 @@ export function Results({
       removeEventListener('resize', look);
       onPast(null);
     };
+  }, [headed]);
+
+  // The card that holds the search grows as the text in it turns back into pills, and Chrome and Firefox then keep the
+  // results where they were in the window, their heading now under the card. So a heading that was in sight is brought
+  // back into it.
+  useEffect(() => {
+    const search = headed ? document.querySelector('.output') : null;
+
+    if (search === null) {
+      return;
+    }
+
+    let { start } = whereTop();
+
+    const size = new ResizeObserver(() => {
+      const now = whereTop();
+
+      // Scrolled to the start, they can be a fraction of a pixel short of it.
+      if (now.top >= start - 1) {
+        toStart();
+      }
+
+      start = now.start;
+    });
+
+    size.observe(search);
+
+    return () => size.disconnect();
   }, [headed]);
 
   // A new search opens at its first result. By the search and not what it finds, which the export being read again can
