@@ -1112,6 +1112,14 @@ test('the round buttons of the Pokédex have the room their tags take, once one 
   expect(page).toContain('<div ref={actionsRef} class="actions">');
 });
 
+test('an icon on the Pokédex is no wider than its round button, which it would stretch into an oval', () => {
+  // Five share the width of a small phone at 200% zoom with a search on, at 22px each (#3109).
+  const declared = declaredIn('pokedex');
+
+  expect(declared.get('.round svg width')).toBe('min(28px, 100%)');
+  expect(declared.get('.round svg height')).toBe('auto');
+});
+
 test("a Pokémon's picture is as small in its details on Search as on the Pokédex, on a phone held sideways", () => {
   // At its full size it left no room for any of the details, and nothing said that there were more below it (#2665).
   const pictures = ['search.css', 'pokedex.css'].map((sheet) => {

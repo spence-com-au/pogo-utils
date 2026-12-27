@@ -1243,11 +1243,13 @@ export interface Waiting {
 }
 
 /**
- * The atom the caret is in, if any. Found through `words`, as the tints find it, so the two cannot disagree about where
- * one ends.
+ * The atom the caret is in, if any, which it is out of once behind the `)`. Found through `words`, as the tints find
+ * it, so the two cannot disagree about where one ends.
  */
 const atomAt = (text: string, caret: number) =>
-  words(text).find(({ start, end, leaf }) => leaf.kind === 'atom' && start < caret && caret <= end);
+  words(text).find(
+    ({ start, end, leaf, closed }) => leaf.kind === 'atom' && start < caret && (closed ? caret < end : caret <= end),
+  );
 
 /**
  * Whether the caret is where a value is still to be typed: between the brackets of an atom with nothing in them yet,
@@ -1320,9 +1322,7 @@ export function wordAt(text: string, caret: number): Word | null {
       }
     }
 
-    return caret >= from && caret <= to
-      ? { start: from, end: to, typed: text.slice(from, caret), atom: leaf.name, closed }
-      : null;
+    return caret >= from ? { start: from, end: to, typed: text.slice(from, caret), atom: leaf.name, closed } : null;
   }
 
   let start = caret;

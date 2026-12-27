@@ -23,22 +23,27 @@ import { KEY_PREFIX } from './storage-namespace.js';
 const RELOADED = `${KEY_PREFIX}chunks:reloaded`;
 
 /**
- * The build a failed import reloaded this document into, empty where that could not be told, or null where the document
- * is no such reload. Read once as it starts and cleared, so that the document after it, reloaded by the reader or
- * opened in a new tab, gets another try. Where storage is blocked `sessionStorage` throws rather than answer, and a
- * reload that could not be marked is never made.
+ * What the document before this one left under `key` for the one its reload brings, or null where it left nothing. Read
+ * once as this one starts and cleared, so that the document after it, reloaded by the reader or opened in a new tab,
+ * finds nothing. Where storage is blocked `sessionStorage` throws rather than answer, and nothing can be left.
  */
-const reloadedInto = (() => {
+export function leftAt(key: string): string | null {
   try {
-    const build = sessionStorage.getItem(RELOADED);
+    const left = sessionStorage.getItem(key);
 
-    sessionStorage.removeItem(RELOADED);
+    sessionStorage.removeItem(key);
 
-    return build;
+    return left;
   } catch {
     return null;
   }
-})();
+}
+
+/**
+ * The build a failed import reloaded this document into, empty where that could not be told, or null where the document
+ * is no such reload, which gets another try. A reload that could not be marked is never made.
+ */
+const reloadedInto = leftAt(RELOADED);
 
 /** Why a chunk is not to be had while the document has something under way that a reload would end. */
 export class ReloadHeldOff extends Error {}

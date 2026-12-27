@@ -560,9 +560,9 @@ test('a caret between an atom’s brackets is in its value, the atom’s commas 
   });
   expect(wordAt('iv()', 'iv('.length)).toEqual({ start: 3, end: 3, typed: '', atom: 'iv', closed: true });
 
-  // On the name, and past the `)`.
+  // On the name, and right behind the `)`, where another word could start.
   expect(wordAt(half, 'shiny & cost'.length)).toBeNull();
-  expect(wordAt('iv()', 'iv()'.length)).toBeNull();
+  expect(wordAt('iv()', 'iv()'.length)).toEqual({ start: 4, end: 4, typed: '' });
 
   // An atom never closed runs to the end of the text, so its value stops at the first punctuation, and past that the
   // caret is in no word.
@@ -1498,6 +1498,8 @@ test('a row taken behind a `)` does not run on to it', () => {
     ['(lucky, shadow)wat| & fire', 'water', '(lucky, shadow) & water| & fire'],
     ['iv(40-) | & fire', 'costume()', 'iv(40-) & costume(|) & fire'],
     ['iv(40-)wat|', 'water', 'iv(40-) & water|'],
+    ['iv(40-)| & fire', 'water', 'iv(40-) & water| & fire'],
+    ['(costume(fall)|, shadow)', 'water', '(costume(fall), water|, shadow)'],
 
     // A `!` typed between the two still rules the row out.
     ['(lucky, shadow)!| & fire', 'water', '(lucky, shadow) & !water| & fire'],
