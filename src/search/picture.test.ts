@@ -1,0 +1,52 @@
+/** Where the results picture puts each card, and that however many it holds it can be drawn and read. */
+
+import { expect, test } from 'vitest';
+
+import { layOut, MOST_CARDS, SIZES, wrapped, type PictureCard } from './picture.js';
+
+/** Seven to a letter, about what the picture's font takes at 13 pixels. */
+const widthOf = (line: string) => line.length * 7;
+
+const card = (name = 'Pikachu', extra = ''): PictureCard => ({
+  number: 'CP 500',
+  name,
+  extra,
+  marks: [],
+  lucky: false,
+  clouds: false,
+  sprite: null,
+  art: null,
+});
+
+const laidOut = (cards: PictureCard[]) => layOut(cards, { name: widthOf, extra: widthOf });
+
+test('text runs on to more lines rather than being cut short, a word too long for one having it to itself', () => {
+  expect(wrapped('Zacian (Hero of Many Battles)', 120, widthOf)).toEqual(['Zacian (Hero of', 'Many Battles)']);
+  expect(wrapped('a Supercalifragilistic one', 70, widthOf)).toEqual(['a', 'Supercalifragilistic', 'one']);
+  expect(wrapped('', 120, widthOf)).toEqual([]);
+});
+
+test('the cards go in the results’ order, each row as tall as its tallest card and clear of the next', () => {
+  const cards = ['Zacian (Hero of Many Battles)', 'Mew', 'Eevee', 'Ditto', 'Abra'].map((name) => card(name));
+  const { placed, height } = laidOut(cards);
+  const [first, second, third, fourth] = placed;
+
+  expect(placed.map((one) => one.card)).toEqual(cards);
+  expect([first, second, third].map((one) => one?.y)).toEqual(Array(3).fill(first?.y));
+  expect(second?.height).toBe(first?.height);
+  expect(second?.x).toBe((first?.x ?? 0) + SIZES.card + SIZES.gap);
+  expect(fourth).toMatchObject({ x: first?.x, y: (first?.y ?? 0) + (first?.height ?? 0) + SIZES.gap });
+  expect(fourth?.height).toBeLessThan(first?.height ?? 0);
+  expect(height).toBe((fourth?.y ?? 0) + (fourth?.height ?? 0) + SIZES.margin);
+});
+
+test('a few cards are drawn sharp, and as many as it holds fit a canvas on an iPhone with names that can be read', () => {
+  expect(laidOut([card()]).scale).toBe(2);
+
+  const { width, height, scale } = laidOut(
+    Array.from({ length: MOST_CARDS }, () => card('Pikachu', 'GO Fest 2026 Cap Red')),
+  );
+
+  expect(Math.floor(width * scale) * Math.floor(height * scale)).toBeLessThanOrEqual(4096 * 4096);
+  expect(13 * scale).toBeGreaterThan(9.5);
+});

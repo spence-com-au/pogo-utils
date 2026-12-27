@@ -542,6 +542,14 @@ and a sort of its own, and one that names neither leaves the reader's. All Poké
 by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort
 used to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
 
+**Save picture** downloads the cards as one PNG, to send to someone the list is for: `#remote trade` shows them every
+Pokémon you have marked for a Remote Trade. It holds what the page lists, in the same order: the Pokémon, an open
+group's Pokémon or the groups, with how many each holds. Each card has the CP, the picture with its marks and
+background, the species and the costume, and leaves out the nickname, the favourite star and the moves. It holds 1,000
+cards at most, as smaller ones could not be read, so for more, group them or narrow the search.
+[`src/search/picture.ts`](src/search/picture.ts) lays it out and
+[`src/pages/search-picture.tsx`](src/pages/search-picture.tsx) draws it.
+
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:
 `shiny | group by species, form | sort by pokedex, !cp`. A `|` is the game's AND everywhere else, so only a part that is
 `group by` naming fields the Group list holds or `sort by` naming sort keys counts, read from the end back (`tailOf`),
