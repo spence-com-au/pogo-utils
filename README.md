@@ -890,8 +890,10 @@ in memory instead.
 
 With no phone to hand, **Try the demo phone** beside **Connect** in 📱's panel holds a demo phone instead, which answers
 from recorded screens rather than an account, so each tab can be tried without one; **Disconnect** puts it away, and
-brings back your own Pokémon where its made-up ones took their place. It is offered only while no phone the site was
-allowed is plugged in, and the browser's chooser cannot list it, offering USB devices alone.
+brings back your own Pokémon where its made-up ones took their place. Its battle is a recorded video, which a browser
+without WebCodecs, such as Firefox for Android, cannot play, and the Battle tab says so there. The demo phone is offered
+only while no phone the site was allowed is plugged in, and the browser's chooser cannot list it, offering USB devices
+alone.
 
 The reader runs in the browser unchanged. [`png.mts`](src/core/png.mts) decodes with
 [fflate](https://github.com/101arrowz/fflate) rather than `node:zlib`, keeping both the `Viewport` chunk a stitch

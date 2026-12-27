@@ -1,11 +1,19 @@
 /**
  * The Battle tab's form read as `pnpm battle run` reads its flags, without a DOM around it: what each mode sends, what
- * a blank field means, and each refusal headed by the field it is about. And the form as the fragment carries it.
+ * a blank field means, and each refusal headed by the field it is about. And the form as the fragment carries it, and
+ * what the page says of the demo phone in a browser that can play its battle and in one that cannot.
  */
 
-import { expect, test } from 'vitest';
+import { h } from 'preact';
+import { afterEach, expect, test, vi } from 'vitest';
 
+import type { Phone } from '../core/browser/webusb.js';
+import { drawn } from '../testing/drawn.js';
 import { arrived, fieldsOf, fromFragment, optionsOf, toFragment, type Fields } from './battle.js';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const TRAINING: Fields = { mode: 'training', leader: 'spark', league: 'great', gblLeague: '', party: '', count: '' };
 const GBL: Fields = { mode: 'gbl', leader: 'spark', league: 'great', gblLeague: 'ultra', party: '', count: '' };
@@ -73,3 +81,47 @@ test('opens a bare fragment on what the run under way was started with, and any 
   expect(arrived('league=master&count=5', running)).toEqual({ ...TRAINING, league: 'master', count: '5' });
   expect(arrived('', undefined)).toEqual(TRAINING);
 });
+
+/**
+ * What the page says above the form and below it in a browser with no WebUSB, with `VideoDecoder` where `plays`, and
+ * whether Start can be pressed. The page asks what the browser has as it loads, so each is a page loaded afresh.
+ */
+async function opened({ plays, demo }: { plays: boolean; demo: boolean }) {
+  vi.resetModules();
+  vi.stubGlobal('isSecureContext', true);
+  vi.stubGlobal('VideoDecoder', plays ? {} : undefined);
+
+  const { DEMO_SERIAL, phoneStore } = await import('../phone-store.js');
+  const { default: BattlePage } = await import('./battle.js');
+
+  phoneStore.phone = demo ? ({ name: 'Demo phone', serial: DEMO_SERIAL } as Phone) : null;
+
+  const page = drawn(h(BattlePage, { query: '' }));
+  const [above, below] = [...page.getElementsByTagName('p')].map((one) => one.textContent);
+  const start = [...page.getElementsByTagName('button')].find((one) => one.textContent === 'Start');
+
+  return { above, below, canStart: start?.getAttribute('aria-disabled') === 'false' };
+}
+
+test('offers the demo phone, and plays on it, in a browser that can play its battle', async () => {
+  expect(await opened({ plays: true, demo: false })).toEqual({
+    above: expect.stringContaining('USB debugging on, or try the demo phone. The page') as unknown,
+    below: expect.stringMatching(/can’t connect to a phone.* Or try the demo phone/) as unknown,
+    canStart: false,
+  });
+  expect(await opened({ plays: true, demo: true })).toMatchObject({
+    below: 'Ready on the demo phone, which replays a recorded Training battle.',
+    canStart: true,
+  });
+});
+
+test.each([false, true])(
+  'says a browser that cannot play a battle cannot, with the demo phone held: %s',
+  async (demo) => {
+    expect(await opened({ plays: false, demo })).toEqual({
+      above: expect.stringContaining('USB debugging on. The page') as unknown,
+      below: 'This browser can’t play battles. Use Chrome or Edge on a computer or on Android.',
+      canStart: false,
+    });
+  },
+);
