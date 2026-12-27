@@ -6,7 +6,8 @@
  * phone without the chooser.
  *
  * A press of Connect or Use here in a tab that is waiting takes the turn at once by stealing the lock. The tab that had
- * it lets its phone go, gets back in line and says so, which sends the phone to the tab that took the turn.
+ * it lets its phone go, gets back in line and says so, which sends the phone to the tab that took the turn. Connect
+ * automatically turned on takes the turn as well, but only from a tab with no phone.
  *
  * The turn follows the tab in view as well. A waiting tab that comes into view, or opens in view, asks for it, and the
  * tab with it hands it over the same way once it is out of view and has no battle running: at once, or as it goes out
@@ -202,6 +203,19 @@ export class PhoneTurn extends Store {
           'browser’s settings, then load the page again.',
         { cause: error },
       );
+    }
+  }
+
+  /**
+   * Has this tab take the phone plugged in, as Connect automatically is turned on in it: `holder` is run where the tab
+   * has the turn, and the turn claimed where it has not, which runs it. A phone in another tab, held or in a battle,
+   * stays there. A browser that refuses the lock holds none, and says why at a press of Connect.
+   */
+  async hold(holder: Holder): Promise<void> {
+    if (this.mine) {
+      await holder.run();
+    } else if (this.elsewhere === null) {
+      await this.claim().catch(() => undefined);
     }
   }
 

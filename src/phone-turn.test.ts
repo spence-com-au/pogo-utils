@@ -67,12 +67,19 @@ interface Opening {
   /** Whether the tab opens in view, rather than behind another. */
   visible?: boolean;
 
+  /** Whether Connect automatically is on as the tab opens. */
+  on?: boolean;
+
   /** Opens the phone for its auto-hold, the phone claimed at once unless the test says otherwise. */
   take?: () => Promise<Phone>;
 }
 
 /** A tab of the site, opened: its turn started, so it gets in line and takes the phone if the turn is its own. */
-function tab(id: string, { device, name }: ReturnType<typeof site>, { visible = false, take }: Opening = {}) {
+function tab(
+  id: string,
+  { device, name }: ReturnType<typeof site>,
+  { visible = false, on = true, take }: Opening = {},
+) {
   const store = new PhoneStore();
   const closing = new AbortController();
   const watching: (() => void)[] = [];
@@ -120,6 +127,8 @@ function tab(id: string, { device, name }: ReturnType<typeof site>, { visible = 
     held: () => Promise.resolve(),
     mine: () => turn.mine,
   });
+
+  auto.enabled = on;
 
   const opening = {
     store,
@@ -484,6 +493,30 @@ test('with Connect automatically off, a tab coming into view leaves the phone wh
   second.show();
 
   await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+});
+
+test('Connect automatically turned on takes a phone no tab has, and leaves one that another tab holds', async () => {
+  const shared = site();
+  const first = tab('first', shared, { on: false });
+  const second = tab('second', shared, { on: false });
+
+  await settle();
+  expect(first.turn.mine).toBe(true);
+  expect(shared.device.by).toBeNull();
+
+  // In every tab through storage, and pressed in the second.
+  first.auto.enabled = true;
+  second.auto.enabled = true;
+  await second.turn.hold(second.auto);
+
+  await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+  await vi.waitFor(() => expect(first.turn.elsewhere).toEqual(PIXEL));
+
+  await first.turn.hold(first.auto);
+  await settle();
+
+  expect(first.turn.mine).toBe(false);
+  expect(shared.device.by).toBe('second');
 });
 
 test('a phone being opened as the turn moves is let go of once it opens, and goes to the tab with the turn', async () => {
