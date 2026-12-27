@@ -168,6 +168,48 @@ test('the button for the reader’s own Pokémon says that they are being read u
   expect(says()).toBe('Yours');
 });
 
+test('a kept export that could not be read back is said over the grid, with a way to try again', () => {
+  const restoring = vi.spyOn(inventoryStore, 'restoring', 'get').mockReturnValue(false);
+  const retry = vi.spyOn(inventoryStore, 'retry').mockResolvedValue();
+
+  onTestFinished(() => {
+    restoring.mockRestore();
+    retry.mockRestore();
+    Object.assign(inventoryStore, { rows: null, unread: null });
+  });
+
+  /** The line over the grid, where there is one, and the button beside it. */
+  const over = () => {
+    const [line] = [...drawn(h(PokedexPage, { query: '' })).getElementsByTagName('div')].filter(
+      (one) => one.getAttribute('class') === 'unread',
+    );
+
+    return { says: line?.textContent, button: line?.getElementsByTagName('button')[0] };
+  };
+
+  expect(over().says).toBeUndefined();
+
+  inventoryStore.unread = 'failed';
+  expect(over().says).toBe('Your Pokémon are kept, but could not be read just now.Try again');
+  press(over().button as Element);
+  expect(retry).toHaveBeenCalledOnce();
+
+  // The try it started, during which the button stays for the focus to stay on.
+  restoring.mockReturnValue(true);
+  expect(over().says).toBe('Reading your Pokémon…Try again');
+  press(over().button as Element);
+  expect(retry).toHaveBeenCalledOnce();
+
+  // One that no other try would read.
+  restoring.mockReturnValue(false);
+  inventoryStore.unread = 'corrupt';
+  expect(over().says).toBe("The export kept from last time can't be read. Open a new one with 📱 in the top bar.");
+
+  // Pokémon read since are the ones on show, whatever became of the kept ones.
+  inventoryStore.rows = ROWS;
+  expect(over().says).toBeUndefined();
+});
+
 test('the button for the reader’s own Pokémon counts the demo phone’s as the demo’s', () => {
   const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(false);
   const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => / \d+$/.test(name ?? ''));
