@@ -44,11 +44,11 @@ import {
   type Completion,
   type Owned,
 } from './complete.js';
-import { inForm, text as textNeedle } from './kinds.js';
+import { inForm, startsSpecies, text as textNeedle } from './kinds.js';
 import { PUNCTUATION, read } from './parse.js';
 import { copiesAs } from './query.js';
 import { SPECIES_NAMES } from './species.js';
-import { CATEGORIES, RANGES, TERMS_BY_ID } from './terms.js';
+import { CATEGORIES, IDS_BY_TERM, RANGES, TERMS_BY_ID } from './terms.js';
 import { arranged, isGroup, leafText, spanned } from './tree.js';
 import { emptyView, GROUP_FIELDS } from './view.js';
 import { JUDGE, ROWS } from '../testing/export.js';
@@ -1120,12 +1120,13 @@ test('every range phrase and move slot left without its value is dropped, the ph
 
   // Every one of them alone reads as a nickname, which nobody taking the row meant. HP and the HP IV both write `hp`.
   expect([...new Set(dropped.map((row) => row.writes))].sort()).toEqual(
-    ['@1', '@2', '@3', '@4', 'age', 'attack', 'buddy', 'candykm', 'countcandy', 'countcandyxl', 'cp', 'defense']
+    ['@1', '@2', '@3', '@4', 'age', 'attack', 'candykm', 'countcandy', 'countcandyxl', 'cp', 'defense']
       .concat(['distance', 'hp', 'maxguard', 'maxmove', 'maxspirit', 'year'])
       .sort(),
   );
   expect(finished('mega')).toBe('mega');
   expect(finished('count')).toBe('count');
+  expect(finished('buddy')).toBe('buddy');
   expect(finished('dynamax')).toBe('dynamax');
 });
 
@@ -1187,8 +1188,8 @@ test('a range phrase or a move slot with nothing after it is dropped, with its `
 test('what is left out of a search for want of a number or a move is said, and what goes after it', () => {
   const said = (text: string) => readBox(text).leftOut.map(whyLeftOut);
 
-  expect(said('!shiny & !buddy')).toEqual(['`buddy` needs a number, as in `buddy5`, so it was left out.']);
-  expect(said('Buddy | sort by cp')).toEqual(['`buddy` needs a number, as in `buddy5`, so it was left out.']);
+  expect(said('!shiny & !candykm')).toEqual(['`candykm` needs a number, as in `candykm20`, so it was left out.']);
+  expect(said('Candykm | sort by cp')).toEqual(['`candykm` needs a number, as in `candykm20`, so it was left out.']);
   expect(said('attack, hp & !(@1) & year & hp')).toEqual([
     '`attack` needs a number, as in `4attack`, so it was left out.',
     '`@1` needs a move after it, so it was left out.',
@@ -1269,6 +1270,61 @@ test('a species typed without its signs, accents or spaces is written as the gam
   expect(written('hooh', row({ nickname: 'HoOh 100' }))).toBe('hooh');
   expect(written('hooh, +hooh', row({ tags: ['Hooh'] }))).toBe('hooh,+ho-oh');
   expect(written('hooh', row({ nickname: 'Ho-Oh', tags: ['Hoohs'] }))).toBe('ho-oh');
+});
+
+test('a term or a buddy level typed by its name in the list is read as its row', () => {
+  // Each named in plain words, not `@ Fire` or `4 ★`, with what its row writes.
+  const named = [
+    ...CATEGORIES.flatMap(({ terms }) => terms.map(({ label, term }) => [label, term] as const)),
+    ...RANGES.flatMap(({ prefix, levels = [] }) => levels.map((level, at) => [level, `${prefix}${at}`] as const)),
+  ].filter(([label]) => /^[\p{Letter}\p{Number} ]+$/u.test(label));
+
+  expect(named).toHaveLength(95);
+
+  const readAs = (text: string, rows: readonly Row[] = []) => {
+    const { tree, leftOut } = readBox(text);
+
+    expect(leftOut, text).toEqual([]);
+
+    return tree === null ? null : speltOut(tree, rows);
+  };
+
+  for (const [label, term] of named) {
+    for (const typed of [label, label.toLowerCase(), fold(label)]) {
+      expect(readAs(typed), typed).toEqual(treeOf(term));
+      expect(readAs(`shiny, (lucky & !${typed})`), typed).toEqual(treeOf(`shiny, (lucky & !${term})`));
+    }
+
+    // No species would be found by one read as a name, so none is out of reach.
+    if (!IDS_BY_TERM.has(label.toLowerCase())) {
+      expect(
+        SPECIES_NAMES.filter((name) => startsSpecies(name, label)),
+        label,
+      ).toEqual([]);
+    }
+  }
+
+  // The reader's own word as part of a longer one, beside a sign or between an atom's brackets.
+  for (const own of [
+    'baby pika',
+    'gen 10',
+    'bab',
+    'baby.',
+    '#tagged',
+    '+baby',
+    '@event',
+    'tag(baby)',
+    '!event(event)',
+  ]) {
+    expect(readAs(own), own).toEqual(treeOf(own));
+  }
+
+  // And as a tag in the export, or the start of a nickname, which the game finds by it.
+  const row = (own: Partial<Row>) => [{ ...ROWS[0], nickname: null, tags: [], ...own } as Row];
+
+  expect(readAs('!baby', row({ tags: ['Baby'] }))).toEqual(treeOf('!baby'));
+  expect(readAs('gen 1, buddy', row({ nickname: 'Buddy 3' }))).toEqual(treeOf('1-151, buddy'));
+  expect(readAs('baby', row({ nickname: 'Crybaby', tags: ['Babies'] }))).toEqual(treeOf('eggsonly'));
 });
 
 test('a range phrase or a move slot with a bracket after it is refused, not dropped to leave a dex number', () => {
@@ -1439,8 +1495,9 @@ test('a term typed or pasted after a finished search has an `&` put in front of 
   expect(joinerFor('shiny', 'cp1000-1500&pikachu,raichu')).toBe(' & ');
   expect(joinerFor('shiny', '4')).toBe(' & ');
 
-  // A name is finished only where it is a whole species, or the letter may be the next of it.
+  // A name is finished only where it is a whole species or a row's whole name, or the letter may be the next of it.
   expect(joinerFor('shiny & pikachu', 's')).toBe(' & ');
+  expect(joinerFor('shiny & tagged', 's')).toBe(' & ');
   expect(joinerFor('+pikachu', 's')).toBe(' & ');
   expect(joinerFor('Mr. Mime', 's')).toBe(' & ');
   expect(joinerFor('pika', 'c')).toBe('');
@@ -1663,6 +1720,12 @@ test('each word is tinted by what it reads as, its category’s hue for a term',
     ['cp1500-', 'range', undefined],
     ['costume(gofest)', 'atom', undefined],
   ]);
+
+  // By its name in the list too, but where that is a tag in the export.
+  const row = { ...ROWS[0], nickname: null, tags: ['Baby'] } as Row;
+
+  expect(tints('baby')).toMatchObject([{ kind: 'term', hue: hue('eggsonly') }]);
+  expect(tints('buddy & baby', [row])).toMatchObject([{ kind: 'range' }, { kind: 'name', hue: undefined }]);
 });
 
 test('a query half typed is still tinted, and its words are found where a caret would find them', () => {
