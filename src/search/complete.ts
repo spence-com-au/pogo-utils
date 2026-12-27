@@ -39,7 +39,7 @@ import { formShown } from '../pokedex/owned.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
-import { inGameWords, PUNCTUATION, read, words, type Read } from './parse.js';
+import { inGameWords, PUNCTUATION, read, spanOf, words, type Read } from './parse.js';
 import { copiesAs } from './query.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
 import {
@@ -49,7 +49,6 @@ import {
   RANGES,
   RANGES_BY_ID,
   SLOTS,
-  SPAN,
   wanted,
   type Category,
   type Range,
@@ -1602,7 +1601,7 @@ export function whyLeftOut(phrase: string) {
 
 /**
  * What to type for a span that `range` has no such number for, and what that asks for: an IV as its own number rather
- * than its bar, the HP that `100hp` may be, or the month that `year2026-12` is. Undefined where nothing asks for it, as
+ * than its bar, the HP that `100hp` may be or the month that `year2026-12` is. Undefined where nothing asks for it, as
  * nothing does for `600hp`: `hp600` would be read as another number in its turn.
  */
 function insteadOf(range: Range, span: string) {
@@ -1623,18 +1622,14 @@ function insteadOf(range: Range, span: string) {
 export function whyChanged(text: string): string[] {
   const said = words(text.slice(0, tailOf(text).start)).map(({ start, end, leaf }) => {
     const range = leaf.kind === 'range' ? RANGES_BY_ID.get(leaf.id) : undefined;
+    const typed = text.slice(start, end);
+    const span = range && spanOf(inGameWords(typed), range);
 
-    if (range === undefined) {
+    if (!range || !span) {
       return '';
     }
 
-    const typed = text.slice(start, end);
-    const game = inGameWords(typed);
-    const span = game.slice(range.prefix.length, game.length - (range.suffix ?? '').length);
-    const [, low, , high] = SPAN.exec(span) ?? [];
-
-    // A nought behind the dash of `cp3000-0` opens the top rather than being a number, as `parse.js` says.
-    const numbers = [low, low !== undefined && Number(high) === 0 ? undefined : high];
+    const numbers = [span.low, span.opened ? undefined : span.high];
 
     if (numbers.every((one) => one === undefined || bounded(Number(one), range) === Number(one))) {
       return '';
@@ -1645,7 +1640,7 @@ export function whyChanged(text: string): string[] {
       range.suffix === undefined
         ? `The numbers for ${range.label} run from ${range.min ?? 0} to ${range.max} here`
         : 'IVs count in bars from 0 to 4';
-    const instead = insteadOf(range, span);
+    const instead = insteadOf(range, span.text);
 
     return [
       `${limits}, so \`${typed}\` was read as \`${leafText(leaf)}\`.`,
