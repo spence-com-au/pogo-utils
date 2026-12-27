@@ -846,18 +846,19 @@ export type RangeId = (typeof RANGE_TABLE)[number]['id'];
  * the term rather than as a span, both spellings asking the same thing and the term's being shorter. That leaves the
  * reading below for `mega` and `count`, and leaves all four to the caveat in `clauses.js`.
  *
- * `greedy` is whether the phrase still swallows a longer word that starts with it. All four did; the list records
- * `mega` as patched in spring 2026 and the other three as remaining affected, which is what makes this a field.
+ * `finds` is what the game finds, in the caveat's words, for a longer word that starts with the phrase and is swallowed
+ * by it, and null for a phrase that swallows none. All four did; the list records `mega` as patched in spring 2026 and
+ * the other three as remaining affected, which is what makes this a field.
  *
  * Read on the way in and never written on the way out. A reader pasting the game's own `count` gets the pill it stands
  * for, which is the courtesy `parse.js` already pays `cp3000-0`; composing one back would hand that reader a string
  * that is itself a shortcut, where the span spelled out is the one spelling nothing can swallow.
  */
-export const SHORTCUTS: readonly { phrase: string; range: RangeId; from: number; greedy: boolean }[] = [
-  { phrase: 'mega', range: 'megalevel', from: 0, greedy: false },
-  { phrase: 'count', range: 'count', from: 2, greedy: true },
-  { phrase: 'dynamax', range: 'dynamaxmoves', from: 1, greedy: true },
-  { phrase: 'gigantamax', range: 'gigantamaxmoves', from: 1, greedy: true },
+export const SHORTCUTS: readonly { phrase: string; range: RangeId; from: number; finds: string | null }[] = [
+  { phrase: 'mega', range: 'megalevel', from: 0, finds: null },
+  { phrase: 'count', range: 'count', from: 2, finds: 'every Pokémon you have two or more of' },
+  { phrase: 'dynamax', range: 'dynamaxmoves', from: 1, finds: 'every Pokémon that can Dynamax' },
+  { phrase: 'gigantamax', range: 'gigantamaxmoves', from: 1, finds: 'every Pokémon that can Gigantamax' },
 ];
 
 /**

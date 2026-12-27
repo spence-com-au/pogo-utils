@@ -655,16 +655,18 @@ test('a term the game reads properly is not named, negated or otherwise', () => 
  * they hold two of and looking entirely deliberate while it does.
  */
 
-test('a word a shortcut phrase swallows is named, with the span the game reads instead', () => {
-  for (const [text, span] of [
-    ['counter', 'count2-'],
-    ['@counter', 'count2-'],
-    ['@count', 'count2-'],
-    ['dynamax cannon', 'dynamax1-'],
-    ['gigantamaximum', 'gigantamax1-'],
+test('a word a shortcut phrase swallows is named, with the span the game reads instead and what that finds', () => {
+  for (const [text, span, finds, meant] of [
+    ['counter', 'count2-', 'you have two or more of', 'name'],
+    ['@counter', 'count2-', 'you have two or more of', 'move'],
+    ['@count', 'count2-', 'you have two or more of', 'move'],
+    ['@dynamax cannon', 'dynamax1-', 'that can Dynamax', 'move'],
+    ['gigantamaximum', 'gigantamax1-', 'that can Gigantamax', 'name'],
   ] as const) {
+    const instead = `it finds every Pokémon ${finds}, not the ones with that ${meant}`;
+
     expect(clausesOf(all(named(text), yes('shiny'))).mishandled).toEqual([
-      { term: text, note: expect.stringContaining(`\`${span}\``) },
+      { term: text, note: `the game reads this as \`${span}\`, so ${instead}` },
     ]);
   }
 });
@@ -680,7 +682,14 @@ test('a swallowed phrase is named as the reader will see it, negation and all', 
     clauses: ['!counter', 'shiny'],
     typed: ['!counter', 'shiny'],
     error: null,
-    mishandled: [{ term: '!counter', note: expect.stringContaining('`count2-`') }],
+    mishandled: [
+      {
+        term: '!counter',
+        note:
+          'the game reads this as `!count2-`, so it leaves out every Pokémon you have two or more of, not the ones ' +
+          'with that name',
+      },
+    ],
     localOnly: [],
     unknown: [],
   });
