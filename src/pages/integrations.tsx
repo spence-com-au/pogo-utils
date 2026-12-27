@@ -33,7 +33,7 @@ import type { Types } from '../pokedex/types.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
 import { feedFilters, isWritten } from '../pgsharp/filters.js';
 import { CHOICE_KEYS, loadChoices } from '../pgsharp/own-filters.js';
-import { backupSummary, buildBackup, DEFAULT_BACKUP_PASSWORD } from '../pgsharp/pgsdata.js';
+import { backupFileName, backupSummary, buildBackup, DEFAULT_BACKUP_PASSWORD } from '../pgsharp/pgsdata.js';
 import { coinBagReleaseStore } from '../coin-bag/release-store.js';
 import { APK_ASSET, assetUrl, IPA_ASSET, LATEST_URL, REPO_URL, WEB_APP_URL } from '../coin-bag/release.js';
 import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
@@ -229,7 +229,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
       const known = await loadTable<Types>(POKEMON_TYPES, PATIENCE_MS);
       const backup = await buildBackup(repo, loadMarks(), loadChoices(), known, DEFAULT_BACKUP_PASSWORD);
 
-      download(backup.bytes, 'PGSBackup.dat', 'application/octet-stream');
+      download(backup.bytes, backupFileName(new Date()), 'application/octet-stream');
       setStatus({ message: backupSummary(backup), kind: 'ok' });
     } catch (e) {
       console.error(said(e));

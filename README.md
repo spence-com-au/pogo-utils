@@ -671,7 +671,7 @@ patterns being numbered where that table names them, and the build says so when 
 ## Import into PGSharp
 
 The **PGSharp** tab on the **Integrations** page (`#/integrations?tab=pgsharp`,
-[`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup.dat` containing every route
+[`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup-DATE.dat` holding every route
 and waypoint here plus the nearby-feed filters from [`src/pgsharp/filters.ts`](src/pgsharp/filters.ts): `Shiny Hunting`,
 `100%`, `XXL` and `XXS`, each watching for what is not [marked on the Pokédex](#pokédex), and any the reader has saved.
 The panel lists the ones that go in the file, each with how many species it watches, and links to the Pokédex's PGSharp

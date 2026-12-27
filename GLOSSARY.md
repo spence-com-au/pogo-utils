@@ -263,8 +263,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   for what is missing from the Pokédex, or one of the reader's own, a Pokédex search saved under a name. The Pokédex
   page's PGSharp filters sheet switches each on or off. The species it alerts on are the ones it **watches**.
 - **Nearby feed:** PGSharp's list of nearby spawns.
-- **PGSharp backup:** PGSharp's sealed `PGSBackup.dat`, which the Integrations page builds from the routes, the
-  waypoints and the feed filters.
+- **PGSharp backup:** PGSharp's sealed file, such as `PGSBackup-2026-12-26.dat`, which the Integrations page builds from
+  the routes, the waypoints and the feed filters.
 - **PGSharp favourite:** A route or waypoint saved in the PGSharp backup.
 - **Release:** A new version of PGSharp or Coin Bag, vended and shown in Notifications.
 - **Watcher:** The CLI that polls Live PokeMap and notifies through ntfy.
