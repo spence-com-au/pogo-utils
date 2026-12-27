@@ -43,7 +43,6 @@ const named = (fields: readonly GroupField[], over: Partial<Row> = {}) =>
 test('the Pokémon that agree on every field picked share a card, which counts them', () => {
   // Recent, the newest catch's group first: the two Pikachu share one, wherever the second sorts on its own.
   expect(cards(['species'])).toEqual([
-    'Unknown species ×1',
     'Sinistea ×1',
     'Pikachu ×2',
     'Dragonite ×1',
@@ -54,6 +53,7 @@ test('the Pokémon that agree on every field picked share a card, which counts t
     'Charmander ×1',
     'Unown ×1',
     'Venusaur ×1',
+    'Unknown species ×1',
   ]);
 
   // Adding the costume parts them: one wears none, so its card says nothing of it.
@@ -65,9 +65,9 @@ test('the Pokémon that agree on every field picked share a card, which counts t
 
 test('an ordinary value says nothing unless the card would say nothing at all', () => {
   expect(cards(['costume'])).toEqual([
-    'No costume ×9',
     'Halloween 2026 ×1',
     'GO Fest 2026 Cap Red ×1',
+    'No costume ×9',
     'November 2018 ×1',
   ]);
 
@@ -123,13 +123,13 @@ test('a form is worked into the name beside the species, and is a word of its ow
   expect(named(['species'], { species: 'Marowak', form: 'Alola' })).toBe('Marowak');
 
   expect(cards(['form'])).toEqual([
-    'Unknown form ×1',
     'Antique ×1',
     'Normal form ×6',
     'Blue ×1',
     'Attack ×1',
     'Alola ×1',
     'R ×1',
+    'Unknown form ×1',
   ]);
 });
 
@@ -509,7 +509,6 @@ test("a species' forms, costumes and backgrounds go from A to Z where the order 
 test('Count puts the biggest group first, ties and the Pokémon inside each going newest first', () => {
   expect(cards(['species'], 'count')).toEqual([
     'Pikachu ×2',
-    'Unknown species ×1',
     'Sinistea ×1',
     'Dragonite ×1',
     'Flabébé ×1',
@@ -519,6 +518,7 @@ test('Count puts the biggest group first, ties and the Pokémon inside each goin
     'Charmander ×1',
     'Unown ×1',
     'Venusaur ×1',
+    'Unknown species ×1',
   ]);
 
   expect(cards(['costume'], 'count')[0]).toBe('No costume ×9');
@@ -527,7 +527,7 @@ test('Count puts the biggest group first, ties and the Pokémon inside each goin
 
 test('Count orders the groups in its place among the keys, either way round', () => {
   // Shiny first, then the biggest group, then the newest catch's.
-  expect(cards(['species'], 'shiny,count').slice(0, 3)).toEqual(['Marowak ×1', 'Pikachu ×2', 'Unknown species ×1']);
+  expect(cards(['species'], 'shiny,count').slice(0, 3)).toEqual(['Marowak ×1', 'Pikachu ×2', 'Sinistea ×1']);
   expect(cards(['shiny'], '-count')).toEqual(['Shiny ×1', 'Not shiny ×11']);
 
   // Pokédex then Count puts the most common variant of a species first.

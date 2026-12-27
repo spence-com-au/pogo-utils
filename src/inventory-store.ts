@@ -106,8 +106,8 @@ export interface PendingReplace {
 }
 
 /**
- * What a tab tells the site's other tabs: another copy kept in place of the last, by whether it is of a `file` the
- * reader opened, a Forget or a folder picked.
+ * What a tab tells the site's other tabs: another copy kept in place of the last, a Forget or a folder picked. `file`
+ * says that the copy came from a file, PGSharp's export or a site backup with one in it, rather than off a phone.
  */
 export type KeptNotice = { type: 'kept'; file: boolean } | { type: 'forgot' } | { type: 'folder' };
 
@@ -321,10 +321,11 @@ export class InventoryStore extends Store {
 
   /**
    * Tells the site's other browser tabs over `channel` each time the kept copy changes here, and follows them as they
-   * tell this one: a read off the phone in the tab with the phone turn shows in every tab, a file opened in another tab
-   * leaves the phone here unread, and a Forget forgets in every tab. A tab showing the demo phone's made-up rows keeps
-   * them, and one partway through a read or a prompt of its own lets that finish, its outcome being the newer. Where
-   * that brings nothing, as a read that fails or a prompt turned down, the tab then shows what the other one kept.
+   * tell this one: a read off the phone in the tab with the phone turn shows in every tab, a file opened in another
+   * tab, or a site backup with an export in it, leaves the phone here unread, and a Forget forgets in every tab. A tab
+   * showing the demo phone's made-up rows keeps them, and one partway through a read or a prompt of its own lets that
+   * finish, its outcome being the newer. Where that brings nothing, as a read that fails or a prompt turned down, the
+   * tab then shows what the other one kept.
    */
   share(channel: KeptChannel): void {
     this.#channel = channel;
@@ -400,15 +401,21 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * A site backup was restored in this tab, which may have replaced the kept copy: reads it again here, and tells the
-   * other tabs to. They answer with `restore`, which tells nobody, so no two tabs go on telling each other.
+   * A site backup was restored in this tab, which replaced the kept copy where `replaced`: reads it again here, and
+   * tells the other tabs to. They answer with `restore`, which tells nobody, so no two tabs go on telling each other.
    *
    * Then reads the kept folder's export over it, changed or not, since the backup's may be older. When that export last
    * changed is dropped from what is kept first, so a visit after this one reads it where this one cannot.
    */
-  async restored(): Promise<void> {
+  async restored(replaced: boolean): Promise<void> {
     this.#unsaved = null;
-    this.#channel?.postMessage({ type: 'kept', file: false });
+
+    // As `#land` does for a file, or the tab the phone goes to next would read it over the backup's Pokémon.
+    if (replaced) {
+      this.#phones.leaveUnread();
+    }
+
+    this.#channel?.postMessage({ type: 'kept', file: replaced });
 
     if (this.#picked) {
       this.#picked = { folder: this.#picked.folder, modified: Number.NaN };

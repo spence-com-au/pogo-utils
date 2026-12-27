@@ -7,9 +7,12 @@
 import type { Backup } from './backup.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 
+/** What PGSharp's export goes by, which says whether an import brought one back. */
+export const POKEMON = 'Pokémon';
+
 /** The keys and databases with a name of their own, by the name each goes by, in the order they are said. */
 const NAMES: ReadonlyMap<string, string> = new Map([
-  [`${KEY_PREFIX}inventory`, 'Pokémon'],
+  [`${KEY_PREFIX}inventory`, POKEMON],
   [`${KEY_PREFIX}pokedex:marks:shiny`, 'Pokédex marks'],
   [`${KEY_PREFIX}pokedex:marks:xxl`, 'Pokédex marks'],
   [`${KEY_PREFIX}pokedex:marks:xxs`, 'Pokédex marks'],

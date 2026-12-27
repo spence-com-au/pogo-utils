@@ -1,6 +1,6 @@
 /**
- * What Send to phone says beside its button of the last send, and whether the browser asks before a reload or a closed
- * tab ends one partway.
+ * What Send to phone says beside its button of the last send, what its dialog says while Send is off, and whether the
+ * browser asks before a reload or a closed tab ends a send partway.
  */
 
 import { h } from 'preact';
@@ -118,4 +118,38 @@ test('how a send ended is said for the phone it was to, and not for another', as
 
   await vi.waitFor(() => expect(line(holding(DEMO_SERIAL))).toBe('1 added, 0 already there.'));
   expect(line(holding('A'))).toBe('');
+});
+
+test('Send can be reached while it is off, does nothing and is described by why', () => {
+  onTestFinished(() => {
+    phoneStore.phone = null;
+  });
+
+  const demo = holding(DEMO_SERIAL);
+
+  press(demo.getElementsByTagName('button')[0] as Element);
+
+  const form = demo.getElementsByTagName('form')[0] as Element;
+  const button = [...form.getElementsByTagName('button')].find(({ textContent }) => textContent === 'Send');
+  const note = [...form.getElementsByTagName('p')].find((one) => one.getAttribute('id') === 'sendingNote');
+  const said = note?.getElementsByTagName('span')[0];
+
+  expect(button?.hasAttribute('disabled')).toBe(false);
+  expect(button?.getAttribute('aria-disabled')).toBe('true');
+  expect(button?.getAttribute('aria-describedby')).toBe('sendingNote');
+  expect(said?.getAttribute('role')).toBe('status');
+  expect(said?.textContent).toBe('Pick at least one to send.');
+
+  // As Enter on a tick box has the browser do.
+  send(form, { type: 'submit', preventDefault() {} });
+  expect(phoneStore.busy).toBe(0);
+  expect(form.getElementsByTagName('fieldset')).toHaveLength(1);
+
+  const apex = [...form.getElementsByTagName('label')].find(({ textContent }) => textContent === 'Apex');
+
+  // How long it takes is there to read, and not said again at each tick.
+  send(apex?.getElementsByTagName('input')[0] as Element, { type: 'change', currentTarget: { checked: true } });
+  expect(button?.getAttribute('aria-disabled')).toBe('false');
+  expect(said?.textContent).toBe('');
+  expect(note?.textContent).toMatch(/^Sends 1 filter, which takes/);
 });

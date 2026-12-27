@@ -59,7 +59,7 @@ function opened(query: string) {
 
   return {
     refusal: () => [...page.getElementsByTagName('p')].find((one) => one.getAttribute('role') === 'alert')?.textContent,
-    canCopy: () => button('copy')?.hasAttribute('disabled') === false,
+    canCopy: () => button('copy')?.getAttribute('aria-disabled') === 'false',
     clear: pressing('ghost'),
     sort: pressing('sort'),
   };

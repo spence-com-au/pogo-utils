@@ -22,7 +22,7 @@
  */
 
 import { ATOMS, inLine, isAtomName, NATIVE, quoted, type Answer } from './atoms.js';
-import { costumeSpellings, costumeTitle, titleSpellings } from './costumes.js';
+import { titleSpellings, wornSpellings, wornTitles } from './costumes.js';
 import {
   among,
   atomValue,
@@ -688,7 +688,7 @@ function shownBy(forms: readonly Pick<Row, 'dex' | 'species' | 'form'>[]) {
 
 /** What an export holds for the atoms that look for a name. */
 export const ownedBy = (rows: readonly Row[]): Owned => ({
-  costume: tally(rows.flatMap((row) => (row.costume ?? []).map((name) => costumeTitle(name, row.species)))),
+  costume: tally(rows.flatMap(wornTitles)),
   form: tally(
     rows.flatMap(({ species, form }) => (species === null || form === null ? [] : [formWords(species, form)])),
   ),
@@ -705,14 +705,13 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
 /**
  * One way the game has for a Pokémon to look: a species in one of its forms, wearing one costume or none. With no
  * export open, an atom's values come from the guises the game master has, as they come from the Pokémon the export
- * holds with one.
+ * holds with one, and what is worn is given as a `Row` gives it.
  */
-interface Guise {
+interface Guise extends Pick<Row, 'costume' | 'costumeEvolves' | 'unknownForm'> {
   dex: number;
   species: string;
   family: string;
   form: string | null;
-  costume: string | null;
 }
 
 /** The guises of each game master, worked out the first time an atom needs them. */
@@ -721,7 +720,9 @@ const GUISES = new WeakMap<GameData, readonly Guise[]>();
 /**
  * Every guise the game master has: each form that is not a costume, bare, and each costume on the form a Pokémon
  * wearing it is read as having, which `baseForm` says as it says it for the export. A costume is a costume form of its
- * species or one its artwork names (`costumeIcons`). In dex order, so the species come out in it.
+ * species or one its artwork names (`costumeIcons`), which names those of the forms again. One with an `evolves` is no
+ * form's, whatever its name: Pikachu's flowers have the one its scarf, a form, has. In dex order, so the species come
+ * out in it.
  */
 function guisesOf(data: GameData): readonly Guise[] {
   const known = GUISES.get(data);
@@ -739,29 +740,29 @@ function guisesOf(data: GameData): readonly Guise[] {
   const guises: Guise[] = [];
 
   // A costume on the form `baseForm` puts it on, given the costume form where it is one.
-  const wearing = (forms: readonly Form[], costume: string, costumeForm: Form | null) => {
+  const wearing = (forms: readonly Form[], name: string, costumeForm: Form | null, costumeEvolves: boolean | null) => {
     const base = baseForm(forms, costumeForm);
 
     if (base !== null) {
-      guises.push({ dex: base.dex, species: base.species, family: base.family, form: base.form, costume });
+      guises.push({ ...base, costume: [name], costumeEvolves, unknownForm: false });
     }
   };
 
   for (const forms of byDex.values()) {
     for (const form of forms) {
       if (!form.costume) {
-        guises.push({ dex: form.dex, species: form.species, family: form.family, form: form.form, costume: null });
+        guises.push({ ...form, costume: [], costumeEvolves: null, unknownForm: false });
       } else if (form.form !== null) {
-        wearing(forms, form.form, form);
+        wearing(forms, form.form, form, null);
       }
     }
   }
 
-  for (const { dex, name, form: worn } of data.costumeIcons) {
+  for (const { dex, name, form: worn, evolves } of data.costumeIcons) {
     const forms = byDex.get(dex) ?? [];
 
-    if (!forms.some((form) => form.costume && form.form === name)) {
-      wearing(worn === undefined ? forms : forms.filter(({ form }) => form === worn), name, null);
+    if (evolves !== null || !forms.some((form) => form.costume && form.form === name)) {
+      wearing(worn === undefined ? forms : forms.filter(({ form }) => form === worn), name, null, evolves);
     }
   }
 
@@ -864,11 +865,7 @@ function allowing(rest: Node, guises: readonly Guise[]) {
       case 'form':
         return inForm(needle(), guise, exact !== null);
       case 'costume':
-        return among(
-          needle(),
-          guise.costume === null ? [] : [costumeSpellings(guise.costume, guise.species)],
-          exact !== null,
-        );
+        return among(needle(), wornSpellings(guise), exact !== null);
 
       case 'family': {
         const kin = exact === null ? byName(`+${node.value}`, guise) : familyNamed(exact, guise);
@@ -915,9 +912,7 @@ export function possible(data: GameData | null, rest: Node | null = null): Owned
   const species = distinct(kept.map((guise) => guise.species)).map(({ name }) => name);
 
   return {
-    costume: alphabetical(
-      kept.flatMap((guise) => (guise.costume === null ? [] : [costumeTitle(guise.costume, guise.species)])),
-    ),
+    costume: alphabetical(kept.flatMap(wornTitles)),
     form: alphabetical(kept.flatMap((guise) => (guise.form === null ? [] : [formWords(guise.species, guise.form)]))),
     shown: shownBy(kept),
     ball: distinct(Object.values(BALLS)).map(({ name }) => name),
@@ -966,7 +961,12 @@ function findingAmong(atom: string, names: readonly string[]) {
   const byStart = BY_START.has(atom);
   const folds = byStart || atom === 'event' ? fold : folded;
   const reads = folds === folded ? readings : (name: string) => [fold(name)];
-  const spellings = (name: string) => (atom === 'form' ? [...spellingsOf(name), ...otherNamesOf(name)] : [name]);
+  const spellings = (name: string) =>
+    atom === 'form'
+      ? [...spellingsOf(name), ...otherNamesOf(name)]
+      : atom === 'costume'
+        ? titleSpellings(name)
+        : [name];
   const all = names.map((name) => ({ name, texts: spellings(name).flatMap(reads) }));
 
   // What two names or more fold to. Not nothing, as names of signs alone are compared as typed.

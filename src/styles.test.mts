@@ -1019,6 +1019,53 @@ test('the room the Pokédex keeps over the bar at its foot follows the height of
   expect(readFileSync(join(STYLES, 'pages', 'pokedex.tsx'), 'utf8')).toMatch(/^ {2}usePinned\(barRef, '\.dexroot'\)/m);
 });
 
+test('the round buttons of the Pokédex have the room their tags take, once one is short of it', () => {
+  // With larger text the tags ran off a phone's screen and over each other, and up over the icons (#2741).
+  const declared = declaredIn('pokedex');
+  const narrowest = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (parent instanceof Rule && (parent.parent as AtRule).params === '(width <= 280px)') {
+      narrowest.set(`${parent.selector} ${prop}`, value);
+    }
+  });
+
+  expect(Object.fromEntries(declared)).toMatchObject({
+    // They have nearly the width of the screen, and those that do not fit in it go on another line.
+    '.actions.roomy flex-wrap': 'wrap',
+    '.actions.roomy margin': '0 -8px -8px',
+    '.actions.roomy padding': '0',
+
+    // One with no tag is level with the others, which have room below for theirs.
+    '.actions.roomy align-items': 'flex-start',
+    '.actions.roomy justify-content': 'space-evenly',
+    '.actions.roomy gap': '10px 2px',
+    '.roomy .round margin': '0 var(--beside, 0) var(--below, 0)',
+
+    // A tag goes under the curve of a button with none, so the fifth that a search brings in is less often a line more.
+    '.actions.roomy --under': '14px',
+    '.roomy .search margin-inline': 'calc(-1 * var(--under))',
+    '.roomy .clear margin-left': 'calc(-1 * var(--under))',
+    '.roomy .clear + .round margin-left': 'calc(var(--beside) - var(--under))',
+
+    // Larger words grow down from there, and not up over the icon.
+    '.roomy .tag top': 'calc(100% - 9px)',
+    '.roomy .tag bottom': 'auto',
+  });
+
+  // On a phone zoomed in both the buttons and their tags are smaller, and so is the curve to go under.
+  expect(Object.fromEntries(narrowest)).toMatchObject({
+    '.actions.roomy --under': '8px',
+    '.roomy .round flex': '0 0 32px',
+    '.roomy .tag top': 'calc(100% - 5px)',
+  });
+
+  const page = readFileSync(join(STYLES, 'pages', 'pokedex.tsx'), 'utf8');
+
+  expect(page).toMatch(/^ {2}useRoomForTags\(actionsRef, searching\)/m);
+  expect(page).toContain('<div ref={actionsRef} class="actions">');
+});
+
 test("a Pokémon's picture is as small in its details on Search as on the Pokédex, on a phone held sideways", () => {
   // At its full size it left no room for any of the details, and nothing said that there were more below it (#2665).
   const pictures = ['search.css', 'pokedex.css'].map((sheet) => {
@@ -1314,6 +1361,15 @@ test('Tracks marks today and a new event, and Search a lucky Pokémon, in a cont
   expect(events.get('.track-today background')).toBe('CanvasText');
   expect(events.get('.bar.new:not(.dismissed, :focus-visible) outline')).toBe('2px solid');
   expect(forcedIn('search').get('.mon.lucky .portrait outline')).toBe('2px solid');
+});
+
+test('Copy and Send on Search are in the grey of a contrast theme while they are off', () => {
+  const forced = forcedIn('search');
+
+  for (const off of [".output button.copy[aria-disabled='true']", ".sending button.confirm[aria-disabled='true']"]) {
+    expect(forced.get(`${off} color`), off).toBe('GrayText');
+    expect(forced.get(`${off} border-color`), off).toBe('GrayText');
+  }
 });
 
 test('the words of the Pokédex region list keep clear of the starters and of each other, however large', () => {

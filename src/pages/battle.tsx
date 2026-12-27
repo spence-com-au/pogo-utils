@@ -23,11 +23,15 @@ import { replaceQuery } from '../router.js';
 import { LEADERS, LEAGUES, type Mode } from '../tools/battle/menus.mts';
 import { OptionError, readOptions, type Asked } from '../tools/battle/options.mts';
 import { PARTY, summary, type Fight, type Side } from '../tools/battle/reporter.mts';
-import { noWebUsb } from '../core/browser/usb-support.js';
+import { noBattles, noWebUsb } from '../core/browser/usb-support.js';
 import { type Image } from '../core/png.mts';
 
-/** Why this browser cannot connect a phone, or null where it can: fixed for the page's life, so asked once. */
+/**
+ * Why this browser cannot connect a phone, and why it cannot play a battle on any, or null where it can: fixed for the
+ * page's life, so asked once.
+ */
 const unsupported = noWebUsb();
+const unplayable = noBattles();
 
 /**
  * The form as typed: every field, whichever mode leaves it out. Each mode has its own league, Training's one of three
@@ -305,7 +309,7 @@ export default function BattlePage({ query: fragment }: { query: string }) {
 
   const busy = phase.kind === 'connecting' || phase.kind === 'running';
   const running = busy ? playing : undefined;
-  const ready = !busy && phone !== null;
+  const ready = !busy && phone !== null && unplayable === null;
 
   const [fields, setFields] = useState(() => arrived(fragment, running));
   const [refused, setRefused] = useState<string | null>(null);
@@ -368,17 +372,19 @@ export default function BattlePage({ query: fragment }: { query: string }) {
         ? phase.stopping
           ? 'Stopping and restoring the phone’s settings…'
           : 'Running. Leave the phone alone until it stops.'
-        : demo
-          ? 'Ready on the demo phone, which replays a recorded Training battle.'
-          : phone
-            ? `Ready to play on ${phone.name}.`
-            : elsewhere?.lent || elsewhere?.busy
-              ? `${whereabouts(elsewhere)}.`
-              : elsewhere
-                ? `${whereabouts(elsewhere)}. Use it here with 📱 in the top bar.`
-                : unsupported !== null
-                  ? `${unsupported} Or try the demo phone with 📱 in the top bar.`
-                  : 'No phone connected. Connect one, or try the demo phone, with 📱 in the top bar.';
+        : unplayable !== null
+          ? unplayable
+          : demo
+            ? 'Ready on the demo phone, which replays a recorded Training battle.'
+            : phone
+              ? `Ready to play on ${phone.name}.`
+              : elsewhere?.lent || elsewhere?.busy
+                ? `${whereabouts(elsewhere)}.`
+                : elsewhere
+                  ? `${whereabouts(elsewhere)}. Use it here with 📱 in the top bar.`
+                  : unsupported !== null
+                    ? `${unsupported} Or try the demo phone with 📱 in the top bar.`
+                    : 'No phone connected. Connect one, or try the demo phone, with 📱 in the top bar.';
 
   return (
     <>
@@ -386,8 +392,8 @@ export default function BattlePage({ query: fragment }: { query: string }) {
         <h1 class="sr">Battle</h1>
         <p class="sub">
           Play Team Leader training or GO Battle League battles on an Android phone. Plug it in by USB with USB
-          debugging on, or try the demo phone. The page watches the screen and taps through each battle and the menus
-          between them, starting from the map or anywhere in between.
+          debugging on{unplayable === null && ', or try the demo phone'}. The page watches the screen and taps through
+          each battle and the menus between them, starting from the map or anywhere in between.
         </p>
       </header>
 

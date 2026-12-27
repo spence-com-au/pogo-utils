@@ -18,9 +18,12 @@ export function spans(message: string): string[] {
  * A sentence's backticked parts set in `<code>`, so that prose written in this repository's convention reads on screen
  * as code rather than showing its own punctuation: the Search page's refusals, category help and caveats, and the
  * phone note's errors, such as the `adb kill-server` a busy phone asks for.
+ *
+ * Empty prose is left out, since Preact writes an empty text over again whenever it draws the page, and a change in a
+ * note already up can have a screen reader say it again.
  */
 export const ticked = (message: string) =>
-  spans(message).map((part, index) => (index % 2 === 0 ? part : <code key={index}>{part}</code>));
+  spans(message).map((part, index) => (index % 2 === 0 ? part || null : <code key={index}>{part}</code>));
 
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 

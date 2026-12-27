@@ -36,6 +36,7 @@ import { FiltersSheet } from '../pokedex/filters-sheet.js';
 import { searchOf } from '../pgsharp/own-filters.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
 import { useTable } from '../pokedex/tables.js';
+import { useRoomForTags } from '../pokedex/tags.js';
 import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
@@ -442,6 +443,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   const barRef = useRef<HTMLElement>(null);
   const modesRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLDialogElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
@@ -637,6 +639,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const narrowedTo = narrowing({ ...state, generation: null }).join(' · ');
   const searching = narrowedTo !== '';
 
+  // A search brings the clear button in among the others.
+  useRoomForTags(actionsRef, searching);
+
   const generation = GENERATIONS.find(({ number }) => number === state.generation);
   const region = generation === undefined ? ALL_REGIONS.name : regionsOf(generation);
   const held = visible.filter((entry) => registered(entry, state.mode, marks)).length;
@@ -737,7 +742,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        * game's search and regions among them. The clear button, the ✕, clears the search and filters — the name, the
        * availability control and the toggles, but not the region or the mode; with none of them set it is left out
        * rather than drawn doing nothing. The buttons with a tag under them stand apart, so on a phone no tag meets the
-       * next.
+       * next, and `makeRoom` sees to it with larger text.
        *
        * Ahead of the grid here, though it is drawn over the foot of it, so that Tab gets to it without going through
        * every tile.
@@ -789,7 +794,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </button>
           ))}
         </div>
-        <div class="actions">
+        <div ref={actionsRef} class="actions">
           <button
             type="button"
             class="round"

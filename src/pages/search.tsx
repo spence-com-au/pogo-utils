@@ -25,7 +25,7 @@ import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useBrieflySaid, useCopy } from '../copy.js';
-import { keepFocus, usePinned } from '../focus.js';
+import { greyed, keepFocus, usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { copyHint } from '../platform.js';
 import { lastQuery, pushQuery, replaceQuery } from '../router.js';
@@ -105,7 +105,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * The tree left by a link that could be read only in part, so the note that says so goes with the first change to it.
    * Held here, as the address is written back without the lost part.
    */
-  const [readInPart, setReadInPart] = useState<State['tree']>();
+  const [readInPart, setReadInPart] = useState(() => (isPartial(fragment) ? state.tree : undefined));
 
   /** What was changed in the search last typed, and the tree it left, so the note on it goes with the first change. */
   const [typedAs, setTypedAs] = useState<{ tree: State['tree']; changes: readonly string[] }>();
@@ -252,6 +252,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * back as they start, so Save stays off.
    */
   const keepable = keeping !== '';
+
+  /** The ids of the notes that say why *Copy* is off. There are none where it is off for want of a search. */
+  const whyOff = [
+    { id: 'refusalNote', up: error !== null || rawError !== null },
+    { id: 'localNote', up: localOnly.length > 0 },
+    { id: 'unknownNote', up: unknown.length > 0 },
+  ]
+    .filter(({ up }) => up && !canCopy)
+    .map(({ id }) => id);
 
   /**
    * A link pasted into the address bar of a page already open changes the fragment without reloading, and the shell
@@ -716,8 +725,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class={copied ? 'copy done' : 'copy'}
                 aria-label={copied ? 'Copied' : 'Copy'}
                 title={copied ? 'Copied' : 'Copy'}
-                disabled={!canCopy}
-                onClick={copying.copy}
+                aria-describedby={whyOff.length > 0 ? whyOff.join(' ') : undefined}
+                {...greyed(!canCopy, copying.copy)}
               >
                 {icon(copied ? DONE_ICON : COPY_ICON)}
               </button>
@@ -790,7 +799,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            * string. `role="alert"` makes a screen reader say it when it appears, which is what the aria-live region
            * above keeps quiet for: the refusal is more useful than a search that no longer composes.
            */}
-          <p class="broken" role="alert" hidden={error === null && rawError === null}>
+          <p id="refusalNote" class="broken" role="alert" hidden={error === null && rawError === null}>
             {/* Not through `ticked`, which would pair a backtick typed in the text with one in the refusal. */}
             {unread !== null && (
               <>
@@ -800,89 +809,98 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             {ticked(rawError ?? error ?? '')}
           </p>
 
-          <p class="caveat" hidden={changed.length === 0}>
-            {ticked(changed.join(' '))}
-          </p>
-
           {/*
-           * A local-only note where an atom the game has no term for, like `costume(…)`, is in the box. Not an alarm —
-           * the search still runs on the PGSharp export. The Copy button is off because Pokémon GO's search box has
-           * nothing to put the atom in; Save stays on because the search is still worth keeping. Each atom is named
-           * with its value, since `attack(15)` copies where `attack(14)` does not.
+           * The rest of the notes, in a part of the page that is there before any of them, as a screen reader says what
+           * comes up only inside one it already knows. `aria-atomic` has it say the note that came up and not the
+           * others, and a sentence whose words change whole rather than the word alone.
            */}
-          <p class="help" hidden={localOnly.length === 0}>
-            This search uses {listed(localOnly)}, which {localOnly.length === 1 ? 'only works' : 'only work'} locally,
-            on your PGSharp export, so it can't be copied into Pokémon GO. You can still save it.
-          </p>
+          <div class="notes" role="status" aria-atomic="false">
+            <p class="caveat" aria-atomic="true" hidden={changed.length === 0}>
+              {ticked(changed.join(' '))}
+            </p>
 
-          {/*
-           * A `filter(…)` naming no filter this browser holds: one removed since, or one of a sender's own in a link
-           * that does not carry its search. Copy is off, as the game would be sent the search without it.
-           */}
-          <p class="broken" hidden={unknown.length === 0}>
-            This browser has no {unknown.length === 1 ? 'filter' : 'filters'} named {listed(unknown)}, so it can't be
-            copied. Save {unknown.length === 1 ? 'one under that name' : 'them under those names'}, or take{' '}
-            {unknown.length === 1 ? 'it' : 'them'} out.
-          </p>
+            {/*
+             * A local-only note where an atom the game has no term for, like `costume(…)`, is in the box. Not an alarm
+             * — the search still runs on the PGSharp export. The Copy button is off because Pokémon GO's search box has
+             * nothing to put the atom in; Save stays on because the search is still worth keeping. Each atom is named
+             * with its value, since `attack(15)` copies where `attack(14)` does not.
+             */}
+            <p id="localNote" class="help" aria-atomic="true" hidden={localOnly.length === 0}>
+              This search uses {listed(localOnly)}, which {localOnly.length === 1 ? 'only works' : 'only work'} locally,
+              on your PGSharp export, so it can't be copied into Pokémon GO. You can still save it.
+            </p>
 
-          {/* The filter the search uses is the reader's own, which can be a later one than the link was made with. */}
-          <p class="caveat" hidden={names.length === 0}>
-            {listed(names)} {names.length === 1 ? 'is a different search' : 'are different searches'} in this link.{' '}
-            {names.length === 1 ? 'Yours is used.' : 'Yours are used.'}{' '}
-            <button
-              type="button"
-              class="ghost"
-              onClick={(event) => {
-                passOverSecond(event);
-                keepFocus('.pills .add');
-                arrange(allOpened(state.tree, searches));
-              }}
-            >
-              Use the link's
-            </button>
-          </p>
+            {/*
+             * A `filter(…)` naming no filter this browser holds: one removed since, or one of a sender's own in a link
+             * that does not carry its search. Copy is off, as the game would be sent the search without it.
+             */}
+            <p id="unknownNote" class="broken" aria-atomic="true" hidden={unknown.length === 0}>
+              This browser has no {unknown.length === 1 ? 'filter' : 'filters'} named {listed(unknown)}, so it can't be
+              copied. Save {unknown.length === 1 ? 'one under that name' : 'them under those names'}, or take{' '}
+              {unknown.length === 1 ? 'it' : 'them'} out.
+            </p>
 
-          <p class="caveat" hidden={!partial}>
-            Part of this link could not be read.
-          </p>
+            {/*
+             * The filter the search uses is the reader's own, which can be a later one than the link was made with.
+             */}
+            <p class="caveat" aria-atomic="true" hidden={names.length === 0}>
+              {listed(names)} {names.length === 1 ? 'is a different search' : 'are different searches'} in this link.{' '}
+              {names.length === 1 ? 'Yours is used.' : 'Yours are used.'}{' '}
+              <button
+                type="button"
+                class="ghost"
+                onClick={(event) => {
+                  passOverSecond(event);
+                  keepFocus('.pills .add');
+                  arrange(allOpened(state.tree, searches));
+                }}
+              >
+                Use the link's
+              </button>
+            </p>
 
-          <p class="help" hidden={!asSpecies}>
-            Each name here only matches that species, so a Pokémon nicknamed or tagged with another of these names may
-            be missed.
-          </p>
+            <p class="caveat" hidden={!partial}>
+              Part of this link could not be read.
+            </p>
 
-          <p class="caveat" hidden={mishandled.length === 0}>
-            {mishandled.map(({ term, note }) => (
-              <span key={term} class="mishandled">
-                <code>{term}</code> — {ticked(note)}.
-              </span>
-            ))}
-          </p>
+            <p class="help" hidden={!asSpecies}>
+              Each name here only matches that species, so a Pokémon nicknamed or tagged with another of these names may
+              be missed.
+            </p>
 
-          {/*
-           * The names Compact shortened are folded, being there to check rather than to read. How the search strays for
-           * it stays in sight, since a reader about to transfer what it finds has to know.
-           */}
-          <div class="help rewritten" hidden={rewrites.length === 0}>
-            <details>
-              <summary>
-                {rewrites.length} {rewrites.length === 1 ? 'name' : 'names'} shortened
-              </summary>
-              <p class="pairs">
-                {rewrites.map(([from, to], index) => (
-                  <span key={`${from} ${to}`} class="rewrite">
-                    <code>{from}</code> → <code>{to}</code>
-                    {index < rewrites.length - 1 ? ', ' : ''}
-                  </span>
-                ))}
-              </p>
-            </details>
-            {lossy.numbered && (
-              <p>A dex number matches only the species, where the name would also match nicknames and tags.</p>
-            )}
-            {lossy.fragment && (
-              <p>A shortened name also matches nicknames that start with it, but not a tag with the full name.</p>
-            )}
+            <p class="caveat" hidden={mishandled.length === 0}>
+              {mishandled.map(({ term, note }) => (
+                <span key={term} class="mishandled">
+                  <code>{term}</code> — {ticked(note)}.
+                </span>
+              ))}
+            </p>
+
+            {/*
+             * The names Compact shortened are folded, being there to check rather than to read. How the search strays
+             * for it stays in sight, since a reader about to transfer what it finds has to know.
+             */}
+            <div class="help rewritten" hidden={rewrites.length === 0}>
+              <details>
+                <summary aria-atomic="true">
+                  {rewrites.length} {rewrites.length === 1 ? 'name' : 'names'} shortened
+                </summary>
+                <p class="pairs">
+                  {rewrites.map(([from, to], index) => (
+                    <span key={`${from} ${to}`} class="rewrite">
+                      <code>{from}</code> → <code>{to}</code>
+                      {index < rewrites.length - 1 ? ', ' : ''}
+                    </span>
+                  ))}
+                </p>
+              </details>
+              {lossy.numbered && (
+                <p>A dex number matches only the species, where the name would also match nicknames and tags.</p>
+              )}
+              {lossy.fragment && (
+                <p>A shortened name also matches nicknames that start with it, but not a tag with the full name.</p>
+              )}
+            </div>
           </div>
         </section>
 

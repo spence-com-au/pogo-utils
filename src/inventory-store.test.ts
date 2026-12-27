@@ -830,15 +830,41 @@ test('a kept copy a site backup restored in one tab shows in another, which tell
   const copy = { text: 'the export in the backup', at: 1_000 };
 
   await inStore('pogo-utils:inventory', 'export', 'readwrite', (store) => store.put(copy, 'latest'));
-  await first.restored();
+  await first.restored(true);
   await vi.waitFor(() => expect(second.readAt).toBe(1_000));
 
   expect(first.readAt).toBe(1_000);
   expect(second.rows).toStrictEqual([{ dex: 25 }]);
 
   await new Promise((resolve) => setTimeout(resolve, 50));
-  expect(told).toStrictEqual([{ type: 'kept', file: false }]);
+  expect(told).toStrictEqual([{ type: 'kept', file: true }]);
 });
+
+test.each(['first', 'second'] as const)(
+  'the tab with the phone leaves it unread for a site backup imported in the %s one, where it has an export in it',
+  async (importing) => {
+    const both = tabs();
+    const { asked, phone: device } = phone(async () => bytes('the export'));
+
+    await phones.hold(device);
+    await vi.waitFor(() => expect(both.second.rows).toStrictEqual([{ dex: 25 }]));
+
+    await both[importing].restored(false);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(phones.unread).toBeNull();
+
+    // What the phone turn tells the tab the phone goes to next.
+    await both[importing].restored(true);
+    await vi.waitFor(() => expect(phones.unread).toBe(device.serial));
+    await battleAndSend(device);
+    expect(asked).toHaveLength(1);
+
+    // Refresh, in the tab with the phone.
+    await both.first.read(device);
+    expect(phones.unread).toBeNull();
+    await both.first.written;
+  },
+);
 
 test('a page brought back follows what another tab kept or forgot meanwhile, and else reads nothing', async () => {
   const store = new InventoryStore(phones);
@@ -1205,7 +1231,7 @@ test('a site backup restored during a read does not land over it, so what shows 
 
   const copy = { text: 'the export in the backup', at: 1_000 };
   await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
-  const restoring = store.restored();
+  const restoring = store.restored(true);
   await vi.waitFor(() => expect(answers).toHaveLength(2));
 
   answers[0]?.({});
@@ -1696,7 +1722,7 @@ test('no export is said to be waiting after a site backup with none in it is res
 
   await phones.hold(phone(async () => bytes('the demo'), DEMO_SERIAL).phone);
   await landed(first);
-  await second.restored();
+  await second.restored(false);
   await vi.waitFor(() => expect(told).toStrictEqual([{ type: 'kept', file: false }]));
 
   await new Promise((resolve) => setTimeout(resolve, 50));
@@ -1761,7 +1787,7 @@ test('an export the browser would not keep is gone after a Forget, and once anot
 
   // As a site backup restored in this tab does, once it has replaced what is kept.
   await openUnkept(first, '6');
-  await first.restored();
+  await first.restored(true);
   expect(first.rows).toStrictEqual([{ dex: 5 }]);
   expect(first.unkept).toBe(false);
 });
@@ -2614,7 +2640,7 @@ test("a site backup's export gives way to the kept folder's as soon as that may 
     const copy = { text: 'the export in the backup', at: 1_000 };
 
     await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
-    await store.restored();
+    await store.restored(true);
   };
 
   await imported();
