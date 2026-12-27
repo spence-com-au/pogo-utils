@@ -4,8 +4,8 @@
  *
  * The verdicts are `judge.ts`'s. A `yes` is a match and a `no` is left out, but a single `unsure` leaves no results at
  * all: a list missing some of what the game would find, or holding some of what it would not, would be read as the
- * game's own answer. So the page names the pills that left some Pokémon unsure instead, which is the reader's cue that
- * the export cannot answer this search and the game can.
+ * game's own answer. So the page names the pills that left some Pokémon unsure instead, and says why the export cannot
+ * answer them (`whyUnchecked`), which is the reader's cue that the game can.
  *
  * Except for a Pokémon that is unsure because of what it is rather than what the search asks. It is set aside and
  * counted with the reason, which keeps the list from being read as the whole answer, and the Pokémon that were judged
@@ -25,7 +25,10 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 import { formTitle } from '../pokemon/forms.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { unnamed, withoutHiddenPower, type Verdict } from './judge.js';
-import { isGroup, leafText, type Leaf, type Node } from './tree.js';
+import { unquoted } from './atoms.js';
+import { expanded, isReference, type Lookup } from './filters.js';
+import { RANGES_BY_ID, TERMS_BY_ID } from './terms.js';
+import { isGroup, leafLabel, leafText, type AtomLeaf, type Leaf, type Node } from './tree.js';
 import type { Sort, SortKey } from './view.js';
 
 /**
@@ -106,15 +109,11 @@ export const compare = ({ by, reversed }: SortKey) =>
   reversed ? (one: Row, two: Row) => ORDERS[by](two, one) : ORDERS[by];
 
 /**
- * `rows` in the order `sort` puts them: each key orders only what the keys before it leave level, and `tie` and then
- * Recent order what they all do.
+ * `rows` in the order `sort` puts them: each key orders only what the keys before it leave level, and Recent orders
+ * what they all do.
  */
-export function sorted(
-  rows: readonly Row[],
-  sort: readonly SortKey[],
-  tie: (one: Row, two: Row) => number = () => 0,
-): Row[] {
-  const orders = [...sort.map(compare), tie, recent];
+export function sorted(rows: readonly Row[], sort: readonly SortKey[]): Row[] {
+  const orders = [...sort.map(compare), recent];
 
   return rows.toSorted((one, two) => orders.reduce((order, by) => order || by(one, two), 0));
 }
@@ -126,7 +125,7 @@ type Judge = (node: Node, row: Row) => Verdict;
  * for the type of their Hidden Power, or, where some other Pokémon could not be judged, the pills that could not be
  * checked and no matches at all. `unchecked` is never empty, as a Pokémon is unsure only through a pill that is.
  */
-export type Results = { matches: Row[]; unknown: Row[]; hiddenPower: Row[] } | { unchecked: string[] };
+export type Results = { matches: Row[]; unknown: Row[]; hiddenPower: Row[] } | { unchecked: Leaf[] };
 
 /** Whether the game data does not know a Pokémon: it does not know its species, its form or one of its moves. */
 export const isUnknown = (row: Row) => row.dex === null || row.unknownForm || unnamed(row.slots);
@@ -177,17 +176,52 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: Judge): Resul
     return { matches, unknown, hiddenPower };
   }
 
-  const unchecked = new Set<string>();
+  const unchecked = new Map<string, Leaf>();
 
   for (const leaf of leaves) {
     const text = leafText(leaf);
 
     if (text !== null && !unchecked.has(text) && unsure.some((row) => judge(leaf, row) === 'unsure')) {
-      unchecked.add(text);
+      unchecked.set(text, leaf);
     }
   }
 
-  return { unchecked: [...unchecked] };
+  return { unchecked: [...unchecked.values()] };
+}
+
+/** The pill as it is written where nothing rules it out. */
+const plainly = (leaf: Leaf) => leafText({ ...leaf, negated: false });
+
+/**
+ * Why the export cannot answer each of the `unchecked` pills, by the `leftToGame` of its term or range. One that is
+ * nowhere in the `tree` the reader arranged comes with the filter that asks for it, which is all they see of it there,
+ * and one of several with its own name.
+ */
+export function whyUnchecked(unchecked: readonly Leaf[], tree: Node, filters: Lookup): string[] {
+  const placed = leavesOf(tree);
+  const inside = (filter: AtomLeaf) => leavesOf(expanded({ ...filter, negated: false }, filters));
+
+  const reasons = unchecked.flatMap((leaf) => {
+    const label = leafLabel(leaf);
+    const same = (one: Leaf) => plainly(one) === plainly(leaf);
+    const filter = placed.some(same) ? undefined : placed.filter(isReference).find((one) => inside(one).some(same));
+    const reason =
+      leaf.kind === 'term'
+        ? TERMS_BY_ID.get(leaf.id)?.leftToGame
+        : leaf.kind === 'range'
+          ? RANGES_BY_ID.get(leaf.id)?.leftToGame
+          : undefined;
+
+    if (filter !== undefined) {
+      const asks = inside(filter).find(same)?.negated ? 'leaves out' : 'asks for';
+
+      return `${unquoted(filter.value)} ${asks} ${label}.${reason === undefined ? '' : ` ${reason}`}`;
+    }
+
+    return reason === undefined ? [] : unchecked.length > 1 ? `${label}: ${reason}` : reason;
+  });
+
+  return [...new Set(reasons)];
 }
 
 /**

@@ -197,7 +197,7 @@ function nameWidth(name: string) {
 function Thumb({ src }: { src: string }) {
   const { missing, onError } = usePicture(src);
 
-  return missing ? null : <img class="thumb" src={src} alt="" loading="lazy" onError={onError} />;
+  return missing ? null : <img class="thumb" loading="lazy" src={src} alt="" onError={onError} />;
 }
 
 /**
@@ -1040,7 +1040,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         >
           Undo
         </button>
-        Dismissed
+        Dismissed {ev.name}
       </div>
     );
   }

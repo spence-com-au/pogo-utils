@@ -51,9 +51,9 @@ import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
 import { keepUnread, keptUnread } from '../search/unread.js';
 import { settled, withGroup, type View } from '../search/view.js';
-import { ticked } from '../ticked.js';
+import { listed, ticked } from '../ticked.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
-import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
+import { FiltersPanel, pressAgain, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
 import { useExport, useHeld } from './search-hooks.js';
 import { Results } from './search-results.js';
@@ -71,28 +71,6 @@ const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 
  * panel keeps it that way: the next render reads storage, which the press has written.
  */
 const DEFAULT_COLLAPSED: readonly string[] = ['filters'];
-
-const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
-
-/** How many names a note under the box gives, as twenty would cover a phone's screen, with the results behind them. */
-const NAMED = 3;
-
-/**
- * Names run together as the page's English reads them, `a`, `b` and `c`, each set in `<code>` here rather than by
- * `ticked`, which would pair a backtick in one with those round it. Those past the first few are counted, but for one
- * alone, whose name says more than `1 more` does.
- */
-function listed(names: readonly string[]) {
-  const named = names.length > NAMED + 1 ? names.slice(0, NAMED) : names;
-  const rest = names.length - named.length;
-
-  const parts = LIST.formatToParts(rest > 0 ? [...named, `${rest} more`] : named);
-
-  // The names come first, with a comma or an `and` after each.
-  return parts.map(({ type, value }, index) =>
-    type === 'element' && index < 2 * named.length ? <code key={index}>{value}</code> : value,
-  );
-}
 
 /**
  * The state a link describes, laid out as the box draws it.
@@ -511,7 +489,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             type="button"
             class="drop"
             aria-label={`Remove ${leafLabel(leaf)}`}
-            onClick={() => edit((tree) => update(tree, path, () => null))}
+            onClick={(event) => {
+              pressAgain(event, '.pills .drop');
+              edit((tree) => update(tree, path, () => null));
+            }}
           >
             ✕
           </button>

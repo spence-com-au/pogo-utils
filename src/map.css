@@ -451,10 +451,23 @@ body[data-page='map'] {
     color: var(--done);
   }
 
+  /**
+   * Show all and the message, which stand on the map's credit: the page keeps `bottom` at the height that is drawn at.
+   * A press beside them goes to the map.
+   */
+  .foot {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+
   #toast {
     position: absolute;
     z-index: 1200;
-    bottom: 18px;
+    bottom: 0;
     left: 50%;
     transform: translateX(-50%) translateY(12px);
     background: var(--text);
@@ -463,7 +476,6 @@ body[data-page='map'] {
     border-radius: 8px;
     font-size: 13px;
     opacity: 0;
-    pointer-events: none;
     box-shadow: var(--shadow-lift);
     transition:
       opacity 0.18s,
@@ -481,13 +493,11 @@ body[data-page='map'] {
 
   /**
    * Over a popup and under the banner. In this corner it can only cover the part of a popup with nothing to press, the
-   * × being at the top and Copy at the left, and it stands clear of the map's credit.
+   * × being at the top and Copy at the left.
    */
   .show-all {
-    position: absolute;
     z-index: 900;
-    right: 10px;
-    bottom: 28px;
+    margin: 0 10px 10px;
     padding: 9px 14px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -498,6 +508,7 @@ body[data-page='map'] {
     font-weight: 600;
     box-shadow: var(--shadow-lift);
     cursor: pointer;
+    pointer-events: auto;
   }
 
   .show-all:hover {
@@ -508,7 +519,9 @@ body[data-page='map'] {
 
   @container (width <= 560px) {
     #toast {
-      bottom: 74px;
+      position: relative;
+      align-self: flex-start;
+      margin-bottom: 8px;
     }
   }
 
