@@ -823,7 +823,8 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
   /*
    * The card holding the search stays at the top of the window, so whatever grows with the search has to stop short of
    * covering the results. The names Compact shortened did not, and thirty of them filled a phone's window (#1924). The
-   * Events toolbar is pinned whole, and what of it the window has no room for is out of reach (#1959).
+   * Events toolbar is pinned whole, and what of it the window has no room for is out of reach (#1959). A window it is
+   * let go of in is the one place it takes its own height.
    */
   const boxes = [
     ['search.css', '.output .pills'],
@@ -835,12 +836,33 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
     const style: Record<string, string> = {};
 
     postcss.parse(readFileSync(join(STYLES, sheet), 'utf8')).walkDecls(({ parent, prop, value }) => {
-      if (parent instanceof Rule && parent.selectors.includes(selector)) {
+      const free = parent?.some((one) => one.type === 'decl' && one.prop === 'position' && one.value === 'static');
+
+      if (parent instanceof Rule && parent.selectors.includes(selector) && !free) {
         style[prop] = value;
       }
     });
 
     expect(style, selector).toMatchObject({ 'max-height': expect.stringContaining('dvh'), 'overflow-y': 'auto' });
+  }
+});
+
+test('a narrow and short window lets go of what Events and Search pin over most of it', () => {
+  // What the toolbar covers is measured by the page, so the room kept for it has to go with it (#2777).
+  for (const [page, pinned, under, height] of [
+    ['search', '.output:not(:has(.typed))', '.output:not(:has(.typed)) ~ *', 320],
+    ['events', '.toolbar', 'main > *', 480],
+  ] as const) {
+    const style = new Map<string, string>();
+
+    postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
+      if (media.params === `(width <= 560px) and (height <= ${height}px)`) {
+        media.walkDecls(({ parent, prop, value }) => void style.set(`${(parent as Rule).selector} ${prop}`, value));
+      }
+    });
+
+    expect(style.get(`${pinned} position`), page).toMatch(/^(relative|static)$/);
+    expect(style.get(`${under} --pinned-h`), page).toBe('0px');
   }
 });
 

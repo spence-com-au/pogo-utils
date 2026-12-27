@@ -168,6 +168,24 @@ body[data-page='events'] {
     scroll-margin-top: calc(var(--pinned-h) + 6px);
   }
 
+  /**
+   * Let go of in a window both narrow and short, where it would leave the events about half of the height or less: a
+   * computer's from 250% zoom, or a phone's at 200%. A phone on its side is wider than this, and keeps it.
+   */
+
+  @media (width <= 560px) and (height <= 480px) {
+    .toolbar {
+      position: static;
+      max-height: none;
+    }
+
+    /* Nothing is over what the focus goes to, or over the dates in Tracks, so neither needs the room. */
+
+    main > * {
+      --pinned-h: 0px;
+    }
+  }
+
   .controls {
     display: flex;
     align-items: center;
