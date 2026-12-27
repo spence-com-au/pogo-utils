@@ -92,6 +92,12 @@ body[data-page='map'] {
     flex: 1;
     padding: 6px 0 14px;
     min-height: 0;
+    background: var(--panel-scrolls);
+  }
+
+  /** What is scrolled to stops short of the shade, which the ground of a picked row would cover. */
+  :is(#sidebar, #list) {
+    scroll-padding-bottom: 16px;
   }
 
   .country {
@@ -655,11 +661,15 @@ body[data-page='map'] {
       border-right: none;
       border-bottom: 1px solid var(--border);
       overflow-y: auto;
+      background: var(--panel-scrolls);
     }
 
     #list {
       flex: none;
       overflow: visible;
+
+      /* The sidebar's shade is behind this. */
+      background: none;
     }
 
     /* The map's corner has the same credit, so the room here goes to the list. */
