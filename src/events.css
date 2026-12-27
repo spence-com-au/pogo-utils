@@ -670,22 +670,48 @@ body[data-page='events'] {
   }
 
   .card.ended {
-    opacity: 0.7;
     border-left: 4px solid var(--border);
   }
 
   /**
-   * A dismissed card is only ever visible while "Dismissed" is on. Dim it and keep its restore button on-screen (rather
-   * than hover-only) so the reader can tell it is hidden and bring it back.
+   * A dismissed card is only ever visible while "Dismissed" is on. Give it a dashed edge and keep its restore button
+   * on-screen (rather than hover-only) so the reader can tell it is hidden and bring it back.
    */
 
   .card.dismissed {
-    opacity: 0.6;
     border-style: dashed;
   }
 
   .card.dismissed .dismiss {
     opacity: 1;
+  }
+
+  /**
+   * Either dims. The card sinks into the page, its picture fades and its type fades as a bar's fill does, but the words
+   * only take the grey of the line under the dates, since small words any fainter are hard to read.
+   */
+
+  .card:is(.ended, .dismissed) {
+    background: var(--bg);
+    color: var(--muted);
+  }
+
+  .card:is(.ended, .dismissed) .thumb {
+    opacity: 0.6;
+  }
+
+  .card:is(.ended, .dismissed) .badge {
+    background: color-mix(in srgb, var(--type-color, var(--track)) 35%, var(--bg));
+    color: var(--text);
+  }
+
+  /* A contrast theme takes that grey off, and has one of its own. */
+  @media (forced-colors: active) {
+    .card:is(.ended, .dismissed),
+    .card:is(.ended, .dismissed) .badge,
+    .card:is(.ended, .dismissed) .rel {
+      color: GrayText;
+    }
   }
 
   /**
@@ -911,7 +937,6 @@ body[data-page='events'] {
   .card .when {
     margin: 0;
     font-size: 12px;
-    color: var(--text);
   }
 
   .card .rel {
@@ -923,9 +948,10 @@ body[data-page='events'] {
   /**
    * An event starting or ending within the day is the most actionable line on the card, so it takes the accent instead
    * of reading the same muted grey as one 200 days out. `SOON_MS` in `events.tsx` sets the threshold this class marks.
+   * Not on a dismissed one, which the reader has no wish to act on.
    */
 
-  .card .rel.soon {
+  .card:not(.dismissed) .rel.soon {
     color: var(--accent);
     font-weight: 600;
   }

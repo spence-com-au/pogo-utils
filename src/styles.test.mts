@@ -1879,10 +1879,42 @@ test.each(['light', 'dark'] as const)('the words of an event gone by read at 4.5
   }
 });
 
+test.each(['light', 'dark'] as const)('the words on a card gone by read at 4.5:1 in the %s theme', (theme) => {
+  const { palette, fills } = eventTypes(theme);
+  const declared = declaredIn('events');
+  const card = '.card:is(.ended, .dismissed)';
+
+  const ratioOf = (says: string, ground = declared.get(`${card} background`)) =>
+    contrast(colourOf(declared.get(`${says} color`) ?? '', palette), colourOf(ground ?? '', palette));
+
+  // It would fade the words with the card they are on.
+  expect([card, '.card.ended', '.card.dismissed'].filter((box) => declared.has(`${box} opacity`))).toEqual([]);
+
+  // The name and the dates have no colour of their own, so they take the card's.
+  expect(['.card h3', '.card .when'].filter((says) => declared.has(`${says} color`))).toEqual([]);
+  expect(ratioOf(card)).toBeGreaterThanOrEqual(4.5);
+
+  expect(ratioOf('.card .rel')).toBeGreaterThanOrEqual(4.5);
+
+  for (const [type, fill] of fills) {
+    const dimmed = declared.get(`${card} .badge background`)?.replace('var(--type-color, var(--track))', fill);
+
+    expect(ratioOf(`${card} .badge`, dimmed), type).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test('an event gone by is in the grey of a contrast theme, which takes off the colours that dim it', () => {
   const forced = forcedIn('events');
 
-  for (const says of ['.agenda-row', '.agenda-row .agenda-when', '.bar', '.bar .beside']) {
+  for (const says of [
+    '.agenda-row',
+    '.agenda-row .agenda-when',
+    '.bar',
+    '.bar .beside',
+    '.card',
+    '.card .badge',
+    '.card .rel',
+  ]) {
     const gone = says.replace(/^[^ ]+/, '$&:is(.ended, .dismissed)');
 
     expect(forced.get(`${gone} color`), gone).toBe('GrayText');
