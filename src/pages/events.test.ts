@@ -111,6 +111,44 @@ test('the calendar opens on the month its history entry holds, and holds the one
   expect(history.state).toEqual({ month: 2099 * 12 + 1 });
 });
 
+test('a month opened from the foot of the last one starts under the toolbar, or at the top without it', async () => {
+  const scrollBy = vi.fn();
+  let toolbar = { bottom: 99 };
+
+  vi.stubGlobal('scrollBy', scrollBy);
+  vi.stubGlobal('history', { state: null, replaceState() {} });
+  vi.stubGlobal('fetch', async (url: string) =>
+    Response.json(url.endsWith('events-feed.json') ? [feedEvent('one')] : []),
+  );
+  localStorage.setItem(KEYS.view, JSON.stringify('calendar'));
+  eventStore.restored();
+  await eventStore.load();
+  entry = { key: 'foot' };
+
+  const page = drawn(h(EventsPage, { query: '' }));
+
+  Object.assign(Object.getPrototypeOf(page), {
+    getBoundingClientRect(this: Element) {
+      return this.tagName === 'main' ? { top: -500 } : toolbar;
+    },
+  });
+
+  const nextMonth = () =>
+    press(
+      [...page.getElementsByTagName('button')].find((one) =>
+        one.getAttribute('class')?.includes('agenda-next'),
+      ) as Element,
+    );
+
+  nextMonth();
+  expect(scrollBy).toHaveBeenLastCalledWith({ top: -599 });
+
+  // In a narrow and short window the toolbar goes up the page with what is over the events.
+  toolbar = { bottom: -500 };
+  nextMonth();
+  expect(scrollBy).toHaveBeenLastCalledWith({ top: -500 });
+});
+
 test('Back shows only the new or dismissed events where they were left so, and a new visit every one', async () => {
   const feed = ['seen', 'new', 'dismissed'].map(feedEvent);
 

@@ -18,7 +18,7 @@ import { Adb, AdbDaemonTransport } from '@yume-chan/adb';
 import AdbWebCredentialStore from '@yume-chan/adb-credential-web';
 import { AdbDaemonWebUsbDevice, AdbDaemonWebUsbDeviceManager } from '@yume-chan/adb-daemon-webusb';
 
-import { NO_ANSWER, TIMEOUT_MS, type Transport } from '../adb.mts';
+import { CLOSED, NO_ANSWER, TIMEOUT_MS, type Transport } from '../adb.mts';
 import { noWebUsb } from './usb-support.js';
 
 /** What the exit status is printed behind on a phone without the shell protocol; see `legacy` in `open`. */
@@ -73,6 +73,28 @@ export function within(command: readonly string[], output: Promise<Uint8Array>):
   });
 
   return Promise.race([output, late]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * What `work` answers, or a throw with why as soon as `closed` is aborted, as it is once the connection is over. Tango
+ * never settles a process it is asked to start after that, or was still starting, so waiting on one alone would leave
+ * the page waiting on a phone that has gone.
+ */
+function whileOpen<T>(closed: AbortSignal, work: Promise<T>): Promise<T> {
+  let gone = () => {};
+
+  const over = new Promise<never>((_, reject) => {
+    gone = () => reject(closed.reason);
+  });
+
+  if (closed.aborted) {
+    gone();
+  }
+
+  closed.addEventListener('abort', gone);
+
+  // Taken off again, since a connection outlasts thousands of commands and would keep hold of what each answered.
+  return Promise.race([work, over]).finally(() => closed.removeEventListener('abort', gone));
 }
 
 /**
@@ -233,8 +255,13 @@ async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
   }
 
   const adb = new Adb(transport);
+  const closed = new AbortController();
+  const close = () => closed.abort(new Error(CLOSED));
 
-  const run = (command: readonly string[]): Promise<Uint8Array> => within(command, output(command));
+  adb.disconnected.then(close, close);
+
+  const run = (command: readonly string[]): Promise<Uint8Array> =>
+    within(command, whileOpen(closed.signal, output(command)));
 
   /**
    * A command's output over the protocol older phones have, which carries one stream and no exit status. So stderr is
@@ -272,7 +299,7 @@ async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
       throw new Error("this phone's adb has no shell protocol, so it needs Android 7 or later");
     }
 
-    const process = await shell.spawn(command);
+    const process = await whileOpen(closed.signal, shell.spawn(command));
 
     return {
       stdin: process.stdin as unknown as WritableStream<Uint8Array>,

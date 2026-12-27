@@ -27,6 +27,9 @@ export const TIMEOUT_MS = 30_000;
 /** What a call given up on after `TIMEOUT_MS` fails with. */
 export const NO_ANSWER = `no answer after ${TIMEOUT_MS / 1000}s; is the phone still connected?`;
 
+/** What a call over WebUSB fails with once the connection is over, as it is as soon as the phone is unplugged. */
+export const CLOSED = 'the connection to the phone closed; is it still plugged in?';
+
 /** The game's Android package, which the scan launches and the battle finds PGSharp's views under. */
 export const GAME_PACKAGE = 'com.nianticlabs.pokemongo';
 

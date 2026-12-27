@@ -587,12 +587,13 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }, [store.restores]);
 
   /**
-   * Scroll the start of the events to just under the pinned toolbar, where the reader is past it. The toolbar is
-   * measured each time because it wraps on a phone and grows with the filters open.
+   * Scroll the start of the events to just under the pinned toolbar, where the reader is past it, or to the top of a
+   * window too short to have it pinned. The toolbar is measured each time because it wraps on a phone and grows with
+   * the filters open.
    */
   function toStart() {
     const start = mainRef.current?.getBoundingClientRect().top ?? 0;
-    const covered = toolbarRef.current?.getBoundingClientRect().bottom ?? 0;
+    const covered = Math.max(0, toolbarRef.current?.getBoundingClientRect().bottom ?? 0);
 
     if (start < covered) {
       scrollBy({ top: start - covered });
