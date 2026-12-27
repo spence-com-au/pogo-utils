@@ -463,6 +463,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const [markingOn, setMarkingOn] = useState(false);
   const marking = markingOn && state.mode !== 'pokemon';
 
+  /** Whether the tiles say how many shiny forms are marked, for a reader marking them or looking for what is left. */
+  const countingForms = (marking && state.mode === 'shiny') || state.flags.has('hunt-shiny');
+
   /**
    * The marks as they were before the first the reader made while marking, or null until there is one and again once
    * they press Done or change what the grid shows. A species shown under these stays on the grid, so a tile marked in a
@@ -852,6 +855,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             const missing = filled || only ? '' : ', not registered';
             const yours = owned ? ', in your collection' : '';
 
+            // One form marked is enough to fill the tile, so a species with several says how many are.
+            const { shiny } = entry.slots;
+            const got = shiny.length - missingOf(entry, 'shiny', marks).length;
+            const tally = countingForms && shiny.length > 1 ? `, ${got} of ${shiny.length} shiny forms registered` : '';
+
             // A link, so that the browser can open it in a new tab, but for while a press marks.
             const Tile = marking ? 'button' : 'a';
 
@@ -861,7 +869,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                   type={marking ? 'button' : undefined}
                   href={marking ? undefined : addressOf(entry)}
                   class={filled ? 'tile' : 'tile empty'}
-                  aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${yours}`}
+                  aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${tally}${yours}`}
                   aria-pressed={only && filled}
                   disabled={marking && slots.length === 0}
                   ref={(node: HTMLElement | null) => {
@@ -908,9 +916,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                       ✓
                     </span>
                   )}
-                  {marking && slots.length > 1 && (
+                  {tally !== '' && (
                     <span class="forms" aria-hidden="true">
-                      {slots.length - missingOf(entry, 'shiny', marks).length}/{slots.length}
+                      {got}/{shiny.length}
                     </span>
                   )}
                   <span class="num">{tileNumber(entry.dex)}</span>
