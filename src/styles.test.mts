@@ -1221,6 +1221,16 @@ test('which switches of a Pokédex entry are on is drawn by more than their colo
   expect(declared.get(".facts .chip[aria-pressed='true']::before border-width")).toBe('5px');
 });
 
+test('the dot on the phone button says that a phone is connected by more than its colour', () => {
+  const declared = declaredIn('nav');
+
+  expect(declared.get('.phone-held::after content')).toBe("''");
+  expect(declared.get('.phone-held::after border')).toBe('solid var(--panel)');
+
+  // Such a theme draws a border in its own text colour, which can be close to the dot's.
+  expect(forcedIn('nav').get('.phone-held::after border-color')).toBe('Canvas');
+});
+
 test('the Pokédex region list says what is open and how much is registered in a contrast theme', () => {
   // Such a theme draws every border in its own colour and takes every fill that is not one of its own.
   const forced = forcedIn('pokedex');
