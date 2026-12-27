@@ -13,7 +13,10 @@ import { Results } from './search-results.js';
 // They measure the page, which wants a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useLayoutEffect() {} }));
 
-/** How tall the card is, which is pinned to the top of the window. */
+/** How far down the window the card is, which is 0 once it is pinned there. */
+let above: number;
+
+/** How tall the card is. */
 let card: number;
 
 /** How far down the window the results start. */
@@ -23,13 +26,16 @@ let top: number;
 let resized: () => void;
 
 beforeEach(() => {
+  above = 120;
   card = 180;
-  top = 180;
+  top = 300;
   inventoryStore.rows = ROWS;
   vi.stubGlobal('fetch', () => new Promise(() => {}));
   vi.stubGlobal('window', {});
   vi.stubGlobal('history', { state: null, replaceState() {} });
-  vi.stubGlobal('document', { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: card }) }) });
+  vi.stubGlobal('document', {
+    querySelector: () => ({ getBoundingClientRect: () => ({ bottom: above + card, height: card }) }),
+  });
   vi.stubGlobal('getComputedStyle', () => ({ position: 'sticky', rowGap: '0' }));
   vi.stubGlobal('addEventListener', () => {});
   vi.stubGlobal('scrollBy', (by: { top: number }) => {
@@ -69,23 +75,29 @@ beforeEach(() => {
     Object.assign(section, { querySelector: () => null, getBoundingClientRect: () => ({ top }) });
   }
 
-  // Runs the effects of the drawing before.
+  // Runs the effects of the drawing before, and the browser tells of the height the card starts with.
   render(results(), page);
+  resized();
+
+  // The page scrolled to the start of the results, which pins the card at the height it has.
+  above = 0;
+  top = 180;
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('a heading in sight stays below the search as it grows, as it does once its text is pills again', () => {
+test('a heading in sight stays so as the search grows for the first time since it was pinned', () => {
   card = 360;
   resized();
   expect(top).toBe(360);
+});
 
-  // Opened for typing it is shorter again, with the results a little way below it, and then taller than it was.
-  card = 180;
+test('a heading in sight a little way below the search stays so as it grows, as when its text is pills again', () => {
+  card = 100;
   resized();
-  expect(top).toBe(360);
+  expect(top).toBe(180);
   card = 400;
   resized();
   expect(top).toBe(400);

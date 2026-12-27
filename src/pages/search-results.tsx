@@ -1516,17 +1516,19 @@ export function Results({
       return;
     }
 
-    let { start } = whereTop();
+    let { height } = search.getBoundingClientRect();
 
     const size = new ResizeObserver(() => {
-      const now = whereTop();
+      const { top, start } = whereTop();
+      const grown = search.getBoundingClientRect().height - height;
 
+      height += grown;
+
+      // Where they started before is worked back from where they do now, since a scroll can have moved it meanwhile.
       // Scrolled to the start, they can be a fraction of a pixel short of it.
-      if (now.top >= start - 1) {
+      if (top >= start - grown - 1) {
         toStart();
       }
-
-      start = now.start;
     });
 
     size.observe(search);
