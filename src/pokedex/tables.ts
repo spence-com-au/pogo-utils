@@ -7,10 +7,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { fetchOrCached } from '../core/fetch-ok.mts';
 import { said } from '../errors.js';
 
-/** The table at `path`, with the path named where it cannot be had. */
-export async function loadTable<T extends object>(path: string): Promise<T> {
+/** The table at `path`, with the path named where it cannot be had. `patience` is as for `fetchOrCached`. */
+export async function loadTable<T extends object>(path: string, patience?: number): Promise<T> {
   try {
-    return await (await fetchOrCached(path)).json();
+    return await (await fetchOrCached(path, patience)).json();
   } catch (e) {
     throw new Error(`${path}: ${said(e)}`, { cause: e });
   }

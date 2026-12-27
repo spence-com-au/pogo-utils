@@ -28,7 +28,7 @@ import {
 } from '../routes.js';
 import { copyText, el, isModified } from '../dom.js';
 import { eventStore, useEventStore } from '../event-store.js';
-import { fetchOrCached } from '../core/fetch-ok.mts';
+import { fetchOrCached, PATIENCE_MS } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
@@ -69,12 +69,6 @@ interface Failure {
  * anyone can go and fix.
  */
 class FetchError extends Error {}
-
-/**
- * How long a file may take before it counts as one that could not be fetched, since nothing is drawn until every file
- * has arrived or failed. All of them together took 8.5 seconds on an emulated slow 3G connection.
- */
-const PATIENCE_MS = 15_000;
 
 /**
  * Read one file: fetch it, parse it, and let `gpxEntries` split it by element. The text is not kept — a file holds a
