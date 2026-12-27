@@ -1,6 +1,6 @@
 /**
- * What a reader whose browser is not in English is shown. The two modules loaded here write dates into sentences of
- * their own, and each is loaded as such a browser would load it, where a format given no locale takes the browser's.
+ * What a reader whose browser is not in English is shown. The modules loaded here write dates among words of their own,
+ * and each is loaded as such a browser would load it, where a format given no locale takes the browser's.
  */
 
 import { afterEach, expect, test, vi } from 'vitest';
@@ -72,6 +72,18 @@ test.for([
   expect(plain(timeRange(event, now))).toBe(range);
   expect(relative(new Date(2026, 11, 20, 18), now)).toBe('in 5 days');
   expect(eventNotice(event, new Date(2026, 11, 9)).detail).toEqual([`Event · from ${range.split(',')[0]}`]);
+});
+
+test.for([
+  { own: 'de-DE', day: '10 Dec 2026' },
+  { own: 'zh-CN', day: '10 Dec 2026' },
+  { own: 'en-US', day: 'Dec 10, 2026' },
+])('the day a Pokémon was caught or traded reads $day in a browser in $own', async ({ own, day }) => {
+  browseIn(own);
+
+  const { dayOf } = await import('./search/detail.js');
+
+  expect(dayOf(new Date(2026, 11, 10, 12).getTime())).toBe(day);
 });
 
 /** German would have 123.456 and Egypt its own numerals, where India's English groups the digits its own way. */

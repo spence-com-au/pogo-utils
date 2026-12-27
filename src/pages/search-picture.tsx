@@ -275,17 +275,21 @@ async function pictureOf(
 /**
  * The button that saves the results as a picture, with a bar while their images are fetched and a line for what went
  * wrong. It opens a dialog that asks for the picture's title first. `listed` is the cards on the page, `cardOf` what
- * the picture shows of each and `title` what it calls them where the reader gives it no title of their own.
+ * the picture shows of each and `title` what it calls them where the reader gives it no title of their own. Where the
+ * cards are groups, the dialog offers to leave out how many each holds: `uncounted` is the title without the counts,
+ * and null for cards that are not.
  */
 export function SavePicture<T>({
   listed,
   cardOf,
   title,
+  uncounted,
   exportedOn,
 }: {
   listed: readonly T[];
   cardOf: (one: T) => PictureCard;
   title: string;
+  uncounted: string | null;
   exportedOn: Date | null;
 }) {
   const [label, setLabel] = useBrieflySaid('Save picture');
@@ -293,8 +297,11 @@ export function SavePicture<T>({
   const working = useRef<AbortController | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // Kept once it is saved, so that saving it again does not have the reader type it again.
+  // Kept once it is saved, so that saving it again does not have the reader say it again.
   const [typed, setTyped] = useState('');
+  const [counts, setCounts] = useState(true);
+  const bare = !counts && uncounted !== null;
+  const heading = bare ? uncounted : title;
 
   // What went wrong, said for as long as the page lists the cards it went wrong for.
   const [problem, setProblem] = useState<{ of: readonly T[]; words: string } | null>(null);
@@ -318,8 +325,14 @@ export function SavePicture<T>({
     setShare(0);
 
     try {
+      const cards = listed.map(cardOf);
+
       const { png, failed } = await pictureOf(
-        { cards: listed.map(cardOf), title: typed.trim() || title, exportedOn },
+        {
+          cards: bare ? cards.map((card) => ({ ...card, number: '' })) : cards,
+          title: typed.trim() || heading,
+          exportedOn,
+        },
         controller.signal,
         setShare,
       );
@@ -360,12 +373,18 @@ export function SavePicture<T>({
           <input
             id="pictureTitle"
             class="field"
-            placeholder={title}
+            placeholder={heading}
             value={typed}
             autocomplete="off"
             autofocus
             onInput={(event) => setTyped(event.currentTarget.value)}
           />
+          {uncounted !== null && (
+            <label class="toggle">
+              <input type="checkbox" checked={counts} onChange={(event) => setCounts(event.currentTarget.checked)} />
+              Show how many are in each group
+            </label>
+          )}
           {/* The second press of a double click would press what is behind the dialog. */}
           <div class="buttons" onClick={passOverSecond}>
             <button type="button" class="use" onClick={() => dialogRef.current?.close()}>

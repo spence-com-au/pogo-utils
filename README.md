@@ -50,7 +50,8 @@ saves the tag GitHub's latest release redirects to into `data/coin-bag-release.j
 A gear at the end of the top bar, after the notifications and 📱, opens [`src/settings.tsx`](src/settings.tsx) on every
 tab. Its panel exports everything the site keeps in this browser as one JSON file and imports one back: every
 `localStorage` key under `pogo-utils:` and every IndexedDB database named under it. The namespace is the allowlist, so a
-key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed up with nothing added for it.
+key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed up with nothing added for it. An import
+then names what came back, in the words [`src/backup-names.ts`](src/backup-names.ts) keeps for it.
 [`src/backup.ts`](src/backup.ts) holds the format, which is versioned: it writes version 4 and still reads 1 to 3, since
 a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
 laid out bumps it and keeps a reader for the old one. [`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page
@@ -547,8 +548,8 @@ Pokémon you have marked for a Remote Trade. It holds what the page lists, in th
 group's Pokémon or the groups, with how many each holds. Each card has the CP, the picture with its marks and
 background, the species and the costume, and leaves out the nickname, the favourite star and the moves. It holds 1,000
 cards at most, as smaller ones could not be read, so for more, group them or narrow the search. The button asks for a
-title to go over the cards, and puts how many there are in its place where it is left empty.
-[`src/search/picture.ts`](src/search/picture.ts) lays it out and
+title to go over the cards, and puts how many there are in its place where it is left empty. Over groups, it can leave
+out how many each holds. [`src/search/picture.ts`](src/search/picture.ts) lays it out and
 [`src/pages/search-picture.tsx`](src/pages/search-picture.tsx) draws it.
 
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:
@@ -585,7 +586,8 @@ the game does once any form is registered, and leaves the rest as an empty numbe
 yet registered. The Shiny dex turns the page gold. The card heading the grid counts what is registered in the open mode
 against what the filters leave, with the counts for the four hunt modes — Shiny, XXL, XXS and 100% — beneath. In those
 four only a species with something to mark there counts, on the card and in the Regions sheet alike, so a region with
-nothing left to find says **Complete!**. While a search or a filter is on, its words are under the region's name.
+nothing left to find says **Complete!**. While a search or a filter is on, its words are under the region's name. A grid
+of the missing with nothing on it says that nothing is missing, not that nothing matched.
 
 Picking a tile opens the species on a band of its type colour: its normal and shiny picture, its types, what is true of
 it, switches for what the reader has registered, each of its forms and regional variants with the same answers, and a
@@ -597,9 +599,10 @@ A **Pokédex mark** says the reader has a species registered, and is made with t
 **Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it and another take the
 mark off. A tile marked on a grid of the missing ones keeps its place until **Done** or a change to what the grid shows,
 so the next press lands on the tile it was meant for. A shiny is marked a form at a time, so in the Shiny dex a species
-with several opens on its switches rather than guess at one. The other three are marked for the species whole, as the
-game registers them: Alolan Meowth's entry has a SHINY tile and no other. What is not in the game, a shiny that is not
-out included, cannot be marked and is never missing.
+with several opens on its switches rather than guess at one, and its tile says how many of them are marked, as `1/2`,
+while marking or with **Missing shiny** on. The other three are marked for the species whole, as the game registers
+them: Alolan Meowth's entry has a SHINY tile and no other. What is not in the game, a shiny that is not out included,
+cannot be marked and is never missing.
 
 **Import**, beside it, makes them from the game's own Pokédex: `pnpm inventory dex` writes what is registered there to
 [`pokedex.jsonl`](#the-pokédex), and the page reads that file, says how many marks it would add and remove, and stores

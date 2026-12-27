@@ -16,6 +16,8 @@ import { JsonFileButton } from './json-file-button.js';
 import { behindPanel, useDismiss } from './popover.js';
 import { announceImport } from './saved-elsewhere.js';
 
+const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
+
 export function Settings() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -66,7 +68,7 @@ export function Settings() {
    */
   async function importPrefs(file: File) {
     try {
-      const written = await restoreBackup(
+      const names = await restoreBackup(
         await file.text(),
         () => {
           eventStore.restored();
@@ -83,9 +85,9 @@ export function Settings() {
 
       setStatus({
         message:
-          written === null
+          names === null
             ? 'That backup has nothing saved, so nothing changed.'
-            : `Restored ${written} saved item${written === 1 ? '' : 's'}.`,
+            : `Restored your ${LIST.format(names)}.`,
       });
     } catch (e) {
       setStatus({ message: storageRefusal(e) ?? `Could not restore that file: ${said(e)}`, failed: true });

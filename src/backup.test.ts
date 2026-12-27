@@ -517,7 +517,7 @@ test('a restore writes the file over what is stored and runs the corrections', a
 
   expect(calls).toEqual(['restored']);
   expect(storage.getItem('pogo-utils:dismissed')).toBe(JSON.stringify(['new']));
-  expect(result).toBe(1);
+  expect(result).toEqual(['settings']);
 });
 
 test('an empty file changes nothing and runs no corrections', async () => {
@@ -557,7 +557,7 @@ test('a database in the namespace round-trips, and one outside it is neither car
   vi.stubGlobal('indexedDB', new IDBFactory());
   storage = installFakeStorage();
 
-  expect(await restoreBackup(text, () => {})).toBe(1);
+  expect(await restoreBackup(text, () => {})).toEqual(['Pokémon']);
   expect(await databaseNames()).toEqual(['pogo-utils:inventory']);
   expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
 });
@@ -636,7 +636,7 @@ test('a restore another tab blocks says so, and finishes once that tab lets go',
   const holding = indexedDB.open('pogo-utils:inventory');
   const held = await new Promise<IDBDatabase>((resolve) => (holding.onsuccess = () => resolve(holding.result)));
 
-  const written = await restoreBackup(
+  const names = await restoreBackup(
     backup4Of({}, { inventory: { other: { latest: 'newer' } } }),
     () => {},
     () => {
@@ -645,7 +645,7 @@ test('a restore another tab blocks says so, and finishes once that tab lets go',
     },
   );
 
-  expect(written).toBe(1);
+  expect(names).toEqual(['Pokémon']);
   expect(blocked).toBe(1);
   expect(warn).toHaveBeenCalledOnce();
   expect(await readDatabase('pogo-utils:inventory')).toEqual({ other: { latest: 'newer' } });
@@ -700,7 +700,7 @@ test('an older file leaves IndexedDB alone, and restores where there is none', a
   expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
 
   vi.stubGlobal('indexedDB', undefined);
-  expect(await restoreBackup(backupOf({ dismissed: ['newer'] }), () => {})).toBe(1);
+  expect(await restoreBackup(backupOf({ dismissed: ['newer'] }), () => {})).toEqual(['settings']);
   expect(storage.getItem('pogo-utils:dismissed')).toBe('["newer"]');
 });
 

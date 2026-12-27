@@ -103,6 +103,7 @@ function results(rows: readonly Row[], { group = [], status = 200 }: { group?: G
 
   const [form] = page.getElementsByTagName('form');
   const box = [...page.getElementsByTagName('input')].find((one) => one.getAttribute('id') === 'pictureTitle');
+  const counts = [...page.getElementsByTagName('label')].find((one) => one.textContent?.includes('in each group'));
   const dialog = { showModal: vi.fn(), close() {} };
 
   if (form !== undefined) {
@@ -121,7 +122,7 @@ function results(rows: readonly Row[], { group = [], status = 200 }: { group?: G
     options.debounceRendering = (draw) => draw();
   };
 
-  return { words, pictures, png, button, dialog, save, said: () => said?.textContent };
+  return { words, pictures, png, button, box, counts: counts?.firstChild, dialog, save, said: () => said?.textContent };
 }
 
 const pikachu = byForm('PikachuNormal');
@@ -150,6 +151,21 @@ test('saves the groups with how many each holds where the results are grouped', 
   await vi.waitFor(() => expect(download).toHaveBeenCalled());
   expect(words[0]).toBe('3 Pokémon · 2 groups');
   expect(words.slice(2)).toEqual(['×1', 'Charmander', '×2', 'Pikachu']);
+});
+
+test('leaves out how many each group holds where that is unticked, which only groups have to untick', async () => {
+  const rows = [pikachu, { ...pikachu, index: 50 }, byForm('CharmanderNormal')];
+  const { words, box, counts, save } = results(rows, { group: ['species'] });
+
+  expect(box?.getAttribute('placeholder')).toBe('3 Pokémon · 2 groups');
+  send(counts as Element, { type: 'change', currentTarget: { checked: false } });
+  expect(box?.getAttribute('placeholder')).toBe('2 groups');
+  save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+  expect(words[0]).toBe('2 groups');
+  expect(words.slice(2).filter(Boolean)).toEqual(['Charmander', 'Pikachu']);
+
+  expect(results(rows).counts).toBeUndefined();
 });
 
 test('says so where some of the images did not load, but not of one the other site does not have', async () => {

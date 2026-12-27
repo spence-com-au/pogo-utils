@@ -123,6 +123,31 @@ test('a grid with nothing on it says what was looked for, and in which region', 
   expect(said('g=1&q=zzz&f=hunt-xxl')).toBe('No species in Kanto match zzz · Missing XXL.');
 });
 
+test('a grid with nothing on it says that nothing is missing where all it could hold is marked', () => {
+  const said = (query: string) => textOf(drawn(h(PokedexPage, { query })), 'nomatch');
+  const mark = (hunt: 'shiny' | 'xxl', of: (entry: (typeof ENTRIES)[number]) => boolean) =>
+    localStorage.setItem(
+      MARK_KEYS[hunt],
+      JSON.stringify(ENTRIES.filter(of).flatMap(({ slots }) => slots[hunt].map(({ key }) => key))),
+    );
+
+  mark('xxl', ({ generation }) => generation === 1);
+  expect(said('m=xxl&g=1&f=hunt-xxl')).toBe('No XXL is missing in Kanto. Search all regions');
+  expect(said('g=1&q=char&f=wild.hunt-xxl')).toMatch(/^No XXL is missing in Kanto for char · Spawns in the wild\./);
+
+  // With two asked about, a species is here for missing both, so with one of them unmarked neither is said to be done.
+  expect(said('g=1&f=hunt-shiny.hunt-xxl')).toMatch(/^No species in Kanto match Missing shiny · Missing XXL\./);
+  mark('shiny', ({ generation }) => generation === 1);
+  expect(said('g=1&f=hunt-shiny.hunt-xxl')).toMatch(/^No shiny or XXL is missing in Kanto\./);
+
+  mark('xxl', () => true);
+  expect(said('f=hunt-xxl')).toBe('No XXL is missing.');
+
+  // A species not in the game has none to be missing, nor does a name no species has.
+  expect(said('a=out&f=hunt-xxl')).toBe('No species match Not released yet · Missing XXL.');
+  expect(said('q=zzz&f=hunt-xxl')).toBe('No species match zzz · Missing XXL.');
+});
+
 test('the button for the reader’s own Pokémon says that they are being read until it can count them', () => {
   const restoring = vi.spyOn(inventoryStore, 'restoring', 'get').mockReturnValue(true);
   const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => name?.startsWith('Yours'));
@@ -204,6 +229,30 @@ test('a tile marked among the missing ones keeps its place until Done', () => {
 
   press(button('Done'));
   expect(shown()).toEqual(['0001', '0003']);
+});
+
+test('a species with several shiny forms says how many are marked, while marking and on a list of the missing', () => {
+  localStorage.setItem(MARK_KEYS.shiny, JSON.stringify(['78']));
+
+  /** What Rapidash's tile shows and what it is called. */
+  const rapidash = ({ tile }: ReturnType<typeof grid>) => [
+    tile('0078').textContent,
+    tile('0078').getAttribute('aria-label'),
+  ];
+
+  const counted = ['1/20078', '0078 Rapidash, 1 of 2 shiny forms registered'];
+
+  expect(rapidash(grid('m=shiny&f=hunt-shiny'))).toEqual(counted);
+  expect(rapidash(grid('f=hunt-shiny'))).toEqual(counted);
+
+  const shiny = grid('m=shiny');
+
+  expect(rapidash(shiny)).toEqual(['0078', '0078 Rapidash']);
+  press(shiny.button('Mark what you have'));
+  expect(rapidash(shiny)).toEqual(counted);
+
+  // One with a single form is on the list with nothing marked, which its empty tile says.
+  expect(grid('m=shiny&f=hunt-shiny').tile('0001').textContent).toBe('0001');
 });
 
 test('Enter held down is one press, on the marking buttons, on a tile and on an entry’s switches and Close', () => {
