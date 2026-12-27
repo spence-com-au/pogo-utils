@@ -127,8 +127,9 @@ export function toFragment(state: State) {
     params.set('a', state.availability);
   }
 
+  // In the page's order rather than the one they were pressed in, so that one view has one fragment.
   if (state.flags.size > 0) {
-    params.set('f', [...state.flags].join('.'));
+    params.set('f', [...TOGGLES.keys()].filter((id) => state.flags.has(id)).join('.'));
   }
 
   if (state.open) {
