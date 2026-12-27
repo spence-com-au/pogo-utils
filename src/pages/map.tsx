@@ -463,6 +463,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const dismissedEvents = useEventStore().dismissedIDs;
 
   const mapNode = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
 
   /** The start and end dots, which exist only while a route is selected, by the route they belong to. */
@@ -552,6 +553,17 @@ export default function MapPage({ query: fragment }: { query: string }) {
       })
       .addTo(map);
 
+    // Leaflet's credit takes more lines the larger the text, so Show all and the message are kept on top of it.
+    const credit = map.attributionControl.getContainer();
+
+    const credited = new ResizeObserver(() =>
+      footRef.current?.style.setProperty('bottom', `${credit?.offsetHeight}px`),
+    );
+
+    if (credit) {
+      credited.observe(credit);
+    }
+
     const gone = new AbortController();
 
     // Leaflet leaves a tile that failed blank until a zoom, so each is asked for again once the browser is back online.
@@ -595,6 +607,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to remove them.
     return () => {
       gone.abort();
+      credited.disconnect();
       mapRef.current = null;
       afterZoom(map, () => map.remove());
     };
@@ -1505,15 +1518,17 @@ export default function MapPage({ query: fragment }: { query: string }) {
           )}
         </div>
 
-        <div id="toast" role="status" class={toast === null ? undefined : 'show'}>
-          {toast?.text}
-        </div>
+        <div class="foot" ref={footRef}>
+          <div id="toast" role="status" class={toast === null ? undefined : 'show'}>
+            {toast?.text}
+          </div>
 
-        {all.length > 0 && (
-          <button type="button" class="show-all" onClick={showAll}>
-            Show all
-          </button>
-        )}
+          {all.length > 0 && (
+            <button type="button" class="show-all" onClick={showAll}>
+              Show all
+            </button>
+          )}
+        </div>
 
         <div id="map" ref={mapNode} />
       </div>
