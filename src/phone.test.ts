@@ -195,8 +195,8 @@ test('Forget asks about one Pokémon as one, whether or not its trainer is known
   inventoryStore.folder = null;
 
   const ONE = [
-    'It goes from this browser, in every tab. You can open the export again to bring it back. The Pokédex keeps its ' +
-      'marks.',
+    'It goes from this browser, in every tab. You can open the export again to bring this Pokémon back. The Pokédex ' +
+      'keeps its marks.',
     'Take off the marks for this Pokémon too, even ones you made yourself',
   ];
 
@@ -204,15 +204,15 @@ test('Forget asks about one Pokémon as one, whether or not its trainer is known
   expect(asks('Ash', 1)).toEqual(['Forget Ash’s 1 Pokémon?', ...ONE]);
   expect(asks(null, 2)).toEqual([
     'Forget these 2 Pokémon?',
-    'They go from this browser, in every tab. You can open the export again to bring them back. The Pokédex keeps ' +
-      'its marks.',
+    'They go from this browser, in every tab. You can open the export again to bring these Pokémon back. The ' +
+      'Pokédex keeps its marks.',
     'Take off the marks for these Pokémon too, even ones you made yourself',
   ]);
 
   inventoryStore.folder = { name: 'PGSharp', asks: true };
   expect(asks(null, 1)[1]).toBe(
     'It goes from this browser, in every tab, and so does the folder PGSharp saves in. You can choose the folder ' +
-      'again to bring it back. The Pokédex keeps its marks.',
+      'again to bring this Pokémon back. The Pokédex keeps its marks.',
   );
 });
 

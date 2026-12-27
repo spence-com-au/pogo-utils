@@ -309,7 +309,7 @@ function ForgetDialog({
 
   const one = owned?.length === 1;
   const these = one ? 'this Pokémon' : 'these Pokémon';
-  const [theyGo, them] = one ? ['It goes', 'it'] : ['They go', 'them'];
+  const theyGo = one ? 'It goes' : 'They go';
 
   const count = owned?.length.toLocaleString(LOCALE);
   const pokemon =
@@ -359,9 +359,9 @@ function ForgetDialog({
           {!anyPokemon
             ? `This site stops reading ${PGSTATS} from it, in every tab. You can choose the folder again.`
             : (folder === null
-                ? `${theyGo} from this browser, in every tab. You can open the export again to bring ${them} back.`
+                ? `${theyGo} from this browser, in every tab. You can open the export again to bring ${these} back.`
                 : `${theyGo} from this browser, in every tab, and so does the folder PGSharp saves in. You can ` +
-                  `choose the folder again to bring ${them} back.`) + ' The Pokédex keeps its marks.'}
+                  `choose the folder again to bring ${these} back.`) + ' The Pokédex keeps its marks.'}
         </p>
         {canUnmark && (
           <label class="menu-check">
