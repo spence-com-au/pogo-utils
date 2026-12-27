@@ -7,6 +7,20 @@
  */
 
 /**
+ * Slides `--edges`, a mask that fades over 24px at the top and the foot, down the pills as they scroll: only the foot
+ * fades at first, only the top once they are scrolled to their end, and both by half in the middle.
+ */
+@keyframes fade-edges {
+  from {
+    mask: var(--edges) bottom / 100% calc(100% + 24px) no-repeat;
+  }
+
+  to {
+    mask: var(--edges) top / 100% calc(100% + 24px) no-repeat;
+  }
+}
+
+/**
  * Everything below is scoped to the open page.
  *
  * One document loads every page's sheet, and between them the same class names mean something different per page —
@@ -137,9 +151,15 @@ body[data-page='search'] {
    * A search of many groups, as Legacy moves is, would grow the card past the window and cover the results it sits
    * over. So the pills scroll inside the box once they pass 30% of the window's height, leaving the rest for the page
    * underneath. The text form has no such need, being one line that scrolls sideways.
+   *
+   * The box fades at an edge that hides more of them, since that edge can fall between two rows, where the search would
+   * look complete. The focus stops short of the fade. With room for every pill there is nothing to scroll, so the
+   * animation does nothing.
    */
 
   .output .pills {
+    --edges: linear-gradient(transparent, #000 24px calc(100% - 24px), transparent);
+
     display: flex;
     max-height: 30dvh;
     flex-wrap: wrap;
@@ -147,6 +167,9 @@ body[data-page='search'] {
     gap: 6px 8px;
     padding: 4px 8px;
     overflow-y: auto;
+    scroll-padding-block: 24px;
+    animation: fade-edges linear;
+    animation-timeline: scroll(self);
     cursor: text;
   }
 
