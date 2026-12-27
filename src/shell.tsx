@@ -98,7 +98,8 @@ function usePageComponent({ page, query, visit }: Arrival) {
 
     setFailed((was) => (was?.page === page ? { ...was, retrying: true } : null));
 
-    loadChunk(PAGE_CHUNKS[page])
+    // Nobody waits for it once the reader has gone to another page, so nothing is reloaded for it then.
+    loadChunk(PAGE_CHUNKS[page], () => Promise.resolve(current))
       .then((module) => {
         if (current) {
           setLoaded({ page, Component: module.default });

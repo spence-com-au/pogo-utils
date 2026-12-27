@@ -1949,17 +1949,13 @@ test('the rows are said to be marked once they are, and not where the marks were
   expect(store.marked).toBe(false);
 });
 
-test('an export the browser would not keep is not reloaded over to mark the Pokédex from it', async () => {
+test('the page is never reloaded to mark the Pokédex, which nobody waits for', async () => {
   onTestFinished(() => inventoryStore.clear());
-
-  /** What `loadChunk` was told as it last fetched what marks the Pokédex. */
-  const carries = () => (mocks.loadChunk.mock.lastCall as [unknown, () => Promise<boolean>])[1]();
-
   await inventoryStore.open(new Blob(['the export']));
-  expect(await carries()).toBe(true);
 
-  await openUnkept(inventoryStore, 'the export');
-  expect(await carries()).toBe(false);
+  const [, carry] = mocks.loadChunk.mock.lastCall as [unknown, () => Promise<boolean>];
+
+  expect(await carry()).toBe(false);
 });
 
 /** A Forget in another tab may have taken its marks off by then, which would only put them back. */

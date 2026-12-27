@@ -1077,10 +1077,10 @@ async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
  */
 async function markOwn(rows: readonly Row[]): Promise<boolean> {
   try {
-    // An export the browser would not keep goes with the document, so it is not reloaded over one.
+    // Never reloaded for, since nobody waits for the marks: the next visit makes them, from the kept export.
     const { markHeld } = await loadChunk(
       () => import('./pokedex/held.js'),
-      () => inventoryStore.written,
+      () => Promise.resolve(false),
     );
 
     // Not where they were forgotten as the chunk came in, in any tab, which may have taken their marks off.
