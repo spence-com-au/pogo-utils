@@ -38,6 +38,7 @@ vi.mock('@yume-chan/adb-daemon-webusb', () => ({
 
 afterEach(() => {
   vi.resetAllMocks();
+  mocks.disconnected = new Promise(() => undefined);
 });
 
 const bytes = (...parts: (string | number[])[]) =>
@@ -312,6 +313,26 @@ test('a phone with the shell protocol runs a command through it, and screencap a
   spawnWait.mockResolvedValue({ stdout: bytes(''), stderr: bytes('nope\n'), exitCode: 1 });
   await expect(transport.shell(['ls'])).rejects.toThrow(/^ls exited 1: nope$/);
   expect(none).not.toHaveBeenCalled();
+});
+
+test('a command and a process still starting fail as the connection closes, as does a command after it', async () => {
+  const never = () => new Promise<never>(() => undefined);
+  let unplug = () => {};
+
+  mocks.disconnected = new Promise((_, reject) => (unplug = () => reject(new Error('the phone was unplugged'))));
+
+  const { transport, spawn } = await phone({
+    shellProtocol: { spawnWait: vi.fn(never), spawn: vi.fn(never) },
+    noneProtocol: { spawnWait: vi.fn() },
+  });
+  const closed = 'the connection to the phone closed; is it still plugged in?';
+  const reading = expect(transport.screencap()).rejects.toThrow(closed);
+  const starting = expect(spawn(['sh'])).rejects.toThrow(closed);
+
+  unplug();
+  await reading;
+  await starting;
+  await expect(transport.shell(['settings', 'get'])).rejects.toThrow(closed);
 });
 
 test('spawning on a phone with no shell protocol fails, saying it needs Android 7', async () => {
