@@ -642,14 +642,16 @@ body[data-page='events'] {
     align-items: center;
     gap: 10px;
     min-height: 48px;
-    padding: 0 10px;
+    padding: 6px 10px;
     border: 1px dashed var(--border);
     border-radius: 10px;
     color: var(--muted);
     font-size: 13px;
+    overflow-wrap: anywhere;
   }
 
   .undo-row .undo {
+    flex: none;
     font-size: inherit;
   }
 
