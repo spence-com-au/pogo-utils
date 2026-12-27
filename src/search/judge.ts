@@ -528,8 +528,8 @@ export function judging({ rows, data, now }: Collection) {
       return row.costumeEvolves || row.costume?.some((name) => allowed.has(name)) ? baseAnswer : false;
     }
 
-    // Enum-only: the costume is one the game master has no form for and no non-form name to enumerate. Nothing to
-    // weigh, so the term stays unsure.
+    // Enum-only: the costume is one the game master does not know, on a species that has had fewer than two non-form
+    // costumes to weigh in its place, so the term stays unsure.
     if (row.costume === null) {
       return null;
     }
