@@ -1232,6 +1232,25 @@ test("an event's name in the Calendar view has the date's room on a phone at 200
   expect(breakingSelectors(sheet)).toContain('.agenda-name');
 });
 
+test('the number in an Events heading goes on after its last word on a phone at 200% zoom', () => {
+  // Beside the label, it ran off the screen with larger text (#3096).
+  const sheet = readFileSync(join(STYLES, 'events.css'), 'utf8');
+  const shown: string[] = [];
+
+  postcss.parse(sheet).walkDecls('display', ({ parent, value }) => {
+    if ((parent as Rule).selector === 'h2.group .gname') {
+      shown.push(`${(parent?.parent as AtRule).params ?? 'any width'}: ${value}`);
+    }
+  });
+
+  // At any other width the two stand apart in the heading's row.
+  expect(shown).toEqual(['any width: contents', '(width <= 280px): block']);
+  expect(breakingSelectors(sheet)).toContain('h2.group .gname');
+  expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toMatch(
+    /<span class="gname">\s*\{label\} <span class="gcount">/,
+  );
+});
+
 test('the breaking check reads the one value that narrows a box', () => {
   expect(
     breakingSelectors(

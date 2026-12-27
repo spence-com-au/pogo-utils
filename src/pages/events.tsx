@@ -1216,8 +1216,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               aria-expanded={!folds.has(kind)}
               onClick={() => toggleGroup(kind)}
             >
-              {label}
-              <span class="gcount">{counts[kind]}</span>
+              <span class="gname">
+                {label} <span class="gcount">{counts[kind]}</span>
+              </span>
             </button>
           </h2>
           <div key={`g-${kind}-${generation}`} id={`group-${kind}`} class="grid enter" hidden={folds.has(kind)}>
