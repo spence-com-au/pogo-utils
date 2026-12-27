@@ -10,6 +10,7 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 import { judging } from './judge.js';
 import { resultsOf } from './results.js';
 import { goesByAge, standIn, standInBySlices, standInSteps } from './stand-in.js';
+import { leafText } from './tree.js';
 import { expect, test } from 'vitest';
 
 /** The Pokémon a typed search finds, failing loudly where it leaves any unsure. */
@@ -17,7 +18,7 @@ function found(query: string, rows: readonly Row[] = ROWS, by = judge) {
   const results = resultsOf(treeOf(query), rows, by);
 
   if (!('matches' in results)) {
-    throw new Error(`\`${query}\` leaves ${results.unchecked.join(', ')} unsure`);
+    throw new Error(`\`${query}\` leaves ${results.unchecked.map(leafText).join(', ')} unsure`);
   }
 
   return results.matches;

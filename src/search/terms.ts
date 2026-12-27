@@ -67,8 +67,9 @@ export interface Term {
   /**
    * Why the page leaves the term to the game: what the game reads to answer it that the export does not carry. The
    * judge still answers it where the export settles it anyway, as `megaevolve` is no on a species with no Mega, and
-   * is unsure on the rest, which has the page refuse the search and say to run it in the game. A term without one is
-   * yes or no on every Pokémon the bundled game data knows all of, as `settles.test.ts` holds the judge to.
+   * is unsure on the rest, which has the page refuse the search, give this as the reason and say to run it in the game.
+   * A term without one is yes or no on every Pokémon the bundled game data knows all of, as `settles.test.ts` holds
+   * the judge to.
    */
   leftToGame?: string;
 
