@@ -790,7 +790,6 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
 
   expect(offeredAt('costume(go fest 2024|', scarf).map((row) => row.label)).toEqual(['Day Scarf']);
 
-  // A name that is another costume on each species is offered as the title it has on those in the export.
   const wearing = (name: string, species: string | null, costumeEvolves: boolean | null = null) => ({
     species,
     dex: null,
@@ -803,6 +802,8 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
     ball: null,
     backgroundName: null,
   });
+
+  // A name that is another costume on each species is offered as the title it has on those in the export.
   const shared = ownedBy(
     ['Gengar', 'Lapras', 'Snorlax', null].map((species) => wearing('Costume 2020', species)) as unknown as Parameters<
       typeof ownedBy
