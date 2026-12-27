@@ -377,7 +377,11 @@ export function SavePicture<T>({
 }) {
   const [label, setLabel] = useBrieflySaid('Save picture');
   const [saving, setSaving] = useState(false);
+
+  // How many of the images are fetched and of the pictures drawn, each from 0 to 1.
   const [share, setShare] = useState(0);
+  const [drawn, setDrawn] = useState(0);
+
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   // Kept once it is saved, so that saving it again does not have the reader say it again.
@@ -436,6 +440,7 @@ export function SavePicture<T>({
     early.current = null;
     working.current = controller;
     setProblem(null);
+    setDrawn(0);
     setSaving(true);
 
     try {
@@ -469,7 +474,7 @@ export function SavePicture<T>({
         );
 
         controller.signal.throwIfAborted();
-        setShare((at + 1) / total);
+        setDrawn((at + 1) / total);
 
         if (total === 1) {
           download(png, `${name}.png`, 'image/png');
@@ -510,7 +515,7 @@ export function SavePicture<T>({
       <button type="button" class="back" {...greyed(saving, ask)}>
         {label}
       </button>
-      {saving && <progress value={share} aria-label="Drawing the picture" />}
+      {saving && <progress value={(share + drawn) / 2} aria-label="Drawing the picture" />}
       {/* Drawn empty until there is something to say, since a screen reader follows only a region already there. */}
       <span role="status">{problem?.of === listed && problem.words}</span>
       <dialog

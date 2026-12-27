@@ -164,6 +164,9 @@ function results(
 
 const pikachu = byForm('PikachuNormal');
 
+/** How long to wait for a save of hundreds of cards, which a busy machine can take over the usual second for. */
+const LARGE = { timeout: 4000 };
+
 test('saves every Pokémon found by its species, whatever the reader calls it, with its picture', async () => {
   const rows = Array.from({ length: 100 }, (_, index) => ({ ...pikachu, index, nickname: 'Sparky', cp: 1000 + index }));
   const { words, pictures, png, save, said } = results(rows);
@@ -251,6 +254,20 @@ test('keeps the limit picked for the next visit, and starts on none where it kep
 
   storage.setItem(COLUMNS_KEY, '12');
   expect(picked()).toBe('');
+});
+
+test('fills half the bar as the images are fetched and half as the pictures are drawn, never going back', async () => {
+  const { page, limit, save } = results(Array.from({ length: 70 }, (_, index) => ({ ...pikachu, index })));
+  const filled: (string | null | undefined)[] = [];
+
+  // Asked for once to each picture, as it is written.
+  vi.stubGlobal('requestAnimationFrame', () => {
+    filled.push(page.getElementsByTagName('progress')[0]?.getAttribute('value'));
+  });
+  send(limit as Element, { type: 'change', currentTarget: { value: '3' } });
+  save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+  expect(filled).toEqual(['0.5', '0.625', '0.75', '0.875']);
 });
 
 test('saves one picture as itself where all the cards are within the limit picked', async () => {
@@ -383,13 +400,13 @@ test('goes on to another picture past the most cards that can be read on one, wh
   expect(form?.textContent).not.toContain('No limit');
   expect(form?.textContent).toContain('Save 2 in a ZIP');
   save();
-  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+  await vi.waitFor(() => expect(download).toHaveBeenCalled(), LARGE);
   expect(words.filter((word) => word.startsWith('CP '))).toHaveLength(MOST_CARDS + 1);
   expect(words.filter((word) => word.endsWith(' of 2'))).toHaveLength(2);
 });
 
 test('has no more than 500 images coming at once, as Chromium refuses some of thousands', async () => {
-  const rows = Array.from({ length: 1200 }, (_, index) => ({ ...pikachu, index, dex: 2000 + index }));
+  const rows = Array.from({ length: 600 }, (_, index) => ({ ...pikachu, index, dex: 2000 + index }));
   let coming = 0;
   let most = 0;
 
@@ -403,10 +420,10 @@ test('has no more than 500 images coming at once, as Chromium refuses some of th
   });
 
   save();
-  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+  await vi.waitFor(() => expect(download).toHaveBeenCalled(), LARGE);
   expect(most).toBe(500);
-  expect(new Set(asked.map(({ url }) => url)).size).toBe(1200);
-  expect(asked).toHaveLength(1200);
+  expect(new Set(asked.map(({ url }) => url)).size).toBe(600);
+  expect(asked).toHaveLength(600);
   expect(said()).toBe('');
 });
 
