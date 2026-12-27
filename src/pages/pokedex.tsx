@@ -200,24 +200,26 @@ function Registered({
 
   return (
     <>
-      <dt id="registeredLabel">Registered</dt>
-      <dd>
-        {/* Keyed by hunt, so stepping to the next species keeps the focus on the switch that was pressed. */}
-        {switches(
-          'registeredLabel',
-          single.map((slot) => ({ ...slot, rowKey: slot.id })),
-        )}
-        {silent.length > 0 && (
-          <p class="note">
-            {silent.length === missing.length
-              ? 'PGSharp’s nearby feed cannot alert you to this one.'
-              : `PGSharp’s nearby feed cannot alert you for ${silent.map(({ label }) => label).join(', ')}.`}
-          </p>
-        )}
-      </dd>
+      <div>
+        <dt id="registeredLabel">Registered</dt>
+        <dd>
+          {/* Keyed by hunt, so stepping to the next species keeps the focus on the switch that was pressed. */}
+          {switches(
+            'registeredLabel',
+            single.map((slot) => ({ ...slot, rowKey: slot.id })),
+          )}
+          {silent.length > 0 && (
+            <p class="note">
+              {silent.length === missing.length
+                ? 'PGSharp’s nearby feed cannot alert you to this one.'
+                : `PGSharp’s nearby feed cannot alert you for ${silent.map(({ label }) => label).join(', ')}.`}
+            </p>
+          )}
+        </dd>
+      </div>
 
       {forms.length > 0 && (
-        <>
+        <div>
           <dt id="shiniesLabel">Shiny forms</dt>
           <dd>
             {switches(
@@ -225,7 +227,7 @@ function Registered({
               forms.map(({ key, name }) => ({ id: 'shiny', key, label: name, rowKey: key })),
             )}
           </dd>
-        </>
+        </div>
       )}
     </>
   );
@@ -363,23 +365,33 @@ function Detail({
 
       <div class="info">
         <dl class="facts">
-          <dt>Region</dt>
-          <dd>{entry.generation === null ? '?' : `${regionOf(entry.dex) ?? '?'} — generation ${entry.generation}`}</dd>
+          <div>
+            <dt>Region</dt>
+            <dd>
+              {entry.generation === null ? '?' : `${regionOf(entry.dex) ?? '?'} — generation ${entry.generation}`}
+            </dd>
+          </div>
 
-          <dt>In Pokémon GO</dt>
-          <dd>{entry.released ? 'Yes' : 'Not yet'}</dd>
+          <div>
+            <dt>In Pokémon GO</dt>
+            <dd>{entry.released ? 'Yes' : 'Not yet'}</dd>
+          </div>
 
-          <dt>Shiny</dt>
-          <dd>{entry.shiny ? 'Available' : entry.released ? 'Not yet' : '—'}</dd>
+          <div>
+            <dt>Shiny</dt>
+            <dd>{entry.shiny ? 'Available' : entry.released ? 'Not yet' : '—'}</dd>
+          </div>
 
-          <dt>In the wild</dt>
-          <dd>{entry.spawns ? 'Spawns' : entry.released ? 'No' : '—'}</dd>
+          <div>
+            <dt>In the wild</dt>
+            <dd>{entry.spawns ? 'Spawns' : entry.released ? 'No' : '—'}</dd>
+          </div>
 
           {entry.categories.length > 0 && (
-            <>
+            <div>
               <dt>Category</dt>
               <dd>{entry.categories.map((id) => CATEGORY_LABELS.get(id)).join(', ')}</dd>
-            </>
+            </div>
           )}
 
           <Registered entry={entry} marks={marks} onMark={onMark} />
