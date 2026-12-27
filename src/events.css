@@ -459,6 +459,45 @@ body[data-page='events'] {
     letter-spacing: 0;
   }
 
+  /* A box of its own only on a phone zoomed in, below. Elsewhere the label and the number stand apart in the row. */
+
+  h2.group .gname {
+    display: contents;
+  }
+
+  /**
+   * A phone at 200% page zoom, where larger text leaves the number no room beside the label, so it goes on after the
+   * last word. The letters are small enough for `Happening` to stay whole at 195px with text at 200% and at 160px with
+   * it at 150%. At 160px and 200% it is wider than its line, and breaks rather than run off the screen.
+   */
+
+  @media (width <= 280px) {
+    h2.group {
+      font-size: 11px;
+      letter-spacing: 0;
+    }
+
+    h2.group button.fold {
+      gap: 6px;
+    }
+
+    /* Too little of the hairline is left to be worth the gap before it. */
+    h2.group button::after {
+      content: none;
+    }
+
+    h2.group .gname {
+      display: block;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    h2.group .gcount {
+      margin-left: 2px;
+      vertical-align: middle;
+    }
+  }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
