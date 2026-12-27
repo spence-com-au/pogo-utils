@@ -149,6 +149,12 @@ export interface Move {
   fast: boolean;
 
   /**
+   * Its type, where its name covers moves of several types and so cannot say: `Water` for Politoed's Weather Ball and
+   * `Ice` for Abomasnow's. Every other move has none, being of the type `GameData.combat` gives its name.
+   */
+  type?: string;
+
+  /**
    * In a form's `moves`, that no TM teaches it the move: an Elite TM move, the Frustration and Return a shadow or
    * purified one has, Rayquaza's Dragon Ascent, and what a change into the form hands over, as Crowned Sword Zacian's
    * Behemoth Blade. A move the form's TMs teach has none, and so does every move in `GameData.moves`.
@@ -312,7 +318,8 @@ export interface GameData {
   /**
    * Every move's type by the number the game names it, which its name cannot say: Weather Ball is five moves under one
    * name, `V0292_MOVE_WEATHER_BALL_FIRE` to `V0295_MOVE_WEATHER_BALL_WATER` and `V0352_MOVE_WEATHER_BALL_NORMAL`, each
-   * of its own type, and Techno Blast and Aura Wheel are the same. `combat`, keyed by name, holds the first of them.
+   * of its own type, and Techno Blast, Aura Wheel and Multi-Attack are the same. `combat`, keyed by name, holds the
+   * first of them.
    */
   moveTypes: Record<number, string>;
 
@@ -357,7 +364,8 @@ export interface GameData {
 
   /**
    * Every move's trainer-battle numbers, by its name. A table of its own rather than fields on `Move`, which the form
-   * pools repeat 10,000 times over in the vended copy.
+   * pools repeat 10,000 times over in the vended copy. A name that covers moves of several types has the first one's
+   * type here, and `Move.type` says which of them a form has.
    */
   combat: Record<string, CombatMove>;
 

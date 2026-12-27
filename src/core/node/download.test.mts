@@ -877,17 +877,37 @@ test('a move the game’s text leaves out is named by its id, spelt as the games
   expect(named.combat).toHaveProperty('Ball of Fire');
 });
 
-test('Multi-Attack keeps a type for each of its moves in `combat`, which goes by the name', async () => {
-  const types = ['NORMAL', 'FIGHTING'];
-  const { combat } = await load([
+/**
+ * Multi-Attack is a move for each type under one name, which `combat` can hold only the first of: the form's own move
+ * says which it is. Tri Attack's one move needs no type of its own.
+ */
+test('a move says its type in the pool of a form where its name covers moves of several types', async () => {
+  const ids = [
+    ['V0344_MOVE_TRI_ATTACK', 'NORMAL'],
+    ['V0597_MOVE_MULTI_ATTACK_NORMAL', 'NORMAL'],
+    ['V0606_MOVE_MULTI_ATTACK_FIRE', 'FIRE'],
+  ] as const;
+  const { forms, moveNumbers, moveTypes, combat } = await load([
     PLAYER_LEVEL,
-    ...types.map((type, at) => ({
-      templateId: `COMBAT_V059${7 + at}_MOVE_MULTI_ATTACK_${type}`,
-      data: { combatMove: { type: `POKEMON_TYPE_${type}` } },
-    })),
+    ...ids.flatMap(([id, type]) => [
+      { templateId: id, data: { moveSettings: { pokemonType: `POKEMON_TYPE_${type}` } } },
+      { templateId: `COMBAT_${id}`, data: { combatMove: { type: `POKEMON_TYPE_${type}` } } },
+    ]),
+    species('V0773_POKEMON_SILVALLY_FIRE', {
+      form: 'SILVALLY_FIRE',
+      cinematicMoves: ['TRI_ATTACK'],
+      eliteCinematicMove: ['MULTI_ATTACK_FIRE'],
+    }),
   ]);
 
-  expect(Object.values(combat).map(({ type }) => type)).toStrictEqual(['Normal', 'Fighting']);
+  expect(moveNumbers).toStrictEqual({ 344: 'Tri Attack', 597: 'Multi-Attack', 606: 'Multi-Attack' });
+  expect(moveTypes).toStrictEqual({ 344: 'Normal', 597: 'Normal', 606: 'Fire' });
+  expect(Object.keys(combat)).toStrictEqual(['Tri Attack', 'Multi-Attack']);
+  expect(combat['Multi-Attack']?.type).toBe('Normal');
+  expect(forms[0]?.moves).toStrictEqual([
+    { name: 'Tri Attack', fast: false },
+    { name: 'Multi-Attack', fast: false, type: 'Fire', special: true },
+  ]);
 });
 
 /**

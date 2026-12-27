@@ -7,7 +7,9 @@
  * Whatever is not known counts as neutral rather than holding anything up: an opponent whose name was not read is hit
  * for 1×, and a Pokémon of ours whose species is not known gets no STAB. A name its forms give different types — a
  * Galarian Moltres is Dark and Flying where a Kantonian one is Fire and Flying — is the form its type icons show, and
- * counts as whichever of them a move does worst against where the icons were not read.
+ * counts as whichever of them a move does worst against where the icons were not read. A move whose name covers several
+ * types is of the type the form has it in, a Politoed's Weather Ball Water and an Abomasnow's Ice. Where that leaves
+ * more than one, as for a Genesect's Techno Blast, ours counts as whichever of them does worst and theirs as any.
  *
  * And whom to switch to and send in: ours is threatened unless every charged move the opponent's species can have is
  * known to be no better than neutral against it. Which moves it can have is narrowed, in a league PvPoke ranks, to
@@ -15,7 +17,7 @@
  * only its type.
  */
 
-import { effectiveness, type Form, type GameData } from '../../core/game-master.mts';
+import { type CombatMove, effectiveness, type Form, type GameData } from '../../core/game-master.mts';
 import { type Stages } from './damage.mts';
 import { type Meta, type Moveset } from './meta.mts';
 import { type Card } from './party.mts';
@@ -101,22 +103,38 @@ export function typesOf(data: GameData, shown: Shown): readonly Typing[] {
 }
 
 /**
- * How hard a move hits, relative to the other moves of the same Pokémon against the same opponent: against the typing
- * it does worst against, either side having several. No typing at all is neutral, without STAB.
+ * The numbers of the move called `name` as a Pokémon that could be any of `forms` throws it: once for each type their
+ * pools give it, where its name covers moves of several, and otherwise as `combat` has it. None where no move is called
+ * that.
  */
-export function damage(data: GameData, move: string, own: readonly Typing[], opponent: readonly Typing[]): number {
-  const combat = data.combat[move];
+export function thrownBy(data: GameData, name: string, forms: readonly Form[]): CombatMove[] {
+  const combat = data.combat[name];
 
   if (!combat) {
-    return 0;
+    return [];
   }
 
-  const stab = Math.min(...(own.length > 0 ? own : [[]]).map((types) => (types.includes(combat.type) ? STAB : 1)));
-  const worst = Math.min(
-    ...(opponent.length > 0 ? opponent : [[]]).map((types) => effectiveness(data, combat.type, types)),
+  const types = new Set(
+    forms.flatMap((form) => form.moves.flatMap((move) => (move.name === name && move.type ? [move.type] : []))),
   );
 
-  return combat.power * stab * worst;
+  return types.size > 0 ? [...types].map((type) => ({ ...combat, type })) : [combat];
+}
+
+/**
+ * How hard a move hits, relative to the other moves of the same Pokémon against the same opponent: from whichever form
+ * of ours, and against whichever typing of theirs, it does worst. A side not known is neutral, ours without STAB.
+ */
+export function damage(data: GameData, move: string, own: readonly Form[], opponent: readonly Typing[]): number {
+  const hits = (own.length > 0 ? own : [undefined]).flatMap((form) =>
+    thrownBy(data, move, form ? [form] : []).flatMap(({ type, power }) =>
+      (opponent.length > 0 ? opponent : [[]]).map(
+        (types) => power * (form?.types.includes(type) ? STAB : 1) * effectiveness(data, type, types),
+      ),
+    ),
+  );
+
+  return hits.length > 0 ? Math.min(...hits) : 0;
 }
 
 /**
@@ -140,7 +158,7 @@ export function damage(data: GameData, move: string, own: readonly Typing[], opp
 export function worth(
   data: GameData,
   move: string,
-  own: readonly Typing[],
+  own: readonly Form[],
   opponent: readonly Typing[],
   { lastHit = false } = {},
 ): number {
@@ -306,7 +324,7 @@ export function nextOut(
  * with no species and not both its charged moves read.
  */
 function hardestHit(data: GameData, card: Card, opponent: Shown): { hardest: number; move: string | undefined } {
-  const own = typesOf(data, { species: card.species });
+  const own = formsOf(data, { species: card.species });
   const types = typesOf(data, opponent);
   const moves = unread(data, card) ? [] : judgedBy(data, card);
   let best = { hardest: 0, move: undefined as string | undefined };
@@ -385,9 +403,12 @@ export function counterOf(
   const counters = benched(data, party, out, fainted, opponent, meta).flatMap((candidate) => {
     const beats = candidate.safe
       ? judgedBy(data, candidate.card).find((name) => {
-          const type = data.combat[name]?.type;
+          const thrown = thrownBy(data, name, formsOf(data, { species: candidate.card.species }));
 
-          return type !== undefined && types.every((typing) => effectiveness(data, type, typing) > 1);
+          return (
+            thrown.length > 0 &&
+            thrown.every(({ type }) => types.every((typing) => effectiveness(data, type, typing) > 1))
+          );
         })
       : undefined;
 
@@ -606,11 +627,10 @@ export function resisterOf(
   }
 
   const ours = typesOf(data, own);
-  const moves = heldBy(data, opponent, seen, meta).flatMap((name) => {
-    const move = data.combat[name];
-
-    return move && move.energy < 0 ? [{ name, ...move }] : [];
-  });
+  const theirs = formsOf(data, opponent);
+  const moves = heldBy(data, opponent, seen, meta).flatMap((name) =>
+    thrownBy(data, name, theirs).flatMap((move) => (move.energy < 0 ? [{ name, ...move }] : [])),
+  );
   const feared = moves.filter((move) => ours.some((types) => effectiveness(data, move.type, types) > 1));
   const [cheapest] = [...feared].sort((a, b) => b.energy - a.energy);
 
@@ -636,7 +656,9 @@ export function resisterOf(
     })
     .sort((a, b) => b.hardest - a.hardest || a.slot - b.slot);
 
-  const others = feared.filter((move) => move !== cheapest).map((move) => ` and ${move.name}`);
+  const others = [...new Set(feared.map((move) => move.name))]
+    .filter((name) => name !== cheapest.name)
+    .map((name) => ` and ${name}`);
 
   return (
     best && {
@@ -662,8 +684,9 @@ export function threatened(data: GameData, own: Shown, opponent: Shown, meta?: M
   }
 
   const moveset = meta?.movesets.get(opponent.species);
-  const moves = [...new Set(formsOf(data, opponent).flatMap((form) => chargedOf(form, moveset)))].flatMap(
-    (name) => data.combat[name] ?? [],
+  const theirs = formsOf(data, opponent);
+  const moves = [...new Set(theirs.flatMap((form) => chargedOf(form, moveset)))].flatMap((name) =>
+    thrownBy(data, name, theirs),
   );
 
   return moves.length === 0 || moves.some((move) => typings.some((types) => effectiveness(data, move.type, types) > 1));
@@ -722,7 +745,7 @@ const weigh = (
   data: GameData,
   x: number,
   move: string,
-  own: readonly Typing[],
+  own: readonly Form[],
   opponent: readonly Typing[],
   lastHit: boolean,
 ): Weighed => ({
@@ -799,7 +822,7 @@ function spared(data: GameData, weighed: readonly Weighed[], best: Weighed): Wei
 export function bestButton(
   data: GameData,
   moves: ReadonlyMap<number, string>,
-  own: readonly Typing[],
+  own: readonly Form[],
   opponent: readonly Typing[],
   {
     bait = false,
@@ -877,7 +900,7 @@ export function bestLit(
   data: GameData,
   moves: ReadonlyMap<number, string>,
   lit: Iterable<number>,
-  own: readonly Typing[],
+  own: readonly Form[],
   opponent: readonly Typing[],
   { lastHit = false } = {},
 ): number | undefined {
@@ -906,7 +929,7 @@ export function beforeFainting(
   data: GameData,
   moves: ReadonlyMap<number, string>,
   lit: readonly number[],
-  own: readonly Typing[],
+  own: readonly Form[],
   opponent: readonly Typing[],
   pick: Pick,
   fear: string,

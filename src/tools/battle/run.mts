@@ -36,6 +36,7 @@ import { SWITCHED_MS, type Field } from './bench.mts';
 import { MenuReader, ranking } from './menu-reader.mts';
 import { countEnergy, countFaints, countHud, countThrows, fewer, outOf, readBars } from './hud.mts';
 import { beginRead, lookForBanner, lookForReady, mergeRead, READ_MS } from './text-reads.mts';
+import { formsOf, thrownBy } from './strategy.mts';
 import { choose, type Choice } from './throws.mts';
 
 export interface Clock {
@@ -384,8 +385,11 @@ async function tap(
   await phone.tap(action.at);
 
   if (action.what === 'charged') {
-    const type = data.combat[battle.seen.moves.get(action.at[0]) ?? '']?.type;
-    battle.bubbleColour = type === undefined ? undefined : bubbleColours[type];
+    const move = battle.seen.moves.get(action.at[0]) ?? '';
+    const [thrown, ...others] = thrownBy(data, move, formsOf(data, field.facing.own));
+
+    // Known only where the move can be of one type: a Genesect's Techno Blast is of any of five.
+    battle.bubbleColour = thrown && others.length === 0 ? bubbleColours[thrown.type] : undefined;
   }
 
   // Once a prompt: a retap, a second later, is the same answer to it.

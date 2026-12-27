@@ -14,6 +14,7 @@ import {
   clearerOf,
   counterOf,
   damage,
+  formsOf,
   nextOut,
   refugeOf,
   resisterOf,
@@ -59,18 +60,83 @@ test('the types its icons show narrow a species to its forms that have them', ()
 });
 
 test('damage is power, times STAB, times what each of the defender’s types makes of it', () => {
-  expect(damage(DATA, 'Hydro Pump', [['Water']], [['Fire']])).toBeCloseTo(130 * 1.2 * 1.6);
-  expect(damage(DATA, 'Avalanche', [['Water']], [['Dragon', 'Flying']])).toBeCloseTo(90 * 1.6 * 1.6);
+  const kyogre = formsOf(DATA, { species: 'Kyogre' });
+
+  expect(damage(DATA, 'Hydro Pump', kyogre, [['Fire']])).toBeCloseTo(130 * 1.2 * 1.6);
+  expect(damage(DATA, 'Avalanche', kyogre, [['Dragon', 'Flying']])).toBeCloseTo(90 * 1.6 * 1.6);
   expect(damage(DATA, 'Avalanche', [], []), 'unknowns are neutral').toBe(90);
   expect(damage(DATA, 'Not A Move', [], [])).toBe(0);
   expect(
-    damage(DATA, 'Stone Edge', typesOf(DATA, { species: 'Tyranitar' }), typesOf(DATA, { species: 'Moltres' })),
+    damage(DATA, 'Stone Edge', formsOf(DATA, { species: 'Tyranitar' }), typesOf(DATA, { species: 'Moltres' })),
     'Rock into a Galarian Moltres, Dark and Flying, rather than 2.56× into a Kantonian one',
   ).toBeCloseTo(100 * 1.2 * 1.6);
 });
 
+/** One name for a move of each of several types: `combat` has the first of them, a Fire Weather Ball. */
+test.each<[string, Shown, string, number, string]>([
+  ['Weather Ball', { species: 'Politoed' }, 'Entei', 60 * 1.2 * 1.6, 'Water, as a Politoed has it'],
+  ['Weather Ball', { species: 'Abomasnow' }, 'Entei', 60 * 1.2 * 0.625, 'Ice, as an Abomasnow has it'],
+  ['Weather Ball', { species: 'Ninetales', types: ['Fire'] }, 'Entei', 60 * 1.2 * 0.625, 'Fire off the type icons'],
+  ['Weather Ball', { species: 'Ninetales' }, 'Kyurem', 60 * 1.2, 'Fire or Ice, and Ice into a Dragon and Ice type'],
+  ['Techno Blast', { species: 'Genesect' }, 'Entei', 120 * 0.625, 'any of five types, Fire or Ice the worst of them'],
+])('%s from %o into %s is %d: %s', (move, own, opponent, hit) => {
+  expect(damage(DATA, move, formsOf(DATA, own), typesOf(DATA, { species: opponent }))).toBeCloseTo(hit);
+});
+
+test('an opponent’s move is feared for each type its form can have it in', () => {
+  const entei = { species: 'Entei' };
+  const scizor = { species: 'Scizor' };
+  const venusaur = { species: 'Venusaur' };
+  const politoed = { species: 'Politoed' };
+  const genesect = { species: 'Genesect' };
+  const politoedRun = metaOf('Politoed', ['Weather Ball']);
+
+  expect(threatened(DATA, entei, politoed, politoedRun), 'a Water one into Entei').toBe(true);
+  expect(threatened(DATA, scizor, politoed, politoedRun), 'no Fire one into Scizor').toBe(false);
+  expect(
+    resisterOf(
+      DATA,
+      cards(['Venusaur', 'Lanturn']),
+      0,
+      venusaur,
+      new Set(),
+      genesect,
+      new Set(),
+      metaOf('Genesect', ['Techno Blast']),
+    ),
+    'a Fire one and an Ice one, named once',
+  ).toEqual({
+    slot: 1,
+    move: 'Techno Blast',
+    cost: 55,
+    why: "Lanturn resists it, and nothing of Genesect's is super effective",
+  });
+});
+
+test('a counter is found by the type its form has a move in', () => {
+  const party = [
+    ...cards(['Scizor']),
+    { species: 'Politoed', cp: null, moves: { fast: 'Mud Shot', charged: ['Weather Ball', 'Blizzard'] } },
+  ];
+
+  expect(
+    counterOf(
+      DATA,
+      party,
+      0,
+      { species: 'Scizor' },
+      new Set(),
+      { species: 'Entei' },
+      metaOf('Entei', ['Flamethrower']),
+    ),
+  ).toEqual({
+    slot: 1,
+    why: "Scizor is hit super effectively; Weather Ball is, and nothing of Entei's is",
+  });
+});
+
 test('the best button is the move worth the most per energy against this opponent', () => {
-  const kyogre = typesOf(DATA, { species: 'Kyogre' });
+  const kyogre = formsOf(DATA, { species: 'Kyogre' });
 
   expect(bestButton(DATA, KYOGRE, kyogre, typesOf(DATA, { species: 'Entei' }))?.x, 'Hydro Pump into Entei').toBe(0.31);
   expect(bestButton(DATA, KYOGRE, kyogre, typesOf(DATA, { species: 'Salamence' }))?.x, 'Avalanche into Salamence').toBe(
@@ -81,7 +147,7 @@ test('the best button is the move worth the most per energy against this opponen
 
 // Mega Mewtwo Y's three buttons, its mega move Future Sight+ the middle one.
 test('a Mega’s three buttons are weighed alike, and none is chosen while one has no move read', () => {
-  const mewtwo = typesOf(DATA, { species: 'Mega Mewtwo Y' });
+  const mewtwo = formsOf(DATA, { species: 'Mega Mewtwo Y' });
   const melmetal = typesOf(DATA, { species: 'Melmetal' });
   const three = new Map([
     [0.214, 'Focus Blast'],
@@ -100,7 +166,7 @@ const heldFor = (own: Shown, opponent: Shown, [left, right]: readonly [string, s
     [0.31, left],
     [0.69, right],
   ]);
-  const pick = bestButton(DATA, moves, typesOf(DATA, own), typesOf(DATA, opponent), { lastHit });
+  const pick = bestButton(DATA, moves, formsOf(DATA, own), typesOf(DATA, opponent), { lastHit });
 
   return pick && moves.get(pick.x);
 };
@@ -137,17 +203,17 @@ test('a move that lowers our defense gives way to one within 10 energy and worth
     [0.31, 'Fly'],
     [0.69, 'Brave Bird'],
   ]);
-  const machamp = typesOf(DATA, { species: 'Machamp' });
+  const machamp = formsOf(DATA, { species: 'Machamp' });
   const combat = new Map([
     [0.31, 'Close Combat'],
     [0.69, 'Rock Slide'],
   ]);
 
   expect(
-    bestButton(DATA, fly, typesOf(DATA, moltres), []),
+    bestButton(DATA, fly, formsOf(DATA, moltres), []),
     'Fly, 2.13 per energy, 0.75 of Brave Bird’s 2.84 and 10 cheaper',
   ).toEqual({ x: 0.31, bait: false, why: 'Brave Bird lowers our defense; Fly is worth 75% of it per energy' });
-  expect(bestButton(DATA, fly, typesOf(DATA, moltres), [], { lastHit: true })?.x, 'on our last hit').toBe(0.69);
+  expect(bestButton(DATA, fly, formsOf(DATA, moltres), [], { lastHit: true })?.x, 'on our last hit').toBe(0.69);
   expect(bestButton(DATA, combat, machamp, [])?.x, 'Close Combat, 2.67 to Rock Slide’s 1.67, 0.63 of it').toBe(0.31);
   expect(
     bestButton(
@@ -156,7 +222,7 @@ test('a move that lowers our defense gives way to one within 10 energy and worth
         [0.31, 'Wild Charge'],
         [0.69, 'Thunderbolt'],
       ]),
-      typesOf(DATA, { species: 'Raikou' }),
+      formsOf(DATA, { species: 'Raikou' }),
       [],
       { bait: true },
     ),
@@ -176,7 +242,7 @@ test('Xerneas throws Close Combat at a Regigigas, 3.56 per energy to Moonblast�
     [0.31, 'Moonblast'],
     [0.69, 'Close Combat'],
   ]);
-  const own = typesOf(DATA, { species: 'Xerneas' });
+  const own = formsOf(DATA, { species: 'Xerneas' });
   const regigigas = typesOf(DATA, { species: 'Regigigas' });
 
   expect(bestButton(DATA, xerneas, own, regigigas, { bait: true }), 'the cheaper, and the bait').toEqual({
@@ -191,7 +257,7 @@ test('of two worth as much per energy, the cheaper is held for, whatever the las
     [0.31, 'Aurora Beam'],
     [0.69, 'Water Pulse'],
   ]);
-  const own = typesOf(DATA, { species: 'Cryogonal' });
+  const own = formsOf(DATA, { species: 'Cryogonal' });
   const tusk = typesOf(DATA, { species: 'Great Tusk' });
 
   expect(worth(DATA, 'Water Pulse', own, tusk) / 50, 'the floats split the tie for Aurora Beam').toBeLessThan(
@@ -251,7 +317,7 @@ test('the best button leaves out a drop to the opponent’s attack, which this h
     [0.31, 'Water Pulse'],
     [0.69, 'Icy Wind'],
   ]);
-  const own = typesOf(DATA, { species: 'Dewgong' });
+  const own = formsOf(DATA, { species: 'Dewgong' });
 
   expect(bestButton(DATA, tomb, [], [])?.x, 'Power Gem’s 85 over Rock Tomb’s 75').toBe(0.69);
   expect(bestButton(DATA, dewgong, own, [])?.x, 'Water Pulse, 96 for 50, over Icy Wind, 72 for 45').toBe(0.31);
@@ -314,7 +380,7 @@ test.each<[string, string[] | null, boolean, string]>([
 });
 
 test('while baiting, the cheapest move is best whatever it hits for', () => {
-  const kyogre = typesOf(DATA, { species: 'Kyogre' });
+  const kyogre = formsOf(DATA, { species: 'Kyogre' });
   const entei = typesOf(DATA, { species: 'Entei' });
 
   expect(bestButton(DATA, KYOGRE, kyogre, entei)?.x, 'Hydro Pump into Entei once its shields are gone').toBe(0.31);
@@ -339,7 +405,7 @@ test('a bait saving no more than `BAIT_SAVES` is not thrown, the move worth the 
   ]);
 
   expect(
-    bestButton(DATA, togekiss, typesOf(DATA, { species: 'Togekiss' }), typesOf(DATA, { species: 'Scizor' }), {
+    bestButton(DATA, togekiss, formsOf(DATA, { species: 'Togekiss' }), typesOf(DATA, { species: 'Scizor' }), {
       bait: true,
     }),
     'Ancient Power, 45, saves only 10 on Flamethrower, 55 and 2.56× into Scizor',
@@ -358,7 +424,7 @@ test('a bait saving no more than `BAIT_SAVES` is not thrown, the move worth the 
     'Night Slash, 35, saves 10 on Trailblaze, 45, too',
   ).toMatchObject({ x: 0.69, bait: false });
   expect(
-    bestButton(DATA, togekiss, typesOf(DATA, { species: 'Togekiss' }), typesOf(DATA, { species: 'Charizard' }), {
+    bestButton(DATA, togekiss, formsOf(DATA, { species: 'Togekiss' }), typesOf(DATA, { species: 'Charizard' }), {
       bait: true,
     }),
     'Ancient Power, 2.56× into Charizard, is the bait and the move worth the most',
@@ -370,7 +436,7 @@ test('a bait saving no more than `BAIT_SAVES` is not thrown, the move worth the 
         [0.31, 'Moonblast'],
         [0.69, 'Meteor Mash'],
       ]),
-      typesOf(DATA, { species: 'Clefable' }),
+      formsOf(DATA, { species: 'Clefable' }),
       [],
       { bait: true },
     ),
@@ -420,18 +486,18 @@ test.each<[string, string, readonly number[], { bait?: boolean; mirror?: string 
     { x: 0.69, bait: false },
   ],
 ])('%s', (_, cheap, lit, options, pick) => {
-  const garchomp = typesOf(DATA, { species: 'Garchomp' });
+  const garchomp = { species: 'Garchomp' };
   const moves = new Map([
     [0.31, cheap],
     [0.69, 'Outrage'],
   ]);
 
-  expect(bestButton(DATA, moves, garchomp, garchomp, { ...options, lit })).toEqual(pick);
+  expect(bestButton(DATA, moves, formsOf(DATA, garchomp), typesOf(DATA, garchomp), { ...options, lit })).toEqual(pick);
 });
 
 test('a mirror of a species beginning with a vowel is told as an', () => {
   expect(
-    bestButton(DATA, KYOGRE, typesOf(DATA, { species: 'Entei' }), typesOf(DATA, { species: 'Entei' }), {
+    bestButton(DATA, KYOGRE, formsOf(DATA, { species: 'Entei' }), typesOf(DATA, { species: 'Entei' }), {
       bait: true,
       mirror: 'Entei',
       lit: [0.69],
@@ -748,7 +814,7 @@ test('no button is best while one of a pair has no move read under it', () => {
 });
 
 test('of the lit buttons, the one worth the most is thrown now', () => {
-  const kyogre = typesOf(DATA, { species: 'Kyogre' });
+  const kyogre = formsOf(DATA, { species: 'Kyogre' });
   const entei = typesOf(DATA, { species: 'Entei' });
   const fire = new Map([
     [0.31, 'Overheat'],
@@ -768,10 +834,10 @@ test('of the lit buttons, the one worth the most is thrown now', () => {
   expect(bestLit(DATA, fire, [0.31, 0.69], [], []), 'Flamethrower over an Overheat that leaves ours −2').toBe(0.69);
   expect(bestLit(DATA, fire, [0.31, 0.69], [], [], { lastHit: true }), 'Overheat, on our last hit').toBe(0.31);
   expect(
-    bestLit(DATA, fly, [0.31, 0.69], typesOf(DATA, { species: 'Moltres', types: ['Dark', 'Flying'] }), []),
+    bestLit(DATA, fly, [0.31, 0.69], formsOf(DATA, { species: 'Moltres', types: ['Dark', 'Flying'] }), []),
     'Brave Bird, 156 to Fly’s 96, a throw that may be our last being worth what it hits for',
   ).toBe(0.69);
-  expect(bestLit(DATA, GLACEON, [0.31, 0.69], typesOf(DATA, { species: 'Glaceon' }), []), 'Avalanche, 45 to 55').toBe(
+  expect(bestLit(DATA, GLACEON, [0.31, 0.69], formsOf(DATA, { species: 'Glaceon' }), []), 'Avalanche, 45 to 55').toBe(
     0.69,
   );
 });
@@ -787,7 +853,7 @@ test('before a feared faint, the lit move worth the most goes, passing over the 
     [0.31, 'Earthquake'],
     [0.69, 'Body Slam'],
   ]);
-  const own = typesOf(DATA, { species: 'Snorlax' });
+  const own = formsOf(DATA, { species: 'Snorlax' });
   const garchomp = typesOf(DATA, { species: 'Garchomp' });
   const ampharos = typesOf(DATA, { species: 'Ampharos' });
   const slam = { x: 0.69, bait: false };
@@ -810,7 +876,7 @@ test('before a feared faint, the lit move worth the most goes, passing over the 
       DATA,
       GLACEON,
       [0.31, 0.69],
-      typesOf(DATA, { species: 'Glaceon' }),
+      formsOf(DATA, { species: 'Glaceon' }),
       [],
       { x: 0.69, bait: false },
       fear,
@@ -822,7 +888,7 @@ test('before a feared faint, the lit move worth the most goes, passing over the 
       DATA,
       KYOGRE,
       [0.31, 0.69],
-      typesOf(DATA, { species: 'Kyogre' }),
+      formsOf(DATA, { species: 'Kyogre' }),
       typesOf(DATA, { species: 'Entei' }),
       { x: 0.69, bait: true },
       fear,
