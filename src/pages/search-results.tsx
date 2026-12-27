@@ -874,8 +874,8 @@ export function Sorting({
  * time, with a bar to show how far it has got, and pressing again copies what it found without working it out again.
  * What it found, or is still working out, goes once the Pokémon found change.
  */
-function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: readonly Row[]; judge: Judge }) {
-  const [found, setFound] = useState<{ search: StandIn | null; copied: boolean } | null>(null);
+export function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: readonly Row[]; judge: Judge }) {
+  const [found, setFound] = useState<{ search: StandIn | null; copied: boolean; press: number } | null>(null);
 
   // The search being worked out, and how far it has got once it has taken longer than a slice.
   const [busy, setBusy] = useState(false);
@@ -916,7 +916,7 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
 
   async function copy() {
     if (found !== null && found.search !== null) {
-      setFound({ search: found.search, copied: await copyText(found.search.query) });
+      setFound({ search: found.search, copied: await copyText(found.search.query), press: found.press + 1 });
 
       return;
     }
@@ -944,45 +944,62 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
     setShare(null);
 
     try {
-      setFound({ search: await search, copied });
+      const result = await search;
+
+      // The button goes where there is none.
+      if (result === null) {
+        keepFocus('.stand-in', '[role="status"]');
+      }
+
+      setFound({ search: result, copied, press: 1 });
     } catch (error) {
       console.error(`stand-in: ${said(error)}`);
     }
   }
 
-  if (found?.search === null) {
-    return <p class="stand-in">No search in the game finds exactly these Pokémon.</p>;
-  }
+  const standIn = found?.search;
+
+  const lasts =
+    standIn && goesByAge(standIn.tree)
+      ? 'It goes by how long ago each was caught, so use it now and copy it again later.'
+      : 'It finds these Pokémon while your storage matches this export.';
 
   // The search can run to thousands of characters, so once it is on the clipboard it is folded away, there to look at
   // when asked for. Where the clipboard refused, the layout effect above opens it. It sits in a read-only text box so
   // that Select All, by keys or a phone's menu, takes the search rather than the whole page.
   return (
     <div class="stand-in">
-      <button type="button" class="back" aria-disabled={busy} onClick={copy}>
-        Copy a search for these
-      </button>
+      {standIn !== null && (
+        <button type="button" class="back" aria-disabled={busy} onClick={copy}>
+          Copy a search for these
+        </button>
+      )}
       {share !== null && <progress value={share} aria-label="Finding a search" />}
-      {found !== null && (
-        <>
-          <span>
-            {found.copied ? 'Copied.' : `${copyHint(navigator)}.`}{' '}
-            {goesByAge(found.search.tree)
-              ? 'It goes by how long ago each was caught, so use it now and copy it again later.'
-              : 'It finds these Pokémon while your storage matches this export.'}
+      {/*
+       * Drawn empty until there is something to say, since a screen reader follows only a region already there, and
+       * its words afresh for each press, or copying again would change nothing for one to read out.
+       */}
+      <span role="status" tabIndex={-1}>
+        {found !== null && (
+          <span key={found.press}>
+            {standIn
+              ? `${found.copied ? 'Copied' : copyHint(navigator)}. ${lasts}`
+              : 'No search in the game finds exactly these Pokémon.'}
           </span>
-          <details ref={foldRef}>
-            <summary>Show the search</summary>
-            <textarea
-              ref={boxRef}
-              aria-label="Search for these"
-              value={found.search.query}
-              rows={8}
-              readOnly
-              spellcheck={false}
-            />
-          </details>
-        </>
+        )}
+      </span>
+      {standIn && (
+        <details ref={foldRef}>
+          <summary>Show the search</summary>
+          <textarea
+            ref={boxRef}
+            aria-label="Search for these"
+            value={standIn.query}
+            rows={8}
+            readOnly
+            spellcheck={false}
+          />
+        </details>
       )}
     </div>
   );

@@ -10,9 +10,12 @@
 import { h, render } from 'preact';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { judging } from '../search/judge.js';
 import { drawn, press } from '../testing/drawn.js';
-import { byForm } from '../testing/export.js';
+import { byForm, NOW, ROWS } from '../testing/export.js';
+import { DATA } from '../testing/game-master.mts';
 import { all } from '../testing/search.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import {
   anchorAt,
   Detail,
@@ -24,6 +27,7 @@ import {
   Results,
   shapeOf,
   Sorting,
+  StandInCopy,
 } from './search-results.js';
 
 // What else shuts a list listens to more of a page than `drawn` has.
@@ -157,6 +161,54 @@ test('measures a row to the fraction of a pixel, by its tallest card', () => {
   vi.stubGlobal('getComputedStyle', () => ({ rowGap: '14px', gridTemplateColumns: '290px 290px 290px' }));
 
   expect(shapeOf({ querySelectorAll: () => cards } as never)).toEqual({ height: 271.78125, columns: 3 });
+});
+
+test('Copy a search for these says what came of each press, in a region that was there before', async () => {
+  const copied: string[] = [];
+
+  vi.stubGlobal('window', { isSecureContext: true });
+  vi.stubGlobal('document', { activeElement: null });
+  vi.stubGlobal('navigator', { clipboard: { writeText: async (text: string) => void copied.push(text) } });
+
+  /** Presses the button drawn for `matches` out of `rows`, waits for its line to be filled afresh and answers that. */
+  const pressing = (rows: readonly Row[], matches: readonly Row[]) => {
+    const one = () => h(StandInCopy, { rows, matches, judge: judging({ rows, data: DATA, now: NOW }) });
+    const page = drawn(one());
+    const region = [...page.getElementsByTagName('span')].find((line) => line.getAttribute('role') === 'status');
+    const button = () => page.getElementsByTagName('button')[0];
+
+    render(one(), page);
+    expect(region?.textContent).toBe('');
+
+    const said = async () => {
+      const before = region?.firstChild;
+
+      press(button() as Element);
+      await vi.waitFor(() => {
+        render(one(), page);
+        expect(region?.firstChild).not.toBe(before);
+      });
+
+      return region?.textContent;
+    };
+
+    return { said, button };
+  };
+
+  const pikachu = byForm('PikachuNormal');
+  const found = pressing(ROWS, [pikachu]);
+  const words = 'Copied. It finds these Pokémon while your storage matches this export.';
+
+  expect([await found.said(), await found.said()]).toEqual([words, words]);
+  expect(copied).toHaveLength(2);
+  expect(found.button()).toBeDefined();
+
+  // Another just like it, which no search leaves out.
+  const none = pressing([...ROWS, { ...pikachu, index: 20 }], [pikachu]);
+
+  expect(await none.said()).toBe('No search in the game finds exactly these Pokémon.');
+  expect(copied).toHaveLength(2);
+  expect(none.button()).toBeUndefined();
 });
 
 test.each([
