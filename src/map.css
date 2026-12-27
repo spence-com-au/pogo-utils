@@ -675,16 +675,23 @@ body[data-page='map'] {
 
   /**
    * A reader who has asked the operating system for less movement still gets the layout, colour and elevation — only
-   * the swinging chevron, the fading copy and hide buttons and the toast's slide go, each becoming an instant change of
-   * state instead.
+   * the swinging chevron, the fading copy and hide buttons, the toast's slide and the zooms and fades of Leaflet's map
+   * go, each becoming an instant change of state instead. That map's slides are `still-map.ts`'s.
    */
 
   @media (prefers-reduced-motion: reduce) {
     .continent .chev,
     .country .chev,
     .route :is(.copy, .eye),
+    .leaflet-fade-anim .leaflet-popup,
+    .leaflet-zoom-anim .leaflet-zoom-animated,
     #toast {
       transition: none;
+    }
+
+    /* Over the steps of a tile's fade, which Leaflet writes on the tile. */
+    .leaflet-tile {
+      opacity: 1 !important;
     }
   }
 }

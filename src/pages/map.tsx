@@ -39,6 +39,7 @@ import { greyed, keepFocus } from '../focus.js';
 import { useKept, useKeptScroll } from '../kept.js';
 import { lastQuery, replaceQuery, toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
+import { goStraight } from '../still-map.js';
 
 /**
  * A route once the page has it: the layer drawn for it and the distance measured off it.
@@ -536,6 +537,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
 
     const map = L.map(node, { worldCopyJump: true, zoomSnap: 0 }).setView([20, 0], 2);
+
+    goStraight(map);
 
     const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,

@@ -1395,6 +1395,32 @@ test('the map keeps every colour of the light theme in the dark one, as its tile
   expect(map.dark.size).toBe(0);
 });
 
+test("nothing in Leaflet's own stylesheet moves or fades for a reader who asked for less movement", () => {
+  // The Map zoomed in steps all the same (#2708).
+  const timed = new Set<string>();
+  const still = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(ROOT, 'node_modules/leaflet/dist/leaflet.css'), 'utf8')).walkDecls((decl) => {
+    if (decl.prop === 'transition' && decl.value !== 'none') {
+      (decl.parent as Rule).selectors.forEach((selector) => timed.add(selector));
+    }
+  });
+
+  postcss.parse(readFileSync(join(STYLES, 'map.css'), 'utf8')).walkAtRules('media', (media) => {
+    if (media.params === '(prefers-reduced-motion: reduce)') {
+      media.walkDecls(({ parent, prop, value }) =>
+        (parent as Rule).selectors.forEach((selector) => still.set(`${selector} ${prop}`, value)),
+      );
+    }
+  });
+
+  expect(timed.size).toBeGreaterThan(0);
+  expect([...timed].filter((selector) => still.get(`${selector} transition`) !== 'none')).toEqual([]);
+
+  // A tile's fade is Leaflet's script's, which writes it on the tile.
+  expect(still.has('.leaflet-tile opacity')).toBe(true);
+});
+
 test('every copy of a theme colour outside the stylesheets matches the token it copies', () => {
   /*
    * The browser chrome, the installed app and the tab icon are painted from files that cannot read a custom property —
