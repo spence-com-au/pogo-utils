@@ -804,7 +804,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            */}
           <p class="broken" hidden={unknown.length === 0}>
             This browser has no {unknown.length === 1 ? 'filter' : 'filters'} named {listed(unknown)}, so it can't be
-            copied. Save {unknown.length === 1 ? 'one' : 'them'} under that name, or take{' '}
+            copied. Save {unknown.length === 1 ? 'one under that name' : 'them under those names'}, or take{' '}
             {unknown.length === 1 ? 'it' : 'them'} out.
           </p>
 

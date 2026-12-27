@@ -56,6 +56,13 @@ test('a backtick in a name leaves the notes under the box whole', () => {
   ]);
 });
 
+test('the note on two filters this browser does not have says to save them under those names', () => {
+  expect(notes('filter(Raiders) & filter(Trade fodder)')).toEqual([
+    "This browser has no filters named [Raiders] and [Trade fodder], so it can't be copied. Save them under those " +
+      'names, or take them out.',
+  ]);
+});
+
 test('a ✕ on a pill pressed again in the same place takes out the next pill, and types nothing after the last', () => {
   const pressed = windowHeld();
   const page = drawn(h(SearchPage, { query: toFragment({ ...emptyState(), tree: treeOf('shiny & 4* & lucky') }) }));
