@@ -700,6 +700,33 @@ test('a Forget in one tab has the tab with the phone leave it unread through a b
   expect(asked).toHaveLength(1);
 });
 
+test('a file opened in one tab has the tab with the phone leave it unread, and a read off the phone does not', async () => {
+  const { first, second } = tabs();
+  const { asked, phone: device } = phone(async () => bytes('the export'));
+
+  await phones.hold(device);
+  await vi.waitFor(() => expect(second.rows).toStrictEqual([{ dex: 25 }]));
+
+  mocks.rowsOf.mockReturnValue([{ dex: 150 }]);
+  await second.open(new Blob(['the file']));
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 150 }]));
+
+  // What the phone turn tells the tab the phone goes to next.
+  expect(phones.unread).toBe(device.serial);
+  expect(asked).toHaveLength(1);
+
+  // Refresh, in the tab with the phone.
+  mocks.rowsOf.mockReturnValue([{ dex: 25 }]);
+  await first.read(device);
+  expect(phones.unread).toBeNull();
+  await vi.waitFor(() => expect(second.rows).toStrictEqual([{ dex: 25 }]));
+
+  mocks.rowsOf.mockReturnValue([{ dex: 1 }]);
+  await second.read(phone(async () => bytes('the export of another')).phone);
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 1 }]));
+  expect(phones.unread).toBeNull();
+});
+
 test('a phone another tab left unread is not read as it is held here, until asked', async () => {
   const store = new InventoryStore(phones);
   const { asked, phone: device } = phone(async () => bytes('the export'));
@@ -728,7 +755,7 @@ test('a kept copy a site backup restored in one tab shows in another, which tell
   expect(second.rows).toStrictEqual([{ dex: 25 }]);
 
   await new Promise((resolve) => setTimeout(resolve, 50));
-  expect(told).toStrictEqual([{ type: 'kept' }]);
+  expect(told).toStrictEqual([{ type: 'kept', file: false }]);
 });
 
 test('a page brought back follows what another tab kept or forgot meanwhile, and else reads nothing', async () => {
@@ -1588,7 +1615,7 @@ test('no export is said to be waiting after a site backup with none in it is res
   await phones.hold(phone(async () => bytes('the demo'), DEMO_SERIAL).phone);
   await landed(first);
   await second.restored();
-  await vi.waitFor(() => expect(told).toStrictEqual([{ type: 'kept' }]));
+  await vi.waitFor(() => expect(told).toStrictEqual([{ type: 'kept', file: false }]));
 
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(first.madeUp).toBe(true);
