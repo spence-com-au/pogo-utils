@@ -38,6 +38,7 @@ import {
   withoutOwnFilter,
   withOwnFilter,
   withToggledOwnFilter,
+  withoutItself,
   type Filter,
   type OwnFilter,
 } from '../search/filters.js';
@@ -911,7 +912,8 @@ export function FiltersPanel({
  * by them, as by `IV 4*` and `IV 4`. So a filter whose name is written another way is named and asked about before it
  * goes.
  *
- * `onSaved` is called once a filter is saved, for the page to say so: the Filters panel it goes in can be folded.
+ * `onSaved` is called with a filter once it is saved, for the page to say so: the Filters panel it goes in can be
+ * folded. Its fragment is `fragment`, but for a reference to the filter it was saved over (`withoutItself`).
  */
 export function SavingDialog({
   dialogRef,
@@ -922,7 +924,7 @@ export function SavingDialog({
   dialogRef: RefObject<HTMLDialogElement | null>;
   filters: Filters;
   fragment: string;
-  onSaved: () => void;
+  onSaved: (filter: OwnFilter) => void;
 }) {
   const [naming, setNaming] = useState('');
   const [describing, setDescribing] = useState<string | null>(null);
@@ -939,13 +941,14 @@ export function SavingDialog({
 
   /**
    * The pills saved as a filter under the name typed, the dialog staying open to ask about another it would replace, or
-   * on a refusal to say so. A filter that would refer to itself, directly or through others, is refused before anything
-   * is written.
+   * on a refusal to say so. A filter that would still refer to itself, directly or through others, is refused before
+   * anything is written.
    */
   function saveFilter(event: Event) {
     event.preventDefault();
 
-    const filter = { label: naming.trim(), fragment, description: description.trim() || undefined };
+    const typed = { label: naming.trim(), fragment, description: description.trim() || undefined };
+    const filter = withoutItself(typed, loadOwnFilters());
     const loops = refersToItself(filter, loadOwnFilters());
 
     setLooping(loops);
@@ -954,7 +957,7 @@ export function SavingDialog({
       setAsking(true);
     } else if (!loops && changeOwnFilters((list) => withOwnFilter(list, filter))) {
       dialogRef.current?.close();
-      onSaved();
+      onSaved(filter);
     }
   }
 

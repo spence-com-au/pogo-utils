@@ -48,6 +48,7 @@ import {
   withoutOwnFilter,
   withOwnFilter,
   withToggledOwnFilter,
+  withoutItself,
   views,
   type OwnFilter,
 } from './filters.js';
@@ -626,6 +627,52 @@ test('a filter that names itself without its symbols is refused at save as well'
 
   // The other Nidoran names the one saved first, not itself.
   expect(refersToItself(own('Nidoran♂', 'filter(nidoran) & lucky'), saved)).toBe(false);
+});
+
+test('a filter that names the one it is saved over gets what that held in its place', () => {
+  const byFamily = { label: 'By family', fragment: 'g=family' };
+  const kept = [own('Rare', 'shiny, lucky'), own('Odd', 'filter(Rare) & shadow'), byFamily];
+  const saved = (label: string, typed: string) => withoutItself(own(label, typed), kept);
+
+  for (const [label, typed, held] of [
+    ['Rare', 'filter(Rare) & 4*', '(shiny, lucky) & 4*'],
+    ['rare', '!filter(RARE), 4*', '(!shiny & !lucky), 4*'],
+    ['Nundo', 'filter(Nundo) & shiny', '0attack & 0defense & 0hp & shiny'],
+
+    // Through another, which goes on naming it, so it is opened up as well.
+    ['Rare', 'filter(Odd) & 4*', '(shiny, lucky) & shadow & 4*'],
+
+    // One that only lays the finds out holds no search.
+    ['By family', 'filter(By family) & shiny', 'shiny'],
+    ['By family', 'filter(By family)', ''],
+
+    // References to any other stay.
+    ['Rare', 'filter(Rare) & filter(By family)', '(shiny, lucky) & filter(By family)'],
+    ['Odd', 'filter(Rare) & 4*', 'filter(Rare) & 4*'],
+  ] as const) {
+    const filter = saved(label, typed);
+
+    expect(fromFragment(filter.fragment).tree, `${typed} as ${label}`).toEqual(
+      layoutOf(held === '' ? emptyTree() : treeOf(held)),
+    );
+    expect(refersToItself(filter, kept)).toBe(false);
+  }
+
+  // The grouping and the order are the search's own, and the rest is as typed.
+  const sorted = { ...byFamily, fragment: 'q=A1_Xfilter.By%2520family&g=family&o=cp', description: 'Mine' };
+
+  expect(withoutItself(sorted, kept)).toEqual({ ...sorted, fragment: 'g=family&o=cp' });
+});
+
+test('a filter still refers to itself where its name finds none yet, or one in a loop', () => {
+  const loop = [own('One', 'filter(Two) & shiny'), own('Two', 'filter(One) & lucky')];
+
+  for (const [filter, kept] of [
+    [own('New', 'filter(New) & shiny'), []],
+    [own('One', 'filter(Two) & 4*'), loop],
+  ] as const) {
+    expect(refersToItself(withoutItself(filter, kept), kept)).toBe(true);
+  }
 });
 
 test('a loop that reaches storage anyway is left as an unknown reference rather than expanded forever', () => {
