@@ -5,7 +5,7 @@
  * Both read and write the same two lists, so `useFilters` holds what they share and the page hands it to each.
  */
 
-import type { ComponentChildren, RefObject } from 'preact';
+import type { ComponentChildren, RefObject, TargetedMouseEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { keepFocus } from '../focus.js';
@@ -68,12 +68,13 @@ interface Removed {
 const REACH = 40;
 
 /**
- * Passes over a press that comes within `AGAIN` of this one and in the same place, on whatever is there by then. For a
- * press that moves the page under the pointer: a filter's, which changes the height of the box over the list, or one
- * that closes the saving dialog over it. Not told by `isRepeated`, since a phone can count a second tap as a first one
- * while a reader still means the two as one. A press by the keyboard has no place, and stays on the button it is on.
+ * Passes over a press that comes within `AGAIN` of this one and in the same place, on whatever is there by then, and
+ * has `instead` take it. For a press that moves the page under the pointer: a filter's, which changes the height of the
+ * box over the list, its ✕, or one that closes the saving dialog over it. Not told by `isRepeated`, since a phone can
+ * count a second tap as a first one while a reader still means the two as one. A press by the keyboard has no place,
+ * and goes to the button with the focus.
  */
-function passOverSecond({ clientX, clientY }: MouseEvent) {
+function passOverSecond({ clientX, clientY }: MouseEvent, instead = () => {}) {
   const second = (event: MouseEvent) => {
     if (event.detail > 0 && Math.hypot(event.clientX - clientX, event.clientY - clientY) < REACH) {
       event.preventDefault();
@@ -81,14 +82,35 @@ function passOverSecond({ clientX, clientY }: MouseEvent) {
 
       // A third can follow it.
       stop();
-      passOverSecond(event);
+      passOverSecond(event, instead);
+
+      if (event.type === 'click') {
+        instead();
+      }
     }
   };
 
-  const stop = () => removeEventListener('click', second, { capture: true });
+  const stop = () => {
+    removeEventListener('mousedown', second, { capture: true });
+    removeEventListener('click', second, { capture: true });
+  };
 
+  // A box takes the focus and a list opens as the mouse goes down, ahead of the click.
+  addEventListener('mousedown', second, { capture: true });
   addEventListener('click', second, { capture: true });
   setTimeout(stop, AGAIN);
+}
+
+/**
+ * For a press on a ✕ that takes something out of a list, `crosses` being the selector of every ✕ in it: a second press
+ * in the same place takes out what has moved up into the gap, rather than do what the button now there does, and does
+ * nothing after the last.
+ */
+export function pressAgain(event: TargetedMouseEvent<HTMLElement>, crosses: string) {
+  const listed = () => [...document.querySelectorAll<HTMLElement>(crosses)];
+  const place = listed().indexOf(event.currentTarget);
+
+  passOverSecond(event, () => listed()[place]?.click());
 }
 
 /**
@@ -796,7 +818,8 @@ export function FiltersPanel({
                   type="button"
                   class="drop"
                   aria-label={`Remove the ${label} filter`}
-                  onClick={() => {
+                  onClick={(event) => {
+                    passOverSecond(event);
                     keepFocus('.removed button');
                     removeOwnFilter(label);
                   }}

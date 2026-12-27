@@ -53,7 +53,7 @@ import { keepUnread, keptUnread } from '../search/unread.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import { ticked } from '../ticked.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
-import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
+import { FiltersPanel, pressAgain, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
 import { useExport, useHeld } from './search-hooks.js';
 import { Results } from './search-results.js';
@@ -511,7 +511,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             type="button"
             class="drop"
             aria-label={`Remove ${leafLabel(leaf)}`}
-            onClick={() => edit((tree) => update(tree, path, () => null))}
+            onClick={(event) => {
+              pressAgain(event, '.pills .drop');
+              edit((tree) => update(tree, path, () => null));
+            }}
           >
             ✕
           </button>

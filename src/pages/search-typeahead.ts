@@ -109,7 +109,7 @@ export interface TypeaheadInputs {
 }
 
 /**
- * How long after a press on one of the buttons round the box, or on a filter, another may be meant for the same one, in
+ * How long after a press on one of the buttons round the box, a filter or a ✕ another may be meant for the same one, in
  * milliseconds. #2179 saw the second tap of a pair go astray with up to 400 ms between the two, which this clears.
  */
 export const AGAIN = 500;

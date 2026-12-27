@@ -3,17 +3,18 @@
  * the card the pointer is over or nearest, or in a column in the place of the nearest, and nowhere while that is its
  * own. A column slides apart to make room for it. And which filter the panel marks as the one in the box, what goes
  * with one removed, what the dialog that saves one says and asks of a name already taken, and what a second press soon
- * after a filter's or the dialog's does.
+ * after a filter's, its ✕'s or the dialog's does.
  */
 
 import { h } from 'preact';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { allFilters, loadPicked, storeOwnFilters, storePicked, type OwnFilter } from '../search/filters.js';
 import { emptyState } from '../search/query.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import { emptyTree } from '../search/tree.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
+import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import {
@@ -244,22 +245,6 @@ test('a filter is saved over under the very name it has without a question', () 
   expect(dialog.kept()).toEqual(['Nidoran♀ q=A1_Tlucky']);
 });
 
-/** The window with its clock held, and whether a press at a place on it reaches what is there. */
-function windowHeld() {
-  const page = new EventTarget();
-
-  vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
-  vi.stubGlobal('removeEventListener', page.removeEventListener.bind(page));
-  vi.useFakeTimers();
-  onTestFinished(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
-  return (clientX: number, clientY: number, detail = 1) =>
-    page.dispatchEvent(Object.assign(new Event('click', { cancelable: true }), { clientX, clientY, detail }));
-}
-
 test('a press soon after one that closes the saving dialog, in the same place, does nothing to what is there', () => {
   const pressed = windowHeld();
   const buttons = saving([]).save.parentNode as Element;
@@ -299,6 +284,34 @@ test('a press soon after one on a filter is left alone in another place, or from
   }
 
   expect(onArrange).toHaveBeenCalledTimes(names.length);
+});
+
+test('a press soon after one on the ✕ of a filter, in the same place, leaves the filter that moved up there', () => {
+  const pressed = windowHeld();
+  const removeOwnFilter = vi.fn();
+
+  // Asked of each card as the panel is drawn.
+  vi.stubGlobal('HTMLElement', EventTarget);
+
+  const filters = {
+    own: OWN,
+    hidden: [],
+    order: [],
+    hiddenCount: 0,
+    showHidden: false,
+    removed: null,
+    removeOwnFilter,
+  };
+  const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
+  const panel = drawn(h(FiltersPanel, { ...props, onArrange() {} }));
+  const cross = crossesOf(() => panel)().find((one) => one.getAttribute('aria-label')?.startsWith('Remove'));
+
+  pressCross(cross as Element, 100, 200);
+  expect(pressed(104, 210)).toBe(false);
+  expect(removeOwnFilter).toHaveBeenCalledOnce();
+
+  vi.advanceTimersByTime(AGAIN);
+  expect(pressed(104, 210)).toBe(true);
 });
 
 test('the saving dialog tells a screen reader that a name is taken, in a line it follows from the start', () => {
