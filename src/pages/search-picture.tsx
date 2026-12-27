@@ -16,27 +16,9 @@ import { greyed } from '../focus.js';
 import { LOCALE } from '../locale.js';
 import { closeOnBackdrop } from '../popover.js';
 import { dayOf } from '../search/detail.js';
-import {
-  COLOURS,
-  layOut,
-  MOST_CARDS,
-  SIZES,
-  SPACINGS,
-  textWidth,
-  type PictureCard,
-  type Placed,
-  type Spacing,
-} from '../search/picture.js';
-import { KEY_PREFIX } from '../storage-namespace.js';
-import { loadChoice, storeChoice } from '../stored-choice.js';
+import { COLOURS, layOut, MOST_CARDS, SIZES, TEXT_WIDTH, type PictureCard, type Placed } from '../search/picture.js';
 import { passOverSecond } from './search-filters.js';
 import { CLOUDS, CORNERS, OVERLAYS } from './search-icons.js';
-
-/** Where the spacing the reader last picked is kept for the next visit, by its name in `SPACINGS`. */
-export const SPACING_KEY = `${KEY_PREFIX}search:picture-spacing`;
-
-const isSpacing = (value: unknown): value is keyof typeof SPACINGS =>
-  typeof value === 'string' && Object.hasOwn(SPACINGS, value);
 
 /** The marks' height and width, and the clouds' width: twice what they are drawn at, for a picture at its sharpest. */
 const MARK = 16;
@@ -115,17 +97,14 @@ interface Images {
   clouds: HTMLImageElement;
 }
 
-/** Draws one card where `layOut` put it for `spacing`. */
+/** Draws one card where `layOut` put it. */
 function drawCard(
   context: CanvasRenderingContext2D,
   { card, x, y, height, stageY, name, extra }: Placed,
-  spacing: Spacing,
   { pictures, marks, clouds }: Images,
   font: (size: number, weight?: number) => string,
 ) {
-  const { sprite: size, nameLine, extraLine } = SIZES;
-  const { card: across, padding, gap, top, stage } = spacing;
-  const inside = textWidth(spacing);
+  const { card: across, padding, gap, top, stage, sprite: size, nameLine, extraLine } = SIZES;
   const middle = x + across / 2;
   const left = x + padding;
   const right = x + across - padding;
@@ -145,13 +124,13 @@ function drawCard(
 
   // The art fills the stage, cropped to its shape from the top, as the page's cards have it.
   if (art !== undefined) {
-    const share = Math.min(art.width / inside, art.height / stage);
-    const [width, tall] = [inside * share, stage * share];
+    const share = Math.min(art.width / TEXT_WIDTH, art.height / stage);
+    const [width, tall] = [TEXT_WIDTH * share, stage * share];
 
     context.save();
-    box(left, stageY, inside, stage, 6);
+    box(left, stageY, TEXT_WIDTH, stage, 6);
     context.clip();
-    context.drawImage(art, (art.width - width) / 2, 0, width, tall, left, stageY, inside, stage);
+    context.drawImage(art, (art.width - width) / 2, 0, width, tall, left, stageY, TEXT_WIDTH, stage);
     context.restore();
   }
 
@@ -211,7 +190,7 @@ function drawCard(
   const write = (lines: readonly string[], tall: number) => {
     for (const words of lines) {
       // Narrowed to fit where a word alone is wider than the card.
-      context.fillText(words, middle, line + tall / 2, inside);
+      context.fillText(words, middle, line + tall / 2, TEXT_WIDTH);
       line += tall;
     }
   };
@@ -251,12 +230,7 @@ async function pngOf(canvas: HTMLCanvasElement) {
  * how many of those failed to load.
  */
 async function pictureOf(
-  {
-    cards,
-    title,
-    spacing,
-    exportedOn,
-  }: { cards: readonly PictureCard[]; title: string; spacing: Spacing; exportedOn: Date | null },
+  { cards, title, exportedOn }: { cards: readonly PictureCard[]; title: string; exportedOn: Date | null },
   coming: ReturnType<typeof picturesOf>,
   signal: AbortSignal,
 ): Promise<{ png: Blob; failed: number }> {
@@ -289,7 +263,7 @@ async function pictureOf(
     return context.measureText(line).width;
   };
 
-  const { heading, placed, width, height, scale } = layOut(title, cards, spacing, {
+  const { heading, placed, width, height, scale } = layOut(title, cards, {
     title: widthIn(font(22, 700)),
     name: widthIn(font(13, 600)),
     extra: widthIn(font(11)),
@@ -323,7 +297,7 @@ async function pictureOf(
   context.textAlign = 'center';
 
   for (const one of placed) {
-    drawCard(context, one, spacing, { pictures, marks: new Map(marks), clouds }, font);
+    drawCard(context, one, { pictures, marks: new Map(marks), clouds }, font);
   }
 
   const png = await pngOf(canvas);
@@ -368,7 +342,6 @@ export function SavePicture<T>({
   // Kept once it is saved, so that saving it again does not have the reader say it again.
   const [typed, setTyped] = useState('');
   const [counts, setCounts] = useState(true);
-  const [spacing, setSpacing] = useState(() => loadChoice(SPACING_KEY, isSpacing) ?? 'Normal');
   const bare = !counts && uncounted !== null;
   const heading = bare ? uncounted : title;
 
@@ -432,7 +405,6 @@ export function SavePicture<T>({
         {
           cards: bare ? cards.map((card) => ({ ...card, number: '' })) : cards,
           title: chosen,
-          spacing: SPACINGS[spacing],
           exportedOn,
         },
         coming,
@@ -491,22 +463,6 @@ export function SavePicture<T>({
             autofocus
             onInput={(event) => setTyped(event.currentTarget.value)}
           />
-          <label for="pictureSpacing">Spacing</label>
-          <select
-            id="pictureSpacing"
-            class="field"
-            value={spacing}
-            onChange={(event) => {
-              const picked = event.currentTarget.value as keyof typeof SPACINGS;
-
-              setSpacing(picked);
-              storeChoice(SPACING_KEY, picked);
-            }}
-          >
-            {Object.keys(SPACINGS).map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
           {uncounted !== null && (
             <label class="toggle">
               <input type="checkbox" checked={counts} onChange={(event) => setCounts(event.currentTarget.checked)} />

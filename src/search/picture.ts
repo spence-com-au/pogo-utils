@@ -31,8 +31,8 @@ export interface PictureCard {
 }
 
 /**
- * The most cards one picture holds. This many fill `MOST_PIXELS` with the names some 10 pixels high at the widest
- * spacing, and more would be too small to read.
+ * The most cards one picture holds. This many fill `MOST_PIXELS` with the names some 12 pixels high, and more would be
+ * too small to read.
  */
 export const MOST_CARDS = 1000;
 
@@ -42,11 +42,23 @@ const MOST_PIXELS = 4096 * 4096;
 /** The most pixels drawn to each of the picture's own, so a few cards are sharp on a phone's screen. */
 const MOST_SCALE = 2;
 
-/** The sizes the picture is laid out in, before it is scaled, whatever its spacing. */
+/** The sizes the picture is laid out in, before it is scaled. */
 export const SIZES = {
   margin: 16,
+  card: 112,
+  padding: 6,
+  stage: 74,
   nameLine: 16,
   extraLine: 14,
+
+  /** What is between one card and the next, and twice what is between a card's art and its name. */
+  gap: 4,
+
+  /** The line the number is on. */
+  top: 14,
+
+  /** What there is in place of that line in a picture without numbers, enough to keep each Pokémon on its card. */
+  bare: 4,
 
   /** A title of one line over the cards, with the date under it, and what each more line adds. */
   head: 56,
@@ -60,33 +72,8 @@ export const SIZES = {
   sprite: 84,
 } as const;
 
-/** The sizes that differ between one spacing and the next. */
-export interface Spacing {
-  card: number;
-  padding: number;
-
-  /** What is between one card and the next, and twice what is between a card's art and its name. */
-  gap: number;
-
-  /** The line the number is on. */
-  top: number;
-
-  /** What there is in place of that line in a picture without numbers, enough to keep each Pokémon on its card. */
-  bare: number;
-
-  /** How tall a card's art is. */
-  stage: number;
-}
-
-/** How close together the cards can go, by the words the dialog offers it in. */
-export const SPACINGS = {
-  Wide: { card: 136, padding: 8, gap: 8, top: 20, bare: 20, stage: 84 },
-  Normal: { card: 112, padding: 6, gap: 4, top: 14, bare: 4, stage: 74 },
-  Tight: { card: 100, padding: 4, gap: 2, top: 12, bare: 6, stage: 74 },
-} satisfies Record<string, Spacing>;
-
 /** How wide a line of a card's text can be. */
-export const textWidth = ({ card, padding }: Spacing) => card - 2 * padding;
+export const TEXT_WIDTH = SIZES.card - 2 * SIZES.padding;
 
 /** A card, where it goes and the lines its text takes. */
 export interface Placed {
@@ -126,12 +113,10 @@ export function wrapped(text: string, width: number, widthOf: (line: string) => 
 export function layOut(
   title: string,
   cards: readonly PictureCard[],
-  spacing: Spacing,
   widthOf: Record<'title' | 'name' | 'extra', (line: string) => number>,
 ): { heading: string[]; placed: Placed[]; width: number; height: number; scale: number } {
-  const { margin, head, titleLine, nameLine, extraLine } = SIZES;
-  const { card: across, padding, gap, stage } = spacing;
-  const top = cards.some(({ number }) => number !== '') ? spacing.top : spacing.bare;
+  const { margin, head, titleLine, nameLine, extraLine, card: across, padding, gap, stage } = SIZES;
+  const top = cards.some(({ number }) => number !== '') ? SIZES.top : SIZES.bare;
   const columns = Math.max(3, Math.ceil(Math.sqrt(cards.length)));
   const width = 2 * margin + columns * (across + gap) - gap;
   const heading = wrapped(title, width - 2 * margin, widthOf.title);
@@ -141,8 +126,8 @@ export function layOut(
   for (let at = 0; at < cards.length; at += columns) {
     const row = cards.slice(at, at + columns).map((card) => ({
       card,
-      name: wrapped(card.name, textWidth(spacing), widthOf.name),
-      extra: wrapped(card.extra, textWidth(spacing), widthOf.extra),
+      name: wrapped(card.name, TEXT_WIDTH, widthOf.name),
+      extra: wrapped(card.extra, TEXT_WIDTH, widthOf.extra),
     }));
 
     const text = Math.max(...row.map(({ name, extra }) => name.length * nameLine + extra.length * extraLine));
