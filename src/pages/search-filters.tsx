@@ -71,10 +71,14 @@ const REACH = 40;
  * Passes over a press that comes within `AGAIN` of this one and in the same place, on whatever is there by then, and
  * has `instead` take it. For a press that moves the page under the pointer: a filter's, which changes the height of the
  * box over the list, its ✕, or one that closes a dialog over it. Not told by `isRepeated`, since a phone can count a
- * second tap as a first one while a reader still means the two as one. A press by the keyboard has no place, and goes
- * to the button with the focus.
+ * second tap as a first one while a reader still means the two as one. A press by the keyboard, or by the page itself
+ * as `pressAgain` makes, has no place, so none is taken for a second of it, nor is it taken for one.
  */
-export function passOverSecond({ clientX, clientY }: MouseEvent, instead = () => {}) {
+export function passOverSecond({ clientX, clientY, detail }: MouseEvent, instead = () => {}) {
+  if (detail === 0) {
+    return;
+  }
+
   const second = (event: MouseEvent) => {
     if (event.detail > 0 && Math.hypot(event.clientX - clientX, event.clientY - clientY) < REACH) {
       event.preventDefault();
