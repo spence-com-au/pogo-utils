@@ -8,6 +8,9 @@
  * against. It has no screen to show: nothing the pages read off the inventory takes a screenshot, and the Battle tab's
  * demo plays a recording of its own.
  *
+ * The tests read that export too, and for them it holds a Pokémon the game data does not know. It is the oldest catch,
+ * since Search lists the newest first and would otherwise open on it, which looks broken to a reader trying the site.
+ *
  * Asked what it is, it answers as the Pixel 8 Pro the demo battle was recorded on, so the phone button's panel reads as
  * a real phone's: its properties as that phone lists them, a charge made up for it, and its screen as `wm size` lists
  * it.
