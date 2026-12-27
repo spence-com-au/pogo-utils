@@ -631,7 +631,14 @@ test('a filter that names itself without its symbols is refused at save as well'
 
 test('a filter that names the one it is saved over gets what that held in its place', () => {
   const byFamily = { label: 'By family', fragment: 'g=family' };
-  const kept = [own('Rare', 'shiny, lucky'), own('Odd', 'filter(Rare) & shadow'), byFamily];
+
+  const kept = [
+    own('Rare', 'shiny, lucky'),
+    own('Odd', 'filter(Rare) & shadow'),
+    byFamily,
+    own('Any', 'filter(By family), shiny'),
+  ];
+
   const saved = (label: string, typed: string) => withoutItself(own(label, typed), kept);
 
   for (const [label, typed, held] of [
@@ -645,6 +652,9 @@ test('a filter that names the one it is saved over gets what that held in its pl
     // One that only lays the finds out holds no search.
     ['By family', 'filter(By family) & shiny', 'shiny'],
     ['By family', 'filter(By family)', ''],
+
+    // Any finds every Pokémon, so a search that rules it out finds none, and goes on finding none.
+    ['By family', '!filter(Any)', 'shiny & !shiny'],
 
     // References to any other stay.
     ['Rare', 'filter(Rare) & filter(By family)', '(shiny, lucky) & filter(By family)'],

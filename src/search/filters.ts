@@ -450,17 +450,23 @@ const asksNothing = (node: Node): boolean =>
       : node.parts.length === 0 || node.parts.some(asksNothing);
 
 /**
- * The tree with each `filter(…)` in it replaced by that filter's search, and a filter that refers to another expanded
- * in turn. A reference to a name `filters` does not hold stays the pill it is, as does one that would come back round
- * to a filter it is already inside, which a list restored from elsewhere could hold though saving refuses one:
- * `unknown` names both, for the page to say and to turn Copy off over.
+ * The tree with each `filter(…)` in it that `which` picks, which is every one unless it says otherwise, replaced by
+ * that filter's search, and a filter that refers to another expanded in turn. A reference to a name `filters` does not
+ * hold stays the pill it is, as does one that would come back round to a filter it is already inside, which a list
+ * restored from elsewhere could hold though saving refuses one: `unknown` names both, for the page to say and to turn
+ * Copy off over.
  */
-export function expanded(node: Node, filters: Lookup = lookup(), inside: readonly string[] = []): Node {
+export function expanded(
+  node: Node,
+  filters: Lookup = lookup(),
+  inside: readonly string[] = [],
+  which: (reference: AtomLeaf) => boolean = () => true,
+): Node {
   if (isGroup(node)) {
-    return { ...node, parts: node.parts.map((part) => expanded(part, filters, inside)) };
+    return { ...node, parts: node.parts.map((part) => expanded(part, filters, inside, which)) };
   }
 
-  if (!isReference(node)) {
+  if (!isReference(node) || !which(node)) {
     return node;
   }
 
@@ -471,7 +477,7 @@ export function expanded(node: Node, filters: Lookup = lookup(), inside: readonl
     return node;
   }
 
-  const search = expanded(tree, filters, [...inside, key]);
+  const search = expanded(tree, filters, [...inside, key], which);
 
   return node.negated ? negated(search) : search;
 }
@@ -567,21 +573,9 @@ export const refersToItself = (filter: OwnFilter, own: readonly OwnFilter[]): bo
  */
 export function withoutItself(filter: OwnFilter, own: readonly OwnFilter[]): OwnFilter {
   const refers = referringTo(filter, own);
-  const filters = lookup(own);
   const state = fromFragment(filter.fragment);
 
-  const opening = (node: Node, inside: readonly string[]): Node => {
-    if (isGroup(node)) {
-      return { ...node, parts: node.parts.map((part) => opening(part, inside)) };
-    }
-
-    const key = isReference(node) && refers(node) ? keyOf(node.value) : null;
-    const search = key === null || inside.includes(key) ? null : opened(node, filters);
-
-    return key === null || search === null ? node : opening(search, [...inside, key]);
-  };
-
   return refers(state.tree)
-    ? { ...filter, fragment: toFragment({ ...state, tree: laidOut(opening(state.tree, [])) }) }
+    ? { ...filter, fragment: toFragment({ ...state, tree: laidOut(expanded(state.tree, lookup(own), [], refers)) }) }
     : filter;
 }
