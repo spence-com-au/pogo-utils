@@ -26,6 +26,7 @@
  * alone.
  */
 
+import { namesIn } from './backup-names.js';
 import { byCodeUnit } from './code-unit.js';
 import { databaseNames, readDatabase, replaceDatabase, type Stores } from './indexed-db.js';
 import { otherFile } from './site-files.js';
@@ -430,9 +431,11 @@ async function putDatabasesBack(before: Map<string, Stores | null>, onBlocked?: 
  * are the parts of, kept here rather than in the settings panel so that its order can be tested without a DOM. The
  * databases go first, being the writes that can be put back whole, and are put back if the keys then fail.
  *
- * Nothing in the file is nothing to change, and leaving before the corrections is what makes the message a caller
- * shows for it true: the corrections are not free — the Events page closes a reveal the reader had opened — so running
- * them anyway would say nothing changed on the one render where *Ended* had just emptied itself. That answers null.
+ * Answers what of the reader's came back, as `namesIn` names it, or null where the file has nothing of theirs. That is
+ * nothing to change, the site's own notes included, which this browser has made for itself. Leaving before the
+ * corrections as well is what makes the message a caller shows for it true: the corrections are not free — the Events
+ * page closes a reveal the reader had opened — so running them anyway would say nothing changed on the one render where
+ * *Ended* had just emptied itself.
  *
  * `restored` runs the corrections once the keys are written. It is the caller's, since the corrections need the store
  * that owns them. `onBlocked` hears when a database waits on another tab that has it open, the restore carrying on once
@@ -442,10 +445,12 @@ export async function restoreBackup(
   text: string,
   restored: () => void,
   onBlocked?: () => void,
-): Promise<number | null> {
-  const { keys, databases } = parseBackup(text);
+): Promise<string[] | null> {
+  const backup = parseBackup(text);
+  const { keys, databases } = backup;
+  const names = namesIn(backup);
 
-  if (keys.length === 0 && databases.size === 0) {
+  if (names.length === 0) {
     return null;
   }
 
@@ -463,5 +468,5 @@ export async function restoreBackup(
 
   restored();
 
-  return keys.length + databases.size;
+  return names;
 }
