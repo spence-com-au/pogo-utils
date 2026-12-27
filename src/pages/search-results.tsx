@@ -999,7 +999,7 @@ export function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; ma
           <span key={found.press}>
             {standIn
               ? `${found.copied ? 'Copied' : copyHint(navigator)}. ${lasts}`
-              : 'No search in the game finds exactly these Pokémon.'}
+              : 'Could not find a search for exactly these Pokémon.'}
           </span>
         )}
       </span>

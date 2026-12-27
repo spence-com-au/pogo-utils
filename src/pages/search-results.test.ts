@@ -207,10 +207,10 @@ test('Copy a search for these says what came of each press, in a region that was
   expect(copied).toHaveLength(2);
   expect(found.button()).toBeDefined();
 
-  // Another just like it, which no search leaves out.
-  const none = pressing([...ROWS, { ...pikachu, index: 20 }], [pikachu]);
+  // Another alike in all but its nickname, which the game can search for but the site does not try.
+  const none = pressing([...ROWS, { ...pikachu, index: 20, nickname: 'Sparky' }], [pikachu]);
 
-  expect(await none.said()).toBe('No search in the game finds exactly these Pokémon.');
+  expect(await none.said()).toBe('Could not find a search for exactly these Pokémon.');
   expect(copied).toHaveLength(2);
   expect(none.button()).toBeUndefined();
 });
