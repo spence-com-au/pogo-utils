@@ -537,10 +537,10 @@ first Pokémon would under the sort picked, except that **Name** goes by the spe
 card, never by a nickname. **Count**, offered only while the cards are grouped, puts the biggest first in its place
 among the keys, so Pokédex then Count puts each species' most common variant first. **Count** goes once no field is
 ticked, and is back if another is ticked before the Group list shuts. Groups the sort leaves level, as **Pokédex**
-leaves Raichu and Alolan Raichu, put no form, no costume and no background first. A built-in filter can name a grouping
-and a sort of its own, and one that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped
-by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort
-used to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
+leaves Raichu and Alolan Raichu, go by form, costume and background in turn, none first and then A to Z. A built-in
+filter can name a grouping and a sort of its own, and one that names neither leaves the reader's. All Pokémon is only
+that: every Pokémon grouped by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background,
+in Pokédex order. The sort used to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
 
 **Save picture** downloads the cards as one PNG, to send to someone the list is for: `#remote trade` shows them every
 Pokémon you have marked for a Remote Trade. It holds what the page lists, in the same order: the Pokémon, an open
