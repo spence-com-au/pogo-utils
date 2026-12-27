@@ -1,5 +1,6 @@
 /**
- * What the Search page says under its box of a search opened from a link, read off the page as it is drawn.
+ * What the Search page says under its box of a search opened from a link, read off the page as it is drawn, and what a
+ * second press on a pill's ✕ does.
  */
 
 import { h } from 'preact';
@@ -7,6 +8,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 import { toFragment, emptyState } from '../search/query.js';
 import { drawn } from '../testing/drawn.js';
+import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import SearchPage from './search.js';
@@ -52,4 +54,33 @@ test('a backtick in a name leaves the notes under the box whole', () => {
       'copied into Pokémon GO. You can still save it.',
     "This browser has no filter named [d`e], so it can't be copied. Save one under that name, or take it out.",
   ]);
+});
+
+test('the note on two filters this browser does not have says to save them under those names', () => {
+  expect(notes('filter(Raiders) & filter(Trade fodder)')).toEqual([
+    "This browser has no filters named [Raiders] and [Trade fodder], so it can't be copied. Save them under those " +
+      'names, or take them out.',
+  ]);
+});
+
+test('a ✕ on a pill pressed again in the same place takes out the next pill, and types nothing after the last', () => {
+  const pressed = windowHeld();
+  const page = drawn(h(SearchPage, { query: toFragment({ ...emptyState(), tree: treeOf('shiny & 4* & lucky') }) }));
+  const crosses = crossesOf(() => page);
+  const pills = () => crosses().map((cross) => cross.getAttribute('aria-label'));
+
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+    },
+  );
+  pressCross(crosses()[1] as Element, 100, 200);
+  expect(pills()).toEqual(['Remove Shiny', 'Remove Lucky']);
+  expect(pressed(104, 210)).toBe(false);
+  expect(pills()).toEqual(['Remove Shiny']);
+
+  // Nothing has moved up into its place.
+  expect(pressed(100, 200)).toBe(false);
+  expect(pills()).toEqual(['Remove Shiny']);
 });

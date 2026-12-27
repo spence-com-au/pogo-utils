@@ -110,6 +110,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
   one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query
   allows.
 - **Results group:** The results gathered by **Group by**, one card per group with a count.
+- **Results picture:** The PNG **Save picture** downloads, every card the results list on one image.
 - **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo, Safe
   to transfer, Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one.
 - **Game favourite:** A search saved in the game, under Favorite in its storage search panel. **Send to phone** saves
@@ -127,7 +128,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Auto-hold:** Holding a phone this site was allowed before as it is plugged in, without the chooser, in the tab with
   the phone turn alone. Disconnect stops it in every tab until a phone is held again or Connect is pressed, and Connect
   automatically in the phone panel turns it off in every tab until it is turned on again, and keeps the phone turn from
-  following the tab in view meanwhile.
+  following the tab in view meanwhile. The tab it is turned on in holds a phone plugged in already, taking the phone
+  turn to do so unless another tab has a phone, held or in a battle.
 - **Background name:** Which background a Pokémon shows, such as `MLB 8 2024`, read off the card's name in the game's
   `LocationCard` enum, since the game's own text names none. Its _kind_ is Location or Event, its _picture_ is the one
   the game master's `imageUrl` names, and its _effect_ is the animation its `vfxAddress` names, which the game plays

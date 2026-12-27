@@ -1,6 +1,6 @@
 /**
  * What the pages' *Copy* buttons share, so the Search page's and the calendar dialog's say how it went the same way,
- * and the Search page's *Save* with them.
+ * and the Search page's *Save* and *Save picture* with them.
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';

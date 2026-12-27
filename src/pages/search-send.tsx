@@ -215,6 +215,7 @@ function standing({ states, stopping, said }: Run): string {
 /** Why a filter cannot be sent, as its row says. */
 const WHY: Record<Unsendable, string> = {
   everything: 'Needs no search in the game',
+  missing: 'Uses a filter you don’t have',
   local: 'The game can’t run this search',
 };
 
