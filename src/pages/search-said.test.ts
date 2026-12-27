@@ -6,6 +6,7 @@
 import { h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { storeOwnFilters } from '../search/filters.js';
 import { emptyState, nameFragment, toFragment } from '../search/query.js';
 import { drawn, press } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
@@ -104,6 +105,20 @@ test('a note comes up in a region that was there before it, alone of what is in 
 
   expect(notes()).toEqual([expect.stringMatching(/^This search uses level\(50\), which only works locally/)]);
   expect([...page.getElementsByTagName('div')]).toContain(region);
+});
+
+test('a filter that is another search in the link is said to be in that region, and read out whole', () => {
+  storeOwnFilters([{ label: 'Transfer', fragment: 'q=A1_Tshiny' }]);
+
+  const { region, notes, onto } = opened('q=A1_Tshiny');
+
+  onto('q=A1_Xfilter.Transfer&f=transfer.A1_Tlucky');
+
+  const [first] = notes();
+  const note = [...(region?.getElementsByTagName('p') ?? [])].find((one) => one.textContent === first);
+
+  expect(first).toMatch(/^Transfer is a different search in this link/);
+  expect(note?.getAttribute('aria-atomic')).toBe('true');
 });
 
 test('the notes on a link are there as the page is first drawn, so none comes up once it is open', () => {

@@ -1,13 +1,13 @@
 /**
  * What the Search page says under its box of a search opened from a link, read off the page as it is drawn, what a
- * second press on a pill's ✕ does, what the box holds once a search is saved as a filter it names and whose folds of
- * its panels it goes by.
+ * second press on a pill's ✕ does, what the box holds once a search is saved as a filter it names or has a filter's
+ * search from its link put in and whose folds of its panels it goes by.
  */
 
 import { h, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
-import { COLLAPSED_KEY, loadCollapsed, loadOwnFilters, storeCollapsed } from '../search/filters.js';
+import { COLLAPSED_KEY, loadCollapsed, loadOwnFilters, storeCollapsed, storeOwnFilters } from '../search/filters.js';
 import { layoutOf } from '../search/layout.js';
 import { toFragment, emptyState } from '../search/query.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
@@ -122,6 +122,45 @@ test('a search saved over a filter it names goes on as what was saved, since the
     'Remove Attack IV Bars',
     'Remove Defence IV Bars',
     'Remove HP IV Bars',
+  ]);
+});
+
+test('a filter that is another search in the link is said to be, with a button to put that one in the box', () => {
+  storeOwnFilters([
+    { label: 'Transfer', fragment: 'q=A1_Tshiny' },
+    { label: 'Raids', fragment: 'q=A1_Tstar4' },
+  ]);
+  windowHeld();
+
+  const link = 'q=A3_Xfilter.Transfer_X!filter.Raids_Ttraded&f=transfer.A1_Tlucky';
+  const one = drawn(h(SearchPage, { query: `${link}&f=raids.A1_Tstar4` }));
+
+  const said = (root: Element) =>
+    [...root.getElementsByTagName('p')]
+      .filter((line) => line.getAttribute('class') === 'caveat' && !line.hasAttribute('hidden'))
+      .map(({ textContent }) => textContent);
+
+  expect(said(one)).toEqual(["Transfer is a different search in this link. Yours is used. Use the link's"]);
+
+  const page = drawn(h(SearchPage, { query: `${link}&f=raids.A1_Tstar0` }));
+  const crosses = crossesOf(() => page);
+  const button = [...page.getElementsByTagName('button')].find((each) => each.textContent === "Use the link's");
+
+  expect(said(page)).toEqual([
+    "Transfer and Raids are different searches in this link. Yours are used. Use the link's",
+  ]);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+    },
+  );
+  press(button as Element);
+  expect(said(page)).toEqual([]);
+  expect(crosses().map((cross) => cross.getAttribute('aria-label'))).toEqual([
+    'Remove Lucky',
+    'Remove Appraisal: 0 ★',
+    'Remove Traded',
   ]);
 });
 

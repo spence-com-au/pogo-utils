@@ -25,16 +25,18 @@ import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useBrieflySaid, useCopy } from '../copy.js';
-import { greyed, usePinned } from '../focus.js';
+import { greyed, keepFocus, usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { copyHint } from '../platform.js';
 import { lastQuery, pushQuery, replaceQuery } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { unquoted } from '../search/atoms.js';
+import { arrived, differing, linkOf, type LinkedState } from '../search/carried.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
 import {
   allFilters,
+  allOpened,
   COLLAPSED_KEY,
   isReference,
   loadCollapsed,
@@ -57,7 +59,7 @@ import { keepUnread, keptUnread } from '../search/unread.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import { listed, ticked } from '../ticked.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
-import { FiltersPanel, pressAgain, SavingDialog, useFilters } from './search-filters.js';
+import { FiltersPanel, passOverSecond, pressAgain, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
 import { useExport, useHeld } from './search-hooks.js';
 import { Results } from './search-results.js';
@@ -75,22 +77,6 @@ const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 
  * panel keeps it that way: the next render reads storage, which the press has written.
  */
 const DEFAULT_COLLAPSED: readonly string[] = ['filters'];
-
-/**
- * The state a link describes, laid out as the box draws it.
- *
- * A tree spreading past what a search box takes — the one shape a hand-made link can arrive in, the box's parser
- * refusing to send one — is laid out all the same rather than lost to `layoutOf`'s empty-tree fallback, so the refusal
- * says why the box is empty and the fragment stays in the address bar rather than being written back out as an empty
- * query. Laid out rather than as it stands, since the box measures the cap on the tree as laid out, and one can fit
- * only before tidying takes a bracket out. `importTyped` likewise refuses to swap an over-cap tree for an empty box,
- * though it keeps the pills it had rather than the tree.
- */
-function arrived(fragment: string): State {
-  const state = fromFragment(fragment);
-
-  return { ...state, tree: laidOut(state.tree) };
-}
 
 /** The text of the box with each word wrapped in a tint, the spaces and punctuation between them left as they are. */
 function tinted(text: string) {
@@ -113,7 +99,7 @@ function tinted(text: string) {
 }
 
 export default function SearchPage({ query: fragment }: { query: string }) {
-  const [state, setState] = useState<State>(() => arrived(fragment));
+  const [state, setState] = useState<LinkedState>(() => arrived(fragment));
 
   /**
    * The tree left by a link that could be read only in part, so the note that says so goes with the first change to it.
@@ -232,6 +218,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       /** Whether the search is still what was left of a link that could be read only in part. */
       partial: state.tree === readInPart,
 
+      /** The filters whose search in the link is not the one the reader has under that name. */
+      others: differing(state, filters.own),
+
       /** What was changed in the search as typed, said once the box is back to pills and the reader has finished. */
       changed: !editing && !refused && state.tree === typedAs?.tree ? typedAs.changes : [],
     },
@@ -241,15 +230,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, unread, asSpecies, partial, changed } =
     notes;
 
+  const { names, searches } = notes.others;
+
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
    */
-  const mine = toFragment(state);
+  const mine = linkOf(state, filters.own);
 
   /**
-   * The arrangement as a saved filter carries it, which is the link without the Compact toggle: that is how this
-   * reader likes their strings rather than part of what they searched for, so loading a filter leaves it as it is.
-   * The grouping and the sort go with it, being how this search's finds were being looked at.
+   * The arrangement as a saved filter carries it, which is the link without the Compact toggle: that is how this reader
+   * likes their strings rather than part of what they searched for, so loading a filter leaves it as it is. The
+   * grouping and the sort go with it, being how this search's finds were being looked at. The searches of the filters
+   * it names do not, so that saving one of those again changes this one too.
    */
   const keeping = toFragment({ ...state, optimise: false });
 
@@ -282,7 +274,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     setReadInPart(isPartial(fragment) ? next.tree : undefined);
     resetBoxes();
 
-    const kept = keptUnread(toFragment(next));
+    const kept = keptUnread(linkOf(next, filters.own));
 
     if (kept !== null) {
       typing.restore(kept, { group: next.group, sort: next.sort });
@@ -349,7 +341,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   function arrange(tree: Node, view?: View, text = '') {
     const arranged = settled({ ...state, ...view, tree: laidOut(tree) });
-    const next = toFragment(arranged);
+    const next = linkOf(arranged, filters.own);
 
     if (root.parts.length > 0 && mine !== pressedRef.current && mine !== next) {
       pushQuery('search', next);
@@ -839,13 +831,32 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             </p>
 
             {/*
-             * A `filter(…)` naming no filter this browser holds: one removed since, or one of a sender's own in a link.
-             * Copy is off, as the game would be sent the search without it.
+             * A `filter(…)` naming no filter this browser holds: one removed since, or one of a sender's own in a link
+             * that does not carry its search. Copy is off, as the game would be sent the search without it.
              */}
             <p id="unknownNote" class="broken" aria-atomic="true" hidden={unknown.length === 0}>
               This browser has no {unknown.length === 1 ? 'filter' : 'filters'} named {listed(unknown)}, so it can't be
               copied. Save {unknown.length === 1 ? 'one under that name' : 'them under those names'}, or take{' '}
               {unknown.length === 1 ? 'it' : 'them'} out.
+            </p>
+
+            {/*
+             * The filter the search uses is the reader's own, which can be a later one than the link was made with.
+             */}
+            <p class="caveat" aria-atomic="true" hidden={names.length === 0}>
+              {listed(names)} {names.length === 1 ? 'is a different search' : 'are different searches'} in this link.{' '}
+              {names.length === 1 ? 'Yours is used.' : 'Yours are used.'}{' '}
+              <button
+                type="button"
+                class="ghost"
+                onClick={(event) => {
+                  passOverSecond(event);
+                  keepFocus('.pills .add');
+                  arrange(allOpened(state.tree, searches));
+                }}
+              >
+                Use the link's
+              </button>
             </p>
 
             <p class="caveat" hidden={!partial}>
