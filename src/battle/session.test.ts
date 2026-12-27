@@ -1,9 +1,9 @@
 /**
  * The Battle tab's run as the page renders from it, with `lend` and `loadBattle` stood in for: that a second start
- * while one is under way is ignored, that a failure to load the game data leaves the phone unlent, that what the run
- * tells is kept to the latest `KEPT` and that stopping goes once, before the run has begun as well as after, and how
- * each way a run can end reads. And that for a run on a real phone alone, the browser asks before the page goes and the
- * other pages are fetched ahead.
+ * while one is under way is ignored, that a failure to load the game data leaves the phone unlent, as does another
+ * phone held by then, that what the run tells is kept to the latest `KEPT` and that stopping goes once, before the run
+ * has begun as well as after, and how each way a run can end reads. And that for a run on a real phone alone, the
+ * browser asks before the page goes and the other pages are fetched ahead.
  */
 
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -199,6 +199,44 @@ test('a stop while the game data loads never lends the phone, and reads as one w
   await session.start(STORE, PLAY);
   expect(lend).toHaveBeenCalledTimes(1);
 });
+
+const AGAIN = ' Press Start again to play on the phone connected now.';
+
+test.each([
+  ['a real phone in place of the demo one', DEMO_SERIAL, 'pixel', AGAIN],
+  ['the demo phone in place of a real one', 'pixel', DEMO_SERIAL, AGAIN],
+  ['another real phone', 'pixel', 'fold', AGAIN],
+  ['the same phone connected again', 'pixel', 'pixel', AGAIN],
+  ['no phone', 'pixel', null, ''],
+])(
+  'with %s held by the time the game data has loaded, no phone is lent and the page says why',
+  async (_, was, now, then) => {
+    const phone = (serial: string | null) => (serial === null ? null : { serial, name: `Phone ${serial}` });
+    const store = { phone: phone(was) } as PhoneStore;
+
+    vi.mocked(loadBattle).mockImplementation(async () => {
+      Object.assign(store, { phone: phone(now) });
+
+      return LOADED as never;
+    });
+
+    const session = new Session();
+    await session.start(store, PLAY);
+
+    expect(lend).not.toHaveBeenCalled();
+    expect(session.phase).toStrictEqual({
+      kind: 'over',
+      lines: [`Phone ${was} was disconnected before the battle began.${then}`],
+      failed: true,
+    });
+
+    // The next press is for the phone held as it is made.
+    vi.mocked(loadBattle).mockResolvedValue(LOADED as never);
+    vi.mocked(lend).mockResolvedValue({ ...aRun().run, ended: Promise.resolve(undefined) });
+    await session.start(store, PLAY);
+    expect(lend).toHaveBeenCalledTimes(1);
+  },
+);
 
 test('a load that fails once it was called off reads as stopped, not as failed', async () => {
   let failed: (reason: Error) => void = () => undefined;
