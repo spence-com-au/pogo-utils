@@ -16,7 +16,7 @@ import { parseXml } from '../testing/xml.js';
 import { gpxFavourites } from './favourites.js';
 import { feedFilters, feedItems } from './filters.js';
 import type { Choices } from './own-filters.js';
-import { backupSummary, buildBackup, type RepoFavourites } from './pgsdata.js';
+import { backupFileName, backupSummary, buildBackup, type RepoFavourites } from './pgsdata.js';
 import type { Types } from '../pokedex/types.js';
 import { marksOf } from '../testing/marks.js';
 
@@ -161,6 +161,10 @@ test('`personal` carries the owner and feedOptions fields the importer refuses a
 
   expect(payload.personal.owner).toBe('application');
   expect(payload.personal.feedOptions).toEqual({ quick1: 4, quick2: 8 });
+});
+
+test('a backup is named for the day it is built', () => {
+  expect(backupFileName(new Date(2026, 11, 26, 9))).toBe('PGSBackup-20261226.dat');
 });
 
 test('each waypoint is sorted by name, since PGSharp lists them in order', async () => {

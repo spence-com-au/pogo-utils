@@ -24,6 +24,7 @@
  * fully tested while nothing checked that they were wired together the right way round.
  */
 
+import { dated } from '../backup.js';
 import { encrypt, sectionHash } from '../core/hlxbkup.mts';
 import { applyTimezones, byName, dedupeByName, pointItems, routeItems, type Point, type Route } from './favourites.js';
 import { feedFilters, feedItems } from './filters.js';
@@ -153,6 +154,12 @@ export async function buildBackup(
 
   return { bytes, points: points.length, routes: routes.length, pokemon: filters.length, notes };
 }
+
+/**
+ * What a build downloads as, so a reader with several can tell which is the newest. The date has no hyphens, as in the
+ * names PGSharp gives its own, such as `PGSBackup-20261203-002355.dat`.
+ */
+export const backupFileName = (when: Date) => `PGSBackup-${dated(when).replaceAll('-', '')}.dat`;
 
 /**
  * The line the page shows once a build has been handed over: how many of each kind the file holds, with any caveats
