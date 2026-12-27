@@ -19,10 +19,11 @@
  * in a battle or being sent filters there, and its dot is an outline. Disconnect's block reaches every tab.
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
- * it is held, and offers to read it again or open a copy of the export instead. On Android, where the browser can keep
- * a folder picked, as Chrome can, it offers to choose the folder PGSharp writes the export to in place of the file, and
- * the export there is read again as the page loads and each time it comes back into view, if it has changed. A visit
- * the browser makes wait for a press says so under the bar as well, with a button that reads it: `ReadBar`.
+ * it is held, and offers to read it again or open a copy of the export instead. On Android that comes first, since
+ * PGSharp runs on the phone in the reader's hand and a phone to connect is another one. Where the browser there can
+ * keep a folder picked, as Chrome can, it offers to choose the folder PGSharp writes the export to in place of the
+ * file, and the export there is read again as the page loads and each time it comes back into view, if it has changed.
+ * A visit the browser makes wait for a press says so under the bar as well, with a button that reads it: `ReadBar`.
  */
 
 import { Fragment, type RefObject } from 'preact';
@@ -44,6 +45,7 @@ import { JsonFileButton } from './json-file-button.js';
 import { LOCALE } from './locale.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
 import { phoneTurn, useCanConnect, usePhoneTurn, whereabouts } from './phone-turn.js';
+import { currentPlatform } from './platform.js';
 import { behindPanel, closeOnBackdrop, useDismiss } from './popover.js';
 import { onBroughtBack, onSavedElsewhere } from './saved-elsewhere.js';
 import { KEY_PREFIX } from './storage-namespace.js';
@@ -138,10 +140,13 @@ function daysAgo(day: Date) {
 
 /**
  * What the panel says of the folder kept to read the export in again: that it keeps the Pokémon up to date, or that it
- * waits, as it does on each new visit on Android.
+ * waits, as it does on each new visit on Android. `read` is whether any have been read, as none have from a folder
+ * picked before PGSharp's first export.
  */
-const folderNote = ({ asks }: KeptFolder) =>
-  asks ? `Press Refresh to read ${PGSTATS} again.` : `Updates from ${PGSTATS} each time you come back to this page.`;
+const folderNote = ({ asks }: KeptFolder, read: boolean) =>
+  asks
+    ? `Press Refresh to read ${PGSTATS}${read ? ' again' : ''}.`
+    : `Updates from ${PGSTATS} each time you come back to this page.`;
 
 /**
  * Whether there are Pokémon for Forget to delete: those on show, or a kept export that could not be read back, which
@@ -207,7 +212,7 @@ export function Yours({
               {marked && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
               {phone === null &&
                 (folder !== null
-                  ? ` ${folderNote(folder)}`
+                  ? ` ${folderNote(folder, true)}`
                   : canKeep()
                     ? ` Choose the folder PGSharp saves ${PGSTATS} in to keep them up to date.`
                     : canConnect && ' Connect a phone to read them again.')}
@@ -217,10 +222,10 @@ export function Yours({
           ) : held ? (
             'Press Refresh to read your Pokémon from the phone.'
           ) : folder !== null ? (
-            folderNote(folder)
+            folderNote(folder, false)
           ) : canKeep() ? (
             <>
-              {canConnect ? 'Connect a phone or choose' : 'Choose'} the folder PGSharp saves <code>{PGSTATS}</code> in.
+              Choose the folder PGSharp saves <code>{PGSTATS}</code> in.
             </>
           ) : (
             <>
@@ -840,6 +845,9 @@ export function Phone() {
           ? whereabouts(elsewhere)
           : 'No phone connected';
 
+  const onAndroid = currentPlatform() === 'android';
+  const yours = <Yours held={phone} lent={lent} onForget={canForget ? () => forgetRef.current?.showModal() : null} />;
+
   return (
     <div class="menu phone" ref={root}>
       <button
@@ -880,6 +888,7 @@ export function Phone() {
             <span>{(phone ?? lent ?? elsewhere)?.name ?? 'No phone connected'}</span>
           </div>
 
+          {onAndroid && yours}
           <section class="menu-section">
             {elsewhere ? (
               <p class="menu-note">
@@ -893,7 +902,8 @@ export function Phone() {
               <p class="menu-note">In a battle.</p>
             ) : phone === null ? (
               <p class="menu-note">
-                {unsupported ?? 'Plug in an Android phone with USB debugging on, then connect it.'}
+                {unsupported ??
+                  `Plug in ${onAndroid ? 'another' : 'an'} Android phone with USB debugging on, then connect it.`}
               </p>
             ) : known?.about ? (
               <dl class="phone-about">
@@ -966,7 +976,7 @@ export function Phone() {
             )}
           </section>
 
-          <Yours held={phone} lent={lent} onForget={canForget ? () => forgetRef.current?.showModal() : null} />
+          {!onAndroid && yours}
         </div>
       )}
 

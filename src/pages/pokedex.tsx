@@ -19,6 +19,7 @@ import { colourOf, inkOn, type Types } from '../pokedex/types.js';
 import {
   AVAILABILITY_LABELS,
   availabilityOf,
+  completed,
   counted,
   emptyState,
   FLAGS,
@@ -59,6 +60,9 @@ const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
 
 /** The whole dex, as the header names it and the region list draws it: under Pikachu, Eevee and Mew, as in the game. */
 const ALL_REGIONS = { name: 'All regions', starters: [25, 133, 151] } as const;
+
+/** The hunts nothing is missing in, as one choice: `No shiny or XXL is missing`. */
+const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
 
 /**
  * A type as the game's entry screen draws one: its round icon in a pill of its own colour, with its name beside it. An
@@ -463,6 +467,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const [markingOn, setMarkingOn] = useState(false);
   const marking = markingOn && state.mode !== 'pokemon';
 
+  /** Whether the tiles say how many shiny forms are marked, for a reader marking them or looking for what is left. */
+  const countingForms = (marking && state.mode === 'shiny') || state.flags.has('hunt-shiny');
+
   /**
    * The marks as they were before the first the reader made while marking, or null until there is one and again once
    * they press Done or change what the grid shows. A species shown under these stays on the grid, so a tile marked in a
@@ -537,6 +544,12 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   // A count at the top of the page and a link change the mode too, and the strip can have its tab out of sight.
   useEffect(() => showIn(modesRef.current, '[aria-pressed="true"]'), [state.mode]);
 
+  useLayoutEffect(() => {
+    if (open !== null) {
+      lastOpen.current = open.dex;
+    }
+  }, [open]);
+
   /**
    * The dialog is opened and closed from the state rather than alongside it, so a link naming a species opens it on
    * arrival and a `close` the reader asked for is just the state going back to none.
@@ -546,10 +559,6 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
     if (dialog === null) {
       return;
-    }
-
-    if (open !== null) {
-      lastOpen.current = open.dex;
     }
 
     if (open !== null && !dialog.open) {
@@ -640,6 +649,20 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     generation !== undefined &&
     visible.length === 0 &&
     ENTRIES.some((entry) => matches(entry, { ...state, generation: null }, marks, types));
+
+  /** What an empty grid says: that nothing is missing, where that is why it is empty, or else what was looked for. */
+  const nothing = () => {
+    const where = generation === undefined ? '' : ` in ${region}`;
+    const done = completed(state, marks, types);
+
+    if (done === null) {
+      return `No species${where} match ${narrowedTo}.`;
+    }
+
+    const among = narrowing({ ...done.rest, generation: null }).join(' · ');
+
+    return `No ${EITHER.format(done.hunts.map(({ word }) => word))} is missing${where}${among && ` for ${among}`}.`;
+  };
 
   /** The button that offers it, which goes once pressed, so the focus moves on to `to`. */
   const searchAllRegions = (to: { current: HTMLElement | null }) =>
@@ -781,6 +804,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             type="button"
             class="round search"
             aria-label={searching ? 'Search and filter (filters on)' : 'Search and filter'}
+            onKeyDown={pressOnce}
             onClick={() => {
               searchedFrom.current = mine;
               searchRef.current?.showModal();
@@ -852,6 +876,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             const missing = filled || only ? '' : ', not registered';
             const yours = owned ? ', in your collection' : '';
 
+            // One form marked is enough to fill the tile, so a species with several says how many are.
+            const { shiny } = entry.slots;
+            const got = shiny.length - missingOf(entry, 'shiny', marks).length;
+            const tally = countingForms && shiny.length > 1 ? `, ${got} of ${shiny.length} shiny forms registered` : '';
+
             // A link, so that the browser can open it in a new tab, but for while a press marks.
             const Tile = marking ? 'button' : 'a';
 
@@ -861,7 +890,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                   type={marking ? 'button' : undefined}
                   href={marking ? undefined : addressOf(entry)}
                   class={filled ? 'tile' : 'tile empty'}
-                  aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${yours}`}
+                  aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${tally}${yours}`}
                   aria-pressed={only && filled}
                   disabled={marking && slots.length === 0}
                   ref={(node: HTMLElement | null) => {
@@ -908,9 +937,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                       ✓
                     </span>
                   )}
-                  {marking && slots.length > 1 && (
+                  {tally !== '' && (
                     <span class="forms" aria-hidden="true">
-                      {slots.length - missingOf(entry, 'shiny', marks).length}/{slots.length}
+                      {got}/{shiny.length}
                     </span>
                   )}
                   <span class="num">{tileNumber(entry.dex)}</span>
@@ -921,8 +950,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </ul>
 
         <p class="nomatch" hidden={visible.length > 0}>
-          No species{generation === undefined ? '' : ` in ${region}`} match {narrowedTo}.{' '}
-          {searchAllRegions(searchButtonRef)}
+          {visible.length === 0 && nothing()} {searchAllRegions(searchButtonRef)}
         </p>
       </main>
 
@@ -1127,8 +1155,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
           // showModal() hands focus back to whatever had it, which after stepping with the arrows is an arrow button
           // inside a dialog now closed. Send it to the tile for the species last shown, which is where the reader is.
-          if (lastOpen.current !== null) {
-            tiles.current.get(lastOpen.current)?.focus();
+          // A mark made here can have taken that off a grid of the missing, so then to the next, or to the last.
+          const last = lastOpen.current;
+
+          if (last !== null) {
+            const nearest = visible.find(({ dex }) => dex >= last) ?? visible.at(-1);
+
+            (nearest ? tiles.current.get(nearest.dex) : searchButtonRef.current)?.focus();
           }
         }}
       >

@@ -34,11 +34,15 @@ import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
 import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } from '../router.js';
 import { Sprite } from '../sprite.js';
+import { listed as listedNames } from '../ticked.js';
 import { CLOUDS, CORNERS, OVERLAYS, STAR } from './search-icons.js';
+import { canKeep } from '../export-file.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
 import { dayOf } from '../notices.js';
 import { usePhone } from '../phone-store.js';
 import { useCanConnect } from '../phone-turn.js';
+import { atomsIn } from '../search/atoms.js';
+import { clausesOf } from '../search/clauses.js';
 import { wornTitles } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { fromFragment } from '../search/query.js';
@@ -54,7 +58,7 @@ import {
   type Fact,
   type OpenMon,
 } from '../search/detail.js';
-import { cloudsOver, resultsOf, shownName, sorted, sprites } from '../search/results.js';
+import { cloudsOver, resultsOf, shownName, sorted, sprites, whyUnchecked } from '../search/results.js';
 import type { PictureCard } from '../search/picture.js';
 import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import {
@@ -71,8 +75,9 @@ import {
   type View,
 } from '../search/view.js';
 import { behindPanel, closeOnBackdrop, isRepeated, useDismiss } from '../popover.js';
-import type { Node } from '../search/tree.js';
+import { leafLabel, type Node } from '../search/tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { pressAgain } from './search-filters.js';
 import { useHeld } from './search-hooks.js';
 import { SavePicture } from './search-picture.js';
 
@@ -82,6 +87,9 @@ import { SavePicture } from './search-picture.js';
  * asks for it no more.
  */
 const pokemonIcons = once(async (): Promise<Icons> => (await fetchOk(POKEMON_ICONS)).json() as Promise<Icons>);
+
+/** Joins the names of the pills the export cannot check. */
+const EITHER = new Intl.ListFormat(LOCALE, { type: 'disjunction' });
 
 /** Columns the virtualizer assumes before the first measurement comes back; the real count is read off the grid. */
 const COLUMNS = 3;
@@ -849,7 +857,9 @@ export function Sorting({
                 class="drop"
                 aria-label={`Remove ${label}`}
                 title={`Remove ${label}`}
-                onClick={() => {
+                onClick={(event) => {
+                  pressAgain(event, '.sort-key .drop');
+
                   // The default sort has no ✕, so the focus goes to the order itself.
                   keepFocus('.sort-key', 'button:last-child');
 
@@ -1018,20 +1028,6 @@ function asOf(exportedOn: Date | null) {
   const now = new Date();
 
   return exportedOn !== null && addDays(exportedOn, 2) <= now ? `, as of ${dayOf(exportedOn, now)}` : '';
-}
-
-/** The pills that left a Pokémon unsure, as code in the heading that refuses the search. */
-function Unchecked({ terms }: { terms: readonly string[] }) {
-  return (
-    <>
-      {terms.map((term, index) => (
-        <span key={term}>
-          {index > 0 && (index === terms.length - 1 ? ' or ' : ', ')}
-          <code>{term}</code>
-        </span>
-      ))}
-    </>
-  );
 }
 
 /**
@@ -1314,7 +1310,7 @@ export function Results({
    */
   onPast: (back: (() => void) | null) => void;
 }) {
-  const { rows, exportedOn, madeUp, status, restoring, unread } = useInventory();
+  const { rows, exportedOn, madeUp, status, restoring, unread, folder } = useInventory();
   const phone = usePhone();
   const canConnect = useCanConnect();
   const [icons, setIcons] = useState<Icons>({});
@@ -1753,6 +1749,10 @@ export function Results({
   if (rows === null || found === null || spriteOf === null) {
     const landing = status.state === 'reading' || held;
 
+    // The button to press in the phone panel, or null where that is Connect or Open: Refresh reads the phone connected
+    // or the folder kept, and Chrome on Android has Choose folder in place of Open.
+    const button = phone !== null || folder !== null ? 'Refresh' : canKeep() ? 'Choose folder' : null;
+
     return (
       <section class="results" aria-label="Your Pokémon" tabIndex={-1}>
         <p class="empty">
@@ -1761,9 +1761,13 @@ export function Results({
           ) : unread === 'failed' ? (
             'Your Pokémon are kept, but could not be read just now.'
           ) : unread === 'corrupt' ? (
-            "The export kept from last time can't be read. Open a new one with 📱 in the top bar."
-          ) : phone ? (
-            'No export open yet. Press Refresh in 📱 in the top bar to read your Pokémon from the phone.'
+            `The export kept from last time can't be read. ${
+              button === null
+                ? 'Open a new one with 📱 in the top bar.'
+                : `Press ${button} in 📱 in the top bar to read a new one.`
+            }`
+          ) : button !== null ? (
+            `No export open yet. Press ${button} in 📱 in the top bar to read your Pokémon.`
           ) : (
             <>
               No export open yet. {canConnect ? 'Connect your phone or open' : 'Open'} your PGSharp export with 📱 in
@@ -1786,16 +1790,28 @@ export function Results({
    * refusal out as it would a new count.
    */
   if ('unchecked' in found) {
+    const pills = EITHER.format(new Set(found.unchecked.map(leafLabel)));
+
     return (
       <section class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
         <div class="results-head">
           <h2 id="resultsLabel" aria-live="polite">
-            <span key={found.unchecked.join()}>
-              Can't check <Unchecked terms={found.unchecked} /> against your export
-            </span>
+            <span key={pills}>Can't check {pills} against your export</span>
           </h2>
         </div>
+        {whyUnchecked(found.unchecked, tree, filters).map((why) => (
+          <p key={why} class="empty">
+            {why}
+          </p>
+        ))}
         {canCopy && <p class="empty">Run this search in the game instead.</p>}
+        {local && (
+          <p class="empty">
+            Neither your export nor the game can run all of this search. To run it in the game, take out{' '}
+            {listedNames(clausesOf(searched).localOnly)}.
+            {atomsIn(searched).some(({ name }) => name === 'caught') && ' Age can take the place of the catch date.'}
+          </p>
+        )}
       </section>
     );
   }

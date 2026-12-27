@@ -25,6 +25,14 @@ function tell(change: () => void) {
   change();
 }
 
+/** Preact sets them one at a time, and a browser asks for the picture at the `src`, too early for a later `lazy`. */
+test('a sprite is made lazy before it is given its picture', () => {
+  const root = drawn(h(Sprite, { src: 'pm25.icon.png', size: 96 }));
+  const names = Array.from((root.firstChild as Element).attributes, ({ name }) => name);
+
+  expect(names.filter((name) => name === 'loading' || name === 'src')).toEqual(['loading', 'src']);
+});
+
 test('a picture that failed is asked for again each time the browser is back online, and not before', () => {
   const root = drawn(h(Sprite, { src: 'pm25.icon.png', size: 96 }));
   const picture = () => root.firstChild as Element;

@@ -1211,6 +1211,18 @@ test('a restore with nothing to show says it is over', async () => {
   await over();
 });
 
+test('a kept record read before 1970, as from an edited site backup, is taken for none', async () => {
+  const record = { text: 'the export', at: -1e300 };
+
+  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(record, 'latest'));
+
+  const store = new InventoryStore(phones);
+
+  await store.restore();
+  expect(store.rows).toBeNull();
+  expect(store.readAt).toBeNull();
+});
+
 test('a Forget during a restore is not left waiting on it', async () => {
   await new InventoryStore(phones).open(new Blob(['the export']));
   await kept([{ dex: 25 }]);
@@ -1888,29 +1900,15 @@ test('a read that fires before restore has landed still sees the kept trainer an
   await opening;
 });
 
-test('a kept record saved before the trainer field still prompts, re-parsed to find the name', async () => {
+test.each([
+  ['saved before the trainer field', {}],
+  ['whose trainer’s name is not text, as from an edited site backup,', { trainer: { name: {} } }],
+])('a kept record %s still prompts, re-parsed to find the name', async (_which, more) => {
   parsed({ alice: 'Alice', bob: 'Bob' });
 
-  // Write a legacy record directly: no `trainer` field, as a record kept by an older version has.
-  const legacy = { text: 'alice', at: 123 };
-  await new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open('pogo-utils:inventory', 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('export');
+  const record = { text: 'alice', at: 123, ...more };
 
-    open.onsuccess = () => {
-      const tx = open.result.transaction('export', 'readwrite');
-      tx.objectStore('export').put(legacy, 'latest');
-
-      tx.oncomplete = () => {
-        open.result.close();
-        resolve();
-      };
-
-      tx.onerror = () => reject(tx.error);
-    };
-
-    open.onerror = () => reject(open.error);
-  });
+  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(record, 'latest'));
 
   const store = new InventoryStore(new PhoneStore());
   const opening = store.open(new Blob(['bob']));

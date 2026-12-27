@@ -44,11 +44,16 @@ interface Kept {
   trainer?: Trainer | null;
 }
 
+/**
+ * Whether `value` holds an export and when it was read, since a site backup edited by hand can put anything there. The
+ * phone panel throws on a time too far back to be a date, and none was read before 1970.
+ */
 const isKept = (value: unknown): value is Kept =>
   typeof value === 'object' &&
   value !== null &&
   typeof (value as Kept).text === 'string' &&
-  typeof (value as Kept).at === 'number';
+  typeof (value as Kept).at === 'number' &&
+  (value as Kept).at >= 0;
 
 /** The kept record on IndexedDB, or null with none there. Throws where the browser refuses storage. */
 async function storedCopy(): Promise<Kept | null> {
@@ -976,11 +981,12 @@ export class InventoryStore extends Store {
 }
 
 /**
- * The trainer the kept record belongs to: the field it carries, or, for a record saved before that field, what the
- * text parses to. A parse that fails answers null rather than throws, since the prompt has nothing to compare then.
+ * The trainer the kept record belongs to: the field it carries, or, for a record saved before that field or whose name
+ * is not text, as in a site backup edited by hand, what the export's text parses to. A parse that fails answers null
+ * rather than throws, since the prompt has nothing to compare then.
  */
 async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
-  if (kept.trainer !== undefined) {
+  if (kept.trainer === null || typeof kept.trainer?.name === 'string') {
     return kept.trainer;
   }
 

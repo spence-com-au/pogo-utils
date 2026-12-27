@@ -8,12 +8,12 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { dated } from '../backup.js';
 import { useBrieflySaid } from '../copy.js';
-import { httpStatus, PATIENCE_MS } from '../core/fetch-ok.mts';
+import { untilSilent } from '../core/browser/fetch.js';
+import { httpStatus } from '../core/fetch-ok.mts';
 import { download } from '../dom.js';
 import { said } from '../errors.js';
 import { greyed } from '../focus.js';
 import { LOCALE } from '../locale.js';
-import { FETCH_BATCH } from '../pokedex/icons.js';
 import { closeOnBackdrop } from '../popover.js';
 import { dayOf } from '../search/detail.js';
 import { COLOURS, layOut, MOST_CARDS, SIZES, TEXT_WIDTH, type PictureCard, type Placed } from '../search/picture.js';
@@ -39,22 +39,26 @@ async function iconImage(icon: VNode, { width, height }: { width: number; height
 /**
  * The pictures at `urls` by their URL, and how many failed to load, telling `onShare` how far along it is. One the
  * other site does not have is no failure: the page's card goes without it too, and saving again would not bring it.
- * Fetched rather than put in an `<img>`, so that one that never arrives is given up on.
+ *
+ * Fetched rather than put in an `<img>`, so that those that never arrive are given up on. All are asked for at once,
+ * for the browser to queue, since most of the time goes on waiting for each to start. On a slow connection each can
+ * then take as long as all of them, so it is silence from the lot that is given up on and not a slow one.
  */
 async function picturesAt(urls: readonly string[], signal: AbortSignal, onShare: (share: number) => void) {
   const pictures = new Map<string, ImageBitmap>();
+  let done = 0;
   let failed = 0;
 
-  for (let at = 0; at < urls.length && !signal.aborted; at += FETCH_BATCH) {
-    onShare(at / urls.length);
+  await untilSilent(async (silent, hear) => {
+    const either = AbortSignal.any([signal, silent]);
 
     await Promise.all(
-      urls.slice(at, at + FETCH_BATCH).map(async (url) => {
+      urls.map(async (url) => {
         try {
-          const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(PATIENCE_MS)]) });
+          const response = await fetch(url, { signal: either });
 
           if (response.ok) {
-            pictures.set(url, await createImageBitmap(await response.blob()));
+            pictures.set(url, await createImageBitmap(await hear(response).blob()));
           } else if (response.status !== 404) {
             throw new Error(httpStatus(response));
           }
@@ -62,9 +66,12 @@ async function picturesAt(urls: readonly string[], signal: AbortSignal, onShare:
           failed += 1;
           console.error(`${url}: ${said(error)}`);
         }
+
+        done += 1;
+        onShare(done / urls.length);
       }),
     );
-  }
+  });
 
   return { pictures, failed };
 }
