@@ -17,7 +17,9 @@ import { drawn, fill, press, send } from '../testing/drawn.js';
 import { byForm, NOW } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { all } from '../testing/search.js';
+import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { COLUMNS_KEY } from './search-picture.js';
 import { Results } from './search-results.js';
 
 // They measure the page, which wants a browser.
@@ -230,6 +232,22 @@ test('goes on to more pictures past the limit picked, each saying which it is, a
   );
   expect(asked).toHaveLength(1);
   expect(said()).toBe('');
+});
+
+test('keeps the limit picked for the next visit, and starts on none where it kept none it knows', () => {
+  const storage = installFakeStorage();
+  const picked = () => results([pikachu]).limit?.getAttribute('value');
+  const pick = (value: string) =>
+    send(results([pikachu]).limit as Element, { type: 'change', currentTarget: { value } });
+
+  expect(picked()).toBe('');
+  pick('5');
+  expect(picked()).toBe('5');
+  pick('');
+  expect(picked()).toBe('');
+
+  storage.setItem(COLUMNS_KEY, '12');
+  expect(picked()).toBe('');
 });
 
 test('saves one picture as itself where all the cards are within the limit picked', async () => {

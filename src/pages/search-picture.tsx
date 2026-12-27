@@ -27,8 +27,15 @@ import {
   type PictureCard,
   type Placed,
 } from '../search/picture.js';
+import { KEY_PREFIX } from '../storage-namespace.js';
+import { loadChoice, storeChoice } from '../stored-choice.js';
 import { passOverSecond } from './search-filters.js';
 import { CLOUDS, CORNERS, OVERLAYS } from './search-icons.js';
+
+/** Where the limit the reader last picked is kept for the next visit, by its columns in `GRIDS`, or null for none. */
+export const COLUMNS_KEY = `${KEY_PREFIX}search:picture-columns`;
+
+const isColumns = (value: unknown): value is number => GRIDS.some(({ columns }) => columns === value);
 
 /** The marks' height and width, and the clouds' width: twice what they are drawn at, for a picture at its sharpest. */
 const MARK = 16;
@@ -348,8 +355,9 @@ export function SavePicture<T>({
   const [counts, setCounts] = useState(true);
   const bare = !counts && uncounted !== null;
   const heading = bare ? uncounted : title;
-  const [grid, setGrid] = useState<(typeof GRIDS)[number] | null>(null);
-  const limit = grid === null ? listed.length : grid.columns * grid.rows;
+  const [across, setAcross] = useState(() => loadChoice(COLUMNS_KEY, isColumns));
+  const grid = GRIDS.find(({ columns }) => columns === across);
+  const limit = grid === undefined ? listed.length : grid.columns * grid.rows;
   const total = Math.ceil(listed.length / limit);
 
   // What went wrong, said for as long as the page lists the cards it went wrong for.
@@ -499,10 +507,13 @@ export function SavePicture<T>({
           <select
             id="pictureLimit"
             class="field"
-            value={grid?.columns ?? ''}
-            onChange={({ currentTarget: { value } }) =>
-              setGrid(GRIDS.find(({ columns }) => String(columns) === value) ?? null)
-            }
+            value={across ?? ''}
+            onChange={(event) => {
+              const picked = Number(event.currentTarget.value) || null;
+
+              setAcross(picked);
+              storeChoice(COLUMNS_KEY, picked);
+            }}
           >
             <option value="">No limit</option>
             {GRIDS.map(({ columns, rows }) => (
