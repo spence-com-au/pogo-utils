@@ -2651,6 +2651,18 @@ body[data-page='search'] {
       gap: 4px;
     }
 
+    /**
+     * The `?` takes a share of the row as the other two do, and none is held to 40px: a phone 320px wide has room there
+     * for three of 35px.
+     */
+
+    .output .buttons > button,
+    .output .buttons > button.guide {
+      flex: 1;
+      min-width: 0;
+      padding-inline: 0;
+    }
+
     .mon {
       padding-inline: 2px;
     }

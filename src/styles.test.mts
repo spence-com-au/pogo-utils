@@ -781,6 +781,23 @@ test('a row of buttons takes another line where a phone zoomed in to 200% has no
   }
 });
 
+test('the three buttons under the Search box share the row on a phone zoomed in to 200%', () => {
+  // The last ran 7px past the edge of a phone 320px wide, as each was held to a width of its own (#3076).
+  const declared: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (
+      parent instanceof Rule &&
+      ['.output .buttons > button', '.output .buttons > button.guide'].every((one) => parent.selectors.includes(one)) &&
+      (parent.parent as AtRule).params === '(width <= 200px)'
+    ) {
+      declared.push(`${prop}: ${value}`);
+    }
+  });
+
+  expect(declared).toEqual(['flex: 1', 'min-width: 0', 'padding-inline: 0']);
+});
+
 test('the page behind an open window keeps its place, and does not move sideways as the window opens', () => {
   const declared = declaredIn('theme');
 
