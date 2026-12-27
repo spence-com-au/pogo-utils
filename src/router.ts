@@ -129,7 +129,7 @@ function setLastQuery(page: Page, query: string) {
   lastQueries.set(page, query);
 
   try {
-    // Taken out first, so that one there is no room for does not leave the query before it to come back.
+    // Taken out first: a query the browser has no room for would leave the last one there, to come back after a reload.
     sessionStorage.removeItem(lastKey(page));
     sessionStorage.setItem(lastKey(page), query);
   } catch {
