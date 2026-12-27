@@ -546,7 +546,8 @@ used to be kept in storage under `pogo-utils:search:sort`, and the page clears t
 Pokémon you have marked for a Remote Trade. It holds what the page lists, in the same order: the Pokémon, an open
 group's Pokémon or the groups, with how many each holds. Each card has the CP, the picture with its marks and
 background, the species and the costume, and leaves out the nickname, the favourite star and the moves. It holds 1,000
-cards at most, as smaller ones could not be read, so for more, group them or narrow the search.
+cards at most, as smaller ones could not be read, so for more, group them or narrow the search. The button asks for a
+title to go over the cards, and puts how many there are in its place where it is left empty.
 [`src/search/picture.ts`](src/search/picture.ts) lays it out and
 [`src/pages/search-picture.tsx`](src/pages/search-picture.tsx) draws it.
 
