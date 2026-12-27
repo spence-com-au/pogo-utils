@@ -12,8 +12,8 @@
  * clause has to be true of every Pokémon wanted, and it rules out each Pokémon it is false of. So the search is built a
  * clause at a time: one alternative true of all of them, while one rules anything out, the one ruling out most first;
  * then, for a Pokémon still not ruled out, the fewest alternatives that are each false of it and between them true of
- * every Pokémon wanted. A Pokémon no clause can rule out is one the export cannot tell from a wanted one, and then
- * there is no stand-in.
+ * every Pokémon wanted. Where no clause rules a Pokémon out, or it would take more than `CLAUSES` of them, there is no
+ * stand-in, though a nickname or a move, which are not tried, might still tell it from a wanted one.
  *
  * Spans are written only as the game reads them plainly: never negated, as the game ignores a negation on an IV bar,
  * and never of a buddy or Mega level, which the export cannot settle. A span reaching past every Pokémon held is left
@@ -226,7 +226,7 @@ interface Verdicts {
 
 /**
  * The search the game reads as finding exactly `wanted` among `rows`, or null where there is nothing to stand in for —
- * no Pokémon, or all of them — or where the export cannot tell one of the rest from one wanted.
+ * no Pokémon, or all of them — or where none is found among the terms, tags and spans tried.
  */
 export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Judge, search?: Node): StandIn | null {
   const steps = standInSteps(rows, wanted, judge, search);
