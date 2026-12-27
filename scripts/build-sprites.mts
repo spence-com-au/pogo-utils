@@ -134,8 +134,9 @@ const icons: Record<string, string | null> = {};
 
 /**
  * The types the Pokédex entry is coloured by, off the same form as its picture so the two cannot disagree — Galarian
- * Darmanitan's ice would otherwise tint the plain fire species. A species with no artwork still has its types, from
- * the first form the game master lists that is not a costume; Basculegion, with no form there at all, has no row.
+ * Darmanitan's ice would otherwise tint the plain fire species. A species with no artwork still has its types, from its
+ * ordinary form, or from the first the game master lists that is not a costume where it has no ordinary one.
+ * Basculegion, with no form there at all, has no row.
  */
 const types: Record<string, readonly string[]> = {};
 
@@ -161,7 +162,8 @@ for (let dex = 1; dex <= last; dex++) {
 
   // A species none of whose forms has artwork falls back to the one the vend found for the species as a whole.
   const icon = form?.icon ?? data.speciesIcons[dex] ?? null;
-  const typed = form ?? (forms.get(dex) ?? []).find(({ costume }) => !costume);
+  const plain = (forms.get(dex) ?? []).filter(({ costume }) => !costume);
+  const typed = form ?? plain.find((one) => one.form === null) ?? plain[0];
 
   if (typed !== undefined) {
     types[dex] = typed.types;
