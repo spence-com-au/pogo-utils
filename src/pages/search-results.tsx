@@ -34,7 +34,7 @@ import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
 import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } from '../router.js';
 import { Sprite } from '../sprite.js';
-import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
+import { CLOUDS, CORNERS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
 import { dayOf } from '../notices.js';
 import { usePhone } from '../phone-store.js';
@@ -133,19 +133,6 @@ function badgesOf(row: Row): { kind: string; label: string }[] {
     },
   ].filter((badge) => badge !== false);
 }
-
-/**
- * Which corner of the card each overlay sits in: shiny at top left, across from the favourite star; the shadow or
- * purified flag and the Max `X` at the sprite's bottom left; a background at its bottom right.
- */
-const CORNERS: Record<string, 'top-left' | 'bottom-left' | 'bottom-right'> = {
-  shiny: 'top-left',
-  shadow: 'bottom-left',
-  purified: 'bottom-left',
-  dynamax: 'bottom-left',
-  gigantamax: 'bottom-left',
-  background: 'bottom-right',
-};
 
 function Overlays({ marks, corner }: { marks: { kind: string; label: string }[]; corner: string }) {
   return (

@@ -122,3 +122,16 @@ export const OVERLAYS: Record<string, VNode> = {
   dynamax: MAX,
   gigantamax: MAX,
 };
+
+/**
+ * Which corner of the card each overlay sits in: shiny at top left, across from the favourite star; the shadow or
+ * purified flag and the Max `X` at the sprite's bottom left; a background at its bottom right.
+ */
+export const CORNERS: Record<string, 'top-left' | 'bottom-left' | 'bottom-right'> = {
+  shiny: 'top-left',
+  shadow: 'bottom-left',
+  purified: 'bottom-left',
+  dynamax: 'bottom-left',
+  gigantamax: 'bottom-left',
+  background: 'bottom-right',
+};

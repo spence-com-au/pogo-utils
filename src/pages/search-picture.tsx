@@ -16,14 +16,11 @@ import { LOCALE } from '../locale.js';
 import { FETCH_BATCH } from '../pokedex/icons.js';
 import { dayOf } from '../search/detail.js';
 import { COLOURS, layOut, MOST_CARDS, SIZES, TEXT_WIDTH, type PictureCard, type Placed } from '../search/picture.js';
-import { CLOUDS, OVERLAYS } from './search-icons.js';
+import { CLOUDS, CORNERS, OVERLAYS } from './search-icons.js';
 
 /** The marks' height and width, and the clouds' width: twice what they are drawn at, for a picture at its sharpest. */
 const MARK = 16;
 const CLOUD = { width: SIZES.stage, height: (SIZES.stage * 15.5) / 59 };
-
-/** Which side of the sprite each mark is on, at its feet, but for shiny, which is in the card's top corner. */
-const ON_LEFT = ['shadow', 'purified', 'dynamax', 'gigantamax'];
 
 /** One of the cards' icons as an image a canvas can draw, inked in `color`. */
 async function iconImage(icon: VNode, { width, height }: { width: number; height: number }, color?: string) {
@@ -92,14 +89,6 @@ function drawCard(
   const art = card.art === null ? undefined : pictures.get(card.art);
   const sprite = card.sprite ? pictures.get(card.sprite) : undefined;
 
-  const mark = (kind: string, at: number, down: number) => {
-    const image = marks.get(kind);
-
-    if (image !== undefined) {
-      context.drawImage(image, at, down, MARK, MARK);
-    }
-  };
-
   const box = (at: number, down: number, width: number, tall: number, radius: number) => {
     context.beginPath();
     context.roundRect(at, down, width, tall, radius);
@@ -114,10 +103,6 @@ function drawCard(
   context.fillStyle = COLOURS.text;
   context.font = font(14, 700);
   context.fillText(card.number, middle, y + padding + top / 2);
-
-  if (card.marks.includes('shiny')) {
-    mark('shiny', left, y + padding);
-  }
 
   // The art fills the stage, cropped to its shape from the top, as the page's cards have it.
   if (art !== undefined) {
@@ -153,27 +138,27 @@ function drawCard(
     context.drawImage(clouds, middle - CLOUD.width / 2, head, CLOUD.width, CLOUD.height);
   }
 
-  const feet = card.marks.filter((kind) => kind !== 'shiny');
-  const onLeft = feet.filter((kind) => ON_LEFT.includes(kind));
-  const onRight = feet.filter((kind) => !ON_LEFT.includes(kind));
-  const foot = head + stage - MARK;
+  for (const corner of ['top-left', 'bottom-left', 'bottom-right'] as const) {
+    const kinds = card.marks.filter((kind) => CORNERS[kind] === corner);
+    const from = corner === 'bottom-right' ? right - kinds.length * (MARK + 3) + 3 : left;
+    const down = corner === 'top-left' ? y + padding : head + stage - MARK;
 
-  const discs = (kinds: string[], from: number) =>
     kinds.forEach((kind, index) => {
+      const image = marks.get(kind);
       const at = from + index * (MARK + 3);
 
       // On a disc of the card's own colour over the art, so that a busy one does not hide it.
-      if (art !== undefined) {
-        box(at - 2, foot - 2, MARK + 4, MARK + 4, MARK);
+      if (art !== undefined && corner !== 'top-left') {
+        box(at - 2, down - 2, MARK + 4, MARK + 4, MARK);
         context.fillStyle = COLOURS.panel;
         context.fill();
       }
 
-      mark(kind, at, foot);
+      if (image !== undefined) {
+        context.drawImage(image, at, down, MARK, MARK);
+      }
     });
-
-  discs(onLeft, left);
-  discs(onRight, right - onRight.length * (MARK + 3) + 3);
+  }
 
   let line = head + stage + gap / 2;
 
