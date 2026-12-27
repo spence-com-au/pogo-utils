@@ -56,9 +56,7 @@ export const CLAUSES = 1000;
 /**
  * As many pills as those clauses are let hold between them, a pill counting once for each clause it is repeated in.
  * Clauses alone are not the length: `(a&b),(c&d),mew,mewtwo` is four clauses that each repeat both names, and with
- * brackets of 31 and 32 beside 300 names it is 992 clauses and a string of over a megabyte. The most any two of the
- * site's own filters come to is about 1,000 pills, `filter(Apex), filter(Legacy moves)`, which leaves the reader's own
- * room to be far longer.
+ * brackets of 31 and 32 beside 300 names it is 992 clauses and a string of over a megabyte.
  */
 export const PILLS = 50_000;
 
