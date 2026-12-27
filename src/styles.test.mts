@@ -936,6 +936,26 @@ test.each(['events', 'search'])('the room the %s sheet keeps above what the focu
   expect(readFileSync(join(STYLES, 'pages', `${page}.tsx`), 'utf8')).toMatch(/^ {2}usePinned\(/m);
 });
 
+test("a Pokémon's picture is as small in its details on Search as on the Pokédex, on a phone held sideways", () => {
+  // At its full size it left no room for any of the details, and nothing said that there were more below it (#2665).
+  const pictures = ['search.css', 'pokedex.css'].map((sheet) => {
+    const widths: string[] = [];
+
+    postcss.parse(readFileSync(join(STYLES, sheet), 'utf8')).walkDecls('width', ({ parent, value }) => {
+      if (parent instanceof Rule && (parent.parent as AtRule).params === '(height <= 480px)') {
+        widths.push(`${parent.selector} ${value}`);
+      }
+    });
+
+    return widths;
+  });
+
+  expect(pictures).toEqual([
+    ['.mon-detail .portrait clamp(80px, 30dvh, 120px)'],
+    ['.detail .picture .sprite clamp(80px, 30dvh, 120px)'],
+  ]);
+});
+
 test('nothing on the Pokédex is held to one line or to a number of columns on a phone', () => {
   // Larger text takes more room than either leaves it, so it is cut short or the page is wider than the phone (#2692).
   const held: string[] = [];
