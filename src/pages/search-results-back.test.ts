@@ -13,14 +13,15 @@ import { Results } from './search-results.js';
 // They measure the page, which wants a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useLayoutEffect() {} }));
 
-/** The states of the history's entries, and which of them the reader is at. */
-let entries: unknown[];
+/** The history's entries, and which of them the reader is at. */
+let entries: { state: unknown; hash: string }[];
 let at: number;
 let page: Element;
+let query: string;
 
 const results = () =>
   h(Results, {
-    query: 'g=species',
+    query,
     tree: all(),
     filters: new Map(),
     view: { group: ['species'], sort: [] },
@@ -48,14 +49,15 @@ function redraw() {
 function open(since = 0) {
   vi.stubGlobal('performance', { now: () => 0, timeOrigin: since });
   page = drawn(results());
-  location.hash = '#/search?g=species';
+  location.hash = `#/search?${query}`;
   redraw();
 }
 
 beforeEach(() => {
   const browser = new EventTarget();
 
-  entries = [null];
+  query = 'g=species';
+  entries = [{ state: null, hash: `#/search?${query}` }];
   at = 0;
   inventoryStore.rows = ROWS;
   vi.stubGlobal('fetch', () => new Promise(() => {}));
@@ -65,17 +67,19 @@ beforeEach(() => {
   vi.stubGlobal('removeEventListener', browser.removeEventListener.bind(browser));
   vi.stubGlobal('history', {
     get state() {
-      return entries[at];
+      return entries[at]?.state;
     },
-    pushState(state: unknown) {
+    pushState(state: unknown, _: string, hash = location.hash) {
       at += 1;
-      entries.splice(at, Infinity, state);
+      entries.splice(at, Infinity, { state, hash });
+      location.hash = hash;
     },
     replaceState(state: unknown) {
-      entries[at] = state;
+      entries[at] = { state, hash: location.hash };
     },
     back() {
       at -= 1;
+      location.hash = entries[at]?.hash ?? '';
       browser.dispatchEvent(new Event('popstate'));
     },
   });
@@ -106,6 +110,15 @@ function choose(words: string) {
 
 function back() {
   history.back();
+  query = location.hash.slice('#/search?'.length);
+  redraw();
+}
+
+/** Puts another search in place of the one there, as Clear does. It finds the same here, whatever it says. */
+function replace(search: string) {
+  query = search;
+  history.pushState(null, '', `#/search?${query}`);
+  redraw();
   redraw();
 }
 
@@ -120,6 +133,30 @@ test('Back closes the details, and then the group', () => {
   back();
   expect(shown()).toEqual(['11 groups', false]);
   expect(at).toBe(0);
+});
+
+test('a search put in place of another keeps the group open for Back from the details, and Back from it undoes it', () => {
+  choose('2Pikachu');
+  replace('q=A1_Npikachu&g=species');
+  expect(shown()).toEqual(['2 Pokémon', false]);
+  choose('CP 7');
+  expect(shown()).toEqual(['2 Pokémon', true]);
+  back();
+  expect(shown()).toEqual(['2 Pokémon', false]);
+  back();
+  expect(shown()).toEqual(['2 Pokémon', false]);
+  expect(query).toBe('g=species');
+  back();
+  expect(shown()).toEqual(['11 groups', false]);
+  expect(at).toBe(0);
+});
+
+test('← All groups after a search put in place of another leaves that search', () => {
+  choose('2Pikachu');
+  replace('q=A1_Npikachu&g=species');
+  choose('← All groups');
+  expect(shown()).toEqual(['11 groups', false]);
+  expect(entries[at]).toEqual({ state: null, hash: '#/search?q=A1_Npikachu&g=species' });
 });
 
 test('← All groups and a reload take the entry of the group off', () => {

@@ -30,7 +30,7 @@ import { LOCALE } from '../locale.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
-import { addOpened, carryAddress, fromHash, replaceOpened, toHash } from '../router.js';
+import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } from '../router.js';
 import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
@@ -1182,8 +1182,9 @@ export function Detail({
 }
 
 /**
- * The group open, by its key, how far down the window its card sat when it was pressed and the address then. `since` is
- * when the document it was opened in was loaded, by `performance.timeOrigin`, which a reload changes.
+ * The group open, by its key, how far down the window its card sat when it was pressed and the address then, or that of
+ * a search put in place of the one it was opened in. `since` is when the document it was opened in was loaded, by
+ * `performance.timeOrigin`, which a reload changes.
  */
 interface OpenGroup {
   key: string;
@@ -1332,8 +1333,8 @@ export function Results({
   const lastAt = useRef(-1);
 
   /**
-   * Shuts the group other than by the reader going back from it. Its history entry goes with it, or stays as an
-   * ordinary one where the search or its layout has changed, since going back would undo that.
+   * Shuts the group other than by the reader going back from it. The history entry added for it goes with it, or stays
+   * as an ordinary one where the search or its layout has changed, since going back would undo that.
    */
   function dropGroup() {
     const { mon, group: shut } = openInEntry();
@@ -1344,7 +1345,7 @@ export function Results({
       return;
     }
 
-    if (location.hash === shut.over) {
+    if (isOpened() && location.hash === shut.over) {
       history.back();
     } else {
       history.replaceState(null, '');
@@ -1352,11 +1353,25 @@ export function Results({
     }
   }
 
-  // A new grouping is a new set of groups, none of them the one open. The page opens with the one Back returns to, and
-  // one that Back or Forward brings along with its own grouping stays open too.
   const fields = group.join(',');
   const grouping = useRef(fields);
 
+  // A search put in place of another, as by Clear, has a history entry of its own. It takes the group that is still
+  // open, for Back from a Pokémon's details to return to. Not an entry gone back to, of which `inEntry` has heard.
+  useEffect(() => {
+    const added = inEntry.current !== null && openInEntry().group === null;
+
+    if (added && openGroup !== null && fields === grouping.current) {
+      const carried = { ...openGroup, over: location.hash };
+
+      setOpenGroup(carried);
+      inEntry.current = carried;
+      history.replaceState({ group: carried }, '');
+    }
+  }, [query]);
+
+  // A new grouping is a new set of groups, none of them the one open. The page opens with the one Back returns to, and
+  // one that Back or Forward brings along with its own grouping stays open too.
   useEffect(() => {
     if (fields !== grouping.current) {
       grouping.current = fields;
@@ -1452,6 +1467,10 @@ export function Results({
    * page stays where it is.
    */
   useLayoutEffect(() => {
+    const back = cameFrom.current;
+
+    cameFrom.current = null;
+
     if (openKey !== null) {
       backRef.current?.focus({ preventScroll: true });
       toStart();
@@ -1459,11 +1478,8 @@ export function Results({
       return;
     }
 
-    const back = cameFrom.current;
     const index = back === null ? -1 : (groups?.findIndex(({ key }) => key === back.key) ?? -1);
     const list = sectionRef.current?.querySelector<HTMLElement>('ul.mons') ?? null;
-
-    cameFrom.current = null;
 
     if (back === null || index < 0 || list === null) {
       return;
@@ -1518,7 +1534,7 @@ export function Results({
       // Back to the groups, and not on to another page. The search or the sort can have changed since the group was
       // opened, which shutting it is not to undo.
       if (entry.group === null && left !== null && groupingAt(location.hash) === groupingAt(left.over)) {
-        cameFrom.current = openGroup;
+        cameFrom.current = left;
 
         if (location.hash === left.over) {
           carryAddress();
@@ -1532,7 +1548,7 @@ export function Results({
     addEventListener('popstate', moved);
 
     return () => removeEventListener('popstate', moved);
-  }, [openGroup]);
+  }, []);
 
   // After a reload the entry can have a Pokémon open that is not drawn until an export with it has been read. A search
   // changed before then leaves that Pokémon behind and keeps the entry, or closing the detail would go back from it and
@@ -1629,10 +1645,12 @@ export function Results({
 
   function leaveGroup() {
     cameFrom.current = openGroup;
-    setOpenGroup(null);
 
-    if (openInEntry().group !== null) {
+    if (isOpened()) {
+      setOpenGroup(null);
       history.back();
+    } else {
+      dropGroup();
     }
   }
 
