@@ -8,16 +8,17 @@
  * Filters is `filter()`, which is how a reader who does not know what to type finds out what there is without reading
  * the whole catalogue to do it. A word begun is offered a short, flat list of what it could become, the kind of each
  * row said beside it rather than over a run of them: headings over a list that is a handful of rows long were most of
- * what there was to read. And a caret between an atom's brackets is offered values for it: the species for `species(…)`
- * and `family(…)`, and the costumes, forms, nicknames, tags, events, balls and backgrounds of the reader's own export
- * for the seven atoms that look for those. Where the rest of the query has to hold as well, those come from the Pokémon
- * it finds, so `species(unown) & form(` is offered Unown's letters and no other form (`restOf`). With no export open,
- * the costumes and forms the game master has are offered in their place, narrowed the same way where it can say which a
- * part of the query rules out, and every ball and background (`possible`).
+ * what there was to read. A kind is among them where the word starts one in its name, and opens its rows as well. And a
+ * caret between an atom's brackets is offered values for it: the species for `species(…)` and `family(…)`, and the
+ * costumes, forms, nicknames, tags, events, balls and backgrounds of the reader's own export for the seven atoms that
+ * look for those. Where the rest of the query has to hold as well, those come from the Pokémon it finds, so
+ * `species(unown) & form(` is offered Unown's letters and no other form (`restOf`). With no export open, the costumes
+ * and forms the game master has are offered in their place, narrowed the same way where it can say which a part of the
+ * query rules out, and every ball and background (`possible`).
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
- * an empty atom, every named level by its own word and the move slots — with the species list behind them, or the open
- * export's tags where the word starts with a `#`.
+ * an empty atom, every named level by its own word and the move slots — with the species list and the filters, costumes
+ * and forms by name behind them, or the open export's tags where the word starts with a `#`.
  */
 
 import { ATOMS, inLine, isAtomName, NATIVE, quoted, type Answer } from './atoms.js';
@@ -41,7 +42,7 @@ import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
 import { inGameWords, PUNCTUATION, read, spanOf, words, type Read } from './parse.js';
 import { copiesAs } from './query.js';
-import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
+import { SHORTEST, SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
 import {
   bounded,
   CATEGORIES,
@@ -445,6 +446,9 @@ const KINDS: readonly Completion[] = [...BY_KIND].map(([kind, rows]) =>
       },
 );
 
+/** The kinds as a word is matched with them, by name. One of a single row is that row, which `CATALOGUE` has. */
+const KIND_ENTRIES: readonly Entry[] = KINDS.filter(({ opens }) => opens !== undefined).map((row) => ({ row }));
+
 /** The row heading a kind's own rows, which goes back to the kinds. */
 const BACK: Completion = { writes: '', label: 'All terms', kind: '', opens: '' };
 
@@ -514,30 +518,33 @@ function rank(entry: Entry, sought: string) {
  * matching it, each saying beside it which kind it is.
  *
  * Catalogue rows whose first word starts with what was typed come first, then the species that do, so `dra` offers the
- * Dragon type and then Dratini, and `char` Charmander ahead of First Charged Move. The rows with it at the start of a
- * later word follow, then the species and the rows with it inside a word. The species list has its own floor of two
- * letters, both `species.js`'s to keep.
+ * Dragon type and then Dratini, and `char` Charmander ahead of First Charged Move. The filters, costumes and forms that
+ * start with it are next (`called`). The rows with it at the start of a later word follow, then the species, the rows
+ * and the names with it inside a word. The species list has its own floor of two letters, both `species.js`'s to keep.
  *
- * A word starting with one of the `MARKED` marks asks for no species and is offered none. After a `#` the `tags` take
+ * A kind goes among the rows by the same measure, after those it ties with, but is not found inside a word. It has the
+ * species' floor of two letters, or the four kinds `m` starts would take half the list.
+ *
+ * A word starting with one of the `MARKED` marks asks for no species and is offered none. After a `#` the tags take
  * their place, all but Remote Trade, which is a term with a row already.
  */
-export function completions(typed: string, tags: readonly string[] = []): Completion[] {
+export function completions(typed: string, owned: Owned = {}): Completion[] {
   const sought = typed.trim().toLowerCase();
 
   if (sought === '') {
     return browse('');
   }
 
-  const matched = CATALOGUE.filter(({ row, aliases }) =>
-    wanted(sought, { label: row.label, term: row.writes, aliases }),
-  )
+  const matched = [...CATALOGUE, ...(sought.length < SHORTEST ? [] : KIND_ENTRIES)]
+    .filter(({ row, aliases }) => wanted(sought, { label: row.label, term: row.writes, aliases }))
     .map((entry) => ({ row: entry.row, rank: rank(entry, sought) }))
+    .filter(({ row, rank: at }) => row.opens === undefined || at < 4)
     .sort((a, b) => a.rank - b.rank);
 
   const ranked = (from: number, to: number) =>
     matched.filter((one) => one.rank >= from && one.rank <= to).map(({ row }) => row);
 
-  const tagRows = (sought.startsWith('#') ? nearestFirst(tags, sought.slice(1)) : [])
+  const tagRows = (sought.startsWith('#') ? nearestFirst(owned.tag ?? [], sought.slice(1)) : [])
     .map((name) => ({ writes: `#${atomValue(name)}`, label: name, kind: 'Tag' }))
     .filter(({ writes }) => !IDS_BY_TERM.has(writes.toLowerCase()));
 
@@ -555,18 +562,49 @@ export function completions(typed: string, tags: readonly string[] = []): Comple
       : { writes, label: offer.name, kind: 'Pokémon' };
   });
 
-  return [
+  const names = called(sought, owned);
+  const leading = (leads: boolean) => names.filter((one) => one.leads === leads).map(({ row }) => row);
+
+  const rows: Completion[] = [
     ...ranked(0, 2),
     ...namedSpans(sought),
     ...tagRows,
     ...species.filter(({ label }) => starts(label, sought)),
+    ...leading(true),
     ...ranked(3, 3),
     ...species.filter(({ label }) => !starts(label, sought)),
     ...ranked(4, 4),
-  ]
-    .slice(0, LIMIT)
-    .map((row) => ({ ...row, note: row.kind }));
+    ...leading(false),
+  ];
+
+  return rows.slice(0, LIMIT).map((row) => (row.opens === undefined ? { ...row, note: row.kind } : row));
 }
+
+/** The atoms whose names a word typed on its own is offered, with the kind said beside each. */
+const BY_NAME = [
+  ['filter', 'Filter'],
+  ['costume', 'Costume'],
+  ['form', 'Form'],
+] as const;
+
+/**
+ * The filters, costumes and forms with what was typed in their name, each written as the atom that finds it, as
+ * `filter(Tradeable)` for `tradeable`, and once where two are written alike. One `leads` where any of the names it is
+ * offered by starts with what was typed, as `alolan` does one of Alola's. None for a single letter or a word with one
+ * of the game's marks in front, which asks for something else. None for a number either, which is a dex number rather
+ * than the year of a costume.
+ */
+const called = (sought: string, owned: Owned): { row: Completion; leads: boolean }[] =>
+  sought.length < SHORTEST || /^[#@<>+]|^[\d\s-]+$/.test(sought)
+    ? []
+    : BY_NAME.flatMap(([atom, kind]) => {
+        const spellings = spellingsFor(atom, sought, owned);
+
+        return distinct(nearestFirst(offeredFor(atom, owned), sought, spellings)).map(({ name }) => ({
+          row: { writes: `${atom}(${atomValue(name)})`, label: name, kind },
+          leads: spellings(name).some((one) => starts(one, sought)),
+        }));
+      });
 
 /**
  * The names an atom's value can be completed from, beyond the species the dex always has: the costumes, forms,
@@ -962,6 +1000,10 @@ const formNames =
     ...[...(shown?.get(title) ?? [])].filter((name) => startsShown(name, folded(typed))),
   ];
 
+/** What each name of an atom is offered by while `typed` is what there is of one: itself, for most atoms. */
+const spellingsFor = (atom: string, typed: string, owned: Owned) =>
+  atom === 'form' ? formNames(typed, owned) : atom === 'costume' ? titleSpellings : (name: string) => [name];
+
 /**
  * The rows the value of an atom is offered, each closing the atom where it is still open and leaving the caret past
  * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
@@ -980,8 +1022,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const names = offeredFor(word.atom, owned);
   const wantsExact = ATOMS.get(word.atom)?.exact === true && word.atom !== 'filter';
   const { findsMore, findsAlone } = findingAmong(word.atom, names);
-  const spellings =
-    word.atom === 'form' ? formNames(typed, owned) : word.atom === 'costume' ? titleSpellings : undefined;
+  const spellings = spellingsFor(word.atom, typed, owned);
 
   const row = (value: string, label: string, help?: string): Completion => ({
     writes: word.closed ? value : `${value})`,
@@ -1047,7 +1088,7 @@ export function offers(word: Word | null, owned: Owned, asked: boolean): Complet
   const sought = word.typed.trim().toLowerCase();
   const keywords = word.view === 'keyword' ? KEYWORD_ROWS.filter(({ writes }) => writes.startsWith(sought)) : [];
 
-  return word.inKeyword ? keywords : [...keywords, ...completions(word.typed, owned.tag)];
+  return word.inKeyword ? keywords : [...keywords, ...completions(word.typed, owned)];
 }
 
 /**

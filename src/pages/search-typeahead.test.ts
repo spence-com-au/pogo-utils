@@ -5,17 +5,20 @@
  * `EventTarget`, each event sent in the task a browser sends it in.
  */
 
-import { h, options } from 'preact';
+import { h, options, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { browse, hint, wordAt, type Completion, type Owned } from '../search/complete.js';
 import { emptyView } from '../search/view.js';
 import { drawn, send as sendTo } from '../testing/drawn.js';
 import { AGAIN, useTypeahead, watchPresses, type TypeaheadInputs } from './search-typeahead.js';
 
-vi.mock('preact/hooks', async (original) => ({
-  ...(await original<object>()),
-  useEffect: (effect: () => void) => effect(),
-}));
+// Run as the page is drawn, there being no frame to wait for.
+vi.mock('preact/hooks', async (original) => {
+  const hooks = await original<typeof import('preact/hooks')>();
+
+  return { ...hooks, useEffect: hooks.useLayoutEffect };
+});
 
 /** What happened, in order: the events the page was sent, and the change once it was made. */
 let seen: string[];
@@ -340,6 +343,96 @@ test('the box scrolls to the end of a paste that goes in after a waiting joiner,
     expect(field.selectionEnd * 10).toBeGreaterThan(field.scrollLeft);
     expect(field.selectionEnd * 10).toBeLessThanOrEqual(field.scrollLeft + field.clientWidth);
   }
+});
+
+/**
+ * Puts up a box whose names have yet to load. What it returns types a text in the box, takes the steps a reader does
+ * next, and answers with the list and the line under it just before the names load and just after.
+ */
+function beforeNames() {
+  const field = {
+    value: '',
+    selectionStart: 0,
+    selectionEnd: 0,
+    focus() {},
+    setSelectionRange() {},
+  } as unknown as HTMLInputElement;
+
+  let box = {} as ReturnType<typeof useTypeahead>;
+
+  vi.stubGlobal('document', { addEventListener() {}, getElementById: () => null, execCommand() {} });
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  const Box = ({ owned }: { owned: Owned }) => {
+    box = useTypeahead({ known: new Map(), views: new Map(), named: [], owned } as unknown as TypeaheadInputs);
+
+    return null;
+  };
+
+  const root = drawn(h(Box, { owned: {} }));
+  const listed = () => ({ rows: box.offered.map(({ label }) => label), active: box.active, footer: box.footer });
+
+  options.debounceRendering = queueMicrotask;
+  box.inputRef.current = field;
+
+  return async (text: string, ...steps: ((now: typeof box) => void)[]) => {
+    render(h(Box, { owned: {} }), root);
+    Object.assign(field, { value: text, selectionStart: text.length, selectionEnd: text.length });
+    box.onInput({} as InputEvent);
+    await nextTask();
+
+    for (const step of steps) {
+      step(box);
+      await nextTask();
+    }
+
+    const before = listed();
+
+    render(h(Box, { owned: { costume: ['Fall 2022'], form: ['Shinyish', 'Regional', 'CPU'] } }), root);
+    await nextTask();
+
+    return { before, after: listed() };
+  };
+}
+
+/** A press on the row with this label. */
+const pressRow = (label: string) => (box: ReturnType<typeof useTypeahead>) => {
+  const row = box.offered.find((one) => one.label === label);
+
+  expect(row, label).toBeDefined();
+  box.take(row as Completion);
+};
+
+test('a word typed before the names load is offered them as they do, unless the keyboard is on a row', async () => {
+  const landing = beforeNames();
+  const down = (box: ReturnType<typeof useTypeahead>) =>
+    box.onKeyDown({ key: 'ArrowDown', preventDefault() {} } as KeyboardEvent);
+
+  expect(await landing('fall 2022')).toMatchObject({ before: { rows: [] }, after: { rows: ['Fall 2022'] } });
+  expect(await landing('shiny')).toMatchObject({ before: { rows: ['Shiny'] }, after: { rows: ['Shiny', 'Shinyish'] } });
+
+  for (const { before, after } of [await landing('shiny', down), await landing('')]) {
+    expect(after).toEqual(before);
+  }
+});
+
+test('a kind opened from its name by a press stays open as the names load, and so do the kinds behind it', async () => {
+  const landing = beforeNames();
+  const opened = await landing('region', pressRow('Region'));
+  const back = await landing('region', pressRow('Region'), pressRow('All terms'));
+
+  expect(opened.before.rows.slice(0, 2)).toEqual(['All terms', 'Kanto']);
+  expect(opened.after).toEqual(opened.before);
+  expect(back.before.rows).toEqual(browse('').map(({ label }) => label));
+  expect(back.after).toEqual(back.before);
+});
+
+test('a range just taken keeps the line saying what goes after it as the names load', async () => {
+  const { before, after } = await beforeNames()('cp', pressRow('CP'));
+
+  expect(before).toEqual({ rows: [], active: -1, footer: hint('cp', wordAt('cp', 2)) });
+  expect(before.footer).toBeDefined();
+  expect(after).toEqual(before);
 });
 
 test('text typed is not read while a press is down on Group or the sort, which the results could move', () => {
