@@ -122,34 +122,38 @@ const APART_MS = 250;
 /** When the writes made so far would end, with `APART_MS` for each. */
 let spaced = 0;
 
-/** The write waiting for its turn, and the timer that will make it. */
-let waiting: (() => void) | undefined;
+/** The writes waiting for their turn, the last there is of the entry's address and of its state. */
+const waiting = new Map<'address' | 'state', () => void>();
+
+/** The timer that will make them. */
 let turn: ReturnType<typeof setTimeout> | undefined;
 
-/** Lets go of the write that is waiting, whose entry the reader has left. */
+/** Lets go of the writes that are waiting, whose entry the reader has left. */
 function drop() {
   clearTimeout(turn);
-  waiting = undefined;
+  waiting.clear();
 }
 
-/** Makes the write that is waiting, as its turn comes or as a page is about to leave the entry it is for. */
+/** Makes the writes that are waiting, as their turn comes or as a page is about to leave the entry they are for. */
 function settle() {
-  const write = waiting;
+  const writes = [...waiting.values()];
 
   drop();
 
-  if (write && location.hash === known) {
-    spaced = Math.max(spaced, performance.now()) + APART_MS;
-    write();
+  if (location.hash === known) {
+    for (const write of writes) {
+      spaced = Math.max(spaced, performance.now()) + APART_MS;
+      write();
+    }
   }
 }
 
-/** Has `write` write over the current history entry, now or in its turn, in place of any write still waiting. */
-function overwrite(write: () => void) {
+/** Has `write` write over `part` of the current history entry, now or in its turn, in place of one still waiting to. */
+function overwrite(part: 'address' | 'state', write: () => void) {
   const wait = spaced - performance.now() - (AT_ONCE - 1) * APART_MS;
 
-  drop();
-  waiting = write;
+  clearTimeout(turn);
+  waiting.set(part, write);
 
   if (wait > 0) {
     turn = setTimeout(settle, wait);
@@ -191,12 +195,19 @@ export function replaceQuery(page: Page, query: string) {
   if (location.hash === known) {
     lastQueries.set(page, query);
 
-    overwrite(() => {
+    overwrite('address', () => {
       history.replaceState(history.state, '', toHash(page, query));
       readFragment();
     });
   }
 }
+
+/**
+ * Has the current history entry hold `held` in place of what it held, for a page to read as the reader returns to the
+ * entry. As far behind the page as the address can be while a key is held.
+ */
+export const replaceHeld = (held: Readonly<Record<string, unknown>>) =>
+  overwrite('state', () => history.replaceState(held, ''));
 
 /**
  * `replaceQuery` for one press that puts another query in place of one the reader built, over an entry of its own, so
@@ -227,7 +238,7 @@ export function addOpened(held: Readonly<Record<string, unknown>>) {
 
 /** Has the entry `addOpened` added hold `held` instead, as the reader steps on from what was opened. */
 export const replaceOpened = (held: Readonly<Record<string, unknown>>) =>
-  overwrite(() => {
+  overwrite('state', () => {
     // The reader may have gone back since, to an entry that holds something else opened, as a group under a Pokémon.
     if (isOpened() && Object.keys(held).every((name) => name in history.state)) {
       history.replaceState({ ...held, opened: true }, '');
