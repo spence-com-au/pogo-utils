@@ -1054,7 +1054,8 @@ body[data-page='events'] {
 
   /**
    * Calendar view: a month toolbar over the month as an agenda. A panel folds away the events covering the whole month,
-   * and below it each day something starts or ends on is a panel of its own, its date down the left beside its events.
+   * and below it each day with something on is a panel of its own, its date down the left beside its events, and what
+   * runs right through the day folded away under them.
    */
 
   .calbar {
@@ -1314,6 +1315,11 @@ body[data-page='events'] {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--muted);
+  }
+
+  /* Its letters are smaller than a finger wants to press. */
+  .agenda-sub button.fold {
+    min-height: 24px;
   }
 
   .agenda-none {
