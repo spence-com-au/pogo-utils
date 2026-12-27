@@ -103,7 +103,8 @@ const eventFor = (id: string) =>
  * so the two cannot disagree about what "not selected" looks like — which matters because the colour is a decision
  * rather than a constant: an entry added for an event is drawn in `--event`, and the sidebar row mirrors it.
  *
- * Leaflet writes a colour on the SVG as it is given, so one given as a `var()` follows the theme when that changes.
+ * Leaflet writes a colour on the SVG as it is given, so one given as a `var()` is `theme.css`'s to say, which keeps the
+ * map in the light palette whatever the theme.
  */
 function routeStyle(route: Route): L.PolylineOptions {
   return { color: route.event ? 'var(--event)' : 'var(--track)', weight: 2, opacity: 0.55 };
