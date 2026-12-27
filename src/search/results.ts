@@ -109,6 +109,13 @@ export const compare = ({ by, reversed }: SortKey) =>
   reversed ? (one: Row, two: Row) => ORDERS[by](two, one) : ORDERS[by];
 
 /**
+ * Whether `by` tells any of `rows` apart, as Pokédex does not where all are one species, or none has a number: the
+ * difference between two of those is NaN, which `sorted` takes for level as well.
+ */
+export const tellsApart = (rows: readonly [Row, ...Row[]], by: Sort): boolean =>
+  rows.some((row) => ORDERS[by](row, rows[0]));
+
+/**
  * `rows` in the order `sort` puts them: each key orders only what the keys before it leave level, and Recent orders
  * what they all do.
  */

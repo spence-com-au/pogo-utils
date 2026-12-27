@@ -18,11 +18,12 @@ import {
   sorted,
   sprites,
   STORED_SORT_KEY,
+  tellsApart,
   whyUnchecked,
 } from './results.js';
 import { expanded, lookup } from './filters.js';
 import { leafText } from './tree.js';
-import { DEFAULT_SORT } from './view.js';
+import { DEFAULT_SORT, SORTS } from './view.js';
 import { expect, test } from 'vitest';
 
 /** The names the grid shows for these Pokémon. */
@@ -276,6 +277,21 @@ test('each key orders only what the keys before it leave level, and any can run 
 test('Count leaves each Pokémon to the keys after it, as it is inside an opened group', () => {
   expect(names('count')).toEqual(names('recent'));
   expect(names('count,cp')).toEqual(names('cp'));
+});
+
+test('an order tells Pokémon apart where any of them differ by it, and one Pokémon alone by none', () => {
+  const apart = (...rows: [Row, ...Row[]]) => SORTS.map(({ id }) => id).filter((by) => tellsApart(rows, by));
+  const [pikachu, other] = ROWS.filter(({ species }) => species === 'Pikachu') as [Row, Row];
+
+  expect(apart(pikachu, other)).toEqual(['recent', 'favourite', 'hp', 'cp']);
+  expect(apart(pikachu, other, { ...pikachu, nickname: 'Sparky' })).toContain('name');
+  expect(apart(pikachu, byForm('MarowakAlola'))).toEqual(expect.arrayContaining(['number', 'name', 'shiny']));
+  expect(apart(pikachu)).toEqual([]);
+
+  // Two the game data does not know have no number for Pokédex to tell them apart by.
+  const unknown = { ...pikachu, species: null, dex: null };
+
+  expect(apart(unknown, { ...unknown, cp: 10 })).toEqual(['cp']);
 });
 
 test('the sort an earlier visit kept in storage is cleared, the link carrying it now', () => {
