@@ -895,9 +895,38 @@ test('a panel under the top bar takes the height the window has left, and shades
   expect(under).toBeLessThanOrEqual(12);
 
   // What covers the shade at the end scrolls with the contents, and is painted over the shade, which stays put.
-  const layers = postcss.list.comma(declared.get('.menu-panel background') ?? '');
+  const layers = postcss.list.comma(declaredIn('theme').get(':root --panel-scrolls') ?? '');
 
   expect(layers.map((layer) => layer.endsWith(' local'))).toEqual([true, false, false]);
+  expect(declared.get('.menu-panel background')).toBe('var(--panel-scrolls)');
+});
+
+test("the Map's list shades its foot while there is more, on its own and as part of the sidebar", () => {
+  // On some phones it ended right under a continent, and looked complete with others below it (#2705).
+  const grounds: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'map.css'), 'utf8')).walkRules(/^#(list|sidebar)$/, (rule) => {
+    const declared = new Map<string, string>();
+
+    rule.walkDecls(({ prop, value }) => void declared.set(prop, value));
+
+    if (declared.get('overflow-y') === 'auto') {
+      grounds.push(`${rule.selector} scrolls on ${declared.get('background')}`);
+    } else if (declared.get('overflow') === 'visible') {
+      grounds.push(`${rule.selector} is drawn on ${declared.get('background')}`);
+    }
+  });
+
+  expect(grounds).toEqual([
+    '#list scrolls on var(--panel-scrolls)',
+    '#sidebar scrolls on var(--panel-scrolls)',
+    '#list is drawn on none',
+  ]);
+
+  // A link to a place left its row at the very foot, where its own ground covered the shade.
+  const shade = postcss.list.comma(declaredIn('theme').get(':root --panel-scrolls') ?? '')[1];
+
+  expect(shade).toContain(` ${declaredIn('map').get(':is(#sidebar, #list) scroll-padding-bottom')} no-repeat`);
 });
 
 test('the Search box fades at an edge that hides more of the search', () => {
