@@ -1204,8 +1204,8 @@ export function awaiting(text: string, caret: number) {
 
 /**
  * The word the caret is in: the run of text between two pieces of punctuation, without the spaces either side of it.
- * The caret is never left outside it, so a caret in the spaces after `&` is at the start of an empty word, and a caret
- * after `dra ` is in a word running up to it.
+ * The caret is never left outside it, but between a `!` and the bracket or the atom it rules out (`endOf`), so a caret
+ * in the spaces after `&` is at the start of an empty word, and a caret after `dra ` is in a word running up to it.
  *
  * `typed` is only what is in front of the caret, which is what a reader has typed so far; taking a row replaces the
  * whole word, so a caret put back into the middle of `dragon` swaps all of it.
@@ -1261,13 +1261,16 @@ export function wordAt(text: string, caret: number): Word | null {
     start += 1;
   }
 
-  return inTail(text, { start, end: endOf(text, start, caret), typed: text.slice(start, caret) }, caret);
+  const end = endOf(text, start, caret);
+
+  return inTail(text, { start: Math.min(start, end), end, typed: text.slice(start, caret) }, caret);
 }
 
 /**
  * Where the word starting at `start` ends, for a caret inside it or in front of it. In front of a `!`, that takes in
  * the `!` and the word it rules out. In front of a bracket or an atom, with a `!` or without, it takes in nothing, and
- * the row taken goes in ahead of it (`joinerBehind`).
+ * the row taken goes in ahead of it (`joinerBehind`). A `!` in front of the caret there is the bracket's or the atom's,
+ * so the empty word is in front of that.
  */
 function endOf(text: string, start: number, caret: number) {
   const nots = start === caret ? /^[\s!]*!/.exec(text.slice(caret)) : null;
@@ -1278,7 +1281,7 @@ function endOf(text: string, start: number, caret: number) {
   }
 
   if (start === caret && text[end] === '(') {
-    return caret;
+    return text.slice(0, caret).replace(/![\s!]*$/, '').length;
   }
 
   while (end > caret && space(text[end - 1])) {
@@ -1443,7 +1446,7 @@ export function startsClause(text: string, caret: number) {
     return false;
   }
 
-  let at = word.start;
+  let at = caret;
 
   while (at > 0 && space(text[at - 1])) {
     at -= 1;

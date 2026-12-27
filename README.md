@@ -408,9 +408,9 @@ brackets, each named level, the move slots, the open export's tags behind a `#`,
 its family. That list is eight rows at most, with each row's kind beside it, so a reader who has not found theirs types
 on rather than reads on. Once a row is taken at the end of the search, the next term typed gets an `&` in front of it by
 itself, as it does after _Type to add_, whether it starts with a letter, a `(` or a `!`. One taken in front of a bracket
-or an atom gets a joiner behind it, and one taken in front of `!lucky` takes its place. A word not yet started is
-offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each opening its own rows, which is how a
-reader who does not know what to type finds out what there is.
+or an atom goes in ahead of any `!` on it and gets a joiner behind it, and one taken in front of `!lucky` takes its
+place. A word not yet started is offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each
+opening its own rows, which is how a reader who does not know what to type finds out what there is.
 
 Between an atom's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
 and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one

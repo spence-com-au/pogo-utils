@@ -1197,6 +1197,7 @@ test('a joiner just typed starts a clause, where the kinds are offered unasked',
   // The caret, not the end of the text, is what counts.
   expect(startsClause('shiny&lucky', 6)).toBe(true);
   expect(startsClause('shiny&lucky', 5)).toBe(false);
+  expect(startsClause('shiny&!(lucky)', 7)).toBe(false);
 
   // And the word there is offered the kinds, as an empty box is.
   expect(offers(wordAt('shiny&', 6), {}, startsClause('shiny&', 6))).toEqual(browse(''));
@@ -1235,12 +1236,18 @@ test('a row taken in front of a `!`, a bracket or an atom does not run on to it'
     ['shiny & |(lucky, shadow)', 'water', 'shiny & water| & (lucky, shadow)'],
     ['shiny,| (lucky & shadow)', 'water', 'shiny,water|, (lucky & shadow)'],
     ['|!(lucky, shadow)', 'water', 'water| & !(lucky, shadow)'],
-    ['shiny, !|(lucky & shadow)', 'water', 'shiny, !water|, (lucky & shadow)'],
     ['shiny, wat|!lucky', 'water', 'shiny, water|, !lucky'],
 
     // So do an atom's, and the caret still goes between the brackets of one taken.
     ['|iv(40-)', 'costume()', 'costume(|) & iv(40-)'],
     ['shiny, |!iv(40-', 'water', 'shiny, water|, !iv(40-'],
+
+    // A `!` in front of the caret stays on the brackets or the atom, but goes with a word the reader has begun.
+    ['shiny, !|(lucky & shadow)', 'water', 'shiny, water|, !(lucky & shadow)'],
+    ['shiny & ! !| (lucky, shadow)', 'water', 'shiny & water| & ! ! (lucky, shadow)'],
+    ['!|iv(40-)', 'costume()', 'costume(|) & !iv(40-)'],
+    ['shiny, !|lucky', 'water', 'shiny, !water|'],
+    ['shiny, !wat|(lucky & shadow)', 'water', 'shiny, !water|, (lucky & shadow)'],
 
     // Nothing is written in front of anything else.
     ['(|, lucky)', 'water', '(water|, lucky)'],
