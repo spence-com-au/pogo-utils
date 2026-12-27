@@ -537,6 +537,12 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   // A count at the top of the page and a link change the mode too, and the strip can have its tab out of sight.
   useEffect(() => showIn(modesRef.current, '[aria-pressed="true"]'), [state.mode]);
 
+  useLayoutEffect(() => {
+    if (open !== null) {
+      lastOpen.current = open.dex;
+    }
+  }, [open]);
+
   /**
    * The dialog is opened and closed from the state rather than alongside it, so a link naming a species opens it on
    * arrival and a `close` the reader asked for is just the state going back to none.
@@ -546,10 +552,6 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
     if (dialog === null) {
       return;
-    }
-
-    if (open !== null) {
-      lastOpen.current = open.dex;
     }
 
     if (open !== null && !dialog.open) {
@@ -781,6 +783,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             type="button"
             class="round search"
             aria-label={searching ? 'Search and filter (filters on)' : 'Search and filter'}
+            onKeyDown={pressOnce}
             onClick={() => {
               searchedFrom.current = mine;
               searchRef.current?.showModal();
@@ -1127,8 +1130,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
           // showModal() hands focus back to whatever had it, which after stepping with the arrows is an arrow button
           // inside a dialog now closed. Send it to the tile for the species last shown, which is where the reader is.
-          if (lastOpen.current !== null) {
-            tiles.current.get(lastOpen.current)?.focus();
+          // A mark made here can have taken that off a grid of the missing, so then to the next, or to the last.
+          const last = lastOpen.current;
+
+          if (last !== null) {
+            const nearest = visible.find(({ dex }) => dex >= last) ?? visible.at(-1);
+
+            (nearest ? tiles.current.get(nearest.dex) : searchButtonRef.current)?.focus();
           }
         }}
       >
