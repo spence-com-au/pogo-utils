@@ -449,7 +449,7 @@ export class EventStore extends Store {
 
   /**
    * Read the events' dates again where the computer has changed its time zone since, a local time being another moment
-   * there. Called as the tab comes back into view, by the Events page each minute, and ahead of each load.
+   * there. Called as the tab comes back into view, by the Events page each minute and ahead of each load.
    */
   followZone() {
     if (followZone()) {
