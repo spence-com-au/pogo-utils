@@ -849,7 +849,12 @@ test('a move’s type is kept by its number, which moves of different types shar
 });
 
 test('a move the game’s text leaves out is named by its id, spelt as the games spell it', async () => {
-  const ids = ['V0489_MOVE_SECRET_SWORD', 'V0493_MOVE_PYROBALL', 'V0594_MOVE_GULP_MISSILE_GULPING'];
+  const ids = [
+    'V0489_MOVE_SECRET_SWORD',
+    'V0493_MOVE_PYROBALL',
+    'V0594_MOVE_GULP_MISSILE_GULPING',
+    'V0595_MOVE_GULP_MISSILE_GORGING',
+  ];
   const templates = [
     PLAYER_LEVEL,
     ...ids.map((templateId) => ({ templateId, data: { moveSettings: {} } })),
@@ -857,7 +862,12 @@ test('a move the game’s text leaves out is named by its id, spelt as the games
   ];
   const { moves, moveNumbers, combat } = await load(templates);
 
-  expect(moveNumbers).toStrictEqual({ 489: 'Secret Sword', 493: 'Pyro Ball', 594: 'Gulp Missile' });
+  expect(moveNumbers).toStrictEqual({
+    489: 'Secret Sword',
+    493: 'Pyro Ball',
+    594: 'Gulp Missile',
+    595: 'Gulp Missile',
+  });
   expect(moves.map(({ name }) => name)).toStrictEqual(Object.values(moveNumbers));
   expect(Object.keys(combat)).toStrictEqual(['Secret Sword', 'Pyro Ball', 'Gulp Missile']);
 

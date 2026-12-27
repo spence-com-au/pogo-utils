@@ -288,19 +288,19 @@ export function costumeFormsOf(templates: Template[]): Set<string | number> {
 }
 
 /**
- * The moves whose id reads wrong as words, among those the game's text has no name for: it stops at `move_name_0487`.
- * Not Multi-Attack, whose 18 ids each name a type. `combat` goes by the name, so one name would leave it one type.
+ * The moves whose id reads wrong as words, by that id, among those the game's text has no name for: it stops at
+ * `move_name_0487`. Not Multi-Attack, whose 18 ids each name a type. `combat` goes by the name, so one name would leave
+ * it one type.
  */
-const MOVE_SPELLINGS: readonly (readonly [RegExp, string])[] = [
-  [/^PYROBALL$/, 'Pyro Ball'],
-  [/^GULP_MISSILE_/, 'Gulp Missile'],
-];
+const MOVE_SPELLINGS: Record<string, string> = {
+  PYROBALL: 'Pyro Ball',
+  GULP_MISSILE_GULPING: 'Gulp Missile',
+  GULP_MISSILE_GORGING: 'Gulp Missile',
+};
 
 /** What the game calls the move of that number, or its id as words where the game's text does not name it. */
 const moveNameOf = (strings: ReadonlyMap<string, string>, number: string | undefined, id: string) =>
-  strings.get(`move_name_${number}`) ??
-  MOVE_SPELLINGS.find(([wrong]) => wrong.test(id))?.[1] ??
-  titleise(id.replace(/_FAST$/, ''));
+  strings.get(`move_name_${number}`) ?? MOVE_SPELLINGS[id] ?? titleise(id.replace(/_FAST$/, ''));
 
 /** Every move, and the ways to find one. */
 interface Moves {
