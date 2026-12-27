@@ -688,7 +688,7 @@ function shownBy(forms: readonly Pick<Row, 'dex' | 'species' | 'form'>[]) {
 
 /** What an export holds for the atoms that look for a name. */
 export const ownedBy = (rows: readonly Row[]): Owned => ({
-  costume: tally(rows.flatMap((row) => (row.costume ?? []).map(costumeTitle))),
+  costume: tally(rows.flatMap((row) => (row.costume ?? []).map((name) => costumeTitle(name, row.species)))),
   form: tally(
     rows.flatMap(({ species, form }) => (species === null || form === null ? [] : [formWords(species, form)])),
   ),
@@ -864,7 +864,11 @@ function allowing(rest: Node, guises: readonly Guise[]) {
       case 'form':
         return inForm(needle(), guise, exact !== null);
       case 'costume':
-        return among(needle(), guise.costume === null ? [] : [costumeSpellings(guise.costume)], exact !== null);
+        return among(
+          needle(),
+          guise.costume === null ? [] : [costumeSpellings(guise.costume, guise.species)],
+          exact !== null,
+        );
 
       case 'family': {
         const kin = exact === null ? byName(`+${node.value}`, guise) : familyNamed(exact, guise);
@@ -911,7 +915,9 @@ export function possible(data: GameData | null, rest: Node | null = null): Owned
   const species = distinct(kept.map((guise) => guise.species)).map(({ name }) => name);
 
   return {
-    costume: alphabetical(kept.flatMap(({ costume }) => (costume === null ? [] : [costumeTitle(costume)]))),
+    costume: alphabetical(
+      kept.flatMap((guise) => (guise.costume === null ? [] : [costumeTitle(guise.costume, guise.species)])),
+    ),
     form: alphabetical(kept.flatMap((guise) => (guise.form === null ? [] : [formWords(guise.species, guise.form)]))),
     shown: shownBy(kept),
     ball: distinct(Object.values(BALLS)).map(({ name }) => name),

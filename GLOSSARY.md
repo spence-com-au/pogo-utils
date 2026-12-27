@@ -142,7 +142,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Costume title:** The name Search shows for a costume, such as `GO Fest 2026 Cap Red`, in place of the game master's
   own, `Gofest 2026 Cap Red`, since the game's text names none. Where one Pokémon has two costumes the game master names
   alike, each title says what is worn, as `GO Fest 2022 Scarf`, and so does the title of one it names in a code, as
-  `Day Scarf` for `Gofest 2024 Sscarf`. `costume(…)` finds a costume by either.
+  `Day Scarf` for `Gofest 2024 Sscarf`. A name it gives to different costumes on different species has a title on each,
+  as `Litwick Hat` on Sableye and `Halloween 2020` on Gengar for `Costume 2020`. `costume(…)` finds a costume by either.
 - **Event key:** The game's own id for an event badge a Pokémon was caught under, such as
   `safari_city_2026_munich_title`, from the export's `originEvents`. Its **event title** is how Search offers it, such
   as `Safari City 2026 Munich`, made from the key's own letters so `event(…)` still finds it.

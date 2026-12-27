@@ -339,6 +339,15 @@ test('a costume is headed by its title, and two names with one title are one gro
   expect(named(['species', 'costume'], { species: 'Mewtwo', costume: ['A'] })).toBe('Mewtwo · Armored');
 });
 
+test('two costumes the game master calls one name on two species are a group each', () => {
+  const wearing = (index: number, species: string): Row => ({ ...row(1), index, species, costume: ['Costume 2020'] });
+
+  expect(groupsOf([wearing(100, 'Gengar'), wearing(101, 'Lapras')], ['costume'], 'name').map(card)).toEqual([
+    'Halloween 2020 ×1',
+    'Scarf ×1',
+  ]);
+});
+
 test("Pikachu's two costumes the game master calls one name are a group each, drawn in its own", () => {
   const flowers: Row = { ...row(1), index: 100, costume: ['Gofest 2022'], costumeEvolves: false };
   const scarf: Row = { ...flowers, index: 101, costumeEvolves: null };

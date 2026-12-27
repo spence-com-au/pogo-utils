@@ -4,7 +4,8 @@
 
 import { expect, test } from 'vitest';
 
-import { costumeSpellings, costumeTitle, wornSpellings, wornTitles } from './costumes.js';
+import { DATA } from '../testing/game-master.mts';
+import { costumeSpellings, costumeTitle, titleSpellings, wornSpellings, wornTitles } from './costumes.js';
 
 test.each([
   // A name that says nothing of the costume.
@@ -35,8 +36,8 @@ test.each([
   ['Costume 2020', 'Costume 2020'],
   ['Holiday 2016', 'Holiday 2016'],
 ])('%s is shown as %s, and found by both', (name, title) => {
-  expect(costumeTitle(name)).toBe(title);
-  expect(new Set(costumeSpellings(name))).toEqual(new Set([title, name]));
+  expect(costumeTitle(name, null)).toBe(title);
+  expect(new Set(costumeSpellings(name, null))).toEqual(new Set([title, name]));
 });
 
 test.each([
@@ -47,8 +48,40 @@ test.each([
   ['2020', '2020 Glasses', '2020'],
   ['K 2026 A 01', 'Hanbok', 'K 2026 A 01'],
 ])('%s, a code, is shown as %s, and found by %s as well', (name, title, inWords) => {
-  expect(costumeTitle(name)).toBe(title);
-  expect(costumeSpellings(name)).toEqual([...new Set([title, inWords, name])]);
+  expect(costumeTitle(name, null)).toBe(title);
+  expect(costumeSpellings(name, null)).toEqual([...new Set([title, inWords, name])]);
+});
+
+test.each([
+  ['Costume 2020', 'Gengar', 'Halloween 2020'],
+  ['Costume 2020', 'Lapras', 'Scarf'],
+  ['Costume 2020', 'Pikachu', '4th Anniversary Balloons'],
+  ['Costume 2020', 'Sableye', 'Litwick Hat'],
+  ['Pi', 'Pikachu', 'Detective Hat'],
+  ['Pi', 'Raichu', 'Detective Hat'],
+  ['Pi', 'Slowpoke', 'Hat'],
+])(
+  '%s is on %s shown as %s, which no other costume of it is, and found and offered by both',
+  (name, species, title) => {
+    expect(costumeTitle(name, species)).toBe(title);
+    expect(costumeSpellings(name, species)).toEqual([title, name]);
+    expect(titleSpellings(title)).toEqual([title, name]);
+
+    // Those the game has as a form of the species, and those only its artwork names.
+    const dex = DATA.forms.find((form) => form.species === species)?.dex;
+    const names = [
+      ...DATA.forms.flatMap(({ dex: of, form, costume }) => (of === dex && costume && form !== null ? [form] : [])),
+      ...DATA.costumeIcons.flatMap(({ dex: of, name: worn }) => (of === dex ? [worn] : [])),
+    ];
+
+    expect(new Set(names.filter((one) => costumeTitle(one, species) === title))).toEqual(new Set([name]));
+  },
+);
+
+test('a name several species share is left as it is on any other, and where the species is not known', () => {
+  for (const name of ['Costume 2020', 'Pi']) {
+    expect([costumeTitle(name, 'Snorlax'), costumeTitle(name, null)]).toEqual([name, name]);
+  }
 });
 
 test("Pikachu's two costumes called `Gofest 2022` are told apart by what is worn, and found by the name they share", () => {
