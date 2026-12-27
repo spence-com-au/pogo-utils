@@ -1,6 +1,6 @@
 /**
  * The demo phone as the battle's Worker reaches it, in place of one over WebUSB: its screen a recorded Training battle
- * played round and round from the moment it is reached, and its shell answering what `battlePhone` and `keepAwake` ask
+ * played round and round from the first look at it, and its shell answering what `battlePhone` and `keepAwake` ask
  * while touching nothing. The battle loop plays it as it would a phone, its taps landing nowhere, and the recording,
  * being of the loop's own battle, goes on as if they had landed.
  *
@@ -91,9 +91,9 @@ export function settingsShell(settings: Map<string, string>) {
 }
 
 /**
- * The demo phone, its screen `clip` played at `fps` from now, by `clock`, and its screenshots decoded by `decode`:
- * WebCodecs in the Worker, `ffmpeg` in a test. A test playing a battle on it keeps the time, so that the battle does
- * not go at the pace of the machine it runs on.
+ * The demo phone, its screen `clip` played at `fps`, by `clock`, and its screenshots decoded by `decode`: WebCodecs in
+ * the Worker, `ffmpeg` in a test. A test playing a battle on it keeps the time, so that the battle does not go at the
+ * pace of the machine it runs on.
  */
 export function demoConnection(
   clip: Uint8Array,
@@ -112,8 +112,16 @@ export function demoConnection(
   }
 
   const period = 1000 / fps;
-  const start = clock.now();
-  const tick = () => Math.floor((clock.now() - start) / period);
+  let start: number | undefined;
+
+  /** When the recording began: at the first look at the screen, which waits for the OCR engine to be downloaded. */
+  const began = () => (start ??= clock.now());
+
+  const tick = () => {
+    const from = began();
+
+    return Math.floor((clock.now() - from) / period);
+  };
 
   /** The pictures a decoder joining at `tick` needs, from the key picture before it, sent at once as a phone's are. */
   const joining = (at: number) => {
@@ -138,7 +146,7 @@ export function demoConnection(
 
     void (async () => {
       while (!killed) {
-        await clock.sleep(start + ++at * period - clock.now());
+        await clock.sleep(began() + ++at * period - clock.now());
 
         if (!killed) {
           out.send(pictures[at % pictures.length]?.bytes ?? new Uint8Array());

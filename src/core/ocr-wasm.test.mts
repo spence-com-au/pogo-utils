@@ -67,7 +67,19 @@ test('a read waiting on a worker that traps and cannot be replaced fails rather 
   read.trap?.(new Error('RuntimeError: divide by zero'));
 
   await expect(first, 'a trap no longer reads as nothing read').resolves.toBe('');
-  await expect(second).rejects.toBe('the worker script did not load');
+  await expect(second).rejects.toThrow(/^could not load what reads the phone’s screen/);
+});
+
+test('an engine loaded ahead of its first read reads with the worker that started', async () => {
+  vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(digestOf(MODEL_SHA256));
+  createWorker.mockResolvedValue(worker(() => Promise.resolve({ data: { tsv: 'read' } })));
+
+  const engine = tesseractWasm({ langPath: '.', workers: 2, cache: false });
+
+  await engine.load();
+  expect(createWorker).toHaveBeenCalledTimes(1);
+  await expect(engine.tsv(image, 7)).resolves.toBe('read');
+  expect(createWorker).toHaveBeenCalledTimes(1);
 });
 
 test('a model that is not the pinned one is refused before anything is read with it', async () => {

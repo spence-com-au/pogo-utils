@@ -70,6 +70,7 @@ test('records from the picture showing, then each as its time comes, and round a
   expect(pictures.slice(1).every(({ key }) => !key)).toBe(true);
 
   const phone = demoConnection(CLIP, FPS, counting);
+  await phone.transport.screencap();
   await vi.advanceTimersByTimeAsync(10.5 * PERIOD);
 
   const recording = await phone.spawn(['screenrecord', '--output-format=h264', '-']);
@@ -101,6 +102,9 @@ test('records from the picture showing, then each as its time comes, and round a
 test('screenshots the picture showing, decoded from the key picture before it', async () => {
   const phone = demoConnection(CLIP, FPS, counting);
   const handed = async () => decodePng(await phone.transport.screencap()).data[0];
+
+  // However long after it was reached, the recording begins only as its screen is first looked at.
+  await vi.advanceTimersByTimeAsync(20 * PERIOD);
 
   expect(await handed()).toBe(1);
 

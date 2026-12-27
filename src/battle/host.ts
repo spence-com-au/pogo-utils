@@ -32,7 +32,7 @@ export interface Port {
 export function host(
   port: Port,
   reconnect: (serial: string, base: string) => Promise<Connection>,
-  engine: (base: string) => Engine & { terminate(): Promise<void> },
+  engine: (base: string) => Engine & { load(): Promise<void>; terminate(): Promise<void> },
 ): void {
   let starting: Promise<void> | undefined;
   let connection: Connection | undefined;
@@ -110,13 +110,25 @@ export function host(
     );
 
     restore = await keepAwake(serial, connection.transport, (line) => report.event(line));
+
+    // Loaded before `run` starts, which would count a slow download as time it recognised nothing, and after the phone
+    // is kept awake, so that its screen is still on by then. A stop does not wait for it.
+    const { signal } = halted;
+
+    signal.throwIfAborted();
+    ocr = engine(base);
+    useEngine(ocr);
+    tell({ type: 'engine', ready: false });
+    await Promise.race([
+      ocr.load(),
+      new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+    ]);
+    tell({ type: 'engine', ready: true });
+
     phone = await battlePhone(connection);
 
     // Heard as it happens rather than at the next frame the page asks for, which may not come for a while.
     void phone.failed.then((error) => stop(error));
-
-    ocr = engine(base);
-    useEngine(ocr);
 
     if (!stopped) {
       port.postMessage({ type: 'started' });

@@ -25,6 +25,15 @@ const recording = (base: string) =>
     throw new Error('the demo phone’s recorded battle did not load', { cause: error });
   });
 
+// Cancels the error of a worker of tesseract.js's own whose script did not load, nothing else here running from a blob.
+// The engine fails with it in words for the reader, but the event would reach the page first, as this Worker's error,
+// and end the run in the browser's words.
+addEventListener('error', (event) => {
+  if (event.filename.startsWith('blob:')) {
+    event.preventDefault();
+  }
+});
+
 host(
   self,
   async (serial, base) =>

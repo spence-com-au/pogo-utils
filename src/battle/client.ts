@@ -47,7 +47,8 @@ export interface Run {
  * phone has been taken back, with why, or with why the phone could not be. The Worker is ended with the run.
  *
  * `signal` calls it off before that first frame, which fails it with the signal's reason once the phone has been taken
- * back, or with why the phone could not be.
+ * back, or with why the phone could not be. `engine` is told before then that the OCR engine is loading, which can take
+ * minutes where it has to be downloaded, and then that it is ready.
  */
 export async function lend(
   store: PhoneStore,
@@ -62,6 +63,7 @@ export async function lend(
       ? (await loadChunk(() => import('../demo-phone.js'))).demoPhone()
       : (await loadChunk(() => import('../core/browser/webusb.js'))).reconnect(wanted),
   signal?: AbortSignal,
+  engine: (ready: boolean) => void = () => {},
 ): Promise<Run> {
   // Out of the store before anything is awaited, so that a second `lend` meanwhile finds none to lend.
   const phone = store.lend();
@@ -163,7 +165,9 @@ export async function lend(
     };
 
     worker.addEventListener('message', ({ data }) => {
-      if (data.type === 'started') {
+      if (data.type === 'engine') {
+        engine(data.ready);
+      } else if (data.type === 'started') {
         started = true;
         running();
       } else if (data.type === 'frame') {

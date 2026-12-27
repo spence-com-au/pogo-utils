@@ -270,7 +270,9 @@ the site was granted, and once the Worker has stopped and let go in turn the pag
 options, which both it and the CLI read by [`options.mts`](options.mts); the Worker reads the menus with the WebAssembly
 Tesseract, whose own workers it starts as a page would, and keeps the phone awake as the CLI does, noting in IndexedDB
 what to put back so that a tab closed mid-run is put right at the phone's next connect
-([`src/battle/awake.ts`](../../battle/awake.ts)).
+([`src/battle/awake.ts`](../../battle/awake.ts)). It starts `run` only once Tesseract has loaded, some 6 MB the first
+time, as the CLI downloads its model first, so that a slow download is no part of the 20s in which nothing is
+recognised.
 
 **[`reporter.mts`](reporter.mts)** is how a run tells of itself: events (a tap, a throw, a shield taken and why, a
 faint) and a status sent every frame. The Worker passes them on to the Battle tab to draw, all but the events marked for
