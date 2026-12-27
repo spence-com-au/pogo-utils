@@ -29,11 +29,13 @@ import { usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { copyHint } from '../platform.js';
 import { lastQuery, pushQuery, replaceQuery } from '../router.js';
+import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { unquoted } from '../search/atoms.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
-import { helpAt, inKind, kindHelp, tints, whyLeftOut } from '../search/complete.js';
+import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
 import {
   allFilters,
+  COLLAPSED_KEY,
   isReference,
   loadCollapsed,
   lookup,
@@ -53,7 +55,7 @@ import { keepUnread, keptUnread } from '../search/unread.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import { listed, ticked } from '../ticked.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
-import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
+import { FiltersPanel, pressAgain, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
 import { useExport, useHeld } from './search-hooks.js';
 import { Results } from './search-results.js';
@@ -117,8 +119,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const [readInPart, setReadInPart] = useState<State['tree']>();
 
-  /** What was left out of the search last typed, and the tree it left, so the note on it goes with the first change. */
-  const [leftOut, setLeftOut] = useState<{ tree: State['tree']; phrases: readonly string[] }>();
+  /** What was changed in the search last typed, and the tree it left, so the note on it goes with the first change. */
+  const [typedAs, setTypedAs] = useState<{ tree: State['tree']; changes: readonly string[] }>();
 
   /** Whether the box is being typed in, which is the text field rather than the pills. */
   const [editing, setEditing] = useState(false);
@@ -150,6 +152,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const [collapsed, setCollapsed] = useState<readonly string[]>(() => loadCollapsed() ?? DEFAULT_COLLAPSED);
 
+  // A fold made in another tab or by an import is followed, or the next one here would write the old list over it. The
+  // folds stay as they are where storage has none to read.
+  useEffect(() => onSavedElsewhere([COLLAPSED_KEY], () => setCollapsed((was) => loadCollapsed() ?? was)), []);
+
   const namingRef = useRef<HTMLDialogElement>(null);
   const helpRef = useRef<HTMLDialogElement>(null);
   const outputRef = useRef<HTMLElement>(null);
@@ -174,9 +180,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const typing = useTypeahead({
     editing,
     setEditing,
-    setTree: (tree, view, phrases) => {
+    setTree: (tree, view, changes) => {
       setState((was) => settled({ ...was, ...view, tree }));
-      setLeftOut({ tree, phrases });
+      setTypedAs({ tree, changes });
     },
     setView: (view) => setState((was) => settled({ ...was, ...view })),
     view: { group: state.group, sort: state.sort },
@@ -224,13 +230,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       /** Whether the search is still what was left of a link that could be read only in part. */
       partial: state.tree === readInPart,
 
-      /** What was left out of the search as typed, said once the box is back to pills and the reader has finished. */
-      incomplete: !editing && !refused && state.tree === leftOut?.tree ? leftOut.phrases : [],
+      /** What was changed in the search as typed, said once the box is back to pills and the reader has finished. */
+      changed: !editing && !refused && state.tree === typedAs?.tree ? typedAs.changes : [],
     },
     typing.closing,
   );
 
-  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, unread, asSpecies, partial, incomplete } =
+  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, unread, asSpecies, partial, changed } =
     notes;
 
   /**
@@ -489,7 +495,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             type="button"
             class="drop"
             aria-label={`Remove ${leafLabel(leaf)}`}
-            onClick={() => edit((tree) => update(tree, path, () => null))}
+            onClick={(event) => {
+              pressAgain(event, '.pills .drop');
+              edit((tree) => update(tree, path, () => null));
+            }}
           >
             ✕
           </button>
@@ -654,8 +663,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class="pills"
                 onClick={(event) => {
                   // The words between the pills and a group's outline are the box's too. A pill's presses are its own,
-                  // and *Type to add* hears its own.
-                  if (!(event.target as Element).closest('.pill, .add')) {
+                  // and *Type to add* hears its own. The path is the one the press went down, as a pill's button can be
+                  // out of its pill by now: the pills are drawn again before the box hears of a press on one.
+                  if (!event.composedPath().some((one) => one instanceof Element && one.matches('.pill, .add'))) {
                     typing.startTyping();
                   }
                 }}
@@ -779,8 +789,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             {ticked(rawError ?? error ?? '')}
           </p>
 
-          <p class="caveat" hidden={incomplete.length === 0}>
-            {ticked(incomplete.map(whyLeftOut).join(' '))}
+          <p class="caveat" hidden={changed.length === 0}>
+            {ticked(changed.join(' '))}
           </p>
 
           {/*
@@ -800,7 +810,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            */}
           <p class="broken" hidden={unknown.length === 0}>
             This browser has no {unknown.length === 1 ? 'filter' : 'filters'} named {listed(unknown)}, so it can't be
-            copied. Save {unknown.length === 1 ? 'one' : 'them'} under that name, or take{' '}
+            copied. Save {unknown.length === 1 ? 'one under that name' : 'them under those names'}, or take{' '}
             {unknown.length === 1 ? 'it' : 'them'} out.
           </p>
 

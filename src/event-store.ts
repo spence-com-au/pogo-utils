@@ -87,6 +87,9 @@ const idsOf = (ev: Known) => [...ev.renamedFrom, ev.eventID];
  */
 const firstID = (ev: Known) => ev.renamedFrom[0] ?? ev.eventID;
 
+/** The event that `id` names, as a link or a file written before a rename has an ID the event has since left behind. */
+export const eventNamed = (events: readonly ParsedEvent[], id: string) => events.find((ev) => idsOf(ev).includes(id));
+
 /**
  * Whether the reader has dismissed this event. By any of its IDs, as a dismissal can have been saved by a later one,
  * before the site knew of the rename or saved the first.

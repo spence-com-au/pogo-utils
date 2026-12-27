@@ -12,6 +12,7 @@
 
 import type { IVs } from '../core/game-master.mts';
 import type { Origin, Row, Slot } from '../tools/inventory/snapshot.mts';
+import { LOCALE } from '../locale.js';
 import { formWords } from '../pokemon/forms.js';
 import { toHash } from '../router.js';
 import { wornTitles } from './costumes.js';
@@ -89,17 +90,17 @@ const originOf = (row: Row): string | null =>
   row.origin === null || row.origin === 'none' ? null : ORIGIN_NAMES[row.origin];
 
 /**
- * How a date is written: the reader's own way and time zone on the page, which leaves both to the browser, and pinned
- * in the tests, which would otherwise read a different day on a machine a few hours either side of UTC.
+ * How a date is written: the site's way and in the reader's time zone on the page, which leaves both out, and pinned in
+ * the tests, which would otherwise read a different day on a machine a few hours either side of UTC.
  */
 export interface Dating {
   locale?: string;
   timeZone?: string;
 }
 
-/** A day, as when it was caught or traded, in the reader’s own way of writing a date. */
-export const dayOf = (at: number, { locale, timeZone }: Dating = {}) =>
-  new Date(at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
+/** A day, as when it was caught or traded, in English as the words beside it are. */
+export const dayOf = (at: number, { locale = LOCALE, timeZone }: Dating = {}) =>
+  new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(at);
 
 const text = (label: string, value: string | null): Fact[] =>
   value === null || value === '' ? [] : [{ kind: 'text', label, text: value }];

@@ -85,6 +85,11 @@ body[data-page='battle'] {
     letter-spacing: normal;
   }
 
+  /* As faint as Stop when it is off. Firefox and Safari leave one as it was, and Chromium fades a select alone. */
+  :where(.battle) :is(input, select):disabled {
+    opacity: 0.5;
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;

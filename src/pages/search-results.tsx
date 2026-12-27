@@ -76,6 +76,7 @@ import {
 import { behindPanel, closeOnBackdrop, isRepeated, useDismiss } from '../popover.js';
 import { leafLabel, type Node } from '../search/tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { pressAgain } from './search-filters.js';
 import { useHeld } from './search-hooks.js';
 import { SavePicture } from './search-picture.js';
 
@@ -855,7 +856,9 @@ export function Sorting({
                 class="drop"
                 aria-label={`Remove ${label}`}
                 title={`Remove ${label}`}
-                onClick={() => {
+                onClick={(event) => {
+                  pressAgain(event, '.sort-key .drop');
+
                   // The default sort has no ✕, so the focus goes to the order itself.
                   keepFocus('.sort-key', 'button:last-child');
 

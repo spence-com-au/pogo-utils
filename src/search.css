@@ -2642,6 +2642,29 @@ body[data-page='search'] {
   }
 
   /**
+   * A phone held sideways, where a Pokémon's picture would fill its detail as it opens, with nothing to say that there
+   * is more below. As on the Pokédex, the picture follows the height of the screen instead, and the detail takes nearly
+   * all of it.
+   */
+
+  @media (height <= 480px) {
+    .mon-detail {
+      @media (width > 560px) {
+        max-height: calc(100dvh - 16px);
+        margin-top: 8px;
+      }
+    }
+
+    .mon-detail .body {
+      padding-top: 8px;
+    }
+
+    .mon-detail .portrait {
+      width: clamp(80px, 30dvh, 120px);
+    }
+  }
+
+  /**
    * The one place the string is let out of view: a window both narrow and very short, as 1280x1024 is at 400% zoom,
    * where the card would leave the results a strip too thin for one of theirs. A phone on its side is wider than this,
    * and keeps it. So does a card being typed in, since a phone's keyboard can leave a window this short.

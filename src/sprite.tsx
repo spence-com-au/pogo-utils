@@ -19,11 +19,11 @@ export function Sprite({ src, size, eager }: { src: string; size: number; eager?
     <img
       key={asked}
       class={missing ? 'sprite missing' : 'sprite'}
+      loading={eager ? 'eager' : 'lazy'}
       src={src}
       alt=""
       width={size}
       height={size}
-      loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       onError={onError}
     />
