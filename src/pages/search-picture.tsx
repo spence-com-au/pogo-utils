@@ -118,10 +118,12 @@ function drawCard(
 
   if (card.lucky) {
     const glow = context.createRadialGradient(middle, head + stage / 2, 0, middle, head + stage / 2, stage / 2);
+    const [inner, gold, edge] = COLOURS.lucky;
 
-    glow.addColorStop(0, '#fff3c4');
-    glow.addColorStop(0.7, '#f6cf5a');
-    glow.addColorStop(1, 'rgb(246 207 90 / 0%)');
+    // The stylesheet's 50% and 71% are of the way to the portrait's corner, and these of the way to its side.
+    glow.addColorStop(0, inner);
+    glow.addColorStop(0.7, gold);
+    glow.addColorStop(1, edge);
     context.fillStyle = glow;
     context.fillRect(middle - stage / 2, head, stage, stage);
   }

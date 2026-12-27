@@ -1330,12 +1330,13 @@ test('every copy of a theme colour outside the stylesheets matches the token it 
 test('the results picture is in the light theme’s colours, its marks inked as the page’s cards have them', () => {
   const { light } = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'));
   const declared = declaredIn('search');
-  const { marks, ...tokens } = COLOURS;
+  const { marks, lucky, ...tokens } = COLOURS;
 
   expect(tokens).toEqual(Object.fromEntries(Object.keys(tokens).map((name) => [name, light.get(`--${name}`)])));
   expect(marks).toEqual(
     Object.fromEntries(Object.keys(marks).map((kind) => [kind, declared.get(`.mon .overlay.${kind} color`)])),
   );
+  expect(lucky).toEqual(declared.get('.mon.lucky .portrait background')?.match(/#[\da-f]+|rgb\([^)]+\)/g));
 });
 
 /** The red, green and blue of `#rrggbb`. */

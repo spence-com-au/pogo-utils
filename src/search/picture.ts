@@ -10,17 +10,18 @@
 
 /** What the picture shows of one of the results' cards. */
 export interface PictureCard {
+  name: string;
+  lucky: boolean;
+  clouds: boolean;
+
   /** Over its picture: a Pokémon's CP, or how many a group holds. */
   number: string;
-  name: string;
 
   /** Under the name, its costume and its background, or the rest of a group's label. Empty for none. */
   extra: string;
 
   /** The status marks it carries, by their kind in `OVERLAYS`. */
   marks: readonly string[];
-  lucky: boolean;
-  clouds: boolean;
 
   /** As the page's cards have them: null for a species with no picture, undefined for a group of many species. */
   sprite: string | null | undefined;
@@ -45,17 +46,17 @@ const MOST_SCALE = 2;
 export const SIZES = {
   margin: 16,
   gap: 8,
-
-  /** The title over the cards, with the date under it. */
-  head: 56,
   card: 136,
   padding: 8,
-
-  /** The line the number is on, and the corner mark beside it. */
-  top: 20,
   stage: 84,
   nameLine: 16,
   extraLine: 14,
+
+  /** The title over the cards, with the date under it. */
+  head: 56,
+
+  /** The line the number is on, and the corner mark beside it. */
+  top: 20,
 } as const;
 
 /** How wide a line of a card's text can be. */
@@ -123,8 +124,8 @@ export function layOut(
 
 /**
  * The picture's colours, the light theme's whichever the reader is in, so that it looks one way to whoever is sent it.
- * A canvas takes none from a stylesheet: the first of these are `theme.css`'s tokens and `marks` is what `search.css`
- * inks each mark.
+ * A canvas takes none from a stylesheet: the first of these are `theme.css`'s tokens, `marks` is what `search.css` inks
+ * each mark and `lucky` its glow behind a lucky Pokémon, from the middle out.
  */
 export const COLOURS = {
   bg: '#f7f8fa',
@@ -132,6 +133,7 @@ export const COLOURS = {
   border: '#e2e5ea',
   text: '#1c1f26',
   muted: '#6b7280',
+  lucky: ['#fff3c4', '#f6cf5a', 'rgb(246 207 90 / 0%)'],
   marks: {
     shiny: '#7a5c00',
     shadow: '#5b1f91',
