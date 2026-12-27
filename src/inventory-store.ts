@@ -173,7 +173,7 @@ export class InventoryStore extends Store {
    */
   #madeUp = false;
 
-  /** Whether an export of the reader's own was kept as the demo phone's rows landed, or has been since. */
+  /** Whether an export of the reader's own was kept when `#lookForOwn` last looked. */
   #ownWaiting = false;
 
   /** Whether another tab has kept an export since the one the rows came from. */
@@ -265,7 +265,7 @@ export class InventoryStore extends Store {
 
   /**
    * Whether the reader's own Pokémon come back once the demo phone, whose rows are on show, is let go. Looked up as
-   * those land, so known a moment after.
+   * those land and as another tab changes the kept copy, so known a moment after.
    */
   get ownWaiting(): boolean {
     return this.#madeUp && this.#ownWaiting;
@@ -329,9 +329,9 @@ export class InventoryStore extends Store {
       this.#unsaved = null;
       this.#behind = true;
 
+      // A tab that restored a site backup says so whether or not there was an export in it.
       if (this.#madeUp) {
-        this.#ownWaiting = true;
-        this.emit();
+        void this.#lookForOwn();
       } else if (!this.#busy()) {
         void this.restore();
       }
@@ -346,8 +346,7 @@ export class InventoryStore extends Store {
     this.#restoring = null;
 
     if (this.#madeUp) {
-      this.#ownWaiting = false;
-      this.emit();
+      void this.#lookForOwn();
     } else if (this.#reading !== 'file' && this.#reading?.serial === DEMO_SERIAL) {
       // What the demo phone's read is about to land was never in the kept copy, so only what is on show goes.
       this.#blank();
@@ -805,12 +804,7 @@ export class InventoryStore extends Store {
           }
         });
       } else {
-        void this.#readKept().then((own) => {
-          if (this.#token === token) {
-            this.#ownWaiting = own !== null;
-            this.emit();
-          }
-        });
+        void this.#lookForOwn();
       }
     } else {
       if (source !== 'file' && this.#phones.phone !== source) {
@@ -866,6 +860,16 @@ export class InventoryStore extends Store {
     const stored = await storedCopy().catch(() => null);
 
     return this.#unsaved ?? stored;
+  }
+
+  /** Looks whether an export of the reader's own is kept, for `ownWaiting` to say while the demo phone's rows show. */
+  async #lookForOwn(): Promise<void> {
+    const own = await this.#readKept();
+
+    if (this.#madeUp) {
+      this.#ownWaiting = own !== null;
+      this.emit();
+    }
   }
 
   /** Whose the kept copy is, or null with none kept or where it names nobody. */

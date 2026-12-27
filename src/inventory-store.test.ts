@@ -1582,6 +1582,19 @@ test('the reader’s own export is said to be waiting while the demo phone’s i
   expect(first.ownWaiting).toBe(false);
 });
 
+test('no export is said to be waiting after a site backup with none in it is restored in another tab', async () => {
+  const { first, second, told } = tabs();
+
+  await phones.hold(phone(async () => bytes('the demo'), DEMO_SERIAL).phone);
+  await landed(first);
+  await second.restored();
+  await vi.waitFor(() => expect(told).toStrictEqual([{ type: 'kept' }]));
+
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(first.madeUp).toBe(true);
+  expect(first.ownWaiting).toBe(false);
+});
+
 test('an export read back while the browser is still saving it is not said to be unsaved', async () => {
   numbered();
 
