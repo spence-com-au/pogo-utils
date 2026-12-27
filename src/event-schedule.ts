@@ -5,7 +5,7 @@
  */
 
 import { HAS_ZONE, type StampedEvent, webLink } from './event-feed.js';
-import { LOCALE } from './locale.js';
+import { dateFormat, LOCALE } from './locale.js';
 
 /**
  * A feed entry with its dates parsed — the only shape the page itself works in. Not `Event`, which would shadow the
@@ -130,8 +130,8 @@ export function relative(target: Date, now: Date) {
 export const relativeDay = (target: Date, now: Date) => relFmt.format(daysTo(target, now), 'day');
 
 const DATE_TIME = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } as const;
-const dateFmt = new Intl.DateTimeFormat(LOCALE, DATE_TIME);
-const dateYearFmt = new Intl.DateTimeFormat(LOCALE, { ...DATE_TIME, year: 'numeric' });
+const dateFmt = dateFormat(DATE_TIME);
+const dateYearFmt = dateFormat({ ...DATE_TIME, year: 'numeric' });
 
 /**
  * The absolute dates as a line of prose — a range, an open start, an open end, or that there are none. Four branches

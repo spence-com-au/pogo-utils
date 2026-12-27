@@ -55,7 +55,7 @@ import { fetchOrCached } from '../core/fetch-ok.mts';
 import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT } from '../generated.js';
 import { useKept } from '../kept.js';
-import { LOCALE } from '../locale.js';
+import { dateFormat } from '../locale.js';
 import { usePicture } from '../picture.js';
 import { contains } from '../pokemon/names.js';
 import { isRepeated } from '../popover.js';
@@ -87,14 +87,14 @@ const SOON_MS = DAY_MS;
  */
 const STAGGER_MAX = 14;
 
-const monthFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
-const monthNameFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long' });
-const dayFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' });
-const dayYearFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric', year: 'numeric' });
-const weekdayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
-const longDayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', month: 'long', day: 'numeric' });
-const hourFmt = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric' });
-const minuteFmt = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
+const monthFmt = dateFormat({ month: 'long', year: 'numeric' });
+const monthNameFmt = dateFormat({ month: 'long' });
+const dayFmt = dateFormat({ month: 'short', day: 'numeric' });
+const dayYearFmt = dateFormat({ month: 'short', day: 'numeric', year: 'numeric' });
+const weekdayFmt = dateFormat({ weekday: 'short' });
+const longDayFmt = dateFormat({ weekday: 'long', month: 'long', day: 'numeric' });
+const hourFmt = dateFormat({ hour: 'numeric' });
+const minuteFmt = dateFormat({ hour: 'numeric', minute: '2-digit' });
 
 /**
  * The format for a time of day, leaving the minutes off on the hour — "6 am" rather than "6:00 am" — since nearly every
@@ -710,6 +710,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const timer = setInterval(() => {
       tick += 1;
 
+      store.followZone();
       setNow(new Date());
 
       if (tick % REFETCH_EVERY === 0) {

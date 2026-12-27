@@ -14,7 +14,7 @@ import { coinBagReleaseStore } from './coin-bag/release-store.js';
 import { relative, statusOf, type ParsedEvent } from './event-schedule.js';
 import { eventStore, type EventStore } from './event-store.js';
 import { keepFocus } from './focus.js';
-import { LOCALE } from './locale.js';
+import { dateFormat } from './locale.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
 import { behindPanel, useDismiss } from './popover.js';
 import { type ReleaseStore } from './release-store.js';
@@ -47,8 +47,8 @@ export interface Notice {
   clear: () => void;
 }
 
-const dayFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' });
-const dayYearFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric', year: 'numeric' });
+const dayFmt = dateFormat({ month: 'short', day: 'numeric' });
+const dayYearFmt = dateFormat({ month: 'short', day: 'numeric', year: 'numeric' });
 
 /** A day, with its year where that is not the current one, as `timeRange` writes the dates on a card. */
 export const dayOf = (at: Date, now: Date) => (at.getFullYear() === now.getFullYear() ? dayFmt : dayYearFmt).format(at);
