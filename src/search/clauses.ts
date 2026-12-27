@@ -740,7 +740,7 @@ function absorbed(all: readonly (readonly Leaf[])[]) {
  *
  * **Only the text a reader wrote is read**, which is the whole of what this can catch: a term comes out of `terms.js`
  * and a span out of the writer, so `count10-` is the range search it looks like rather than a word being eaten. The
- * one phrase the list records as patched is left out of it by its own `greedy`.
+ * one phrase the list records as patched is left out of it by its own `finds`.
  *
  * A `#` is the way out and the list names it as one, the difficulty arising "for tags starting with a shortcut phrase
  * (when not using '#')" — so `#counter` is the tag, and `counter` is not. An `@` is the opposite: it is dropped
@@ -772,17 +772,20 @@ function swallowed(clauses: readonly (readonly Leaf[])[]): Mishandled[] {
      * reported against `counter` beside a query reading `!counter` points at a string that is not there, and a negated
      * nickname is exactly the case where a swallowed phrase is hardest to spot.
      */
+    const negated = text.startsWith('!');
     const folded = text.toLowerCase().replace(/^!/, '');
     const marked = folded.startsWith('@');
     const rest = marked ? folded.slice(1) : folded;
 
     // Behind an `@` the phrase is the span whatever follows it, including nothing. In front of a word it has to have
     // something to swallow, a phrase standing alone being the shortcut `parse.js` reads as the span it stands for.
-    const eaten = SHORTCUTS.find((one) => one.greedy && rest.startsWith(one.phrase) && (marked || rest !== one.phrase));
-    const span = eaten && leafText({ kind: 'range', id: eaten.range, from: eaten.from, to: null, negated: false });
+    const eaten = SHORTCUTS.find((one) => one.finds && rest.startsWith(one.phrase) && (marked || rest !== one.phrase));
+    const span = eaten && leafText({ kind: 'range', id: eaten.range, from: eaten.from, to: null, negated });
 
     if (eaten && span) {
-      const note = `\`${eaten.phrase}\` is a shortcut for \`${span}\`, and the game reads this as that`;
+      const note =
+        `the game reads this as \`${span}\`, so it ${negated ? 'leaves out' : 'finds'} ${eaten.finds}, ` +
+        `not the ones with that ${marked ? 'move' : 'name'}`;
 
       named.push({ term: text, note });
     }

@@ -351,7 +351,7 @@ and `dynamax` and `gigantamax` are those ranges open at the top. Those are read 
 spelling arrives as the pill it stands for, and never written on the way out — a shortcut is exactly the thing the list
 says gets eaten by whatever is typed next to it, and the span spelled out is the spelling nothing can swallow. Which is
 also a caveat the page raises: a move or tag beginning with one of the three unpatched phrases is named under the
-string, beside the span the game reads instead of it.
+string, beside the span the game reads instead of it and what that finds.
 
 ### What the tree is written as
 
