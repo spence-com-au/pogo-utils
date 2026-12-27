@@ -28,7 +28,7 @@ import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import { closeOnBackdrop } from '../popover.js';
 import type { Phone } from '../core/browser/webusb.js';
 import { Store, useStore } from '../store.js';
-import { loadChunk } from '../chunks.js';
+import { failure, panelChunk } from '../phone.js';
 
 /**
  * The demo phone's favourites, kept for as long as the page is open, so a second send adds nothing there either. Each
@@ -53,7 +53,7 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
   // Through `loadChunk`, as every chunk the site fetches late is: a tab left open across a deploy reloads once onto the
   // new build, before anything has touched the phone.
   const [{ Device }, { phoneFavourites }, { useEngine }, { wasmEngine }, { heldShell }, { viewsOf, writeText }, views] =
-    await loadChunk(() =>
+    await panelChunk(() =>
       Promise.all([
         import('../core/adb.mts'),
         import('../tools/search/saved.mts'),
@@ -180,7 +180,7 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
 
       said = told(sent);
     } catch (error) {
-      said = `Sending stopped: ${error instanceof Error ? error.message : String(error)}`;
+      said = failure('Sending stopped', error);
     }
 
     // Said only once the game is back on the map, a few seconds on: Send to phone offers a new send with it, and one

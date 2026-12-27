@@ -28,6 +28,10 @@ vi.mock('../core/browser/ocr.js', () => ({ wasmEngine: () => ({ terminate() {} }
 vi.mock('../core/browser/held-shell.js', () => ({ heldShell: async () => ({ close() {} }) }));
 vi.mock('../tools/adb/views/Views.dex', () => ({ default: new Uint8Array() }));
 
+const mocks = vi.hoisted(() => ({ loadChunk: vi.fn((load: () => Promise<unknown>) => load()) }));
+
+vi.mock('../chunks.js', async (original) => ({ ...(await original<object>()), loadChunk: mocks.loadChunk }));
+
 /** The page as its tab is reloaded or closed. */
 let page: EventTarget;
 
@@ -118,6 +122,38 @@ test('how a send ended is said for the phone it was to, and not for another', as
 
   await vi.waitFor(() => expect(line(holding(DEMO_SERIAL))).toBe('1 added, 0 already there.'));
   expect(line(holding('A'))).toBe('');
+});
+
+test('a send that could not load what it needs says what to do, and one that fails on the phone says why', async () => {
+  const UNFETCHED = 'Failed to fetch dynamically imported module: https://example.com/src/saved-OF4J7NNT.js';
+  const logged = vi.spyOn(console, 'error').mockReturnValue();
+
+  onTestFinished(() => {
+    logged.mockRestore();
+    phoneStore.phone = null;
+  });
+
+  /** What a send says once it is over. */
+  const sent = async () => {
+    sendTo('pixel');
+    await vi.waitFor(() => expect(phoneStore.busy).toBe(0));
+
+    return line(holding('pixel'));
+  };
+
+  mocks.loadChunk.mockRejectedValue(new Error(UNFETCHED));
+  expect(await sent()).toBe('Sending stopped. Check your connection and try again.');
+  expect(logged).toHaveBeenCalledWith(expect.stringContaining(UNFETCHED));
+
+  const gone = new Error('Pokémon GO is no longer in front, so nothing more was sent.');
+
+  mocks.loadChunk.mockReset();
+  vi.mocked(phoneFavourites).mockReturnValue({
+    read: async () => [],
+    save: () => Promise.reject(gone),
+    close: async () => {},
+  });
+  expect(await sent()).toBe(`Sending stopped: ${gone.message}`);
 });
 
 test('Send can be reached while it is off, does nothing and is described by why', () => {
