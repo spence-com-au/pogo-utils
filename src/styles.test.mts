@@ -1094,6 +1094,14 @@ test("every box the Search page draws a filter's own words in breaks a word too 
   expect(drawn.filter((selector) => !breaking.has(selector))).toEqual([]);
 });
 
+test("every line of the Pokédex's PGSharp filters that says a filter's name or search breaks a long word", () => {
+  // A long word broke in the name of the filter's own row, and ran out of the window in the lines around it (#2798).
+  const breaking = breakingSelectors(readFileSync(join(STYLES, 'pokedex.css'), 'utf8'));
+  const lines = ['.pgsharp p', '.feeds .name', '.feeds .note', '.feeds .deleted'];
+
+  expect(lines.filter((selector) => !breaking.has(selector))).toEqual([]);
+});
+
 test("an event's name in the Calendar view has the date's room on a phone at 200% zoom, and breaks if it must", () => {
   // Beside the date it had 34px of the 180 such a phone lays the page out in, and most words are wider than that.
   const sheet = readFileSync(join(STYLES, 'events.css'), 'utf8');
