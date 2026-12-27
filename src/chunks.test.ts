@@ -56,6 +56,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -150,11 +151,31 @@ test('the entries the document names are fetched past the cache before the reloa
   ]);
 });
 
-test('entries that cannot be fetched do not stop the reload', async () => {
-  // A flaky network or a 5xx is no reason to leave the reader the raw failure: the reload is still the best try left.
-  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+test.each([
+  ['cannot be reached', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ['answers with an error', async () => new Response('', { status: 503, headers: { ETag: '"error"' } })],
+  [
+    'never answers',
+    (_url: string, { signal }: RequestInit) =>
+      new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))),
+  ],
+])('where the site %s, the failure is reported rather than reloaded for', async (_what, answer) => {
+  // The browser still says that it is online, and the reload would leave its own error, or the server's, for the site.
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+
+  // A second passes as a millisecond.
+  vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => timeout(ms / 1000));
+  vi.stubGlobal('fetch', answer);
+
+  await expect((await load())(gone)).rejects.toThrow('Failed to fetch dynamically imported module');
+  expect(reload).not.toHaveBeenCalled();
+});
+
+test('a server that sends no `ETag`, as `pnpm serve` sends none, is reloaded from once', async () => {
+  served = () => new Response('');
 
   expect(await settled((await load())(gone))).toBe(false);
+  await expect((await load())(gone)).rejects.toThrow('Failed to fetch dynamically imported module');
   expect(reload).toHaveBeenCalledTimes(1);
 });
 

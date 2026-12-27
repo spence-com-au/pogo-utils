@@ -119,9 +119,9 @@ function usePageComponent({ page, query, visit }: Arrival) {
     };
   }, [page, query, visit, retries]);
 
-  // A page that failed loads by itself once the connection is back. Fetched first without `loadChunk`, which may reload
-  // the document where the chunk still does not come: `online` says only that there is a network, and a reload with no
-  // connection behind it would trade the site for the browser's own error.
+  // A page that failed loads by itself once the connection is back. Fetched first without `retry`, which greys Try
+  // again for as long as it takes: `online` says only that there is a network, and one with no connection behind it can
+  // leave the chunk waiting for minutes.
   useEffect(() => {
     if (!unloaded) {
       return;
