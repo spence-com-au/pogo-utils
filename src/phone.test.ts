@@ -204,8 +204,8 @@ test('Forget asks about one Pokémon as one, whether or not its trainer is known
   expect(asks('Ash', 1)).toEqual(['Forget Ash’s 1 Pokémon?', ...ONE]);
   expect(asks(null, 2)).toEqual([
     'Forget these 2 Pokémon?',
-    'They go from this browser, in every tab. You can open the export again to bring these Pokémon back. The ' +
-      'Pokédex keeps its marks.',
+    'They go from this browser, in every tab. You can open the export again to bring these Pokémon back. The Pokédex ' +
+      'keeps its marks.',
     'Take off the marks for these Pokémon too, even ones you made yourself',
   ]);
 
