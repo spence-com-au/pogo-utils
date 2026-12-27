@@ -8,6 +8,7 @@
  */
 
 import { HOME, PAGES, toHash, UNDER_CONSTRUCTION, type Page } from './page-table.js';
+import { KEY_PREFIX } from './storage-namespace.js';
 
 /**
  * Re-exported so the pages keep one module to import routing from. The table lives apart because the build reads it
@@ -101,13 +102,40 @@ export const arriveBeside = (last: Arrival, hash: string, opened: boolean): Arri
 let known: string | undefined;
 
 /**
- * The query each page was last at, for its tab to go back to. Kept in memory rather than in storage, where two browser
- * tabs would write over each other's.
+ * The query each page was last at, for its tab to go back to. Each goes into `sessionStorage` as well, for the document
+ * that comes after this one: the site reloads itself after an update, and a phone reloads a browser tab it threw away
+ * to save memory. A browser tab has that storage to itself, where in `localStorage` two would write over each other's.
  */
 const lastQueries = new Map<Page, string>();
 
-/** The query `page` was last at since the document loaded, or an empty one where it has not been opened. */
-export const lastQuery = (page: Page) => lastQueries.get(page) ?? '';
+const lastKey = (page: Page) => `${KEY_PREFIX}router:last:${page}`;
+
+/** The query `page` was last at in this browser tab, or an empty one where it has not been opened. */
+export function lastQuery(page: Page): string {
+  const last = lastQueries.get(page);
+
+  if (last !== undefined) {
+    return last;
+  }
+
+  try {
+    return sessionStorage.getItem(lastKey(page)) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function setLastQuery(page: Page, query: string) {
+  lastQueries.set(page, query);
+
+  try {
+    // Taken out first: a query the browser has no room for would leave the last one there, to come back after a reload.
+    sessionStorage.removeItem(lastKey(page));
+    sessionStorage.setItem(lastKey(page), query);
+  } catch {
+    // It still lasts for as long as this document does.
+  }
+}
 
 /**
  * How often the current history entry is written over: so many times at once, then one every so many milliseconds. Past
@@ -169,7 +197,7 @@ export function readFragment() {
 
   const { page, query } = fromHash(known);
 
-  lastQueries.set(page, query);
+  setLastQuery(page, query);
 
   return known;
 }
@@ -193,7 +221,7 @@ export const isOpened = () => (history.state as { opened?: unknown } | null)?.op
  */
 export function replaceQuery(page: Page, query: string) {
   if (location.hash === known) {
-    lastQueries.set(page, query);
+    setLastQuery(page, query);
 
     overwrite('address', () => {
       history.replaceState(history.state, '', toHash(page, query));
