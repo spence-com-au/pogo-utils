@@ -512,7 +512,8 @@ export function read(text: string, inBox = false): Read {
     const node = parse(tokenise(text, inBox), inBox);
     const tree = node.kind === 'group' ? node : group('all', [node]);
 
-    if (levels(tree) > NESTING) {
+    // Counted as the box lays it out and its link carries it, an outermost comma going inside an `all` of its own.
+    if (levels(joined('all', [node])) > NESTING) {
       throw new Error(TOO_DEEP);
     }
 
