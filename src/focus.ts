@@ -85,11 +85,12 @@ export function showTabbedTo({ code, target, currentTarget }: TargetedKeyboardEv
 }
 
 /**
- * Hands the stylesheet the height of what a page keeps `pinned` to the top of the window, as `--pinned-h` on its
- * `<main>`: the room to keep above whatever the focus goes to. Followed rather than measured once, because it wraps on
- * a phone and grows with what is in it.
+ * Hands the stylesheet the height of what a page keeps `pinned` to an edge of the window, as `--pinned-h` on its
+ * `<main>`, or on what `within` matches where more of the page than that needs it: the room to keep clear there, as
+ * for whatever the focus goes to. Followed rather than measured once, because it wraps on a phone and grows with what
+ * is in it.
  */
-export function usePinned(pinned: RefObject<HTMLElement | null>) {
+export function usePinned(pinned: RefObject<HTMLElement | null>, within = 'main') {
   useEffect(() => {
     const bar = pinned.current;
 
@@ -98,7 +99,7 @@ export function usePinned(pinned: RefObject<HTMLElement | null>) {
     }
 
     const size = new ResizeObserver(() =>
-      document.querySelector('main')?.style.setProperty('--pinned-h', `${bar.offsetHeight}px`),
+      document.querySelector<HTMLElement>(within)?.style.setProperty('--pinned-h', `${bar.offsetHeight}px`),
     );
 
     size.observe(bar);

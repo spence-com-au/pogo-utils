@@ -1007,6 +1007,18 @@ test.each(['events', 'search'])('the room the %s sheet keeps above what the focu
   expect(readFileSync(join(STYLES, 'pages', `${page}.tsx`), 'utf8')).toMatch(/^ {2}usePinned\(/m);
 });
 
+test('the room the Pokédex keeps over the bar at its foot follows the height of that bar', () => {
+  // A set number was less than the bar's height with larger text, and the bar lay over the end of the footer (#3070).
+  const declared = declaredIn('pokedex');
+
+  expect([...declared].filter(([declaration]) => declaration.endsWith(' --bar'))).toEqual([
+    ['.dexroot --bar', 'calc(var(--pinned-h) + 50px)'],
+  ]);
+  expect(declared.get('footer padding-bottom')).toContain('var(--bar)');
+  expect(declared.get('.tile scroll-margin-bottom')).toBe('var(--bar)');
+  expect(readFileSync(join(STYLES, 'pages', 'pokedex.tsx'), 'utf8')).toMatch(/^ {2}usePinned\(barRef, '\.dexroot'\)/m);
+});
+
 test("a Pokémon's picture is as small in its details on Search as on the Pokédex, on a phone held sideways", () => {
   // At its full size it left no room for any of the details, and nothing said that there were more below it (#2665).
   const pictures = ['search.css', 'pokedex.css'].map((sheet) => {
