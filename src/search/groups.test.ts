@@ -446,6 +446,50 @@ test('groups the order leaves level go no form, costume or background first, the
   ]);
 });
 
+test("a species' forms, costumes and backgrounds go from A to Z where the order leaves them level", () => {
+  // Caught in the order given, so newest first would run the other way.
+  const held = (...looks: readonly Partial<Row>[]) =>
+    looks.map((look, at): Row => ({ ...row(3), form: null, index: 100 + at, caught: 100 + at, ...look }));
+  const read = (rows: readonly Row[], sort: string, ...fields: GroupField[]) =>
+    groupsOf(rows, ['species', ...fields], sort).map(card);
+
+  const letters = held({ form: 'B' }, { form: 'Question Mark' }, { form: 'C' }, { form: 'A' });
+  const inOrder = ['Unown (?) ×1', 'Unown (A) ×1', 'Unown (B) ×1', 'Unown (C) ×1'];
+
+  expect(read(letters, 'name', 'form')).toEqual(inOrder);
+  expect(read(letters, '-name', 'form')).toEqual(inOrder);
+  expect(read(letters, 'number', 'form')).toEqual(inOrder);
+
+  // One in a costume and on a background goes after the costume alone and ahead of the next one.
+  const shown = { background: 'location', backgroundName: 'Barcelona City Safari 2023' } as const;
+  const pikachu = { species: 'Pikachu', dex: 25 };
+  const dressed = held(
+    { ...pikachu, costume: ['November 2018'] },
+    { ...pikachu, costume: ['Holiday 2016'], ...shown },
+    { ...pikachu, ...shown },
+    { ...pikachu, costume: ['Holiday 2016'] },
+    pikachu,
+  );
+
+  expect(read(dressed, 'number', 'costume', 'background')).toEqual([
+    'Pikachu ×1',
+    'Pikachu · Barcelona City Safari 2023 ×1',
+    'Pikachu · Holiday 2016 ×1',
+    'Pikachu · Holiday 2016 · Barcelona City Safari 2023 ×1',
+    'Pikachu · November 2018 ×1',
+  ]);
+
+  // A shiny stays beside the ordinary one of its look, the newer catch of the two first.
+  const colours = held({ form: 'B' }, { form: 'B', shiny: true }, { form: 'A', shiny: true }, { form: 'A' });
+
+  expect(read(colours, 'number', 'form', 'shiny')).toEqual([
+    'Unown (A) ×1',
+    'Unown (A) · Shiny ×1',
+    'Unown (B) · Shiny ×1',
+    'Unown (B) ×1',
+  ]);
+});
+
 test('Count puts the biggest group first, ties and the Pokémon inside each going newest first', () => {
   expect(cards(['species'], 'count')).toEqual([
     'Pikachu ×2',

@@ -106,15 +106,11 @@ export const compare = ({ by, reversed }: SortKey) =>
   reversed ? (one: Row, two: Row) => ORDERS[by](two, one) : ORDERS[by];
 
 /**
- * `rows` in the order `sort` puts them: each key orders only what the keys before it leave level, and `tie` and then
- * Recent order what they all do.
+ * `rows` in the order `sort` puts them: each key orders only what the keys before it leave level, and Recent orders
+ * what they all do.
  */
-export function sorted(
-  rows: readonly Row[],
-  sort: readonly SortKey[],
-  tie: (one: Row, two: Row) => number = () => 0,
-): Row[] {
-  const orders = [...sort.map(compare), tie, recent];
+export function sorted(rows: readonly Row[], sort: readonly SortKey[]): Row[] {
+  const orders = [...sort.map(compare), recent];
 
   return rows.toSorted((one, two) => orders.reduce((order, by) => order || by(one, two), 0));
 }
