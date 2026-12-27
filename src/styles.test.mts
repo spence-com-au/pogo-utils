@@ -1663,6 +1663,17 @@ test('the row names and the dates in the Tracks view stay pinned, and off a bar 
   );
 });
 
+test('what is written on the Tracks view is centred in its height, which larger text does not add to', () => {
+  // A line as tall as the bar grows with the text, and put every name through the bar's foot from 175% (#2703).
+  const declared = declaredIn('events');
+
+  for (const box of ['.track-label', '.axis-tick', '.bar', '.bar .beside']) {
+    expect(declared.get(`${box} display`), box).toBe('flex');
+    expect(declared.get(`${box} align-items`), box).toBe('center');
+    expect(declared.get(`${box} line-height`) ?? 'normal', box).toBe('normal');
+  }
+});
+
 test('a name in the Tracks view goes along its bar as the timeline scrolls, and stops beside the row names', () => {
   const declared = declaredIn('events');
 
