@@ -110,8 +110,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
   one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query
   allows.
 - **Results group:** The results gathered by **Group by**, one card per group with a count.
-- **Results picture:** The PNG **Save picture** downloads, every card the results list on one image. Its **spacing** is
-  how close together the cards go: Wide, Normal or Tight.
+- **Results picture:** The PNG **Save picture** downloads, every card the results list on one image.
 - **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo,
   Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one.
 - **Game favourite:** A search saved in the game, under Favorite in its storage search panel. **Send to phone** saves
