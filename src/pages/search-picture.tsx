@@ -27,8 +27,16 @@ import {
   type Placed,
   type Spacing,
 } from '../search/picture.js';
+import { KEY_PREFIX } from '../storage-namespace.js';
+import { loadChoice, storeChoice } from '../stored-choice.js';
 import { passOverSecond } from './search-filters.js';
 import { CLOUDS, CORNERS, OVERLAYS } from './search-icons.js';
+
+/** Where the spacing the reader last picked is kept for the next visit, by its name in `SPACINGS`. */
+export const SPACING_KEY = `${KEY_PREFIX}search:picture-spacing`;
+
+const isSpacing = (value: unknown): value is keyof typeof SPACINGS =>
+  typeof value === 'string' && Object.hasOwn(SPACINGS, value);
 
 /** The marks' height and width, and the clouds' width: twice what they are drawn at, for a picture at its sharpest. */
 const MARK = 16;
@@ -360,7 +368,7 @@ export function SavePicture<T>({
   // Kept once it is saved, so that saving it again does not have the reader say it again.
   const [typed, setTyped] = useState('');
   const [counts, setCounts] = useState(true);
-  const [spacing, setSpacing] = useState<keyof typeof SPACINGS>('Normal');
+  const [spacing, setSpacing] = useState(() => loadChoice(SPACING_KEY, isSpacing) ?? 'Normal');
   const bare = !counts && uncounted !== null;
   const heading = bare ? uncounted : title;
 
@@ -483,7 +491,12 @@ export function SavePicture<T>({
             id="pictureSpacing"
             class="field"
             value={spacing}
-            onChange={(event) => setSpacing(event.currentTarget.value as keyof typeof SPACINGS)}
+            onChange={(event) => {
+              const picked = event.currentTarget.value as keyof typeof SPACINGS;
+
+              setSpacing(picked);
+              storeChoice(SPACING_KEY, picked);
+            }}
           >
             {Object.keys(SPACINGS).map((name) => (
               <option key={name}>{name}</option>

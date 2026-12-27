@@ -16,7 +16,9 @@ import { drawn, fill, press, send } from '../testing/drawn.js';
 import { byForm, NOW } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { all } from '../testing/search.js';
+import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { SPACING_KEY } from './search-picture.js';
 import { Results } from './search-results.js';
 
 // They measure the page, which wants a browser.
@@ -224,6 +226,18 @@ test('spaces the cards as the reader picks', async () => {
 
   expect(wide).toBeGreaterThan(normal);
   expect(normal).toBeGreaterThan(tight);
+});
+
+test('keeps the spacing picked for the next visit, and starts on Normal where it kept none it knows', async () => {
+  const storage = installFakeStorage();
+  const picked = () => results([pikachu]).spacing?.getAttribute('value');
+
+  expect(picked()).toBe('Normal');
+  send(results([pikachu]).spacing as Element, { type: 'change', currentTarget: { value: 'Tight' } });
+  expect(picked()).toBe('Tight');
+
+  storage.setItem(SPACING_KEY, '"toString"');
+  expect(picked()).toBe('Normal');
 });
 
 test('asks for every image at once, so that none waits on another', async () => {

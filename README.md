@@ -553,7 +553,8 @@ background, the species and the costume, and leaves out the nickname, the favour
 cards at most, as smaller ones could not be read, so for more, group them or narrow the search. The button asks for a
 title to go over the cards, fetching their images meanwhile, and puts how many there are in its place where it is left
 empty. It also asks how close together the cards go, each Pokémon in a large picture coming out larger the closer they
-are. Over groups, it can leave out how many each holds. [`src/search/picture.ts`](src/search/picture.ts) lays it out and
+are, and keeps that for the next visit. Over groups, it can leave out how many each holds.
+[`src/search/picture.ts`](src/search/picture.ts) lays it out and
 [`src/pages/search-picture.tsx`](src/pages/search-picture.tsx) draws it.
 
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:
