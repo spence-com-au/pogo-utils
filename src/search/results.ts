@@ -11,9 +11,9 @@
  * counted with the reason, which keeps the list from being read as the whole answer, and the Pokémon that were judged
  * are shown. There are two:
  *
- * - An unknown Pokémon, one of a species, in a form or with a move the bundled game data does not know yet. One new
- *   species in an export would otherwise hide the whole list behind every pill of every search, and one new costume
- *   that the export gives as a form behind every search for a costume.
+ * - An unknown Pokémon, one of a species, in a form, in a costume or with a move the bundled game data does not know
+ *   yet. One new species in an export would otherwise hide the whole list behind every pill of every search, and one
+ *   new costume behind every search for a costume.
  * - One with Hidden Power, whose type the export does not say, where that type is all that is in doubt. One Unown,
  *   which has no other fast move, would otherwise hide the list behind nearly every search for a move's type.
  */
@@ -127,8 +127,12 @@ type Judge = (node: Node, row: Row) => Verdict;
  */
 export type Results = { matches: Row[]; unknown: Row[]; hiddenPower: Row[] } | { unchecked: Leaf[] };
 
-/** Whether the game data does not know a Pokémon: it does not know its species, its form or one of its moves. */
-export const isUnknown = (row: Row) => row.dex === null || row.unknownForm || unnamed(row.slots);
+/**
+ * Whether the game data does not know a Pokémon: it does not know its species, its form, its costume or one of its
+ * moves. A costume it does not know is null, or each of several the species has had: see `enumCostumes`.
+ */
+export const isUnknown = (row: Row) =>
+  row.dex === null || row.unknownForm || row.costume === null || row.costume.length > 1 || unnamed(row.slots);
 
 function leavesOf(node: Node): Leaf[] {
   return isGroup(node) ? node.parts.flatMap(leavesOf) : [node];

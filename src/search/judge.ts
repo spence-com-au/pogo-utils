@@ -472,11 +472,11 @@ export function judging({ rows, data, now }: Collection) {
   //
   // A non-form costume the export numbers is exact, since the game's enum numbers each variant apart:
   // `JAN_2020_NOEVOLVE` cannot evolve, and `HOLIDAY_2016` follows the base form's chain. One numbered past the vended
-  // enum leaves a list of candidates, or a single name the game master has no form for. Each non-form candidate gives
-  // either `false` (if `_NOEVOLVE`) or the base form's answer (if evolvable), and the term settles whenever every
-  // candidate agrees. A null `row.costume`, where `formName` named no form-costume and `enumCostumes` found no non-form
-  // candidate, is a costume the game master does not know, and nothing here can say what the game would do with it. Nor
-  // can it of a form the game master does not know, which may be one.
+  // enum leaves a list of candidates. Each non-form candidate gives either `false` (if `_NOEVOLVE`) or the base form's
+  // answer (if evolvable), and the term settles whenever every candidate agrees. A null `row.costume`, where `formName`
+  // named no form-costume and `enumCostumes` found fewer than two non-form candidates, is a costume the game master
+  // does not know, and nothing here can say what the game would do with it. Nor can it of a form the game master does
+  // not know, which may be one.
   //
   // A branch the game keeps to one gender is one only that gender takes: `item&361` finds the 18 female Snorunt that
   // can become Froslass and not the 10 male ones, checked in the game on 2026-12-11 (#1606). A `_NOEVOLVE` costume the
@@ -528,8 +528,8 @@ export function judging({ rows, data, now }: Collection) {
       return row.costumeEvolves || row.costume?.some((name) => allowed.has(name)) ? baseAnswer : false;
     }
 
-    // Enum-only: the costume is one the game master has no form for and no non-form name to enumerate. Nothing to
-    // weigh, so the term stays unsure.
+    // Enum-only: the costume is one the game master does not know, on a species that has had fewer than two non-form
+    // costumes to weigh in its place, so the term stays unsure.
     if (row.costume === null) {
       return null;
     }

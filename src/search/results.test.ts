@@ -8,7 +8,7 @@ import { byForm, holding, JUDGE as judge, ROWS, SNAPSHOT } from '../testing/expo
 import { DATA } from '../testing/game-master.mts';
 import { keys, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
-import { rowsOf, type Display, type Row } from '../tools/inventory/snapshot.mts';
+import { rowsOf, type Display, type Mon, type Row } from '../tools/inventory/snapshot.mts';
 import {
   cloudsOver,
   forgetStoredSort,
@@ -115,19 +115,18 @@ test('a Pokémon with a move the game data does not know is set aside the same w
   expect('unknown' in found && shown(found.unknown)).toEqual(['Unknown', 'Fresh']);
 });
 
-test('a Pokémon in a form the game data does not know is set aside where its costume or its form is asked', () => {
+/** The export's ordinary Pikachu under a nickname, showing something else, or as another species. */
+function shows(nickname: string, display: Partial<Display>, pokemonId = 25): Mon {
   const pikachu = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'PikachuNormal');
 
   if (!pikachu?.pokemonDisplay) {
     throw new Error('the fixture has no PikachuNormal');
   }
 
-  const shows = (nickname: string, display: Partial<Display>) => ({
-    ...pikachu,
-    nickname,
-    pokemonDisplay: { ...(pikachu.pokemonDisplay as Display), ...display },
-  });
+  return { ...pikachu, nickname, pokemonId, pokemonDisplay: { ...pikachu.pokemonDisplay, ...display } };
+}
 
+test('a Pokémon in a form the game data does not know is set aside where its costume or its form is asked', () => {
   // One in no costume, and one in each of two new ones, which the export gives by a number and as a form.
   const pokemons = [
     shows('Plain', {}),
@@ -146,6 +145,39 @@ test('a Pokémon in a form the game data does not know is set aside where its co
   expect(results('pikachu', rows)).toEqual({
     matches: ['Plain', 'Numbered', 'Formed'],
     unknown: [],
+    hiddenPower: [],
+  });
+});
+
+test('a Pokémon in a costume the game data does not number is set aside where the search turns on its costume', () => {
+  const pokemons = [
+    shows('Plain', {}),
+    shows('Holiday', { costume: 1 }),
+    shows('Newer', { costume: 9999 }),
+    shows('Newer Shiny', { costume: 9999, shiny: true }),
+  ];
+  const rows = rowsOf({ ...SNAPSHOT, pokemons }, DATA);
+  const set = { unknown: ['Newer', 'Newer Shiny'], hiddenPower: [] };
+
+  expect(results('costume(holiday)', rows)).toEqual({ matches: ['Holiday'], ...set });
+  expect(results('!costume(holiday)', rows)).toEqual({ matches: ['Plain'], ...set });
+
+  // A shiny one is found whatever it wears.
+  expect(results('costume(holiday), shiny', rows)).toEqual({
+    matches: ['Holiday', 'Newer Shiny'],
+    unknown: ['Newer'],
+    hiddenPower: [],
+  });
+
+  // Psyduck has had one costume, `Holiday 2023`, and Magikarp none.
+  const others = [
+    shows('Psyduck', { costume: 9999, formName: 'PsyduckNormal' }, 54),
+    shows('Magikarp', { costume: 9999, formName: 'MagikarpNormal' }, 129),
+  ];
+
+  expect(results('costume(holiday)', rowsOf({ ...SNAPSHOT, pokemons: others }, DATA))).toEqual({
+    matches: [],
+    unknown: ['Psyduck', 'Magikarp'],
     hiddenPower: [],
   });
 });
