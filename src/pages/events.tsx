@@ -10,7 +10,7 @@
  * dismissals apply to all three.
  */
 
-import { Fragment, type ComponentChildren, type HTMLAttributes, type TargetedEvent } from 'preact';
+import { Fragment, type ComponentChildren, type HTMLAttributes, type RefObject, type TargetedEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { byCodeUnit } from '../code-unit.js';
@@ -164,16 +164,16 @@ const TRACK_LABEL_PX = 132;
 /** How many days apart the dates are. A phone fits five days across, so two keeps a whole date in sight on one. */
 const TRACK_DATE_DAYS = 2;
 
-/** The size of the name on a bar, and the space either side of it, handed over as `--bar-text` and `--bar-pad`. */
+/** The size of a name or a date, and the space either side of a name, handed over as `--bar-text` and `--bar-pad`. */
 const TRACK_TEXT_PX = 11;
 const TRACK_PAD_PX = 7;
 
-/** How wide each name comes out on the timeline, by the name: measured once, as every redraw lays the tracks out. */
-const nameWidths = new Map<string, number>();
+/** How wide each name or date comes out at `TRACK_TEXT_PX`: measured once, as every redraw lays the tracks out. */
+const textWidths = new Map<string, number>();
 
-/** How wide `name` comes out beside its bar, in pixels, with the space either side of it. */
-function nameWidth(name: string) {
-  let width = nameWidths.get(name);
+/** How wide a name or a date comes out at `TRACK_TEXT_PX`, in pixels. */
+function textWidth(text: string) {
+  let width = textWidths.get(text);
 
   if (width === undefined) {
     const context = document.createElement('canvas').getContext('2d');
@@ -182,11 +182,39 @@ function nameWidth(name: string) {
       context.font = `${TRACK_TEXT_PX}px ${getComputedStyle(document.body).fontFamily}`;
     }
 
-    width = Math.ceil(context?.measureText(name).width ?? name.length * TRACK_TEXT_PX) + 2 * TRACK_PAD_PX;
-    nameWidths.set(name, width);
+    width = context?.measureText(text).width ?? text.length * TRACK_TEXT_PX;
+    textWidths.set(text, width);
   }
 
   return width;
+}
+
+/**
+ * How many times `TRACK_TEXT_PX` the Tracks view's text is drawn at, read off `date`, the first of its dates, while the
+ * view is `open`. A reader can enlarge the text and nothing else, as with the aA menu of Safari on an iPhone, and that
+ * leaves the size the stylesheet gives as it was.
+ */
+function useTextScale(date: RefObject<HTMLElement | null>, open: boolean) {
+  const [scale, setScale] = useState(1);
+
+  // A layout effect, so that the size is read before the tracks are first painted.
+  useLayoutEffect(() => {
+    if (date.current === null) {
+      return;
+    }
+
+    const size = new ResizeObserver(([entry]) => {
+      if (entry) {
+        setScale(entry.contentRect.width / textWidth(entry.target.textContent));
+      }
+    });
+
+    size.observe(date.current);
+
+    return () => size.disconnect();
+  }, [open]);
+
+  return scale;
 }
 
 /**
@@ -379,6 +407,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const missedRef = useRef<HTMLParagraphElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const datesRef = useRef<HTMLDivElement>(null);
+  const dateRef = useRef<HTMLSpanElement>(null);
 
   /** Whether the month about to be drawn was opened from the foot of the last one; spent as it is drawn. */
   const fromFoot = useRef(false);
@@ -634,6 +663,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }, [asked]);
 
   usePinned(toolbarRef);
+
+  const textScale = useTextScale(dateRef, view === 'tracks' && generation > 0);
 
   /** How far along the timeline and the dates over it were last put. */
   const along = useRef(0);
@@ -1385,7 +1416,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       hidden,
       carried: new Set(labels.keys()),
       isVisible,
-      nameMs: ({ name }) => (nameWidth(name) / TRACK_DAY_PX) * DAY_MS,
+      nameMs: ({ name }) => ((Math.ceil(textWidth(name) * textScale) + 2 * TRACK_PAD_PX) / TRACK_DAY_PX) * DAY_MS,
     });
 
     const width = span * TRACK_DAY_PX;
@@ -1477,7 +1508,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               <div class="track-axis" style={{ width: `${width}px` }}>
                 {/* The daily gridline comes from the CSS background. */}
                 {Array.from({ length: Math.ceil(span / TRACK_DATE_DAYS) }, (_, at) => (
-                  <span key={at} class="axis-tick" style={{ left: `${at * TRACK_DATE_DAYS * TRACK_DAY_PX}px` }}>
+                  <span
+                    key={at}
+                    ref={at === 0 ? dateRef : undefined}
+                    class="axis-tick"
+                    style={{ left: `${at * TRACK_DATE_DAYS * TRACK_DAY_PX}px` }}
+                  >
                     {dayFmt.format(addDays(rangeStart, at * TRACK_DATE_DAYS))}
                   </span>
                 ))}

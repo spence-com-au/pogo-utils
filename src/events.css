@@ -1498,7 +1498,7 @@ body[data-page='events'] {
     height: 28px;
     padding-left: 4px;
     border-left: 1px solid var(--muted);
-    font-size: 11px;
+    font-size: var(--bar-text);
     line-height: normal;
     color: var(--muted);
     white-space: nowrap;
