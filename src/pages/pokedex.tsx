@@ -19,6 +19,7 @@ import { colourOf, inkOn, type Types } from '../pokedex/types.js';
 import {
   AVAILABILITY_LABELS,
   availabilityOf,
+  completed,
   counted,
   emptyState,
   FLAGS,
@@ -59,6 +60,9 @@ const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
 
 /** The whole dex, as the header names it and the region list draws it: under Pikachu, Eevee and Mew, as in the game. */
 const ALL_REGIONS = { name: 'All regions', starters: [25, 133, 151] } as const;
+
+/** The hunts nothing is missing in, as one choice: `No shiny or XXL is missing`. */
+const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
 
 /**
  * A type as the game's entry screen draws one: its round icon in a pill of its own colour, with its name beside it. An
@@ -641,6 +645,20 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     visible.length === 0 &&
     ENTRIES.some((entry) => matches(entry, { ...state, generation: null }, marks, types));
 
+  /** What an empty grid says: that nothing is missing, where that is why it is empty, or else what was looked for. */
+  const nothing = () => {
+    const where = generation === undefined ? '' : ` in ${region}`;
+    const done = completed(state, marks, types);
+
+    if (done === null) {
+      return `No species${where} match ${narrowedTo}.`;
+    }
+
+    const among = narrowing({ ...done.rest, generation: null }).join(' · ');
+
+    return `No ${EITHER.format(done.hunts.map(({ word }) => word))} is missing${where}${among && ` for ${among}`}.`;
+  };
+
   /** The button that offers it, which goes once pressed, so the focus moves on to `to`. */
   const searchAllRegions = (to: { current: HTMLElement | null }) =>
     elsewhere && (
@@ -921,8 +939,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </ul>
 
         <p class="nomatch" hidden={visible.length > 0}>
-          No species{generation === undefined ? '' : ` in ${region}`} match {narrowedTo}.{' '}
-          {searchAllRegions(searchButtonRef)}
+          {visible.length === 0 && nothing()} {searchAllRegions(searchButtonRef)}
         </p>
       </main>
 
