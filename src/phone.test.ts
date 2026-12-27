@@ -5,11 +5,12 @@
 import { h, options } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { ReloadHeldOff } from './chunks.js';
 import { DEMO_SERIAL } from './demo-serial.js';
 import { inventoryStore } from './inventory-store.js';
 import { phoneStore } from './phone-store.js';
 import { Phone, ReadBar, Yours } from './phone.js';
-import { drawn, press } from './testing/drawn.js';
+import { drawn, press, send } from './testing/drawn.js';
 
 vi.mock('preact/hooks', async (original) => ({
   ...(await original<object>()),
@@ -23,8 +24,9 @@ vi.mock('./core/browser/usb-support.js', () => ({ noWebUsb: () => null }));
 /** What a browser says of a chunk it could not fetch, which names a file of the site's. */
 const UNFETCHED = 'Failed to fetch dynamically imported module: https://example.com/src/demo-phone-Z4XY6BJ7.js';
 
-// No connection to fetch what the panel loads only once it is wanted.
-vi.mock('./chunks.js', () => ({ loadChunk: () => Promise.reject(new Error(UNFETCHED)) }));
+const mocks = vi.hoisted(() => ({ loadChunk: vi.fn() }));
+
+vi.mock('./chunks.js', async (original) => ({ ...(await original<object>()), loadChunk: mocks.loadChunk }));
 
 /** What is drawn in the red of a failure. */
 const failures = (part: Element) =>
@@ -35,6 +37,9 @@ const failures = (part: Element) =>
 const yours = () => drawn(h(Yours, { held: null, lent: null, onForget: null }));
 
 beforeEach(() => {
+  // No connection to fetch what the panel loads only once it is wanted.
+  mocks.loadChunk.mockRejectedValue(new Error(UNFETCHED));
+
   Object.assign(inventoryStore, {
     status: { state: 'idle' },
     rows: [],
@@ -104,27 +109,76 @@ test('Forget is offered for the reader’s own Pokémon with the demo phone held
   expect(offered()).toContain('Forget');
 });
 
-test('a demo phone that could not be fetched is said without the browser’s own words', async () => {
-  const logged = vi.spyOn(console, 'error').mockReturnValue();
+/** The panel, opened, with what presses a button in it and what waits for it to say `line` and no other. */
+function openPanel() {
   const bar = drawn(h(Phone, null));
 
   const pressed = (name: string) =>
-    press([...bar.getElementsByTagName('button')].find((button) => button.textContent.includes(name)) as Element);
+    press([...bar.getElementsByTagName('button')].findLast(({ textContent }) => textContent.includes(name)) as Element);
+
+  const says = async (line: string) => {
+    options.debounceRendering = (redraw) => redraw();
+
+    await vi.waitFor(() =>
+      expect(
+        [...bar.getElementsByTagName('p')]
+          .filter((p) => p.getAttribute('role') === 'alert')
+          .map(({ textContent }) => textContent),
+      ).toEqual([line]),
+    );
+  };
+
+  pressed('📱');
+
+  return { bar, pressed, says };
+}
+
+/** What goes to the console, kept off the test's own output. */
+function quiet() {
+  const logged = vi.spyOn(console, 'error').mockReturnValue();
 
   onTestFinished(() => logged.mockRestore());
-  pressed('📱');
-  pressed('Try the demo phone');
-  options.debounceRendering = (redraw) => redraw();
 
-  await vi.waitFor(() =>
-    expect(
-      [...bar.getElementsByTagName('p')]
-        .filter((line) => line.getAttribute('role') === 'alert')
-        .map((p) => p.textContent),
-    ).toEqual(['Could not start the demo. Check your connection and try again.']),
-  );
+  return logged;
+}
 
+test.each([
+  ['Connect', 'Could not connect.'],
+  ['Try the demo phone', 'Could not start the demo.'],
+])('%s says what to do where it could not be fetched, without the browser’s own words', async (name, failed) => {
+  const logged = quiet();
+  const { pressed, says } = openPanel();
+
+  pressed(name);
+  await says(`${failed} Check your connection and try again.`);
   expect(logged).toHaveBeenCalledWith(expect.stringContaining(UNFETCHED));
+
+  // An update took it away with a battle running, which a reload would end.
+  mocks.loadChunk.mockRejectedValue(new ReloadHeldOff(UNFETCHED));
+  pressed(name);
+  await says(`${failed} Try again once the phone is free.`);
+});
+
+test('a phone that refuses the connection says why', async () => {
+  const { pressed, says } = openPanel();
+
+  mocks.loadChunk.mockResolvedValue({ connect: () => Promise.reject(new Error('the phone is in use')) });
+  pressed('Connect');
+  await says('Could not connect: the phone is in use');
+});
+
+test('a Forget whose marks could not be looked up deletes nothing and says what to do', async () => {
+  const cleared = vi.spyOn(inventoryStore, 'clear').mockResolvedValue();
+  const { bar, pressed, says } = openPanel();
+  const question = [...bar.getElementsByTagName('dialog')].at(-1) as Element;
+
+  quiet();
+  onTestFinished(() => cleared.mockRestore());
+  Object.assign(question, { close() {} });
+  send(question.getElementsByTagName('input')[0] as Element, { type: 'change', currentTarget: { checked: true } });
+  pressed('Forget');
+  await says('Could not forget these Pokémon. Check your connection and try again.');
+  expect(cleared).not.toHaveBeenCalled();
 });
 
 /** Has the site open in Chrome on an Android phone, which can keep a folder picked. */

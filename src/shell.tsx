@@ -8,7 +8,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { loadChunk, ReloadHeldOff } from './chunks.js';
+import { loadChunk, unloadedAdvice } from './chunks.js';
 import { said } from './errors.js';
 import { greyed } from './focus.js';
 import { Nav } from './nav.js';
@@ -87,7 +87,7 @@ function useRoute(): Arrival {
  */
 function usePageComponent({ page, query, visit }: Arrival) {
   const [loaded, setLoaded] = useState<{ page: Page; Component: PageComponent } | null>(null);
-  const [failed, setFailed] = useState<{ page: Page; heldOff: boolean; retrying: boolean } | null>(null);
+  const [failed, setFailed] = useState<{ page: Page; advice: string; retrying: boolean } | null>(null);
   const [retries, setRetries] = useState(0);
 
   const unloaded = failed?.page === page;
@@ -110,7 +110,7 @@ function usePageComponent({ page, query, visit }: Arrival) {
         console.error(`${page}: ${said(error)}`);
 
         if (current) {
-          setFailed({ page, heldOff: error instanceof ReloadHeldOff, retrying: false });
+          setFailed({ page, advice: unloadedAdvice(error), retrying: false });
         }
       });
 
@@ -226,8 +226,7 @@ export function Shell() {
        */}
       {failed ? (
         <p class="unloaded" role="alert">
-          Could not load the {pageOf(page).label} page.{' '}
-          {failed.heldOff ? 'Try again once the phone is free.' : 'Check your connection and try again.'}
+          Could not load the {pageOf(page).label} page. {failed.advice}
           <button type="button" class="run" {...greyed(failed.retrying, retry)}>
             Try again
           </button>
