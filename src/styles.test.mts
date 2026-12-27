@@ -1209,6 +1209,22 @@ test("every box the Search page draws a filter's own words in breaks a word too 
   expect(drawn.filter((selector) => !breaking.has(selector))).toEqual([]);
 });
 
+test("whatever is said of a PGSharp filter below its name starts under the name, clear of the filter's switch", () => {
+  // What it watches had no room on its left, which showed once it was too long to stay beside the name (#3089).
+  const declared = declaredIn('pokedex');
+  const px = (declaration: string) => Number(declared.get(declaration)?.match(/^(-?\d+)px$/)?.[1]);
+  const switched = px('.feeds label input width') + px('.feeds label gap');
+  const [, side] = declared.get('.feeds > li padding')?.split(' ') ?? [];
+
+  expect(px('.feeds label margin-left')).toBe(-switched);
+  expect(px('.feeds > li:has(> label) padding-left')).toBe(parseInt(side ?? '', 10) + switched);
+
+  // Each of those lines is then where the row starts.
+  const moved = /^\.feeds \.(?:watches|note|buttons) (?:margin|padding)/;
+
+  expect([...declared.keys()].filter((one) => moved.test(one))).toEqual([]);
+});
+
 test("every line of the Pokédex's PGSharp filters that says a filter's name or search breaks a long word", () => {
   // A long word broke in the name of the filter's own row, and ran out of the window in the lines around it (#2798).
   const breaking = breakingSelectors(readFileSync(join(STYLES, 'pokedex.css'), 'utf8'));

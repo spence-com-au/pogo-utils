@@ -816,12 +816,22 @@ body[data-page='pokedex'] {
     font-size: 14px;
   }
 
+  /**
+   * The switch stands out to the left of the rest, so that every line about the filter starts under its name. The
+   * switch and the name ask for 45% of the row, those 30px included.
+   */
+
+  .feeds > li:has(> label) {
+    padding-left: 44px;
+  }
+
   .feeds label {
     display: flex;
-    flex: 1 1 45%;
+    flex: 1 1 calc(0.45 * (100% + 30px));
     align-items: center;
     gap: 10px;
     min-width: 0;
+    margin-left: -30px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -847,11 +857,10 @@ body[data-page='pokedex'] {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Both under the filter's name, clear of its switch. */
+  /* Each on a line of its own. */
   .feeds .note,
   .feeds .buttons {
     flex: 1 0 100%;
-    padding-left: 30px;
     font-size: 13px;
   }
 
