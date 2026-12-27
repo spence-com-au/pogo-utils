@@ -19,7 +19,7 @@
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Fragment, type TargetedEvent, type TargetedKeyboardEvent, type VNode } from 'preact';
+import { Fragment, options, type TargetedEvent, type TargetedKeyboardEvent, type VNode } from 'preact';
 
 import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
@@ -392,6 +392,8 @@ const coveredBySearch = () => {
  * A new width can change how many columns there are and how tall a row is, and the height of the page above the grid,
  * so the card under the pinned search is put back there. Which card that is has to be known from before the change.
  *
+ * All of them are drawn while the page is printed, since paper has no window to be near.
+ *
  * A card with the keyboard's focus goes like any other once the window is far enough from it, which would drop the
  * focus to the page and have the next Tab leave the grid. So the focus is handed to a card in the window first.
  */
@@ -410,6 +412,8 @@ function Grid<T>({
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   const [view, setView] = useState<Lines>({ first: 0, last: FIRST_ROWS, height: 0, columns: COLUMNS });
+  const [printing, setPrinting] = useState(false);
+  const whole = printing && !hidden;
 
   // The view on the page, for the listeners below, which outlast the draw that added them.
   const viewRef = useRef(view);
@@ -419,8 +423,8 @@ function Grid<T>({
   const anchorRef = useRef<(Anchor & { width: number }) | null>(null);
 
   const lines = Math.ceil(items.length / view.columns);
-  const start = Math.min(view.first, Math.max(0, lines - 1));
-  const end = Math.min(lines, Math.max(start + 1, view.last));
+  const start = whole ? 0 : Math.min(view.first, Math.max(0, lines - 1));
+  const end = whole ? lines : Math.min(lines, Math.max(start + 1, view.last));
   const shown = items.slice(start * view.columns, end * view.columns);
 
   /**
@@ -521,6 +525,27 @@ function Grid<T>({
       removeEventListener('resize', later);
     };
   }, [items, hidden]);
+
+  useLayoutEffect(() => {
+    // The browser lays the page out for paper as soon as `beforeprint` has been heard, so this one draw cannot wait.
+    const all = () => {
+      const { debounceRendering } = options;
+
+      options.debounceRendering = (draw) => draw();
+      setPrinting(true);
+      options.debounceRendering = debounceRendering;
+    };
+
+    const near = () => setPrinting(false);
+
+    addEventListener('beforeprint', all);
+    addEventListener('afterprint', near);
+
+    return () => {
+      removeEventListener('beforeprint', all);
+      removeEventListener('afterprint', near);
+    };
+  }, []);
 
   /*
    * The space the undrawn rows would take, as padding above and below the drawn ones, so the scrollbar and the page
