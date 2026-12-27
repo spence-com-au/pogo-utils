@@ -334,13 +334,18 @@ export function groupsOf(
  */
 export const oneSpecies = ({ rows: [first, ...rest] }: ResultsGroup) => rest.every(({ dex }) => dex === first.dex);
 
+/** The fields a card shows by a status mark: a badge, the gold ring of a lucky one or a background's art. */
+const MARKED: readonly GroupField[] = ['shiny', 'alignment', 'max', 'lucky', 'background'];
+
 /**
- * The fields a group's card is drawn by: those picked, and shiny too where every Pokémon found is, as in a search for
- * shinies. By all of them rather than group by group, or one that happens to hold only shinies would be drawn shiny in
- * any search.
+ * The fields a group's card is drawn by: those picked, and those whose status mark is the same on every Pokémon found,
+ * as in a search for shinies or for shadows. By all of them rather than group by group, or one that happens to hold
+ * only shinies would be drawn shiny in any search.
  */
-export const drawnBy = (found: readonly Row[], fields: readonly GroupField[]): readonly GroupField[] =>
-  found.every(({ shiny }) => shiny) ? [...fields, 'shiny'] : fields;
+export const drawnBy = (found: readonly Row[], fields: readonly GroupField[]): readonly GroupField[] => [
+  ...fields,
+  ...MARKED.filter((field) => found.every((row) => VALUES[field](row).key === VALUES[field](found[0] ?? row).key)),
+];
 
 /**
  * The Pokémon a group's card is drawn as: its first, with what the fields it is drawn by do not share taken off, so the
