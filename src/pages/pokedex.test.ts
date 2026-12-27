@@ -123,6 +123,31 @@ test('a grid with nothing on it says what was looked for, and in which region', 
   expect(said('g=1&q=zzz&f=hunt-xxl')).toBe('No species in Kanto match zzz · Missing XXL.');
 });
 
+test('a grid with nothing on it says that nothing is missing where all it could hold is marked', () => {
+  const said = (query: string) => textOf(drawn(h(PokedexPage, { query })), 'nomatch');
+  const mark = (hunt: 'shiny' | 'xxl', of: (entry: (typeof ENTRIES)[number]) => boolean) =>
+    localStorage.setItem(
+      MARK_KEYS[hunt],
+      JSON.stringify(ENTRIES.filter(of).flatMap(({ slots }) => slots[hunt].map(({ key }) => key))),
+    );
+
+  mark('xxl', ({ generation }) => generation === 1);
+  expect(said('m=xxl&g=1&f=hunt-xxl')).toBe('No XXL is missing in Kanto. Search all regions');
+  expect(said('g=1&q=char&f=wild.hunt-xxl')).toMatch(/^No XXL is missing in Kanto for char · Spawns in the wild\./);
+
+  // With two asked about, a species is here for missing both, so with one of them unmarked neither is said to be done.
+  expect(said('g=1&f=hunt-shiny.hunt-xxl')).toMatch(/^No species in Kanto match Missing shiny · Missing XXL\./);
+  mark('shiny', ({ generation }) => generation === 1);
+  expect(said('g=1&f=hunt-shiny.hunt-xxl')).toMatch(/^No shiny or XXL is missing in Kanto\./);
+
+  mark('xxl', () => true);
+  expect(said('f=hunt-xxl')).toBe('No XXL is missing.');
+
+  // A species not in the game has none to be missing, nor does a name no species has.
+  expect(said('a=out&f=hunt-xxl')).toBe('No species match Not released yet · Missing XXL.');
+  expect(said('q=zzz&f=hunt-xxl')).toBe('No species match zzz · Missing XXL.');
+});
+
 test('the button for the reader’s own Pokémon says that they are being read until it can count them', () => {
   const restoring = vi.spyOn(inventoryStore, 'restoring', 'get').mockReturnValue(true);
   const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => name?.startsWith('Yours'));
