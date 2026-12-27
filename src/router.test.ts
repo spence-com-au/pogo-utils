@@ -396,6 +396,21 @@ test('a held arrow key writes the address as often as a browser takes, and leave
   expect(entries.map(({ hash }) => hash)).toEqual(['#/pokedex?m=shiny', '#/pokedex?n=301']);
 });
 
+test('what a page holds in its entry is written as often as a browser takes too, beside the address', async () => {
+  const { router, hold } = await heldKey();
+  const { history, entries } = browse(toHash('events'));
+  const written = vi.spyOn(history, 'replaceState');
+
+  // The month open on the Events page's calendar, and then a search typed before the last of them has its turn.
+  router.readFragment();
+  hold((month) => router.replaceHeld({ month }));
+  router.replaceHeld({ month: 301 });
+  router.replaceQuery('events', 'q=raid');
+  expect(written.mock.calls.length).toBeLessThanOrEqual(80);
+  vi.advanceTimersByTime(250);
+  expect(entries).toEqual([{ hash: '#/events?q=raid', state: { month: 301 } }]);
+});
+
 test('a write still waiting as the reader goes to another address is not made over that one', async () => {
   const { router, hold } = await heldKey();
   const { location } = browse(toHash('search'));

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import EventsPage from './events.js';
 import { KEYS } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
+import { readFragment } from '../router.js';
 import { drawn, press } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 
@@ -102,13 +103,23 @@ test('the calendar opens on the month its history entry holds, and holds the one
   entry = { key: 'calendar' };
 
   const page = drawn(h(EventsPage, { query: '' }));
-  const month = () => [...page.getElementsByTagName('span')].find((one) => one.getAttribute('class') === 'callabel');
+
+  // The page writes over the entry only at an address the shell has read.
+  readFragment();
+
+  const month = (of = page) =>
+    [...of.getElementsByTagName('span')].find((one) => one.getAttribute('class') === 'callabel')?.textContent;
+
   const next = [...page.getElementsByTagName('button')].find((one) => one.getAttribute('aria-label') === 'Next month');
 
-  expect(month()?.textContent).toBe('January 2099');
+  expect(month()).toBe('January 2099');
   press(next as Element);
-  expect(month()?.textContent).toBe('February 2099');
+  expect(month()).toBe('February 2099');
   expect(history.state).toEqual({ month: 2099 * 12 + 1 });
+
+  // Left before the last step had its turn to be written, which Back finds all the same.
+  history.state = { month: 2099 * 12 };
+  expect(month(drawn(h(EventsPage, { query: '' })))).toBe('February 2099');
 });
 
 test('a month opened from the foot of the last one starts under the toolbar, or at the top without it', async () => {
