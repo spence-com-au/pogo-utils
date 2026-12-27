@@ -474,7 +474,7 @@ test('the pills the clauses repeat are bounded too, as a few clauses can each re
 
   // A long list alone is one clause, and the widest two of the site's own filters come to stays well inside.
   expect(clausesFor(any(...listed('n', 1000)))).toHaveLength(1);
-  expect(clausesOf(treeOf('!filter(Legacy moves), !filter(Safe to transfer)')).error).toBeNull();
+  expect(clausesOf(treeOf('filter(Apex), filter(Legacy moves)')).error).toBeNull();
 });
 
 /*
@@ -547,7 +547,7 @@ test('a negated mega level is named for answering with less than it was asked fo
  * A buddy level is the one of the three that is a state rather than a spelling — the game answers a level search with
  * the buddy in hand where it has failed to load — so every spelling of a level is named and the bare word is not. That
  * pair is the whole of the pattern: there is no `buddy` phrase for the bug to reach, so `!buddy` is a nickname search,
- * and naming it would warn about a search the reader is not making. `buddy5` is the level *Safe to transfer* composes.
+ * and naming it would warn about a search the reader is not making.
  */
 
 test('a negated buddy level is named, and the bare word is not', () => {
