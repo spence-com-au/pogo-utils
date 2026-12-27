@@ -1,4 +1,4 @@
-/** What the heading over the results on Search counts, and which day it says the count is from. */
+/** What the heading over the results on Search counts, and which day or phone it says the count is from. */
 
 import { h } from 'preact';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -59,4 +59,12 @@ test('the count says which day it is from once the export is over a day old', ()
   // An older export does not say when it was written.
   inventoryStore.exportedOn = null;
   expect(heading('2027-12-24T12:00:00')).toBe(count);
+});
+
+test('the count says that it is of the demo phone’s Pokémon', () => {
+  const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(true);
+
+  onTestFinished(() => madeUp.mockRestore());
+  inventoryStore.rows = ROWS;
+  expect(heading('2026-12-24T21:00:00')).toBe(`${ROWS.length} of ${ROWS.length} match, from the demo`);
 });

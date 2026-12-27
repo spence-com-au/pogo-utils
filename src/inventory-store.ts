@@ -168,6 +168,9 @@ export class InventoryStore extends Store {
    */
   #madeUp = false;
 
+  /** Whether an export of the reader's own was kept as the demo phone's rows landed, or has been since. */
+  #setAside = false;
+
   /** Whether another tab has kept an export since the one the rows came from. */
   #behind = false;
 
@@ -255,6 +258,14 @@ export class InventoryStore extends Store {
     return this.#madeUp;
   }
 
+  /**
+   * Whether the reader's own Pokémon come back once the demo phone, whose rows are on show, is let go. Looked up as
+   * those land, so known a moment after.
+   */
+  get setAside(): boolean {
+    return this.#madeUp && this.#setAside;
+  }
+
   /** Has `rows` marked on the Pokédex, and tells the store's readers once they are. */
   async #mark(rows: readonly Row[]): Promise<void> {
     if (await this.#own(rows)) {
@@ -313,7 +324,10 @@ export class InventoryStore extends Store {
       this.#unsaved = null;
       this.#behind = true;
 
-      if (!this.#madeUp && !this.#busy()) {
+      if (this.#madeUp) {
+        this.#setAside = true;
+        this.emit();
+      } else if (!this.#busy()) {
         void this.restore();
       }
 
@@ -327,6 +341,7 @@ export class InventoryStore extends Store {
     this.#restoring = null;
 
     if (this.#madeUp) {
+      this.#setAside = false;
       this.emit();
     } else if (this.#reading !== 'file' && this.#reading?.serial === DEMO_SERIAL) {
       // What the demo phone's read is about to land was never in the kept copy, so only what is on show goes.
@@ -784,6 +799,13 @@ export class InventoryStore extends Store {
             this.emit();
           }
         });
+      } else {
+        void this.#readKept().then((own) => {
+          if (this.#token === token) {
+            this.#setAside = own !== null;
+            this.emit();
+          }
+        });
       }
     } else {
       if (source !== 'file' && this.#phones.phone !== source) {
@@ -909,6 +931,7 @@ export class InventoryStore extends Store {
     this.exportedOn = null;
     this.readAt = null;
     this.unkept = false;
+    this.#setAside = false;
     this.#madeUp = false;
     this.#behind = false;
   }

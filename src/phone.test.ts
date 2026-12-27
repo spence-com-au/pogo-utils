@@ -46,6 +46,28 @@ test('the Pokédex is said to be marked from them only once it is', () => {
   expect(yours().textContent).toContain(MARKED);
 });
 
+test('the demo phone’s Pokémon are named as its own, and the reader’s said to come back where some are kept', () => {
+  const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(false);
+  const setAside = vi.spyOn(inventoryStore, 'setAside', 'get').mockReturnValue(false);
+  const BACK = 'Yours come back when you disconnect the demo phone.';
+
+  onTestFinished(() => {
+    madeUp.mockRestore();
+    setAside.mockRestore();
+  });
+
+  const named = () => yours().getElementsByTagName('h2')[0]?.textContent;
+
+  expect(named()).toBe('Your Pokémon');
+
+  madeUp.mockReturnValue(true);
+  expect(named()).toBe('The demo’s Pokémon');
+  expect(yours().textContent).not.toContain(BACK);
+
+  setAside.mockReturnValue(true);
+  expect(yours().textContent).toContain(BACK);
+});
+
 test('Forget is offered for the reader’s own Pokémon with the demo phone held, and not for the demo phone’s', () => {
   const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(true);
 

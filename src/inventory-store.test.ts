@@ -1545,6 +1545,31 @@ test.each([
   expect(store.unkept).toBe(false);
 });
 
+test('the reader’s own export is said to be set aside while the demo phone’s is on show, in every tab', async () => {
+  numbered();
+
+  const { first, second } = tabs();
+  const demo = phone(async () => bytes('7'), DEMO_SERIAL).phone;
+  const says = (setAside: boolean) => vi.waitFor(() => expect(first.setAside).toBe(setAside));
+
+  await first.open(new Blob(['1']));
+  await kept([{ dex: 1 }]);
+  expect(first.setAside).toBe(false);
+
+  await phones.hold(demo);
+  await landed(first);
+  await says(true);
+
+  await second.clear();
+  await says(false);
+  await second.open(new Blob(['2']));
+  await says(true);
+
+  phones.release();
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 2 }]));
+  expect(first.setAside).toBe(false);
+});
+
 test('an export read back while the browser is still saving it is not said to be unsaved', async () => {
   numbered();
 
