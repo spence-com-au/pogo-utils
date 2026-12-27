@@ -66,6 +66,18 @@ test('a filter Copy cannot copy is offered with no search, and one no keyboard w
   ]);
 });
 
+test('a filter that uses one the reader does not have says so, unless the game could not run it anyway', () => {
+  const inner = own('Keepers', 'shiny');
+  const outer = own('Pikachu to keep', 'filter(Keepers) & pikachu');
+  const local = own('Best to keep', 'filter(Keepers) & iv(40-)');
+  const why = (...filters: OwnFilter[]) =>
+    offers(filters, EVERY_BUILT_IN).map((offer) => (offer.search === null ? offer.why : offer.search.query));
+
+  expect(why(outer)).toEqual(['missing']);
+  expect(why(local)).toEqual(['local']);
+  expect(why(inner, outer)).toEqual(['shiny', 'shiny & pikachu']);
+});
+
 test('filters are offered in the order the panel draws them, so the game lists the picked ones that way too', () => {
   const others = EVERY_BUILT_IN.filter((id) => id !== 'nundo');
   const offered = offers([own('Big ones', 'xxl')], others, [ownKey('Big ones')]);

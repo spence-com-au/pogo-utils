@@ -2,8 +2,8 @@
  * What Send to phone offers and sends: every filter in the Filters panel that is not hidden, for the reader to pick
  * from, and each one picked as the string Copy would copy, named as the panel names it, and saved only where the game
  * does not already hold it. Some cannot be picked, and say why (`Unsendable`): one that searches for nothing, as All
- * Pokémon or a reference to it does, since the game's own empty search already finds every Pokémon; and one Copy
- * cannot copy.
+ * Pokémon or a reference to it does, since the game's own empty search already finds every Pokémon; one Copy could
+ * copy but for a filter it names that this browser does not hold; and any other Copy cannot copy.
  *
  * The game's side is a `Favourites`, which the phone's walk in `src/tools/search/saved.mts` answers and the demo phone
  * answers from memory, so nothing here loads the walk.
@@ -22,8 +22,8 @@ export interface Outgoing {
   name: string;
 }
 
-/** Why a filter cannot be sent: it searches for nothing, or the game cannot run it. */
-export type Unsendable = 'everything' | 'local';
+/** Why a filter cannot be sent: it searches for nothing, lacks only a filter it names, or the game cannot run it. */
+export type Unsendable = 'everything' | 'missing' | 'local';
 
 /**
  * One filter Send to phone offers: its `filterKey`, which the pick is stored by, its name as the panel shows it, and
@@ -68,7 +68,7 @@ export function offers(own: readonly OwnFilter[], hidden: readonly string[], ord
     }
 
     if (!copyable(composed)) {
-      return { ...offer, search: null, why: 'local' };
+      return { ...offer, search: null, why: copyable({ ...composed, unknown: [] }) ? 'missing' : 'local' };
     }
 
     return { ...offer, search: { query: composed.query, name: filter.label } };

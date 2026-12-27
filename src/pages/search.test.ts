@@ -53,3 +53,10 @@ test('a backtick in a name leaves the notes under the box whole', () => {
     "This browser has no filter named [d`e], so it can't be copied. Save one under that name, or take it out.",
   ]);
 });
+
+test('the note on two filters this browser does not have says to save them under those names', () => {
+  expect(notes('filter(Raiders) & filter(Trade fodder)')).toEqual([
+    "This browser has no filters named [Raiders] and [Trade fodder], so it can't be copied. Save them under those " +
+      'names, or take them out.',
+  ]);
+});
