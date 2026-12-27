@@ -1265,11 +1265,12 @@ test('a word with a joiner writes it in front of the row taken, and leaves the c
   const word = { start: 5, end: 5, typed: '', joiner: ' & ' };
   const after = taken(text, word, { writes: 'lucky', label: 'Lucky', kind: 'Status' });
 
-  expect(after).toEqual({ text: 'shiny & lucky | group by family', written: ' & lucky', caret: 13 });
+  expect(after).toEqual({ text: 'shiny & lucky | group by family', start: 5, written: ' & lucky', caret: 13 });
 
   // An atom's row leaves the caret between its brackets, past the joiner.
   expect(taken('shiny', word, { writes: 'species()', caret: 8, label: 'Species', kind: 'Atoms' })).toEqual({
     text: 'shiny & species()',
+    start: 5,
     written: ' & species()',
     caret: 16,
   });
@@ -1302,6 +1303,33 @@ test('a row taken in front of a `!`, a bracket or an atom does not run on to it'
     // Nothing is written in front of anything else.
     ['(|, lucky)', 'water', '(water|, lucky)'],
     ['(shiny & |)', 'water', '(shiny & water|)'],
+  ] as const) {
+    expect(take(text, chosen)).toBe(after);
+  }
+});
+
+test('a row taken behind a `)` does not run on to it', () => {
+  for (const [text, chosen, after] of [
+    // Joined by an `&`, but in a list of either by its comma.
+    ['(lucky, shadow)| & fire', 'water', '(lucky, shadow) & water| & fire'],
+    ['(lucky, shadow)|', 'water', '(lucky, shadow) & water|'],
+    ['(lucky & shadow)|, fire', 'water', '(lucky & shadow), water|, fire'],
+    ['(lucky, shadow)| | sort by cp', 'water', '(lucky, shadow) & water| | sort by cp'],
+    ['((lucky, shadow)|) & fire', 'water', '((lucky, shadow) & water|) & fire'],
+
+    // However many spaces are between the two, and with a word begun there, as behind an atom.
+    ['(lucky & shadow) | , fire', 'water', '(lucky & shadow), water| , fire'],
+    ['(lucky, shadow)wat| & fire', 'water', '(lucky, shadow) & water| & fire'],
+    ['iv(40-) | & fire', 'costume()', 'iv(40-) & costume(|) & fire'],
+    ['iv(40-)wat|', 'water', 'iv(40-) & water|'],
+
+    // A `!` typed between the two still rules the row out.
+    ['(lucky, shadow)!| & fire', 'water', '(lucky, shadow) & !water| & fire'],
+    ['(lucky & shadow) !wat|, fire', 'water', '(lucky & shadow), !water|, fire'],
+
+    // With a bracket or a `!` behind the row as well, it runs on to neither.
+    ['(lucky, shadow)|(fire, grass)', 'water', '(lucky, shadow) & water| & (fire, grass)'],
+    ['(lucky, shadow)|!fire', 'water', '(lucky, shadow) & water|'],
   ] as const) {
     expect(take(text, chosen)).toBe(after);
   }
