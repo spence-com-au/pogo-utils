@@ -728,9 +728,9 @@ export function Phone() {
 
   /**
    * Turn auto-hold on or off, in this tab at once and in the rest through storage, which keeps it for the next visit
-   * too. Turned on, it tries at once, so a phone plugged in already need not be plugged in again; turned off, it leaves
-   * a phone already held alone, Disconnect being how that goes. Storage that will not take it still turns it in this
-   * tab, and says the choice will not last.
+   * too. Turned on, it tries at once, so a phone plugged in already need not be plugged in again, taking the phone turn
+   * from a tab with no phone; turned off, it leaves a phone already held alone, Disconnect being how that goes. Storage
+   * that will not take it still turns it in this tab, and says the choice will not last.
    */
   function turnAutoHold(on: boolean) {
     autoHold.enabled = on;
@@ -742,7 +742,7 @@ export function Phone() {
     );
 
     if (on) {
-      void autoHold.run();
+      void phoneTurn.hold(autoHold);
     }
   }
 
