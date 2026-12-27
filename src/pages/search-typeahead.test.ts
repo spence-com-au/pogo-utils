@@ -5,17 +5,20 @@
  * `EventTarget`, each event sent in the task a browser sends it in.
  */
 
-import { h, options } from 'preact';
+import { h, options, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import type { Owned } from '../search/complete.js';
 import { emptyView } from '../search/view.js';
 import { drawn, send as sendTo } from '../testing/drawn.js';
 import { AGAIN, useTypeahead, watchPresses, type TypeaheadInputs } from './search-typeahead.js';
 
-vi.mock('preact/hooks', async (original) => ({
-  ...(await original<object>()),
-  useEffect: (effect: () => void) => effect(),
-}));
+// Run as the page is drawn, there being no frame to wait for.
+vi.mock('preact/hooks', async (original) => {
+  const hooks = await original<typeof import('preact/hooks')>();
+
+  return { ...hooks, useEffect: hooks.useLayoutEffect };
+});
 
 /** What happened, in order: the events the page was sent, and the change once it was made. */
 let seen: string[];
@@ -300,6 +303,51 @@ test('the box scrolls to the end of a paste that goes in after a waiting joiner,
     expect(field.selectionEnd * 10).toBeGreaterThan(field.scrollLeft);
     expect(field.selectionEnd * 10).toBeLessThanOrEqual(field.scrollLeft + field.clientWidth);
   }
+});
+
+test('a word typed before the names load is offered them as they do, unless the keyboard is on a row', async () => {
+  const field = { value: '', selectionStart: 0, selectionEnd: 0 } as HTMLInputElement;
+  let box = {} as ReturnType<typeof useTypeahead>;
+
+  vi.stubGlobal('document', { addEventListener() {}, getElementById: () => null });
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  const Box = ({ owned }: { owned: Owned }) => {
+    box = useTypeahead({ known: new Map(), views: new Map(), named: [], owned } as unknown as TypeaheadInputs);
+
+    return null;
+  };
+
+  const root = drawn(h(Box, { owned: {} }));
+  const names = () => box.offered.map(({ label }) => label);
+
+  options.debounceRendering = queueMicrotask;
+  box.inputRef.current = field;
+
+  /** The rows offered for `text`, and then once the names have landed, after `key` where one is pressed between. */
+  async function landing(text: string, key?: string) {
+    render(h(Box, { owned: {} }), root);
+    Object.assign(field, { value: text, selectionStart: text.length, selectionEnd: text.length });
+    box.onInput({} as InputEvent);
+    await nextTask();
+
+    const before = names();
+
+    if (key !== undefined) {
+      box.onKeyDown({ key, preventDefault() {} } as KeyboardEvent);
+      await nextTask();
+    }
+
+    render(h(Box, { owned: { costume: ['Fall 2022'], form: ['Shinyish'] } }), root);
+    await nextTask();
+
+    return [before, names(), box.active];
+  }
+
+  expect(await landing('fall 2022')).toEqual([[], ['Fall 2022'], -1]);
+  expect(await landing('shiny')).toEqual([['Shiny'], ['Shiny', 'Shinyish'], -1]);
+  expect(await landing('shiny', 'ArrowDown')).toEqual([['Shiny'], ['Shiny'], 0]);
+  expect(await landing('')).toEqual([names(), names(), -1]);
 });
 
 test('text typed is not read while a press is down on Group or the sort, which the results could move', () => {

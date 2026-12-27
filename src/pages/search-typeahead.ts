@@ -321,13 +321,14 @@ export function useTypeahead({
   }, [active]);
 
   /**
-   * An atom's values offered again once what they come from changes under the caret: the game master landing after the
-   * reader has already typed `costume(`, or an export opened while they type.
+   * The names offered again once what they come from changes under the caret: the game master landing after the reader
+   * has already typed `costume(` or `fall 2022`, or an export opened while they type. Not for a word on its own once
+   * the keyboard is on a row, which is most often a term's and would be lost.
    */
   useEffect(() => {
     const input = inputRef.current;
 
-    if (input !== null && word?.atom !== undefined) {
+    if (input !== null && word !== null && (word.atom !== undefined || (word.typed !== '' && active === -1))) {
       offer(input.value, input.selectionStart ?? input.value.length, false);
     }
   }, [owned]);

@@ -264,10 +264,11 @@ test('the rows leading with the word come first, then the species, then the rest
   expect(writes('a').slice(0, 2)).toEqual(['adventureeffect', 'background']);
 
   // Only what nothing better fills the list with is found inside a word: `background` reaches the two backdrops whose
-  // terms end in it, and `ch` offers species rather than Psychic.
+  // terms end in it, and `ch` offers species rather than Psychic. The kind itself writes nothing.
   expect(writes('background')).toEqual([
     'background',
     'background()',
+    '',
     'locationbackground',
     'specialbackground',
     'profilebackground',
@@ -283,9 +284,63 @@ test('the first word of a name goes ahead of a later one, for a Pokémon and a t
   // Remoraid only has inside its name what the kinds of raid have as a word.
   expect(writes('raid')).toEqual(['raid', 'remoteraid', 'exraid', 'megaraid', 'primalraid', 'remoraid', '+remoraid']);
 
-  // Unknown answers to the game's `genderunknown`, which its label does not say.
+  // Unknown answers to the game's `genderunknown`, which its label does not say, as the kind's does.
   expect(writes('gen')[0]).toBe('1-151');
-  expect(writes('gend')[0]).toBe('genderunknown');
+  expect(writes('gend').slice(0, 2)).toEqual(['', 'genderunknown']);
+});
+
+test('a kind is offered once its name is typed, or the start of a word in it, to open its rows', () => {
+  const opened = (typed: string) => completions(typed).flatMap(({ opens }) => (opens === undefined ? [] : [opens]));
+  const kinds = browse('').filter(({ opens }) => opens !== undefined);
+
+  for (const kind of kinds) {
+    expect(completions(kind.label), kind.label).toContainEqual(kind);
+  }
+
+  expect(completions('region')).toEqual([kinds.find(({ label }) => label === 'Region')]);
+  expect(opened('mo')).toEqual(['Moves', 'Move type', 'Move slots']);
+  expect(opened('slot')).toEqual(['Move slots']);
+
+  // Not by the inside of a word, nor by a single letter.
+  expect(opened('ender')).toEqual([]);
+  expect(opened('m')).toEqual([]);
+});
+
+test('a filter, a costume and a form are offered by name, each as the atom that finds it', () => {
+  const owned: Owned = {
+    // One of the reader's own can share its name with one of the site's.
+    filter: ['Fall costumes', 'Tradeable', 'tradeable'],
+    costume: ['Fall 2022', 'Holiday 2016'],
+    form: ['Meadow', 'Plant', 'Fallen'],
+    shown: new Map([['Plant', new Set(['Plant Cloak'])]]),
+  };
+  const offered = (typed: string) => completions(typed, owned).map((row) => [row.writes, row.label, row.note]);
+
+  expect(offered('tradeable')).toEqual([['filter(Tradeable)', 'Tradeable', 'Filter']]);
+  expect(offered('fall 2022')).toEqual([['costume(Fall 2022)', 'Fall 2022', 'Costume']]);
+  expect(offered('meadow')).toEqual([['form(Meadow)', 'Meadow', 'Form']]);
+  expect(offered('plant cloak')).toEqual([['form(Plant)', 'Plant', 'Form']]);
+  expect(offered('fall')).toEqual([
+    ['filter(Fall costumes)', 'Fall costumes', 'Filter'],
+    ['costume(Fall 2022)', 'Fall 2022', 'Costume'],
+    ['form(Fallen)', 'Fallen', 'Form'],
+  ]);
+
+  // Behind the terms and the species that start with the word, and ahead of what has it further in.
+  expect(completions('trad', owned).map((row) => row.writes)).toEqual([
+    'tradeevolve',
+    'traded',
+    'filter(Tradeable)',
+    '#remote trade',
+  ]);
+
+  // The year of a costume is a dex number typed alone, and a mark asks for something else.
+  for (const typed of ['2016', '1-2016', 'f', '+fall', '#fall', '@fall']) {
+    expect(
+      offered(typed).filter(([, , note]) => ['Filter', 'Costume', 'Form'].includes(note ?? '')),
+      typed,
+    ).toEqual([]);
+  }
 });
 
 test('a word begun is offered a few rows at most, each saying its kind beside it', () => {
@@ -385,8 +440,8 @@ test('a name typed whole leads the values of an atom, and the rest keep their or
 
   expect(labels('tag(|', owned).filter((label) => !label.startsWith('Only'))).toEqual(owned.tag);
   expect(labels('tag(keep|', owned)).toEqual(['Keep', 'Only "Keep"', 'Keepers']);
-  expect(completions('#keep', owned.tag).map((row) => row.label)).toEqual(['Keep', 'Keepers']);
-  expect(completions('#best♂', owned.tag).map((row) => row.label)).toEqual(['Best♂', 'Best♀']);
+  expect(completions('#keep', owned).map((row) => row.label)).toEqual(['Keep', 'Keepers']);
+  expect(completions('#best♂', owned).map((row) => row.label)).toEqual(['Best♂', 'Best♀']);
 });
 
 test('a sign typed alone is offered the names with that sign, not every name', () => {

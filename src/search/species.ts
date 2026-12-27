@@ -112,7 +112,7 @@ function holding(fragment: string) {
 const LIMIT = 8;
 
 /** Shorter than this names too much of the dex for eight rows to say anything useful about it. */
-const SHORTEST = 2;
+export const SHORTEST = 2;
 
 /** The game's mark for a species and the rest of its evolutionary line, written in front of the name. */
 const FAMILY = '+';
