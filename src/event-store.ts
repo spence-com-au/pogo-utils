@@ -281,12 +281,12 @@ export class EventStore extends Store {
   restores = 0;
 
   readonly #fetchList: (url: string) => Promise<readonly FeedEvent[]>;
-
-  /** What `events` was read from: the feed, and then this repository's own. */
-  #lists: Parameters<typeof mergeEvents> = [[], []];
   #prefs: Prefs | null = null;
   #filter: CardsFilter | null = null;
   #inflight: Promise<void> | null = null;
+
+  /** What `events` was read from: the feed, and then this repository's own. */
+  #lists: Parameters<typeof mergeEvents> = [[], []];
 
   /**
    * Whether `events` came from both files. A load that lost one still draws the other, but settles nothing against it:
