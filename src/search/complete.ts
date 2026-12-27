@@ -1123,8 +1123,11 @@ const KEYWORD_ROWS: readonly Completion[] = [
   },
 ];
 
-/** What Count says on its row, as it orders nothing until the results are grouped. */
-const COUNT_HELP = 'The biggest results group first, while the results are grouped.';
+/**
+ * What Count says on its row, as it orders nothing until the results are grouped. Which groups go first is left to the
+ * end of the row, as it turns round with a `!`.
+ */
+const COUNT_HELP = 'Orders the groups by how many they hold, while the results are grouped.';
 
 /** The row for `NO_GROUPS`, which a group part takes in place of fields. */
 const NO_GROUPS_ROW: Completion = {
