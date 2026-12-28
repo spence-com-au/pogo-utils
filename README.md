@@ -1099,3 +1099,29 @@ The Events page began as a look at three sites covering the same ground, each wo
 
 The last two are built on the same [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck) mirror of Leek Duck as the
 Events page here, so an event missing from one is usually missing from all three.
+
+## License
+
+The code, the documentation and everything else made for this repository are under the [MIT License](LICENSE.md). What
+came from somebody else is not, and stays under its owner's terms:
+
+- **Niantic and The Pokémon Company** — the game's names, artwork and data:
+  [`data/game-master.json`](data/game-master.json), [`data/silhouettes.json`](data/silhouettes.json), the pictures in
+  [`data/backgrounds/`](data/backgrounds), the lists made from the game master in [`src/pokemon/`](src/pokemon) and the
+  screenshots, recordings and icons in the test fixtures.
+- **[Dittobase](https://dittobase.com/pokemon-go/backgrounds) and
+  [Bulbagarden Archives](https://archives.bulbagarden.net)** — the stills in [`backgrounds/`](backgrounds).
+- **[Leek Duck](https://leekduck.com)** — the events in [`data/events-feed.json`](data/events-feed.json), by way of
+  [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck), and the shinies in
+  [`src/pokemon/availability.json`](src/pokemon/availability.json).
+- **[PvPoke](https://github.com/pvpoke/pvpoke)** — which species are in the game, in `availability.json` as well, under
+  PvPoke's own MIT license.
+- **[Topografix](https://www.topografix.com/gpx.asp)** — the GPX schema, [`resources/gpx.xsd`](resources/gpx.xsd).
+- **[king-owl](https://github.com/king-owl/pogo-gpx-archive)** — 14 routes and 21 waypoints in [`data/`](data).
+  - Routes: Botanic Garden (Wellington), Central Park, Golden Gate Bridge, Hibiya Park, Honolulu Downtown, Memorial
+    Park, Nagai Park, Navy Pier, Parque San Pablo, Pier 39, River Park, the short route at the Royal Botanic Gardens
+    (Sydney), The Walk and Ueno Park.
+  - Waypoints: Berlin, Boston, Chicago, Dubai, London, Los Angeles, Melbourne, Mexico City, Moscow, Munich, New York
+    City, Osaka, Paris, Pier 39, San Francisco, Santa Monica Pier, Seoul, Sydney, Taipei City, Tokyo and Zaragoza.
+- **arspoofing** — four routes in [`data/`](data): City Centre (Dortmund), Fort Canning Park, the long route at the
+  Royal Botanic Gardens (Sydney) and Westfalenpark.
