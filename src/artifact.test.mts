@@ -222,10 +222,11 @@ test('a copy refuses to land on something the build already wrote', () => {
   expect(readFileSync(join(dist, 'deep/to.txt'), 'utf8')).toBe('new');
 });
 
-test('VENDORED is the worker and the three cores, each a file installed under node_modules', () => {
+test('VENDORED is the worker, its license and the three cores, each a file installed under node_modules', () => {
   expect(Object.keys(VENDORED).sort()).toEqual(
     [
       'worker.min.js',
+      'worker.min.js.LICENSE.txt',
       'tesseract-core-lstm.wasm.js',
       'tesseract-core-relaxedsimd-lstm.wasm.js',
       'tesseract-core-simd-lstm.wasm.js',

@@ -6,13 +6,18 @@
  * `index.html` already points at — and the pages' entry points are read off those tags rather than listed here, so the
  * two cannot drift. The Worker's, which no markup names, is added from `BATTLE_WORKER`, which the page that starts it
  * reads too. `scripts/assemble.mts` runs after this and checks every local `src=` resolves inside the artifact.
+ *
+ * It also writes `licenses.txt`, the license of every library the site ships: those bundled here, which only this
+ * build's metafile lists, and those `assemble.mts` copies.
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 import ts from 'typescript';
+import { VENDORED } from '../src/artifact.mts';
 import { BATTLE_WORKER, DIST } from '../src/generated.ts';
+import { licensesOf } from '../src/licenses.mts';
 
 const OUT = join(DIST, 'src');
 
@@ -157,5 +162,7 @@ if (tesseract.length > 0) {
 }
 
 const modules = new Set(Object.values(outputs).flatMap((output) => Object.keys(output.inputs)));
+
+writeFileSync(join(DIST, 'licenses.txt'), licensesOf([...modules, ...Object.values(VENDORED)]));
 
 console.log(`${entryPoints.length} entry point(s) bundled into ${OUT}/ from ${modules.size} module(s).`);

@@ -1125,3 +1125,6 @@ came from somebody else is not, and stays under its owner's terms:
     City, Osaka, Paris, Pier 39, San Francisco, Santa Monica Pier, Seoul, Sydney, Taipei City, Tokyo and Zaragoza.
 - **arspoofing** — four routes in [`data/`](data): City Centre (Dortmund), Fort Canning Park, the long route at the
   Royal Botanic Gardens (Sydney) and Westfalenpark.
+
+The libraries the site ships keep their own licenses, which the build publishes as `licenses.txt`. It reads them out of
+the packages it bundled or copied from, and fails where one has none.

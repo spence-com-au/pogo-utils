@@ -41,12 +41,15 @@ export const PUBLISHED = [
  * default, so the version the build was tested with is the one served: its worker script, and the three LSTM-only
  * cores the worker picks between by what the browser's WebAssembly supports — relaxed SIMD, SIMD, or neither. Each is
  * some 4 MB with the WebAssembly inlined, and a browser fetches the one it runs. A missing file fails the copy.
+ *
+ * The worker's first line sends a reader to the license file beside it, so that comes too.
  */
 const tesseract = createRequire(import.meta.url).resolve('tesseract.js');
 const core = dirname(createRequire(tesseract).resolve('tesseract.js-core/package.json'));
 
 export const VENDORED: Record<string, string> = {
   [`${TESSERACT_VENDOR}worker.min.js`]: join(dirname(tesseract), '../dist/worker.min.js'),
+  [`${TESSERACT_VENDOR}worker.min.js.LICENSE.txt`]: join(dirname(tesseract), '../dist/worker.min.js.LICENSE.txt'),
   ...Object.fromEntries(
     ['tesseract-core-relaxedsimd-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract-core-lstm.wasm.js'].map(
       (name) => [`${TESSERACT_VENDOR}${name}`, join(core, name)],

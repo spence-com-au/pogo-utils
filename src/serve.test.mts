@@ -62,6 +62,7 @@ const SERVABLE: Record<string, string> = {
   'favicon.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
   'src/tools/battle/fixtures/demo.h264': 'not really H.264 either',
   'backgrounds/still.webp': 'not really a WebP',
+  'licenses.txt': 'not really a license',
 };
 
 /**
@@ -69,7 +70,7 @@ const SERVABLE: Record<string, string> = {
  * there says nothing about an allowlist, and a stream error needs a `statSync` that succeeded first.
  */
 const EXTRAS: Record<string, string> = {
-  'probe.txt': 'an extension the table has no entry for',
+  'probe.zzz': 'an extension the table has no entry for',
   'locked.json': '{ "readable": false }',
 };
 
@@ -210,8 +211,8 @@ test('answers HEAD with the type and no body', async () => {
 test('refuses a file it has no type for, and one that is not there', async () => {
   const { url } = await serve(workspace());
 
-  /* `probe.txt` is on disk, so this 404 is the allowlist's rather than the filesystem's. */
-  expect((await fetch(url('/probe.txt'))).status).toBe(404);
+  /* `probe.zzz` is on disk, so this 404 is the allowlist's rather than the filesystem's. */
+  expect((await fetch(url('/probe.zzz'))).status).toBe(404);
   expect((await fetch(url('/nothing.html'))).status).toBe(404);
 });
 
