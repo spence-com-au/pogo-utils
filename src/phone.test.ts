@@ -216,6 +216,41 @@ test('a Forget whose marks could not be looked up deletes nothing and says what 
   expect(cleared).not.toHaveBeenCalled();
 });
 
+test('Forget asks about one Pokémon as one, whether or not its trainer is known', () => {
+  /** The question's heading, what is under it and its tick box. */
+  const asks = (name: string | null, rows: number) => {
+    Object.assign(inventoryStore, { rows: Array(rows).fill({}), trainer: name && { name } });
+
+    const question = [...drawn(h(Phone, null)).getElementsByTagName('dialog')].at(-1) as Element;
+
+    return ['h2', 'p', 'label'].map((tag) => question.getElementsByTagName(tag)[0]?.textContent);
+  };
+
+  onTestFinished(() => void Object.assign(inventoryStore, { trainer: null }));
+  inventoryStore.folder = null;
+
+  const ONE = [
+    'It goes from this browser, in every tab. You can open the export again to bring this Pokémon back. The Pokédex ' +
+      'keeps its marks.',
+    'Take off the marks for this Pokémon too, even ones you made yourself',
+  ];
+
+  expect(asks(null, 1)).toEqual(['Forget this Pokémon?', ...ONE]);
+  expect(asks('Ash', 1)).toEqual(['Forget Ash’s 1 Pokémon?', ...ONE]);
+  expect(asks(null, 2)).toEqual([
+    'Forget these 2 Pokémon?',
+    'They go from this browser, in every tab. You can open the export again to bring these Pokémon back. The Pokédex ' +
+      'keeps its marks.',
+    'Take off the marks for these Pokémon too, even ones you made yourself',
+  ]);
+
+  inventoryStore.folder = { name: 'PGSharp', asks: true };
+  expect(asks(null, 1)[1]).toBe(
+    'It goes from this browser, in every tab, and so does the folder PGSharp saves in. You can choose the folder ' +
+      'again to bring this Pokémon back. The Pokédex keeps its marks.',
+  );
+});
+
 /** Has the site open in Chrome on an Android phone, which can keep a folder picked. */
 function onAndroid() {
   vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 10; K)', maxTouchPoints: 5 });
