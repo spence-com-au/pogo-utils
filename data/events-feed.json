@@ -1,17 +1,5 @@
 [
   {
-    "eventID": "chingling-hatch-day-2026",
-    "name": "Chingling Hatch Day",
-    "eventType": "event",
-    "heading": "Event",
-    "link": "https://leekduck.com/events/chingling-hatch-day-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-12-26-chingling-hatch-day-2026/chingling-hatch-day-2026.jpg",
-    "start": "2026-12-26T11:00:00.000",
-    "end": "2026-12-26T17:00:00.000",
-    "renamedFrom": ["hatch-day-december-2026"],
-    "added": "2026-12-04T08:40:46.350Z"
-  },
-  {
     "eventID": "choose-your-path-daydream-destinations-2027-01-12",
     "name": "Choose Your Path: Daydream Destinations (January 12, 2027)",
     "eventType": "choose-your-path",
