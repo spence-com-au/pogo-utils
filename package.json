@@ -2,6 +2,7 @@
   "name": "pogo-utils",
   "type": "module",
   "private": true,
+  "license": "MIT",
   "bin": {
     "battle": "scripts/battle.mts",
     "inventory": "scripts/inventory.mts",
