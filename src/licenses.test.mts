@@ -37,7 +37,7 @@ test('a file belongs to the innermost package around it, and one of the site’s
   expect(packageOf('src/main.tsx')).toBeUndefined();
 });
 
-test('each package is listed once by name, whatever its license file is called, and the site’s own files not at all', () => {
+test('each package is listed once, whatever its license file is called, and the site’s own files not at all', () => {
   const at = installed({
     'b/package.json': manifest('b'),
     'b/license': 'License of b\n',
