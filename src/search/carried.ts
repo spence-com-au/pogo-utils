@@ -6,19 +6,35 @@
  * tells somebody else's filter from the reader's own as it was before they saved it again. So the page uses theirs,
  * says that the link's is different and offers it. Only where they have none of that name is the link's search put in
  * its place, as opening up the pill would do.
+ *
+ * **A built-in's name with no search beside it means the built-in**, since a link has the search of each filter of the
+ * sender's own. So the page tells a filter of the reader's own by that name apart from it as from a carried search, and
+ * naming a built-in makes no link longer. An older link has no searches, and is read so whatever its sender meant.
  */
 
 import { atomsIn, unquoted } from './atoms.js';
-import { allOpened, isReference, keyOf, loadOwnFilters, ownSearches, type Lookup, type OwnFilter } from './filters.js';
+import {
+  allOpened,
+  isReference,
+  keyOf,
+  loadOwnFilters,
+  lookup,
+  ownSearches,
+  type Lookup,
+  type OwnFilter,
+} from './filters.js';
 import { laidOut } from './layout.js';
 import { levels } from './parse.js';
-import { carriedIn, fromFragment, toFragment, treeText, type State } from './query.js';
+import { carriedIn, fromFragment, isPartial, toFragment, treeText, type State } from './query.js';
 import { NESTING, type Node } from './tree.js';
+
+/** Each built-in's search by its name, laid out as a carried one is. */
+const BUILT_INS: Lookup = new Map([...lookup([])].map(([name, search]) => [name, laidOut(search)]));
 
 /** The page's state, with what came in its link. */
 export interface LinkedState extends State {
   /**
-   * The carried searches that are not the reader's own of that name, and the tree they came with. With any other tree
+   * The link's searches that are not the reader's own of that name, and the tree they came with. With any other tree
    * the search is the reader's own, and its link carries their filters.
    */
   carried?: { tree: Node; searches: Lookup };
@@ -49,12 +65,23 @@ const carriedWith = ({ tree, carried }: LinkedState): Lookup =>
  * A carried search goes unused where the search would nest too deep for a link with it put in. None goes into another,
  * whoever wrote the link having put in what each names: a hand-made one could have the search double with every one. So
  * each can be tried alone, those that fit being no deeper together.
+ *
+ * A built-in that one of the reader's own shares a name with is opened up where a carried search names it, as the name
+ * would find theirs. Where the search itself names it, the built-in counts as carried, but not in a link that may be
+ * without a search it should have: one cut short, or one of the reader's own whose filter nests too deep for a link.
  */
 export function arrived(fragment: string, own: readonly OwnFilter[] = loadOwnFilters()): LinkedState {
   const state = fromFragment(fragment);
   const tree = laidOut(state.tree);
   const theirs = ownSearches(tree, own);
-  const inLink = new Map([...carriedIn(fragment).searches].map(([name, search]) => [name, laidOut(search)]));
+  const shared = new Map([...BUILT_INS].filter(([name]) => own.some(({ label }) => keyOf(label) === name)));
+  const named = [...shared].filter(([name]) => !isPartial(fragment) && levels(theirs.get(name) ?? tree) <= NESTING);
+
+  const carried = [...carriedIn(fragment).searches].map(
+    ([name, search]) => [name, laidOut(allOpened(search, shared))] as const,
+  );
+
+  const inLink = new Map([...named, ...carried]);
   const holding = (some: [string, Node][]) => laidOut(allOpened(tree, new Map(some)));
   const others = unlike(inLink, theirs).filter((one) => levels(holding([one])) <= NESTING);
   const opened = holding(others.filter(([name]) => !theirs.has(name)));
@@ -65,10 +92,11 @@ export function arrived(fragment: string, own: readonly OwnFilter[] = loadOwnFil
 
 /**
  * The fragment a state is linked as, with the search of each of the reader's own filters it names. Where the link it
- * came in had another, that one stays until the search changes, for the page to offer again after a reload.
+ * came in had another, that one stays until the search changes, for the page to offer again after a reload. A search
+ * that is the built-in's of that name is left out, which is what the name alone means.
  */
 export const linkOf = (state: LinkedState, own: readonly OwnFilter[]): string =>
-  toFragment(state, new Map([...ownSearches(state.tree, own), ...carriedWith(state)]));
+  toFragment(state, new Map(unlike(new Map([...ownSearches(state.tree, own), ...carriedWith(state)]), BUILT_INS)));
 
 /**
  * The searches in the link that are not the reader's own of that name, and the names as the search first has them.

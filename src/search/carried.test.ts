@@ -8,7 +8,7 @@ import { expect, test } from 'vitest';
 
 import { shape, treeOf } from '../testing/search.js';
 import { arrived, differing, linkOf } from './carried.js';
-import type { OwnFilter } from './filters.js';
+import { lookup, type OwnFilter } from './filters.js';
 import { laidOut } from './layout.js';
 import { emptyState, isPartial, toFragment } from './query.js';
 import { group, NESTING, type Node } from './tree.js';
@@ -29,6 +29,15 @@ function opened(sent: string, ...mine: OwnFilter[]) {
 
   return { pills: shape(state.tree), others: differing(state, mine).names, link: linkOf(state, mine) };
 }
+
+/** `count` groups one inside another, each with a pill beside it. */
+const nested = (count: number) =>
+  Array.from({ length: count - 1 }, (_, level) => (level % 2 === 0 ? 'any' : 'all')).reduce<Node>(
+    (within, junction) => group(junction, [treeOf('lucky'), within]),
+    group('all', [treeOf('shiny'), treeOf('4*')]),
+  );
+
+const inner = own('Inner', nested(NESTING - 1));
 
 const transfer = own('Transfer', '0*,1* & !shiny');
 const later = own('Transfer', '0*,1*,2*');
@@ -110,6 +119,50 @@ test('a filter the reader has another of is theirs, and the link keeps the other
   expect(linkOf(changed, [later])).toBe(linkTo('filter(Transfer) & !lucky', later));
 });
 
+test('a built-in in a link is told apart from a filter of the reader’s own by that name, which is used', () => {
+  const sent = linkTo('filter(Nundo) & !traded');
+  const mine = own('nundo', 'shiny');
+  const pills = { all: ['filter(Nundo)', '!traded'] };
+  const builtIn = shape(laidOut(lookup([]).get('nundo') ?? group('all', [])));
+
+  // The address stays the link's, for a reload to say so again.
+  expect(opened(sent, mine)).toEqual({ pills, others: ['Nundo'], link: sent });
+  expect(opened(sent)).toEqual({ pills, others: [], link: sent });
+  expect(opened(sent, own('Nundo 🔥', 'shiny')).others).toEqual([]);
+
+  const state = arrived(sent, [mine]);
+
+  expect(shape(differing(state, [mine]).searches.get('nundo') as Node)).toEqual(builtIn);
+
+  // The reader's own link has their search, and so does this one once they change what it asks.
+  const theirs = linkTo('filter(Nundo) & !traded', mine);
+
+  expect(opened(theirs, mine)).toEqual({ pills, others: [], link: theirs });
+  expect(linkOf({ ...state, tree: laidOut(treeOf('filter(Nundo)')) }, [mine])).toBe(linkTo('filter(Nundo)', mine));
+
+  // Theirs can be the same search, which needs none in a link.
+  const alike = { label: 'Nundo', fragment: toFragment(holding(lookup([]).get('nundo') as Node)) };
+
+  expect(opened(sent, alike)).toEqual({ pills, others: [], link: sent });
+
+  // Saved with the page open, it is what they want of the name from then on.
+  expect(differing(arrived(sent, []), [mine]).names).toEqual([]);
+
+  // In a filter the link carries, the name is opened up, whether they have that filter or not.
+  const outer = own('Transfer', 'filter(Nundo)');
+  const around = linkTo('filter(Transfer)', outer);
+
+  expect(opened(around, mine).pills).toEqual(builtIn);
+  expect(opened(around, mine, outer).others).toEqual(['Transfer']);
+  expect(opened(around, outer).others).toEqual([]);
+
+  // Not where the link can have had a search for the name: cut short, or their own with one nested too deep for a link.
+  const deep = own('Nundo', '(filter(Inner), shiny) & lucky');
+
+  expect(opened(`${sent}&f=nundo.A2_Tshiny`, mine).others).toEqual([]);
+  expect(opened(linkTo('filter(Nundo)', inner, deep), inner, deep).others).toEqual([]);
+});
+
 test('each of two filters in one link is looked for by its own name, and said once however it is written', () => {
   const raids = own('Raids', '4*');
   const both = linkTo('filter(Transfer), filter(raids) & !filter("Raids")', transfer, raids);
@@ -176,15 +229,6 @@ test('a search in a link is not put in another, which a hand-made link could hav
     link: 'q=A2_Xfilter.n1_X!filter.n1',
   });
 });
-
-/** `count` groups one inside another, each with a pill beside it. */
-const nested = (count: number) =>
-  Array.from({ length: count - 1 }, (_, level) => (level % 2 === 0 ? 'any' : 'all')).reduce<Node>(
-    (within, junction) => group(junction, [treeOf('lucky'), within]),
-    group('all', [treeOf('shiny'), treeOf('4*')]),
-  );
-
-const inner = own('Inner', nested(NESTING - 1));
 
 test('a filter nested too deep for a link is left as a name', () => {
   const deepest = own('Deepest', 'filter(Inner), shiny');
