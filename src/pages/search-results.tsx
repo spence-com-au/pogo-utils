@@ -57,7 +57,7 @@ import {
   type Fact,
   type OpenMon,
 } from '../search/detail.js';
-import { cloudsOver, resultsOf, shownName, sorted, sprites, whyUnchecked } from '../search/results.js';
+import { cloudsOver, resultsOf, shownName, sorted, sprites, tellsApart, whyUnchecked } from '../search/results.js';
 import type { PictureCard } from '../search/picture.js';
 import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import {
@@ -65,6 +65,7 @@ import {
   falling,
   GROUP_FIELDS,
   isDefaultSort,
+  sortInGroup,
   sortKeys,
   SORTS,
   sortOf,
@@ -811,21 +812,21 @@ function Adding({
  * The sort as a row of pills beside the Group button, one to each key, in the order they apply: each key after the
  * first orders only what the keys before it leave level. Pressing a pill turns its key the other way, its arrow showing
  * which, and its ✕ takes it off, but for the default Recent, where there is nothing to take off. **+** adds a key from
- * the orders not in use, `withKey` saying where. Count is offered only while the cards are groups.
+ * the orders not in use, `withKey` saying where, but for one that `orders` says would leave the cards as they are.
  *
  * Each press is handed up as a change to the sort there is by then: one straight after typing in the Search box has the
  * box read first, and is not to undo a sort typed there.
  */
 export function Sorting({
   sort,
-  grouped,
+  orders,
   onSort,
 }: {
   sort: readonly SortKey[];
-  grouped: boolean;
+  orders: (by: Sort) => boolean;
   onSort: (change: (sort: readonly SortKey[]) => SortKey[]) => void;
 }) {
-  const unused = SORTS.filter(({ id }) => (grouped || id !== 'count') && !sort.some(({ by }) => by === id));
+  const unused = SORTS.filter(({ id }) => orders(id) && !sort.some(({ by }) => by === id));
   const fresh = isDefaultSort(sort);
 
   return (
@@ -1856,8 +1857,9 @@ export function Results({
   const heading = headingOf(total);
   const listed: readonly (Row | ResultsGroup)[] = opened?.rows ?? groups ?? ungrouped;
 
-  // Count orders groups, so the sort goes without it over the Pokémon of an open one, which it would leave as they are.
-  const ofGroups = groups !== null && opened === null;
+  // Over the Pokémon of an open group the sort goes without a key they are all alike by, as those of one species are by
+  // Pokédex: a press on it would move none of them, and turn round the groups the reader goes back to.
+  const orders = (by: Sort) => (opened === null ? groups !== null || by !== 'count' : tellsApart(opened.rows, by));
 
   return (
     <section ref={sectionRef} class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
@@ -1879,11 +1881,14 @@ export function Results({
         {!folded && (
           <div class="arrange">
             <Grouping view={view} onGroup={onGroup} />
-            <Sorting
-              sort={sortKeys(sort, ofGroups)}
-              grouped={ofGroups}
-              onSort={(change) => onSort(ofGroups ? change : (was) => changedInGroup(was, change))}
-            />
+            {/* Recent tells any two Pokémon apart, so it orders nothing only in a group of one. */}
+            {orders('recent') && (
+              <Sorting
+                sort={opened === null ? sortKeys(sort, groups !== null) : sortInGroup(sort, orders)}
+                orders={orders}
+                onSort={(change) => onSort(opened === null ? change : (was) => changedInGroup(was, orders, change))}
+              />
+            )}
             {matches !== null && matches.length > 0 && (
               <SavePicture
                 listed={listed}

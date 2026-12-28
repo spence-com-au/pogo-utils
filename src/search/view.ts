@@ -94,23 +94,34 @@ export function withKey(sort: readonly SortKey[], by: Sort): SortKey[] {
 export const turned = (sort: readonly SortKey[], by: Sort): SortKey[] =>
   sort.map((key) => (key.by === by ? { ...key, reversed: !key.reversed } : key));
 
+/** The sort over the Pokémon of an open results group: its keys that `orders` says order them, or Recent for none. */
+export const sortInGroup = (sort: readonly SortKey[], orders: (by: Sort) => boolean): SortKey[] =>
+  sortKeys(
+    sort.filter(({ by }) => orders(by)),
+    false,
+  );
+
 /**
- * The sort with `change` made to the keys that order the Pokémon of an open results group, which are all but Count.
- * Count keeps its place among them, for the groups the reader goes back to. The default Recent stands in for no key
- * there, so it is not written beside Count.
+ * The sort with `change` made to the keys that order the Pokémon of an open results group, as `sortInGroup` picks them.
+ * The others keep their places among them, for the groups the reader goes back to. The default Recent stands in for no
+ * key there, so it is not written beside them.
  */
-export function changedInGroup(sort: readonly SortKey[], change: (sort: readonly SortKey[]) => SortKey[]): SortKey[] {
-  const keys = change(sortKeys(sort, false));
-  const at = sort.findIndex(({ by }) => by === 'count');
-  const count = sort[at];
+export function changedInGroup(
+  sort: readonly SortKey[],
+  orders: (by: Sort) => boolean,
+  change: (sort: readonly SortKey[]) => SortKey[],
+): SortKey[] {
+  const keys = change(sortInGroup(sort, orders));
+  const others = sort.filter(({ by }) => !orders(by));
 
-  if (count === undefined) {
-    return keys;
-  }
+  return others.reduce(
+    (merged, key) => {
+      const before = sort.slice(0, sort.indexOf(key)).filter(({ by }) => merged.some((one) => one.by === by));
 
-  const before = sort.slice(0, at).filter(({ by }) => keys.some((key) => key.by === by));
-
-  return (isDefaultSort(keys) ? [] : keys).toSpliced(before.length, 0, count);
+      return merged.toSpliced(before.length, 0, key);
+    },
+    others.length > 0 && isDefaultSort(keys) ? [] : keys,
+  );
 }
 
 /**

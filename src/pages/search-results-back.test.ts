@@ -146,13 +146,16 @@ test('Back closes the details, and then the group', () => {
   expect(at).toBe(0);
 });
 
-test('an open group leaves Count out of its sort, and a press there leaves the biggest group first', () => {
-  const pills = () =>
-    [...page.getElementsByTagName('button')]
-      .filter((one) => one.getAttribute('class') === 'turn')
-      .map(({ textContent }) => textContent);
-  const first = () => page.getElementsByTagName('li')[0]?.textContent;
+/** The keys the sort shows, each with its arrow. */
+const pills = () =>
+  [...page.getElementsByTagName('button')]
+    .filter((one) => one.getAttribute('class') === 'turn')
+    .map(({ textContent }) => textContent);
 
+/** What the card of the first group, or of the first Pokémon of an open one, says. */
+const first = () => page.getElementsByTagName('li')[0]?.textContent;
+
+test('an open group leaves Count out of its sort, and a press there leaves the biggest group first', () => {
   sort = keys('count');
   open();
   expect(pills()).toEqual(['Count ↓']);
@@ -167,6 +170,40 @@ test('an open group leaves Count out of its sort, and a press there leaves the b
   back();
   expect(pills()).toEqual(['Count ↓', 'Recent ↓']);
   expect(first()).toBe('2Pikachu');
+});
+
+test('an open group sorts by what its Pokémon differ by, and a press there leaves the groups in Pokédex order', () => {
+  const offered = () =>
+    [...(page.getElementsByTagName('fieldset')[1]?.getElementsByTagName('button') ?? [])].map(
+      ({ textContent }) => textContent,
+    );
+
+  sort = keys('-number,shiny');
+  open();
+  expect(pills()).toEqual(['Pokédex ↓', 'Shiny ↓']);
+  expect(offered()).toEqual(['Recent', 'Favourite', 'HP', 'CP', 'Name', 'Count']);
+
+  const groups = first();
+
+  // Two Pikachu, neither of them shiny nor with a nickname.
+  choose('2Pikachu');
+  expect(pills()).toEqual(['Recent ↑']);
+  expect(offered()).toEqual(['Favourite', 'HP', 'CP']);
+
+  const newest = first();
+
+  choose('Recent');
+  expect(pills()).toEqual(['Recent ↓']);
+  expect(first()).not.toBe(newest);
+
+  back();
+  expect(pills()).toEqual(['Pokédex ↓', 'Shiny ↓', 'Recent ↓']);
+  expect(first()).toBe(groups);
+
+  // One Pokémon has no order to be in.
+  choose('1Charmander');
+  expect(pills()).toEqual([]);
+  expect(offered()).toEqual([]);
 });
 
 test('Copy a search for these keeps the search the open group is in', async () => {

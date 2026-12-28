@@ -217,7 +217,7 @@ test('Copy a search for these says what came of each press, in a region that was
 
 test.each([
   ['Group', () => h(Grouping, { view: { group: [], sort: [] }, onGroup() {} })],
-  ['+', () => h(Sorting, { sort: [], grouped: false, onSort() {} })],
+  ['+', () => h(Sorting, { sort: [], orders: () => true, onSort() {} })],
 ])('the list %s opens has a layer behind it, which a press shuts it on', (name, controls) => {
   vi.stubGlobal('innerWidth', 390);
   vi.stubGlobal('addEventListener', () => {});
@@ -250,7 +250,7 @@ test('a ✕ on a sort pressed again in the same place takes out the next, and tu
       { by: 'hp', reversed: false },
     ]);
 
-    return h(Sorting, { sort, grouped: false, onSort: setSort });
+    return h(Sorting, { sort, orders: () => true, onSort: setSort });
   }
 
   const page = drawn(h(Sorted, null));

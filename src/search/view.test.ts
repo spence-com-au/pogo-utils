@@ -51,18 +51,29 @@ test('a key turned runs the other way in its place, and one the sort does not ho
   expect(turned(keys('name'), 'recent')).toEqual(keys('name'));
 });
 
-test('a change to the sort in an open group is made to the keys but Count, which keeps its place among them', () => {
-  const changed = (sort: string, change: (was: readonly SortKey[]) => SortKey[]) => changedInGroup(keys(sort), change);
+test('a change to the sort in an open group leaves the keys that do not order its Pokémon in their places', () => {
+  /** The change made where every Pokémon of the group is one species, and none of them is shiny. */
+  const changed = (sort: string, change: (was: readonly SortKey[]) => SortKey[]) =>
+    changedInGroup(keys(sort), (by) => !['count', 'number', 'shiny'].includes(by), change);
 
-  // Recent orders the Pokémon where Count is alone, and is a key of the sort only once the reader turns it.
+  // Recent orders the Pokémon where no key does, and is a key of the sort only once the reader turns it.
   expect(changed('count', (was) => turned(was, 'recent'))).toEqual(keys('count,-recent'));
   expect(changed('count,-recent', (was) => turned(was, 'recent'))).toEqual(keys('count'));
   expect(changed('count,-recent', (was) => was.filter(({ by }) => by !== 'recent'))).toEqual(keys('count'));
   expect(changed('-count', (was) => withKey(was, 'cp'))).toEqual(keys('-count,cp'));
+  expect(changed('-number,count,shiny', (was) => turned(was, 'recent'))).toEqual(keys('-number,count,shiny,-recent'));
 
-  expect(changed('number,count,cp', (was) => turned(was, 'cp'))).toEqual(keys('number,count,-cp'));
-  expect(changed('number,count,cp', (was) => withKey(was, 'hp'))).toEqual(keys('number,count,cp,hp'));
-  expect(changed('number,count,cp', (was) => was.filter(({ by }) => by !== 'number'))).toEqual(keys('count,cp'));
+  expect(changed('name,count,cp', (was) => turned(was, 'cp'))).toEqual(keys('name,count,-cp'));
+  expect(changed('name,count,cp', (was) => withKey(was, 'hp'))).toEqual(keys('name,count,cp,hp'));
+  expect(changed('name,count,cp', (was) => was.filter(({ by }) => by !== 'name'))).toEqual(keys('count,cp'));
+
+  const several = 'number,cp,-shiny,name,count,recent';
+
+  expect(changed(several, (was) => turned(was, 'name'))).toEqual(keys('number,cp,-shiny,-name,count,recent'));
+  expect(changed(several, (was) => withKey(was, 'hp'))).toEqual(keys('number,cp,-shiny,name,count,hp,recent'));
+  expect(changed(several, (was) => was.filter(({ by }) => by !== 'cp'))).toEqual(
+    keys('number,-shiny,name,count,recent'),
+  );
 
   expect(changed('cp', (was) => turned(was, 'cp'))).toEqual(keys('-cp'));
 });
