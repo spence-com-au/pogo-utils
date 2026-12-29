@@ -232,6 +232,33 @@ test('a phone that refuses the connection says why', async () => {
   await says('Could not connect: the phone is in use');
 });
 
+test('a chooser closed with nothing picked says what to check, until a phone is held', async () => {
+  mocks.useEffect.mockReset();
+
+  const { bar, pressed, says } = openPanel();
+  const links = [...bar.getElementsByTagName('a')].map((link) => [link.textContent, link.getAttribute('href')]);
+
+  /** Runs what the panel does for whatever is first among `deps`. */
+  const follow = (first: unknown) =>
+    mocks.useEffect.mock.calls.filter(([, deps]) => deps?.[0] === first).forEach(([effect]) => effect());
+
+  expect(links).toEqual([['USB debugging', 'https://developer.android.com/studio/debug/dev-options']]);
+
+  mocks.loadChunk.mockResolvedValue({ connect: () => Promise.resolve(null) });
+  pressed('Connect');
+  await says('Phone not listed? Check that USB debugging is on.');
+
+  // One the site was allowed before is held by itself once its switch is on. Left unread, there being nothing to read.
+  const phone = { serial: '1', name: 'Pixel 8' };
+
+  onTestFinished(() => void Object.assign(phoneStore, { phone: null, unread: null }));
+  follow(phoneStore);
+  Object.assign(phoneStore, { phone, unread: phone.serial });
+  phoneStore.emit();
+  follow(phone);
+  expect([...bar.getElementsByTagName('p')].filter((p) => p.getAttribute('role') === 'alert')).toEqual([]);
+});
+
 test('a Forget whose marks could not be looked up deletes nothing and says what to do', async () => {
   const cleared = vi.spyOn(inventoryStore, 'clear').mockResolvedValue();
   const { bar, pressed, says } = openPanel();

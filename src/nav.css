@@ -414,6 +414,10 @@
   line-height: 1.5;
 }
 
+.menu-note a {
+  color: var(--track);
+}
+
 .menu-actions {
   display: flex;
   flex-wrap: wrap;

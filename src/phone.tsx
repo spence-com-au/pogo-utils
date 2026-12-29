@@ -53,6 +53,7 @@ import { useStore } from './store.js';
 import { tabChannel } from './tab-channel.js';
 import { ticked } from './ticked.js';
 import { PGSTATS } from './tools/inventory/pgstats.mts';
+import { UsbDebugging } from './usb-debugging.js';
 
 /** Why this browser cannot connect a phone, or null where it can: fixed for the page's life, so asked once. */
 const unsupported = noWebUsb();
@@ -111,6 +112,9 @@ const pressed = leftAt(PRESSED);
 
 /** Said after a reload for a press of Connect, since only a press has the browser show its chooser. */
 const ONCE_MORE = { message: 'The page had to load again first. Press Connect once more.' };
+
+/** Said once the browser's chooser is closed with nothing picked, as it is where it listed no phone. */
+const NOT_LISTED = { message: 'Phone not listed? Check that USB debugging is on.' };
 
 /**
  * A chunk the panel, a press in it or Send to phone waits on, through `loadChunk`, with its `carry`. Why one did not
@@ -645,7 +649,7 @@ export function Phone() {
   // A phone can be held by itself or by another tab before Connect is pressed again, which takes Connect away.
   useEffect(() => {
     if (phone !== null || elsewhere !== null) {
-      setStatus((was) => (was === ONCE_MORE ? null : was));
+      setStatus((was) => (was === ONCE_MORE || was === NOT_LISTED ? null : was));
     }
   }, [phone, elsewhere]);
 
@@ -769,7 +773,7 @@ export function Phone() {
       // The chooser dismissed, or a phone picked in it that this page still has claimed, as one disconnected a moment
       // ago may be.
       if (picked === null) {
-        setStatus(null);
+        setStatus(NOT_LISTED);
         return;
       }
 
@@ -968,7 +972,11 @@ export function Phone() {
             ) : phone === null ? (
               !mobile && (
                 <p class="menu-note">
-                  {unsupported ?? 'Plug in an Android phone with USB debugging on, then connect it.'}
+                  {unsupported ?? (
+                    <>
+                      Plug in an Android phone with <UsbDebugging /> on, then connect it.
+                    </>
+                  )}
                 </p>
               )
             ) : known?.about ? (
