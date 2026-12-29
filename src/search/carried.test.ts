@@ -7,8 +7,8 @@
 import { expect, test } from 'vitest';
 
 import { shape, treeOf } from '../testing/search.js';
-import { arrived, differing, linkOf } from './carried.js';
-import { lookup, type OwnFilter } from './filters.js';
+import { arrived, differing, linkOf, withRenames } from './carried.js';
+import { lookup, renames, type OwnFilter } from './filters.js';
 import { laidOut } from './layout.js';
 import { emptyState, isPartial, toFragment } from './query.js';
 import { group, NESTING, type Node } from './tree.js';
@@ -117,6 +117,22 @@ test('a filter the reader has another of is theirs, and the link keeps the other
 
   expect(differing(changed, [later]).names).toEqual([]);
   expect(linkOf(changed, [later])).toBe(linkTo('filter(Transfer) & !lucky', later));
+});
+
+test('a filter renamed is so in the search too, and what the link has under its old name is still offered', () => {
+  const state = arrived(link, [later]);
+  const mine = [own('Junk', '0*,1*,2*')];
+  const renamed = withRenames(state, renames([later], 'Transfer', 'Junk'));
+
+  expect(shape(renamed.tree)).toEqual({ all: ['filter(Junk)', '!traded'] });
+  expect(differing(renamed, mine)).toEqual({
+    names: ['Junk'],
+    searches: new Map([['junk', laidOut(treeOf('0*,1* & !shiny'))]]),
+  });
+  expect(opened(linkOf(renamed, mine), ...mine).others).toEqual(['Junk']);
+
+  // A search that does not name it is not changed at all.
+  expect(withRenames(state, renames([own('Junk', 'shiny'), later], 'Junk', 'Keep'))).toBe(state);
 });
 
 test('a built-in in a link is told apart from a filter of the reader’s own by that name, which is used', () => {

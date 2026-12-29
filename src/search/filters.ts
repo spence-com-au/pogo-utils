@@ -331,10 +331,10 @@ export function moved(filters: readonly Filter[], key: string, target: string, a
 function everyFilter<T>(
   own: readonly OwnFilter[],
   ofBuiltIn: (builtIn: BuiltInFilter) => T,
-  ofOwn: (fragment: string) => T,
+  ofOwn: (filter: OwnFilter) => T,
 ): Map<string, T> {
   const every = [
-    ...own.map(({ label, fragment }) => ({ label, made: ofOwn(fragment) })),
+    ...own.map((one) => ({ label: one.label, made: ofOwn(one) })),
     ...BUILT_IN_FILTERS.map((builtIn) => ({ label: builtIn.label, made: ofBuiltIn(builtIn) })),
   ];
 
@@ -357,7 +357,7 @@ function everyFilter<T>(
 export type Lookup = ReadonlyMap<string, Node>;
 
 export const lookup = (own: readonly OwnFilter[] = loadOwnFilters()): Lookup =>
-  everyFilter(own, builtInTree, (fragment) => fromFragment(fragment).tree);
+  everyFilter(own, builtInTree, ({ fragment }) => fromFragment(fragment).tree);
 
 /**
  * The search of each of the reader's own filters that `node` names, for its link to carry: by its name, as `lookup` has
@@ -368,7 +368,7 @@ export function ownSearches(node: Node, own: readonly OwnFilter[] = loadOwnFilte
   const every = everyFilter(
     own,
     () => null,
-    (fragment) => fromFragment(fragment).tree,
+    ({ fragment }) => fromFragment(fragment).tree,
   );
 
   const theirs: Lookup = new Map([...every].flatMap(([key, tree]) => (tree === null ? [] : [[key, tree]])));
@@ -395,7 +395,7 @@ export const views = (own: readonly OwnFilter[] = loadOwnFilters()): Views =>
       ...(builtIn.group !== undefined && { group: builtIn.group }),
       ...(builtIn.sort !== undefined && { sort: builtIn.sort }),
     }),
-    (fragment) => {
+    ({ fragment }) => {
       const saved = fromFragment(fragment);
 
       return {
@@ -528,7 +528,9 @@ export function referenceTo(builtIn: BuiltInFilter, own: readonly OwnFilter[]): 
 export const ownPressed = (label: string, tree: Node): Node =>
   isGroup(tree) && tree.parts.length === 0 && referable(label) ? reference(label) : tree;
 
-const reference = (label: string): Node => group('all', [{ kind: 'atom', name: FILTER, value: label, negated: false }]);
+const reference = (label: string): Node => group('all', [pillOf(label)]);
+
+const pillOf = (label: string): AtomLeaf => ({ kind: 'atom', name: FILTER, value: label, negated: false });
 
 /**
  * A `filter(…)` pill opened up into the search it names, ruled out where the pill was, for the reader to change. One
@@ -554,6 +556,51 @@ export const allOpened = (node: Node, filters: Lookup): Node =>
   isGroup(node)
     ? { ...node, parts: node.parts.map((part) => allOpened(part, filters)) }
     : (opened(node, filters) ?? node);
+
+/**
+ * What a filter being renamed makes of each name that finds it, which is the pill that finds it under its new one. Two
+ * names can, `filter(fire)` finding Fire 🔥 as well.
+ */
+export type Renames = ReadonlyMap<string, AtomLeaf>;
+
+/** The `Renames` of the reader's filter under `label`, called `to`. */
+export function renames(own: readonly OwnFilter[], label: string, to: string): Renames {
+  const found = everyFilter(
+    own,
+    () => null,
+    (one) => one.label,
+  );
+
+  return new Map([...found].flatMap(([key, name]) => (name === label ? [[key, pillOf(to)]] : [])));
+}
+
+/** A tree with each reference to a renamed filter under its new name, or the very tree where it holds none. */
+export const renamedIn = (node: Node, names: Renames): Node =>
+  references(node).some(({ value }) => names.has(keyOf(value))) ? allOpened(node, names) : node;
+
+/**
+ * The list with the filter under `label` called `to`, in the place it had and with all else it had, and each of the
+ * rest that names it naming it so. As in `withOwnFilter`, any other under the new name goes, and where the filter named
+ * that one, it has the search that one held in place of the name (`withoutItself`).
+ */
+export function withRenamedOwnFilter(own: readonly OwnFilter[], label: string, to: string): OwnFilter[] {
+  const names = renames(own, label, to);
+
+  return own.flatMap((one) => {
+    if (one.label === label) {
+      return [withoutItself({ ...one, label: to }, own)];
+    }
+
+    if (sameName(one.label, to)) {
+      return [];
+    }
+
+    const state = fromFragment(one.fragment);
+    const tree = renamedIn(state.tree, names);
+
+    return [tree === state.tree ? one : { ...one, fragment: toFragment({ ...state, tree }) }];
+  });
+}
 
 /** The references left in an expanded tree, each named once by its value: the filters that could not be found. */
 export const unknown = (node: Node): string[] => [...new Set(references(node).map(({ value }) => unquoted(value)))];

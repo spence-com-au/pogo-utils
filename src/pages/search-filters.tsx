@@ -1,12 +1,12 @@
 /**
- * The Search page's filters: the panel that lists the built-in filters and the reader's own, and the dialog that saves
- * a new one.
+ * The Search page's filters: the panel that lists the built-in filters and the reader's own, and the dialogs that save
+ * a new one and rename one.
  *
- * Both read and write the same two lists, so `useFilters` holds what they share and the page hands it to each.
+ * They read and write the same two lists, so `useFilters` holds what they share and the page hands it to each.
  */
 
 import type { ComponentChildren, RefObject, TargetedMouseEvent } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { keepFocus, pressOnce } from '../focus.js';
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
@@ -29,6 +29,7 @@ import {
   referenceTo,
   referable,
   refersToItself,
+  renames,
   sameName,
   storeHidden,
   storeOrder,
@@ -37,10 +38,12 @@ import {
   toggled,
   withoutOwnFilter,
   withOwnFilter,
+  withRenamedOwnFilter,
   withToggledOwnFilter,
   withoutItself,
   type Filter,
   type OwnFilter,
+  type Renames,
 } from '../search/filters.js';
 import { laidOut } from '../search/layout.js';
 import { builtInTree, builtInView, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
@@ -219,6 +222,27 @@ export function useFilters() {
       }
     },
 
+    /**
+     * One of the reader's filters given the name `to`, in the place it had in their order and still in the pick to send
+     * where it was. The key of any other filter of that name goes, as the filter does.
+     */
+    renameOwnFilter: (label: string, to: string) => {
+      const was = ownKey(label);
+      const now = ownKey(to);
+      const rekeyed = (keys: readonly string[]) =>
+        keys.flatMap((one) => (one === was ? [now] : one === now ? [] : [one]));
+      const keptOrder = rekeyed(loadOrder());
+      const keptPick = rekeyed(loadPicked());
+      const kept = written(storeOwnFilters(withRenamedOwnFilter(loadOwnFilters(), label, to)));
+
+      if (kept) {
+        storeOrderOf(keptOrder);
+        storePicked(keptPick);
+      }
+
+      return kept;
+    },
+
     removed,
 
     /** The filter last removed put back as it was and where it was. A hidden one is drawn, as it was to be removed. */
@@ -311,6 +335,9 @@ export function inUse(
 
 /** Six dots, the grip a filter is moved by. Only the Filters panel draws it, so it stays here, not in `icons.tsx`. */
 const GRIP_ICON = 'M9 5h0M15 5h0M9 12h0M15 12h0M9 19h0M15 19h0';
+
+/** A pencil, for renaming one of the reader's filters. */
+const RENAME_ICON = 'M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5';
 
 /** Where a filter being moved would land: just before the filter under `key`, or just after it. */
 export interface Spot {
@@ -698,12 +725,16 @@ export function FiltersPanel({
   folded,
   onFold,
   onArrange,
+  onRenamed,
 }: {
   filters: Filters;
   state: State;
   folded: boolean;
   onFold: () => void;
   onArrange: (tree: Node, view?: View, text?: string) => void;
+
+  /** Called once a filter is renamed, for the search in the box to go on naming it. */
+  onRenamed: (names: Renames) => void;
 }) {
   const {
     own,
@@ -713,6 +744,7 @@ export function FiltersPanel({
     showHidden,
     setShowHidden,
     unsaved,
+    setUnsaved,
     changeOwnFilters,
     toggleHidden,
     removeOwnFilter,
@@ -733,6 +765,18 @@ export function FiltersPanel({
   /** The key of the filter last pressed, which tells it from another with the same search. */
   const [pressed, setPressed] = useState<string | null>(null);
   const used = inUse(state.tree, shown, own, pressed);
+
+  /** The name of the reader's filter being renamed, and what a screen reader is told once one has been. */
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renamed, setRenamed] = useState('');
+  const gone = renaming !== null && !own.some(({ label }) => label === renaming);
+
+  // Renamed by now, or removed in another tab. Left as it is, the dialog would open by itself on a new filter so named.
+  useEffect(() => {
+    if (gone) {
+      setRenaming(null);
+    }
+  }, [gone]);
 
   /** The card a filter is drawn on, with the grip it is moved by ahead of whatever else it holds. */
   function card(entry: Filter, buttons: ComponentChildren) {
@@ -845,6 +889,19 @@ export function FiltersPanel({
                   <span>{label}</span>
                   {description !== undefined && <span class="note">{description}</span>}
                 </button>
+                <button
+                  type="button"
+                  class="rename"
+                  title="Rename"
+                  aria-label={`Rename ${label}`}
+                  onClick={() => {
+                    setUnsaved(false);
+                    setRenaming(label);
+                  }}
+                  onKeyDown={pressOnce}
+                >
+                  {icon(RENAME_ICON)}
+                </button>
                 <HideToggle
                   label={label}
                   isHidden={entry.own.hidden ?? false}
@@ -873,6 +930,9 @@ export function FiltersPanel({
         </p>
         <p class="sr" aria-live="polite">
           {moving.said}
+        </p>
+        <p class="sr" role="status">
+          {renamed}
         </p>
 
         {/* Drawn empty where there is nothing to undo, since a screen reader follows only a region already there. */}
@@ -926,23 +986,214 @@ export function FiltersPanel({
         <p class="broken" role="alert" hidden={!unsaved}>
           This browser could not save your filters. To keep this search, bookmark the page: its link holds the search.
         </p>
+        {renaming !== null && !gone && (
+          <RenamingDialog
+            label={renaming}
+            filters={filters}
+            onRenamed={(to, names) => {
+              setPressed((was) => (was === ownKey(renaming) ? ownKey(to) : was));
+              setRenamed(`Renamed ${renaming} to ${to}.`);
+              onRenamed(names);
+            }}
+            onClose={() => setRenaming(null)}
+          />
+        )}
       </div>
     </section>
   );
 }
 
 /**
- * The name to save the search under as a filter. A modal <dialog> brings the focus trap and Escape, as the Pokédex's
- * does. The page opens it through `dialogRef`; whatever was typed is dropped when it closes, so the next time starts
- * blank.
+ * The dialog a filter is named in, as it is saved or renamed. A modal `<dialog>` brings the focus trap and Escape, as
+ * the Pokédex's does. `children` goes under the name, and `refusals` under what is said of it.
+ *
+ * `taken` is the filter that keeping this one under the name typed would replace. Names that differ only in case,
+ * spaces or punctuation are one filter's to `filter(…)`, though a reader can mean two by them, as by `IV 4*` and
+ * `IV 4`. So a filter whose name is written another way is named and asked about before it goes, as is any with `asks`.
+ */
+function NamingDialog({
+  dialogRef,
+  title,
+  name,
+  taken,
+  asks = false,
+  onName,
+  onKeep,
+  onClose,
+  children,
+  refusals,
+}: {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  title: string;
+  name: string;
+  taken: OwnFilter | undefined;
+  asks?: boolean;
+  onName: (name: string) => void;
+  onKeep: () => void;
+  onClose: () => void;
+  children?: ComponentChildren;
+  refusals: ComponentChildren;
+}) {
+  const titled = useId();
+  const [asking, setAsking] = useState(false);
+  const unreadable = name.trim() !== '' && !referable(name);
+
+  /** The name of the filter to be replaced where it is written another way, or null. */
+  const other = taken === undefined || taken.label === name.trim() ? null : taken.label;
+  const toAsk = other !== null || (asks && taken !== undefined);
+  const asked = asking && toAsk;
+
+  return (
+    <dialog
+      ref={dialogRef}
+      class="modal naming"
+      aria-labelledby={titled}
+      {...closeOnBackdrop}
+      onClose={() => {
+        setAsking(false);
+        onClose();
+      }}
+    >
+      {/* Enter held down would save a name as the dialog opens on it, or answer what Save asks. */}
+      <form
+        onKeyDown={pressOnce}
+        onSubmit={(event) => {
+          event.preventDefault();
+
+          if (toAsk && !asking) {
+            setAsking(true);
+          } else {
+            onKeep();
+          }
+        }}
+      >
+        <h2 id={titled}>{title}</h2>
+        <input
+          class="field"
+          aria-label="Name"
+          placeholder="Name"
+          value={name}
+          autocomplete="off"
+          autofocus
+          onInput={(event) => {
+            onName(event.currentTarget.value);
+            setAsking(false);
+          }}
+        />
+        {children}
+        {/* Drawn empty until a name is taken, since a screen reader follows only a region already there. */}
+        <p class="help" role="status">
+          {asked
+            ? other === null
+              ? `You already have a filter called ${name.trim()}. Replace it?`
+              : `Your filter ${other} counts as the same name. Replace it?`
+            : other !== null
+              ? `This replaces your filter ${other}, which counts as the same name.`
+              : taken !== undefined && 'This replaces your filter with that name.'}
+        </p>
+        <p class="broken" role="alert" hidden={!unreadable}>
+          A search can't name this filter. Leave out , &amp; | ! ; : and brackets.
+        </p>
+        {refusals}
+        {/* The second press of a double click would press a filter behind the dialog, or answer what Save asks. */}
+        <div class="buttons" onClick={passOverSecond}>
+          <button type="button" class="use" onClick={() => dialogRef.current?.close()}>
+            Cancel
+          </button>
+          <button type="submit" class="confirm" disabled={name.trim() === '' || unreadable}>
+            {asked ? 'Replace' : 'Save'}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+/**
+ * A new name for the reader's filter under `label`, opened as it is drawn. A name another of their filters has is
+ * asked about however it is written, since a reader putting a name right does not mean to lose a filter by it, where
+ * one saving a search again under a name does mean the one it has.
+ *
+ * `onRenamed` is called with the name it has once that is stored, and what becomes of the old one in a search.
+ */
+function RenamingDialog({
+  label,
+  filters: { own, unsaved, renameOwnFilter },
+  onRenamed,
+  onClose,
+}: {
+  label: string;
+  filters: Filters;
+  onRenamed: (to: string, names: Renames) => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [naming, setNaming] = useState(label);
+  const [looping, setLooping] = useState(false);
+  const to = naming.trim();
+
+  useEffect(() => {
+    ref.current?.showModal();
+    ref.current?.querySelector('input')?.select();
+  }, []);
+
+  /** The filter renamed, the dialog staying open on a refusal to say so, as the saving one does. */
+  function rename() {
+    if (to === label) {
+      ref.current?.close();
+
+      return;
+    }
+
+    const list = loadOwnFilters();
+    const after = withRenamedOwnFilter(list, label, to);
+    const loops = after.some((one) => one.label === to && refersToItself(one, after));
+
+    setLooping(loops);
+
+    if (!loops && renameOwnFilter(label, to)) {
+      ref.current?.close();
+
+      // The focus is back on the pencil, which goes as the card is drawn anew under the new name.
+      keepFocus(`.filters [data-key="${CSS.escape(ownKey(to))}"]`, '.rename');
+      onRenamed(to, renames(list, label, to));
+    }
+  }
+
+  return (
+    <NamingDialog
+      dialogRef={ref}
+      title="Rename filter"
+      name={naming}
+      taken={own.find((one) => one.label !== label && sameName(one.label, to))}
+      asks
+      onName={(name) => {
+        setNaming(name);
+        setLooping(false);
+      }}
+      onKeep={rename}
+      onClose={onClose}
+      refusals={
+        <>
+          <p class="broken" role="alert" hidden={!looping}>
+            This filter's search uses a filter with that name, so it would use itself. Pick another name.
+          </p>
+          <p class="broken" role="alert" hidden={!unsaved}>
+            This browser could not save the new name.
+          </p>
+        </>
+      }
+    />
+  );
+}
+
+/**
+ * The name to save the search under as a filter. The page opens it through `dialogRef`; whatever was typed is dropped
+ * when it closes, so the next time starts blank.
  *
  * `fragment` is the arrangement to keep. Saving over a filter replaces its description too, so `describing` is `null`
  * until the reader types in that box, which until then shows the description of the filter being replaced. A blank one
  * is `undefined`, which `JSON.stringify` leaves out of what is stored.
- *
- * Names that differ only in case, spaces or punctuation are one filter's to `filter(…)`, though a reader can mean two
- * by them, as by `IV 4*` and `IV 4`. So a filter whose name is written another way is named and asked about before it
- * goes.
  *
  * `onSaved` is called with a filter once it is saved, for the page to say so: the Filters panel it goes in can be
  * folded. Its fragment is `fragment`, but for a reference to the filter it was saved over (`withoutItself`).
@@ -961,102 +1212,63 @@ export function SavingDialog({
   const [naming, setNaming] = useState('');
   const [describing, setDescribing] = useState<string | null>(null);
   const [looping, setLooping] = useState(false);
-  const [asking, setAsking] = useState(false);
   const { own, unsaved, changeOwnFilters } = filters;
-  const unreadable = naming.trim() !== '' && !referable(naming);
   const replaced = own.find(({ label }) => sameName(label, naming.trim()));
   const description = describing ?? replaced?.description ?? '';
 
-  /** The name of the filter to be replaced where it is written another way, or null. */
-  const other = replaced === undefined || replaced.label === naming.trim() ? null : replaced.label;
-  const asked = asking && other !== null;
-
   /**
-   * The pills saved as a filter under the name typed, the dialog staying open to ask about another it would replace, or
-   * on a refusal to say so. A filter that would still refer to itself, directly or through others, is refused before
-   * anything is written.
+   * The pills saved as a filter under the name typed, the dialog staying open on a refusal to say so. A filter that
+   * would still refer to itself, directly or through others, is refused before anything is written.
    */
-  function saveFilter(event: Event) {
-    event.preventDefault();
-
+  function saveFilter() {
     const typed = { label: naming.trim(), fragment, description: description.trim() || undefined };
     const filter = withoutItself(typed, loadOwnFilters());
     const loops = refersToItself(filter, loadOwnFilters());
 
     setLooping(loops);
 
-    if (!loops && other !== null && !asking) {
-      setAsking(true);
-    } else if (!loops && changeOwnFilters((list) => withOwnFilter(list, filter))) {
+    if (!loops && changeOwnFilters((list) => withOwnFilter(list, filter))) {
       dialogRef.current?.close();
       onSaved(filter);
     }
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      class="modal naming"
-      aria-labelledby="namingLabel"
-      {...closeOnBackdrop}
+    <NamingDialog
+      dialogRef={dialogRef}
+      title="Save as a filter"
+      name={naming}
+      taken={replaced}
+      onName={(name) => {
+        setNaming(name);
+        setLooping(false);
+      }}
+      onKeep={saveFilter}
       onClose={() => {
         setNaming('');
         setDescribing(null);
         setLooping(false);
-        setAsking(false);
       }}
+      refusals={
+        <>
+          <p class="broken" role="alert" hidden={!looping}>
+            This search uses the filter you are saving, so it would use itself. Take that filter out, or save under
+            another name.
+          </p>
+          <p class="broken" role="alert" hidden={!unsaved}>
+            This browser could not save it. To keep this search, bookmark the page: its link holds the search.
+          </p>
+        </>
+      }
     >
-      <form onSubmit={saveFilter}>
-        <h2 id="namingLabel">Save as a filter</h2>
-        <input
-          class="field"
-          aria-label="Name"
-          placeholder="Name"
-          value={naming}
-          autocomplete="off"
-          autofocus
-          onInput={(event) => {
-            setNaming(event.currentTarget.value);
-            setLooping(false);
-            setAsking(false);
-          }}
-        />
-        <input
-          class="field"
-          aria-label="Description"
-          placeholder="Description (optional)"
-          value={description}
-          autocomplete="off"
-          onInput={(event) => setDescribing(event.currentTarget.value)}
-        />
-        {/* Drawn empty until a name is taken, since a screen reader follows only a region already there. */}
-        <p class="help" role="status">
-          {asked
-            ? `Your filter ${other} counts as the same name. Replace it?`
-            : other !== null
-              ? `This replaces your filter ${other}, which counts as the same name.`
-              : replaced !== undefined && 'This replaces your filter with that name.'}
-        </p>
-        <p class="broken" role="alert" hidden={!unreadable}>
-          A search can't name this filter. Leave out , &amp; | ! ; : and brackets.
-        </p>
-        <p class="broken" role="alert" hidden={!looping}>
-          This search uses the filter you are saving, so it would use itself. Take that filter out, or save under
-          another name.
-        </p>
-        <p class="broken" role="alert" hidden={!unsaved}>
-          This browser could not save it. To keep this search, bookmark the page: its link holds the search.
-        </p>
-        {/* The second press of a double click would press a filter behind the dialog, or answer what Save asks. */}
-        <div class="buttons" onClick={passOverSecond}>
-          <button type="button" class="use" onClick={() => dialogRef.current?.close()}>
-            Cancel
-          </button>
-          <button type="submit" class="confirm" disabled={naming.trim() === '' || unreadable}>
-            {asked ? 'Replace' : 'Save'}
-          </button>
-        </div>
-      </form>
-    </dialog>
+      <input
+        class="field"
+        aria-label="Description"
+        placeholder="Description (optional)"
+        value={description}
+        autocomplete="off"
+        onInput={(event) => setDescribing(event.currentTarget.value)}
+      />
+    </NamingDialog>
   );
 }

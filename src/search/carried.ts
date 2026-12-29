@@ -20,8 +20,10 @@ import {
   loadOwnFilters,
   lookup,
   ownSearches,
+  renamedIn,
   type Lookup,
   type OwnFilter,
+  type Renames,
 } from './filters.js';
 import { laidOut } from './layout.js';
 import { levels } from './parse.js';
@@ -97,6 +99,26 @@ export function arrived(fragment: string, own: readonly OwnFilter[] = loadOwnFil
  */
 export const linkOf = (state: LinkedState, own: readonly OwnFilter[]): string =>
   toFragment(state, new Map(unlike(new Map([...ownSearches(state.tree, own), ...carriedWith(state)]), BUILT_INS)));
+
+/**
+ * The state once the reader has renamed a filter, each pill for it under its new name. What the link has under the old
+ * one goes with it, so the page still offers it. The very state where the search does not name the filter.
+ */
+export function withRenames(state: LinkedState, names: Renames): LinkedState {
+  const tree = renamedIn(state.tree, names);
+
+  if (tree === state.tree) {
+    return state;
+  }
+
+  const searches = [...carriedWith(state)].map(([name, search]) => {
+    const pill = names.get(name);
+
+    return [pill === undefined ? name : keyOf(pill.value), search] as const;
+  });
+
+  return { ...state, tree, carried: { tree, searches: new Map(searches) } };
+}
 
 /**
  * The searches in the link that are not the reader's own of that name, and the names as the search first has them.

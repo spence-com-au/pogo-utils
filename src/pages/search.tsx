@@ -31,7 +31,7 @@ import { copyHint } from '../platform.js';
 import { lastQuery, pushQuery, replaceQuery, writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { unquoted } from '../search/atoms.js';
-import { arrived, differing, linkOf, type LinkedState } from '../search/carried.js';
+import { arrived, differing, linkOf, withRenames, type LinkedState } from '../search/carried.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
 import {
@@ -48,6 +48,7 @@ import {
   toggled,
   views,
   type OwnFilter,
+  type Renames,
 } from '../search/filters.js';
 import { asLayout, laidOut, layoutOf, wordsOf } from '../search/layout.js';
 import { current } from '../search/optimise.js';
@@ -470,6 +471,22 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
     if (kept !== keeping) {
       edit(() => ownPressed(label, fromFragment(kept).tree));
+    }
+  }
+
+  /**
+   * A filter renamed, which a search naming it goes on finding under its new name. The box writes its text afresh from
+   * the pills, as the reader's own can have the old name in it, but for text it could not read, which is not lost.
+   */
+  function onRenamed(renames: Renames) {
+    const renamed = withRenames(state, renames);
+
+    if (renamed !== state) {
+      setState(renamed);
+
+      if (!refused) {
+        typing.setRaw('');
+      }
     }
   }
 
@@ -942,6 +959,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           folded={collapsed.includes('filters')}
           onFold={() => toggleCollapsed('filters')}
           onArrange={arrange}
+          onRenamed={onRenamed}
         />
 
         <Results
