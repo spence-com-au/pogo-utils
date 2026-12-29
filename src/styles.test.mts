@@ -59,6 +59,24 @@ function narrowIn(page: string) {
   return narrow;
 }
 
+/** The padding at each side of a box on a phone at 200% page zoom, which the last rule there to set it decides. */
+function sidesIn(page: string, selector: string) {
+  let sides = NaN;
+
+  postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkDecls(/^padding(-inline)?$/, (declaration) => {
+    const rule = declaration.parent as Rule;
+    const media = rule.parent?.type === 'atrule' ? (rule.parent as AtRule).params : undefined;
+
+    if (rule.selectors.includes(selector) && (media === undefined || media === '(width <= 280px)')) {
+      const [first, inline = first] = declaration.value.split(' ');
+
+      sides = parseInt(inline ?? '', 10);
+    }
+  });
+
+  return sides;
+}
+
 /** What a page's sheet declares for a contrast theme, each value by its selector and property. */
 function forcedIn(page: string) {
   const forced = new Map<string, string>();
@@ -1306,12 +1324,14 @@ test('no page has a word or a button off the screen on a small phone at 200% zoo
   }
 
   // The import password does not break, so it has to fit: ten letters, each 0.6 of its size wide, with text at 200%, in
-  // a page of 160px less the 42px that the padding and the border at its sides take.
+  // a page of 160px less the padding and the 1px border at its sides.
   const share = Number(
     /^min\(1em, ([\d.]+)vw\)$/.exec(narrowIn('integrations').get('.backup code font-size') ?? '')?.[1],
   );
 
-  expect(share * 0.6 * 10 * 2).toBeLessThan(100 * (1 - 42 / 160));
+  const sides = 2 * (sidesIn('integrations', '.backup') + sidesIn('integrations', '.backup .body') + 1);
+
+  expect(share * 0.6 * 10 * 2).toBeLessThan(100 * (1 - sides / 160));
 });
 
 test("a card's × has a line of its own over the type on a phone at 200% zoom, where no picture is under it", () => {
