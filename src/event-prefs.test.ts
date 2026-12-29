@@ -39,8 +39,7 @@ test('the keys are the names readers hold', () => {
 
 /**
  * The rule those names keep, which the list above only happens to satisfy: each is namespaced to this app, and names a
- * page under that namespace. `localStorage` is keyed by origin and `spence.com.au` serves every repository
- * published there, so an unqualified key is one another site could be holding too.
+ * page under that namespace. An unqualified key is one a site backup, which sweeps the namespace, would leave out.
  */
 test('every key is namespaced to this app, and names a page under it', () => {
   const prefix = 'pogo-utils:';
@@ -242,9 +241,9 @@ test('the per-view sets are read sparsely', () => {
 });
 
 /**
- * A `__proto__` name, which `JSON.parse` answers as an own key, from an imported site backup or a sibling on the shared
- * origin. Written raw rather than through `store`, since `JSON.stringify` of a literal would never carry it: the
- * literal form sets the prototype rather than naming a key.
+ * A `__proto__` name, which `JSON.parse` answers as an own key, from an imported site backup. Written raw rather than
+ * through `store`, since `JSON.stringify` of a literal would never carry it: the literal form sets the prototype rather
+ * than naming a key.
  */
 test('a __proto__ view name cannot poison the per-view record, and saving still works', () => {
   storage.setItem(KEYS.hiddenByView, '{"__proto__":["raid-hour"],"cards":["community-day"]}');
