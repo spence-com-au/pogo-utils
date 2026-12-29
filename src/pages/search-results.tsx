@@ -662,7 +662,7 @@ export function Grouping({
   onGroup: (group: GroupField[], kept: readonly SortKey[]) => void;
 }) {
   /** Where the button's bottom left corner was in the heading as the list opened, or null while it is shut. */
-  const [place, setPlace] = useState<{ left: string; top: string } | null>(null);
+  const [place, setPlace] = useState<{ '--left': string; '--top': string } | null>(null);
   const open = place !== null;
   const kept = useHeld(sort, open);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -675,7 +675,7 @@ export function Grouping({
   function hangList() {
     const root = rootRef.current;
 
-    setPlace(root && { left: `${root.offsetLeft}px`, top: `${root.offsetTop + root.offsetHeight}px` });
+    setPlace(root && { '--left': `${root.offsetLeft}px`, '--top': `${root.offsetTop + root.offsetHeight}px` });
   }
 
   // A window of another width can leave no room for the list where it opened, so there it goes back under the button.

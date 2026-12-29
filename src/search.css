@@ -1819,8 +1819,8 @@ body[data-page='search'] {
    * runs over the sort beside it, so it stays on screen when the heading wraps the button to the left of a phone. The
    * list of orders hangs from the end of the whole sort for that reason, since its **+** can wrap to either side.
    *
-   * Where the button is comes from `Grouping` in `search-results.tsx`, as an offset in the heading read as the list
-   * opens, so the list stays there when the button moves.
+   * Where the button is comes from `Grouping` in `search-results.tsx` as `--left` and `--top`, its offset in the
+   * heading read as the list opens, so the list stays there when the button moves.
    */
 
   .group-fields,
@@ -1846,6 +1846,8 @@ body[data-page='search'] {
    */
 
   .group-fields {
+    top: var(--top);
+    left: var(--left);
     width: max-content;
     max-width: calc(100vw - 48px);
   }
@@ -2691,7 +2693,7 @@ body[data-page='search'] {
     .group-fields,
     .sort-orders {
       right: auto;
-      left: -22px !important;
+      left: -22px;
       width: max-content;
       max-width: calc(100% + 44px);
       padding-inline: 8px;
