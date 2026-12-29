@@ -35,6 +35,7 @@ import { coinBagReleaseStore } from './coin-bag/release-store.js';
 import { byId } from './dom.js';
 import { KEYS } from './event-prefs.js';
 import { eventStore } from './event-store.js';
+import { clearOldStorage } from './old-storage.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
 import { onSavedElsewhere } from './saved-elsewhere.js';
 import { keepScroll } from './scroll.js';
@@ -56,3 +57,4 @@ for (const store of [pgsharpReleaseStore, coinBagReleaseStore]) {
 
 keepScroll(root);
 render(<Shell />, root);
+void clearOldStorage();

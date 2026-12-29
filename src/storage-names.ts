@@ -3,10 +3,7 @@
 /** What a site backup says it is of. Readers' files hold it, so another would strand them. */
 export const NAMESPACE = 'pogo-utils';
 
-/**
- * What a version 1 backup has in front of each key. A browser can hold keys under it too, from before the site named
- * its own without it, and nothing reads those.
- */
+/** What a version 1 backup has in front of each key. */
 export const OLD_PREFIX = `${NAMESPACE}:`;
 
 /** The database PGSharp's export is kept in. */
