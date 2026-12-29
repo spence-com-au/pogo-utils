@@ -31,6 +31,8 @@ export const TESSERACT_VENDOR = 'vendor/tesseract/';
  * What the demo phone in `src/core/demo.mts` serves: a made-up PGSharp export the Search page judges and the Pokédex
  * marks owned species against. It is invented and holds no account. `src/search/demo.test.ts` holds it to a Pokémon for
  * every search the page offers. It keeps each Pokémon to a line, which `.prettierignore` leaves alone.
+ *
+ * Ten shiny Mew and an Arceus of every type, which no account can hold, are in it on purpose, as easter eggs.
  */
 export const DEMO_STATS = 'src/tools/inventory/demo-export.json';
 
