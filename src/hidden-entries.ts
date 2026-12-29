@@ -1,7 +1,8 @@
 /**
- * The routes and waypoints a reader has hidden from the PGSharp backup the Integrations page builds, by the eye on
- * each of their rows on the Map page — which still draws them, faded in the list. Stored in `localStorage` like every
- * other choice this app keeps, so `src/backup.ts`'s sweep carries them without being told they exist.
+ * The routes and waypoints a reader has hidden by the eye on each of their rows on the Map page. That page then leaves
+ * them off its map and its list, and the Integrations page out of the PGSharp backup it builds. Stored in
+ * `localStorage` like every other choice this app keeps, so `src/backup.ts`'s sweep carries them without being told
+ * they exist.
  *
  * An entry is kept by its `entryName` rather than by anything the map numbers it with: those numbers follow the order
  * the files load in and move whenever one gains an entry, where the name is what PGSharp itself knows a favourite by.

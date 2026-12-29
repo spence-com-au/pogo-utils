@@ -27,6 +27,7 @@ import {
   type Waypoint,
 } from '../routes.js';
 import { copyText, el, isModified } from '../dom.js';
+import { routeSummary } from '../event-feed.js';
 import { eventNamed, eventStore, useEventStore } from '../event-store.js';
 import { fetchOrCached, PATIENCE_MS } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
@@ -35,8 +36,9 @@ import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entr
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { placeView, pressedView, routeView, type Pair, type View } from '../route-view.js';
 import { said } from '../errors.js';
-import { greyed, keepFocus } from '../focus.js';
+import { greyed, keepFocus, pressOnce } from '../focus.js';
 import { useKept, useKeptScroll } from '../kept.js';
+import { passOverSecond } from '../press.js';
 import { lastQuery, replaceQuery, toHash, writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { goStraight } from '../still-map.js';
@@ -108,39 +110,41 @@ const eventShown = ({ event }: Pick<Route, 'event'>) => (event === '' ? '' : (ev
  *
  * Leaflet writes a colour on the SVG as it is given, so one given as a `var()` is `theme.css`'s to say, which keeps the
  * map in the light palette whatever the theme.
+ *
+ * `faded` is a hidden entry, drawn while the hidden ones are shown and fainter than the rest, as its row is.
  */
-function routeStyle(route: Route): L.PolylineOptions {
-  return { color: route.event ? 'var(--event)' : 'var(--track)', weight: 2, opacity: 0.55 };
+function routeStyle(route: Route, faded = false): L.PolylineOptions {
+  return { color: route.event ? 'var(--event)' : 'var(--track)', weight: 2, opacity: faded ? 0.25 : 0.55 };
 }
 
-function cityStyle(place: Waypoint): L.CircleMarkerOptions {
+function cityStyle(place: Waypoint, faded = false): L.CircleMarkerOptions {
+  const opacity = faded ? 0.4 : 1;
+
   return {
     radius: 5,
     color: '#fff',
     weight: 2,
+    opacity,
     fillColor: place.event ? 'var(--event)' : 'var(--city)',
-    fillOpacity: 1,
+    fillOpacity: opacity,
   };
 }
 
 /**
- * Draw a dot whose name shows while the pointer is over it.
+ * A dot whose name shows while the pointer is over it, for the caller to put on the map.
  *
  * Leaflet shows the name while the dot has the focus too, and a browser lets Tab stop at an SVG element that listens
  * for that. Every dot would then come between the list and the popup, most of them out of view, so Tab passes over them
  * and a keyboard reaches an entry by its row in the list. A dot can still take the focus, since Chrome moves a tap that
  * lands just beside something to it only where it can.
  */
-function drawDot(map: L.Map, at: [number, number], style: L.CircleMarkerOptions, name: string) {
+function makeDot(at: [number, number], style: L.CircleMarkerOptions, name: string) {
   // An element rather than the string: Leaflet assigns string content with innerHTML, and a waypoint's name is read out
   // of a GPX file.
-  const dot = L.circleMarker(at, style)
-    .bindTooltip(el('span', null, name))
-    .addTo(map);
+  const dot = L.circleMarker(at, style).bindTooltip(el('span', null, name));
 
-  dot.getElement()?.setAttribute('tabindex', '-1');
-
-  return dot;
+  // Each time it is added, as Leaflet makes a new SVG element for it then.
+  return dot.on('add', () => dot.getElement()?.setAttribute('tabindex', '-1'));
 }
 
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
@@ -320,9 +324,12 @@ function CopyButton({
 }
 
 /**
- * One row in the sidebar, before it knows which group will hold it. `hidden` is true when the PGSharp backup will leave
- * the entry out, from either source: the Map-page eye toggled it, or its event has been dismissed on the Events page.
- * `dismissed` says which so the eye's label can name the dismissal and send the reader back to Events to put it back.
+ * One row in the sidebar, before it knows which group will hold it. `hidden` is true from either source: the Map-page
+ * eye toggled it, or its event has been dismissed on the Events page. `dismissed` says which so the eye's label can
+ * name the dismissal and send the reader back to Events to put it back.
+ *
+ * `drawn` is whether the entry is on the map, and `hit` whether it matches the filter, which the map takes no notice
+ * of. Its row is listed when both hold.
  *
  * `title` is the name the row shows. Rows sort by the bare `name` and then by distance, which puts the short route of a
  * pair above the long one.
@@ -338,6 +345,7 @@ interface Row {
   event: string;
   hidden: boolean;
   dismissed: boolean;
+  drawn: boolean;
   hit: boolean;
   gpx: string | null;
   coordStr: string | null;
@@ -449,21 +457,20 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const warn = (text: string) => say(text, true);
   const sayCopied = (ok: boolean, what: string) => (ok ? say(`Copied ${what} to clipboard`) : warn('Copy failed'));
 
-  /**
-   * What the reader has hidden from the PGSharp backup, as storage has it. Only the rows say so: the map draws every
-   * entry either way, hiding being for the PGSharp backup.
-   */
+  /** What the reader has hidden from the map, the list and the PGSharp backup, as storage has it. */
   const [hidden, setHidden] = useState(loadHidden);
 
+  /** Whether the hidden entries are shown, faded, for the reader to put back. Not stored, nor is the Search page's. */
+  const [showHidden, setShowHidden] = useKept('showHidden', false);
+
   /**
-   * The PGSharp backup leaves out every entry added for a dismissed event, so the rows have to say so too — otherwise
-   * the eye reads as "Hide" when the entry is already out, and "Put back" when toggling it will not put it back.
-   * Read-only here: dismissing an event is the Events page's job, and a round trip through this page would only lose
-   * the context the badge there carries.
+   * Every entry added for a dismissed event is hidden too, here as in the PGSharp backup. Read-only here: dismissing an
+   * event is the Events page's job, and a round trip through this page would only lose the context the badge there
+   * carries.
    *
    * The store's own set rather than what storage holds, so a dismissal the browser refused to save — full quota or
    * blocked storage — is among them. Once it has loaded it knows a renamed event by the new ID the GPX files already
-   * name, so until then a row can offer to hide an entry that is already left out.
+   * name, so until then an entry of one is still shown.
    */
   const dismissedEvents = useEventStore().dismissedIDs;
 
@@ -719,7 +726,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         }
 
         for (const route of gpx.routes) {
-          const line = L.polyline(route.latlngs, routeStyle(route)).addTo(map);
+          const line = L.polyline(route.latlngs, routeStyle(route));
           const entry: RouteEntry = { ...route, id: `r${routes.length}`, line, distance: routeDistance(route.latlngs) };
 
           // Bound as the layer is made, so Leaflet's own click handler is there for the first click; built as it opens.
@@ -734,7 +741,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         }
 
         for (const place of gpx.waypoints) {
-          const marker = drawDot(map, place.coords, cityStyle(place), place.name);
+          const marker = makeDot(place.coords, cityStyle(place), place.name);
           const entry: CityEntry = { ...place, id: `w${cities.length}`, marker };
 
           marker.bindPopup(() =>
@@ -764,9 +771,10 @@ export default function MapPage({ query: fragment }: { query: string }) {
       setRejected(bad);
       setLoaded(read);
 
-      // One fit or the other: with both, the map would zoom to every entry and only then to those named.
+      // One fit or the other: with both, the map would zoom to every entry and only then to those named. Neither is
+      // made at once, the entries being put on the map as this is drawn.
       if (!focusNamed(read)) {
-        fitAll(map);
+        moveTo(latest.current, fitAll);
       }
     })();
 
@@ -777,23 +785,45 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   const chosen = new Set(selected);
 
+  const isDismissed = ({ event }: Route | Waypoint) => event !== '' && dismissedEvents.has(event);
+  const isHidden = (kind: Kind, entry: Route | Waypoint) => hidden[kind].has(entry.fullName) || isDismissed(entry);
+
   /**
-   * Tell the layers what is selected. An effect rather than part of the click, selection being state several entries
-   * can hold at once: every layer is either in the set or returned to its resting style, which is also what deselects
-   * whatever the last selection held without anything having to remember it.
+   * Whether an entry is on the map. One selected is even while it is hidden, so a link to it has something to land on
+   * and whatever is selected can always be seen.
+   */
+  const isDrawn = (kind: Kind, entry: RouteEntry | CityEntry) =>
+    showHidden || chosen.has(entry.id) || !isHidden(kind, entry);
+
+  /**
+   * Tell the layers what is selected and what is hidden. An effect rather than part of the click, selection being state
+   * several entries can hold at once: every layer is either in the set or returned to its resting style, which is also
+   * what deselects whatever the last selection held without anything having to remember it. Hiding works the same way,
+   * Leaflet passing over a layer that is added while on the map or removed while off it.
    *
    * A layout effect, so it runs in the task that changed the selection and before any zoom that task asked for, which
    * Leaflet starts on the next frame. Restyling a waypoint's dot redraws it at the map's zoom, and once a zoom
    * animation has begun that is the zoom it is heading for, while the SVG the dots are drawn in is still at the one it
    * left and is only being scaled toward the new one. Run after the zoom began, as an ordinary effect is, every dot
-   * jumped ahead of the tiles, was carried further by the zoom and snapped back as it ended — on every page load, the
-   * fit to the entries having just begun when `loaded` arrived here.
+   * jumped ahead of the tiles, was carried further by the zoom and snapped back as it ended.
    */
   useLayoutEffect(() => {
     const map = mapRef.current;
 
     if (map === null || loaded === null) {
       return;
+    }
+
+    // Ahead of the dots at a selected route's ends, as the last layer added is drawn over the rest.
+    for (const [layer, isShown] of [
+      ...loaded.routes.map((route) => [route.line, isDrawn('routes', route)] as const),
+      ...loaded.cities.map((city) => [city.marker, isDrawn('waypoints', city)] as const),
+    ]) {
+      if (isShown) {
+        layer.addTo(map);
+      } else {
+        layer.remove();
+      }
     }
 
     for (const route of loaded.routes) {
@@ -805,7 +835,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
       }
 
       if (!chosen.has(route.id)) {
-        route.line.setStyle(routeStyle(route));
+        route.line.setStyle(routeStyle(route, isHidden('routes', route)));
         route.line.bringToBack();
         continue;
       }
@@ -826,26 +856,27 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       // Neither has a popup to stop a press on it reaching the map, which would deselect the route it is on.
       const dot = (at: [number, number], color: string, label: string) =>
-        drawDot(
-          map,
+        makeDot(
           at,
           { radius: 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1, bubblingMouseEvents: false },
           label,
-        );
+        ).addTo(map);
 
       markers.current.set(route.id, [dot(a, 'var(--start)', 'Start'), dot(b, 'var(--end)', 'End')]);
     }
 
     for (const city of loaded.cities) {
       if (!chosen.has(city.id)) {
-        city.marker.setStyle(cityStyle(city));
+        city.marker.setStyle(cityStyle(city, isHidden('waypoints', city)));
         continue;
       }
 
-      city.marker.setStyle({ radius: 8, fillColor: 'var(--accent)' });
+      city.marker.setStyle({ ...cityStyle(city), radius: 8, fillColor: 'var(--accent)' });
       city.marker.bringToFront();
     }
-  }, [selected, loaded]);
+
+    // The dismissed events as text, their set being a new one at every render.
+  }, [selected, loaded, hidden, showHidden, [...dismissedEvents].join()]);
 
   /**
    * Select a set of entries, opening the groups above their rows and scrolling the first into view. Only one place can
@@ -875,20 +906,37 @@ export default function MapPage({ query: fragment }: { query: string }) {
     write(unname);
   }
 
-  /** Fit the map to every entry. There is none to fit it to where every file was rejected, which the banner says. */
+  /** Let go of whatever is selected among the entries about to leave the map, since what is selected stays on it. */
+  function letGo(isLeaving: (row: Row) => boolean) {
+    const leaving = new Set(all.filter(isLeaving).map(({ id }) => id));
+    const kept = selected.filter((id) => !leaving.has(id));
+
+    if (kept.length === selected.length) {
+      return;
+    }
+
+    if (kept.length === 0) {
+      deselect();
+    } else {
+      select(kept, { pan: false });
+    }
+  }
+
+  /**
+   * Fit the map to every entry on it. There is none to fit it to where every file was rejected, which the banner says,
+   * or where every entry is hidden, which the list does.
+   */
   function fitAll(map: L.Map) {
     const { routes = [], cities = [] } = loadedRef.current ?? {};
-    const bounds = L.featureGroup([
-      ...routes.map(({ line }) => line),
-      ...cities.map(({ marker }) => marker),
-    ]).getBounds();
+    const layers = [...routes.map(({ line }) => line), ...cities.map(({ marker }) => marker)];
+    const bounds = L.featureGroup(layers.filter((layer) => map.hasLayer(layer))).getBounds();
 
     if (bounds.isValid()) {
       map.fitBounds(bounds, { padding: [16, 16] });
     }
   }
 
-  /** Put the map back to how it opens, with every entry in view and none selected. */
+  /** Put the map back to how it opens, with every entry on it in view and none selected. */
   function showAll() {
     deselect();
     mapRef.current?.closePopup();
@@ -942,8 +990,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * Select an entry pressed on the map itself, whose popup Leaflet has opened where it was pressed. The map draws every
-   * entry whatever is typed, so one the filter leaves out empties it, to have its row in the list.
+   * Select an entry pressed on the map itself, whose popup Leaflet has opened where it was pressed. The map takes no
+   * notice of what is typed, so one the filter leaves out empties it, to have its row in the list.
    */
   function press(entry: RouteEntry | CityEntry, kind: Kind, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
     const ids = [entry.id];
@@ -971,7 +1019,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     setTilesFailed(false);
   }
 
-  /** Hide an entry from the PGSharp backup, or put it back. */
+  /** Hide an entry from the map, the list and the PGSharp backup, or put it back. */
   function hide(row: Row) {
     const next = toggleHidden(row.kind, row.fullName);
 
@@ -981,12 +1029,17 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return;
     }
 
+    const out = next[row.kind].has(row.fullName);
+
+    if (out && !showHidden) {
+      keepFocus('#sidebar input[type="search"], .route', '.eye');
+      letGo(({ id }) => id === row.id);
+    }
+
     setHidden(next);
 
     // Nothing else says so on a phone, which never shows the eye's title.
-    const out = next[row.kind].has(row.fullName);
-
-    say(`“${row.title}” is ${out ? 'left out of' : 'back in'} the PGSharp backup`, true);
+    say(`“${row.title}” is ${out ? 'hidden, and left out of' : 'shown again, and back in'} the PGSharp backup`, true);
   }
 
   /** The continent and country group keys an entry's row sits under, so selecting it can open both. */
@@ -1007,9 +1060,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * A link from the Events page arrives as `#/map?event=<eventID>` and lands on every route and waypoint added for
    * that event, not one of them: all highlighted, their rows marked, the groups opened and the map fitted to the set.
    *
-   * Nothing is hidden. Filtering the sidebar down would read as the search box having been used, leaving the reader to
-   * work out how to get the other rows back, where selecting answers "which ones are they" and is undone by a press on
-   * the map or on Show all.
+   * The rest stay listed. Filtering the sidebar down would read as the search box having been used, leaving the reader
+   * to work out how to get the other rows back, where selecting answers "which ones are they" and is undone by a press
+   * on the map or on Show all.
    *
    * One the reader selected here themselves is named by `?route=` or `?waypoint=` instead, and lands on that alone.
    *
@@ -1116,45 +1169,53 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const term = termOf(filter);
 
   const all: Row[] = [
-    ...(loaded?.routes ?? []).map((route) => {
-      const dismissed = route.event !== '' && dismissedEvents.has(route.event);
-
-      return {
-        id: route.id,
-        kind: 'routes' as const,
-        name: route.name,
-        title: shownName(route),
-        fullName: route.fullName,
-        country: route.country,
-        dist: route.distance,
-        event: route.event,
-        hidden: hidden.routes.has(route.fullName) || dismissed,
-        dismissed,
-        hit: matchesFilter(route, term, eventShown(route)),
-        gpx: route.gpx,
-        coordStr: null,
-      };
-    }),
-    ...(loaded?.cities ?? []).map((city) => {
-      const dismissed = city.event !== '' && dismissedEvents.has(city.event);
-
-      return {
-        id: city.id,
-        kind: 'waypoints' as const,
-        name: city.name,
-        title: city.name,
-        fullName: city.fullName,
-        country: city.country,
-        dist: 0,
-        event: city.event,
-        hidden: hidden.waypoints.has(city.fullName) || dismissed,
-        dismissed,
-        hit: matchesFilter(city, term, eventShown(city)),
-        gpx: null,
-        coordStr: city.coordStr,
-      };
-    }),
+    ...(loaded?.routes ?? []).map((route) => ({
+      id: route.id,
+      kind: 'routes' as const,
+      name: route.name,
+      title: shownName(route),
+      fullName: route.fullName,
+      country: route.country,
+      dist: route.distance,
+      event: route.event,
+      hidden: isHidden('routes', route),
+      dismissed: isDismissed(route),
+      drawn: isDrawn('routes', route),
+      hit: matchesFilter(route, term, eventShown(route)),
+      gpx: route.gpx,
+      coordStr: null,
+    })),
+    ...(loaded?.cities ?? []).map((city) => ({
+      id: city.id,
+      kind: 'waypoints' as const,
+      name: city.name,
+      title: city.name,
+      fullName: city.fullName,
+      country: city.country,
+      dist: 0,
+      event: city.event,
+      hidden: isHidden('waypoints', city),
+      dismissed: isDismissed(city),
+      drawn: isDrawn('waypoints', city),
+      hit: matchesFilter(city, term, eventShown(city)),
+      gpx: null,
+      coordStr: city.coordStr,
+    })),
   ];
+
+  const drawn = all.filter((row) => row.drawn);
+  const isListed = (row: Row) => row.drawn && row.hit;
+  const hiddenCount = all.filter((row) => row.hidden).length;
+
+  /**
+   * Showing the hidden ones ends once none is left hidden, as the toggle is taken away. Left on, it would draw the next
+   * one hidden faded in place, a press that seemed to do nothing. Not while the entries load, with none counted yet.
+   */
+  useEffect(() => {
+    if (loaded !== null && hiddenCount === 0) {
+      setShowHidden(false);
+    }
+  }, [loaded, hiddenCount]);
 
   // Several are selected only by a link to the event they were all added for, which has no name until the events load.
   const [picked, ...others] = all.filter(({ id }) => chosen.has(id));
@@ -1196,11 +1257,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const found = term === '' ? '' : all.flatMap(({ id, hit }) => (hit ? [id] : [])).join(' ');
 
   /**
-   * Every group reopened for the rows the filter leaves, and everything but what is selected closed again when the box
-   * is emptied, so a reader's own collapsing lasts until the next keystroke. Keyed on the term and on the rows it
-   * finds, for one typed before the entries arrive or before the events that name some of them do, so it is those
-   * changing that resets them rather than any of the other reasons this component renders. Nor does coming back to the
-   * page, whose groups were opened for the term it still has.
+   * Every group reopened for the rows the filter leaves, the hidden ones among them for when they are shown, and
+   * everything but what is selected closed again when the box is emptied, so a reader's own collapsing lasts until the
+   * next keystroke. Keyed on the term and on the rows it finds, for one typed before the entries arrive or before the
+   * events that name some of them do, so it is those changing that resets them rather than any of the other reasons
+   * this component renders. Nor does coming back to the page, whose groups were opened for the term it still has.
    */
   useEffect(() => {
     if (loaded === null || (term === opened.term && found === opened.found)) {
@@ -1242,18 +1303,18 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   const onScroll = ({ currentTarget }: { currentTarget: HTMLElement }) => keepPlace(currentTarget.scrollTop);
 
-  const routeCount = loaded?.routes.length ?? 0;
-  const cityCount = loaded?.cities.length ?? 0;
+  const routeCount = drawn.filter(({ kind }) => kind === 'routes').length;
 
-  const count = fatal
-    ? 'No routes loaded'
-    : loaded === null
+  const count =
+    loaded === null && !fatal
       ? 'Loading routes…'
-      : term !== ''
-        ? `${all.filter((row) => row.hit).length} of ${all.length} match`
-        : cityCount > 0
-          ? `${routeCount} routes · ${cityCount} waypoints`
-          : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
+      : all.length === 0
+        ? 'No routes loaded'
+        : drawn.length === 0
+          ? 'All hidden'
+          : term !== ''
+            ? `${drawn.filter((row) => row.hit).length} of ${drawn.length} match`
+            : routeSummary({ routes: routeCount, waypoints: drawn.length - routeCount });
 
   return (
     <main class="app">
@@ -1279,11 +1340,28 @@ export default function MapPage({ query: fragment }: { query: string }) {
               write((params) => (typed.trim() ? params.set('q', typed.trim()) : params.delete('q')));
             }}
           />
+
+          {hiddenCount > 0 && (
+            <label class="toggle">
+              <input
+                type="checkbox"
+                checked={showHidden}
+                onChange={({ currentTarget: { checked } }) => {
+                  if (!checked) {
+                    letGo((row) => row.hidden);
+                  }
+
+                  setShowHidden(checked);
+                }}
+              />
+              Show {hiddenCount} hidden
+            </label>
+          )}
         </div>
 
         <div id="list" onScroll={onScroll}>
           {continents.map(([continent, countries]) => {
-            const shownHere = countries.reduce((sum, [, held]) => sum + held.filter((row) => row.hit).length, 0);
+            const shownHere = countries.reduce((sum, [, held]) => sum + held.filter(isListed).length, 0);
             const classes = ['continent-group'];
 
             if (!open.has(continent)) {
@@ -1310,7 +1388,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                 <div class="continent-items">
                   {countries.sort(byKey).map(([country, held]) => {
                     const key = `${continent}/${country}`;
-                    const shown = held.filter((row) => row.hit).length;
+                    const shown = held.filter(isListed).length;
                     const inner = ['country-group'];
 
                     if (!open.has(key)) {
@@ -1348,7 +1426,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                               routeClasses.push('city');
                             }
 
-                            if (!row.hit) {
+                            if (!isListed(row)) {
                               routeClasses.push('hidden');
                             }
 
@@ -1361,10 +1439,10 @@ export default function MapPage({ query: fragment }: { query: string }) {
                             }
 
                             const action = row.dismissed
-                              ? 'Left out with its dismissed event — restore the event to put this back in'
+                              ? 'Hidden with its dismissed event — restore the event to show this again'
                               : row.hidden
-                                ? 'Put back in the PGSharp backup'
-                                : 'Hide from the PGSharp backup';
+                                ? 'Show, and put back in the PGSharp backup'
+                                : 'Hide, and leave out of the PGSharp backup';
 
                             return (
                               <div
@@ -1414,11 +1492,10 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                   />
 
                                   {/*
-                                   * The Search page's eye: open while the entry goes into the PGSharp backup, struck
-                                   * through while it is hidden from it. The map draws it either way. Stopped short of
-                                   * the row for the reason Copy is. While the event is dismissed it only says why the
-                                   * entry is out, since toggling the Map-page hide would not change what the PGSharp
-                                   * backup carries: the event has to be restored on the Events page first.
+                                   * The Search page's eye: open while the entry is shown, struck through while it is
+                                   * hidden. Stopped short of the row for the reason Copy is. While the event is
+                                   * dismissed it only says why the entry is hidden, since toggling the Map-page hide
+                                   * would not show it: the event has to be restored on the Events page first.
                                    */}
                                   <button
                                     type="button"
@@ -1430,10 +1507,18 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
                                       if (row.dismissed) {
                                         say(action, true);
-                                      } else {
-                                        hide(row);
+
+                                        return;
                                       }
+
+                                      // The row goes, or the toggle over the list does with the last one hidden.
+                                      if (row.hidden || !showHidden) {
+                                        passOverSecond(event);
+                                      }
+
+                                      hide(row);
                                     }}
+                                    onKeyDown={pressOnce}
                                   >
                                     {icon(row.hidden ? EYE_OFF_ICON : EYE_ICON)}
                                   </button>
@@ -1471,8 +1556,10 @@ export default function MapPage({ query: fragment }: { query: string }) {
           })}
 
           {/* With no entries at all it is the count or the banner that says why, not the filter. */}
-          <p class="nomatch" hidden={all.length === 0 || all.some((row) => row.hit)}>
-            No routes or waypoints match that filter.
+          <p class="nomatch" hidden={all.length === 0 || all.some(isListed)}>
+            {all.some((row) => row.hit)
+              ? 'The routes and waypoints that would be here are hidden.'
+              : 'No routes or waypoints match that filter.'}
           </p>
         </div>
 

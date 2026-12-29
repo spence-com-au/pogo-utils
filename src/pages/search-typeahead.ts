@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { GameData } from '../core/game-master.mts';
 import { isComposingKey } from '../dom.js';
+import { AGAIN } from '../press.js';
 import { clausesOf } from '../search/clauses.js';
 import {
   awaiting,
@@ -109,12 +110,6 @@ export interface TypeaheadInputs {
   judge: Judge | null;
   owned: Owned;
 }
-
-/**
- * How long after a press on one of the buttons round the box, a filter or a ✕ another may be meant for the same one, in
- * milliseconds. #2179 saw the second tap of a pair go astray with up to 400 ms between the two, which this clears.
- */
-export const AGAIN = 500;
 
 /** Whether `target` is in one of the buttons round the box, which a change to its height moves. */
 export const roundBox = (target: EventTarget | null) =>

@@ -9,6 +9,7 @@
 import { h } from 'preact';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
+import { AGAIN } from '../press.js';
 import { allFilters, loadPicked, storeOwnFilters, storePicked, type OwnFilter } from '../search/filters.js';
 import { emptyState } from '../search/query.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
@@ -27,7 +28,6 @@ import {
   type Filters,
   type Place,
 } from './search-filters.js';
-import { AGAIN } from './search-typeahead.js';
 
 // The page listens to other tabs in an effect, and no browser stands behind it here to listen with.
 vi.mock('../saved-elsewhere.js', () => ({ onSavedElsewhere: () => {} }));

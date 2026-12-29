@@ -11,6 +11,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hook
 import { keepFocus, pressOnce } from '../focus.js';
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { closeOnBackdrop } from '../popover.js';
+import { passOverSecond } from '../press.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import {
   allFilters,
@@ -50,7 +51,6 @@ import { builtInTree, builtInView, emptyState, fromFragment, toFragment, type St
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import type { Node } from '../search/tree.js';
 import { SendToPhone } from './search-send.js';
-import { AGAIN } from './search-typeahead.js';
 import type { View } from '../search/view.js';
 
 /**
@@ -66,48 +66,6 @@ interface Removed {
   own: OwnFilter[];
   order: string[];
   picked: boolean;
-}
-
-/** How far apart two quick presses meant for one place can land, in pixels, a finger being less exact than a mouse. */
-const REACH = 40;
-
-/**
- * Passes over a press that comes within `AGAIN` of this one and in the same place, on whatever is there by then, and
- * has `instead` take it. For a press that moves the page under the pointer: a filter's, which changes the height of the
- * box over the list, its ✕, its eye where hiding takes it off the list or one that closes a dialog over it. For one on
- * the eye of a hidden filter too, which a second would hide again. Not told by `isRepeated`, since a phone can count a
- * second tap as a first one while a reader still means the two as one. A press by the keyboard, or by the page itself
- * as `pressAgain` makes, has no place, so none is taken for a second of it, nor is it taken for one.
- */
-export function passOverSecond({ clientX, clientY, detail }: MouseEvent, instead = () => {}) {
-  if (detail === 0) {
-    return;
-  }
-
-  const second = (event: MouseEvent) => {
-    if (event.detail > 0 && Math.hypot(event.clientX - clientX, event.clientY - clientY) < REACH) {
-      event.preventDefault();
-      event.stopPropagation();
-
-      // A third can follow it.
-      stop();
-      passOverSecond(event, instead);
-
-      if (event.type === 'click') {
-        instead();
-      }
-    }
-  };
-
-  const stop = () => {
-    removeEventListener('mousedown', second, { capture: true });
-    removeEventListener('click', second, { capture: true });
-  };
-
-  // A box takes the focus and a list opens as the mouse goes down, ahead of the click.
-  addEventListener('mousedown', second, { capture: true });
-  addEventListener('click', second, { capture: true });
-  setTimeout(stop, AGAIN);
 }
 
 /**

@@ -225,7 +225,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 ## Map and GPX
 
 - **Entry:** A route or a waypoint. Its **entry name** is the full name PGSharp knows it by.
-- **Hidden entry:** An entry left out of the PGSharp backup with the eye toggle on the Map.
+- **Hidden entry:** An entry left off the Map and out of the PGSharp backup, by the eye toggle on its row or by
+  dismissing the event it was added for. The Map's **Show N hidden** toggle draws them again, faded.
 - **`pgr` dialect:** The GPX extension fields `country`, `city`, `variant` and `event`. Here `variant` is short or long,
   not a regional variant.
 - **Route:** A GPX track (`<trk>`) drawn on the Map. Not a fragment route.

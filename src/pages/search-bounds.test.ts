@@ -3,10 +3,10 @@
 import { h, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { AGAIN } from '../press.js';
 import { RANGES_BY_ID, type Range } from '../search/terms.js';
 import { drawn, send } from '../testing/drawn.js';
 import { useSpanBounds } from './search-bounds.js';
-import { AGAIN } from './search-typeahead.js';
 
 /** The page under the pill, every part of which is a button by the box that a taller or shorter one moves. */
 class Page extends EventTarget {

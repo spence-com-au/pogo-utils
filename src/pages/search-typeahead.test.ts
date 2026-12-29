@@ -8,13 +8,14 @@
 import { h, options, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { AGAIN } from '../press.js';
 import { browse, hint, wordAt, type Completion, type Owned } from '../search/complete.js';
 import { arranged, type Node } from '../search/tree.js';
 import { emptyView } from '../search/view.js';
 import { drawn, send as sendTo } from '../testing/drawn.js';
 import { ROWS } from '../testing/export.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { AGAIN, useTypeahead, watchPresses, type TypeaheadInputs } from './search-typeahead.js';
+import { useTypeahead, watchPresses, type TypeaheadInputs } from './search-typeahead.js';
 
 // Run as the page is drawn, there being no frame to wait for.
 vi.mock('preact/hooks', async (original) => {
