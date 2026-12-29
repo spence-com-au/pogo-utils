@@ -163,7 +163,7 @@ export interface Mon {
 
   /**
    * The fields below are optional, and a row says null or empty for each one missing rather than guessing. The made-up
-   * export the tests and the demo phone read leaves them out on some Pokémon.
+   * exports the tests and the demo phone read leave them out on some Pokémon.
    */
 
   /**
