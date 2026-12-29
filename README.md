@@ -106,7 +106,7 @@ reader rather than something the viewer relies on — a file naming two countrie
 [`data/entries-by-event.json`](data/entries-by-event.json) is generated for the same kind of reason. The Events page
 links through to an event's routes, and the only record of which event an entry belongs to is a `<pgr:event>` inside a
 GPX file — finding those would cost the page a fetch of every one of them. It maps each `eventID` to how many routes and
-waypoints it has.
+waypoints it has and the countries they are in, which the page's search reads beside an event's name and type.
 
 Neither is in version control. `pnpm build` writes both, out of the very pass that validates the files, so adding or
 removing a `.gpx` is the whole of the change — there is no index to regenerate alongside it and no stale copy for a

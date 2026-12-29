@@ -28,5 +28,10 @@ export interface RouteCounts {
   waypoints: number;
 }
 
+/** What `data/entries-by-event.json` holds of one event: its counts, and the countries its entries are in. */
+export interface EventEntries extends RouteCounts {
+  countries: string[];
+}
+
 /** `data/entries-by-event.json`, keyed by `FeedEvent.eventID`. */
-export type RouteIndex = Record<string, RouteCounts>;
+export type RouteIndex = Record<string, EventEntries>;
