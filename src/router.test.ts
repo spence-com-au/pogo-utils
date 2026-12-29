@@ -29,6 +29,7 @@ import {
   replaceQuery,
   toHash,
   writeQuery,
+  writeTitle,
   type Arrival,
   type Page,
 } from './router.js';
@@ -272,6 +273,26 @@ test('a query pushed over another leaves that one for Back, and what the page wr
   pushQuery('search', '');
   expect(location.hash).toBe('#/search?q=A1_Npikachu');
   expect(entries).toHaveLength(2);
+});
+
+test('a title gives what is open and then the page, cut short where that is long and left for another address', () => {
+  const { location } = browse(toHash('events'));
+
+  vi.stubGlobal('document', { title: '' });
+  writeTitle('events', ' Raid Day ');
+  expect(document.title).toBe('Raid Day · Events');
+  writeTitle('events', '🎉'.repeat(60));
+  expect(document.title).toBe(`${'🎉'.repeat(60)} · Events`);
+  writeTitle('events', '🎉'.repeat(61));
+  expect(document.title).toBe(`${'🎉'.repeat(60)}… · Events`);
+
+  // The reader has gone on to the map, which the shell has yet to read.
+  location.hash = toHash('map');
+  writeTitle('events');
+  expect(document.title).toBe(`${'🎉'.repeat(60)}… · Events`);
+  readFragment();
+  writeTitle('map');
+  expect(document.title).toBe('Map');
 });
 
 test('a page is remembered at the last query it was at, and no other page is given it', () => {

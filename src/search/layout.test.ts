@@ -8,7 +8,7 @@
 import { expect, test } from 'vitest';
 
 import { all, any, named, no, shape, treeOf, yes } from '../testing/search.js';
-import { asLayout, laidOut, layoutOf } from './layout.js';
+import { asLayout, laidOut, layoutOf, wordsOf } from './layout.js';
 import { compose, emptyState, fromFragment, toFragment } from './query.js';
 import { CLAUSES, clausesOf } from './clauses.js';
 import { isGroup, update, type Group, type Leaf, type Node } from './tree.js';
@@ -144,4 +144,21 @@ test('filling in an empty span can spread a search past what a search box takes,
 
   expect(asLayout(filled)).toBeNull();
   expect(clausesOf(filled).error).toMatch(/too long/);
+});
+
+test.each([
+  ['shiny', 'Shiny'],
+  ['!lucky', '!Lucky'],
+  ['fire,water', 'Type: Fire or Type: Water'],
+  ['shiny & (pikachu, (cp1500- & !filter("Trade fodder")))', 'Shiny and (pikachu or (cp1500- and !Trade fodder))'],
+  ['@hydro pump & costume(gofest)', 'Move: hydro pump and costume(gofest)'],
+  ['', ''],
+])('`%s` reads as %s in a title', (search, words) => {
+  expect(wordsOf(search === '' ? all() : layout(treeOf(search)))).toBe(words);
+});
+
+test('a pill with nothing written yet is left out of a title, with the brackets it was the reason for', () => {
+  const unwritten: Leaf = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
+
+  expect(wordsOf(all(unwritten, any(yes('shiny'), yes('lucky'))))).toBe('Shiny or Lucky');
 });

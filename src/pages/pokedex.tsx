@@ -33,7 +33,7 @@ import {
   type State,
 } from '../pokedex/state.js';
 import { FiltersSheet } from '../pokedex/filters-sheet.js';
-import { searchOf } from '../pgsharp/own-filters.js';
+import { describe, searchOf } from '../pgsharp/own-filters.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
 import { useTable } from '../pokedex/tables.js';
 import { useRoomForTags } from '../pokedex/tags.js';
@@ -41,7 +41,7 @@ import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
 import { isFocusLost, pressOnce, showTabbedTo, usePinned } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
-import { toHash, writeQuery } from '../router.js';
+import { toHash, writeQuery, writeTitle } from '../router.js';
 import { useInventory } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
 import { openPhonePanel } from '../phone.js';
@@ -553,6 +553,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   useLayoutEffect(() => {
     writeQuery('pokedex', mine, (query) => fromFragment(query).open !== null);
   }, [mine]);
+
+  useLayoutEffect(() => writeTitle('pokedex', open?.name ?? describe(state)));
 
   useLayoutEffect(() => setMarksBefore(null), [searchOf(state), marking]);
 

@@ -22,6 +22,7 @@ import {
   pageOf,
   readFragment,
   UNDER_CONSTRUCTION,
+  writeTitle,
   type Arrival,
   type Page,
 } from './router.js';
@@ -154,19 +155,26 @@ function usePageComponent({ page, query, visit }: Arrival) {
 /**
  * Names the open page on the document, for the two things that are the document's rather than a page's.
  *
- * The title is what a bookmark and a tab strip read. The `data-page` attribute is what the stylesheets are scoped by:
- * the Map page's sheet lays out a full viewport that does not scroll, and the page sheets between them define `.grid`,
- * `.chip` and `.controls` differently, none of which may reach the other pages in the one document they share.
+ * The title is what a bookmark and a tab strip read. A page that is `drawn` writes its own, which says what is open on
+ * it, so this one stands while the page loads and where it could not be loaded. The `data-page` attribute is what the
+ * stylesheets are scoped by: the Map page's sheet lays out a full viewport that does not scroll, and the page sheets
+ * between them define `.grid`, `.chip` and `.controls` differently, none of which may reach the other pages in the one
+ * document they share.
  *
  * A layout effect, which Preact runs before the browser paints, because the page loaded last is still held: arriving
  * back at it renders it in the same commit as the route change, and an ordinary effect would let that first frame draw
  * it under the last page's styles.
  */
-function useDocument(page: Page) {
+function useDocument(page: Page, drawn: boolean) {
   useLayoutEffect(() => {
-    document.title = pageOf(page).title;
     document.body.dataset['page'] = page;
   }, [page]);
+
+  useLayoutEffect(() => {
+    if (!drawn) {
+      writeTitle(page);
+    }
+  });
 }
 
 /**
@@ -203,7 +211,7 @@ export function Shell() {
   const { page, query, visit } = route;
   const { Component, failed, retry } = usePageComponent(route);
 
-  useDocument(page);
+  useDocument(page, Component !== null);
   useHeading(page, Component !== null, failed !== null);
 
   return (

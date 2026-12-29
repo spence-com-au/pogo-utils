@@ -37,7 +37,7 @@ import { placeView, pressedView, routeView, type Pair, type View } from '../rout
 import { said } from '../errors.js';
 import { greyed, keepFocus } from '../focus.js';
 import { useKept, useKeptScroll } from '../kept.js';
-import { lastQuery, replaceQuery, toHash } from '../router.js';
+import { lastQuery, replaceQuery, toHash, writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { goStraight } from '../still-map.js';
 
@@ -1151,6 +1151,12 @@ export default function MapPage({ query: fragment }: { query: string }) {
       };
     }),
   ];
+
+  // Several are selected only by a link to the event they were all added for, which has no name until the events load.
+  const [picked, ...others] = all.filter(({ id }) => chosen.has(id));
+  const named = others.length > 0 ? eventFor(picked?.event ?? '')?.name : picked?.title;
+
+  useLayoutEffect(() => writeTitle('map', named ?? filter));
 
   const byCountry = new Map<string, Row[]>();
 

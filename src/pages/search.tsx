@@ -28,7 +28,7 @@ import { useBrieflySaid, useCopy } from '../copy.js';
 import { greyed, keepFocus, usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { copyHint } from '../platform.js';
-import { lastQuery, pushQuery, replaceQuery } from '../router.js';
+import { lastQuery, pushQuery, replaceQuery, writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { unquoted } from '../search/atoms.js';
 import { arrived, differing, linkOf, type LinkedState } from '../search/carried.js';
@@ -49,7 +49,7 @@ import {
   views,
   type OwnFilter,
 } from '../search/filters.js';
-import { asLayout, laidOut, layoutOf } from '../search/layout.js';
+import { asLayout, laidOut, layoutOf, wordsOf } from '../search/layout.js';
 import { current } from '../search/optimise.js';
 import { copyable, emptyState, fromFragment, isPartial, toFragment, type State } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
@@ -299,6 +299,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       keepUnread(was, null);
     }
   }, [mine]);
+
+  useLayoutEffect(() => writeTitle('search', wordsOf(root)));
 
   const left = refused ? typing.raw : null;
 

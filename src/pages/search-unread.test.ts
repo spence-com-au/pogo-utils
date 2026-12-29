@@ -43,6 +43,7 @@ function opened(query: string) {
 
   vi.stubGlobal('location', location);
   vi.stubGlobal('history', { state: null, replaceState: write, pushState: write });
+  vi.stubGlobal('document', { title: '' });
   readFragment();
   render(h(SearchPage, { query }), page);
 
