@@ -4,6 +4,7 @@
  * decodes with WebCodecs, in `src/battle/feed.ts`. Each hands `Screen` a `Feed`, which is all it knows of either.
  */
 
+import { phoneDebug, phoneWarn, secondsSince } from '../../core/phone-log.mts';
 import { type Image } from '../../core/png.mts';
 import { RECORD_LIMIT_S } from './record-command.mts';
 
@@ -114,6 +115,8 @@ export class Screen {
   #start(): void {
     const feed = this.#record();
     const generation = ++this.#started;
+    const begun = performance.now();
+    let frames = 0;
 
     this.#running.add(feed);
     this.#timer = setTimeout(() => this.#start(), this.#segmentMs);
@@ -122,6 +125,8 @@ export class Screen {
     // takes, and one of those must not hand the screen back to it.
     const decoded = (async () => {
       for await (const image of feed.frames) {
+        frames++;
+
         if (this.#closed) {
           feed.stop();
           break;
@@ -150,11 +155,17 @@ export class Screen {
         feed.stop();
         this.#running.delete(feed);
 
+        // The phone log is told how many frames each recording sent rather than of each frame, thirty a second.
+        const fields = { event: 'ended', recording: generation, frames, seconds: secondsSince(begun) };
+
         if (!this.#closed && generation === this.#started) {
           const reason = feed.reason() || (error instanceof Error ? error.message : 'it stopped sending frames');
           this.#failure = new Error(`screen recording ended: ${reason}`);
+          phoneWarn('recording', fields, this.#failure);
           this.#fail(this.#failure);
           this.close();
+        } else {
+          phoneDebug('recording', fields);
         }
       });
 

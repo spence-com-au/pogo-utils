@@ -5,6 +5,7 @@
  */
 
 import { afterEach, beforeEach, expect, test, vi, type Mocked } from 'vitest';
+import { phoneEntries } from '../testing/phone-log.mts';
 import { holdShell, type HeldShell, type Pipe } from './held-shell.mts';
 
 const pipe = (): Mocked<Pipe> => ({
@@ -147,4 +148,57 @@ test("bytes after a command's marker line are kept for the next command", async 
   await vi.advanceTimersByTimeAsync(0);
   held.output(encoder.encode(`o\n${marker} 0\n`));
   await expect(second).resolves.toEqual(encoder.encode('two'));
+});
+
+test('each command is logged and an unlogged one only counted, how many it ran told once as it closes', async () => {
+  const entries = phoneEntries();
+  const fake = pipe();
+  const held = holdShell(fake, 'adb shell');
+  const dumped = held.shell(['uiautomator', 'dump']);
+
+  await vi.advanceTimersByTimeAsync(0);
+
+  const marker = markerOf(fake);
+
+  held.output(encoder.encode(`<hierarchy/>\n${marker} 0\n`));
+  await dumped;
+
+  const tapped = held.unlogged(['echo', 'tap']);
+
+  await vi.advanceTimersByTimeAsync(0);
+  held.output(encoder.encode(`\n${marker} 0\n`));
+  await tapped;
+  held.close();
+  held.exited('');
+
+  expect(entries).toStrictEqual([
+    {
+      level: 'debug',
+      label: 'phone held shell',
+      fields: { command: 'uiautomator dump', ms: expect.any(Number), bytes: 12 },
+    },
+    {
+      level: 'debug',
+      label: 'phone held shell',
+      fields: { event: 'ended', commands: 2, unlogged: 1, seconds: expect.any(Number) },
+    },
+  ]);
+  expect(JSON.stringify(entries), 'what the command answered').not.toContain('hierarchy');
+});
+
+test('a shell that ends unasked is warned of once, with why', () => {
+  const entries = phoneEntries();
+  const held = holdShell(pipe(), 'adb shell');
+
+  held.exited('error: device offline');
+  held.fail(new Error('write EPIPE'));
+
+  expect(entries).toStrictEqual([
+    {
+      level: 'warn',
+      label: 'phone held shell',
+      fields: { event: 'ended', commands: 0, unlogged: 0, seconds: expect.any(Number) },
+      error: new Error('adb shell exited: error: device offline; is the phone still connected?'),
+    },
+  ]);
 });

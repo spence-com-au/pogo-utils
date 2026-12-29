@@ -27,6 +27,7 @@
 
 import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone } from './core/browser/webusb.js';
+import { phoneDebug, phoneWarn, type Fields } from './core/phone-log.mts';
 import { storageRefusal } from './errors.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { Store, useStore } from './store.js';
@@ -104,6 +105,30 @@ const NAME = 'phone';
 /** Whether `phone` is a real one, which only the tab with the turn may hold: the demo phone claims no device. */
 const real = (phone: Phone | null): phone is Phone => phone !== null && phone.serial !== DEMO_SERIAL;
 
+/** A tab's id as the phone log names it, cut short: enough to tell the site's tabs apart. */
+const short = (id: string) => id.slice(0, 8);
+
+/** A notice as the phone log has it: flat, the tabs' ids cut short, and a phone by its name, never its serial. */
+function noticeFields(notice: Notice): Fields {
+  switch (notice.type) {
+    case 'ask':
+      return { notice: 'ask' };
+
+    case 'want':
+      return { notice: 'want', from: short(notice.from) };
+
+    case 'yield':
+      return { notice: 'yield', to: short(notice.to) };
+
+    case 'state': {
+      const { phone } = notice;
+      const held = phone && { lent: phone.lent, busy: phone.busy, unread: phone.unread !== null };
+
+      return { notice: 'state', turn: notice.turn, phone: phone?.name ?? 'none', ...held, pressed: notice.pressed };
+    }
+  }
+}
+
 /** A class rather than module state so a test can start several, one a tab; the document has the one instance below. */
 export class PhoneTurn extends Store {
   /** Whether this tab has the turn, which a tab has without waiting where the browser has no line for it. */
@@ -151,7 +176,12 @@ export class PhoneTurn extends Store {
   start(holder: Holder): void {
     const { store, locks, channel, page } = this.#options;
 
-    if (this.#holder !== null || locks === undefined) {
+    if (this.#holder !== null) {
+      return;
+    }
+
+    if (locks === undefined) {
+      phoneDebug('turn', { event: 'no Web Locks; every tab holds a phone as it can' });
       return;
     }
 
@@ -159,12 +189,14 @@ export class PhoneTurn extends Store {
 
     // Refused where the browser keeps nothing for the site, which refuses it a Web Lock as well.
     if (this.#channel === null) {
+      phoneDebug('turn', { event: 'no channel; this tab holds a phone as it can' });
       this.mine = true;
       return;
     }
 
     this.#holder = holder;
     this.#id = crypto.randomUUID();
+    phoneDebug('turn', { tab: short(this.#id), event: 'started' });
     this.#channel.addEventListener('message', ({ data }) => this.#heard(data));
     store.subscribe(() => this.#changed());
 
@@ -173,7 +205,7 @@ export class PhoneTurn extends Store {
       this.#offer();
     });
 
-    this.#channel.postMessage({ type: 'ask' });
+    this.#post({ type: 'ask' });
     this.#line();
     this.#want();
   }
@@ -237,6 +269,7 @@ export class PhoneTurn extends Store {
     let held = false;
 
     this.#waiting = waiting;
+    phoneDebug('turn', { tab: short(this.#id), event: steal ? 'stealing' : 'in line' });
 
     return new Promise((granted, refused) => {
       locks
@@ -249,10 +282,17 @@ export class PhoneTurn extends Store {
           });
         })
         .catch((error: unknown) => {
-          // Stolen once granted, by a press in another tab.
+          // Stolen once granted, by a press in another tab. Called off by a press here, which asks for the turn itself,
+          // is no failure, and fails with the reason it was called off for; anything else the browser refused.
           if (held) {
             this.#lost(id);
           } else {
+            if (waiting?.signal.aborted && error === waiting.signal.reason) {
+              phoneDebug('turn', { tab: short(this.#id), event: 'called off' });
+            } else {
+              phoneWarn('turn', { tab: short(this.#id), event: 'refused' }, error);
+            }
+
             refused(error);
           }
         });
@@ -265,9 +305,12 @@ export class PhoneTurn extends Store {
    */
   #take(id: number, release: () => void): void {
     if (id !== this.#current) {
+      phoneDebug('turn', { tab: short(this.#id), event: 'overtaken' });
       release();
       return;
     }
+
+    phoneDebug('turn', { tab: short(this.#id), event: 'taken' });
 
     const { store } = this.#options;
 
@@ -290,6 +333,7 @@ export class PhoneTurn extends Store {
       return;
     }
 
+    phoneDebug('turn', { tab: short(this.#id), event: 'stolen' });
     this.#release?.();
     this.#release = null;
     this.#wanted = null;
@@ -333,7 +377,7 @@ export class PhoneTurn extends Store {
   /** Asks the tab with the turn for it, where this tab wants it. */
   #want(): void {
     if (this.#wants()) {
-      this.#channel?.postMessage({ type: 'want', from: this.#id });
+      this.#post({ type: 'want', from: this.#id });
     }
   }
 
@@ -351,7 +395,7 @@ export class PhoneTurn extends Store {
     }
 
     this.#wanted = null;
-    this.#channel?.postMessage({ type: 'yield', to });
+    this.#post({ type: 'yield', to });
   }
 
   /**
@@ -364,6 +408,7 @@ export class PhoneTurn extends Store {
     const told = () => this.#tell();
 
     if (real(store.phone)) {
+      phoneDebug('turn', { tab: short(this.#id), event: 'letting go', phone: store.phone.name });
       void store.release()?.close().then(told, told);
     }
   }
@@ -374,12 +419,18 @@ export class PhoneTurn extends Store {
     const here = phone ?? lent;
     const held = real(here) ? { name: here.name, lent: phone === null, busy: busy > 0, unread } : null;
 
-    this.#channel?.postMessage({
+    this.#post({
       type: 'state',
       turn: this.mine,
       phone: held,
       pressed: this.#holder?.released ?? false,
     });
+  }
+
+  /** `notice` told to the other tabs, and to the phone log. */
+  #post(notice: Notice): void {
+    phoneDebug('turn', { tab: short(this.#id), event: 'sent', ...noticeFields(notice) });
+    this.#channel?.postMessage(notice);
   }
 
   /**
@@ -395,6 +446,8 @@ export class PhoneTurn extends Store {
     if (holder === null) {
       return;
     }
+
+    phoneDebug('turn', { tab: short(this.#id), event: 'heard', ...noticeFields(notice) });
 
     if (notice.type === 'ask') {
       if (this.mine) {

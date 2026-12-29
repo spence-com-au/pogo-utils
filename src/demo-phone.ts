@@ -10,6 +10,7 @@ import { fetchBytes } from './core/browser/fetch.js';
 import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL } from './phone-store.js';
 import { demoTransport } from './core/demo.mts';
+import { logged } from './core/phone-log.mts';
 
 export function demoPhone(): Phone {
   let hangUp = () => {};
@@ -18,7 +19,9 @@ export function demoPhone(): Phone {
   return {
     name: 'Demo phone',
     serial: DEMO_SERIAL,
-    transport: demoTransport(fetchBytes),
+
+    // Logged as a real phone's commands are, so the phone log can be seen, and tested, with no phone plugged in.
+    transport: logged(demoTransport(fetchBytes)),
     spawn: () => Promise.reject(new Error('the demo phone plays its battle in the battle Worker alone')),
     close: () => {
       hangUp();

@@ -8,6 +8,7 @@
 import { afterEach, expect, test, vi, type Mock } from 'vitest';
 
 import { AdbDaemonWebUsbDevice } from '@yume-chan/adb-daemon-webusb';
+import { phoneEntries } from '../../testing/phone-log.mts';
 import { answered, connect, reconnect, release, statusCut, within } from './webusb.js';
 
 const mocks = vi.hoisted(() => ({
@@ -347,6 +348,7 @@ test('a spawned process hands over its streams, and killing it swallows a failur
     stdout: new ReadableStream(),
     stderr: new ReadableStream(),
     kill: vi.fn(() => Promise.reject(new Error('already gone'))),
+    exited: new Promise<number>(() => undefined),
   };
   const spawn = vi.fn(() => Promise.resolve(process));
   const phoneWith = await phone({ shellProtocol: { spawnWait: vi.fn(), spawn }, noneProtocol: { spawnWait: vi.fn() } });
@@ -359,4 +361,134 @@ test('a spawned process hands over its streams, and killing it swallows a failur
   started.kill();
   await Promise.resolve();
   expect(process.kill).toHaveBeenCalledOnce();
+});
+
+/** The entries `entries` holds, each without its error, for a test that reads them in order. */
+const plain = (entries: ReturnType<typeof phoneEntries>) =>
+  entries.map(({ level, label, fields }) => ({ level, label, fields }));
+
+test('a connect is logged as it starts, as it waits on the phone and once connected, and each command after', async () => {
+  const entries = phoneEntries();
+  const spawnWait = vi.fn(() => Promise.resolve({ stdout: bytes('TrainerName'), stderr: bytes(''), exitCode: 0 }));
+  const { transport } = await phone({
+    shellProtocol: { spawnWait, spawn: vi.fn() },
+    noneProtocol: { spawnWait: vi.fn() },
+  });
+
+  await transport.shell(['cat', "'/sdcard/PGSStats.json'"]);
+  await transport.screencap();
+
+  expect(plain(entries)).toStrictEqual([
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone ABC123', event: 'connecting' } },
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone ABC123', event: 'authenticating' } },
+    {
+      level: 'debug',
+      label: 'phone connect',
+      fields: { phone: 'Phone ABC123', event: 'connected', ms: expect.any(Number) },
+    },
+    {
+      level: 'debug',
+      label: 'phone shell',
+      fields: { command: "cat '/sdcard/PGSStats.json'", ms: expect.any(Number), bytes: 11 },
+    },
+    { level: 'debug', label: 'phone screencap', fields: { ms: expect.any(Number), bytes: 11 } },
+  ]);
+  expect(JSON.stringify(entries), 'what the phone answered, or its serial').not.toMatch(/TrainerName|"ABC123"/);
+});
+
+test('a chooser dismissed and a phone held already are news, and a phone in use a failure', async () => {
+  const entries = phoneEntries();
+  const busy = device('BUSY');
+
+  busy.connect.mockRejectedValue(new AdbDaemonWebUsbDevice.DeviceBusyError());
+  mocks.usb.requestDevice
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce(device('HELD', true))
+    .mockResolvedValueOnce(busy);
+
+  await connect();
+  await connect();
+  await expect(connect()).rejects.toThrow(/in use/);
+
+  expect(plain(entries)).toStrictEqual([
+    { level: 'debug', label: 'phone connect', fields: { event: 'chooser dismissed' } },
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone HELD', event: 'already held here' } },
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone BUSY', event: 'connecting' } },
+    { level: 'warn', label: 'phone connect', fields: { phone: 'Phone BUSY', event: 'failed', ms: expect.any(Number) } },
+  ]);
+  expect(entries.at(-1)?.error).toMatchObject({ message: expect.stringMatching(/^the phone is in use/) });
+});
+
+test('an unplug is news, and so is closing the phone failing after it, where before it is a failure', async () => {
+  const entries = phoneEntries();
+  let unplug = () => {};
+  const refused = new Error('the device is gone');
+
+  mocks.close.mockRejectedValue(refused);
+  mocks.disconnected = new Promise((_, reject) => (unplug = () => reject(new Error('the phone was unplugged'))));
+
+  const { close } = await phone({ noneProtocol: { spawnWait: vi.fn() } });
+
+  await expect(close()).rejects.toBe(refused);
+  unplug();
+  await new Promise((resolve) => setTimeout(resolve));
+  await expect(close()).rejects.toBe(refused);
+
+  expect(plain(entries).slice(3)).toStrictEqual([
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone ABC123', event: 'closing' } },
+    { level: 'warn', label: 'phone connect', fields: { phone: 'Phone ABC123', event: 'close failed' } },
+    {
+      level: 'debug',
+      label: 'phone connect',
+      fields: { phone: 'Phone ABC123', event: 'unplugged', why: 'the phone was unplugged' },
+    },
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone ABC123', event: 'closing' } },
+    {
+      level: 'debug',
+      label: 'phone connect',
+      fields: { phone: 'Phone ABC123', event: 'close failed', why: 'the device is gone' },
+    },
+  ]);
+});
+
+test('a process is logged as it starts and as it exits, and failing to kill it is news only once it has', async () => {
+  const entries = phoneEntries();
+  let exit: (code: number) => void = () => {};
+  const gone = new Error('already gone');
+  const process = (exited: Promise<number>) => ({
+    stdin: new WritableStream(),
+    stdout: new ReadableStream(),
+    stderr: new ReadableStream(),
+    kill: vi.fn(() => Promise.reject(gone)),
+    exited,
+  });
+  const spawn = vi
+    .fn()
+    .mockResolvedValueOnce(process(new Promise((resolve) => (exit = resolve))))
+    .mockResolvedValueOnce(process(new Promise(() => undefined)));
+  const phoneWith = await phone({ shellProtocol: { spawnWait: vi.fn(), spawn }, noneProtocol: { spawnWait: vi.fn() } });
+  const recording = await phoneWith.spawn(['screenrecord', '-']);
+  const shell = await phoneWith.spawn(['sh']);
+
+  exit(0);
+  await new Promise((resolve) => setTimeout(resolve));
+  recording.kill();
+  shell.kill();
+  await new Promise((resolve) => setTimeout(resolve));
+
+  expect(plain(entries).slice(3)).toStrictEqual([
+    { level: 'debug', label: 'phone spawn', fields: { command: 'screenrecord -', event: 'started' } },
+    { level: 'debug', label: 'phone spawn', fields: { command: 'sh', event: 'started' } },
+    {
+      level: 'debug',
+      label: 'phone spawn',
+      fields: { command: 'screenrecord -', event: 'ended', seconds: expect.any(Number), exit: 0 },
+    },
+    {
+      level: 'debug',
+      label: 'phone spawn',
+      fields: { command: 'screenrecord -', event: 'kill failed', why: 'already gone' },
+    },
+    { level: 'warn', label: 'phone spawn', fields: { command: 'sh', event: 'kill failed' } },
+  ]);
 });

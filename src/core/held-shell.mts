@@ -13,6 +13,7 @@
 
 import { said } from '../errors.ts';
 import { NO_ANSWER, TIMEOUT_MS } from './adb.mts';
+import { loggedShell, phoneDebug, phoneWarn, secondsSince } from './phone-log.mts';
 
 /** How the shell's stdin is reached: written to, ended once nothing more is to be sent, and stopped outright. */
 export interface Pipe {
@@ -22,8 +23,17 @@ export interface Pipe {
 }
 
 export interface HeldShell {
-  /** A command's output, its arguments joined with spaces for the shell to read as `adb shell` joins them. */
+  /**
+   * A command's output, its arguments joined with spaces for the shell to read as `adb shell` joins them, the command
+   * written to the phone log.
+   */
   shell(args: readonly string[]): Promise<Uint8Array>;
+
+  /**
+   * As `shell`, but only counted in the phone log, which says how many there were as the shell ends: for a
+   * touchscreen's taps and swipes, dozens a second through a battle.
+   */
+  unlogged(args: readonly string[]): Promise<Uint8Array>;
   close(): void;
 
   /** Whether it still takes commands: false once it has failed, ended or been closed, and from that moment on. */
@@ -59,12 +69,34 @@ export function holdShell(pipe: Pipe, name: string): HeldShell {
   let dead: Error | undefined;
   let closing = false;
   let queue: Promise<unknown> = Promise.resolve();
+  const started = performance.now();
+  let commands = 0;
+  let unlogged = 0;
+  let told = false;
+
+  /**
+   * The phone log told the shell has ended, once: how many commands it ran, how many of those unlogged, and for how
+   * long. Closed is the end it was meant to have; anything else is a failure, warned of with why.
+   */
+  const ended = (error?: Error) => {
+    if (!told) {
+      told = true;
+      const fields = { event: 'ended', commands, unlogged, seconds: secondsSince(started) };
+
+      if (error) {
+        phoneWarn('held shell', fields, error);
+      } else {
+        phoneDebug('held shell', fields);
+      }
+    }
+  };
 
   let current:
     | { resolve: (out: Uint8Array) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
     | undefined;
 
   const fail = (error: Error) => {
+    ended(closing ? undefined : error);
     dead ??= error;
     current?.reject(dead);
     clearTimeout(current?.timer);
@@ -98,7 +130,9 @@ export function holdShell(pipe: Pipe, name: string): HeldShell {
     }
   };
 
-  const shell = (args: readonly string[]): Promise<Uint8Array> => {
+  const send = (args: readonly string[]): Promise<Uint8Array> => {
+    commands++;
+
     const run = queue.then(
       () =>
         new Promise<Uint8Array>((resolve, reject) => {
@@ -136,10 +170,15 @@ export function holdShell(pipe: Pipe, name: string): HeldShell {
   pipe.write('exec 2>&1\n');
 
   return {
-    shell,
+    shell: loggedShell({ shell: send }, 'held shell').shell,
+    unlogged: (args) => {
+      unlogged++;
+      return send(args);
+    },
     open: () => dead === undefined && !closing,
     close: () => {
       closing = true;
+      ended();
       pipe.end();
     },
     output: heard,

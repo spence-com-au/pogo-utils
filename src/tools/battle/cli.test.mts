@@ -258,6 +258,41 @@ test.each([
   expect(readFileSync(out, 'utf8')).toBe('x');
 });
 
+test('record --debug writes the phone log to stderr, the recording as it starts and ends, and none of the video', async () => {
+  const bin = fakeAdb(() => `${sized('Physical size: 1440x3040')}printf VIDEO\n`);
+  const out = join(bin, 'out.h264');
+  const { code, stderr } = await promisify(execFile)('node', [SCRIPT, 'record', '--seconds', '1', '--debug', out], {
+    env: { ...process.env, PATH: `${bin}:${dirname(process.execPath)}:${process.env.PATH}` },
+    timeout: 10_000,
+  }).then(
+    ({ stderr: wrote }) => ({ code: 0, stderr: wrote }),
+    (error: { code: number; stderr: string }) => error,
+  );
+  const logged = stderr.split('\n').filter((line) => / phone /.test(line));
+
+  expect(code).toBe(0);
+  expect(readFileSync(out, 'utf8')).toBe('VIDEO');
+  expect(logged).toStrictEqual([
+    expect.stringMatching(/^\+\d+\.\d{3}s phone adb \{ command: 'get-devpath', ms: \d+ \}$/),
+    expect.stringMatching(/^\+\d+\.\d{3}s phone shell \{ command: 'wm size', ms: \d+, bytes: 25 \}$/),
+    expect.stringMatching(
+      /^\+\d+\.\d{3}s phone spawn \{ command: 'screenrecord .*--size=360x760.*', event: 'started' \}$/,
+    ),
+    expect.stringMatching(
+      /^\+\d+\.\d{3}s phone spawn \{ command: 'screenrecord .*', event: 'ended', seconds: [\d.]+, exit: 0 \}$/,
+    ),
+  ]);
+  expect(stderr).not.toContain('VIDEO');
+});
+
+test('record writes no phone log without --debug', async () => {
+  const bin = fakeAdb(() => `${sized('Physical size: 1440x3040')}printf x\n`);
+  const { code, stderr } = await record(bin, join(bin, 'out.h264'));
+
+  expect(code).toBe(0);
+  expect(stderr).not.toContain(' phone ');
+});
+
 test.each([[''], ['Error: no display']])('refuses a wm size that answered %j', async (answer) => {
   const bin = fakeAdb((dir) => `${sized(answer)}echo recorded > ${join(dir, 'args')}\n`);
 
