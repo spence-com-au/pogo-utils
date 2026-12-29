@@ -16,7 +16,7 @@ application and reached from a shared top tab bar:
   filters for what the Pokédex is missing, a Live PokeMap display filter for the shinies it is missing, and links to the
   [Pokémon GO Coin Bag](https://github.com/na-ji/pokemon-go-coin-bag)'s builds.
 
-**➡️ [Open the site](https://spence.com.au/pogo-utils/)**
+**➡️ [Open the site](https://pogo-utils.com/)**
 
 One document, [`index.html`](index.html), and a page per tab under [`src/pages/`](src/pages). The fragment carries both
 where the reader is and the state they left that page in — `#/pokedex?q=pika&n=25` is the Pokédex with a filter typed
@@ -168,10 +168,10 @@ added again.
 
 ## Calendar subscription
 
-The same events are published as an iCalendar feed, [`events.ics`](https://spence.com.au/pogo-utils/events.ics), so they
-can be subscribed to rather than read here. It holds every dated event other than Spotlight Hours, Raid Hours, Max
-Mondays and seasons, the types [`src/recurring-types.ts`](src/recurring-types.ts) lists as coming round on a fixed
-cadence, so subscribing does not put a Spotlight Hour and a Raid Hour into every week of your calendar.
+The same events are published as an iCalendar feed, [`events.ics`](https://pogo-utils.com/events.ics), so they can be
+subscribed to rather than read here. It holds every dated event other than Spotlight Hours, Raid Hours, Max Mondays and
+seasons, the types [`src/recurring-types.ts`](src/recurring-types.ts) lists as coming round on a fixed cadence, so
+subscribing does not put a Spotlight Hour and a Raid Hour into every week of your calendar.
 
 **Subscribe in your calendar** at the foot of the Events page gives the address and says where to paste it. In Google
 Calendar, that is **Other calendars → + → From URL**; iOS and Outlook take the same URL. Google re-fetches a subscribed
@@ -768,10 +768,9 @@ expressed in it at all; the two formats are not interchangeable in either direct
 starting on the Events page, with a long-press shortcut to each tab. Those two members are not in the checkout's copy:
 [`scripts/build-manifest.mts`](scripts/build-manifest.mts) writes them into `dist/manifest.json` from the router's page
 table in [`src/page-table.ts`](src/page-table.ts), so renaming or adding a page moves its shortcut with it rather than
-leaving one that quietly opens the Events page. Its paths are relative, so it works under the Pages subdirectory as well
-as from a local server, and [`scripts/assemble.mts`](scripts/assemble.mts) resolves every one of them inside the build
-the same way it resolves the markup's: an icon or a shortcut naming a file that moved fails the build rather than
-drawing a letter tile on somebody's home screen.
+leaving one that quietly opens the Events page. [`scripts/assemble.mts`](scripts/assemble.mts) resolves every path in it
+inside the build the same way it resolves the markup's: an icon or a shortcut naming a file that moved fails the build
+rather than drawing a letter tile on somebody's home screen.
 
 The icons the manifest names are not in the checkout at all: [`scripts/build-icons.mts`](scripts/build-icons.mts)
 renders each from [`favicon.svg`](favicon.svg) straight into `dist/icons/`, the way the calendar feed is written rather

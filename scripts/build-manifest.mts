@@ -35,8 +35,8 @@ if (written.length > 0) {
 }
 
 /*
- * Relative and prefixed `./`, because a manifest's members resolve against the manifest's own URL rather than the
- * page's: a bare `#/events` would open `manifest.json#/events`, and a leading `/` would leave the Pages subdirectory.
+ * Prefixed `./`, because a manifest's members resolve against the manifest's own URL rather than the page's: a bare
+ * `#/events` would open `manifest.json#/events`.
  */
 const manifest = {
   ...source,

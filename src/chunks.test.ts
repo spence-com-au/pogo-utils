@@ -41,8 +41,8 @@ beforeEach(() => {
   vi.stubGlobal('document', {
     querySelectorAll: (selector: string) =>
       selector === 'script[src]'
-        ? [{ src: 'https://spence.com.au/pogo-utils/src/main.js' }]
-        : [{ href: 'https://spence.com.au/pogo-utils/src/main.css' }],
+        ? [{ src: 'https://pogo-utils.com/src/main.js' }]
+        : [{ href: 'https://pogo-utils.com/src/main.css' }],
   });
   vi.stubGlobal('sessionStorage', {
     getItem: (key: string) => stored.get(key) ?? null,
@@ -102,8 +102,8 @@ test('a chunk lost on the way is asked for again once the site has answered, and
   ).resolves.toBe('page');
   expect(calls).toEqual([
     'import',
-    'reload https://spence.com.au/pogo-utils/src/main.js',
-    'reload https://spence.com.au/pogo-utils/src/main.css',
+    'reload https://pogo-utils.com/src/main.js',
+    'reload https://pogo-utils.com/src/main.css',
     'import',
   ]);
 });
@@ -164,8 +164,8 @@ test('the entries the document names are fetched past the cache before the reloa
   await settled((await load())(gone));
 
   expect(calls).toEqual([
-    'reload https://spence.com.au/pogo-utils/src/main.js',
-    'reload https://spence.com.au/pogo-utils/src/main.css',
+    'reload https://pogo-utils.com/src/main.js',
+    'reload https://pogo-utils.com/src/main.css',
     'reload',
   ]);
 });

@@ -5,12 +5,12 @@
  * a file with a right key name and a wrong value lands in storage and is dropped on the next read.
  *
  * The namespace is the allowlist. One list decides both what an export carries and what an import writes, rather than
- * two that can come to disagree — and it is what keeps an export off the keys of the other site on this origin,
- * `localStorage` being keyed by origin and not by path. The file names it once, in `namespace`, and nests each value
- * under what follows it, split at every colon — `pogo-utils:events:seen` is `values.events.seen` — so a value cannot be
- * written outside the namespace however the file is edited. `KEY_PREFIX` comes from `storage-namespace.ts`, which every
- * key is built from, for the same reason: a sweep spelled here could be shortened to one the keys no longer agree with,
- * and a prefix short enough to reach the neighbouring site is exactly the way this goes wrong.
+ * two that can come to disagree — and it is what keeps an export off what the origin's storage holds that is not for a
+ * backup, as `LOCAL_PREFIX`'s keys are not. The file names it once, in `namespace`, and nests each value under what
+ * follows it, split at every colon — `pogo-utils:events:seen` is `values.events.seen` — so a value cannot be written
+ * outside the namespace however the file is edited. `KEY_PREFIX` comes from `storage-namespace.ts`, which every key is
+ * built from, for the same reason: a sweep spelled here could be shortened to one the keys no longer agree with, and a
+ * prefix short enough to reach the rest is exactly the way this goes wrong.
  *
  * The same namespace names the IndexedDB databases a backup carries, under `databases`: each by its name within the
  * namespace, holding its stores and theirs their values by key. A database is carried and restored whole, since what

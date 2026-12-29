@@ -10,10 +10,8 @@ import { runInNewContext } from 'node:vm';
 import { expect, test, vi } from 'vitest';
 
 const HTML = readFileSync(join(import.meta.dirname, '..', 'index.html'), 'utf8');
-const PAGE = 'https://spence.com.au/pogo-utils/#/map';
-const FILES = ['src/main.css', 'src/main.js', 'src/chunk-A.js'].map(
-  (path) => `https://spence.com.au/pogo-utils/${path}`,
-);
+const PAGE = 'https://pogo-utils.com/#/map';
+const FILES = ['src/main.css', 'src/main.js', 'src/chunk-A.js'].map((path) => `https://pogo-utils.com/${path}`);
 
 /**
  * A page whose root holds `drawn` as its window loads, and whose files answer, those in `broken` with an error, unless

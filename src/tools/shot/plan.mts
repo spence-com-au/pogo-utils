@@ -6,7 +6,7 @@
 import { HOME, PAGES } from '../../page-table.ts';
 
 /** Where `master` is deployed, which is where a _before_ shot is taken. */
-export const DEPLOYED = 'https://spence.com.au/pogo-utils/';
+export const DEPLOYED = 'https://pogo-utils.com/';
 
 /** Whether a shot shows `master` as deployed or the branch as built. */
 export type State = 'before' | 'after';
