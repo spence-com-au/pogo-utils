@@ -6,12 +6,12 @@
 import { Device } from '../../core/adb.mts';
 import { crop, decodePng, encodePng, type Image } from '../../core/png.mts';
 import { ocr } from '../../core/ocr.mts';
-import { useTestEngine } from '../../core/node/test-engine.mts';
+import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { barOf, fitName, panelOf, phoneFavourites, pieces } from './saved.mts';
 import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
 
-afterAll(useTestEngine());
+afterAll(useWasmEngine());
 
 const GAME = 'com.nianticlabs.pokemongo';
 
@@ -254,7 +254,7 @@ const PIXEL_8_PRO = {
   files: {
     map: '../../battle/fixtures/menu-pixel8-map.png',
     menu: 'menu.png',
-    storage: '../../inventory/fixtures/storage/grid.png',
+    storage: 'storage.png',
     panel: 'compact-1.png',
   },
   row: { storage: 0.325, panel: 0.347 },
@@ -264,7 +264,7 @@ const PIXEL_8_PRO = {
 const PIXEL_4_XL = {
   files: {
     map: '../../battle/fixtures/menu-map.png',
-    menu: '../../inventory/fixtures/pokedex/menu.png',
+    menu: 'xl-menu.png',
     storage: 'xl-compact-1.png',
     panel: 'xl-compact-1.png',
   },
@@ -337,7 +337,7 @@ function saving({ cancel = true, sheet = false } = {}) {
     expanded: 'expanded.png',
     manage: 'manage.png',
     rename: 'rename.png',
-    storage: '../../inventory/fixtures/storage/grid.png',
+    storage: 'storage.png',
     map: '../../battle/fixtures/menu-pixel8-map.png',
   };
   const down = dialogDown(cancel);

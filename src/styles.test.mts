@@ -767,7 +767,7 @@ test('a pill keeps to the box it is in at every width, so its ✕ stays in sight
 });
 
 test('a row of buttons takes another line where a phone zoomed in to 200% has no room for them all', () => {
-  // Those that did not went past the edge of the window, where Import on the Pokédex could not be reached (#2778).
+  // Those that did not went past the edge of the window, where the last of them could not be reached (#2778).
   for (const [sheet, row] of [
     ['pokedex', '.marking'],
     ['events', '.viewtoggle'],
@@ -1160,19 +1160,9 @@ test('nothing on the Pokédex is held to one line or to a number of columns on a
 });
 
 test('an answer on the Pokédex goes under its label where larger text leaves it no room beside it', () => {
-  // The import window cut off how many marks go, and a species' entry its facts (#2779).
+  // A species' entry cut off its facts (#2779).
   const declared = declaredIn('pokedex');
-  const sides: string[] = [];
 
-  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls('grid-template-columns', (decl) => {
-    const { parent, value } = decl;
-
-    if (parent instanceof Rule && parent.selector === '.ways' && parent.parent?.type === 'atrule') {
-      sides.push(`${(parent.parent as AtRule).params}: ${value}`);
-    }
-  });
-
-  expect(sides).toEqual(['(width <= 560px): minmax(0, 1fr)']);
   expect(declared.get('.facts > div flex-wrap')).toBe('wrap');
 
   // A label as wide as the room kept for it leaves the answer just what it asks for, with a gap that no text closes.

@@ -16,7 +16,7 @@
 # Credentials
 /.env
 
-# Inventory and Pokédex scans
+# What `pnpm inventory` wrote while there was one, which an old checkout may still hold: a player's own account
 inventory*.jsonl
 pokedex.jsonl
 

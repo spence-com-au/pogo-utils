@@ -33,29 +33,26 @@ export function seedCache(
 }
 
 /**
- * A working directory holding the cache `pnpm inventory` and `pnpm battle` would otherwise download, so a run of either
- * reaches no network. Their `CACHE` is resolved against the working directory, which is why this works at all: the
- * directory a subprocess runs in decides where its cache is, so no flag or stub is needed to move it.
+ * A working directory holding the cache `pnpm battle` would otherwise download, so a run of it reaches no network. Its
+ * `CACHE` is resolved against the working directory, which is why this works at all: the directory a subprocess runs in
+ * decides where its cache is, so no flag or stub is needed to move it.
  *
- * All four files are load-bearing, measured rather than reasoned about — seeded with the game master alone, a `pnpm
- * inventory dex` run prints three `Downloading` lines. Only its *contents* matter: `loadGameData` throws without a CP
- * multiplier for every level, where an empty icon index and string table it takes in its stride. That emptiness is
- * what lets a run's stderr be asserted — no form means no icon to fetch, so an empty stderr is exactly the claim that
- * the seeded cache was read rather than merely present.
+ * All four files are load-bearing, one left out being one `loadGameData` downloads. Only the game master's *contents*
+ * matter: `loadGameData` throws without a CP multiplier for every level, where an empty icon index and string table it
+ * takes in its stride.
  *
- * `extra` is appended to those templates for the tests that need a form to exist, and defaults to none so every other
- * caller keeps that emptiness. `icons` names what the index holds and writes each file beside it: the index is what
- * carries a name onto a form, deciding whether a family counts as drawn, and the files are what keep a drawn one off
- * the network. Their contents are arbitrary but they have to decode, an icon that does not being reported.
+ * `forms` is appended to those templates. `icons` names what the index holds and writes each file beside it: the index
+ * is what carries a name onto a form, deciding whether a family counts as drawn, and the files are what keep a drawn
+ * one off the network. Their contents are arbitrary but they have to decode, an icon that does not being reported.
  */
-export function reads(extra: readonly unknown[] = [], icons: readonly string[] = []): string {
+export function reads(forms: readonly unknown[], icons: readonly string[]): string {
   const dir = mkdtempSync(join(tmpdir(), 'cli-cache-'));
   const cache = join(dir, '.cache', 'inventory');
   const levels = Array.from({ length: 100 }, (_, i) => 0.1 + i / 100);
 
   seedCache(
     cache,
-    [{ templateId: 'PLAYER_LEVEL_SETTINGS', data: { playerLevel: { cpMultiplier: levels } } }, ...extra],
+    [{ templateId: 'PLAYER_LEVEL_SETTINGS', data: { playerLevel: { cpMultiplier: levels } } }, ...forms],
     {
       listing: { tree: icons.map((path) => ({ path })) },
     },

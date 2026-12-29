@@ -287,7 +287,7 @@ export interface GameData {
   /**
    * The icon of each species none of whose forms has artwork of its own, by dex number: Scatterbug's and Spewpa's
    * patterns are all named, and `pogo_assets` holds only the bare `pm664.icon.png` and `pm665.icon.png`. The Pokédex
-   * draws it; no form is given it, so `pnpm inventory` never takes it for one form's picture.
+   * draws it, and no form is given it, so nothing takes it for one form's picture.
    */
   speciesIcons: Record<number, string>;
 
@@ -311,7 +311,7 @@ export interface GameData {
    * Every move's name by the number the game names it, which is what PGSharp's export names a Pokémon's moves by: the
    * `V0219_MOVE_QUICK_ATTACK` template's number against `Quick Attack`. A table of its own rather than a field on
    * `Move`, which the form pools repeat thousands of times over in the vended copy. Only `rowsOf`, turning the export
-   * into rows for the Search page and `pnpm inventory scan`, reads it.
+   * into rows for the pages, reads it.
    */
   moveNumbers: Record<number, string>;
 
@@ -354,8 +354,8 @@ export interface GameData {
   /**
    * Every Mega Evolution and Primal Reversion, each a form of its own and named as the game names it, `Mega Mewtwo Y`
    * and `Primal Kyogre`: its own stats and types, its base form's moves and its `megaMove`. Apart from `forms`, which
-   * `pnpm inventory` identifies a Pokémon in storage against and has never been checked against a Mega; a trainer
-   * battle fields them, in `Master League: Mega`.
+   * the export's Pokémon are named from, each in storage as its base form; a trainer battle fields them, in `Master
+   * League: Mega`.
    */
   megas: Form[];
 

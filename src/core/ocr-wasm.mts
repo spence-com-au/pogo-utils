@@ -1,12 +1,12 @@
 /**
- * Tesseract compiled to WebAssembly, as an `Engine`: what the pages read with, there being no CLI to shell out to in a
- * browser. [tesseract.js](https://github.com/naptha/tesseract.js) is the build, Apache-2.0, run in Node for the corpus
- * as well as in the browser, so the two can be held to the same answers.
+ * Tesseract compiled to WebAssembly, as an `Engine`: what the pages, `pnpm battle` and the tests all read with, so that
+ * the captures the tests read hold for all three. [tesseract.js](https://github.com/naptha/tesseract.js) is the build,
+ * Apache-2.0.
  *
- * **The model is the CLI's**, `eng.traineddata` from `tessdata_fast` 4.1.0 — what both `apt install tesseract-ocr` and
- * `brew install tesseract` put beside the binary — rather than the `best_int` model tesseract.js fetches by default.
- * The readers were tuned against that one, and a different model is a different set of answers before the engine is
- * even asked.
+ * **The model** is `eng.traineddata` from `tessdata_fast` 4.1.0 — what both `apt install tesseract-ocr` and `brew
+ * install tesseract` put beside the binary, where the tests find it — rather than the `best_int` model tesseract.js
+ * fetches by default. The readers were tuned against that one, and a different model is a different set of answers
+ * before the engine is even asked.
  *
  * **It is checked before anything is read with it.** The tag pins where the model is fetched from, not what comes back,
  * and tesseract.js keeps whatever it got in IndexedDB for every visit after. So each worker's loaded copy is read back
@@ -21,7 +21,7 @@ import { encodePng } from './png.mts';
 /** Where the model is fetched from: pinned to the tag, so the file cannot move under a reader tuned against it. */
 export const MODEL = 'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0';
 
-/** The model's SHA-256: `tessdata_fast` 4.1.0's `eng.traineddata`, which is what the CLI's packages install too. */
+/** The model's SHA-256: `tessdata_fast` 4.1.0's `eng.traineddata`, which is what Tesseract's packages install too. */
 export const MODEL_SHA256 = '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2';
 
 /** The SHA-256 of `bytes`, as `MODEL_SHA256` writes it. */
@@ -44,8 +44,8 @@ export interface WasmOptions {
 
   /**
    * How to read the model tesseract.js kept on an earlier visit, or false to have it keep none. In a browser it keeps
-   * the model in IndexedDB once fetched, so a second visit does not download it again, which a test reading the CLI's
-   * own copy has no use for. A kept copy that is not the pinned model is fetched again rather than refused for good.
+   * the model in IndexedDB once fetched, so a second visit does not download it again, which a caller reading a copy
+   * off disk has no use for. A kept copy that is not the pinned model is fetched again rather than refused for good.
    */
   cache: false | (() => Promise<Uint8Array | undefined>);
 
@@ -58,15 +58,12 @@ export interface WasmOptions {
  * sets are passed with it rather than with `setParameters`, so two reads with different whitelists cannot interleave
  * one's parameters with the other's image. Tesseract saves and restores them around the read.
  *
- * The CLI's `tessedit_create_tsv` is `{ tsv: true }` here: the same renderer, asked for through the API rather than a
- * config variable. `debug_file` silences the `Estimating resolution` line every read otherwise prints, which the CLI
- * writes to a stderr nobody reads.
+ * `debug_file` silences the `Estimating resolution` line every read otherwise prints.
  *
- * A worker whose read fails is never handed another: it is let go and a fresh one started for whoever is waiting, so
- * a module instance a failure left broken cannot take the next read down with it — however the failure was worded.
- * The wording decides only what the read answers. A trap is the CLI's floating-point exception by another name, an
- * integer division by zero that kills the process there and the module instance here, so it reads as nothing read the
- * way `tesseractCli` answers that; anything else is thrown.
+ * A worker whose read fails is never handed another: it is let go and a fresh one started for whoever is waiting, so a
+ * module instance a failure left broken cannot take the next read down with it — however the failure was worded. The
+ * wording decides only what the read answers. A trap, an integer division by zero that kills the module instance, reads
+ * as nothing read, and anything else is thrown.
  */
 export function tesseractWasm(options: WasmOptions): Engine & { load(): Promise<void>; terminate(): Promise<void> } {
   const idle: Worker[] = [];

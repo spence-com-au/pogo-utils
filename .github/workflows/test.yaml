@@ -19,35 +19,19 @@ jobs:
       - if: "needs.test.result != 'success'"
         run: 'exit 1'
 
+  # The suite in three, since a few of its files read for the best part of a minute apiece: each runner takes a third of
+  # the suite's time, as `vitest.config.ts` shares the files out, rather than a third of the files.
   test:
-    name: '${{ matrix.name }}'
+    name: 'Vitest (${{ matrix.shard }}/${{ strategy.job-total }})'
     runs-on: 'ubuntu-latest'
     timeout-minutes: 30
-    env:
-      INVENTORY_OCR: '${{ matrix.ocr }}'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # The suite in four, since a few of its files read for a minute or more apiece: each runner takes a quarter of
-          # the suite's time, as `vitest.config.ts` shares the files out, rather than a quarter of the files. A shard
-          # ends about when its slowest file does, and `phone-dex-menu.test.mts` alone takes most of two minutes, so
-          # more runners than this finish little sooner.
-          - name: 'Tesseract CLI (1/4)'
-            test: 'test --shard=1/4'
-          - name: 'Tesseract CLI (2/4)'
-            test: 'test --shard=2/4'
-          - name: 'Tesseract CLI (3/4)'
-            test: 'test --shard=3/4'
-          - name: 'Tesseract CLI (4/4)'
-            test: 'test --shard=4/4'
-
-          # The pages read with tesseract.js, not the CLI's Tesseract, so the tests whose engine `INVENTORY_OCR` picks
-          # are read with it too. Those are the ones importing `test-engine.mts`, the one module that reads it; every
-          # other test reads the same under either and is left to the legs above.
-          - name: 'tesseract.js'
-            ocr: 'wasm'
-            test: 'exec vitest related --run src/core/node/test-engine.mts'
+        shard:
+          - '1'
+          - '2'
+          - '3'
     steps:
       - uses: 'actions/checkout@v7.0.1'
 
@@ -55,7 +39,8 @@ jobs:
       # pointers: no test reads one, and they are 110 MB of the pull.
       - run: 'git lfs pull --exclude="data/backgrounds"'
 
-      # Restored from the Actions cache, so a slow Ubuntu mirror only costs the run that misses it.
+      # Tesseract for its model alone, which the tests hand to tesseract.js in place of a download. Restored from the
+      # Actions cache, so a slow Ubuntu mirror only costs the run that misses it.
       - uses: 'awalsh128/cache-apt-pkgs-action@v2.1.0'
         with:
           packages: 'ffmpeg tesseract-ocr tesseract-ocr-eng'
@@ -67,4 +52,4 @@ jobs:
       - uses: 'pnpm/setup@v3.2.0'
         with:
           cache: true
-      - run: 'pnpm ${{ matrix.test }}'
+      - run: 'pnpm test --shard=${{ matrix.shard }}/${{ strategy.job-total }}'

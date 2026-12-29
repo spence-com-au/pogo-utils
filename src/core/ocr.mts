@@ -3,10 +3,9 @@
  * `uiautomator dump` sees the game as one opaque surface, with only what is drawn over it, as PGSharp's overlay is,
  * views of their own, and the game's pixels are all there is.
  *
- * Which Tesseract is an `Engine`, installed once with `useEngine` by whatever is running the readers: the CLI in
- * `node/ocr-cli.mts` for `pnpm inventory`, and the WebAssembly build in `ocr-wasm.mts` for the pages. Neither is
- * imported here, since each drags in what the other platform lacks — a child process on one side, a `Worker` on the
- * other — and the readers below this have to run on both.
+ * What runs Tesseract is an `Engine`, installed once with `useEngine` by whatever is running the readers: the
+ * WebAssembly build in `ocr-wasm.mts`, which a page and `pnpm battle` each start with paths of their own. It is not
+ * imported here, so that a module reaching for `fold` alone does not load tesseract.js.
  *
  * Downstream, readers anchor on where text sits wherever the screen offers something to anchor on, rather than on fixed
  * coordinates. The game lays itself out differently on every aspect ratio, and "the line above the HP" holds on all of
@@ -20,9 +19,6 @@ import { type Image } from './png.mts';
  * One way of running Tesseract: the TSV it writes for an image, read in page segmentation mode `psm` and, where a
  * `whitelist` is given, restricted to those characters. TSV rather than the plain text because the readers anchor on
  * where text sits, which only the boxes carry.
- *
- * Both engines answer the same reads the same way only where they hold the same model, and both honour the whitelist
- * only where the LSTM engine reading them is 4.1 or later — earlier releases' ignores it.
  */
 export interface Engine {
   tsv(image: Image, psm: number, whitelist?: string): Promise<string>;
@@ -30,7 +26,7 @@ export interface Engine {
 
 let engine: Engine | null = null;
 
-/** Hands every read below to `next`, which is how the CLI and the page each pick their Tesseract. */
+/** Hands every read below to `next`. */
 export function useEngine(next: Engine): void {
   engine = next;
 }
@@ -101,8 +97,7 @@ interface Word {
 }
 
 /**
- * Tesseract's TSV rows grouped into lines. Only word rows are read, which is what passes over the header the CLI writes
- * and the WebAssembly build does not.
+ * Tesseract's TSV rows grouped into lines. Only word rows are read.
  *
  * Words are put in order left to right, and one repeating the word before it and lying mostly over it is dropped, since
  * sparse mode sometimes reads a word twice: a detail screen's move once read `© Energy Ball am Ball`, the second `Ball`

@@ -57,8 +57,8 @@ const [data, listed] = await loadGameData(dir)
   .then((loaded) => [loaded, backgroundBlobs(dir)] as const)
   .finally(() => rmSync(dir, { recursive: true }));
 
-// `loadGameData` does without the icon index rather than failing when it cannot be read, which is right for a scan and
-// would vend every form's `icon` as null here.
+// `loadGameData` does without the icon index rather than failing when it cannot be read, which is right for a battle
+// and would vend every form's `icon` as null here.
 if (data.forms.every((form) => form.icon === null)) {
   throw new Error('the icon index could not be read, so no form has an icon');
 }

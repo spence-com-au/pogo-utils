@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Things done to an Android phone over `adb` that neither `pnpm inventory` nor `pnpm battle` does for itself.
+ * Things done to an Android phone over `adb` that `pnpm battle` does not do for itself.
  *
  * Usage, from the repository root, with the phone plugged in and USB debugging on, or for `find` and `pull` alone
  * connected over wireless debugging:

@@ -53,7 +53,6 @@ async function build() {
     join(CACHE, 'd8'),
     `r8-${D8}.jar`,
     `https://maven.google.com/com/android/tools/r8/${D8}/r8-${D8}.jar`,
-    false,
     (bytes) => {
       if (createHash('sha256').update(bytes).digest('hex') !== D8_SHA256) {
         throw new Error(`not D8 ${D8}`);

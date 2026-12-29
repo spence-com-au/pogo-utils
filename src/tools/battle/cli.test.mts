@@ -336,8 +336,8 @@ test.each([[['run', '--leader', 'spark', '--league', 'great']], [['record', '--s
 
     expect(code).toBe(1);
     expect(stderr).toBe(
-      'the phone is reached other than over USB, and only `pnpm inventory scan`, `pnpm phone find` and ' +
-        '`pnpm phone pull` run without it: plug it in, and where it is on Wi-Fi as well, pass --serial its USB serial\n',
+      'the phone is reached other than over USB, and only `pnpm phone find` and `pnpm phone pull` run without it: ' +
+        'plug it in, and where it is on Wi-Fi as well, pass --serial its USB serial\n',
     );
     expect(readFileSync(join(bin, 'calls'), 'utf8')).not.toMatch(/^shell ./m);
   },

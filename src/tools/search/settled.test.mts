@@ -5,7 +5,7 @@
 
 import { Device } from '../../core/adb.mts';
 import { encodePng, type Image } from '../../core/png.mts';
-import { SETTLE_ATTEMPTS, settled } from './scroll.mts';
+import { SETTLE_ATTEMPTS, settled } from './settled.mts';
 import { expect, test } from 'vitest';
 
 /** A screen of one shade all over, which differs from any other shade over the whole of the band `settled` watches. */
@@ -56,16 +56,6 @@ test('a screen that never stops moving is taken as it last was, after `SETTLE_AT
 
   expect(await settled(device)).toStrictEqual(shots[SETTLE_ATTEMPTS - 1]);
   expect(taken()).toBe(SETTLE_ATTEMPTS);
-});
-
-test('a screen that only shimmers settles by a coarser measure, and never by the panel one', async () => {
-  const shimmering = Array.from({ length: SETTLE_ATTEMPTS + 2 }, (_, i) => shade(i % 2 === 0 ? 100 : 110));
-  const panel = photographed(shimmering);
-  const coarse = photographed(shimmering);
-
-  await settled(panel.device);
-  expect(await settled(coarse.device, { by: 32, share: 0.005 })).toStrictEqual(shimmering[1]);
-  expect([panel.taken(), coarse.taken()]).toStrictEqual([SETTLE_ATTEMPTS, 2]);
 });
 
 test.each([

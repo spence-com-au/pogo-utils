@@ -1,7 +1,7 @@
 /**
- * The phone, driven over ADB. Everything a scan, a battle or the phone button asks of it is a method of `Device` over
- * one `Transport`, the only part that differs between the CLI and the pages: `node/adb-cli.mts` runs the `adb` binary
- * and `src/core/browser/webusb.ts` speaks the protocol over WebUSB from the browser.
+ * The phone, driven over ADB. Everything a battle, the phone button or `pnpm phone` asks of it is a method of `Device`
+ * over one `Transport`, the only part that differs between the CLI and the pages: `node/adb-cli.mts` runs the `adb`
+ * binary and `src/core/browser/webusb.ts` speaks the protocol over WebUSB from the browser.
  */
 
 import { decodeScreencap, type Image } from './png.mts';
@@ -19,8 +19,8 @@ export interface Transport {
 
 /**
  * How long a transport waits on one call before failing it. Far longer than any call takes, so it only fires on a
- * device or `adb` server that has wedged — an `offline` phone, a stalled USB link — which would otherwise hang the scan
- * or the battle rather than fail the one call.
+ * device or `adb` server that has wedged — an `offline` phone, a stalled USB link — which would otherwise hang the
+ * battle rather than fail the one call.
  */
 export const TIMEOUT_MS = 30_000;
 
@@ -30,7 +30,7 @@ export const NO_ANSWER = `no answer after ${TIMEOUT_MS / 1000}s; is the phone st
 /** What a call over WebUSB fails with once the connection is over, as it is as soon as the phone is unplugged. */
 export const CLOSED = 'the connection to the phone closed; is it still plugged in?';
 
-/** The game's Android package, which the scan launches and the battle finds PGSharp's views under. */
+/** The game's Android package, which **Send to phone** launches and the battle finds PGSharp's views under. */
 export const GAME_PACKAGE = 'com.nianticlabs.pokemongo';
 
 /**
@@ -42,15 +42,12 @@ export const GAME_PACKAGE = 'com.nianticlabs.pokemongo';
 export const typeable = (text: string) => /^[\w &,!@#*+<>.-]*$/.test(text);
 
 /**
- * Whether `launch` would start this rather than refuse it: an Android package name, dot-separated segments that each
- * begin with a letter. Nothing in that grammar is read by the shell as anything but itself, so a name that fits needs
- * no quoting, and one that does not — a `--config` file's `"package": "x; reboot"` — never reaches the phone.
+ * `pkg` where it is an Android package name, dot-separated segments that each begin with a letter, and a refusal
+ * otherwise, before anything reaches the shell. Nothing in that grammar is read by the shell as anything but itself, so
+ * a name that fits needs no quoting.
  */
-export const launchable = (pkg: string) => /^[A-Za-z]\w*(\.[A-Za-z]\w*)+$/.test(pkg);
-
-/** `pkg` where `launchable` passes it, and a refusal otherwise, before anything reaches the shell. */
 function launching(pkg: string): string {
-  if (!launchable(pkg)) {
+  if (!/^[A-Za-z]\w*(\.[A-Za-z]\w*)+$/.test(pkg)) {
     throw new Error(`refusing to launch ${JSON.stringify(pkg)}: only an Android package name is passed to the shell`);
   }
 

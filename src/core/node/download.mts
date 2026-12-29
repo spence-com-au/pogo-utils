@@ -1,19 +1,17 @@
 /**
  * The game master, the string table and the icon listing, downloaded and cached on disk, which is the half of
- * `../game-master.mts` only the CLIs have: a browser has no disk to keep a week's copy on, and the pages read the
- * vended `data/game-master.json` the build publishes rather than the 23 MB it is made from. What the downloads say is
- * read elsewhere, the templates by `templates.mts` and the protocol's typings by `protocol.mts`, and `loadGameData`
- * wires the two together.
+ * `../game-master.mts` only `pnpm battle` and the build scripts have: a browser has no disk to keep a week's copy on,
+ * and the pages read the vended `data/game-master.json` the build publishes rather than the 23 MB it is made from. What
+ * the downloads say is read elsewhere, the templates by `templates.mts` and the protocol's typings by `protocol.mts`,
+ * and `loadGameData` wires the two together.
  *
- * Every download is cached for a week, the game master being 19 MB and a scan of a few thousand Pokémon not the moment
- * to discover the network is down.
+ * Every download is cached for a week, the game master being 19 MB.
  */
 
 import { messageOf, said } from '../../errors.ts';
-import { BACKGROUND_DIR, ICON_BASE, ICON_DIR } from '../../pokedex/icons.ts';
+import { BACKGROUND_DIR, ICON_DIR } from '../../pokedex/icons.ts';
 import { fetchOk, httpStatus } from '../fetch-ok.mts';
 import { type GameData } from '../game-master.mts';
-import { decodePng, type Image } from '../png.mts';
 import {
   backgroundEffectsOf,
   backgroundImagesOf,
@@ -129,20 +127,14 @@ export const CACHE = resolve('.cache/inventory');
 /**
  * The files one directory of `pogo_assets` holds, cached as `file`, or none where it cannot be read, `without` saying
  * what that costs. An improvement rather than a prerequisite for both of its callers, so failing to read one costs a
- * scan nothing more than that.
+ * run nothing more than that.
  */
-async function listingOf(
-  dir: string,
-  file: string,
-  url: string,
-  refresh: boolean,
-  without: string,
-): Promise<ReadonlySet<string>> {
+async function listingOf(dir: string, file: string, url: string, without: string): Promise<ReadonlySet<string>> {
   try {
     // Refused rather than read: a truncated listing is the stale directory's failure by another route — every name it
     // carries resolves, and the ones it dropped go unread with nothing to say so. Thrown from the decode so `cachedAs`
     // never keeps it, which would answer for the week. Headroom under the tree endpoint's 7 MB limit is not a guard.
-    const listing = await cachedAs(dir, file, url, refresh, (bytes) => {
+    const listing = await cachedAs(dir, file, url, (bytes) => {
       const parsed = JSON.parse(String(bytes)) as { tree?: { path: string }[]; truncated?: boolean };
 
       if (parsed.truncated) {
@@ -163,22 +155,20 @@ async function listingOf(
 /**
  * The artwork's listing, which makes a form's artwork addressable without probing for it: fetching the files that exist
  * beats probing every candidate name, and it is what lets a family short of one icon be reported once ahead of the
- * download rather than discovered as a 404 per form on every scan.
+ * download rather than discovered as a 404 per form on every run.
  */
-const iconIndex = (dir: string, refresh: boolean) =>
-  listingOf(dir, ICON_CACHE, ICON_INDEX, refresh, 'no form is narrowed by its artwork');
+const iconIndex = (dir: string) => listingOf(dir, ICON_CACHE, ICON_INDEX, 'no form is narrowed by its artwork');
 
-export async function loadGameData(cacheDir: string, refresh = false): Promise<GameData> {
-  const templates = (await cachedJson(cacheDir, GAME_MASTER_CACHE, GAME_MASTER, refresh)) as Template[];
-  const index = await iconIndex(cacheDir, refresh);
+export async function loadGameData(cacheDir: string): Promise<GameData> {
+  const templates = (await cachedJson(cacheDir, GAME_MASTER_CACHE, GAME_MASTER)) as Template[];
+  const index = await iconIndex(cacheDir);
   const pictures = await listingOf(
     cacheDir,
     BACKGROUND_CACHE,
     BACKGROUND_INDEX,
-    refresh,
     "no background picture's name is spelt as its file is",
   );
-  const flat = ((await cachedJson(cacheDir, STRINGS_CACHE, STRINGS, refresh)) as { data: string[] }).data;
+  const flat = ((await cachedJson(cacheDir, STRINGS_CACHE, STRINGS)) as { data: string[] }).data;
   const strings = stringsOf(flat);
   const typeName = typeNamer(strings);
   const { moves, byId, moveNumbers, moveTypes, animations } = movesOf(templates, strings, typeName);
@@ -331,7 +321,6 @@ export async function cachedAs<T>(
   dir: string,
   file: string,
   url: string,
-  refresh: boolean,
   decode: (bytes: Buffer) => T,
   telling = LINES,
 ): Promise<T> {
@@ -349,7 +338,7 @@ export async function cachedAs<T>(
     }
   };
 
-  if (!refresh && existsSync(path) && Date.now() - statSync(path).mtimeMs < WEEK) {
+  if (existsSync(path) && Date.now() - statSync(path).mtimeMs < WEEK) {
     return kept();
   }
 
@@ -378,7 +367,7 @@ export async function cachedAs<T>(
   }
 
   // Written beside the copy and renamed over it, because the week's grace above trusts any file it finds: one cut short
-  // by a scan killed mid-write or a full disk would otherwise be read back, and fail to parse, until the week was out.
+  // by a run killed mid-write or a full disk would otherwise be read back, and fail to parse, until the week was out.
   const partial = `${path}.${process.pid}`;
 
   mkdirSync(dir, { recursive: true });
@@ -388,12 +377,6 @@ export async function cachedAs<T>(
   return read;
 }
 
-async function cachedJson(dir: string, file: string, url: string, refresh: boolean): Promise<unknown> {
-  return cachedAs(dir, file, url, refresh, (bytes) => JSON.parse(String(bytes)));
+async function cachedJson(dir: string, file: string, url: string): Promise<unknown> {
+  return cachedAs(dir, file, url, (bytes) => JSON.parse(String(bytes)));
 }
-
-/** An icon out of the cache beside the game master, downloaded the first time it is asked for. */
-export const cachedIcon =
-  (dir: string, refresh = false) =>
-  (file: string): Promise<Image> =>
-    cachedAs(join(dir, 'icons'), file, ICON_BASE + file, refresh, decodePng);

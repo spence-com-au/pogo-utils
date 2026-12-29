@@ -33,7 +33,7 @@ reportFailure();
 const data = JSON.parse(readFileSync(GAME_MASTER, 'utf8')) as GameData;
 const wanted = formIcons(data).size;
 const dir = mkdtempSync(join(tmpdir(), 'silhouettes-'));
-const download: Download = (file, url, decode) => cachedAs(dir, file, url, false, decode);
+const download: Download = (file, url, decode) => cachedAs(dir, file, url, decode);
 let icons;
 
 /*

@@ -14,7 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { CATEGORIES, ENTRIES, HUNTS, numbered, tileNumber, type Entry, type HuntId } from '../pokedex/entries.js';
 import { spriteOf, typeIcon, type Icons } from '../pokedex/icons.js';
-import { changeMarks, loadMarks, MARK_KEYS, missingOf, toggleMark, type Marks } from '../pokedex/marks.js';
+import { loadMarks, MARK_KEYS, missingOf, toggleMark, type Marks } from '../pokedex/marks.js';
 import { colourOf, inkOn, type Types } from '../pokedex/types.js';
 import {
   AVAILABILITY_LABELS,
@@ -37,16 +37,12 @@ import { searchOf } from '../pgsharp/own-filters.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
 import { useTable } from '../pokedex/tables.js';
 import { useRoomForTags } from '../pokedex/tags.js';
-import { readWalk } from '../pokedex/walk.js';
-import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
-import { said } from '../errors.js';
 import { isFocusLost, pressOnce, showTabbedTo, usePinned } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { toHash, writeQuery } from '../router.js';
 import { useInventory } from '../inventory-store.js';
-import { JsonFileButton } from '../json-file-button.js';
 import { LOCALE } from '../locale.js';
 import { openPhonePanel } from '../phone.js';
 import { usePicture } from '../picture.js';
@@ -484,9 +480,6 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   /** The species marked last from its tile since marking was turned on. */
   const lastMarked = useRef<number | null>(null);
 
-  /** The Pokédex walk's file the reader picked, until they choose what to do with it. */
-  const [picked, setPicked] = useState<Picked | null>(null);
-
   usePinned(barRef, '.dexroot');
   useEffect(() => onSavedElsewhere(Object.values(MARK_KEYS), () => setMarks(loadMarks())), []);
 
@@ -542,8 +535,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   useLayoutEffect(() => setMarksBefore(null), [searchOf(state), marking]);
 
-  // It is about the one press, so it goes with the species, tab or grid the reader leaves or the import they close.
-  useLayoutEffect(() => setUnsaved(false), [mine, marking, picked]);
+  // It is about the one press, so it goes with the species, tab or grid the reader leaves.
+  useLayoutEffect(() => setUnsaved(false), [mine, marking]);
 
   // A count at the top of the page and a link change the mode too, and the strip can have its tab out of sight.
   useEffect(() => showIn(modesRef.current, '[aria-pressed="true"]'), [state.mode]);
@@ -585,32 +578,20 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     }
   }
 
-  /** Show the marks as they were `written`, or say that the browser would not save them. Answers whether it did. */
-  function show(written: Marks | null): boolean {
+  /** Mark a slot as registered, or take the mark off, or say that the browser would not save it. */
+  function mark(hunt: HuntId, key: string) {
+    const written = toggleMark(hunt, key);
+
     setUnsaved(written === null);
 
     if (written === null) {
-      return false;
+      return;
     }
 
     setMarks(written);
 
     if (marking) {
       setMarksBefore(marksBefore ?? marks);
-    }
-
-    return true;
-  }
-
-  /** Mark a slot as registered, or take the mark off. */
-  const mark = (hunt: HuntId, key: string) => show(toggleMark(hunt, key));
-
-  /** Read a Pokédex walk's file, for the sheet to say what it would change. */
-  async function pickWalk(file: File) {
-    try {
-      setPicked({ walk: readWalk(await file.text()) });
-    } catch (e) {
-      setPicked({ refused: said(e) });
     }
   }
 
@@ -756,16 +737,6 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 : marking &&
                   `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}`}
             </p>
-            {!marking && (
-              <JsonFileButton
-                class="ghost"
-                accept=".jsonl"
-                title="Mark what the game has registered, from the pokedex.jsonl this site’s command-line tool makes"
-                onFile={(file) => void pickWalk(file)}
-              >
-                Import
-              </JsonFileButton>
-            )}
             <button
               type="button"
               class={marking ? 'ghost done' : 'ghost'}
@@ -1072,16 +1043,6 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           </div>
         </section>
       </dialog>
-
-      {picked !== null && (
-        <WalkSheet
-          picked={picked}
-          marks={marks}
-          problem={unsaved ? UNSAVED : null}
-          onChange={(adds, removes) => show(changeMarks(adds, removes))}
-          onClose={() => setPicked(null)}
-        />
-      )}
 
       {state.pgsharp && (
         <FiltersSheet
