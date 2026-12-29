@@ -1373,6 +1373,15 @@ test('no page has a word or a button off the screen on a small phone at 200% zoo
   expect(share * 0.6 * DEFAULT_BACKUP_PASSWORD.length * 2).toBeLessThan(100 * (1 - sides / 160));
 });
 
+test("a filter's words have the whole width of their card on a phone at 200% zoom", () => {
+  // Beside its grip and its eye they were broken every letter or two (#3136).
+  const narrow = narrowIn('search');
+
+  expect(narrow.get('.filters .saved flex-wrap')).toBe('wrap');
+  expect(narrow.get('.filters .saved .grip + button flex')).toBe('1 0 100%');
+  expect(narrow.get('.filters .saved .grip + button order')).toBe('-1');
+});
+
 test("a card's × has a line of its own over the type on a phone at 200% zoom, where no picture is under it", () => {
   const declared = declaredIn('events');
   const under = parseInt(narrowIn('events').get('.card:not(:has(.thumb)) .body padding-top') ?? '', 10);

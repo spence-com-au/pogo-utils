@@ -2654,6 +2654,25 @@ body[data-page='search'] {
       gap: 4px;
     }
 
+    /* A filter's words have the whole width of its card, over its grip and its other buttons. */
+    .filters .saved {
+      flex-wrap: wrap;
+    }
+
+    .filters .saved .grip + button {
+      flex: 1 0 100%;
+      order: -1;
+      padding: 8px 6px 0;
+    }
+
+    .filters .saved :is(.grip, .drop) {
+      padding: 8px;
+    }
+
+    .filters .saved .grip {
+      margin-right: auto;
+    }
+
     /* A menu of level names is wider than the pill on its own, where a number box is not. */
     .pill .bounds select {
       max-width: calc(100vw - 114px);
