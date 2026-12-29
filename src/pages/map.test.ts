@@ -1,0 +1,202 @@
+/**
+ * What hiding a route or a waypoint takes off the Map page, and what brings it back: an entry's layer on the map and
+ * its row in the list go and come together. Leaflet draws nothing here, and is asked only which layers it was given.
+ */
+
+import { h, options, render } from 'preact';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+
+import MapPage from './map.js';
+import { KEYS } from '../event-prefs.js';
+import { eventStore } from '../event-store.js';
+import { HIDDEN_KEYS } from '../hidden-entries.js';
+import { drawn, press, send } from '../testing/drawn.js';
+import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
+
+/** The kind of each layer on the map. */
+const { onMap } = vi.hoisted(() => ({ onMap: new Map<object, string>() }));
+
+// Leaflet hands most of what is called on it back to be called again, and so does this.
+vi.mock('leaflet', () => {
+  const fake = (own: object): object => {
+    const layer: object = new Proxy(own, { get: (held, name) => Reflect.get(held, name) ?? (() => layer) });
+
+    return layer;
+  };
+
+  const layerOf = (kind: string) => () => {
+    const layer = fake({
+      addTo: () => (onMap.set(layer, kind), layer),
+      remove: () => (onMap.delete(layer), layer),
+      getElement: () => null,
+    });
+
+    return layer;
+  };
+
+  return {
+    Popup: { mergeOptions() {} },
+    map: () => fake({ attributionControl: { getContainer: () => null } }),
+    tileLayer: () => fake({}),
+    polyline: layerOf('route'),
+    circleMarker: layerOf('waypoint'),
+  };
+});
+
+vi.mock('../still-map.js', () => ({ goStraight() {} }));
+
+// Run as the page is drawn, there being no frame to wait for.
+vi.mock('preact/hooks', async (original) => {
+  const hooks = await original<typeof import('preact/hooks')>();
+
+  return { ...hooks, useEffect: hooks.useLayoutEffect };
+});
+
+// A browser's parser answers `querySelector`, which the one here does not.
+vi.mock('../gpx.js', async (original) => ({
+  ...(await original<object>()),
+  loadManifest: async () => ['data/Australia.gpx'],
+  parseGpxDocument: (await import('../testing/xml.js')).parseXml,
+}));
+
+const GPX = `<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:pgr="https://spence.com.au/pogo-utils/gpx/1">
+  <wpt lat="1" lon="1"><name>Pier</name><extensions><pgr:country>Australia</pgr:country></extensions></wpt>
+  <wpt lat="2" lon="2"><name>Museum</name><extensions>
+    <pgr:country>Australia</pgr:country><pgr:event>fossils</pgr:event>
+  </extensions></wpt>
+  <trk><name>Pier</name><extensions><pgr:country>Australia</pgr:country></extensions>
+    <trkseg><trkpt lat="1" lon="1"/><trkpt lat="1" lon="2"/></trkseg></trk>
+</gpx>`;
+
+const PIER = 'Pier, Australia';
+
+let storage: FakeStorage;
+let root: Element;
+
+beforeEach(() => {
+  storage = installFakeStorage();
+  onMap.clear();
+
+  const nothing = () => {};
+
+  vi.stubGlobal('document', {
+    baseURI: 'https://example.invalid/',
+    activeElement: null,
+    addEventListener: nothing,
+    removeEventListener: nothing,
+    createElement: () => ({}),
+    querySelectorAll: () => [],
+  });
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('history', { state: null, replaceState: nothing });
+  vi.stubGlobal('addEventListener', nothing);
+  vi.stubGlobal('removeEventListener', nothing);
+  vi.stubGlobal('requestAnimationFrame', nothing);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal('fetch', async (url: string) => (url.endsWith('.gpx') ? new Response(GPX) : Response.json([])));
+});
+
+afterEach(() => {
+  // Left open, it would be drawn again as the next test's events load, and put its layers on the map.
+  render(null, root);
+  vi.unstubAllGlobals();
+});
+
+/** The page at the fragment `query`, once its file has been read. */
+async function opened(query = '') {
+  // The one store outlives a test, and a dismissal is among what it read in the last.
+  eventStore.reloadPrefs();
+
+  root = drawn(h(MapPage, { query }));
+
+  // As a browser draws it again, for what the file holds.
+  options.debounceRendering = (redraw) => queueMicrotask(redraw);
+  await vi.waitFor(() => expect(root.getElementsByTagName('a').length).toBeGreaterThan(1));
+
+  const withClass = (tag: string, name: string) =>
+    [...root.getElementsByTagName(tag)].filter((one) => one.getAttribute('class')?.split(' ').includes(name));
+
+  const nameOf = (row: Element) =>
+    `${row.getElementsByTagName('a')[0]?.textContent} ${withClass('div', 'city').includes(row) ? 'waypoint' : 'route'}`;
+
+  return {
+    onMap: () => [...onMap.values()].sort(),
+    listed: () => {
+      const [out, faded] = [withClass('div', 'hidden'), withClass('div', 'faded')];
+
+      return withClass('div', 'route')
+        .filter((row) => !out.includes(row))
+        .map((row) => `${nameOf(row)}${faded.includes(row) ? ', faded' : ''}`)
+        .sort();
+    },
+    toggle: () => withClass('label', 'toggle')[0]?.textContent,
+    show: (checked: boolean) =>
+      send(withClass('label', 'toggle')[0]?.getElementsByTagName('input')[0] as Element, {
+        type: 'change',
+        currentTarget: { checked },
+      }),
+    pressEye: (name: string) => {
+      const row = withClass('div', 'route').find((one) => nameOf(one) === name);
+
+      press(withClass('button', 'eye').find((eye) => eye.parentNode?.parentNode === row) as Element, 0, {
+        stopPropagation() {},
+      });
+    },
+  };
+}
+
+test('a hidden entry goes from the map and the list, and comes back faded to be put back', async () => {
+  const page = await opened();
+
+  expect(page.onMap()).toEqual(['route', 'waypoint', 'waypoint']);
+  expect(page.listed()).toEqual(['Museum waypoint', 'Pier route', 'Pier waypoint']);
+  expect(page.toggle()).toBeUndefined();
+
+  page.pressEye('Pier route');
+  expect(page.onMap()).toEqual(['waypoint', 'waypoint']);
+  expect(page.listed()).toEqual(['Museum waypoint', 'Pier waypoint']);
+  expect(page.toggle()).toBe('Show 1 hidden');
+
+  page.show(true);
+  expect(page.onMap()).toEqual(['route', 'waypoint', 'waypoint']);
+  expect(page.listed()).toEqual(['Museum waypoint', 'Pier route, faded', 'Pier waypoint']);
+
+  page.pressEye('Pier route');
+  expect(page.listed()).toEqual(['Museum waypoint', 'Pier route', 'Pier waypoint']);
+  expect(page.toggle()).toBeUndefined();
+
+  // Not drawn faded in place, as it would be with the hidden ones still shown.
+  page.pressEye('Pier route');
+  expect(page.onMap()).toEqual(['waypoint', 'waypoint']);
+});
+
+test('what was hidden before, or was added for a dismissed event, is not drawn as the page opens', async () => {
+  storage.setItem(HIDDEN_KEYS.waypoints, JSON.stringify([PIER]));
+  storage.setItem(KEYS.dismissed, JSON.stringify(['fossils']));
+
+  const page = await opened();
+
+  expect(page.onMap()).toEqual(['route']);
+  expect(page.listed()).toEqual(['Pier route']);
+  expect(page.toggle()).toBe('Show 2 hidden');
+});
+
+test('a link to a hidden entry shows that one alone, until it is let go', async () => {
+  storage.setItem(HIDDEN_KEYS.routes, JSON.stringify([PIER]));
+  storage.setItem(HIDDEN_KEYS.waypoints, JSON.stringify([PIER]));
+
+  const page = await opened(`route=${encodeURIComponent(PIER)}`);
+
+  expect(page.listed()).toEqual(['Museum waypoint', 'Pier route, faded']);
+  expect(page.onMap().filter((kind) => kind === 'route')).toEqual(['route']);
+
+  page.show(true);
+  page.show(false);
+  expect(page.listed()).toEqual(['Museum waypoint']);
+  expect(page.onMap().filter((kind) => kind === 'route')).toEqual([]);
+});

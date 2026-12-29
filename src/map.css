@@ -72,7 +72,9 @@ body[data-page='map'] {
     border-bottom: 1px solid var(--border);
   }
 
-  .search input {
+  /* The box alone, not the checkbox under it, which would take the width from its label. */
+
+  .search input[type='search'] {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--border);
@@ -82,9 +84,33 @@ body[data-page='map'] {
     font-size: 13px;
   }
 
-  .search input:focus {
+  .search input[type='search']:focus {
     outline: 2px solid var(--track);
     outline-offset: -1px;
+  }
+
+  /**
+   * The toggle that shows the hidden entries, there while any is hidden. As wide as its words, so a press beside them
+   * does nothing, and padded for a thumb out of the space round it.
+   */
+  .search .toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: 100%;
+    margin-bottom: -6px;
+    padding: 8px 0 6px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .toggle input {
+    flex: none;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
   }
 
   #list {
@@ -296,7 +322,7 @@ body[data-page='map'] {
     color: var(--muted);
   }
 
-  /* The eye that hides an entry from the PGSharp backup is a button of the same kind as Copy, so it wears the same. */
+  /* The eye that hides an entry is a button of the same kind as Copy, so it wears the same. */
 
   .route :is(.copy, .eye) {
     border: 1px solid var(--border);
@@ -363,8 +389,8 @@ body[data-page='map'] {
   }
 
   /**
-   * An entry hidden from the PGSharp backup. Still listed and drawn, as hiding is for the PGSharp backup alone, but
-   * faded, and with its struck-through eye always showing so it can be put back.
+   * A hidden entry, listed only while the hidden ones are shown or it is selected. Faded, as it is on the map, and with
+   * its struck-through eye always showing so it can be put back.
    */
 
   .route.faded {
@@ -530,7 +556,7 @@ body[data-page='map'] {
 
   /**
    * A pressed dot can keep the focus, and Chrome rings an SVG element in focus however it came by it, where anything
-   * else is ringed only for a keyboard. Tab passes over the dots (see `drawDot` in `map.tsx`), but a key pressed while
+   * else is ringed only for a keyboard. Tab passes over the dots (see `makeDot` in `map.tsx`), but a key pressed while
    * one has the focus still rings it, as Enter opens a waypoint's popup from there.
    */
   .leaflet-interactive:focus:not(:focus-visible) {
