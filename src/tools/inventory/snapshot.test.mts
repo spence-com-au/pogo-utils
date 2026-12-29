@@ -294,8 +294,8 @@ test('a costume numbered past the vended enum lists the dex candidates, and is n
 
   const newer = { ...sylveon, pokemonDisplay: { ...sylveon.pokemonDisplay, costume: 100_000 } };
 
-  // The row carries every costume the dex could wear (minus the ones that are forms, which `formName` would have
-  // named), as the walk does — not null, which is "nothing answered", and not the empty list, which is "wears none".
+  // The row carries every costume the dex could wear (minus the ones that are forms, which `formName` would have named)
+  // — not null, which is "nothing answered", and not the empty list, which is "wears none".
   const candidates = [
     ...new Set(DATA.costumeIcons.filter((costume) => costume.dex === 700).map((costume) => costume.name)),
   ];

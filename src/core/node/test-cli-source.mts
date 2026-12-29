@@ -1,8 +1,7 @@
 /**
  * What a CLI script offers, read the way its tests check it: the flags of its `parseArgs` call and its `HONOURED` table
- * off the source, and the flags its usage offers each command off a `help` run. `pnpm inventory` and `pnpm battle` lay
- * both out alike, as literals at the top level of a script a test cannot import without running it, so one reader
- * serves both and a layout change that breaks it is fixed once.
+ * off the source, and the flags its usage offers each command off a `help` run. `pnpm battle` lays both out as literals
+ * at the top level of a script a test cannot import without running it.
  */
 
 /**

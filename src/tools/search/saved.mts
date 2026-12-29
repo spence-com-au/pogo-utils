@@ -16,16 +16,14 @@
  * captures. Only a `Recent` read where nothing covers it is used, to tell a compact view with no favourites.
  */
 
-import { KEY, typeable, type Device } from '../../core/adb.mts';
+import { GAME_PACKAGE, KEY, typeable, type Device } from '../../core/adb.mts';
 import { said } from '../../errors.ts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { chroma, rgb, type Image } from '../../core/png.mts';
-import { BOTTOM, down, place, type Size } from '../battle/layout.mts';
-import { DEFAULTS, tapOn, type Config, type Point } from '../inventory/config.mts';
-import { pokedexLines } from '../inventory/pokedex.mts';
-import { settled } from '../inventory/scroll.mts';
-import { toFront, towardsMenu } from '../inventory/screen.mts';
+import { BOTTOM, down, place, type Point, type Size } from '../battle/layout.mts';
 import { MOST_FAVOURITES } from './most-favourites.mts';
+import { menuLabel, toFront, towardsMenu } from './screen.mts';
+import { settled } from './settled.mts';
 
 /**
  * The game's favourite searches: every one's full string, and saving one more under a name. A read takes seconds a
@@ -280,9 +278,9 @@ const SEARCH_ROW = { box: 0.595, clear: 0.917, back: 0.096 } as const;
  * How far below a label to tap, in widths. The main menu's POKÉMON button is under a label OCR does not always read, so
  * it is found from POKÉDEX's, which it does, straight above. The search row is found from storage's EGGS tab, since how
  * far down the screen the two sit is not even the same on one phone: EGGS is 0.146 widths down a Pixel 8 Pro in
- * `fixtures/compact-5.png` and 0.125 in `../inventory/fixtures/storage/grid.png`, with the row 0.2 below it in both, as
- * on a Pixel 4 XL. The rename dialog's box and OK are found from its title, its OK being white on a pale green pill
- * that reads as nothing.
+ * `fixtures/compact-5.png` and 0.125 in `fixtures/storage.png`, with the row 0.2 below it in both, as on a Pixel 4 XL.
+ * The rename dialog's box and OK are found from its title, its OK being white on a pale green pill that reads as
+ * nothing.
  */
 const BELOW = { pokemon: 0.617, search: 0.2, nameBox: 0.146, nameOk: 0.345 } as const;
 
@@ -328,12 +326,10 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 export function phoneFavourites(
   device: Device,
   {
-    config = DEFAULTS,
     say = () => {},
     views,
     write,
   }: {
-    config?: Pick<Config, 'package' | 'user'>;
     say?: (message: string) => void;
 
     /** The views of the window in front, as `Views.dex` reads them, in place of the slower `uiautomator dump`. */
@@ -373,7 +369,7 @@ export function phoneFavourites(
   };
 
   const inFront = async () => {
-    if ((await device.focused())?.package !== config.package) {
+    if ((await device.focused())?.package !== GAME_PACKAGE) {
       throw new Error('Pokémon GO is no longer in front, so nothing more was sent. Bring it back and send again.');
     }
   };
@@ -433,7 +429,7 @@ export function phoneFavourites(
     return { image, lines };
   };
 
-  const bar = async () => barOf(await viewsNow(), config.package);
+  const bar = async () => barOf(await viewsNow(), GAME_PACKAGE);
 
   /**
    * Waits for the search box just tapped to raise the keyboard, asking again for a while, since a slower phone raises
@@ -586,9 +582,9 @@ export function phoneFavourites(
       return;
     }
 
-    await toFront(device, { ...config, waits: DEFAULTS.waits }, say);
+    await toFront(device, say);
 
-    // Six steps at most, as the Pokédex walk's `toList` takes, each tap made only on a screen known to be for it.
+    // Six steps at most, each tap made only on a screen known to be for it.
     for (let attempt = 0; attempt < 6; attempt++) {
       // The first look is one screenshot: nothing has been tapped yet for it to wait out, and the map a send usually
       // starts from moves of itself, so it never settles and pays for every attempt, 1.6s on a Pixel 8 Pro. A screen
@@ -599,18 +595,14 @@ export function phoneFavourites(
         return;
       }
 
-      const menu = findLine(lines, /^pokedex$/);
+      const menu = menuLabel(lines);
 
       if (menu !== undefined) {
         await tap(below(menu, BELOW.pokemon));
         continue;
       }
 
-      // The menu is known by POKÉDEX where the Pokédex walk knows it by POKÉMON: OCR reads no POKÉMON off it on the
-      // Pixel 8 Pro's `fixtures/menu.png`, where it reads POKÉDEX.
-      await towardsMenu(device, image, lines, await pokedexLines(image), {
-        mainMenu: tapOn(DEFAULTS.taps.mainMenu, image),
-        isMenu: (read) => findLine(read, /^pokedex$/) !== undefined,
+      await towardsMenu(device, image, lines, {
         tap,
         back: async () => {
           await inFront();
@@ -618,7 +610,6 @@ export function phoneFavourites(
           await sleep(STEP_MS);
         },
         say,
-        refused: 'the main menu did not open. Leave Pokémon GO on the map and send again.',
       });
     }
 

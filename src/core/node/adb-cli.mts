@@ -1,10 +1,9 @@
 /**
  * The `adb` binary as a `Transport`. `adbCli` makes each call a fresh `adb` process, which costs a few tens of
  * milliseconds against animations that take most of a second and means a dropped USB connection fails one call loudly.
- * It is how `pnpm inventory` and `pnpm phone` reach the phone, and how `pnpm battle` keeps the screen awake, puts the
- * setting back and reads the screen's size to record. `adbHeld`, which is how `pnpm battle` taps and swipes and what
- * `pnpm inventory dex` makes its touchscreen on, writes its shell commands to one `adb shell` held open, a battle's
- * swipes coming too fast to start a process for each.
+ * It is how `pnpm phone` reaches the phone, and how `pnpm battle` keeps the screen awake, puts the setting back and
+ * reads the screen's size to record. `adbHeld`, which is how `pnpm battle` taps and swipes, writes its shell commands
+ * to one `adb shell` held open, a battle's swipes coming too fast to start a process for each.
  */
 
 import { NO_ANSWER, TIMEOUT_MS, type Transport } from '../adb.mts';
@@ -52,16 +51,16 @@ async function severalAttached(): Promise<Error> {
  * says as `usb:` and the network as `unknown`. Over wireless debugging a Pixel 8 Pro's raw screenshot took a median 17s
  * rather than USB's 0.44s, and a PNG 0.9s with stalls of 15s, too slow to read the screen by, and `pnpm battle` keeps
  * the screen awake with `svc power stayon usb`, which holds only while USB powers the phone. So the cable is what the
- * command line is built for, and only fetching the export is let off it: one file, which costs `pnpm inventory scan`
- * seconds over Wi-Fi, and `pnpm phone find` and `pull` no more.
+ * command line is built for, and only `pnpm phone find` and `pull` are let off it: one file, which costs seconds over
+ * Wi-Fi.
  */
 export async function usbOnly(serial?: string): Promise<void> {
   const path = (await run(serial, ['get-devpath'])).toString().trim();
 
   if (!path.startsWith('usb:')) {
     throw new Error(
-      'the phone is reached other than over USB, and only `pnpm inventory scan`, `pnpm phone find` and ' +
-        '`pnpm phone pull` run without it: plug it in, and where it is on Wi-Fi as well, pass --serial its USB serial',
+      'the phone is reached other than over USB, and only `pnpm phone find` and `pnpm phone pull` run without it: ' +
+        'plug it in, and where it is on Wi-Fi as well, pass --serial its USB serial',
     );
   }
 }
@@ -86,10 +85,9 @@ export function adbCli(serial?: string): Transport {
 
 /**
  * As `adbCli`, but with shell commands written one after another to a single `adb shell` held open, as
- * `../held-shell.mts` holds one, which is how `pnpm battle` taps and swipes and what `pnpm inventory dex` makes its
- * touchscreen on: a fresh `adb` process for each of a battle's six swipes a second cost a median 50ms over a Training
- * battle on a Pixel 4 XL, against a fast move's 80ms swipe. The state, being no shell command, and the screenshot,
- * being binary, stay a process each.
+ * `../held-shell.mts` holds one, which is how `pnpm battle` taps and swipes: a fresh `adb` process for each of a
+ * battle's six swipes a second cost a median 50ms over a Training battle on a Pixel 4 XL, against a fast move's 80ms
+ * swipe. The state, being no shell command, and the screenshot, being binary, stay a process each.
  */
 export function adbHeld(serial?: string): Transport & { close(): void } {
   const prefix = serial ? ['-s', serial] : [];

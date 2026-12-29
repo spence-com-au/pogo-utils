@@ -1,7 +1,6 @@
 ---
 name: 'Bug report'
-description:
-  'Something the site, the inventory tool, the battle tool or the repository tooling did that it should not have'
+description: 'Something the site, the battle tool or the repository tooling did that it should not have'
 labels:
   - 'bug'
 
@@ -11,9 +10,8 @@ body:
     attributes:
       label: 'Page'
       description:
-        'The tab it happened on, `Pokémon inventory` for a `pnpm inventory` command, `Trainer battles` for a `pnpm
-        battle` command, or `Repository tooling` for CI, a hook or a script such as `bin/adb`. The Battle tab on the
-        site is `Battle`.'
+        'The tab it happened on, `Trainer battles` for a `pnpm battle` command, or `Repository tooling` for CI, a hook
+        or a script such as `bin/adb`. The Battle tab on the site is `Battle`.'
       options:
         - 'Events'
         - 'Map'
@@ -22,7 +20,6 @@ body:
         - 'Battle'
         - 'Integrations'
         - 'The whole site'
-        - 'Pokémon inventory'
         - 'Trainer battles'
         - 'Repository tooling'
     validations:
@@ -34,8 +31,8 @@ body:
       label: 'Link'
       description:
         'The address bar, copied. The fragment carries the state a page was left in, so this is what reproduces it. A
-        `pnpm inventory` or `pnpm battle` command, or a failure in repository tooling, has no address, so leave this
-        empty for one and give the command or the run that failed under What happened instead.'
+        `pnpm battle` command, or a failure in repository tooling, has no address, so leave this empty for one and give
+        the command or the run that failed under What happened instead.'
       placeholder: 'https://spence.com.au/pogo-utils/#/pokedex?q=pika&n=25'
 
   - type: 'textarea'

@@ -7,9 +7,9 @@ together, and the strategy it plays by.
 
 ## How it works
 
-A battle turns every half second, and a screenshot over `adb` takes 0.8–1.9s, so the bot cannot look at the game the way
-`pnpm inventory` does. It watches the screen as video instead, decides something about every frame, and acts with taps
-and swipes. The menus between battles are slower and change rarely, so those are read off full screenshots.
+A battle turns every half second, and a screenshot over `adb` takes 0.8–1.9s, so the bot cannot play from screenshots.
+It watches the screen as video instead, decides something about every frame, and acts with taps and swipes. The menus
+between battles are slower and change rarely, so those are read off full screenshots.
 
 ```mermaid
 flowchart LR
@@ -30,12 +30,12 @@ flowchart LR
 ### Watching the screen
 
 - **[`stream.mts`](node/stream.mts)** runs `screenrecord` on the phone, which sends H.264 at about 30 frames a second,
-  and decodes it with `ffmpeg` into the same `Image` the inventory readers take. `Screen`, in
-  [`screen.mts`](screen.mts), keeps one recording going after another, since `screenrecord` stops after 180s, and always
-  answers the latest frame. It knows a recording only as a `Feed` of frames it can stop, so a page plugs in its own:
-  `screenrecord` over WebUSB, decoded by WebCodecs, in [`src/battle/feed.ts`](../../battle/feed.ts). What `screenrecord`
-  is asked for, the picture's size and bit rate, is in [`record-command.mts`](record-command.mts), apart from Node's
-  `child_process` so that a page streaming over WebUSB asks for the same picture.
+  and decodes it with `ffmpeg` into the same `Image` a screenshot is. `Screen`, in [`screen.mts`](screen.mts), keeps one
+  recording going after another, since `screenrecord` stops after 180s, and always answers the latest frame. It knows a
+  recording only as a `Feed` of frames it can stop, so a page plugs in its own: `screenrecord` over WebUSB, decoded by
+  WebCodecs, in [`src/battle/feed.ts`](../../battle/feed.ts). What `screenrecord` is asked for, the picture's size and
+  bit rate, is in [`record-command.mts`](record-command.mts), apart from Node's `child_process` so that a page streaming
+  over WebUSB asks for the same picture.
 - **How far behind the phone a frame arrives:** a median of 51ms (p90 57ms, p99 88ms) on a Pixel 4 XL showing the map,
   which redraws at 30 frames a second. That was 85ms (p90 89ms) while `ffmpeg`'s `rawvideo` encoder held each frame
   until the next. It was measured with `screenrecord --bugreport`, which stamps every frame with the time the phone
@@ -108,7 +108,7 @@ for text and done every few seconds.
   made to keep that move's energy.
 - **Sending them** goes through one `adb shell` held open for the run ([`adbHeld`](../../core/node/adb-cli.mts), over
   the marker protocol in [`held-shell.mts`](../../core/held-shell.mts) that a page's shell over WebUSB shares), not a
-  fresh `adb` process for each tap and swipe as `pnpm inventory` uses, and to a touchscreen of the run's own
+  fresh `adb` process for each tap and swipe, and to a touchscreen of the run's own
   ([`touchscreen.mts`](../../core/touchscreen.mts)) rather than through `input`, which starts a Java runtime on the
   phone for every command. The shell makes it a virtual HID device through `/dev/uhid` and writes each touch to it as a
   report with its builtin `print`, a swipe as one command whose moves the phone paces with `read -t`. The phone's own

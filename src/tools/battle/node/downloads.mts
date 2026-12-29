@@ -50,7 +50,7 @@ export async function together<T>(
 
   try {
     return await read((file, url, decode) =>
-      cachedAs(dir, file, url, false, decode, telling).finally(() => {
+      cachedAs(dir, file, url, decode, telling).finally(() => {
         through++;
         draw('\r');
       }),

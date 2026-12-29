@@ -140,8 +140,6 @@ _event feed_ and _nearby feed_ rather than _feed_.
   over the picture. Its _art_ is what the site draws behind the Pokémon on its card: a still of the effect where the
   site keeps one, and the picture otherwise. `background(…)` finds it by part of its name.
 - **Bread:** The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
-- **Caught category:** One of the tiles on a Pokédex entry's CAUGHT tab, such as SHINY, LUCKY or MEGA X, which the
-  Pokédex walk records.
 - **Costume title:** The name Search shows for a costume, such as `GO Fest 2026 Cap Red`, in place of the game master's
   own, `Gofest 2026 Cap Red`, since the game's text names none. Where one Pokémon has two costumes the game master names
   alike, each title says what is worn, as `GO Fest 2022 Scarf`, and so does the title of one it names in a code, as
@@ -158,8 +156,6 @@ _event feed_ and _nearby feed_ rather than _feed_.
   The export in it is found by name and read again whenever it changes, since PGSharp writes each one as a new file.
 - **Origin:** How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …). Search's origin terms
   name the same things in the game's words: `hatched`, `research`, `rocket`.
-- **Pokédex walk:** `pnpm inventory dex`, which pages through the game's Pokédex by screenshot and OCR. Each **tile** is
-  an icon if caught, a **silhouette** if not. The Pokédex page imports its record, `pokedex.jsonl`, as Pokédex marks.
 - **Read bar:** The line under the top bar, on every page, while the kept folder waits for a press, as each new visit on
   Android does: a button there reads the export at one tap, as Refresh in the phone panel does.
 - **Settled screen:** A screenshot taken once the screen has stopped moving.
@@ -253,8 +249,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
 - **Pokédex mark:** The reader's word that a Pokédex slot is registered, kept in the browser. **Marking** is making
-  Pokédex marks from the grid, and **importing** is making them from a Pokédex walk's record. Reading the export makes
-  one for what is held, and forgetting it can take those off again.
+  Pokédex marks by hand. Reading the export makes one for what is held, and forgetting it can take those off again.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
 - **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
   what is in the game is one.

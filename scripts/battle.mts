@@ -19,8 +19,8 @@
  * `--verbose` and the frames' names are timed by. It is the H.264 the run decodes, kept rather than recorded twice:
  * about 15 MB a minute at most, and less for a still screen.
  *
- * Automating input breaks Niantic's terms of service, and unlike `pnpm inventory` this does not only read: it taps
- * through battles. Run it on an account whose loss you would accept.
+ * Automating input breaks Niantic's terms of service, and this taps through battles. Run it on an account whose loss
+ * you would accept.
  *
  * Usage, from the repository root, with the phone plugged in, USB debugging on and Pokémon GO in English. A phone
  * reached over wireless debugging is refused, since the screen stays awake only while USB powers it and comes too
@@ -132,7 +132,7 @@ const { values: options, positionals } = parsed({
 // refused as a flag `run` does not act on.
 const [command = 'help', ...rest] = options.help ? [] : positionals;
 
-/** Which flags each command acts on, for the reason `inventory.mts` gives beside its own. */
+/** Which flags each command acts on, so that one it does not is refused rather than quietly ignored. */
 const HONOURED: Record<string, readonly string[]> = {
   run: ['mode', 'leader', 'league', 'party', 'count', 'serial', 'keep-frames', 'keep-video', 'no-graphics', 'verbose'],
   record: ['seconds', 'serial'],
@@ -151,7 +151,7 @@ if (honoured) {
 }
 
 /** What `meta.mts` fetches, kept for a week as the game master is. */
-const cache: Download = (file, url, decode) => cachedAs(CACHE, file, url, false, decode);
+const cache: Download = (file, url, decode) => cachedAs(CACHE, file, url, decode);
 
 /**
  * Every form's outline, which the party screen is read against, outlined from the icons out of the game master the run
@@ -170,8 +170,7 @@ async function silhouettes(data: GameData, warn: (line: string) => void): Promis
   }
 
   // None at all is every party read against nothing. Where no form even names an icon, it is the listing of the artwork
-  // that failed, which `loadGameData` reports and carries on from: `pnpm inventory` loses only its narrowing by
-  // artwork.
+  // that failed, which `loadGameData` reports and carries on from.
   if (read.size === 0) {
     throw new Error(
       wanted === 0
@@ -224,7 +223,7 @@ if (command === 'run') {
   // so a copy cut short fails here and is fetched again next run rather than failing the first read mid-run.
   const tessdata = join(CACHE, 'tessdata');
   await ready(
-    cachedAs(tessdata, 'eng.traineddata', `${MODEL}/eng.traineddata`, false, (bytes) => {
+    cachedAs(tessdata, 'eng.traineddata', `${MODEL}/eng.traineddata`, (bytes) => {
       if (createHash('sha256').update(bytes).digest('hex') !== MODEL_SHA256) {
         throw new Error("not tessdata_fast 4.1.0's model");
       }
@@ -233,7 +232,7 @@ if (command === 'run') {
   const ocr = tesseractWasm({ langPath: tessdata, workers: 2, cache: false });
   useEngine(ocr);
 
-  // Which move is worth the most per energy, out of the game master `pnpm inventory` downloads and caches for a week.
+  // Which move is worth the most per energy, out of the game master, downloaded and cached for a week.
   const data = await ready(loadGameData(CACHE));
 
   // What is warned of from here on, told again in the panel: that takes the terminal over too soon after for it to be

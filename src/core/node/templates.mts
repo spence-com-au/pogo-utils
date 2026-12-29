@@ -787,8 +787,8 @@ export function formsOf(templates: Template[], tables: FormTables): { forms: For
 /**
  * The bare `pm{dex}.icon.png` of a species none of whose forms has artwork of its own, which `iconName` holds back from
  * a named form so that two forms never share one picture: Scatterbug's and Spewpa's 20 patterns are all named, and
- * `pogo_assets` holds a render of each species and none of a pattern. Kept apart from the forms so the scan, which
- * narrows a form by its artwork, still has nothing to tell them apart by, while the Pokédex has a picture.
+ * `pogo_assets` holds a render of each species and none of a pattern. Kept apart from the forms so that the battle
+ * tool, which tells forms apart by their artwork, is given none that would not, while the Pokédex has a picture.
  */
 export function speciesIconsOf(forms: Form[], index: ReadonlySet<string>): Record<number, string> {
   const speciesIcons: Record<number, string> = {};

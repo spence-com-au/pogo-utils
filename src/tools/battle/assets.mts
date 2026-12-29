@@ -1,8 +1,8 @@
 /**
  * What a battle reads the screen against beyond the game master and PvPoke's meta, and how each is read: the type icons
  * and the forms' silhouettes. Each is fetched through a `Download` the caller hands over, as `meta.mts` fetches
- * PvPoke's files, because the callers fetch differently: `pnpm battle` keeps a week's copy under `.cache` as
- * `pnpm inventory` does, and a page has `fetch` and nothing to keep a copy on.
+ * PvPoke's files, because the callers fetch differently: `pnpm battle` keeps a week's copy under `.cache`, and a page
+ * has `fetch` and nothing to keep a copy on.
  *
  * The silhouettes are the exception in a page. It would have to fetch every form icon to outline them, so
  * `scripts/vend-silhouettes.mts` outlines them once into `data/silhouettes.json`, which is what `encodeSilhouettes`

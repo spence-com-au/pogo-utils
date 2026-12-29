@@ -778,7 +778,6 @@ body[data-page='pokedex'] {
     outline-offset: 1px;
   }
 
-  .walk :is(p, h2),
   .pgsharp :is(p, h2, h3) {
     margin: 0;
   }
@@ -889,20 +888,6 @@ body[data-page='pokedex'] {
   .pgsharp form p:not(:empty) {
     margin-top: 8px;
     font-size: 13px;
-  }
-
-  .ways {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    align-items: center;
-    gap: 10px 14px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .ways li {
-    display: contents;
   }
 
   .chips {
@@ -1592,18 +1577,6 @@ body[data-page='pokedex'] {
 
     .dex {
       padding-inline: 10px;
-    }
-
-    /* What each way to import does goes under its button, which with larger text leaves no room beside it. */
-    .ways {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 14px;
-    }
-
-    .ways li {
-      display: grid;
-      gap: 4px;
-      justify-items: start;
     }
 
     /**

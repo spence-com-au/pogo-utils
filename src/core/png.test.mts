@@ -404,7 +404,7 @@ test('a crop takes the rectangle asked for, and clamps one that runs off the edg
   expect(rgb(middle, 0, 0)).toStrictEqual(rgb(image, 2, 1));
   expect(rgb(middle, 2, 1)).toStrictEqual(rgb(image, 4, 2));
 
-  // A scan sweeping bands runs off the bottom by design, so this clamps rather than throwing.
+  // A reader sweeping bands runs off the bottom by design, so this clamps rather than throwing.
   const over = crop(image, 4, 4, 10, 10);
   expect([over.width, over.height]).toStrictEqual([2, 2]);
   expect(rgb(over, 0, 0)).toStrictEqual(rgb(image, 4, 4));

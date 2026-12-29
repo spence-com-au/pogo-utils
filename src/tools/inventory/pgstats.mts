@@ -1,6 +1,6 @@
 /**
- * PGSharp's inventory export, as `pnpm inventory scan` and the web pages read it off the phone. A module of its own so
- * the phone button can name the file without loading the parser in `snapshot.mts` on every page.
+ * PGSharp's inventory export, as the web pages read it off the phone. A module of its own so the phone button can name
+ * the file without loading the parser in `snapshot.mts` on every page.
  */
 
 import type { Device } from '../../core/adb.mts';

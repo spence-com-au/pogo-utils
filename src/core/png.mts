@@ -163,7 +163,7 @@ function unfilter(pixels: Uint8Array, filter: number, row: number, stride: numbe
 
 /**
  * Refuses rather than guesses: a cut-off or damaged `screencap` stream would otherwise decode to an image of the right
- * size with garbage rows in it, and a scan reading those would record nonsense rather than stop.
+ * size with garbage rows in it, and a caller reading those would act on nonsense rather than stop.
  */
 export function decodePng(bytes: Uint8Array): Image {
   if (!isPng(bytes)) {
@@ -434,7 +434,7 @@ function chunk(type: string, body: Uint8Array = new Uint8Array(0)): Uint8Array {
 /** A colour as `[r, g, b]`. */
 export type Colour = readonly [r: number, g: number, b: number];
 
-/** The pixel at a point, as `[r, g, b]`. Outside the image is black rather than a throw, so a scan can overrun. */
+/** The pixel at a point, as `[r, g, b]`. Outside the image is black rather than a throw, so a sweep can overrun. */
 export function rgb(image: Image, x: number, y: number): [number, number, number] {
   if (x < 0 || y < 0 || x >= image.width || y >= image.height) {
     return [0, 0, 0];
@@ -540,30 +540,13 @@ export const luminance = (r: number, g: number, b: number) => 0.2126 * r + 0.715
 /** How far a pixel is from grey: zero for black, white and every grey between. */
 export const chroma = (r: number, g: number, b: number) => Math.max(r, g, b) - Math.min(r, g, b);
 
-/** Black where `keep` holds for a pixel's three channels and white elsewhere, opaque throughout. */
-export function threshold(image: Image, keep: (r: number, g: number, b: number) => boolean): Image {
-  const data = new Uint8Array(image.data.length);
-
-  for (let i = 0; i < image.data.length; i += 4) {
-    const value = keep(image.data[i] ?? 0, image.data[i + 1] ?? 0, image.data[i + 2] ?? 0) ? 0 : 255;
-
-    data[i] = value;
-    data[i + 1] = value;
-    data[i + 2] = value;
-    data[i + 3] = 255;
-  }
-
-  return { width: image.width, height: image.height, data };
-}
-
 /**
  * How much of a horizontal band differs between two screenshots, as a fraction of the pixels in it. A pixel differs
  * where any of its three channels moves by more than `by`, blue text on a dark panel leaving red where it was.
  *
  * The band matters more than the threshold. Through one swipe the game's panel measured 31%, then 6.2%, then 0.54% and
- * stayed near it, where the artwork above never fell below 4% because the Pokémon is animated. So a caller watching
- * for a screen to stop moving watches the panel and compares against a figure between those two, not against zero.
- * Only a backdrop that moves itself needs the threshold raised, as a Pokédex entry's light bands do.
+ * stayed near it, where the artwork above never fell below 4% because the Pokémon is animated. So a caller watching for
+ * a screen to stop moving watches the panel and compares against a figure between those two, not against zero.
  */
 export function difference(a: Image, b: Image, from: number, to: number, by = 8): number {
   if (a.width !== b.width || a.height !== b.height) {

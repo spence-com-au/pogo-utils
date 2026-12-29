@@ -47,7 +47,7 @@ export const SUB_REGIONS: readonly { region: string; first: number; last: number
  * its search leaves them out of `alola`: checked in the game on 2026-12-11 (#1606), `alola` found 1,191 where keeping
  * them in finds 1,213, the 22 being the Meltan and Melmetal held.
  */
-export const UNIDENTIFIED = { region: 'Unidentified', first: 808, last: 809 } as const;
+const UNIDENTIFIED = { region: 'Unidentified', first: 808, last: 809 } as const;
 
 /**
  * The region a species is from, by the generation or sub-region its dex number falls in, or null for one past the last

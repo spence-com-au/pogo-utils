@@ -57,9 +57,9 @@ then names what came back, in the words [`src/backup-names.ts`](src/backup-names
 a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
 laid out bumps it and keeps a reader for the old one. [`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page
 already open when an import or another browser tab has written a key it reads, or may have while the browser had the
-page put away. The backup is one of three files the site reads, beside PGSharp's export and a Pokédex walk's record,
-each at a button of its own. [`src/site-files.ts`](src/site-files.ts) tells them apart by what is in them, so a button
-given one of the others says which button takes it.
+page put away. The backup is one of two files the site reads, beside PGSharp's export, each at a button of its own.
+[`src/site-files.ts`](src/site-files.ts) tells them apart by what is in them, so a button given the other says which
+button takes it.
 
 Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
@@ -628,16 +628,6 @@ while marking or with **Missing shiny** on. The other three are marked for the s
 them: Alolan Meowth's entry has a SHINY tile and no other. What is not in the game, a shiny that is not out included,
 cannot be marked and is never missing.
 
-**Import**, beside it, makes them from the game's own Pokédex: `pnpm inventory dex` writes what is registered there to
-[`pokedex.jsonl`](#the-pokédex), and the page reads that file, says how many marks it would add and remove, and stores
-nothing until one of two buttons is pressed. **Match the game** makes the marks what the file says, and **Only add**
-takes none off, for a file older than the marks. Either way a species the file has no line for keeps its marks, so the
-file of a walk run with `--from` and `--to` changes only what it covered. [`src/pokedex/walk.ts`](src/pokedex/walk.ts)
-reads it. A form the walk could not name, or one that could be either of two on the page, as the game's one Hippopotas
-could be the male or the female, changes no shiny mark, and the page names the species to check by hand. A file with a
-line that is not a species is refused whole, by the line's number, and where that is its first the page says which file
-Import takes and what makes it.
-
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
 [`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS and 100% in it. It takes no mark off, since a
 Pokémon stays registered once it is transferred, and a mark taken off by hand comes back at the next read while the
@@ -795,94 +785,14 @@ light theme's dark colour every time, rather than whenever the person rendering 
 
 ## Pokémon inventory
 
-`pnpm inventory scan` lists every Pokémon in storage as [JSON Lines](https://jsonlines.org/), one object per Pokémon
-(species, nickname, form, costume, shiny, lucky, XXL/XXS, Dynamax or Gigantamax and the Max move levels, CP, HP, level,
-IVs and moves, with the raw game IDs each was derived from beside it), read off PGSharp's export rather than the screen.
-PGSharp writes the whole account, decoded, to a file on the phone when its inventory export is switched on; the scan
-pulls it over `adb` and turns it into rows. `adb` has to be on `PATH`:
-
-```sh
-brew install android-platform-tools   # or: apt install adb
-pnpm inventory scan --out inventory.jsonl
-```
-
-`jq 'select(.shiny) | .species' inventory.jsonl` lists the shinies. The export states the exact IVs, the form, the level
-from the CP multiplier (a best buddy's boost added in), shadow and purified, Dynamax and Gigantamax outright, so every
-field is read rather than inferred. A `costume` the export names only by a number the game master has no name for is
-written as the costumes the dex could be wearing rather than guessed, or as `null` where those are fewer than two.
-
-Switch PGSharp's inventory export on in its settings and run it once so the file is there, then plug the phone in with
-USB debugging on, or connect it over wireless debugging, and run the scan. It reads the one file and makes no other
-demand of the phone, and `--refresh` downloads the game master again rather than using the week-old cache, which the
-species, forms and move names are resolved against. The game master is found through GitHub, and
-`GITHUB_TOKEN=$(gh auth token)` in front of the command lifts the unauthenticated rate limit where it runs out. Reading
-the game's data out of PGSharp breaks Niantic's terms of service as surely as driving the phone does; the risk to the
-account is yours to weigh.
-
-`dex` reads the screen instead — Pokémon GO is drawn by Unity, so Android cannot read its text and the script reads a
-screenshot with Tesseract, which has to be on `PATH` (`brew install tesseract`, or `apt install tesseract-ocr`). Every
-tap position, swipe and delay can be overridden from a JSON file passed as `--config`. It needs the phone plugged in,
-since a screenshot over wireless debugging can take seconds. `pnpm inventory help` lists the flags each command acts on,
-and a flag given to a command that does not act on it is refused rather than quietly ignored. The cache,
-`inventory*.jsonl` and `pokedex.jsonl` are git-ignored, since they describe a player's own account.
-
-Automating input is against Niantic's terms of service, and `dex` drives the phone, if only at about a person's pace.
-The risk to the account is yours to weigh.
-
-### The Pokédex
-
-`pnpm inventory dex` walks the game's own Pokédex entry by entry and writes what each species has registered to
-`pokedex.jsonl`, one line a species in dex order, Meowth's spread out here:
-
-```json
-{
-  "dex": 52,
-  "species": "Meowth",
-  "caught": true,
-  "genders": { "male": true, "female": true },
-  "forms": [
-    {
-      "form": null,
-      "caught": true,
-      "shiny": true,
-      "perfect": false,
-      "lucky": true,
-      "xxl": false,
-      "xxs": true,
-      "gmax": false,
-      "shadow": false,
-      "purified": false
-    },
-    { "form": "Alola", "caught": true, "shiny": false },
-    { "form": "Galarian", "caught": true, "shiny": false }
-  ],
-  "costumes": [],
-  "notes": []
-}
-```
-
-It opens the Pokédex from the main menu on the POKÉMON tab, opens the first entry and swipes from each to the next,
-which is also why a species never seen has no line: a swipe passes over it. On each entry it selects every form in turn
-and reads its CAUGHT tab down to its foot: a tile drawn as the game's icon is a category registered, one drawn as a
-silhouette is one that is not, and a category the game draws no tile for is no key at all — Alolan Meowth has only
-`shiny`. A SHINY tile drawn as a silhouette is tapped too, since the game draws some species' that way though the shiny
-is registered — Ekans's — and is registered where the game selects it. A form the game will not select, its tile a
-silhouette, is one not caught. `genders` holds each gender the species has, `true` where the entry draws it solid and
-`false` where dashed, and nothing for a species with none. Forms and costumes are named as the game master names them, a
-form off its label where it carries one and otherwise off its icon, and a costume off its icon: the game draws its own
-icons on these tiles, so the right one matches almost exactly. One that no icon plainly matches is written as
-`{"unidentified": N}`, its place among the tiles, with a note saying so, rather than as whichever came nearest;
-`--keep-screens DIR` saves every screenshot read so it can be looked at.
-
-`--from N` and `--to M` walk only those numbers and replace only their lines of the file, leaving the rest of the record
-as it was. A walk ends by holding the whole record to the counts each tab of the Pokédex prints for each region,
-`148 / 151` on POKÉMON and `Caught: 80` on the others, and fails naming every region and tab that disagrees, with the
-lines it wrote kept; a region outside `--from` and `--to` that disagrees is one to walk again. It takes `--config`,
-`--serial`, `--user` and `--refresh`, and swipes through a touchscreen it makes on the phone, as `pnpm battle` does.
-Expect a few seconds an entry and more for every form: the whole Pokédex is an overnight run. **Import** on the site's
-[Pokédex](#pokédex) page then marks what the file has registered.
-
-### In the browser
+The Search page and the [Pokédex](#pokédex) know your Pokémon from PGSharp's export, `PGSStats.json`. PGSharp writes the
+whole account, decoded, to that file on the phone once its inventory export is switched on in its settings, and the site
+reads it off a connected phone or as a file you open. [`snapshot.mts`](src/tools/inventory/snapshot.mts) turns it into
+rows, one per Pokémon. The export states the exact IVs, the form, the level from the CP multiplier (a best buddy's boost
+added in), shadow and purified, Dynamax and Gigantamax outright, so every field is read rather than inferred. A
+`costume` the export names only by a number the game master has no name for is kept as the costumes the dex could be
+wearing rather than guessed, or as `null` where those are fewer than two. Reading the game's data out of PGSharp breaks
+Niantic's terms of service; the risk to the account is yours to weigh.
 
 The phone is reached over WebUSB with [Tango](https://tangoadb.dev/) (`@yume-chan/adb`, MIT), picked through the
 browser's own device chooser, and has to be authorised on the phone the first time as it does for `adb`. It is a
@@ -908,35 +818,30 @@ without WebCodecs, such as Firefox for Android, cannot play, and the Battle tab 
 only while no phone the site was allowed is plugged in, and the browser's chooser cannot list it, offering USB devices
 alone.
 
-The reader runs in the browser unchanged. [`png.mts`](src/core/png.mts) decodes with
+**Send to phone** and the Battle tab read the phone's screen. [`png.mts`](src/core/png.mts) decodes a PNG with
 [fflate](https://github.com/101arrowz/fflate) rather than `node:zlib`, keeping both the `Viewport` chunk a stitch
-carries and the uncorrected colours a reader matching by colour needs, which `createImageBitmap` would lose. OCR is an
-`Engine` installed by whatever runs the readers: the CLI in [`ocr-cli.mts`](src/core/node/ocr-cli.mts), and
-[tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0) in [`ocr-wasm.mts`](src/core/ocr-wasm.mts), with the
-whitelist and page segmentation mode passed per read and TSV asked for as the CLI's `tessedit_create_tsv` is. It reads
-with the CLI's own model, `eng.traineddata` from `tessdata_fast` 4.1.0 — what `apt` and `brew` both install — fetched
-once from that tag and kept in the browser.
+carries and the uncorrected colours a reader matching by colour needs, which `createImageBitmap` would lose. Text is
+read with [tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0) in
+[`ocr-wasm.mts`](src/core/ocr-wasm.mts), with the whitelist and page segmentation mode passed per read. Its model is
+`eng.traineddata` from `tessdata_fast` 4.1.0, fetched once from that tag and kept in the browser.
 
 Nothing read leaves the page. What it fetches carries nothing about the screen: the model, and the game master — the
 vended [`data/game-master.json`](data/game-master.json), which the build publishes rather than the page fetching the 23
 MB it is made from. The screenshots it reads stay in memory.
 
-The suite reads the captures under both engines so the page cannot drift from the CLI: CI runs `pnpm test` in three
-shards as its `Tesseract CLI` jobs, and its `tesseract.js` job runs again, with `INVENTORY_OCR=wasm`, the tests whose
-engine that picks, those importing `src/core/node/test-engine.mts`, found with `vitest related`. The WebAssembly build
-is handed the CLI's own model off disk so it reaches no network, and checked to be the same file the page fetches.
-tesseract.js is its own build of Tesseract, so where a reading moves under it the fixtures that pin it fail;
-`screen.test.mts` pins the one such difference known, the `yes` tesseract.js reads into the scenery of `overworld.png`
-that `dialogOpen` takes for a dialog (#935).
+The suite reads the captures with tesseract.js too. It takes the model from an installed Tesseract, so it reaches no
+network, and checks that it is the same file the page fetches: `brew install tesseract` and `apt install tesseract-ocr`
+both install it.
 
 ## Trainer battles
 
-`pnpm battle` plays the game's Team Leader training battles one after another, driving the same phone over `adb` as
-[`pnpm inventory`](#pokémon-inventory). Unlike the inventory scanner it does not only read, and automating input breaks
-Niantic's terms of service, so run it on an account whose loss you would accept. It needs the phone plugged in: it keeps
-the screen awake only while USB powers the phone, and over wireless debugging the screen comes too slowly to play by.
+`pnpm battle` plays the game's Team Leader training battles one after another, driving the phone over `adb`, which has
+to be on `PATH`. Automating input breaks Niantic's terms of service, so run it on an account whose loss you would
+accept. It needs the phone plugged in: it keeps the screen awake only while USB powers the phone, and over wireless
+debugging the screen comes too slowly to play by.
 
 ```sh
+brew install android-platform-tools   # or: apt install adb
 pnpm battle run --leader spark --league great --count 5
 ```
 
@@ -988,17 +893,17 @@ together, and the strategy it plays by in full, is in [`src/tools/battle/README.
 
 A screenshot takes 0.8–1.9 seconds over `adb` against a turn of half a second, so a battle is watched as video instead:
 `screenrecord` on the phone sends H.264 at 30 frames a second and `ffmpeg` decodes it, which needs `ffmpeg` on `PATH`
-beside `adb`. Text is read with the browser's tesseract.js rather than the Tesseract CLI: two workers kept for the run
-read a battle's band for about a third of the CPU a `tesseract` started afresh spends loading its model. The first run
-also downloads that model, 4 MB, and the game's form icons for the party screen, some 40 MB, each kept for a week like
-the game master. [`src/tools/battle/recognise.mts`](src/tools/battle/recognise.mts) reads which part of a battle a frame
-shows from colour samples alone, cheap enough for every frame;
-[`src/tools/battle/menus.mts`](src/tools/battle/menus.mts) reads the screens between battles off full screenshots. No
-phone's shape is the reference: a position down the screen is written as where the game pins the piece — the top edge,
-the foot, or a fraction of the height between — and how many of the screen's widths it sits from there, a number every
-phone agrees on, as [`src/tools/battle/layout.mts`](src/tools/battle/layout.mts) explains. A position added needs its
-anchor too, measured on both the Pixel 8 Pro's fixtures and the Pixel 4 XL's, which the tests read alike.
-`pnpm battle record` saves what the recognisers are tuned against, at the phone's own shape:
+beside `adb`. Text is read with tesseract.js, as in the browser: two workers kept for the run read a battle's band for
+about a third of the CPU a `tesseract` started afresh spends loading its model. The first run also downloads that model,
+4 MB, and the game's form icons for the party screen, some 40 MB, each kept for a week like the game master.
+[`src/tools/battle/recognise.mts`](src/tools/battle/recognise.mts) reads which part of a battle a frame shows from
+colour samples alone, cheap enough for every frame; [`src/tools/battle/menus.mts`](src/tools/battle/menus.mts) reads the
+screens between battles off full screenshots. No phone's shape is the reference: a position down the screen is written
+as where the game pins the piece — the top edge, the foot, or a fraction of the height between — and how many of the
+screen's widths it sits from there, a number every phone agrees on, as
+[`src/tools/battle/layout.mts`](src/tools/battle/layout.mts) explains. A position added needs its anchor too, measured
+on both the Pixel 8 Pro's fixtures and the Pixel 4 XL's, which the tests read alike. `pnpm battle record` saves what the
+recognisers are tuned against, at the phone's own shape:
 
 ```sh
 pnpm battle record --seconds 60 battle.h264

@@ -4,8 +4,8 @@
  * the types each species' entry is coloured by, read off the same form.
  *
  * Read from the committed game master rather than from PokeMiners' directory listing, so the build stays off the
- * network and the names cannot disagree with the ones the inventory tool matches a screenshot against. That file
- * already records, per form, whether the game has artwork for it and what it is called.
+ * network and the names cannot disagree with the ones the battle tool matches a screenshot against. That file already
+ * records, per form, whether the game has artwork for it and what it is called.
  *
  * Only the exceptions are written. Most of the dex is `pm{dex}.icon.png`, which `ordinaryIcon` derives, and a row
  * repeating it would be a copy of a value nothing needs copied.

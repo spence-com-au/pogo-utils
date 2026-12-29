@@ -1,7 +1,7 @@
 /**
- * PGSharp's `PGSStats.json` export turned into the rows `pnpm inventory scan` writes, one per stored Pokémon, which the
- * Search and Pokédex pages read too. The export is the account the game itself holds, decoded: every field is read
- * straight off it, so the IVs, moves, form and shininess are here exactly.
+ * PGSharp's `PGSStats.json` export turned into the rows the Search and Pokédex pages read, one per stored Pokémon. The
+ * export is the account the game itself holds, decoded: every field is read straight off it, so the IVs, moves, form
+ * and shininess are here exactly.
  *
  * Each row keeps the raw game IDs its fields were derived from beside it under `raw` — the species, form, move and
  * costume enums as the export states them — so a resolution that went wrong is visible and nothing from the export is

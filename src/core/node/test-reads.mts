@@ -1,14 +1,10 @@
 /**
  * Tesseract's answer to each read a test run makes, kept for the rest of the run. The tests read the same images over
- * and over — each `phone-dex-*.test.mts` walk reads every tab's list the walk before it read, `areas.test.mts` reads a
- * screen whole in one test and again in the next — and Tesseract answers an image the same way every time, so asking
- * it again spends the run's time on an answer already had. Over the five `phone-dex-*.test.mts`, 226 reads were of 86
- * images.
+ * and over — `areas.test.mts` reads a screen whole in one test and again in the next — and Tesseract answers an image
+ * the same way every time, so asking it again spends the run's time on an answer already had.
  *
  * `vitest.config.ts` runs this as a global setup, which makes the run a directory for the answers and names it in
- * `TESSERACT_READS` to every test file and to every process a test starts, so that a file is answered what another
- * file, or a `pnpm inventory` a test ran, has read already. A test reading through Tesseract to see what Tesseract
- * does, as `ocr.test.mts` and `ocr-wasm.test.mts` do, reads through an engine `remembered` has not wrapped.
+ * `TESSERACT_READS` to every test file, so that a file is answered what another file has read already.
  */
 
 import { type Engine } from '../ocr.mts';
@@ -39,18 +35,18 @@ export default function setup(project: TestProject): () => void {
 
 /**
  * `engine` answering a read it has answered before, in this process or in any other of the run, from what it answered
- * then. `name` keeps one engine's answers from another's, the CLI and the WebAssembly build reading differently.
+ * then.
  *
  * A read is told by its pixels and how it was asked, so a crop of one screen is answered what the same crop of another
  * was where the two are the same. One that fails is not kept, and is asked again.
  */
-export function remembered<T extends Engine>(engine: T, name: string): T {
+export function remembered<T extends Engine>(engine: T): T {
   const read = engine.tsv.bind(engine);
   const held = new Map<string, Promise<string>>();
 
   const tsv: Engine['tsv'] = (image, psm, whitelist) => {
     const key = createHash('sha1')
-      .update(JSON.stringify([name, image.width, image.height, psm, whitelist ?? null]))
+      .update(JSON.stringify([image.width, image.height, psm, whitelist ?? null]))
       .update(image.data)
       .digest('hex');
     let answer = held.get(key);
