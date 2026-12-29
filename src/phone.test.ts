@@ -321,7 +321,7 @@ test('a phone is offered its Pokémon and the demo phone, and no phone to connec
     name: 'Your Pokémon',
     dot: false,
     panel: expect.stringMatching(
-      /^Your Pokémon *Choose the folder PGSharp saves PGSStats.json in.Choose folderTry the demo phone$/,
+      /^Your Pokémon *Choose the folder PGSharp saves PGSStats.json in\.Turn on the inventory export .*Choose folderTry the demo phone$/,
     ) as unknown,
   });
 });
@@ -331,6 +331,20 @@ test('the export in the folder is said to be read again only where it was read b
 
   inventoryStore.rows = null;
   expect(yours().textContent).toContain('Press Refresh to read PGSStats.json.');
+});
+
+test('how to get the export is said until there is one, or a read says what went wrong', () => {
+  const HOW =
+    'Turn on the inventory export in PGSharp’s settings first. It saves the file in Download/PGSharp unless you chose ' +
+    'another folder.';
+
+  expect(yours().textContent).not.toContain(HOW);
+
+  Object.assign(inventoryStore, { rows: null, folder: null });
+  expect(yours().textContent).toContain(HOW);
+
+  inventoryStore.status = { state: 'failed', reason: 'The folder Download has no PGSStats.json.' };
+  expect(yours().textContent).not.toContain(HOW);
 });
 
 test('Pokémon that were read are not drawn as a failure', () => {

@@ -52,7 +52,7 @@ import { onBroughtBack, onSavedElsewhere } from './saved-elsewhere.js';
 import { useStore } from './store.js';
 import { tabChannel } from './tab-channel.js';
 import { ticked } from './ticked.js';
-import { PGSTATS } from './tools/inventory/pgstats.mts';
+import { EXPORT_FOLDER, PGSTATS } from './tools/inventory/pgstats.mts';
 
 /** Why this browser cannot connect a phone, or null where it can: fixed for the page's life, so asked once. */
 const unsupported = noWebUsb();
@@ -260,6 +260,14 @@ export function Yours({
           )}
         </span>
       </p>
+
+      {/* The first thing a reader needs, and nothing once there is an export. A read that failed says its own. */}
+      {owned === null && status.state === 'idle' && !restoring && (
+        <p class="menu-note">
+          Turn on the inventory export in PGSharp’s settings first. It saves the file in <code>{EXPORT_FOLDER}</code>{' '}
+          unless you chose another folder.
+        </p>
+      )}
       <div class="menu-actions">
         {/* Reads the held phone where there is one, and the kept folder otherwise. */}
         {(held || folder) && (
