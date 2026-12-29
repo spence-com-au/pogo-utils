@@ -75,7 +75,7 @@ const REFETCH_EVERY = 10;
 /** How long the Refresh button goes on saying that the events are up to date. */
 const REFRESHED_MS = 2000;
 
-/** How long after the last dismissal the rows offering to undo one stay. */
+/** How long after the last dismissal the cards offering to undo one stay. */
 const UNDO_MS = 5000;
 
 /**
@@ -263,7 +263,7 @@ async function fetchRouteIndex(): Promise<RouteIndex> {
   return (await fetchOrCached(ENTRIES_BY_EVENT)).json();
 }
 
-/** What finds an event's place in the grid, whether its card is in it or the row left as that was dismissed. */
+/** What finds an event's card in the grid. */
 const slotOf = ({ eventID }: ParsedEvent) => `[data-event="${CSS.escape(eventID)}"]`;
 
 /** The search a fragment carries, which is typed into the box as the page opens. */
@@ -373,14 +373,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const [onlyDismissed, setOnlyDismissed] = useKept('onlyDismissed', false);
 
   /**
-   * The IDs of the events just dismissed, whose cards give their places to rows offering to undo that for a few seconds
-   * or until the reader changes what the page shows. All of them rather than the last alone, as a row that went at the
-   * next dismissal would move the cards after it up under the finger. Not saved, so a reload brings the cards alone.
+   * The IDs of the events just dismissed, whose cards stay, faded and with a button to undo that, for a few seconds or
+   * until the reader changes what the page shows. All of them rather than the last alone, as a card that went at the
+   * next dismissal would move the ones after it up under the finger. Not saved, so a reload takes them away.
    */
   const [undoable, setUndoable] = useState<ReadonlySet<string>>(new Set());
 
-  // The rows go together, timed from the last dismissal, so that none goes while the reader is still dismissing others.
-  // An interval, so that rows held for a reader who is on an **Undo** go once they have left it.
+  // They go together, timed from the last dismissal, so that none goes while the reader is still dismissing others. An
+  // interval, so that cards held for a reader who is on an **Undo** go once they have left it.
   useEffect(() => {
     if (undoable.size === 0) {
       return;
@@ -456,8 +456,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     admits(ev, prefs, hiddenFor(prefs, view), filteringDismissed ? withDismissed : filter) && isNarrowedTo(ev);
 
   /**
-   * Whether an event's card has its place taken by the row that offers to undo its dismissal. Not where the page shows
-   * it all the same, for the dismissed events being shown or for having been restored since from somewhere else.
+   * Whether an event's card is there only to offer to undo its dismissal. Not where the page shows it all the same, for
+   * the dismissed events being shown or for having been restored since from somewhere else.
    */
   const isUndoable = (ev: ParsedEvent) =>
     undoable.has(ev.eventID) &&
@@ -972,6 +972,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   function renderCard(ev: ParsedEvent, index: number) {
     const status = statusOf(ev, now);
     const dismissed = isDismissed(prefs, ev);
+    const undoing = isUndoable(ev);
     const fresh = isNew(ev);
     const here = routeIndex[ev.eventID];
     const summary = here ? routeSummary(here) : null;
@@ -980,15 +981,16 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       <article
         key={ev.eventID}
         data-event={ev.eventID}
-        class={`card ${status.kind}${dismissed ? ' dismissed' : ''}${typeClass(ev.eventType)}`}
+        class={`card ${status.kind}${dismissed ? ' dismissed' : ''}${undoing ? ' undoable' : ''}${typeClass(ev.eventType)}`}
         style={{ '--i': String(Math.min(index, STAGGER_MAX)) }}
       >
         {/*
          * A transparent overlay link makes the whole card open the event's source page while keeping the dismiss button
          * a sibling rather than a child: an anchor may not contain interactive content. Left out for an event whose
-         * link `webLink` dropped, rather than drawn as an overlay that opens nothing.
+         * link `webLink` dropped, rather than drawn as an overlay that opens nothing, and for one just dismissed, where
+         * the second tap of a double tap on the × would open it.
          */}
-        {ev.link !== undefined && (
+        {ev.link !== undefined && !undoing && (
           <a
             class="card-link"
             href={ev.link}
@@ -1000,27 +1002,46 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         )}
 
         {/*
-         * A dismissed card only appears while "Dismissed" is on; there the same corner button restores it rather than
-         * dismissing it again.
+         * A card just dismissed has **Undo** over the middle of it, away from where the × was, or the second tap of a
+         * double tap would undo the first. Keyed, so that it is not the × made over, which would keep the focus and so
+         * dismiss and restore the event for as long as Enter is held.
+         *
+         * Any other dismissed card only appears while "Dismissed" is on; there the same corner button restores it
+         * rather than dismissing it again.
          */}
-        <button
-          type="button"
-          class="dismiss"
-          title={dismissed ? 'Restore this event' : 'Dismiss this event'}
-          aria-label={`${dismissed ? 'Restore' : 'Dismiss'} “${ev.name}”`}
-          onClick={() => {
-            if (dismissed) {
-              keepFocus('.controls .active, .dismiss');
+        {undoing ? (
+          <button
+            key="undo"
+            type="button"
+            class="navbtn undo"
+            aria-label={`Undo dismissing “${ev.name}”`}
+            onClick={() => {
+              keepFocus(slotOf(ev), '.dismiss');
               store.undismiss(ev);
-            } else {
-              keepFocus(slotOf(ev), '.undo');
-              setUndoable(new Set([...undoable, ev.eventID]));
-              store.dismiss(ev);
-            }
-          }}
-        >
-          {dismissed ? '↩' : '×'}
-        </button>
+            }}
+          >
+            Undo
+          </button>
+        ) : (
+          <button
+            type="button"
+            class="dismiss"
+            title={dismissed ? 'Restore this event' : 'Dismiss this event'}
+            aria-label={`${dismissed ? 'Restore' : 'Dismiss'} “${ev.name}”`}
+            onClick={() => {
+              if (dismissed) {
+                keepFocus('.controls .active, .dismiss');
+                store.undismiss(ev);
+              } else {
+                keepFocus(slotOf(ev), '.undo');
+                setUndoable(new Set([...undoable, ev.eventID]));
+                store.dismiss(ev);
+              }
+            }}
+          >
+            {dismissed ? '↩' : '×'}
+          </button>
+        )}
 
         {/*
          * The mark for an event that has appeared since the reader last acknowledged the page, and the button that
@@ -1032,13 +1053,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           <button
             type="button"
             class="new-mark"
+            inert={undoing}
             title="Mark as seen"
 
             // Leads with the word on the button, which is what a voice command names it by.
             aria-label={`New: mark “${ev.name}” as seen`}
 
             onClick={() => {
-              keepFocus('.card', '.card-link, .dismiss');
+              keepFocus('.card', '.card-link, .dismiss, .undo');
               store.acknowledge([ev]);
             }}
           >
@@ -1048,7 +1070,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
         {ev.image && <Thumb src={ev.image} />}
 
-        <div class="body">
+        <div class="body" inert={undoing}>
           <span class="badge">{ev.heading || ev.eventType}</span>
           <h3>{ev.name}</h3>
           <p class="when">{timeRange(ev, now)}</p>
@@ -1082,30 +1104,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           )}
         </div>
       </article>
-    );
-  }
-
-  /**
-   * The row left where a card was dismissed. It holds the card's place, so that the next card does not move up under
-   * the finger and a double tap dismisses one event rather than two. **Undo** is at the start of it, away from where
-   * the × was, or that second tap would undo the first.
-   */
-  function renderUndo(ev: ParsedEvent) {
-    return (
-      <div key={ev.eventID} data-event={ev.eventID} class="undo-row">
-        <button
-          type="button"
-          class="navbtn undo"
-          aria-label={`Undo dismissing “${ev.name}”`}
-          onClick={() => {
-            keepFocus(slotOf(ev), '.dismiss');
-            store.undismiss(ev);
-          }}
-        >
-          Undo
-        </button>
-        Dismissed {ev.name}
-      </div>
     );
   }
 
@@ -1158,7 +1156,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   function cards() {
     const buckets: Record<StatusKind, ParsedEvent[]> = { active: [], upcoming: [], tbd: [], ended: [] };
 
-    // Less the rows standing in for cards just dismissed, which are no longer among the events.
+    // Less the cards just dismissed, which are there only to undo that.
     const counts: Record<StatusKind, number> = { active: 0, upcoming: 0, tbd: 0, ended: 0 };
     let shown = 0;
 
@@ -1244,7 +1242,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             </button>
           </h2>
           <div key={`g-${kind}-${generation}`} id={`group-${kind}`} class="grid enter" hidden={folds.has(kind)}>
-            {buckets[kind].map((ev, index) => (isUndoable(ev) ? renderUndo(ev) : renderCard(ev, index)))}
+            {buckets[kind].map((ev, index) => renderCard(ev, index))}
           </div>
         </Fragment>
       )),
