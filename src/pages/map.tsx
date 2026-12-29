@@ -1048,13 +1048,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
 
     setHidden(next);
-
-    // Nothing else says so on a phone, which never shows the eye's title.
-    say(
-      `“${row.title}” is ${out ? 'hidden, and left out of' : 'shown again, and back in'} the PGSharp backup`,
-      true,
-      out ? row : null,
-    );
+    say(`“${row.title}” is ${out ? 'hidden' : 'shown again'}`, true, out ? row : null);
   }
 
   /** The continent and country group keys an entry's row sits under, so selecting it can open both. */
