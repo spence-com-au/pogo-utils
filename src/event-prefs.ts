@@ -65,19 +65,6 @@ export const KEYS = {
   view: `${KEY_PREFIX}events:view`,
 };
 
-/** The single object that came before a key for each, held by a reader whose last visit predates the split. */
-const LEGACY_OBJECT_KEY = 'pgo-events:prefs';
-
-/**
- * The sets that object carried. `seen` is deliberately not among them: writing it empty would mark every event new for
- * a reader who has been here for months, where leaving it absent seeds it from the feed — see `settleSeen`.
- *
- * `as const satisfies` rather than an annotation, so that exclusion is the compiler's and not this comment's.
- * Annotated, `(typeof LEGACY_SETS)[number]` widened back to all five names and `legacySet('seen')` typechecked
- * cleanly — the rule stated above, reachable by anyone who read it, agreed with it and wired up the fallback anyway.
- */
-const LEGACY_SETS = ['hiddenTypes', 'dismissed'] as const satisfies readonly (keyof typeof KEYS)[];
-
 /**
  * The types hidden on a first visit: the recurring ones, which fire every week and crowd the feed, plus the ones that
  * describe a standing state rather than somewhere to be at a time — Choose Your Path, a GO Battle League rotation, a
@@ -201,43 +188,6 @@ function readSetsByView(key: string): Record<string, Set<string>> {
   return sets;
 }
 
-/**
- * Carry a reader's choices onto the names and values this version reads, from any older shape still out there. Each hop
- * catches for itself. The slugs go last, since the legacy object can arrive carrying headings.
- */
-function migrateLegacy() {
-  carryLegacyObject();
-  carrySlugs();
-}
-
-/**
- * The single object's sets, written under the current names and then dropped. A name already filled is left as it is;
- * the rest are written even where the object carried neither, since an absent key would read as a first visit and hand
- * the defaults back to someone who had unticked them. A value that will not parse is left in place rather than
- * deleted.
- */
-function carryLegacyObject() {
-  try {
-    const stored = localStorage.getItem(LEGACY_OBJECT_KEY);
-
-    if (stored === null) {
-      return;
-    }
-
-    const parsed: Record<string, unknown> = JSON.parse(stored);
-
-    for (const name of LEGACY_SETS) {
-      if (localStorage.getItem(KEYS[name]) === null) {
-        localStorage.setItem(KEYS[name], JSON.stringify(stringsOf(parsed?.[name]) ?? []));
-      }
-    }
-
-    localStorage.removeItem(LEGACY_OBJECT_KEY);
-  } catch {
-    /* Nothing to carry over, or the write was refused; `legacySet` reads the object where it stands meanwhile. */
-  }
-}
-
 /** A type set with every `heading` swapped for its slug, and anything that is not an array left as it is. */
 function slugsIn(types: unknown): unknown {
   return Array.isArray(types)
@@ -246,16 +196,15 @@ function slugsIn(types: unknown): unknown {
 }
 
 /** A stored object with `change` applied to each of its values, and anything that is not an object left as it is. */
-function eachValue(stored: unknown, change: (value: unknown, name: string) => unknown): unknown {
+function eachValue(stored: unknown, change: (value: unknown) => unknown): unknown {
   return stored === null || typeof stored !== 'object' || Array.isArray(stored)
     ? stored
-    : Object.fromEntries(Object.entries(stored).map(([name, value]) => [name, change(value, name)]));
+    : Object.fromEntries(Object.entries(stored).map(([name, value]) => [name, change(value)]));
 }
 
 /**
- * Every type set still holding a `heading` rewritten to hold slugs, wherever a read can reach one: under its own key,
- * and in the legacy object where `carryLegacyObject` could not drop it. Written only where something changed, so a
- * store already in slugs is never written at all.
+ * Every type set still holding a `heading` rewritten to hold slugs. Written only where something changed, so a store
+ * already in slugs is never written at all.
  *
  * No sentinel and no end date: an old site backup can be imported on any day, and the rewrite is idempotent. Nor does a
  * refused write need a read to cover for it — every heading in `HEADING_SLUGS` is as long as its slug in UTF-16 units,
@@ -265,7 +214,6 @@ function carrySlugs() {
   const rewrites: [string, (stored: unknown) => unknown][] = [
     [KEYS.hiddenTypes, slugsIn],
     [KEYS.hiddenByView, (views) => eachValue(views, slugsIn)],
-    [LEGACY_OBJECT_KEY, (object) => eachValue(object, (set, name) => (name === 'hiddenTypes' ? slugsIn(set) : set))],
   ];
 
   for (const [key, rewrite] of rewrites) {
@@ -282,41 +230,22 @@ function carrySlugs() {
   }
 }
 
-/**
- * One set as the legacy object still carries it, for a reader whose last visit predates the split and whose store
- * refused `carryLegacyObject`'s write. Reading through is what keeps their saved choices visible instead of handing
- * back the defaults they had unticked.
- *
- * Empty rather than null where the object parses without this set, matching what `carryLegacyObject` writes: the
- * object is proof of an earlier visit, so a missing set is one the reader cleared, not a first visit.
- */
-function legacySet(name: (typeof LEGACY_SETS)[number]): Set<string> | null {
-  const stored = readJSON(LEGACY_OBJECT_KEY);
-
-  if (stored === null || typeof stored !== 'object') {
-    return null;
-  }
-
-  return new Set(stringsOf((stored as Record<string, unknown>)[name]) ?? []);
-}
-
 export function loadPrefs(): Prefs {
-  migrateLegacy();
+  carrySlugs();
 
   const view = readJSON(KEYS.view);
 
   return {
-    hiddenTypes: readSet(KEYS.hiddenTypes) ?? legacySet('hiddenTypes') ?? new Set(DEFAULT_HIDDEN),
+    hiddenTypes: readSet(KEYS.hiddenTypes) ?? new Set(DEFAULT_HIDDEN),
     hiddenByView: readSetsByView(KEYS.hiddenByView),
 
     // Anything but 'view' is global, so an unwritten or unreadable value lands on the default rather than on a scope
     // no view answers to, which would filter by a set nothing can reach to edit.
     filterScope: readJSON(KEYS.filterScope) === 'view' ? 'view' : 'global',
 
-    dismissed: readSet(KEYS.dismissed) ?? legacySet('dismissed') ?? new Set(),
+    dismissed: readSet(KEYS.dismissed) ?? new Set(),
 
     // Null until the first feed settles it, which is what tells a first visit from a reader who has seen nothing new.
-    // No legacy fallback, and `legacySet` will not take `seen` to give it one — see `LEGACY_SETS`.
     seen: readSeen(KEYS.seen),
 
     collapsed: readSet(KEYS.collapsed) ?? new Set(),
