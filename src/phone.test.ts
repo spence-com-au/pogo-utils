@@ -259,6 +259,22 @@ test('a chooser closed with nothing picked says what to check, until a phone is 
   expect([...bar.getElementsByTagName('p')].filter((p) => p.getAttribute('role') === 'alert')).toEqual([]);
 });
 
+test('a phone that connected by itself while the chooser was open leaves nothing to check', async () => {
+  const { bar, pressed, says } = openPanel();
+  const chooser = Promise.withResolvers<null>();
+
+  onTestFinished(() => void Object.assign(phoneStore, { phone: null }));
+  mocks.loadChunk.mockResolvedValue({ connect: () => chooser.promise });
+  pressed('Connect');
+  await says('Pick the phone in the browser’s chooser, then allow USB debugging on it…');
+
+  Object.assign(phoneStore, { phone: { serial: '1', name: 'Pixel 8' } });
+  chooser.resolve(null);
+  await vi.waitFor(() =>
+    expect([...bar.getElementsByTagName('p')].filter((p) => p.getAttribute('role') === 'alert')).toEqual([]),
+  );
+});
+
 test('a Forget whose marks could not be looked up deletes nothing and says what to do', async () => {
   const cleared = vi.spyOn(inventoryStore, 'clear').mockResolvedValue();
   const { bar, pressed, says } = openPanel();

@@ -771,9 +771,9 @@ export function Phone() {
       const picked = await connect();
 
       // The chooser dismissed, or a phone picked in it that this page still has claimed, as one disconnected a moment
-      // ago may be.
+      // ago may be, or as one auto-hold took while the chooser was open is, with nothing left to check.
       if (picked === null) {
-        setStatus(NOT_LISTED);
+        setStatus(phoneStore.phone === null ? NOT_LISTED : null);
         return;
       }
 
