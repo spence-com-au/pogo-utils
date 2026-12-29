@@ -17,6 +17,10 @@ const NAMES: ReadonlyMap<string, string> = new Map([
   [`${KEY_PREFIX}pokedex:marks:xxl`, 'Pokédex marks'],
   [`${KEY_PREFIX}pokedex:marks:xxs`, 'Pokédex marks'],
   [`${KEY_PREFIX}pokedex:marks:perfect`, 'Pokédex marks'],
+  [`${KEY_PREFIX}pokedex:export-marks:shiny`, 'Pokédex marks'],
+  [`${KEY_PREFIX}pokedex:export-marks:xxl`, 'Pokédex marks'],
+  [`${KEY_PREFIX}pokedex:export-marks:xxs`, 'Pokédex marks'],
+  [`${KEY_PREFIX}pokedex:export-marks:perfect`, 'Pokédex marks'],
   [`${KEY_PREFIX}search:favourites`, 'filters'],
   [`${KEY_PREFIX}pgsharp:filters`, 'PGSharp filters'],
 ]);

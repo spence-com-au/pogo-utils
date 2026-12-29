@@ -14,7 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { CATEGORIES, ENTRIES, HUNTS, numbered, tileNumber, type Entry, type HuntId } from '../pokedex/entries.js';
 import { spriteOf, typeIcon, type Icons } from '../pokedex/icons.js';
-import { loadMarks, MARK_KEYS, missingOf, toggleMark, type Marks } from '../pokedex/marks.js';
+import { ALL_MARK_KEYS, loadExportMarks, loadMarks, missingOf, toggleMark, type Marks } from '../pokedex/marks.js';
 import { colourOf, inkOn, type Types } from '../pokedex/types.js';
 import {
   AVAILABILITY_LABELS,
@@ -52,6 +52,7 @@ import { Sprite } from '../sprite.js';
 import { UNSAVED } from '../stored-list.js';
 import { dexFragment, nameFragment } from '../search/query.js';
 import { writeable } from '../search/species.js';
+import { PGSTATS } from '../tools/inventory/pgstats.mts';
 import { UnreadExport } from './unread-export.js';
 
 const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
@@ -61,6 +62,12 @@ const ALL_REGIONS = { name: 'All regions', starters: [25, 133, 151] } as const;
 
 /** The hunts nothing is missing in, as one choice: `No shiny or XXL is missing`. */
 const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
+
+/** What the page says where a press changed no mark, by what `toggleMark` answered. */
+const REFUSALS = {
+  'from-export': `This one came from ${PGSTATS}, so it stays marked.`,
+  'unsaved': UNSAVED,
+} as const;
 
 /**
  * A type as the game's entry screen draws one: its round icon in a pill of its own colour, with its name beside it. An
@@ -155,10 +162,12 @@ function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) 
 function Registered({
   entry,
   marks,
+  exportMarks,
   onMark,
 }: {
   entry: Entry;
   marks: Marks;
+  exportMarks: Marks;
   onMark: (hunt: HuntId, key: string) => void;
 }) {
   if (!entry.released) {
@@ -190,6 +199,7 @@ function Registered({
               type="button"
               class="chip"
               aria-pressed={marks[id].has(key)}
+              aria-disabled={exportMarks[id].has(key)}
               onClick={() => onMark(id, key)}
             >
               {label}
@@ -246,8 +256,9 @@ function Detail({
   types,
   owned,
   marks,
+  exportMarks,
   onMark,
-  unsaved,
+  refusal,
   shinyFirst,
   step,
   first,
@@ -258,8 +269,9 @@ function Detail({
   types: readonly string[];
   owned: OwnedForms | null;
   marks: Marks;
+  exportMarks: Marks;
   onMark: (hunt: HuntId, key: string) => void;
-  unsaved: boolean;
+  refusal: string;
   shinyFirst: boolean;
   step: (by: number) => void;
   first: boolean;
@@ -395,11 +407,11 @@ function Detail({
             </div>
           )}
 
-          <Registered entry={entry} marks={marks} onMark={onMark} />
+          <Registered entry={entry} marks={marks} exportMarks={exportMarks} onMark={onMark} />
         </dl>
 
-        <p class="unsaved" role="status">
-          {unsaved ? UNSAVED : ''}
+        <p class="refusal" role="status">
+          {refusal}
         </p>
 
         {/*
@@ -458,9 +470,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
   const { rows, madeUp, status, restoring, unread } = useInventory();
 
-  /** What the reader has marked as registered, and whether storage refused the press they have yet to move on from. */
+  /** What is marked as registered, and why the press the reader has yet to move on from changed nothing, if it did. */
   const [marks, setMarks] = useState(loadMarks);
-  const [unsaved, setUnsaved] = useState(false);
+  const [exportMarks, setExportMarks] = useState(loadExportMarks);
+  const [refusal, setRefusal] = useState('');
 
   /** Whether pressing a tile marks it, which only a hunt's grid can do: the plain dex is every species in the game. */
   const [markingOn, setMarkingOn] = useState(false);
@@ -481,7 +494,15 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const lastMarked = useRef<number | null>(null);
 
   usePinned(barRef, '.dexroot');
-  useEffect(() => onSavedElsewhere(Object.values(MARK_KEYS), () => setMarks(loadMarks())), []);
+
+  useEffect(
+    () =>
+      onSavedElsewhere(ALL_MARK_KEYS, () => {
+        setMarks(loadMarks());
+        setExportMarks(loadExportMarks());
+      }),
+    [],
+  );
 
   /**
    * The entries the filters leave, in dex order — what the grid shows and what the dialog's arrows step through.
@@ -536,7 +557,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   useLayoutEffect(() => setMarksBefore(null), [searchOf(state), marking]);
 
   // It is about the one press, so it goes with the species, tab or grid the reader leaves.
-  useLayoutEffect(() => setUnsaved(false), [mine, marking]);
+  useLayoutEffect(() => setRefusal(''), [mine, marking]);
 
   // A count at the top of the page and a link change the mode too, and the strip can have its tab out of sight.
   useEffect(() => showIn(modesRef.current, '[aria-pressed="true"]'), [state.mode]);
@@ -578,16 +599,16 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     }
   }
 
-  /** Mark a slot as registered, or take the mark off, or say that the browser would not save it. */
+  /** Mark a slot as registered, or take the mark off, or say why neither was done. */
   function mark(hunt: HuntId, key: string) {
     const written = toggleMark(hunt, key);
 
-    setUnsaved(written === null);
-
-    if (written === null) {
+    if (typeof written === 'string') {
+      setRefusal(REFUSALS[written]);
       return;
     }
 
+    setRefusal('');
     setMarks(written);
 
     if (marking) {
@@ -732,10 +753,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         {state.mode !== 'pokemon' && (
           <div class="marking" onKeyDown={pressOnce}>
             <p role="status">
-              {unsaved
-                ? UNSAVED
-                : marking &&
-                  `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}`}
+              {refusal ||
+                (marking &&
+                  `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}`)}
             </p>
             <button
               type="button"
@@ -878,6 +898,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                   class={filled ? 'tile' : 'tile empty'}
                   aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${tally}${yours}`}
                   aria-pressed={only && filled}
+                  aria-disabled={only && state.mode !== 'pokemon' && exportMarks[state.mode].has(only.key)}
                   disabled={marking && slots.length === 0}
                   ref={(node: HTMLElement | null) => {
                     if (node === null) {
@@ -1150,8 +1171,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 types={types[open.dex] ?? []}
                 owned={openOwned}
                 marks={marks}
+                exportMarks={exportMarks}
                 onMark={mark}
-                unsaved={unsaved}
+                refusal={refusal}
                 shinyFirst={state.mode === 'shiny'}
                 step={step}
                 first={previous === undefined}

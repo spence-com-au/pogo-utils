@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { heldIn, markHeld, unmarkHeld } from './held.js';
-import { loadMarks, MARK_KEYS } from './marks.js';
+import { EXPORT_MARK_KEYS, loadExportMarks, loadMarks, MARK_KEYS } from './marks.js';
 import { SNAPSHOT } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { marksOf } from '../testing/marks.js';
@@ -137,16 +137,29 @@ test('a species the game master or the dex does not know marks nothing', () => {
 });
 
 test('what is held is added to the marks, taking none off, and an open page is told of each hunt changed', () => {
-  storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1', '25']));
+  storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1']));
+  storage.setItem(EXPORT_MARK_KEYS.shiny, JSON.stringify(['25']));
   storage.setItem(MARK_KEYS.xxl, JSON.stringify(['1']));
 
   expect(markHeld(rows({ display: { shiny: true } }, XXL, PERFECT))).toBe(true);
   expect(loadMarks()).toEqual(marksOf({ shiny: ['1', '25'], xxl: ['1', '25'], perfect: ['25'] }));
-  expect(saved).toEqual([MARK_KEYS.xxl, MARK_KEYS.perfect]);
+  expect(saved).toEqual([EXPORT_MARK_KEYS.xxl, EXPORT_MARK_KEYS.perfect]);
+});
+
+test('what is held and marked by hand already becomes the export’s, and stays so once it is not held', () => {
+  storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1', '25']));
+
+  expect(markHeld(rows({ display: { shiny: true } }))).toBe(true);
+  expect(loadExportMarks()).toEqual(marksOf({ shiny: ['25'] }));
+  expect(saved).toEqual([EXPORT_MARK_KEYS.shiny]);
+
+  markHeld(rows());
+  expect(loadExportMarks()).toEqual(marksOf({ shiny: ['25'] }));
+  expect(loadMarks()).toEqual(marksOf({ shiny: ['1', '25'] }));
 });
 
 test('an export with nothing new to mark writes nothing', () => {
-  storage.setItem(MARK_KEYS.shiny, JSON.stringify(['25']));
+  storage.setItem(EXPORT_MARK_KEYS.shiny, JSON.stringify(['25']));
   storage.refusesWrites = true;
 
   const refused = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -158,7 +171,7 @@ test('an export with nothing new to mark writes nothing', () => {
 
 /** An export that was not the reader's own is forgotten with its marks, and theirs stay. */
 test('what is held can be taken off the marks again, and nothing else, and an open page is told', () => {
-  storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1']));
+  storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1', '25']));
   storage.setItem(MARK_KEYS.perfect, JSON.stringify(['150']));
 
   const held = rows({ display: { shiny: true } }, XXL, PERFECT);
@@ -167,7 +180,7 @@ test('what is held can be taken off the marks again, and nothing else, and an op
 
   expect(unmarkHeld(held)).toBe(true);
   expect(loadMarks()).toEqual(marksOf({ shiny: ['1'], perfect: ['150'] }));
-  expect(saved).toEqual([MARK_KEYS.shiny, MARK_KEYS.xxl, MARK_KEYS.perfect]);
+  expect(saved).toEqual([EXPORT_MARK_KEYS.shiny, EXPORT_MARK_KEYS.xxl, EXPORT_MARK_KEYS.perfect]);
 });
 
 test('marks the browser will not take off again are said to be there still', () => {

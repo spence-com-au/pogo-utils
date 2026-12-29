@@ -248,8 +248,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
   where it spawns.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
-- **Pokédex mark:** The reader's word that a Pokédex slot is registered, kept in the browser. **Marking** is making
-  Pokédex marks by hand. Reading the export makes one for what is held, and forgetting it can take those off again.
+- **Pokédex mark:** Says that a Pokédex slot is registered, and is kept in the browser. **Marking** is making Pokédex
+  marks by hand. An **export mark** is one that reading the export makes for what is held, whether or not the slot was
+  marked by hand first. The reader cannot take it off by hand, though forgetting the export can.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
 - **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
   what is in the game is one.

@@ -3,11 +3,12 @@
  * its form's shiny and an XXL, an XXS or a 100% marks its species'.
  *
  * Reading an export only ever adds marks, since what is registered stays so once the Pokémon is transferred or traded
- * away. An export that was not the reader's own marks what they never registered, so Forget can take its marks off.
+ * away, and the reader cannot take one off by hand, even where they had marked the slot first. An export that was not
+ * the reader's own marks what they never registered, so Forget can take its marks off.
  */
 
 import { declaredAsForms, ENTRY_BY_DEX, HUNTS, type Entry, type HuntId } from './entries.js';
-import { changeMarks, loadMarks, MARK_KEYS, type MarkChanges } from './marks.js';
+import { changeMarks, EXPORT_MARK_KEYS, loadExportMarks, loadMarks, type MarkChanges } from './marks.js';
 import { FITS, placeOf } from './owned.js';
 import { announceSave } from '../saved-elsewhere.js';
 import { squash, type Row } from '../tools/inventory/snapshot.mts';
@@ -73,13 +74,13 @@ export function heldIn(rows: readonly Row[]): MarkChanges {
 }
 
 /**
- * Marks what `rows` holds and is not marked, and tells an open page. Nothing is written where there is nothing to add,
- * as on most visits. A refusal is told on the console alone, since nobody pressed anything and the next read tries
- * again. Answers whether everything `rows` holds is marked, which the phone panel says only then.
+ * Makes an export mark of what `rows` holds and has none, and tells an open page. Nothing is written where there is
+ * nothing to add, as on most visits. A refusal is told on the console alone, since nobody pressed anything and the next
+ * read tries again. Answers whether everything `rows` holds is marked, which the phone panel says only then.
  */
 export function markHeld(rows: readonly Row[]): boolean {
   const held = heldIn(rows);
-  const marks = loadMarks();
+  const marks = loadExportMarks();
   const fresh = HUNTS.filter(({ id }) => held[id].some((key) => !marks[id].has(key)));
 
   if (fresh.length === 0) {
@@ -92,15 +93,15 @@ export function markHeld(rows: readonly Row[]): boolean {
   }
 
   for (const { id } of fresh) {
-    announceSave(MARK_KEYS[id]);
+    announceSave(EXPORT_MARK_KEYS[id]);
   }
 
   return true;
 }
 
 /**
- * Takes off every mark `rows` stands for, whoever made it, since a mark does not say, and tells an open page. Answers
- * whether the browser saved that.
+ * Takes off every mark `rows` stands for, one made by hand included, and tells an open page. Answers whether the
+ * browser saved that.
  */
 export function unmarkHeld(rows: readonly Row[]): boolean {
   const before = loadMarks();
@@ -112,7 +113,7 @@ export function unmarkHeld(rows: readonly Row[]): boolean {
 
   for (const { id } of HUNTS) {
     if (after[id].size < before[id].size) {
-      announceSave(MARK_KEYS[id]);
+      announceSave(EXPORT_MARK_KEYS[id]);
     }
   }
 

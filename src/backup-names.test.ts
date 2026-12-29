@@ -10,7 +10,7 @@ import { restoreBackup, writeBackup } from './backup.js';
 import { KEYS } from './event-prefs.js';
 import { replaceDatabase } from './indexed-db.js';
 import { saveFilter } from './pgsharp/own-filters.js';
-import { changeMarks } from './pokedex/marks.js';
+import { changeMarks, toggleMark } from './pokedex/marks.js';
 import { storeOwnFilters } from './search/filters.js';
 import { storeChoice } from './stored-choice.js';
 import { installFakeStorage } from './testing/storage.js';
@@ -55,7 +55,10 @@ test('what came back is named once each, in one order, and the rest is the setti
 test('a list with nothing left in it is not named', async () => {
   storeOwnFilters([]);
   changeMarks({ ...NONE, xxl: ['1'] });
+  expect((await elsewhere()).names).toEqual(['Pokédex marks']);
 
+  newBrowser();
+  toggleMark('xxl', '1');
   expect((await elsewhere()).names).toEqual(['Pokédex marks']);
 });
 
