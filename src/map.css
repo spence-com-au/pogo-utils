@@ -490,6 +490,8 @@ body[data-page='map'] {
   #toast {
     position: absolute;
     z-index: 1200;
+    display: flex;
+    gap: 14px;
     bottom: 0;
     left: 50%;
     transform: translateX(-50%) translateY(12px);
@@ -512,6 +514,32 @@ body[data-page='map'] {
   #toast.show {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
+  }
+
+  /* All of the message's end, for a thumb. A press on the words beside it goes to the map. */
+
+  #toast .undo {
+    flex: none;
+    margin: -8px -16px -8px 0;
+    padding: 8px 16px;
+    border: 0;
+    border-left: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+    border-radius: 0 8px 8px 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  #toast .undo:hover {
+    background: color-mix(in srgb, currentcolor 15%, transparent);
+  }
+
+  #toast .undo:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: -4px;
   }
 
   /**

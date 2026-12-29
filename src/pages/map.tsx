@@ -450,10 +450,13 @@ export default function MapPage({ query: fragment }: { query: string }) {
   /** Whether they have come back and the list is yet to be drawn as they left it. */
   const returning = useRef(left !== undefined);
 
-  /** The message at the foot of the map, and whether it stays longer, as one nothing else on the page explains does. */
-  const [toast, setToast] = useState<{ text: string; longer: boolean } | null>(null);
+  /**
+   * The message at the foot of the map, and whether it stays longer, as one nothing else on the page explains does. One
+   * about an entry just hidden has that entry as `undo`, for the button beside it that puts the entry back.
+   */
+  const [toast, setToast] = useState<{ text: string; longer: boolean; undo: Row | null } | null>(null);
 
-  const say = (text: string, longer = false) => setToast({ text, longer });
+  const say = (text: string, longer = false, undo: Row | null = null) => setToast({ text, longer, undo });
   const warn = (text: string) => say(text, true);
   const sayCopied = (ok: boolean, what: string) => (ok ? say(`Copied ${what} to clipboard`) : warn('Copy failed'));
 
@@ -525,14 +528,22 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
   }, [selected, loaded]);
 
+  // An interval, so that a message held for a reader who is on its **Undo** goes once they have left it.
   useEffect(() => {
     if (toast === null) {
       return;
     }
 
-    const clear = setTimeout(() => setToast(null), toast.longer ? 5000 : 1800);
+    const clear = setInterval(
+      () => {
+        if (document.querySelector('.undo:is(:hover, :focus-visible)') === null) {
+          setToast(null);
+        }
+      },
+      toast.longer ? 5000 : 1800,
+    );
 
-    return () => clearTimeout(clear);
+    return () => clearInterval(clear);
   }, [toast]);
 
   /**
@@ -1039,7 +1050,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
     setHidden(next);
 
     // Nothing else says so on a phone, which never shows the eye's title.
-    say(`“${row.title}” is ${out ? 'hidden, and left out of' : 'shown again, and back in'} the PGSharp backup`, true);
+    say(
+      `“${row.title}” is ${out ? 'hidden, and left out of' : 'shown again, and back in'} the PGSharp backup`,
+      true,
+      out ? row : null,
+    );
   }
 
   /** The continent and country group keys an entry's row sits under, so selecting it can open both. */
@@ -1316,6 +1331,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
             ? `${drawn.filter((row) => row.hit).length} of ${drawn.length} match`
             : routeSummary({ routes: routeCount, waypoints: drawn.length - routeCount });
 
+  const justHidden = toast?.undo;
+
   return (
     <main class="app">
       <aside id="sidebar" onScroll={onScroll}>
@@ -1447,6 +1464,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                             return (
                               <div
                                 key={row.id}
+                                data-entry={row.id}
                                 class={routeClasses.join(' ')}
                                 ref={(node) => {
                                   if (node === null) {
@@ -1624,6 +1642,22 @@ export default function MapPage({ query: fragment }: { query: string }) {
         <div class="foot" ref={footRef}>
           <div id="toast" role="status" class={toast === null ? undefined : 'show'}>
             {toast?.text}
+
+            {justHidden && (
+              <button
+                type="button"
+                class="undo"
+                aria-label={`Undo hiding “${justHidden.title}”`}
+                onClick={(event) => {
+                  // The button goes, and the map is behind it.
+                  passOverSecond(event);
+                  keepFocus(`#sidebar input[type="search"], [data-entry="${justHidden.id}"]`, '.eye');
+                  hide(justHidden);
+                }}
+              >
+                Undo
+              </button>
+            )}
           </div>
 
           {all.length > 0 && (

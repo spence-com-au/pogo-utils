@@ -4,7 +4,7 @@
  */
 
 import { h, options, render } from 'preact';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import MapPage from './map.js';
 import { KEYS } from '../event-prefs.js';
@@ -143,6 +143,7 @@ async function opened(query = '') {
         .sort();
     },
     toggle: () => withClass('label', 'toggle')[0]?.textContent,
+    undo: () => withClass('button', 'undo')[0],
     show: (checked: boolean) =>
       send(withClass('label', 'toggle')[0]?.getElementsByTagName('input')[0] as Element, {
         type: 'change',
@@ -181,6 +182,37 @@ test('a hidden entry goes from the map and the list, and comes back faded to be 
   // Not drawn faded in place, as it would be with the hidden ones still shown.
   page.pressEye('Pier route');
   expect(page.onMap()).toEqual(['waypoint', 'waypoint']);
+});
+
+test('Undo puts an entry just hidden back, and goes a few seconds later unless the reader is on it', async () => {
+  const page = await opened();
+
+  page.pressEye('Pier route');
+  press(page.undo() as Element, 0);
+  expect(page.onMap()).toEqual(['route', 'waypoint', 'waypoint']);
+  expect(page.listed()).toEqual(['Museum waypoint', 'Pier route', 'Pier waypoint']);
+  expect(storage.getItem(HIDDEN_KEYS.routes)).toBe('[]');
+  expect(page.undo()).toBeUndefined();
+
+  vi.useFakeTimers();
+  onTestFinished(() => void vi.useRealTimers());
+
+  /** The Undo the reader has the pointer or the focus on. */
+  let on: object | null = {};
+
+  Object.assign(document, { querySelector: () => on });
+  page.pressEye('Pier route');
+
+  // For what the timer changes, a press being all that is drawn otherwise.
+  options.debounceRendering = (redraw) => redraw();
+
+  vi.advanceTimersByTime(60_000);
+  expect(page.undo()).toBeDefined();
+
+  on = null;
+  vi.advanceTimersByTime(5000);
+  expect(page.undo()).toBeUndefined();
+  expect(page.listed()).toEqual(['Museum waypoint', 'Pier waypoint']);
 });
 
 test('what was hidden before, or was added for a dismissed event, is not drawn as the page opens', async () => {
