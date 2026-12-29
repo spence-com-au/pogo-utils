@@ -555,8 +555,9 @@ the background's reads `GO Wild Area 2026 background`.
 
 **Sort** orders the cards by one key or several, each a pill in the heading: Pokédex, then Shiny, then CP puts each
 species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
-keys before it leave level. Pressing a pill turns its key the other way, as CP lowest first, its ✕ takes it off, and
-**+** adds a key after the rest, or in place of the default Recent.
+keys before it leave level. A pill's arrow is the way its key runs, but Recent says `newest` or `oldest`, as its arrow
+would point up with the newest first. Pressing a pill turns its key the other way, as CP lowest first, its ✕ takes it
+off, and **+** adds a key after the rest, or in place of the default Recent.
 
 The grouping and the sort go in the link, `g=species,form,costume&o=number,count`, a reversed key with a `-` before it,
 from [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which

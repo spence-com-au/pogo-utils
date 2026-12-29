@@ -18,10 +18,17 @@ import { PUNCTUATION } from './parse.js';
  *
  * Each runs the first of its `ways`, the game's own for the game's six, or reversed, the second. `rising` is whether
  * the first runs from low to high, as Pokédex and Name do, and Recent, which counts the time since a Pokémon was
- * caught.
+ * caught. `short` is each way in a word, for a button to say where an arrow would not: Recent's points up with the
+ * newest first, while CP's points down with the highest first.
  */
 export const SORTS = [
-  { id: 'recent', label: 'Recent', ways: ['Newest first', 'Oldest first'], rising: true },
+  {
+    id: 'recent',
+    label: 'Recent',
+    ways: ['Newest first', 'Oldest first'],
+    short: ['newest', 'oldest'],
+    rising: true,
+  },
   { id: 'favourite', label: 'Favourite', ways: ['Favourites first', 'Favourites last'], rising: false },
   { id: 'number', label: 'Pokédex', ways: ['Lowest first', 'Highest first'], rising: true },
   { id: 'hp', label: 'HP', ways: ['Highest first', 'Lowest first'], rising: false },
@@ -69,7 +76,10 @@ export function sortKeys(keys: Iterable<{ by: unknown; reversed: boolean }>, gro
 /** The order `by` names, with its label and ways. */
 export const sortOf = (by: Sort) => SORTS.find(({ id }) => id === by) ?? SORTS[0];
 
-/** Whether a sort key runs from high to low, which its button draws as an arrow down and the view tail as a `!`. */
+/**
+ * Whether a sort key runs from high to low, which the view tail writes as a `!` and its button draws as an arrow down
+ * unless it has a `short` to say it with.
+ */
 export const falling = ({ by, reversed }: SortKey): boolean => sortOf(by).rising === reversed;
 
 /** Whether `sort` is the one a link without one opens in, which stands in for a sort nobody picked. */
