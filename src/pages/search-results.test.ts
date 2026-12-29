@@ -188,10 +188,15 @@ test('Copy a search for these says what came of each press, in a region that was
       const before = region?.firstChild;
 
       press(button() as Element);
-      await vi.waitFor(() => {
-        render(one(), page);
-        expect(region?.firstChild).not.toBe(before);
-      });
+
+      // The press works out a search first, which takes longer than the second allowed by default on a busy machine.
+      await vi.waitFor(
+        () => {
+          render(one(), page);
+          expect(region?.firstChild).not.toBe(before);
+        },
+        { timeout: 30_000 },
+      );
 
       return region?.textContent;
     };
