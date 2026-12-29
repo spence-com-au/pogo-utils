@@ -37,7 +37,9 @@ test('a family no Pokémon has is told apart, a `+` finding neither a nickname n
 
 test('terms with only a space between them are found with the `&` put in, and not as a name as well', () => {
   expect(said('shiny legendary')).toEqual({ unjoined: ['shiny & legendary'] });
-  expect(said('!shiny  cp1500- 1-151, lucky')).toEqual({ unjoined: ['!shiny & cp1500- & 1-151'] });
+  expect(said('shiny  cp1500- 1-151, lucky')).toEqual({ unjoined: ['shiny & cp1500- & 1-151'] });
+  expect(said('!shiny legendary')).toEqual({ unjoined: ['!(shiny & legendary)'] });
+  expect(said('!(shiny legendary)')).toEqual({ unjoined: ['!(shiny & legendary)'] });
 });
 
 test('so is a species beside a term, but not two species, nor a number that may be part of a nickname', () => {

@@ -41,7 +41,7 @@ function inSpecies(typed: string) {
 /** Whether text goes to the game as a name, where `dark` and `cp1500-` do not. */
 const isName = (text: string) => words(text).every(({ leaf }) => leaf.kind === 'name');
 
-/** Whether a word is a term or a span. Not a dex number, which in `shadow 96` is more likely part of a nickname. */
+/** Whether a word is a term or a range. Not a dex number, which in `shadow 96` is more likely part of a nickname. */
 const isTerm = (word: string) =>
   words(word).every(({ leaf }) => leaf.kind === 'term' || (leaf.kind === 'range' && leaf.id !== 'dex'));
 
@@ -87,7 +87,8 @@ export function unknownNames(tree: Node, owned: Owned = {}): UnknownNames {
     const typed = text.split(/\s+/);
 
     if (areTerms(typed)) {
-      const joined = (node.negated ? '!' : '') + typed.join(' & ');
+      // Ruled out, it is all of the terms together that are, whichever way it was typed: the tree keeps no brackets.
+      const joined = node.negated ? `!(${typed.join(' & ')})` : typed.join(' & ');
 
       unjoined.set(joined.toLowerCase(), joined);
     } else if (kin || swallowing(name) === undefined) {

@@ -219,6 +219,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     {
       ...read,
       rawError: typing.rawError,
+      misnamed,
 
       /** The refused text, named in the refusal once the box is back to pills and no longer shows it. */
       unread: refused && !editing ? typing.raw : null,
@@ -234,8 +235,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
       /** What was changed in the search as typed, said once the box is back to pills and the reader has finished. */
       changed: !editing && !refused && state.tree === typedAs?.tree ? typedAs.changes : [],
-
-      misnamed,
     },
     typing.closing,
   );
