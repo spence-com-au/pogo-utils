@@ -65,35 +65,7 @@ export const KEYS = {
   view: `${KEY_PREFIX}events:view`,
 };
 
-/**
- * The unqualified names these five carried before the prefix, which is what a reader who visited between the
- * one-object split and the rename still holds. Spelled out rather than derived by stripping the prefix: what a key
- * used to be called is a fact about the past, and renaming the prefix again must not silently restate it.
- *
- * `Partial`, so a key added after the rename declares no earlier name at all. An exhaustive `Record` would make a
- * sixth key a `tsc` error here until it invented one, and the next load would claim that `events:*` name off the
- * shared origin — the harm the prefix exists to prevent, arriving through the type meant to help.
- */
-const UNPREFIXED_KEYS: Partial<Record<keyof typeof KEYS, string>> = {
-  hiddenTypes: 'events:hidden-types',
-  hiddenByView: 'events:hidden-by-view',
-  filterScope: 'events:filter-scope',
-  dismissed: 'events:dismissed',
-  seen: 'events:seen',
-};
-
-/**
- * When this app stops touching those names. Reading one, and removing it, claims a name off an origin
- * `spence.com.au` shares with every repository published there — deliberate, since that is where a reader's
- * own choices are sitting, but worth it only while someone still holds them. They were current for eight days, so the
- * population needing the hop only shrinks from here.
- *
- * A date rather than a one-shot sentinel because a sentinel has to be written, and a store too full to accept that
- * write is exactly the store whose hop would then run forever.
- */
-const UNPREFIXED_UNTIL = Date.parse('2027-01-01T00:00:00Z');
-
-/** The single object those five replaced, held by a reader whose last visit predates the split. */
+/** The single object that came before a key for each, held by a reader whose last visit predates the split. */
 const LEGACY_OBJECT_KEY = 'pgo-events:prefs';
 
 /**
@@ -150,23 +122,14 @@ const HEADING_SLUGS: ReadonlyMap<string, string> = new Map([
   ['Wild Area', 'wild-area'],
 ]);
 
-/** One stored value as it stands, or null where the key has never been written or storage cannot be read at all. */
-function readRaw(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
 /**
  * One stored value, parsed, or null where the key has never been written or storage cannot be read at all. `unknown`
  * rather than what `JSON.parse` answers, so each reader has to say what it expects before it can use it.
  */
 function readJSON(key: string): unknown {
-  const stored = readRaw(key);
-
   try {
+    const stored = localStorage.getItem(key);
+
     return stored === null ? null : JSON.parse(stored);
   } catch {
     return null;
@@ -240,51 +203,11 @@ function readSetsByView(key: string): Record<string, Set<string>> {
 
 /**
  * Carry a reader's choices onto the names and values this version reads, from any older shape still out there. Each hop
- * catches for itself, and the two renames fill only a name nothing has filled yet, so a prefixed value already in place
- * outlives both. The unqualified keys go first, being the later of the two older shapes, and the slugs last, since
- * either rename can arrive carrying headings.
+ * catches for itself. The slugs go last, since the legacy object can arrive carrying headings.
  */
 function migrateLegacy() {
-  carryUnprefixedKeys();
   carryLegacyObject();
   carrySlugs();
-}
-
-/**
- * Each unqualified key copied under its prefixed name and the old one dropped, as the raw string rather than reparsed
- * and rewritten. Copying the bytes is what makes the rename invisible: absent stays absent, empty stays empty, and a
- * value that will not parse arrives to be read exactly as it was read before.
- *
- * The *value* a name the prefix already holds is kept, that being the later one — an earlier pass that stopped partway
- * is how a stale unqualified key comes to sit beside a fresh one. The old *name* is vacated either way: it has lost
- * the precedence contest, and vacating the shared origin is what this hop is for.
- *
- * One `try` per key rather than one around the loop, because the five differ in size by an order of magnitude. A
- * store with room for `filterScope` but not `hiddenByView` would otherwise abandon every key after the refusal, and
- * past `UNPREFIXED_UNTIL` nothing comes back for them.
- */
-function carryUnprefixedKeys() {
-  if (Date.now() >= UNPREFIXED_UNTIL) {
-    return;
-  }
-
-  for (const [name, unprefixed] of Object.entries(UNPREFIXED_KEYS) as [keyof typeof KEYS, string][]) {
-    try {
-      const stored = localStorage.getItem(unprefixed);
-
-      if (stored === null) {
-        continue;
-      }
-
-      if (localStorage.getItem(KEYS[name]) === null) {
-        localStorage.setItem(KEYS[name], stored);
-      }
-
-      localStorage.removeItem(unprefixed);
-    } catch {
-      /* This one stays where it is, and `keyFor` reads it there until a later visit can move it. */
-    }
-  }
 }
 
 /**
@@ -330,19 +253,18 @@ function eachValue(stored: unknown, change: (value: unknown, name: string) => un
 }
 
 /**
- * Every type set still holding a `heading` rewritten to hold slugs, wherever a read can reach one: under the key
- * `keyFor` resolves rather than the prefixed one, so a value a full store kept under its unqualified name is fixed
- * where it is read, and in the legacy object where `carryLegacyObject` could not drop it. Written only where something
- * changed, so a store already in slugs is never written at all.
+ * Every type set still holding a `heading` rewritten to hold slugs, wherever a read can reach one: under its own key,
+ * and in the legacy object where `carryLegacyObject` could not drop it. Written only where something changed, so a
+ * store already in slugs is never written at all.
  *
- * No sentinel and no end date, unlike `UNPREFIXED_UNTIL`: an old site backup can be imported on any day, and the
- * rewrite is idempotent. Nor does a refused write need a read to cover for it — every heading in `HEADING_SLUGS` is as
- * long as its slug in UTF-16 units, so the rewrite never asks the origin for space a full one could refuse.
+ * No sentinel and no end date: an old site backup can be imported on any day, and the rewrite is idempotent. Nor does a
+ * refused write need a read to cover for it — every heading in `HEADING_SLUGS` is as long as its slug in UTF-16 units,
+ * so the rewrite never asks the origin for space a full one could refuse.
  */
 function carrySlugs() {
   const rewrites: [string, (stored: unknown) => unknown][] = [
-    [keyFor('hiddenTypes'), slugsIn],
-    [keyFor('hiddenByView'), (views) => eachValue(views, slugsIn)],
+    [KEYS.hiddenTypes, slugsIn],
+    [KEYS.hiddenByView, (views) => eachValue(views, slugsIn)],
     [LEGACY_OBJECT_KEY, (object) => eachValue(object, (set, name) => (name === 'hiddenTypes' ? slugsIn(set) : set))],
   ];
 
@@ -361,25 +283,9 @@ function carrySlugs() {
 }
 
 /**
- * Which name to read one preference from: its own, or the unqualified name it used to have where the value is still
- * sitting there. `carryUnprefixedKeys` normally moves it, but `localStorage` quota is per origin and this app shares
- * one, so a store a sibling has filled refuses that write for good rather than for this visit. Reading through is what
- * keeps a reader's saved choices visible instead of handing back the defaults they had unticked.
- */
-function keyFor(name: keyof typeof KEYS): string {
-  const unprefixed = UNPREFIXED_KEYS[name];
-
-  if (unprefixed === undefined || Date.now() >= UNPREFIXED_UNTIL) {
-    return KEYS[name];
-  }
-
-  return readRaw(KEYS[name]) === null ? unprefixed : KEYS[name];
-}
-
-/**
  * One set as the legacy object still carries it, for a reader whose last visit predates the split and whose store
- * refused `carryLegacyObject`'s write. The same read-through `keyFor` does, one shape older — a set nested in an
- * object cannot be named by a key, so it needs its own reader rather than another candidate name.
+ * refused `carryLegacyObject`'s write. Reading through is what keeps their saved choices visible instead of handing
+ * back the defaults they had unticked.
  *
  * Empty rather than null where the object parses without this set, matching what `carryLegacyObject` writes: the
  * object is proof of an earlier visit, so a missing set is one the reader cleared, not a first visit.
@@ -397,23 +303,23 @@ function legacySet(name: (typeof LEGACY_SETS)[number]): Set<string> | null {
 export function loadPrefs(): Prefs {
   migrateLegacy();
 
-  const view = readJSON(keyFor('view'));
+  const view = readJSON(KEYS.view);
 
   return {
-    hiddenTypes: readSet(keyFor('hiddenTypes')) ?? legacySet('hiddenTypes') ?? new Set(DEFAULT_HIDDEN),
-    hiddenByView: readSetsByView(keyFor('hiddenByView')),
+    hiddenTypes: readSet(KEYS.hiddenTypes) ?? legacySet('hiddenTypes') ?? new Set(DEFAULT_HIDDEN),
+    hiddenByView: readSetsByView(KEYS.hiddenByView),
 
     // Anything but 'view' is global, so an unwritten or unreadable value lands on the default rather than on a scope
     // no view answers to, which would filter by a set nothing can reach to edit.
-    filterScope: readJSON(keyFor('filterScope')) === 'view' ? 'view' : 'global',
+    filterScope: readJSON(KEYS.filterScope) === 'view' ? 'view' : 'global',
 
-    dismissed: readSet(keyFor('dismissed')) ?? legacySet('dismissed') ?? new Set(),
+    dismissed: readSet(KEYS.dismissed) ?? legacySet('dismissed') ?? new Set(),
 
     // Null until the first feed settles it, which is what tells a first visit from a reader who has seen nothing new.
     // No legacy fallback, and `legacySet` will not take `seen` to give it one — see `LEGACY_SETS`.
-    seen: readSeen(keyFor('seen')),
+    seen: readSeen(KEYS.seen),
 
-    collapsed: readSet(keyFor('collapsed')) ?? new Set(),
+    collapsed: readSet(KEYS.collapsed) ?? new Set(),
 
     // Anything but a name in `VIEWS` opens on the cards, as a first visit does, so no stored value can leave the page
     // with no view's button pressed.
