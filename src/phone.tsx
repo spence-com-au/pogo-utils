@@ -264,6 +264,13 @@ export function Yours({
           )}
         </span>
       </p>
+
+      {/* The first thing a reader needs, and nothing once there is an export. A read that failed says its own. */}
+      {owned === null && status.state === 'idle' && !restoring && (
+        <p class="menu-note">
+          Turn on the inventory export in PGSharp’s settings first. It saves the file in the folder you choose there.
+        </p>
+      )}
       <div class="menu-actions">
         {/* Reads the held phone where there is one, and the kept folder otherwise. */}
         {(held || folder) && (

@@ -685,8 +685,8 @@ export class InventoryStore extends Store {
 
       if (granted && file === null) {
         reason =
-          `The folder ${folder.name} has no ${PGSTATS}. Turn on PGSharp’s inventory export, or choose the folder it ` +
-          'saves in.';
+          `The folder ${folder.name} has no ${PGSTATS}. Turn on the inventory export in PGSharp’s settings, or choose ` +
+          'the folder it saves in.';
       }
     } catch (error) {
       reason = `could not read ${PGSTATS}: ${said(error)}`;
