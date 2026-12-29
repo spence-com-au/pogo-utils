@@ -1004,8 +1004,8 @@ export function FiltersPanel({
 }
 
 /**
- * The dialog a filter is named in, as it is saved or renamed. A modal <dialog> brings the focus trap and Escape, as the
- * Pokédex's does. `children` goes under the name, and `refusals` under what is said of it.
+ * The dialog a filter is named in, as it is saved or renamed. A modal `<dialog>` brings the focus trap and Escape, as
+ * the Pokédex's does. `children` goes under the name, and `refusals` under what is said of it.
  *
  * `taken` is the filter that keeping this one under the name typed would replace. Names that differ only in case,
  * spaces or punctuation are one filter's to `filter(…)`, though a reader can mean two by them, as by `IV 4*` and

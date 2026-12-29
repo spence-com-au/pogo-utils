@@ -81,6 +81,10 @@ function renaming(label: string, search = 'lucky') {
     held: () => dialog()?.getElementsByTagName('input')[0]?.getAttribute('value'),
     type: (name: string) => fill(dialog()?.getElementsByTagName('input')[0] as Element, name),
     save: () => send(dialog()?.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} }),
+    pills: () =>
+      [...page.getElementsByTagName('button')]
+        .filter((one) => one.getAttribute('class') === 'face')
+        .map((one) => one.getAttribute('aria-label')?.replace(/ — .*$/, '')),
 
     /** What the dialog says of the name, what its last button is called and whether that can be pressed. */
     says: () => {
@@ -93,10 +97,6 @@ function renaming(label: string, search = 'lucky') {
         last?.hasAttribute('disabled') ? `${last.textContent} (off)` : last?.textContent,
       ];
     },
-    pills: () =>
-      [...page.getElementsByTagName('button')]
-        .filter((one) => one.getAttribute('class') === 'face')
-        .map((one) => one.getAttribute('aria-label')?.replace(/ — .*$/, '')),
   };
 }
 
