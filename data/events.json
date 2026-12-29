@@ -1,5 +1,15 @@
 [
   {
+    "eventID": "poke-lid-stamp-rally-2025",
+    "name": "Poké Lid Stamp Rally — Kyushu and Okinawa",
+    "eventType": "regional-event",
+    "heading": "Regional Event",
+    "link": "https://pokemongo.com/en/news/pokelidsr_kyushu_okinawa",
+    "image": "https://lh3.googleusercontent.com/PGkScwNKX9ikJeYdH71LAZAlNH9hJUVAiV5PJcIdFs4UjOyY-jMoysQ1UgUBE6F449cdrnqWCbOsJ3P5QBiHrMl5WxbWbjwK1xo3",
+    "start": "2025-11-07T00:00:00.000Z",
+    "end": null
+  },
+  {
     "eventID": "pokepark-kanto-2026",
     "name": "PokéPark KANTO",
     "eventType": "regional-event",
@@ -97,6 +107,16 @@
     "start": "2026-10-07T00:00:00.000",
     "end": null,
     "added": "2026-12-25T09:51:48.260Z"
+  },
+  {
+    "eventID": "sendai-mexico-city-stamp-rally-2026",
+    "name": "Pokémon GO Stamp Rally — Sendai and Mexico City",
+    "eventType": "regional-event",
+    "heading": "Regional Event",
+    "link": "https://pokemongo.com/en/news/forever-stamp-rally-go-wild-area-2026",
+    "image": "https://lh3.googleusercontent.com/M9HsqPfmLn15sC1MyDWRVZDzmVDI1nGsjHYREQU0mGjgTkgamrO5mtCve6AQBUdnnHSUH1doO1yPywHyFkuulCuPq15YBjORFm-nBkE42UE",
+    "start": "2026-11-03T00:00:00.000Z",
+    "end": null
   },
   {
     "eventID": "ana-blue-jet-2026",
