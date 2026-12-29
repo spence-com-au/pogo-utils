@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 test('two tabs of the same name hear each other', async () => {
-  const [here, there] = [tabChannel('pogo-utils:test'), tabChannel('pogo-utils:test')];
+  const [here, there] = [tabChannel('test'), tabChannel('test')];
   const heard = new Promise((resolve) => there?.addEventListener('message', ({ data }) => resolve(data)));
 
   here?.postMessage('hello');
@@ -26,11 +26,11 @@ test('a browser that refuses one goes without', () => {
     throw new DOMException('The operation is insecure.', 'SecurityError');
   });
 
-  expect(tabChannel('pogo-utils:test')).toBeNull();
+  expect(tabChannel('test')).toBeNull();
 });
 
 test('a browser with none goes without', () => {
   vi.stubGlobal('BroadcastChannel', undefined);
 
-  expect(tabChannel('pogo-utils:test')).toBeNull();
+  expect(tabChannel('test')).toBeNull();
 });

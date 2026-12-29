@@ -35,8 +35,8 @@ async function elsewhere() {
 /** What the site keeps on a first visit: the events there are and the releases there have been. */
 function visit() {
   storeChoice(KEYS.seen, { 'a-raid-hour': 1 });
-  storeChoice('pogo-utils:coin-bag:acknowledged', 'r9');
-  storeChoice('pogo-utils:pgsharp:acknowledged', '1.200.0');
+  storeChoice('coin-bag:acknowledged', 'r9');
+  storeChoice('pgsharp:acknowledged', '1.200.0');
 }
 
 const NONE = { shiny: [], xxl: [], xxs: [], perfect: [] };
@@ -47,7 +47,7 @@ test('what came back is named once each, in one order, and the rest is the setti
   saveFilter({ name: 'Mine', search: 'q=1' });
   storeOwnFilters([{ label: 'Mine', fragment: 'q=1' }]);
   changeMarks({ ...NONE, shiny: ['1'], perfect: ['1'] });
-  await replaceDatabase('pogo-utils:inventory', { export: { latest: { text: '{}', at: 1 } } });
+  await replaceDatabase('inventory', { export: { latest: { text: '{}', at: 1 } } });
 
   expect((await elsewhere()).names).toEqual(['Pokémon', 'Pokédex marks', 'filters', 'PGSharp filters', 'settings']);
 });

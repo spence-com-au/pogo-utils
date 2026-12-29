@@ -5,7 +5,6 @@
  */
 
 import RECURRING_TYPES from './recurring-types.js';
-import { KEY_PREFIX } from './storage-namespace.js';
 
 /** The Events page's views, by the names its buttons and `hiddenByView` key them under. */
 export const VIEWS = ['cards', 'calendar', 'tracks'] as const;
@@ -56,13 +55,13 @@ export interface Seen {
  * object, a view with no slot never having been filtered on its own.
  */
 export const KEYS = {
-  hiddenTypes: `${KEY_PREFIX}events:hidden-types`,
-  hiddenByView: `${KEY_PREFIX}events:hidden-by-view`,
-  filterScope: `${KEY_PREFIX}events:filter-scope`,
-  dismissed: `${KEY_PREFIX}events:dismissed`,
-  seen: `${KEY_PREFIX}events:seen`,
-  collapsed: `${KEY_PREFIX}events:collapsed`,
-  view: `${KEY_PREFIX}events:view`,
+  hiddenTypes: 'events:hidden-types',
+  hiddenByView: 'events:hidden-by-view',
+  filterScope: 'events:filter-scope',
+  dismissed: 'events:dismissed',
+  seen: 'events:seen',
+  collapsed: 'events:collapsed',
+  view: 'events:view',
 };
 
 /** The single object that came before a key for each, held by a reader whose last visit predates the split. */

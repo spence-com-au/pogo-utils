@@ -5,7 +5,7 @@
  */
 
 import { canKeep } from './export-file.js';
-import { KEY_PREFIX, NAMESPACE } from './storage-namespace.js';
+import { NAMESPACE, OLD_PREFIX } from './storage-names.js';
 
 /** PGSharp's export or a site backup. */
 export type SiteFile = 'export' | 'backup';
@@ -33,8 +33,8 @@ function fileIn(text: string): SiteFile | null {
     return 'export';
   }
 
-  // The first version of a backup names the namespace in its keys alone.
-  return value.namespace === NAMESPACE || Object.keys(value).some((key) => key.startsWith(KEY_PREFIX))
+  // The first version of a backup says whose it is in front of its keys alone.
+  return value.namespace === NAMESPACE || Object.keys(value).some((key) => key.startsWith(OLD_PREFIX))
     ? 'backup'
     : null;
 }

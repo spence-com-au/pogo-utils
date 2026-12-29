@@ -4,8 +4,14 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { applyBackup, backupName, ownedKeys, parseBackup, restoreBackup, writeBackup } from './backup.js';
 import { KEYS, loadPrefs, persist, type Prefs } from './event-prefs.js';
 import { databaseNames, inStore, readDatabase, replaceDatabase } from './indexed-db.js';
-import { LOCAL_PREFIX } from './storage-namespace.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
+
+// Two databases more than the one the site backs up, for what holds only where a file carries several.
+vi.mock('./storage-names.js', async (importOriginal) => {
+  const names = await importOriginal<typeof import('./storage-names.js')>();
+
+  return { ...names, BACKED_UP: [...names.BACKED_UP, 'added', 'other'] };
+});
 
 let storage: FakeStorage;
 
@@ -34,7 +40,7 @@ function restore(text: string) {
   return keys.map(([key]) => key);
 }
 
-/** A version 3 file, its values keyed by their names within the namespace, as readers still hold. */
+/** A version 3 file, its values nested by the parts of their keys, as readers still hold. */
 const backupOf = (values: unknown) => JSON.stringify({ version: 3, namespace: 'pogo-utils', values });
 
 /** A file as this page writes one, its keys nested as version 3's and the databases beside them. */
@@ -85,7 +91,11 @@ test('a cleared browser restores to the preferences it was exported from', async
  */
 test('a backup holding headings is stored as slugs once loaded', async () => {
   restore(
-    JSON.stringify({ version: 1, [KEYS.hiddenTypes]: ['Raid Hour'], [KEYS.hiddenByView]: { cards: ['GO Pass'] } }),
+    JSON.stringify({
+      [`pogo-utils:${KEYS.hiddenTypes}`]: ['Raid Hour'],
+      [`pogo-utils:${KEYS.hiddenByView}`]: { cards: ['GO Pass'] },
+      version: 1,
+    }),
   );
 
   const prefs = loadPrefs();
@@ -130,24 +140,19 @@ const emptyPrefs = (): Prefs => ({
   view: 'cards',
 });
 
-/**
- * The origin's storage can hold keys that are not under this app's namespace. They are not a backup's to carry, and the
- * assertion is that the file says so in both directions: not exported, and a file naming another namespace refused
- * rather than written back.
- */
-test('a key outside the namespace is neither carried nor written', async () => {
-  storage.setItem('other-project:token', '"secret"');
+/** A browser from before the keys lost their prefix still holds them under it, which nothing reads. */
+test('a key left under the old prefix is not carried', async () => {
+  storage.setItem('pogo-utils:events:dismissed', '["event-b"]');
   persist({ ...emptyPrefs(), dismissed: new Set(['event-a']) }, 'dismissed');
 
   expect(carried(await writeBackup())).toEqual([KEYS.dismissed]);
+});
 
-  storage = installFakeStorage();
-  storage.setItem('other-project:token', '"mine"');
-
+test('a file of another site is refused, and writes nothing', () => {
   expect(() =>
-    restore(JSON.stringify({ version: 3, namespace: 'other-project', values: { token: 'theirs' } })),
+    restore(JSON.stringify({ version: 3, namespace: 'other-project', values: { events: { dismissed: ['theirs'] } } })),
   ).toThrow(/different site/);
-  expect(storage.getItem('other-project:token')).toBe('"mine"');
+  expect(storage.snapshot()).toEqual({});
 });
 
 /**
@@ -167,39 +172,34 @@ test('a key the file omits is left as it was', async () => {
 });
 
 /**
- * A key inside the namespace that nothing reads yet is written through rather than dropped, so restoring this year's
- * file into next year's page keeps what that page will be able to use. Dropping it would be a silent loss of exactly
- * the thing a backup is for.
+ * A key that nothing reads yet is written through rather than dropped, so restoring this year's file into next year's
+ * page keeps what that page will be able to use. Dropping it would be a silent loss of exactly the thing a backup is
+ * for.
  */
-test('a key in the namespace with no reader yet is written through', async () => {
+test('a key with no reader yet is written through', async () => {
   restore(backupOf({ map: { selected: ['a-route'] } }));
 
-  expect(storage.getItem('pogo-utils:map:selected')).toBe('["a-route"]');
+  expect(storage.getItem('map:selected')).toBe('["a-route"]');
 });
 
 /**
- * Version 1 files carry each key whole at the top level, and readers hold files exported that way. One still restores
- * its keys in the namespace, and only those: with no `namespace` field to refuse, the prefix is what keeps another
- * site's key or a stray field out of storage.
+ * Version 1 files carry each key at the top level, behind the prefix the site's keys had then, and readers hold files
+ * exported that way. One still restores those keys, under the names they go by now, and only those: with no `namespace`
+ * field to refuse, the prefix is what keeps another site's key or a stray field out of storage.
  */
-test('a version 1 file restores its keys in the namespace and nothing else', async () => {
-  storage.setItem('other-project:token', '"mine"');
-
+test('a version 1 file restores the keys behind its prefix and nothing else', async () => {
   const written = restore(
     JSON.stringify({
       'version': 1,
-      [KEYS.dismissed]: ['from-file'],
+      'pogo-utils:events:dismissed': ['from-file'],
       'pogo-utils:map:selected': ['a-route'],
       'other-project:token': 'theirs',
       'dismissed': ['unprefixed'],
     }),
   );
 
-  expect(written).toEqual([KEYS.dismissed, 'pogo-utils:map:selected']);
-  expect(loadPrefs().dismissed).toEqual(new Set(['from-file']));
-  expect(storage.getItem('pogo-utils:map:selected')).toBe('["a-route"]');
-  expect(storage.getItem('other-project:token')).toBe('"mine"');
-  expect(storage.getItem('dismissed')).toBeNull();
+  expect(written).toEqual([KEYS.dismissed, 'map:selected']);
+  expect(storage.snapshot()).toEqual({ [KEYS.dismissed]: '["from-file"]', 'map:selected': '["a-route"]' });
 });
 
 /** A version 1 file exported on a first visit holds nothing but its version, and reads back as nothing to write. */
@@ -213,12 +213,12 @@ test('a version 1 file carrying no keys writes nothing and does not throw', asyn
 });
 
 /** Enumerated rather than named, which is the same property from the other end: nothing lists the keys to carry. */
-test('ownedKeys answers what is in the namespace and nothing else', async () => {
-  storage.setItem('other-project:token', '"secret"');
-  storage.setItem('pogo-utils:map:selected', '[]');
+test('ownedKeys answers every key but those under the old prefix', async () => {
+  storage.setItem('pogo-utils:map:selected', '["old"]');
+  storage.setItem('map:selected', '[]');
   persist({ ...emptyPrefs(), dismissed: new Set() }, 'dismissed');
 
-  expect(ownedKeys().sort()).toEqual([KEYS.dismissed, 'pogo-utils:map:selected']);
+  expect(ownedKeys().sort()).toEqual([KEYS.dismissed, 'map:selected']);
 });
 
 /**
@@ -250,7 +250,7 @@ test.for([
 
   expect(() => restore(JSON.stringify({ ...good, ...bad }))).toThrow(matching);
 
-  expect(restore(JSON.stringify(good))).toEqual(['pogo-utils:x']);
+  expect(restore(JSON.stringify(good))).toEqual(['x']);
 });
 
 /**
@@ -325,7 +325,7 @@ test('storage that will not answer is reported rather than silently empty', asyn
  * and `scripts/prune-events.mts` already writes `data/events.json` the same way.
  */
 test('the file is indented JSON a reader can open', async () => {
-  storage.setItem('pogo-utils:coin-bag:acknowledged', '"r9"');
+  storage.setItem('coin-bag:acknowledged', '"r9"');
   persist({ ...emptyPrefs(), dismissed: new Set(['event-a']) }, 'dismissed');
   persist({ ...emptyPrefs(), seen: SOME_SEEN() }, 'seen');
 
@@ -361,38 +361,38 @@ test('the file is indented JSON a reader can open', async () => {
  * which a sort by whole key would have put it ahead of.
  */
 test('every level is in alphabetical order, not the order the keys were stored', async () => {
-  storage.setItem('pogo-utils:map:selected', '[]');
+  storage.setItem('map:selected', '[]');
   storage.setItem(KEYS.seen, 'null');
-  storage.setItem('pogo-utils:events-later:x', '1');
+  storage.setItem('events-later:x', '1');
   storage.setItem(KEYS.dismissed, '[]');
-  storage.setItem('pogo-utils:a-later-page', '1');
+  storage.setItem('a-later-page', '1');
 
   expect(carried(await writeBackup())).toEqual([
-    'pogo-utils:a-later-page',
+    'a-later-page',
     KEYS.dismissed,
     KEYS.seen,
-    'pogo-utils:events-later:x',
-    'pogo-utils:map:selected',
+    'events-later:x',
+    'map:selected',
   ]);
 });
 
 /**
  * A path can hold a value and have keys below it too, and a value can be an object; neither may come back as anything
- * else. Each name is one a split at the colons could get wrong — empty parts, the bare namespace, names every object
- * already answers — and the stored object holding a `$value` of its own is data, unwrapped once and no more.
+ * else. Each name is one a split at the colons could get wrong — empty parts, an empty name, names every object already
+ * answers — and the stored object holding a `$value` of its own is data, unwrapped once and no more.
  */
 test('every key comes back as itself, however its name splits', async () => {
   const stored = {
-    'pogo-utils:a': '1',
-    'pogo-utils:a:b': '2',
-    'pogo-utils:a:': '3',
-    'pogo-utils:o': '{"x":1}',
-    'pogo-utils:o:b': 'null',
-    'pogo-utils:wrapped': '{"$value":1}',
-    'pogo-utils:': '"bare"',
-    'pogo-utils::x': '[]',
-    'pogo-utils:__proto__': '4',
-    'pogo-utils:constructor:x': '5',
+    'a': '1',
+    'a:b': '2',
+    'a:': '3',
+    'o': '{"x":1}',
+    'o:b': 'null',
+    'wrapped': '{"$value":1}',
+    '': '"bare"',
+    ':x': '[]',
+    ['__proto__']: '4',
+    'constructor:x': '5',
   };
 
   for (const [key, value] of Object.entries(stored)) {
@@ -412,17 +412,17 @@ test('every key comes back as itself, however its name splits', async () => {
   expect(storage.snapshot()).toEqual(stored);
 });
 
-/** It would read back as its group's own value, the key `pogo-utils:a`, so it cannot travel as itself. */
+/** It would read back as its group's own value, the key `a`, so it cannot travel as itself. */
 test('a key with a part named $value is left out, and the rest still travel', async () => {
-  storage.setItem('pogo-utils:a:$value', '1');
+  storage.setItem('a:$value', '1');
   persist({ ...emptyPrefs(), dismissed: new Set(['event-a']) }, 'dismissed');
 
   expect(carried(await writeBackup())).toEqual([KEYS.dismissed]);
 });
 
 /**
- * Version 2 files carry each key's name within the namespace whole, and readers hold files exported that way. One
- * restores as named, an object value included. The same file relabelled 3 is the likely way a name holding a colon
+ * Version 2 files carry each key's name whole, and readers hold files exported that way. One restores as named, an
+ * object value included. The same file relabelled 3 is the likely way a name holding a colon
  * arrives, and is refused before anything is written: read as version 3, `hidden-by-view` would be a group and its
  * views keys of their own.
  */
@@ -489,8 +489,8 @@ test('a write that fails partway puts back what it found', async () => {
 
 /** The shiny marks go back over fewer of the file's, whose XXL marks still take the room they had. */
 test('a write that fails in a full store puts back a value longer than the one written over it', () => {
-  storage.setItem('pogo-utils:pokedex:marks:shiny', JSON.stringify('s'.repeat(800)));
-  storage.setItem('pogo-utils:pokedex:marks:xxl', JSON.stringify('x'.repeat(10)));
+  storage.setItem('pokedex:marks:shiny', JSON.stringify('s'.repeat(800)));
+  storage.setItem('pokedex:marks:xxl', JSON.stringify('x'.repeat(10)));
 
   const before = storage.snapshot();
 
@@ -511,23 +511,23 @@ async function runRestore(text: string) {
 }
 
 test('a restore writes the file over what is stored and runs the corrections, told what came back', async () => {
-  storage.setItem('pogo-utils:dismissed', JSON.stringify(['old']));
+  storage.setItem('dismissed', JSON.stringify(['old']));
 
   const { calls, result } = await runRestore(backupOf({ dismissed: ['new'] }));
 
   expect(calls).toEqual([['settings']]);
-  expect(storage.getItem('pogo-utils:dismissed')).toBe(JSON.stringify(['new']));
+  expect(storage.getItem('dismissed')).toBe(JSON.stringify(['new']));
   expect(result).toEqual(['settings']);
 });
 
 test('an empty file changes nothing and runs no corrections', async () => {
-  storage.setItem('pogo-utils:dismissed', JSON.stringify(['old']));
+  storage.setItem('dismissed', JSON.stringify(['old']));
 
   const { calls, result } = await runRestore(backupOf({}));
 
   expect(calls).toEqual([]);
   expect(result).toBeNull();
-  expect(storage.getItem('pogo-utils:dismissed')).toBe(JSON.stringify(['old']));
+  expect(storage.getItem('dismissed')).toBe(JSON.stringify(['old']));
 });
 
 test('a refused file runs no corrections', async () => {
@@ -540,13 +540,9 @@ test('a refused file runs no corrections', async () => {
 /** The inventory's database as it keeps it, and a second store beside it, which a database is carried with whole. */
 const INVENTORY = { export: { latest: { text: '{"box":[]}', at: 1_000 } }, other: { b: 2, a: 1 } };
 
-/**
- * A database in the namespace travels whole, and one outside it neither travels nor is touched. Restored into a browser
- * cleared of both, the namespace's comes back as it was.
- */
-test('a database in the namespace round-trips, and one outside it is neither carried nor touched', async () => {
-  await replaceDatabase('pogo-utils:inventory', INVENTORY);
-  await replaceDatabase('other-project:db', { s: { k: 'theirs' } });
+/** A database the site backs up travels whole, and restored into a cleared browser comes back as it was. */
+test('a database round-trips', async () => {
+  await replaceDatabase('inventory', INVENTORY);
 
   const text = await writeBackup();
   const { databases } = JSON.parse(text) as { databases: Record<string, unknown> };
@@ -558,14 +554,22 @@ test('a database in the namespace round-trips, and one outside it is neither car
   storage = installFakeStorage();
 
   expect(await restoreBackup(text, () => {})).toEqual(['Pokémon']);
-  expect(await databaseNames()).toEqual(['pogo-utils:inventory']);
-  expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
+  expect(await databaseNames()).toEqual(['inventory']);
+  expect(await readDatabase('inventory')).toEqual(INVENTORY);
 });
 
-/** What belongs to this browser alone, a picked file's handle, stays behind: it points at a file on this device. */
-test('a database under the local prefix is neither carried nor touched', async () => {
-  await replaceDatabase(`${LOCAL_PREFIX}export-file`, { picked: { latest: { modified: 1 } } });
-  await replaceDatabase('pogo-utils:inventory', INVENTORY);
+/**
+ * What belongs to this browser alone: the private key a phone trusts it by, which Tango keeps, the model tesseract.js
+ * keeps, a phone's setting kept through a battle and the folder the reader picked. In a file, the first would let
+ * whoever has the file onto the phone, and from one it would put someone else's key in place of the reader's.
+ */
+const STAYS = ['Tango', 'keyval-store', 'battle', 'export-file'];
+
+test.for(STAYS)('the database `%s` is neither carried nor written', async (name) => {
+  const mine = { s: { k: 'mine' } };
+
+  await replaceDatabase(name, mine);
+  await replaceDatabase('inventory', INVENTORY);
 
   const text = await writeBackup();
   const { databases } = JSON.parse(text) as { databases: Record<string, unknown> };
@@ -573,7 +577,15 @@ test('a database under the local prefix is neither carried nor touched', async (
   expect(Object.keys(databases)).toEqual(['inventory']);
 
   await restoreBackup(text, () => {});
-  expect(await readDatabase(`${LOCAL_PREFIX}export-file`)).toEqual({ picked: { latest: { modified: 1 } } });
+  expect(await readDatabase(name)).toEqual(mine);
+
+  await expect(
+    restoreBackup(backup4Of({ x: 1 }, { inventory: {}, [name]: { s: { k: 'theirs' } } }), () => {}),
+  ).rejects.toThrow('a different version of this site');
+
+  expect(await readDatabase(name)).toEqual(mine);
+  expect(await readDatabase('inventory')).toEqual(INVENTORY);
+  expect(storage.snapshot()).toEqual({});
 });
 
 /**
@@ -581,13 +593,13 @@ test('a database under the local prefix is neither carried nor touched', async (
  * left as it stands, as a key the file omits is.
  */
 test('a restore replaces the databases the file names and leaves the rest', async () => {
-  await replaceDatabase('pogo-utils:inventory', { export: { latest: 'old', stale: 'gone' }, dropped: { x: 1 } });
-  await replaceDatabase('pogo-utils:other', { s: { k: 1 } });
+  await replaceDatabase('inventory', { export: { latest: 'old', stale: 'gone' }, dropped: { x: 1 } });
+  await replaceDatabase('other', { s: { k: 1 } });
 
   await restoreBackup(backup4Of({}, { inventory: { export: { latest: 'new' } } }), () => {});
 
-  expect(await readDatabase('pogo-utils:inventory')).toEqual({ export: { latest: 'new' } });
-  expect(await readDatabase('pogo-utils:other')).toEqual({ s: { k: 1 } });
+  expect(await readDatabase('inventory')).toEqual({ export: { latest: 'new' } });
+  expect(await readDatabase('other')).toEqual({ s: { k: 1 } });
 });
 
 /**
@@ -595,7 +607,7 @@ test('a restore replaces the databases the file names and leaves the rest', asyn
  * restore leaves can only be what it never took away.
  */
 test('a restore refused for lack of room leaves the kept database as it was', async () => {
-  await replaceDatabase('pogo-utils:inventory', { export: { latest: 'kept', older: 'kept too' } });
+  await replaceDatabase('inventory', { export: { latest: 'kept', older: 'kept too' } });
 
   const { put } = IDBObjectStore.prototype;
 
@@ -612,7 +624,7 @@ test('a restore refused for lack of room leaves the kept database as it was', as
   );
   expect(full).toHaveBeenCalled();
 
-  expect(await readDatabase('pogo-utils:inventory')).toEqual({ export: { latest: 'kept', older: 'kept too' } });
+  expect(await readDatabase('inventory')).toEqual({ export: { latest: 'kept', older: 'kept too' } });
 });
 
 /**
@@ -624,7 +636,7 @@ test('a restore another tab blocks says so, and finishes once that tab lets go',
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   let blocked = 0;
 
-  await replaceDatabase('pogo-utils:inventory', INVENTORY);
+  await replaceDatabase('inventory', INVENTORY);
   await restoreBackup(
     backup4Of({}, { inventory: { export: { latest: 'new' } } }),
     () => {},
@@ -633,7 +645,7 @@ test('a restore another tab blocks says so, and finishes once that tab lets go',
 
   expect(blocked).toBe(0);
 
-  const holding = indexedDB.open('pogo-utils:inventory');
+  const holding = indexedDB.open('inventory');
   const held = await new Promise<IDBDatabase>((resolve) => (holding.onsuccess = () => resolve(holding.result)));
 
   const names = await restoreBackup(
@@ -648,7 +660,7 @@ test('a restore another tab blocks says so, and finishes once that tab lets go',
   expect(names).toEqual(['Pokémon']);
   expect(blocked).toBe(1);
   expect(warn).toHaveBeenCalledOnce();
-  expect(await readDatabase('pogo-utils:inventory')).toEqual({ other: { latest: 'newer' } });
+  expect(await readDatabase('inventory')).toEqual({ other: { latest: 'newer' } });
 });
 
 /**
@@ -657,7 +669,7 @@ test('a restore another tab blocks says so, and finishes once that tab lets go',
  * never does, so what is held to is the order.
  */
 test('a database read is closed only once its transaction is over', async () => {
-  await replaceDatabase('pogo-utils:inventory', INVENTORY);
+  await replaceDatabase('inventory', INVENTORY);
 
   const { transaction, close } = IDBDatabase.prototype;
   const order: string[] = [];
@@ -674,40 +686,33 @@ test('a database read is closed only once its transaction is over', async () => 
     close.call(this);
   });
 
-  expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
+  expect(await readDatabase('inventory')).toEqual(INVENTORY);
   expect(order).toEqual(['over', 'closed']);
 });
 
 test('a request that fails says why, rather than only that its transaction did not commit', async () => {
-  const add = () => inStore('pogo-utils:inventory', 'export', 'readwrite', (store) => store.add('kept', 'latest'));
+  const add = () => inStore('inventory', 'export', 'readwrite', (store) => store.add('kept', 'latest'));
 
   await add();
   await expect(add()).rejects.toMatchObject({ name: 'ConstraintError' });
 });
 
-/** A name in the file is a name within the namespace, so no edit to a file reaches a database outside it. */
-test('a database the file names lands inside the namespace', async () => {
-  await restoreBackup(backup4Of({}, { 'other-project:db': { s: { k: 'theirs' } } }), () => {});
-
-  expect(await databaseNames()).toEqual(['pogo-utils:other-project:db']);
-});
-
 /** None of versions 1 to 3 carries a database, so reading one back needs no IndexedDB and leaves what is there. */
 test('an older file leaves IndexedDB alone, and restores where there is none', async () => {
-  await replaceDatabase('pogo-utils:inventory', INVENTORY);
+  await replaceDatabase('inventory', INVENTORY);
 
   await restoreBackup(backupOf({ dismissed: ['new'] }), () => {});
-  expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
+  expect(await readDatabase('inventory')).toEqual(INVENTORY);
 
   vi.stubGlobal('indexedDB', undefined);
   expect(await restoreBackup(backupOf({ dismissed: ['newer'] }), () => {})).toEqual(['settings']);
-  expect(storage.getItem('pogo-utils:dismissed')).toBe('["newer"]');
+  expect(storage.getItem('dismissed')).toBe('["newer"]');
 });
 
 /** Keys that fail to write put the databases back too, so the failure is the whole of what happened. */
 test('a key write that fails puts the databases back as they were', async () => {
-  await replaceDatabase('pogo-utils:inventory', INVENTORY);
-  storage.refusesWritesTo.add('pogo-utils:dismissed');
+  await replaceDatabase('inventory', INVENTORY);
+  storage.refusesWritesTo.add('dismissed');
 
   await expect(
     restoreBackup(
@@ -716,8 +721,8 @@ test('a key write that fails puts the databases back as they were', async () => 
     ),
   ).rejects.toThrow(/quota/);
 
-  expect(await databaseNames()).toEqual(['pogo-utils:inventory']);
-  expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
+  expect(await databaseNames()).toEqual(['inventory']);
+  expect(await readDatabase('inventory')).toEqual(INVENTORY);
 });
 
 /** Chrome's IndexedDB refuses a site it has blocked with an `UnknownError`, which says nothing of why. */
@@ -734,12 +739,12 @@ test('blocked storage is what a restore fails on, rather than what IndexedDB thr
 
 /** A database that fails partway through several leaves those already replaced as they were, and none added. */
 test('a database that fails to replace puts the ones already replaced back as they were', async () => {
-  await replaceDatabase('pogo-utils:inventory', INVENTORY);
+  await replaceDatabase('inventory', INVENTORY);
 
   const open = indexedDB.open.bind(indexedDB);
 
   vi.spyOn(indexedDB, 'open').mockImplementation((name, version) => {
-    if (name === 'pogo-utils:added') {
+    if (name === 'added') {
       throw new Error('IndexedDB refused to open');
     }
 
@@ -750,8 +755,8 @@ test('a database that fails to replace puts the ones already replaced back as th
     restoreBackup(backup4Of({}, { inventory: { export: { latest: 'new' } }, added: { s: { k: 1 } } }), () => {}),
   ).rejects.toThrow('IndexedDB refused to open');
 
-  expect(await databaseNames()).toEqual(['pogo-utils:inventory']);
-  expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
+  expect(await databaseNames()).toEqual(['inventory']);
+  expect(await readDatabase('inventory')).toEqual(INVENTORY);
 });
 
 /** A version 4 file whose databases are not stores of values, or that has no `databases` at all, is refused whole. */
@@ -773,8 +778,8 @@ test.for([
  * browser's, throwing away an export read there.
  */
 test('an empty database is left out of the file', async () => {
-  await replaceDatabase('pogo-utils:inventory', { export: {} });
-  await replaceDatabase('pogo-utils:other', { s: { k: 1 } });
+  await replaceDatabase('inventory', { export: {} });
+  await replaceDatabase('other', { s: { k: 1 } });
 
   const { databases } = JSON.parse(await writeBackup()) as { databases: Record<string, unknown> };
 
@@ -788,7 +793,7 @@ test('an empty database is left out of the file', async () => {
 test('a restored database without its owner’s store still takes the owner’s writes', async () => {
   await restoreBackup(backup4Of({}, { inventory: {} }), () => {});
 
-  await inStore('pogo-utils:inventory', 'export', 'readwrite', (store) => store.put('kept', 'latest'));
+  await inStore('inventory', 'export', 'readwrite', (store) => store.put('kept', 'latest'));
 
-  expect(await inStore('pogo-utils:inventory', 'export', 'readonly', (store) => store.get('latest'))).toBe('kept');
+  expect(await inStore('inventory', 'export', 'readonly', (store) => store.get('latest'))).toBe('kept');
 });

@@ -9,7 +9,6 @@
 
 import { HUNTS, type HuntId } from '../pokedex/entries.js';
 import { narrowing, toFragment, type State } from '../pokedex/state.js';
-import { KEY_PREFIX } from '../storage-namespace.js';
 import { load, store, toggle } from '../stored-list.js';
 
 /** One of the reader's own feed filters, with the search as `searchOf` writes it. */
@@ -28,9 +27,9 @@ export interface Choices {
 }
 
 /** The built-in filters switched off, kept rather than those on so one added later arrives on. */
-const OFF_KEY = `${KEY_PREFIX}pgsharp:filters-off`;
+const OFF_KEY = 'pgsharp:filters-off';
 
-const OWN_KEY = `${KEY_PREFIX}pgsharp:filters`;
+const OWN_KEY = 'pgsharp:filters';
 
 /** Where the choices are stored, for an open page to hear when something else writes them. */
 export const CHOICE_KEYS: readonly string[] = [OFF_KEY, OWN_KEY];

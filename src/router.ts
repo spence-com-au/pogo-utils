@@ -8,7 +8,6 @@
  */
 
 import { HOME, PAGES, toHash, UNDER_CONSTRUCTION, type Page } from './page-table.js';
-import { KEY_PREFIX } from './storage-namespace.js';
 
 /**
  * Re-exported so the pages keep one module to import routing from. The table lives apart because the build reads it
@@ -108,7 +107,7 @@ let known: string | undefined;
  */
 const lastQueries = new Map<Page, string>();
 
-const lastKey = (page: Page) => `${KEY_PREFIX}router:last:${page}`;
+const lastKey = (page: Page) => `router:last:${page}`;
 
 /** The query `page` was last at in this browser tab, or an empty one where it has not been opened. */
 export function lastQuery(page: Page): string {

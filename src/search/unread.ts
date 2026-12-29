@@ -9,9 +9,7 @@
  * full nothing is kept.
  */
 
-import { KEY_PREFIX } from '../storage-namespace.js';
-
-const keyOf = (search: string) => `${KEY_PREFIX}search:unread:${search}`;
+const keyOf = (search: string) => `search:unread:${search}`;
 
 /** The text kept with a search, or null where there is none. */
 export function keptUnread(search: string): string | null {

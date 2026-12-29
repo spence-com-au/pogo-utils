@@ -20,7 +20,6 @@
 
 import type { GameData } from '../core/game-master.mts';
 import { ICON_BASE, spriteOf, type Icons } from '../pokedex/icons.js';
-import { KEY_PREFIX } from '../storage-namespace.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { formTitle } from '../pokemon/forms.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
@@ -35,7 +34,7 @@ import type { Sort, SortKey } from './view.js';
  * Where the sort was kept before the link carried it. Nothing reads it now: a link without a sort opens in Recent
  * wherever it is opened, which a stored sort standing in for the missing one would undo.
  */
-export const STORED_SORT_KEY = `${KEY_PREFIX}search:sort`;
+export const STORED_SORT_KEY = 'search:sort';
 
 /** Drops the sort an earlier visit kept, so a site backup stops carrying a choice nothing reads. */
 export function forgetStoredSort() {

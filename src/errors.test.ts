@@ -26,7 +26,7 @@ test('a caught value says what it is, whether or not it was ever an Error', () =
 });
 
 test('full and blocked storage are told from any other failure, and in plain words', () => {
-  const setItem = "Failed to execute 'setItem' on 'Storage': Setting the value of 'pogo-utils:x' exceeded the quota.";
+  const setItem = "Failed to execute 'setItem' on 'Storage': Setting the value of 'x' exceeded the quota.";
 
   expect(storageRefusal(new DOMException(setItem, 'QuotaExceededError'))).toBe(
     'This browser has no room to save that.',

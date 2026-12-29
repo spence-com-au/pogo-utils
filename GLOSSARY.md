@@ -25,7 +25,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   has no battle running, or at once on a press. Not a battle's turn, nor the lease.
 - **Shot:** A screenshot `pnpm shot` takes of the site for a pull request: _before_ off `master` as deployed, _after_
   off the branch's build. Development tooling only.
-- **Site backup:** Settings' file of everything the site keeps in storage under the `pogo-utils:` namespace.
+- **Site backup:** Settings' file of what the site keeps in storage, less what belongs to this one browser: the folder
+  PGSharp's export is read from, and what a battle changed on a phone.
 - **Vend:** To fetch something on a schedule and commit it under `data/` (`pnpm vend:*`), so the site serves it rather
   than fetching it at runtime. What it writes is _vended_.
 
@@ -280,4 +281,4 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Assemble:** `build:assemble`, copying the built site into the deploy folder, limited to the `PUBLISHED` allowlist.
 - **Build step:** One of the `build:*` scripts `pnpm build` runs in order, from `build:clean` to `build:assemble`.
 - **Fixture:** A recorded capture or export a test reads from disk.
-- **Namespace:** The `pogo-utils:` prefix every storage key carries, so the site backup knows what is the site's.
+- **Namespace:** The `pogo-utils` every site backup says it is of, so an import can refuse another site's.

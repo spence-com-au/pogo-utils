@@ -21,10 +21,9 @@
 
 import { fetchOk, PATIENCE_MS } from './core/fetch-ok.mts';
 import { said } from './errors.js';
-import { KEY_PREFIX } from './storage-namespace.js';
 
 /** Which build the reload is for, set across it for the document it brings to know. */
-const RELOADED = `${KEY_PREFIX}chunks:reloaded`;
+const RELOADED = 'chunks:reloaded';
 
 /**
  * What the document before this one left under `key` for the one its reload brings, or null where it left nothing. Read

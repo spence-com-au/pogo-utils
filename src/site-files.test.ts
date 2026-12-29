@@ -41,7 +41,7 @@ const SAYS: Record<SiteFile, (text: string) => Promise<string>> = {
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  installFakeStorage().setItem('pogo-utils:events:hidden-types', '["raid-hour"]');
+  installFakeStorage().setItem('events:hidden-types', '["raid-hour"]');
   vi.stubGlobal('indexedDB', new IDBFactory());
 });
 

@@ -3,29 +3,28 @@
  * filters in the PGSharp backup and the Live PokeMap display filter are both what is missing here.
  *
  * A Pokédex mark says a Pokédex slot is registered rather than wanted, so a browser that has marked nothing is missing
- * everything, and a species new to the game is missing until it is marked. Stored under `KEY_PREFIX` like every other
+ * everything, and a species new to the game is missing until it is marked. Stored in `localStorage` like every other
  * choice this app keeps, so `src/backup.ts`'s sweep carries them without being told they exist.
  */
 
 import { ENTRIES, HUNTS, type Entry, type HuntId, type Slot } from './entries.js';
 import { applyBackup } from '../backup.js';
-import { KEY_PREFIX } from '../storage-namespace.js';
 import { load, toggle } from '../stored-list.js';
 
 /** Where each hunt's Pokédex marks made by hand are stored, as a list of `Slot.key`. */
 export const MARK_KEYS: Readonly<Record<HuntId, string>> = {
-  shiny: `${KEY_PREFIX}pokedex:marks:shiny`,
-  xxl: `${KEY_PREFIX}pokedex:marks:xxl`,
-  xxs: `${KEY_PREFIX}pokedex:marks:xxs`,
-  perfect: `${KEY_PREFIX}pokedex:marks:perfect`,
+  shiny: 'pokedex:marks:shiny',
+  xxl: 'pokedex:marks:xxl',
+  xxs: 'pokedex:marks:xxs',
+  perfect: 'pokedex:marks:perfect',
 };
 
 /** Where each hunt's export marks are stored, likewise. A slot marked both ways is in both lists. */
 export const EXPORT_MARK_KEYS: Readonly<Record<HuntId, string>> = {
-  shiny: `${KEY_PREFIX}pokedex:export-marks:shiny`,
-  xxl: `${KEY_PREFIX}pokedex:export-marks:xxl`,
-  xxs: `${KEY_PREFIX}pokedex:export-marks:xxs`,
-  perfect: `${KEY_PREFIX}pokedex:export-marks:perfect`,
+  shiny: 'pokedex:export-marks:shiny',
+  xxl: 'pokedex:export-marks:xxl',
+  xxs: 'pokedex:export-marks:xxs',
+  perfect: 'pokedex:export-marks:perfect',
 };
 
 /** Every key `loadMarks` reads, for a page to hear of a change to any. */

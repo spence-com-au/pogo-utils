@@ -1,6 +1,6 @@
 /**
  * One choice kept in `localStorage` for the next visit, such as the release last acknowledged or the Search panels
- * last folded. Kept as JSON, as every value under `KEY_PREFIX` is, since `src/backup.ts` parses each one it carries and
+ * last folded. Kept as JSON, as every value in `localStorage` is, since `src/backup.ts` parses each one it carries and
  * skips what does not parse.
  */
 

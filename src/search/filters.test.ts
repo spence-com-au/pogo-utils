@@ -83,10 +83,9 @@ test('nothing saved, and storage that will not answer, both read as no filters',
   expect(loadOwnFilters()).toEqual([]);
 });
 
-test('a save is what the next load reads, under the namespace a site backup sweeps', () => {
+test('a save is what the next load reads', () => {
   expect(storeOwnFilters([shiny, lucky])).toBe(true);
   expect(loadOwnFilters()).toEqual([shiny, lucky]);
-  expect(OWN_FILTERS_KEY.startsWith('pogo-utils:')).toBe(true);
 });
 
 test('a description is kept with its filter, and one saved without a description loads without one', () => {
@@ -205,7 +204,6 @@ test("hidden built-ins are kept by id beside the reader's filters, and a refusal
   expect(storeHidden(['nundo', 'apex'])).toBe(true);
   expect(loadHidden()).toEqual(['nundo', 'apex']);
   expect(loadOwnFilters()).toEqual([]);
-  expect(HIDDEN_KEY.startsWith('pogo-utils:')).toBe(true);
 
   storage.setItem(HIDDEN_KEY, JSON.stringify(['nundo', 7, null, { id: 'apex' }]));
 
@@ -239,7 +237,6 @@ test('folded panels are kept by id beside the filters, and a refusal says so', (
 
   expect(storeCollapsed(['results', 'filters'])).toBe(true);
   expect(loadCollapsed()).toEqual(['results', 'filters']);
-  expect(COLLAPSED_KEY.startsWith('pogo-utils:')).toBe(true);
 
   storage.setItem(COLLAPSED_KEY, JSON.stringify(['results', 7, null, { id: 'favourites' }]));
 
@@ -284,8 +281,8 @@ test("the built-in filters and the reader's own are one list by name, whatever t
   expect(allFilters([builtIn('Apex')], [saved('Apex')]).map((one) => 'builtIn' in one)).toEqual([true, false]);
 });
 
-test('the reader’s order is kept under the namespace a site backup sweeps, and a refusal says so', () => {
-  expect(ORDER_KEY).toBe('pogo-utils:search:order');
+test('the reader’s order is kept, and a refusal says so', () => {
+  expect(ORDER_KEY).toBe('search:order');
   expect(loadOrder()).toEqual([]);
   expect(storeOrder(['builtin:nundo', 'own:shinies'])).toBe(true);
   expect(loadOrder()).toEqual(['builtin:nundo', 'own:shinies']);
@@ -307,8 +304,8 @@ test('a built-in moved under an id since renamed stays where it was put under th
   expect(loadOrder()).toEqual(['own:legacymovesets', 'builtin:legacymoves', 'builtin:apex']);
 });
 
-test('the filters picked to send are kept under the namespace a site backup sweeps, read through renamed built-ins', () => {
-  expect(PICKED_KEY).toBe('pogo-utils:search:send');
+test('the filters picked to send are kept, read through renamed built-ins', () => {
+  expect(PICKED_KEY).toBe('search:send');
   expect(loadPicked()).toEqual([]);
   expect(storePicked(['builtin:nundo', 'own:shinies'])).toBe(true);
   expect(loadPicked()).toEqual(['builtin:nundo', 'own:shinies']);
@@ -491,8 +488,8 @@ const own = (label: string, typed: string, hidden?: boolean): OwnFilter => ({
 });
 
 test('the storage keys keep their earlier names, so filters and hidden built-ins saved before load as they were', () => {
-  expect(OWN_FILTERS_KEY).toBe('pogo-utils:search:favourites');
-  expect(HIDDEN_KEY).toBe('pogo-utils:search:hidden-presets');
+  expect(OWN_FILTERS_KEY).toBe('search:favourites');
+  expect(HIDDEN_KEY).toBe('search:hidden-presets');
 
   storage.setItem(OWN_FILTERS_KEY, JSON.stringify([shiny]));
   storage.setItem(HIDDEN_KEY, JSON.stringify(['apex']));

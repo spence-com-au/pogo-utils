@@ -7,7 +7,6 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { HIDDEN_KEYS } from './hidden-entries.js';
 import { announceImport, announceSave, onSavedElsewhere } from './saved-elsewhere.js';
-import { KEY_PREFIX } from './storage-namespace.js';
 
 /** What the browser fires in the tabs that did not write: with the key, or with none where storage was cleared. */
 class FakeStorageEvent extends Event {
@@ -43,7 +42,7 @@ test('a save under one of the keys, there or here, a clear and an import are hea
 
   onSavedElsewhere(Object.values(HIDDEN_KEYS), changed);
 
-  savedInAnotherTab(`${KEY_PREFIX}events:dismissed`);
+  savedInAnotherTab('events:dismissed');
   savedInAnotherTab('another-site:map:hidden-routes');
   expect(changed).not.toHaveBeenCalled();
 
@@ -57,7 +56,7 @@ test('a save under one of the keys, there or here, a clear and an import are hea
   announceImport();
   expect(changed).toHaveBeenCalledTimes(4);
 
-  announceSave(`${KEY_PREFIX}events:dismissed`);
+  announceSave('events:dismissed');
   expect(changed).toHaveBeenCalledTimes(4);
 
   announceSave(HIDDEN_KEYS.routes);

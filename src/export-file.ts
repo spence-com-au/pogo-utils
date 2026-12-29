@@ -10,9 +10,8 @@
  * folder by its name at each read, whichever file it is now.
  *
  * The handle is kept in IndexedDB with when the export last changed, so a visit that finds it unchanged reads nothing.
- * Its database is outside the namespace a site backup carries: a handle points at a folder on this device, so it means
- * nothing in another browser, and it is not JSON. A file handle kept there before is not read, and the next pick
- * replaces it.
+ * Its database is not one a site backup carries: a handle points at a folder on this device, so it means nothing in
+ * another browser, and it is not JSON. A file handle kept there before is not read, and the next pick replaces it.
  *
  * A handle is read only while the browser allows it. Chrome allows it until every tab of the site has closed and asks
  * again on the next visit: on Android its prompt offers no way to allow it on every visit. Nor does adding the site to
@@ -25,7 +24,6 @@
 import { said } from './errors.js';
 import { inStore } from './indexed-db.js';
 import { currentPlatform } from './platform.js';
-import { LOCAL_PREFIX } from './storage-namespace.js';
 import { PGSTATS } from './tools/inventory/pgstats.mts';
 
 /** What `lib.dom` leaves out of a handle, the permission methods being Chromium's alone. */
@@ -45,7 +43,7 @@ export interface Picked {
   modified: number;
 }
 
-const DATABASE = `${LOCAL_PREFIX}export-file`;
+const DATABASE = 'export-file';
 const STORE = 'picked';
 const LATEST = 'latest';
 

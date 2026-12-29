@@ -49,7 +49,6 @@ import { phoneTurn, useCanConnect, usePhoneTurn, whereabouts } from './phone-tur
 import { currentPlatform } from './platform.js';
 import { behindPanel, closeOnBackdrop, useDismiss } from './popover.js';
 import { onBroughtBack, onSavedElsewhere } from './saved-elsewhere.js';
-import { KEY_PREFIX } from './storage-namespace.js';
 import { useStore } from './store.js';
 import { tabChannel } from './tab-channel.js';
 import { ticked } from './ticked.js';
@@ -95,7 +94,7 @@ const autoHold = new AutoHold({
 autoHold.enabled = loadAutoHold();
 
 // What one tab reads off the phone, or forgets, every other tab shows too, where the browser lets them talk.
-const channel = tabChannel(`${KEY_PREFIX}inventory`);
+const channel = tabChannel('inventory');
 
 if (channel !== null) {
   inventoryStore.share(channel);
@@ -105,7 +104,7 @@ if (channel !== null) {
 class Unloaded extends Error {}
 
 /** The key a press is left under for the page a reload brings, where an update took away what it needed. */
-const PRESSED = `${KEY_PREFIX}phone:pressed`;
+const PRESSED = 'phone:pressed';
 
 /** The press this page was reloaded for: it goes on with the demo phone's, and asks for Connect to be pressed again. */
 const pressed = leftAt(PRESSED);
