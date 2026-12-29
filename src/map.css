@@ -704,6 +704,7 @@ body[data-page='map'] {
 
     /* The tap area of the eye takes the 12px at the right. */
     .continent-items .country-items .route {
+      column-gap: 4px;
       padding-inline: 14px 12px;
     }
 
@@ -718,10 +719,18 @@ body[data-page='map'] {
       padding-inline: 4px;
     }
 
-    /* Held to the row rather than to its text, so that a word breaks only once the name has a line of its own. */
+    /**
+     * As wide as its text, up to the room beside the marker and its gap. So a name that does not fit beside the buttons
+     * has the rest of the marker's line, and a word breaks only there.
+     */
     .route .name {
-      max-width: 100%;
+      flex: 0 1 auto;
+      max-width: calc(100% - 12px);
       overflow-wrap: break-word;
+    }
+
+    .route .eventline {
+      margin-left: 12px;
     }
 
     .route .event {

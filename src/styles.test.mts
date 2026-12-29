@@ -1388,8 +1388,11 @@ test("the Map's list fits on a phone at 200% zoom", () => {
   // The eye is drawn 6px into the padding, and its tap area reaches 7px on from inside its 1px border.
   expect(parseInt(right ?? '', 10)).toBeGreaterThanOrEqual(6 + 7 - 1);
 
-  // Held to its row, a name breaks on a line of its own rather than beside the buttons, which wrap as well.
-  expect(narrow.get('.route .name max-width')).toBe('100%');
+  // A name's link is no wider than its text and leaves room for the marker, 8px wide, and the gap after it. Its words
+  // break only where the buttons are on a line of their own, which wraps as well.
+  expect(narrow.get('.route .name flex')).toBe('0 1 auto');
+  expect(narrow.get('.continent-items .country-items .route column-gap')).toBe('4px');
+  expect(narrow.get('.route .name max-width')).toBe(`calc(100% - ${8 + 4}px)`);
   expect(narrow.get('.route .name overflow-wrap')).toBe('break-word');
   expect(narrow.get('.route .end flex-wrap')).toBe('wrap');
 });
