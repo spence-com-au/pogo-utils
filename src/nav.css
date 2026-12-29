@@ -571,7 +571,7 @@
  * so the whole of it fits from a phone up. The scrolling above stays for a viewport narrower still, or a tab added
  * later.
  *
- * Set in Inter, the bar needs 933px as drawn above, 665px tightened and at most 343px, with Integrations open, once the
+ * Set in Inter, the bar needs 933px as drawn above, 665px tightened and at most 350px, with Integrations open, once the
  * other labels are gone. Each width below is 75px or more past what the layout wider than it needs, as the font and
  * emoji are the system's and a media query counts a scrollbar as part of the width.
  */
@@ -585,11 +585,7 @@
     padding: 0 6px;
   }
 
-  /**
-   * Six tabs and three controls fit 360px at this padding with one label, the narrowest phone width in common use.
-   * Narrower still, the tabs scroll, and `Nav` keeps the open one in view; wider, they share what is spare rather than
-   * leaving it in one gap before the controls.
-   */
+  /* The tabs share what is spare rather than leaving it in one gap before the controls. */
   .topnav .tab {
     flex: 1 0 auto;
     justify-content: center;
@@ -604,9 +600,23 @@
 
 @media (width <= 740px) {
   /**
-   * The labels do not all fit a phone, so only the open tab keeps its own there. Hidden visually rather than with
-   * `display: none`, which would take the label out of the accessible name too, the icon beside it being
-   * `aria-hidden`; the `title` on each tab is what names it to a pointer.
+   * Six tabs, the open one's label and three controls fit 360px at this padding, the narrowest phone width in common
+   * use. Narrower still, the tabs scroll, and `Nav` keeps the open one in view.
+   */
+  .topnav .tab {
+    gap: 4px;
+    padding-inline: 3px;
+  }
+
+  .topnav .tab .tab-label {
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  /**
+   * The labels do not all fit a phone, so only the open tab keeps its own there, since nothing else on a phone says
+   * which page is open. Hidden visually rather than with `display: none`, which would take the label out of the
+   * accessible name too, the icon beside it being `aria-hidden`; the `title` on each tab is what names it to a pointer.
    */
   .topnav .tab:not([aria-current='page']) .tab-label {
     position: absolute;
@@ -615,21 +625,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  /**
-   * Under its icon, where it takes the least width, since nothing else on a phone says which page is open. It goes in
-   * the room the padding took, so the bar is no taller for it.
-   */
-  .topnav .tab[aria-current='page'] {
-    flex-direction: column;
-    gap: 2px;
-    padding-block: 0;
-  }
-
-  .topnav .tab[aria-current='page'] .tab-label {
-    font-size: 10px;
-    line-height: 1.1;
   }
 }
 
