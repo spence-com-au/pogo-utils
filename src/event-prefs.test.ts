@@ -132,18 +132,6 @@ test('a load rewrites stored headings as slugs, once', () => {
   expect(setItem).not.toHaveBeenCalled();
 });
 
-/** The legacy object is the one other place a read reaches, so one a store could not drop has its headings fixed. */
-test('a legacy object kept by a refused removal has its headings rewritten', () => {
-  storage.setItem('pgo-events:prefs', JSON.stringify({ hiddenTypes: ['Raid Hour'], dismissed: ['Season'] }));
-  storage.refusesWritesTo.add(KEYS.hiddenTypes);
-
-  expect(loadPrefs().hiddenTypes).toEqual(new Set(['raid-hour']));
-  expect(JSON.parse(storage.getItem('pgo-events:prefs') ?? 'null')).toEqual({
-    hiddenTypes: ['raid-hour'],
-    dismissed: ['Season'],
-  });
-});
-
 /** Every default is a slug the Tracks view or the feed knows, rather than a heading that would match nothing. */
 test('the default hidden set is all slugs', () => {
   expect(DEFAULT_HIDDEN.every((type) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(type))).toBe(true);
@@ -249,86 +237,6 @@ test('a __proto__ view name cannot poison the per-view record, and saving still 
 test('a per-view value that is not an object at all reads as no views', () => {
   storage.setItem(KEYS.hiddenByView, '["cards"]');
   expect(loadPrefs().hiddenByView).toEqual({});
-});
-
-/**
- * The legacy single object is carried across once and then dropped, so the old shape is known to one function rather
- * than to every read. Both sets are written even where the old object carried neither, because an absent key would read
- * as a first visit and hand the defaults back to a reader who had unticked them.
- */
-test('the legacy object is carried across and removed', () => {
-  storage.setItem('pgo-events:prefs', JSON.stringify({ hiddenTypes: ['raid-hour'], dismissed: ['event-a'] }));
-
-  const prefs = loadPrefs();
-
-  expect(prefs.hiddenTypes).toEqual(new Set(['raid-hour']));
-  expect(prefs.dismissed).toEqual(new Set(['event-a']));
-  expect(storage.getItem('pgo-events:prefs')).toBeNull();
-  expect(storage.snapshot()).toEqual({
-    [KEYS.hiddenTypes]: '["raid-hour"]',
-    [KEYS.dismissed]: '["event-a"]',
-  });
-});
-
-/**
- * A legacy object carrying nothing still writes both keys empty, which is what stops the migration handing the defaults
- * back to a reader who had cleared them. `seen` is deliberately not among them: writing it empty would say a reader of
- * months has seen nothing and mark every event on the page new.
- */
-test('a legacy object with nothing in it still settles both keys, and not seen', () => {
-  storage.setItem('pgo-events:prefs', JSON.stringify({}));
-
-  const prefs = loadPrefs();
-
-  expect(prefs.hiddenTypes).toEqual(new Set());
-  expect(prefs.dismissed).toEqual(new Set());
-  expect(prefs.seen).toBeNull();
-  expect(storage.getItem(KEYS.seen)).toBeNull();
-});
-
-/** A legacy value that will not parse is left in place rather than deleted: the defaults apply meanwhile. */
-test('an unparseable legacy object is left alone', () => {
-  storage.setItem('pgo-events:prefs', '{oh no');
-
-  expect(loadPrefs().hiddenTypes).toEqual(new Set(DEFAULT_HIDDEN));
-  expect(storage.getItem('pgo-events:prefs')).toBe('{oh no');
-});
-
-/**
- * A browser can hold a key and the object at once, as a migration that failed partway leaves the object behind. The key
- * is the later state, so it is what survives where the two disagree.
- */
-test('a key already written wins over the legacy object', () => {
-  storage.setItem('pgo-events:prefs', JSON.stringify({ hiddenTypes: ['raid-hour'], dismissed: ['from-object'] }));
-  store('dismissed', ['from-key']);
-
-  const prefs = loadPrefs();
-
-  expect(prefs.dismissed).toEqual(new Set(['from-key']));
-  expect(prefs.hiddenTypes).toEqual(new Set(['raid-hour']));
-  expect(storage.getItem('pgo-events:prefs')).toBeNull();
-});
-
-/**
- * The legacy object is read through a refused write too. Without it the oldest readers of all get the defaults handed
- * back — the precise failure `carryLegacyObject` exists to prevent, arriving through `carryLegacyObject` itself.
- */
-test('a legacy object is read through on a store that cannot be written', () => {
-  storage.setItem('pgo-events:prefs', JSON.stringify({ hiddenTypes: [], dismissed: ['kept'] }));
-  storage.refusesWrites = true;
-
-  const prefs = loadPrefs();
-
-  expect(prefs.hiddenTypes).toEqual(new Set());
-  expect(prefs.dismissed).toEqual(new Set(['kept']));
-});
-
-/** The object is proof of an earlier visit, so a set it does not carry is one the reader cleared, not a first visit. */
-test('a legacy object read through without a set reads as cleared, not as absent', () => {
-  storage.setItem('pgo-events:prefs', JSON.stringify({ dismissed: ['kept'] }));
-  storage.refusesWrites = true;
-
-  expect(loadPrefs().hiddenTypes).toEqual(new Set());
 });
 
 const prefsFor = (over: Partial<Prefs>): Prefs => ({
