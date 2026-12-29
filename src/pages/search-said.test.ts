@@ -4,11 +4,13 @@
  */
 
 import { h, render } from 'preact';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { inventoryStore } from '../inventory-store.js';
 import { storeOwnFilters } from '../search/filters.js';
 import { emptyState, nameFragment, toFragment } from '../search/query.js';
 import { drawn, press } from '../testing/drawn.js';
+import { ROWS } from '../testing/export.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import SearchPage from './search.js';
@@ -130,6 +132,47 @@ test('the notes on a link are there as the page is first drawn, so none comes up
     onto(query);
     expect(notes(), query).toEqual(first);
   }
+});
+
+test('a name no Pokémon has and a missing `&` are each said in that region, a few by name, and Copy stays on', () => {
+  const { page, notes, onto } = opened('q=A1_Tshiny');
+  const copy = [...page.getElementsByTagName('button')].find((one) => one.getAttribute('aria-label') === 'Copy');
+
+  const saidOn = (query: string) => {
+    onto(linkTo(query));
+    expect(copy?.getAttribute('aria-disabled'), query).toBe('false');
+
+    return notes();
+  };
+
+  expect(saidOn('pikchu')).toEqual(['No Pokémon is called pikchu, so this looks for a nickname or tag.']);
+  expect(saidOn('pikchu, shinny')).toEqual([
+    'No Pokémon is called pikchu or shinny, so these look for a nickname or tag.',
+  ]);
+  expect(saidOn('qa, qb, qc, qd, qe, qf')).toEqual([
+    'No Pokémon is called qa, qb, qc or 3 more, so these look for a nickname or tag.',
+  ]);
+  expect(saidOn('+pikchu')).toEqual(['No Pokémon is called pikchu.']);
+  expect(saidOn('shiny legendary')).toEqual(['Put & between terms: shiny & legendary.']);
+  expect(saidOn('pikachu')).toEqual([]);
+});
+
+test('a name is not called unknown where the open export has it, nor before a kept one is read back', () => {
+  const restoring = vi.spyOn(inventoryStore, 'restoring', 'get').mockReturnValue(true);
+
+  onTestFinished(() => {
+    restoring.mockRestore();
+    inventoryStore.rows = null;
+  });
+
+  expect(opened(linkTo('beefy')).notes()).toEqual([]);
+
+  restoring.mockReturnValue(false);
+  expect(opened(linkTo('beefy')).notes()).toHaveLength(1);
+
+  inventoryStore.rows = ROWS.slice(0, 1).map((one) => ({ ...one, nickname: 'Beefy', tags: ['Raid Team'] }));
+  expect(opened(linkTo('beef, raid team')).notes()).toEqual([]);
+  expect(opened(linkTo('raid te')).notes()).toHaveLength(1);
 });
 
 test('Copy can be reached while it is off, does nothing and is described by the notes that say why', () => {

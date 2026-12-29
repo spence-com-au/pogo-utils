@@ -457,7 +457,9 @@ to _Best Buddy_; `1-151` arrives as _Gen 1_, that being the term which already s
 filter typed by its name in the list arrives as that row, so `tagged` is `#` and `nundo` is `filter(Nundo)`. Anything
 else is a name, which is what the game does with a word it does not know. A species typed without its signs, accents or
 spaces arrives as the game spells it, `mrmime` as `mr. mime`. Either stays as it was typed where a nickname in the open
-export starts with it or a tag there is it, as the game finds those by it.
+export starts with it or a tag there is it, as the game finds those by it. A line under the box says so where a name is
+no Pokémon's and none of the reader's own, as `pikchu`, or is terms with the `&` between them missing, as
+`shiny legendary`. Copy stays on for both.
 
 Both of the game's spellings of each operator are read: `&` and `|` are _and_, `,` and `;` and `:` are _or_, and `!`
 rules out what follows — a bracket included, which arrives as the other junction with its pills turned, De Morgan being

@@ -22,7 +22,7 @@
  */
 
 import { Fragment } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { useBrieflySaid, useCopy } from '../copy.js';
 import { greyed, keepFocus, usePinned } from '../focus.js';
@@ -55,6 +55,7 @@ import { copyable, emptyState, fromFragment, isPartial, toFragment, type State }
 import { forgetStoredSort } from '../search/results.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
+import { unknownNames } from '../search/unknown-names.js';
 import { keepUnread, keptUnread } from '../search/unread.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import { listed, ticked } from '../ticked.js';
@@ -114,7 +115,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** Whether the box is being typed in, which is the text field rather than the pills. */
   const [editing, setEditing] = useState(false);
 
-  const { rows, data, owned, judge } = useExport(editing);
+  const { rows, data, restoring, owned, judge } = useExport(editing);
   const bounds = useSpanBounds();
 
   /** What the Filters panel and the saving dialog share: the saved lists and whether a write of them was refused. */
@@ -201,6 +202,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const saved = saveLabel === 'Saved';
 
   /**
+   * The names no Pokémon has, once the reader has finished typing. None while an export kept from an earlier visit is
+   * being read back, since it may hold them.
+   */
+  const misnamed = useMemo(
+    () => unknownNames(editing || restoring ? emptyState().tree : state.tree, owned),
+    [editing, restoring, state.tree, owned],
+  );
+
+  /**
    * What the notes under the box say, kept as it was until a press that leaves the box has clicked: the text is read as
    * the press goes down, and a note that came or went then would move what is pressed out from under it. *Copy*, *Save*
    * and the results go by the search as read.
@@ -224,6 +234,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
       /** What was changed in the search as typed, said once the box is back to pills and the reader has finished. */
       changed: !editing && !refused && state.tree === typedAs?.tree ? typedAs.changes : [],
+
+      misnamed,
     },
     typing.closing,
   );
@@ -232,6 +244,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     notes;
 
   const { names, searches } = notes.others;
+  const { families, unjoined } = notes.misnamed;
+  const nameless = [...notes.misnamed.names, ...families];
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -818,6 +832,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <div class="notes" role="status" aria-atomic="false">
             <p class="caveat" aria-atomic="true" hidden={changed.length === 0}>
               {ticked(changed.join(' '))}
+            </p>
+
+            {/* Hints and not refusals, as a name can be one the reader gave a Pokémon or a tag: Copy stays on. */}
+            <p class="help" aria-atomic="true" hidden={nameless.length === 0}>
+              No Pokémon is called {listed(nameless, 'or')}
+              {families.length === 0 &&
+                `, so ${nameless.length === 1 ? 'this looks' : 'these look'} for a nickname or tag`}
+              .
+            </p>
+
+            <p class="help" aria-atomic="true" hidden={unjoined.length === 0}>
+              Put <code>&</code> between terms: {listed(unjoined)}.
             </p>
 
             {/*
