@@ -12,9 +12,10 @@ import { fold } from '../pokemon/names.js';
 import { PUNCTUATION } from './parse.js';
 
 /**
- * The game's six orders, as its sort button lists them save that its Number reads Pokédex here, and two that are the
- * page's own: Shiny, and Count, the biggest results group first. Count orders results groups only, so the page offers
- * it while it shows them and nowhere else. Pokédex keeps the id `number`, which links already carry.
+ * The game's six orders, as its sort button lists them save that its Number reads Pokédex here, and four that are the
+ * page's own: IVs, the three added up, Level, Shiny, and Count, the biggest results group first. Count orders results
+ * groups only, so the page offers it while it shows them and nowhere else. Pokédex keeps the id `number`, which links
+ * already carry.
  *
  * Each runs the first of its `ways`, the game's own for the game's six, or reversed, the second. `rising` is whether
  * the first runs from low to high, as Pokédex and Name do, and Recent, which counts the time since a Pokémon was
@@ -27,6 +28,8 @@ export const SORTS = [
   { id: 'hp', label: 'HP', ways: ['Highest first', 'Lowest first'], rising: false },
   { id: 'cp', label: 'CP', ways: ['Highest first', 'Lowest first'], rising: false },
   { id: 'name', label: 'Name', ways: ['A to Z', 'Z to A'], rising: true },
+  { id: 'iv', label: 'IVs', ways: ['Highest first', 'Lowest first'], rising: false },
+  { id: 'level', label: 'Level', ways: ['Highest first', 'Lowest first'], rising: false },
   { id: 'shiny', label: 'Shiny', ways: ['Shiny first', 'Shiny last'], rising: false },
   { id: 'count', label: 'Count', ways: ['Biggest first', 'Smallest first'], rising: false },
 ] as const;

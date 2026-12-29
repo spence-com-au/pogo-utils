@@ -274,6 +274,25 @@ test('each key orders only what the keys before it leave level, and any can run 
   expect(names('-name')[0]).toBe('Venusaur');
 });
 
+test('IVs put the highest total first whichever stat it is in, and Level the highest level', () => {
+  const [one] = ROWS as [Row];
+  const row = (attack: number, defense: number, stamina: number, level: number): Row => ({
+    ...one,
+    iv: { attack, defense, stamina },
+    level,
+  });
+  const rows = [row(15, 0, 0, 20.5), row(15, 15, 14, 1), row(0, 15, 15, 41), row(14, 15, 15, 20)];
+
+  const by = (sort: string) =>
+    sorted(rows, keys(sort)).map(({ iv, level }) => `${iv.attack}/${iv.defense}/${iv.stamina} at ${level}`);
+
+  // Two total 44, which the level after them settles.
+  expect(by('iv,level')).toEqual(['14/15/15 at 20', '15/15/14 at 1', '0/15/15 at 41', '15/0/0 at 20.5']);
+  expect(by('-iv')[0]).toBe('15/0/0 at 20.5');
+  expect(by('level')).toEqual(['0/15/15 at 41', '15/0/0 at 20.5', '14/15/15 at 20', '15/15/14 at 1']);
+  expect(by('-level')[0]).toBe('15/15/14 at 1');
+});
+
 test('Count leaves each Pokémon to the keys after it, as it is inside an opened group', () => {
   expect(names('count')).toEqual(names('recent'));
   expect(names('count,cp')).toEqual(names('cp'));
@@ -283,7 +302,7 @@ test('an order tells Pokémon apart where any of them differ by it, and one Pok�
   const apart = (...rows: [Row, ...Row[]]) => SORTS.map(({ id }) => id).filter((by) => tellsApart(rows, by));
   const [pikachu, other] = ROWS.filter(({ species }) => species === 'Pikachu') as [Row, Row];
 
-  expect(apart(pikachu, other)).toEqual(['recent', 'favourite', 'hp', 'cp']);
+  expect(apart(pikachu, other)).toEqual(['recent', 'favourite', 'hp', 'cp', 'iv']);
   expect(apart(pikachu, other, { ...pikachu, nickname: 'Sparky' })).toContain('name');
   expect(apart(pikachu, byForm('MarowakAlola'))).toEqual(expect.arrayContaining(['number', 'name', 'shiny']));
   expect(apart(pikachu)).toEqual([]);

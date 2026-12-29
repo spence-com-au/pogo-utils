@@ -24,7 +24,7 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 import { formTitle } from '../pokemon/forms.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { unnamed, withoutHiddenPower, type Verdict } from './judge.js';
-import { unquoted } from './atoms.js';
+import { ivTotal, unquoted } from './atoms.js';
 import { expanded, isReference, type Lookup } from './filters.js';
 import { RANGES_BY_ID, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafLabel, leafText, type AtomLeaf, type Leaf, type Node } from './tree.js';
@@ -97,6 +97,8 @@ const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
   hp: (one, two) => two.hp - one.hp,
   cp: (one, two) => two.cp - one.cp,
   name: (one, two) => sortName(one).localeCompare(sortName(two)),
+  iv: (one, two) => ivTotal(two) - ivTotal(one),
+  level: (one, two) => two.level - one.level,
   shiny: (one, two) => Number(two.shiny) - Number(one.shiny),
 
   // Every Pokémon is one of its own, so Count leaves them to the keys after it.
