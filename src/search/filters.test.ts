@@ -3,8 +3,8 @@
  * a reader has to be told about, and the order the panel draws them in beside the built-ins. The fragment itself is
  * `query.test.js`'s, so the round trip here is only the one that proves a filter is that fragment and nothing of its
  * own. Then what `filter(…)` refers to: the search Copy writes in its place, ruled out, through another filter, in a
- * loop, by a name nobody holds and by a name folded, and the view typed in the box lays the results out in. Last, a
- * built-in pressed as one `filter(…)` pill, and a pill opened up into its search.
+ * loop, by a name nobody holds and by a name folded, what of it a rename changes, and the view typed in the box lays
+ * the results out in. Last, a built-in pressed as one `filter(…)` pill, and a pill opened up into its search.
  */
 
 import { beforeEach, expect, test } from 'vitest';
@@ -47,6 +47,7 @@ import {
   toggled,
   withoutOwnFilter,
   withOwnFilter,
+  withRenamedOwnFilter,
   withToggledOwnFilter,
   withoutItself,
   views,
@@ -752,6 +753,52 @@ test('a name in quotes is the same filter, a filter always wanting its whole nam
   expect(copied('filter("Nundo")')).toBe('shiny');
   expect(copied('filter("nundo") & lucky')).toBe('shiny & lucky');
   expect(compose({ tree: treeOf('filter("Gone")'), optimise: false }).unknown).toEqual(['Gone']);
+});
+
+test('a filter renamed keeps its place and all it had, and each that names it finds it still', () => {
+  const kanto = { ...own('Kanto shinys', 'shiny & 1-151', true), description: 'For trades' };
+
+  // The view and the description of one that names it are left as they are, and so is anything else so called.
+  const naming = (name: string) => [
+    own('Nested', `(lucky, (4* & !filter(${name}))) & filter(${name}) & nickname(kanto shinys) & filter(Apex)`),
+    { ...viewed('Laid out', `filter(${name})`, FORMS_BY_CP), description: 'Kanto shinys' },
+  ];
+
+  // This one does not name it, so not even the part of it that is no longer a term goes.
+  const other = { label: 'Other', fragment: 'q=A2_Tgone_Xfilter.Kanto' };
+
+  for (const written of ['Kanto shinys', 'KANTO shinys', '"kanto-shinys"']) {
+    const [nested, laid] = naming(written) as [OwnFilter, OwnFilter];
+    const [nestedNow, laidNow] = naming('Kanto shinies') as [OwnFilter, OwnFilter];
+
+    expect(withRenamedOwnFilter([nested, kanto, laid, other], 'Kanto shinys', 'Kanto shinies'), written).toEqual([
+      nestedNow,
+      { ...kanto, label: 'Kanto shinies' },
+      laidNow,
+      other,
+    ]);
+  }
+});
+
+test('a filter named without its symbols is still found once it is renamed, and no other is taken for it', () => {
+  const named = own('Mine', 'filter(nidoran) & filter(Nidoran♂)');
+  const list = [own('Nidoran♀', 'shiny'), own('Nidoran♂', 'lucky'), named];
+
+  expect(withRenamedOwnFilter(list, 'Nidoran♀', 'Nidorina').at(-1)).toEqual(
+    own('Mine', 'filter(Nidorina) & filter(Nidoran♂)'),
+  );
+  expect(withRenamedOwnFilter(list, 'Nidoran♂', 'Nidorino').at(-1)).toEqual(
+    own('Mine', 'filter(nidoran) & filter(Nidorino)'),
+  );
+});
+
+test('a filter renamed to one it names has that one’s search in its place, and the other goes', () => {
+  const list = [own('Best', '4* & filter(Lucky ones)'), own('Lucky ones', 'lucky'), own('Both', 'filter(Best)')];
+
+  expect(withRenamedOwnFilter(list, 'Best', 'lucky ones')).toEqual([
+    own('lucky ones', '4* & lucky'),
+    own('Both', 'filter(lucky ones)'),
+  ]);
 });
 
 test('a filter holding a function the game has no search for turns Copy off as that function does', () => {

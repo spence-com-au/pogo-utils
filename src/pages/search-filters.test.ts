@@ -270,7 +270,7 @@ test('a press soon after one on a filter is left alone in another place, or from
   // Asked of each card as the panel is drawn.
   vi.stubGlobal('HTMLElement', EventTarget);
 
-  const panel = drawn(h(FiltersPanel, { ...props, onArrange }));
+  const panel = drawn(h(FiltersPanel, { ...props, onArrange, onRenamed() {} }));
   const names = ['Nundo', 'Shiny by CP'];
 
   for (const name of names) {
@@ -303,7 +303,7 @@ test('a press soon after one on the ✕ of a filter, in the same place, leaves t
     removeOwnFilter,
   };
   const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
-  const panel = drawn(h(FiltersPanel, { ...props, onArrange() {} }));
+  const panel = drawn(h(FiltersPanel, { ...props, onArrange() {}, onRenamed() {} }));
   const cross = crossesOf(() => panel)().find((one) => one.getAttribute('aria-label')?.startsWith('Remove'));
 
   pressCross(cross as Element, 100, 200);
@@ -332,7 +332,7 @@ test('a press soon after one on an eye is passed over, except where it shows a f
       changeOwnFilters: vi.fn(),
     };
     const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
-    const panel = drawn(h(FiltersPanel, { ...props, onArrange() {} }));
+    const panel = drawn(h(FiltersPanel, { ...props, onArrange() {}, onRenamed() {} }));
     const eyes = crossesOf(() => panel)();
     const hides = ['Hide Nundo', 'Hide Shiny by CP'];
     const unhides = showHidden ? ['Unhide Apex', 'Unhide Raids'] : [];
@@ -357,7 +357,7 @@ test('Enter held on an eye presses it once', () => {
 
   const filters = { own: [], hidden: ['apex'], order: [], hiddenCount: 1, showHidden: true, removed: null };
   const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
-  const panel = drawn(h(FiltersPanel, { ...props, onArrange() {} }));
+  const panel = drawn(h(FiltersPanel, { ...props, onArrange() {}, onRenamed() {} }));
   const eye = [...panel.getElementsByTagName('button')].find((one) => one.getAttribute('title') === 'Unhide');
   const preventDefault = vi.fn();
 
