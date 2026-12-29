@@ -85,6 +85,27 @@ export function showTabbedTo({ code, target, currentTarget }: TargetedKeyboardEv
 }
 
 /**
+ * Takes an **Undo** away, by calling `expire`, once it has been there for `ms` since `offered` last changed. An
+ * interval, so that one held for a reader who has the pointer or the focus on it goes once they have left it. With `ms`
+ * null there is nothing to take away.
+ */
+export function useUndoExpiry(offered: unknown, ms: number | null, expire: () => void) {
+  useEffect(() => {
+    if (ms === null) {
+      return;
+    }
+
+    const clear = setInterval(() => {
+      if (document.querySelector('.undo:is(:hover, :focus-visible)') === null) {
+        expire();
+      }
+    }, ms);
+
+    return () => clearInterval(clear);
+  }, [offered]);
+}
+
+/**
  * Hands the stylesheet the height of what a page keeps `pinned` to an edge of the window, as `--pinned-h` on its
  * `<main>`, or on what `within` matches where more of the page than that needs it: the room to keep clear there, as
  * for whatever the focus goes to. Followed rather than measured once, because it wraps on a phone and grows with what

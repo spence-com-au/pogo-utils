@@ -36,7 +36,7 @@ import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entr
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { placeView, pressedView, routeView, type Pair, type View } from '../route-view.js';
 import { said } from '../errors.js';
-import { greyed, keepFocus, pressOnce } from '../focus.js';
+import { greyed, keepFocus, pressOnce, useUndoExpiry } from '../focus.js';
 import { useKept, useKeptScroll } from '../kept.js';
 import { passOverSecond } from '../press.js';
 import { lastQuery, replaceQuery, toHash, writeTitle } from '../router.js';
@@ -528,23 +528,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
   }, [selected, loaded]);
 
-  // An interval, so that a message held for a reader who is on its **Undo** goes once they have left it.
-  useEffect(() => {
-    if (toast === null) {
-      return;
-    }
-
-    const clear = setInterval(
-      () => {
-        if (document.querySelector('.undo:is(:hover, :focus-visible)') === null) {
-          setToast(null);
-        }
-      },
-      toast.longer ? 5000 : 1800,
-    );
-
-    return () => clearInterval(clear);
-  }, [toast]);
+  useUndoExpiry(toast, toast && (toast.longer ? 5000 : 1800), () => setToast(null));
 
   /**
    * The map itself, made once. `zoomSnap: 0` lets fitBounds land on a fractional zoom; snapping to whole levels rounds
