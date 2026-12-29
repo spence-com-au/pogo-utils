@@ -16,6 +16,7 @@ import { said } from '../errors.js';
 import { greyed } from '../focus.js';
 import { LOCALE } from '../locale.js';
 import { closeOnBackdrop } from '../popover.js';
+import { passOverSecond } from '../press.js';
 import { dayOf } from '../search/detail.js';
 import {
   COLOURS,
@@ -28,7 +29,6 @@ import {
   type Placed,
 } from '../search/picture.js';
 import { loadChoice, storeChoice } from '../stored-choice.js';
-import { passOverSecond } from './search-filters.js';
 import { CLOUDS, CORNERS, OVERLAYS } from './search-icons.js';
 
 /** Where the limit the reader last picked is kept for the next visit, by its columns in `GRIDS`, or null for none. */
