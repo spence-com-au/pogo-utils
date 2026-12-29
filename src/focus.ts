@@ -86,8 +86,8 @@ export function showTabbedTo({ code, target, currentTarget }: TargetedKeyboardEv
 
 /**
  * Takes an **Undo** away, by calling `expire`, once it has been there for `ms` since `offered` last changed. An
- * interval, so that one held for a reader who has the pointer or the focus on it goes once they have left it. With `ms`
- * null there is nothing to take away.
+ * interval, so that one held for a reader who has the pointer or the focus on it goes once they have left it. Where
+ * `ms` is `null` there is nothing to take away.
  */
 export function useUndoExpiry(offered: unknown, ms: number | null, expire: () => void) {
   useEffect(() => {
