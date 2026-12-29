@@ -229,6 +229,28 @@ export function replaceQuery(page: Page, query: string) {
   }
 }
 
+/** The most characters of what is open that a title gives, as a search or an event's name can run past a hundred. */
+const TITLE_LENGTH = 60;
+
+/**
+ * Titles the document for what `page` has `open`, ahead of the page's own title, or for the page alone with nothing
+ * open. The browser lists the current history entry by it too, and names a new bookmark for it.
+ *
+ * Written only while the browser is at the address the page goes by, as for `replaceQuery`. A species just closed is
+ * the current entry until the `history.back()` in `writeQuery` lands, and would be listed as the page beneath it. So a
+ * page calls this from a layout effect that runs after its address is written and each time it is drawn, which it is
+ * again once the shell has read where Back went.
+ */
+export function writeTitle(page: Page, open = '') {
+  if (location.hash === known) {
+    const characters = [...open.trim()];
+    const cut = characters.length > TITLE_LENGTH;
+    const shown = cut ? `${characters.slice(0, TITLE_LENGTH).join('').trimEnd()}…` : characters.join('');
+
+    document.title = [shown, pageOf(page).title].filter(Boolean).join(' · ');
+  }
+}
+
 /**
  * Has the current history entry hold `held` in place of what it held, for a page to read as the reader returns to the
  * entry. As far behind the page as the address can be while a key is held.

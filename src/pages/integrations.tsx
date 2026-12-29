@@ -39,7 +39,7 @@ import { APK_ASSET, assetUrl, IPA_ASSET, LATEST_URL, REPO_URL, WEB_APP_URL } fro
 import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
 import { DOWNLOAD_URL } from '../pgsharp/release.js';
 import { currentPlatform } from '../platform.js';
-import { replaceQuery, toHash } from '../router.js';
+import { replaceQuery, toHash, writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { useStore } from '../store.js';
 import { Tabs } from '../tabs.js';
@@ -167,6 +167,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
       replaceQuery('integrations', `tab=${next}`);
     }
   }, [query]);
+
+  useLayoutEffect(() => writeTitle('integrations'));
 
   useEffect(() => onSavedElsewhere([...ALL_MARK_KEYS, ...CHOICE_KEYS], () => setSaved(loadSaved())), []);
 

@@ -20,7 +20,7 @@ import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import { usePhoneTurn, whereabouts } from '../phone-turn.js';
 import { currentPlatform } from '../platform.js';
 import { capitalise } from '../pokemon/names.js';
-import { replaceQuery } from '../router.js';
+import { replaceQuery, writeTitle } from '../router.js';
 import { LEADERS, LEAGUES, type Mode } from '../tools/battle/menus.mts';
 import { OptionError, readOptions, type Asked } from '../tools/battle/options.mts';
 import { PARTY, summary, type Fight, type Side } from '../tools/battle/reporter.mts';
@@ -327,6 +327,8 @@ export default function BattlePage({ query: fragment }: { query: string }) {
   useLayoutEffect(() => {
     replaceQuery('battle', mine);
   }, [mine]);
+
+  useLayoutEffect(() => writeTitle('battle'));
 
   // The demo phone plays the one battle it recorded, whatever is asked of it, so the form says which and is held there.
   // A run under way shows what it was started with instead, since its phone is lent to it rather than held here.

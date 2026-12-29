@@ -8,9 +8,10 @@
  * brackets, so that string is the tree multiplied out into clauses, and the box no longer has to look like it.
  */
 
+import { unquoted } from './atoms.js';
 import { fits } from './clauses.js';
-import { lookup, type Lookup } from './filters.js';
-import { emptyTree, group, isGroup, type Group, type Node } from './tree.js';
+import { isReference, lookup, type Lookup } from './filters.js';
+import { emptyTree, group, isGroup, leafLabel, leafText, type Group, type Node } from './tree.js';
 
 /**
  * A node with the groups that say nothing taken out, or null where nothing is left. An empty group goes, a group of one
@@ -68,3 +69,25 @@ export function asLayout(tree: Node, filters: Lookup = lookup()): Group | null {
  * that has been saved with a wider search since.
  */
 export const layoutOf = (tree: Node, filters: Lookup = lookup()): Group => asLayout(tree, filters) ?? emptyTree();
+
+/**
+ * A search in the words the box draws it in, for the title of the browser tab: `Shiny and (pikachu or !Lucky)`. A
+ * filter goes by its name alone and a span as it is typed, `cp1500-`. A pill with nothing written yet is left out.
+ */
+export function wordsOf(node: Node): string {
+  if (isGroup(node)) {
+    const parts = node.parts.map((part) => ({ part, words: wordsOf(part) })).filter(({ words }) => words !== '');
+
+    return parts
+      .map(({ part, words }) => (isGroup(part) && parts.length > 1 ? `(${words})` : words))
+      .join(node.junction === 'all' ? ' and ' : ' or ');
+  }
+
+  const written = leafText(node);
+
+  if (written === null || node.kind === 'range') {
+    return written ?? '';
+  }
+
+  return `${node.negated ? '!' : ''}${isReference(node) ? unquoted(node.value) : leafLabel(node)}`;
+}

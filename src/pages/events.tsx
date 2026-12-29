@@ -59,7 +59,7 @@ import { dateFormat } from '../locale.js';
 import { usePicture } from '../picture.js';
 import { contains } from '../pokemon/names.js';
 import { isRepeated } from '../popover.js';
-import { replaceHeld, replaceQuery, toHash } from '../router.js';
+import { replaceHeld, replaceQuery, toHash, writeTitle } from '../router.js';
 
 import type { RouteIndex } from '../types.js';
 import { Subscribe } from './events-subscribe.js';
@@ -359,6 +359,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /** What the search box holds, which for that event is the name it goes by now. */
   const search = linkedEvent?.name ?? entered;
+
+  useLayoutEffect(() => writeTitle('events', search));
 
   /**
    * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read

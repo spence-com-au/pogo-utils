@@ -6,7 +6,8 @@
  */
 
 /**
- * Every page, with what the tab bar calls it and what the document is titled while it is open, in tab order.
+ * Every page, with what the tab bar calls it and what the document is titled while it is open, in tab order. What the
+ * reader has open on the page goes ahead of that title (`writeTitle`).
  *
  * `satisfies` rather than an annotation so `PAGES[n].name` stays the union of the six literals rather than widening
  * to `string`: that union is `Page`, and it is what makes a misspelt page a type error at every use below.

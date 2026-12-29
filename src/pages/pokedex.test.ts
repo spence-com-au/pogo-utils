@@ -3,7 +3,7 @@
  * link to it, and what marking from the grid leaves on it.
  */
 
-import { h } from 'preact';
+import { h, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import PokedexPage from './pokedex.js';
@@ -11,6 +11,7 @@ import { inventoryStore } from '../inventory-store.js';
 import { ENTRIES, HUNTS } from '../pokedex/entries.js';
 import { EXPORT_MARK_KEYS, MARK_KEYS } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
+import { readFragment } from '../router.js';
 import { UNSAVED } from '../stored-list.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { ROWS } from '../testing/export.js';
@@ -304,6 +305,48 @@ test('an entry that closes gives the focus to its tile, or to a neighbour once a
     press([...dialog.getElementsByTagName('button')].find((one) => one.textContent === 'XXL') as Element);
     expect(close()).toBe(next);
   }
+});
+
+test('an entry that closes leaves its title in the history, and the grid beneath has its own again', () => {
+  const { page, tile } = grid('q=pika');
+  const [dialog] = [...page.getElementsByTagName('dialog')].filter((one) => one.getAttribute('class') === 'detail');
+
+  // As a browser has it: a history entry goes by the last title there was while the browser was at it.
+  const entries = [{ hash: '#/pokedex?q=pika', title: '' }];
+  let at = 0;
+
+  vi.stubGlobal('location', {
+    get hash() {
+      return entries[at]?.hash;
+    },
+    set hash(hash) {
+      at = entries.push({ hash: `${hash}`, title: '' }) - 1;
+    },
+  });
+  vi.stubGlobal('history', {
+    state: null,
+    replaceState: (state: unknown) => Object.assign(history, { state }),
+    back: () => (at -= 1),
+  });
+  vi.stubGlobal('document', {
+    set title(title: string) {
+      Object.assign(entries[at] ?? {}, { title });
+    },
+  });
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  const titles = () => entries.map(({ title }) => title);
+
+  readFragment();
+  press(Object.assign(tile('0025'), { focus() {} }));
+  expect(titles()).toEqual(['', 'Pikachu · Pokédex']);
+
+  // The shell reads where Back went, and draws the page again.
+  send(dialog as Element, { type: 'close' });
+  expect(titles()).toEqual(['', 'Pikachu · Pokédex']);
+  readFragment();
+  render(h(PokedexPage, { query: 'q=pika' }), page);
+  expect(titles()).toEqual(['pika · Pokédex', 'Pikachu · Pokédex']);
 });
 
 test('a tile is a button while marking', () => {
