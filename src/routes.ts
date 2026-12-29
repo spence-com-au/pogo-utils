@@ -8,9 +8,10 @@
  */
 
 import { byCodeUnit } from './code-unit.js';
+import { continentOf } from './countries.js';
 import { MIN_TRKPTS } from './gpx-dialect.js';
 import { eachTrack, entryCoords, entryCountry, entryGpx, entryName, extText, placeName } from './gpx.js';
-import { contains } from './pokemon/names.js';
+import { contains, fold } from './pokemon/names.js';
 
 /**
  * A drawable route as the file gives it. `latlngs` is a list of *pairs* rather than a list of lists, because that is
@@ -94,9 +95,16 @@ export function shownName({ name, variant }: Listed): string {
   return variant ? `${name} (${variant})` : name;
 }
 
-/** Whether the Map's filter keeps an entry: whether what was typed is in its name as shown or its country's. */
-export function matchesFilter(entry: Listed, typed: string): boolean {
-  return contains(shownName(entry), typed) || contains(entry.country, typed);
+/**
+ * Whether the Map's filter keeps an entry: whether each word typed, in any order, is in something the list shows for
+ * it, which is its name, its country, its continent or `event`, the name of the event it was added for. A word of signs
+ * alone, as the dash of `perth - kings park`, asks for nothing unless nothing else was typed.
+ */
+export function matchesFilter(entry: Listed, typed: string, event: string): boolean {
+  const shown = [shownName(entry), entry.country, continentOf(entry.country), event];
+  const words = typed.split(/\s+/u).filter((word) => fold(word) !== '');
+
+  return (words.length > 0 ? words : [typed]).every((word) => shown.some((text) => contains(text, word)));
 }
 
 /** Two keyed pairs in the code-unit order of their keys, as `byCodeUnit` orders two strings. */
