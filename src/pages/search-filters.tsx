@@ -786,7 +786,7 @@ export function FiltersPanel({
         </button>
       </h2>
       <div id="filtersBody" hidden={folded}>
-        <SendToPhone own={own} hidden={hidden} order={order} />
+        <SendToPhone folded={folded} own={own} hidden={hidden} order={order} />
         <div ref={moving.grid} class={lift === null ? 'filters' : 'filters moving'} onTouchMove={moving.still}>
           {shown.map((entry) => {
             const key = filterKey(entry);

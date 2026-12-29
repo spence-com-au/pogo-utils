@@ -6,8 +6,9 @@
  */
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+import { leave, leftAt } from '../chunks.js';
 import { greyed } from '../focus.js';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import type { Favourites } from '../tools/search/saved.mts';
@@ -27,6 +28,7 @@ import {
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import { closeOnBackdrop } from '../popover.js';
 import type { Phone } from '../core/browser/webusb.js';
+import { KEY_PREFIX } from '../storage-namespace.js';
 import { Store, useStore } from '../store.js';
 import { failure, panelChunk } from '../phone.js';
 
@@ -44,6 +46,9 @@ const demoFavourites: Favourites = {
   },
 };
 
+/** The key the serial of the phone a send was to is left under, where the page has to load itself again to send. */
+const UNSENT = `${KEY_PREFIX}search:unsent`;
+
 /** The game's favourites on `phone`, and what to call once the send is over. */
 async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; close: () => Promise<void> }> {
   if (phone.serial === DEMO_SERIAL) {
@@ -51,18 +56,20 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
   }
 
   // Through `loadChunk`, as every chunk the site fetches late is: a tab left open across a deploy reloads once onto the
-  // new build, before anything has touched the phone.
+  // new build, before anything has touched the phone, and the dialog opens again there.
   const [{ Device }, { phoneFavourites }, { useEngine }, { wasmEngine }, { heldShell }, { viewsOf, writeText }, views] =
-    await panelChunk(() =>
-      Promise.all([
-        import('../core/adb.mts'),
-        import('../tools/search/saved.mts'),
-        import('../core/ocr.mts'),
-        import('../core/browser/ocr.js'),
-        import('../core/browser/held-shell.js'),
-        import('../tools/adb/views.mts'),
-        import('../tools/adb/views/Views.dex'),
-      ]),
+    await panelChunk(
+      () =>
+        Promise.all([
+          import('../core/adb.mts'),
+          import('../tools/search/saved.mts'),
+          import('../core/ocr.mts'),
+          import('../core/browser/ocr.js'),
+          import('../core/browser/held-shell.js'),
+          import('../tools/adb/views.mts'),
+          import('../tools/adb/views/Views.dex'),
+        ]),
+      leave(UNSENT, phone.serial),
     );
 
   // Every shell command through one `sh` held open, as a battle sends them: a process apiece cost some 40ms more a
@@ -121,6 +128,23 @@ interface Run {
 class SendStore extends Store {
   run: Run | null = null;
   cancel: AbortController | null = null;
+
+  /**
+   * The serial of the phone of a send the page had to load itself again for, or null with none. The send waits for
+   * another press rather than go on by itself, since it takes the game over for minutes.
+   */
+  unsent = leftAt(UNSENT);
+
+  /** Whether that send was to the phone with this `serial`, for the dialog to open on it once. */
+  again(serial: string): boolean {
+    const was = this.unsent === serial;
+
+    if (was) {
+      this.unsent = null;
+    }
+
+    return was;
+  }
 
   set(run: Run) {
     this.run = run;
@@ -232,21 +256,30 @@ const STATE: Record<SendState, string> = {
   failed: 'Failed',
 };
 
-/** Which face the dialog shows, if any: the filters to pick, or a send's progress. */
-type View = 'shut' | 'picking' | 'progress';
+/** Said after a reload for a send, before what to do about it. */
+const NOT_SENT = 'Nothing was sent, as the page had to load again first.';
+
+/**
+ * Which face the dialog shows, if any: the filters to pick, those of a send the page had to load itself again for, or a
+ * send's progress.
+ */
+type View = 'shut' | 'picking' | 'again' | 'progress';
 
 /**
  * The filters to pick, one row apiece in the order the panel draws them, with All above them where there are two or
  * more to tick, and how long the ones ticked will take, or how many to untick where the game can never keep them all.
- * One the game cannot take is dimmed, cannot be ticked and says why. `picking` is every key ticked.
+ * One the game cannot take is dimmed, cannot be ticked and says why. `picking` is every key ticked, and `again` says
+ * that Send has to be pressed once more.
  */
 function Picking({
+  again,
   offered,
   picking,
   onPick,
   onSend,
   onShut,
 }: {
+  again: boolean;
   offered: readonly Offer[];
   picking: readonly string[];
   onPick: (keys: string[]) => void;
@@ -279,7 +312,9 @@ function Picking({
       }}
     >
       <h2 id="sendingLabel">Send to phone</h2>
-      <p class="help">Pick the filters to save as favourite searches in the game.</p>
+      <p id="sendingHelp" class="help">
+        {again ? `${NOT_SENT} Press Send once more.` : 'Pick the filters to save as favourite searches in the game.'}
+      </p>
       <fieldset class="picks">
         <legend class="sr">Filters to send</legend>
         {takeable.length > 1 && (
@@ -395,14 +430,22 @@ function SendDialog({ view, onShut, children }: { view: View; onShut: () => void
   }, [view]);
 
   return (
-    <dialog ref={dialog} class="modal sending" aria-labelledby="sendingLabel" {...closeOnBackdrop} onClose={onShut}>
+    <dialog
+      ref={dialog}
+      class="modal sending"
+      aria-labelledby="sendingLabel"
+      aria-describedby="sendingHelp"
+      {...closeOnBackdrop}
+      onClose={onShut}
+    >
       {children}
     </dialog>
   );
 }
 
-/** What the Filters panel hands Send to phone: the filters as it draws them. */
+/** What the Filters panel hands Send to phone: whether it is folded, and the filters as it draws them. */
 interface Shown {
+  folded: boolean;
   own: readonly OwnFilter[];
   hidden: readonly string[];
   order: readonly string[];
@@ -411,7 +454,19 @@ interface Shown {
 export function SendToPhone(shown: Shown) {
   const phone = usePhone();
 
-  return phone === null ? null : <Sender phone={phone} {...shown} />;
+  // Given up as the reader leaves the page, so that the dialog does not open itself on a later visit.
+  useEffect(
+    () => () => {
+      sends.unsent = null;
+    },
+    [],
+  );
+
+  if (phone !== null) {
+    return <Sender phone={phone} {...shown} />;
+  }
+
+  return sends.unsent === null ? null : <p class="send">{NOT_SENT} Try again once the phone is connected.</p>;
 }
 
 /**
@@ -419,12 +474,14 @@ export function SendToPhone(shown: Shown) {
  * is ticked live here, so they go with the phone: a dialog open as the phone is let go does not open itself again when
  * one is held.
  */
-function Sender({ phone, own, hidden, order }: Shown & { phone: Phone }) {
+function Sender({ phone, folded, own, hidden, order }: Shown & { phone: Phone }) {
   const { run } = useStore(sends);
-  const [view, setView] = useState<View>('shut');
+
+  // Not in a folded panel, where the dialog would hold the page while nothing of it can be seen.
+  const [view, setView] = useState<View>(() => (sends.again(phone.serial) && !folded ? 'again' : 'shut'));
 
   // The keys ticked while the filters are picked, starting from the last send's.
-  const [picking, setPicking] = useState<readonly string[]>([]);
+  const [picking, setPicking] = useState<readonly string[]>(loadPicked);
 
   const running = run !== null && run.said === null;
 
@@ -453,8 +510,9 @@ function Sender({ phone, own, hidden, order }: Shown & { phone: Phone }) {
       </p>
       <SendDialog view={view} onShut={shut}>
         {/* The filters are composed only while they are picked, so a page that never sends composes none for it. */}
-        {view === 'picking' && (
+        {(view === 'picking' || view === 'again') && (
           <Picking
+            again={view === 'again'}
             offered={offers(own, hidden, order)}
             picking={picking}
             onPick={setPicking}

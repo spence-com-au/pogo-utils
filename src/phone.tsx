@@ -32,7 +32,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { AUTO_HOLD_KEY, AutoHold, loadAutoHold, storeAutoHold } from './auto-hold.js';
 import { putBack } from './battle/awake.js';
-import { leftAt, loadChunk, unloadedAdvice } from './chunks.js';
+import { leave, leftAt, loadChunk, unloadedAdvice } from './chunks.js';
 import type { About } from './core/adb.mts';
 import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone as Held } from './core/browser/webusb.js';
@@ -109,17 +109,6 @@ const PRESSED = `${KEY_PREFIX}phone:pressed`;
 
 /** The press this page was reloaded for: it goes on with the demo phone's, and asks for Connect to be pressed again. */
 const pressed = leftAt(PRESSED);
-
-/** Leaves a press for the page a reload brings, as `loadChunk`'s `carry`: it answers whether the browser kept it. */
-const leave = (press: 'connect' | 'demo') => async () => {
-  try {
-    sessionStorage.setItem(PRESSED, press);
-
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 /** Said after a reload for a press of Connect, since only a press has the browser show its chooser. */
 const ONCE_MORE = { message: 'The page had to load again first. Press Connect once more.' };
@@ -776,7 +765,7 @@ export function Phone() {
       }
 
       setStatus({ message: 'Pick the phone in the browser’s chooser, then allow USB debugging on it…' });
-      const { connect } = await panelChunk(() => import('./core/browser/webusb.js'), leave('connect'));
+      const { connect } = await panelChunk(() => import('./core/browser/webusb.js'), leave(PRESSED, 'connect'));
       const picked = await connect();
 
       // The chooser dismissed, or a phone picked in it that this page still has claimed, as one disconnected a moment
@@ -860,7 +849,7 @@ export function Phone() {
     setStatus(null);
 
     try {
-      const { demoPhone } = await panelChunk(() => import('./demo-phone.js'), leave('demo'));
+      const { demoPhone } = await panelChunk(() => import('./demo-phone.js'), leave(PRESSED, 'demo'));
 
       // Asked again once the module is in, which a first use waits on: a phone picked in the chooser meanwhile is real,
       // and `hold` would close it, or have 📱 forget that it is in a battle.
