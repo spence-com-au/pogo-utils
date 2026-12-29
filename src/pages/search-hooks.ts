@@ -31,7 +31,7 @@ const STALE = 60 * 60 * 1000;
  * `STALE`: as the page comes back into view, or on a timer where it never left it.
  */
 export function useExport(editing: boolean) {
-  const { rows } = useInventory();
+  const { rows, restoring } = useInventory();
   const [data, setData] = useState<GameData | null>(null);
   const held = rows !== null;
 
@@ -70,6 +70,9 @@ export function useExport(editing: boolean) {
   return {
     rows,
     data,
+
+    /** Whether the export kept from an earlier visit is still being read back, so there is none open yet. */
+    restoring,
 
     /**
      * The costumes, forms, nicknames, tags, events, balls and backgrounds the export holds, which the values of the
