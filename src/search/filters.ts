@@ -455,18 +455,11 @@ export function relaid<T extends State>(state: T, view: View, filters: Views): T
 }
 
 /**
- * What a search's tail has to say once filters it names are opened up into what they hold, which leaves `tree`: what
- * only they said of the view as well, so that its finds stay laid out as they were.
+ * What a search's tail has to say once filters it names are opened up into what they hold, which leaves `tree`: what it
+ * said, and what they said that the filters named there now do not, so that its finds stay laid out as they were.
  */
-export function saidOpened(search: Boxed, tree: Node, filters: Views): Partial<View> {
-  const before = sayingOf(search, filters);
-  const after = sayingOf({ ...search, tree }, filters);
-
-  return {
-    group: after.group === undefined ? before.group : search.said.group,
-    sort: after.sort === undefined ? before.sort : search.said.sort,
-  };
-}
+export const saidOpened = (search: Boxed, tree: Node, filters: Views): Partial<View> =>
+  firstSaid(search.said, unrepeated({ tree, said: sayingOf(search, filters) }, filters));
 
 /** What a tail after `tree` says but for each part that only repeats what the filters named there say. */
 export function unrepeated({ tree, said }: Boxed, filters: Views): Partial<View> {

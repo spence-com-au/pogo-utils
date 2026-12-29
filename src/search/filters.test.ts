@@ -69,7 +69,7 @@ import {
   type State,
 } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
-import { emptyTree, type Node } from './tree.js';
+import { emptyTree, update, type Node } from './tree.js';
 import { emptyView, writeTail, type View } from './view.js';
 
 let storage: FakeStorage;
@@ -946,6 +946,31 @@ test('a filter opened up leaves its view in the tail, but for what a filter stil
   expect(open('filter(Mine) | sort by name')).toBe('shiny | group by species, form | sort by name');
   expect(open('filter(Outer) | sort by name')).toBe('filter(Mine) & lucky | sort by name');
   expect(open('filter(Apex) | sort by name')).toMatch(/ \| sort by name$/);
+});
+
+test('a filter opened up keeps its view over what a filter still named says instead', () => {
+  const inner = viewed('Inner', 'shiny | group by form | sort by name');
+  const outer = viewed('Outer', 'filter(Inner) & lucky | group by species | sort by !cp');
+  const filters = views([inner, outer]);
+  const known = lookup([inner, outer]);
+
+  /** The search with the filter its first pill names opened up, and whether its finds are laid out as they were. */
+  const open = (typed: string) => {
+    const was = page(typed);
+    const tree = update(was.tree, [0], (node) => opened(node, known) ?? node);
+    const now = { ...was, tree, said: saidOpened(was, tree, filters) };
+
+    expect(viewIn(now, filters), typed).toEqual(viewIn(was, filters));
+
+    return boxed(now);
+  };
+
+  // One it names itself, and one beside it.
+  expect(open('filter(Outer)')).toBe('filter(Inner) & lucky | group by species | sort by !cp');
+  expect(open('filter(Inner) & filter(Outer)')).toBe('shiny & filter(Outer) | group by form | sort by name');
+
+  // Each part on its own.
+  expect(open('filter(Outer) | sort by hp')).toBe('filter(Inner) & lucky | group by species | sort by hp');
 });
 
 test('a filter saved over itself keeps the view of the one whose search takes the place of its name', () => {
