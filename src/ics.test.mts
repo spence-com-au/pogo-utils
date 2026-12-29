@@ -127,7 +127,7 @@ test('icsDate takes a zoneless datetime inside a daylight-saving spring-forward 
 
 test('the description links to the event on the map when there are routes for it', () => {
   const { DESCRIPTION } = props(event({ eventID: 'a b', link: 'https://example.com/e' }), {
-    'a b': { routes: 2, waypoints: 0 },
+    'a b': { routes: 2, waypoints: 0, countries: ['Japan'] },
   });
 
   expect(DESCRIPTION).toContain(`${SITE}/${toHash('map', 'event=a%20b')}`);

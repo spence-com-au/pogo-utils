@@ -162,20 +162,20 @@ test('a route needs two points to draw, and an emptied one is skipped rather tha
   expect(problemsIn(emptied)).toEqual(['t.gpx: has no <trk> or <wpt>']);
 });
 
-test('the event index counts routes and waypoints apart, in sorted order', () => {
-  const tagged = (name: string) => ext(`${AUSTRALIA}<pgr:event>${name}</pgr:event>`);
+test('the event index counts routes and waypoints apart and names each country once, in sorted order', () => {
+  const tagged = (name: string, country = AUSTRALIA) => ext(`${country}<pgr:event>${name}</pgr:event>`);
   const body =
     trk(`<name>A</name>${tagged('an-event')}`, 2) +
     wpt(`<name>B</name>${tagged('an-event')}`) +
-    wpt(`<name>C</name>${tagged('an-event')}`);
+    wpt(`<name>C</name>${tagged('an-event', '<pgr:country>Japan</pgr:country>')}`);
   const { eventIndex, entryCount } = entryProblems([{ fileName: 't.gpx', contents: gpx(body) }], TABLES);
 
   expect(entryCount).toBe(3);
-  expect(eventIndex.get('an-event')).toEqual({ routes: 1, waypoints: 2 });
+  expect(eventIndex.get('an-event')).toEqual({ routes: 1, waypoints: 2, countries: ['Australia', 'Japan'] });
 
   const index = new Map([
-    ['b', { routes: 1, waypoints: 0 }],
-    ['a', { routes: 0, waypoints: 1 }],
+    ['b', { routes: 1, waypoints: 0, countries: [] }],
+    ['a', { routes: 0, waypoints: 1, countries: [] }],
   ]);
 
   expect(Object.keys(JSON.parse(entriesByEvent(index)))).toEqual(['a', 'b']);

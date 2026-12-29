@@ -31,7 +31,7 @@ import { fetchOk, PATIENCE_MS } from './core/fetch-ok.mts';
 import { contains } from './pokemon/names.js';
 import { Store, useStore } from './store.js';
 
-import type { FeedEvent } from './types.js';
+import type { FeedEvent, RouteIndex } from './types.js';
 
 /** The three reveals at the foot of the Events page's filter panel, which are a session's rather than saved. */
 export interface Reveals {
@@ -44,8 +44,9 @@ export const NOTHING_REVEALED: Readonly<Reveals> = { showPast: false, showUndate
 
 /**
  * What the cards view is drawing under beyond the saved type filters: the reveals, the search term, the minute it last
- * read the clock and the types unhidden for the visit. The Events page publishes its own while it is open; every other
- * tab has none of these, and reads as nothing revealed, nothing typed, nothing unhidden and the time it asks.
+ * read the clock, the types unhidden for the visit and the route index the search reads countries from. The Events page
+ * publishes its own while it is open; every other tab has none of these, and reads as nothing revealed, nothing typed,
+ * nothing unhidden and the time it asks.
  */
 export interface CardsFilter {
   reveals: Reveals;
@@ -59,6 +60,22 @@ export interface CardsFilter {
    * it would be saved by the next chip that writes that set back.
    */
   unhidden?: ReadonlySet<string>;
+
+  /** The countries of each event's places on the Map, among its counts. Without it, a search finds none by country. */
+  routeIndex?: RouteIndex;
+}
+
+/**
+ * Whether a search finds an event: by its name, by its type as the badge on its card gives it or by a country the Map
+ * has a place for it in. A route index the browser cached before it held countries has none to find it by.
+ */
+export function matches(
+  { eventID, name, heading, eventType }: ParsedEvent,
+  { search, routeIndex }: Pick<CardsFilter, 'search' | 'routeIndex'>,
+) {
+  const countries = routeIndex?.[eventID]?.countries ?? [];
+
+  return [name, heading || eventType, ...countries].some((text) => contains(text, search));
 }
 
 /**
@@ -116,7 +133,7 @@ export function admits(
   ev: ParsedEvent,
   prefs: Prefs,
   hidden: ReadonlySet<string>,
-  { reveals, search, unhidden }: Pick<CardsFilter, 'reveals' | 'search' | 'unhidden'>,
+  { reveals, search, unhidden, routeIndex }: Omit<CardsFilter, 'now'>,
 ) {
   if (hidden.has(ev.eventType) && !unhidden?.has(ev.eventType)) {
     return false;
@@ -126,7 +143,7 @@ export function admits(
     return false;
   }
 
-  return contains(ev.name, search);
+  return matches(ev, { search, routeIndex });
 }
 
 /**
@@ -172,7 +189,7 @@ export function matchesHiddenByType(
   events: readonly ParsedEvent[],
   prefs: Prefs,
   hidden: ReadonlySet<string>,
-  filter: Pick<CardsFilter, 'reveals' | 'search' | 'unhidden'>,
+  filter: Omit<CardsFilter, 'now'>,
 ) {
   if (filter.search.trim() === '') {
     return [];
