@@ -249,9 +249,9 @@ test('the per-view sets are read sparsely', () => {
 });
 
 /**
- * A `__proto__` name, which `JSON.parse` answers as an own key, from an imported site backup or a sibling on the shared
- * origin. Written raw rather than through `store`, since `JSON.stringify` of a literal would never carry it: the
- * literal form sets the prototype rather than naming a key.
+ * A `__proto__` name, which `JSON.parse` answers as an own key, from an imported site backup. Written raw rather than
+ * through `store`, since `JSON.stringify` of a literal would never carry it: the literal form sets the prototype rather
+ * than naming a key.
  */
 test('a __proto__ view name cannot poison the per-view record, and saving still works', () => {
   storage.setItem(KEYS.hiddenByView, '{"__proto__":["raid-hour"],"cards":["community-day"]}');

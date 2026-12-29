@@ -2,9 +2,8 @@
  * A `localStorage` for a test: the members the preference readers and the site backup's transport use, over a Map, plus
  * the ways it fails — `throws`, which makes every call raise as a browser in private mode does, `refusesWrites`, which
  * raises on `setItem` alone while reads still answer, and `room`, which does so for what does not fit. The first two
- * are not interchangeable: quota is per origin, so a store another site on the origin has filled is one this app can
- * read for good but never write, and a reader whose preferences are only readable is the case a migration that moves
- * rather than reads through would lose.
+ * are not interchangeable: a full store is one this app can still read but not write, and a reader whose preferences
+ * are only readable is the case a migration that moves rather than reads through would lose.
  *
  * Installed as the global rather than injected, because `localStorage` being a global is the thing under test: a
  * parameter would let a test reach a state the page cannot.
