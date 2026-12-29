@@ -26,6 +26,7 @@ import { OptionError, readOptions, type Asked } from '../tools/battle/options.mt
 import { PARTY, summary, type Fight, type Side } from '../tools/battle/reporter.mts';
 import { noBattles, noWebUsb } from '../core/browser/usb-support.js';
 import { type Image } from '../core/png.mts';
+import { UsbDebugging } from '../usb-debugging.js';
 
 /**
  * Why this browser cannot connect a phone, and why it cannot play a battle on any, or null where it can: fixed for the
@@ -395,8 +396,11 @@ export default function BattlePage({ query: fragment }: { query: string }) {
         <h1 class="sr">Battle</h1>
         <p class="sub">
           Play Team Leader training or GO Battle League battles on an Android phone.{' '}
-          {currentPlatform() === 'other' &&
-            `Plug it in by USB with USB debugging on${unplayable === null ? ', or try the demo phone' : ''}. `}
+          {currentPlatform() === 'other' && (
+            <>
+              Plug it in by USB with <UsbDebugging /> on{unplayable === null && ', or try the demo phone'}.{' '}
+            </>
+          )}
           The page watches the screen and taps through each battle and the menus between them, starting from the map or
           anywhere in between.
         </p>
