@@ -9,8 +9,16 @@ describe('noWebUsb', () => {
 
   it('names a browser to use where this one has no WebUSB', () => {
     expect(noWebUsb({ navigator: {}, isSecureContext: true })).toBe(
-      'This browser can’t connect to a phone. Use Chrome or Edge on a computer or on Android.',
+      'This browser can’t connect to a phone. Use Chrome or Edge.',
     );
+  });
+
+  // Chrome on Android has WebUSB, and an iPad says it is a Mac.
+  it.each([
+    { userAgent: 'Mozilla/5.0 (Linux; Android 10; K)', maxTouchPoints: 5, usb: {} },
+    { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', maxTouchPoints: 5 },
+  ])('sends a phone or a tablet to a computer: $userAgent', (navigator) => {
+    expect(noWebUsb({ navigator, isSecureContext: true })).toBe('Open this page on a computer to connect a phone.');
   });
 
   // Chrome hides `navigator.usb` outside a secure context, so a LAN address looks like a browser without it.

@@ -18,6 +18,7 @@ import { greyed } from '../focus.js';
 import { DEMO_BATTLE } from '../generated.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import { usePhoneTurn, whereabouts } from '../phone-turn.js';
+import { currentPlatform } from '../platform.js';
 import { capitalise } from '../pokemon/names.js';
 import { replaceQuery } from '../router.js';
 import { LEADERS, LEAGUES, type Mode } from '../tools/battle/menus.mts';
@@ -391,9 +392,11 @@ export default function BattlePage({ query: fragment }: { query: string }) {
       <header class="page">
         <h1 class="sr">Battle</h1>
         <p class="sub">
-          Play Team Leader training or GO Battle League battles on an Android phone. Plug it in by USB with USB
-          debugging on{unplayable === null && ', or try the demo phone'}. The page watches the screen and taps through
-          each battle and the menus between them, starting from the map or anywhere in between.
+          Play Team Leader training or GO Battle League battles on an Android phone.{' '}
+          {currentPlatform() === 'other' &&
+            `Plug it in by USB with USB debugging on${unplayable === null ? ', or try the demo phone' : ''}. `}
+          The page watches the screen and taps through each battle and the menus between them, starting from the map or
+          anywhere in between.
         </p>
       </header>
 
