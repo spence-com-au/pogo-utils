@@ -71,7 +71,7 @@ export const backupName = (when: Date) => `pogo-utils-backup-${dated(when)}.json
  * The keys `storage` holds, in whatever order it lists them. Enumerated rather than named, so a key some later page
  * persists is carried without this module ever learning what it is called.
  */
-export const keysOf = (storage: Storage): string[] =>
+const keysOf = (storage: Storage): string[] =>
   Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter((key) => key !== null);
 
 /** What a backup file holds: the keys to write, and each database to replace by its name. */
