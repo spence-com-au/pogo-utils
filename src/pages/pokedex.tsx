@@ -866,6 +866,14 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       </nav>
 
       <main class="dex">
+        {/* What the sheet draws an empty tile's picture through: one flat colour, wherever the picture has any. */}
+        <svg class="defs" width="0" height="0" aria-hidden="true">
+          <filter id="silhouette">
+            <feFlood />
+            <feComposite in2="SourceAlpha" operator="in" />
+          </filter>
+        </svg>
+
         {rows === null && unread !== null && (
           <div class="unread">
             <UnreadExport button="ghost" focus=".dexbar .mine" />
@@ -888,6 +896,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             const { shiny } = entry.slots;
             const got = shiny.length - missingOf(entry, 'shiny', marks).length;
             const tally = countingForms && shiny.length > 1 ? `, ${got} of ${shiny.length} shiny forms registered` : '';
+
+            // The plain picture where no shiny is out, since some species have no other and the shape is the same.
+            const picture = spriteOf(entry.dex, state.mode === 'shiny' && slots.length > 0, icons);
 
             // A link, so that the browser can open it in a new tab, but for while a press marks.
             const Tile = marking ? 'button' : 'a';
@@ -937,14 +948,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                   }}
                 >
                   {/*
-                   * The game draws a tile as the picture and the number, and an empty one as the number alone. The
-                   * label leads with that number, so a voice command can name the tile by what it shows, and adds the
-                   * species and whether the slot is filled, which the picture says to the eye. Marking draws the
-                   * picture on an empty one too, faintly, since a number alone does not say what is being marked.
+                   * The game draws a tile as the picture and the number, and an empty one as the picture's silhouette
+                   * and the number, which the sheet makes of the same picture. One never seen is the number alone
+                   * there, but the page does not know what the reader has seen. The label leads with that number, so a
+                   * voice command can name the tile by what it shows, and adds the species and whether the slot is
+                   * filled, which the picture says to the eye.
                    */}
-                  {(filled || (marking && slots.length > 0)) && (
-                    <Sprite src={spriteOf(entry.dex, state.mode === 'shiny', icons)} size={112} />
-                  )}
+                  <Sprite src={picture} size={112} />
                   {owned && (
                     <span class="caught" aria-hidden="true">
                       ✓
