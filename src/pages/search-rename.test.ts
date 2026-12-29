@@ -152,15 +152,20 @@ test('its own name in another case or with a sign asks nothing, and a built-in k
   storeOwnFilters([foder]);
   storeOrder(['own:tradefoder', 'builtin:apex']);
 
-  for (const [from, to, key] of [
+  for (const [from, to, key, ...told] of [
     ['Trade foder', 'trade FODER', 'own:tradefoder'],
     ['trade FODER', 'Trade foder ✨', 'own:tradefoder✨'],
-    ['Trade foder ✨', 'Nundo', 'own:nundo'],
+    [
+      'Trade foder ✨',
+      'Nundo',
+      'own:nundo',
+      'The site has a filter called Nundo. Searches that use that name will use yours instead.',
+    ],
   ] as const) {
     const { type, save, says, named } = renaming(from);
 
     type(to);
-    expect(says(), to).toEqual(['Save']);
+    expect(says(), to).toEqual([...told, 'Save']);
     save();
     expect(loadOwnFilters(), to).toEqual([{ ...foder, label: to }]);
     expect(loadOrder(), to).toEqual([key, 'builtin:apex']);

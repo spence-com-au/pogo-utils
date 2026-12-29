@@ -385,3 +385,29 @@ test('the saving dialog tells a screen reader that a name is taken, in a line it
   expect(said('Shiny gifts')).toBe('This replaces your filter with that name.');
   expect(said('Shiny gifts 2')).toBe('');
 });
+
+test('a name that is one of the site’s own is told of as it is typed, and saved without a question', () => {
+  const dialog = saving([]);
+
+  const told = (label: string) => [
+    `The site has a filter called ${label}. Searches that use that name will use yours instead.`,
+    'Save',
+  ];
+
+  dialog.type('nundo');
+  expect(dialog.says()).toEqual(told('Nundo'));
+  dialog.type(' legacy  moves');
+  expect(dialog.says()).toEqual(told('Legacy moves'));
+  dialog.type('Nundos');
+  expect(dialog.says()).toEqual(['Save']);
+
+  dialog.type('nundo');
+  dialog.press();
+  expect(dialog.kept()).toEqual(['nundo q=A1_Tlucky']);
+
+  // The reader's own is the one being replaced.
+  const again = saving([{ label: 'Nundo', fragment: 'q=A1_Tshiny' }]);
+
+  again.type('Nundo');
+  expect(again.says()).toEqual(['This replaces your filter with that name.', 'Save']);
+});

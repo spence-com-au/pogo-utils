@@ -299,9 +299,9 @@ saved as Tradeable is saved with what Tradeable held in place of its name, which
 search naming a filter you do not have cannot be saved under that name. Names are matched ignoring case, spaces and
 punctuation, so saving one as mr mime asks before it replaces your Mr. Mime. Symbols and emoji count, so Nidoran♂ and
 Nidoran♀ are two filters; `filter(Nidoran)` finds the one saved first where none has just that name. Where one of yours
-shares a built-in's name, yours wins, and a hidden filter still works. Typed in the box, a reference lays the results
-out as its filter does as well, where the view tail below does not say otherwise. A name this browser holds no filter
-under, such as one you have removed, is a dashed pill that turns Copy off.
+shares a built-in's name, yours wins, which the dialog says as you name it, and a hidden filter still works. Typed in
+the box, a reference lays the results out as its filter does as well, where the view tail below does not say otherwise.
+A name this browser holds no filter under, such as one you have removed, is a dashed pill that turns Copy off.
 
 **A link has the search of each of your own filters it names**, at its end, as `f=transfer.A2_O2_Tstar0_Tstar1_T!shiny`,
 with that of any other of yours inside it put in. A built-in goes by its name alone, since every browser has it. So the
