@@ -739,14 +739,36 @@ test('a name only its signs tell from another finds the species Compact writes f
   expect(found('hooh')).toEqual([250]);
   expect(found('!nidoran♀')).toEqual([32, 250, 163, 25]);
 
-  // The signs of the name typed are no part of a nickname.
-  expect(ask('nidoran♀', { ...PIKACHU, nickname: 'Nidoran' })).toBe('yes');
+  // Only a species is found without its sign.
+  expect(ask('nidoran♀', { ...PIKACHU, nickname: 'Nidoran' })).toBe('no');
 });
 
-test('a name is folded as the suggestions fold it, and text that folds to nothing is matched as typed', () => {
-  const mime: Row = { ...PIKACHU, species: 'Mr. Mime', dex: 122, nickname: 'ミミ', tags: ['My Tag'] };
+test('a nickname and a tag are compared as written but for their case, as the game compares them', () => {
+  // Each search and what it found in the game on 2026-12-29 (#2575).
+  const names = ['Keep', '★Keep', 'José', '★Maybe', 'My Tag'];
+  const rows = names.map((name, at): Row => ({
+    ...PIKACHU,
+    nickname: null,
+    tags: [],
+    ...(at < 3 ? { nickname: name } : { tags: [name] }),
+  }));
+  const found = (query: string) => names.filter((_, at) => ask(query, rows[at] ?? PIKACHU) === 'yes');
 
-  expect(ask('mrmime & #mytag', mime)).toBe('yes');
+  expect(found('keep')).toEqual(['Keep']);
+  expect(found('★keep')).toEqual(['★Keep']);
+  expect(found('!keep')).toEqual(['★Keep', 'José', '★Maybe', 'My Tag']);
+  expect(found('jose')).toEqual([]);
+  expect(found('#maybe')).toEqual([]);
+  expect(found('#mytag')).toEqual([]);
+
+  expect(found('JOSÉ')).toEqual(['José']);
+  expect(found('#★may, #my t')).toEqual(['★Maybe', 'My Tag']);
+});
+
+test('a species is folded as the suggestions fold it, and text that folds to nothing is matched as typed', () => {
+  const mime: Row = { ...PIKACHU, species: 'Mr. Mime', dex: 122, nickname: 'ミミ' };
+
+  expect(ask('mrmime', mime)).toBe('yes');
   expect(ask('ミミ', mime)).toBe('yes');
   expect(ask('ピカ', mime)).toBe('no');
 });

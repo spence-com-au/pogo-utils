@@ -6,15 +6,14 @@
 import { expect, test } from 'vitest';
 
 import { all, any, named, treeOf } from '../testing/search.js';
-import type { Owned } from './complete.js';
 import { SPECIES_NAMES } from './species.js';
 import { unknownNames } from './unknown-names.js';
 
 const QUIET = { names: [], family: false, unjoined: [] };
 
 /** What is said of a typed search, without what is not. */
-function said(query: string, owned?: Owned) {
-  const { names, family, unjoined } = unknownNames(treeOf(query), owned);
+function said(query: string, rows?: Parameters<typeof unknownNames>[1]) {
+  const { names, family, unjoined } = unknownNames(treeOf(query), rows);
 
   return { ...(names.length > 0 && { names }), ...(family && { family }), ...(unjoined.length > 0 && { unjoined }) };
 }
@@ -32,7 +31,7 @@ test('a name no Pokémon has is found, wherever it is in the search and once how
 test('a family no Pokémon has is told apart, a `+` finding neither a nickname nor a tag', () => {
   expect(said('+pikchu')).toEqual({ names: ['pikchu'], family: true });
   expect(said('pikchu, +pikchu')).toEqual({ names: ['pikchu'], family: true });
-  expect(said('+keepers', { nickname: ['Keepers'], tag: ['Keepers'] })).toEqual({ names: ['keepers'], family: true });
+  expect(said('+keepers', [{ nickname: 'Keepers', tags: ['Keepers'] }])).toEqual({ names: ['keepers'], family: true });
 });
 
 test('terms with only a space between them are found with the `&` put in, and not as a name as well', () => {
@@ -77,12 +76,18 @@ test('nothing is said of any species the list offers, nor of its family', () => 
 });
 
 test('nothing is said of the start of a nickname in the open export or the whole of a tag there', () => {
-  const owned = { nickname: ['Beefy', 'Shiny Legendary', 'ボス'], tag: ['Raid Team'] };
+  const rows = [
+    ...['Beefy', 'Shiny Legendary', 'ボス', '★Keep', 'José'].map((nickname) => ({ nickname, tags: [] })),
+    { nickname: null, tags: ['Raid Team'] },
+  ];
 
-  for (const query of ['bee', 'BEEFY', 'shiny leg', 'shiny legendary', 'ボ', 'raid team']) {
-    expect(said(query, owned), query).toEqual({});
+  for (const query of ['bee', 'BEEFY', 'shiny leg', 'shiny legendary', 'ボ', '★keep', 'josé', 'raid team']) {
+    expect(said(query, rows), query).toEqual({});
   }
 
   // A tag is found by its whole name alone, and a nickname by its start.
-  expect(said('raid te, eefy', owned)).toEqual({ names: ['raid te', 'eefy'] });
+  expect(said('raid te, eefy', rows)).toEqual({ names: ['raid te', 'eefy'] });
+
+  // Both as written, so these find nothing in the results either.
+  expect(said('keep, jose, raidteam', rows)).toEqual({ names: ['keep', 'jose', 'raidteam'] });
 });

@@ -485,9 +485,14 @@ test('a word behind a `#` is offered the export’s tags, and one behind any mar
   expect(everyAt('#ke|', owned)).toEqual([{ writes: '#Keepers', label: 'Keepers', kind: 'Tag', note: 'Tag' }]);
   expect(take('shiny & !#ke|', '#Keepers', owned)).toBe('shiny & !#Keepers|');
 
-  // A tag's punctuation is written as a space, and the tag that is a term is offered as the term alone.
-  expect(written('#pvp|')).toEqual(['#PvP Great']);
-  expect(written('#|')).toEqual(['#', '#remote trade', '#Keepers', '#PvP Great']);
+  // A tag is written up to its punctuation, which no search can hold, and the row says that it finds more.
+  expect(everyAt('#pvp|', owned)).toEqual([
+    { writes: '#PvP', label: 'PvP:Great', kind: 'Tag', note: 'Tag', help: 'Finds every tag that starts with `PvP`.' },
+  ]);
+
+  // The tag that is a term is offered as the term alone, and one with nothing in front of its punctuation not at all.
+  expect(written('#|')).toEqual(['#', '#remote trade', '#Keepers', '#PvP']);
+  expect(everyAt('#best|', { tag: ['!Best', '"Best"'] }).map((row) => row.writes)).toEqual(['#"Best"']);
 
   // With no export open there is nothing to offer, and no Pokémon is offered in its place.
   expect(writes('#ke')).toEqual([]);
@@ -777,9 +782,9 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
   expect(take('event(com|)', 'Community Day Snivy', owned)).toBe('event(Community Day Snivy)|');
   expect(everyAt('event("go|)', owned)).toMatchObject([{ label: 'Only "GO Fest 2026"', writes: '"GO Fest 2026"' }]);
 
-  // A tag atom is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
+  // A tag atom is offered the tags, each written up to its punctuation, as after a `#`.
   expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);
-  expect(take('tag(pv|)', 'PvP Great', owned)).toBe('tag(PvP Great)|');
+  expect(take('tag(pv|)', 'PvP', owned)).toBe('tag(PvP)|');
 
   // All of them before anything is typed; then those starting with what was, ahead of those that hold it.
   expect(offeredAt('costume(|', owned).map((row) => row.label)).toEqual(['Holiday 2022', 'GO Fest 2026 Cap Red']);
@@ -2205,12 +2210,14 @@ test('a name is offered in quotes only where that finds no other name in the lis
 
   const nicknamed = (nickname: string) => ({ nickname });
   const tagged = (tag: string) => ({ tags: [tag] });
-  const alone = ['Bee', 'Bee Two', 'Keepers'].map((name) => [`Only "${name}"`, [name]]);
+  const alone = (of: string[]) => of.map((name) => [`Only "${name}"`, [name]]);
 
-  expect(found('nickname(|', nicknamed)).toEqual(alone.slice(0, 1));
-  expect(found('nickname("|', nicknamed)).toEqual(alone);
-  expect(found('tag(|', tagged)).toEqual(alone.slice(0, 1));
-  expect(found('tag("|', tagged)).toEqual(alone);
+  expect(found('nickname(|', nicknamed)).toEqual(alone(['Bee']));
+  expect(found('nickname("|', nicknamed)).toEqual(alone(['Bee', 'Bee Two', 'Keepers']));
+
+  // A tag is compared as written, so in quotes each finds itself alone.
+  expect(found('tag(|', tagged)).toEqual(alone(['Keep', 'Bee']));
+  expect(found('tag("|', tagged)).toEqual(alone(names));
 
   // In quotes the game master's name finds a form as well: `"S"` finds Lugia's Apex form, and `"Hero"` Zacian's.
   const formed = (form: string[]) => everyAt('form("|', { form }).map(({ label }) => label);
@@ -2250,7 +2257,7 @@ test('a name is offered in quotes too where its atom, comparing as it searches, 
   // A hyphen is found by a space, so `ace b` finds both of these.
   expect(labels('nickname(|', { nickname: ['Ace B', 'Ace-B Two'] })).toEqual(['Ace B', 'Only "Ace B"', 'Ace-B Two']);
 
-  // A tag that folds to nothing is compared as typed, or it would be the start of every tag.
+  // A tag of signs alone is the start only of those written with them.
   expect(labels('tag(|', { tag: ['🔥', 'Keep', 'Upkeep'] })).toEqual(['🔥', 'Keep', 'Upkeep']);
   expect(labels('tag(|', { tag: ['🔥', 'Keep', '🔥🔥'] })).toEqual(['🔥', 'Only "🔥"', 'Keep', '🔥🔥']);
 });
@@ -2360,6 +2367,38 @@ test.each(Object.keys(PUNCTUATION))('the row for a nickname with `%s` between tw
 
   expect(row?.label).toBe(nickname);
   expect(tree !== null && ROWS[0] && JUDGE(tree, { ...ROWS[0], nickname })).toBe('yes');
+});
+
+test('every row for a tag finds it, and one in quotes finds it alone', () => {
+  const names = ['Keep', '★Keep', 'José', 'PvP:Great', 'PvP:Ultra', '!Best', '"Ace"', '"Ace', 'My Tag', 'MyTag'];
+  const [holder] = ROWS;
+
+  const finds = (search: string) => {
+    const { tree, error } = read(search);
+
+    return error ?? names.filter((tag) => tree && holder && JUDGE(tree, { ...holder, tags: [tag] }) === 'yes');
+  };
+
+  // Both quoted tags are one name to an atom.
+  const aces = ['"Ace"', '"Ace'];
+
+  for (const { label, writes: value } of everyAt('tag(|', { tag: names })) {
+    const [, only] = /^Only "(.*)"$/.exec(label) ?? [];
+
+    if (only === undefined) {
+      expect(finds(`tag(${value}`), label).toContain(label);
+    } else {
+      expect(finds(`tag(${value}`), label).toEqual(aces.includes(only) ? aces : [only]);
+    }
+  }
+
+  for (const name of names) {
+    const row = everyAt('#|', { tag: [name] }).find(({ label }) => label === name);
+
+    expect(row === undefined ? null : finds(row.writes), name).toEqual(
+      name === '!Best' ? null : expect.arrayContaining([name]),
+    );
+  }
 });
 
 test('every row for a name of nothing but signs finds it, and one in quotes finds it alone', () => {

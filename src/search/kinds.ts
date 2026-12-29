@@ -127,7 +127,7 @@ text.help = 'Type part of a name between the brackets.';
 
 /**
  * A text value matched against the start of a name, as the game's `#keep` finds a tag called `Keepers`. Handed on as
- * typed, for `starts` to fold as it folds a typed `#keep`.
+ * typed, since a family's name is folded by `starts` and a tag's is compared as written.
  */
 export function prefix(value: string): string {
   return value;
@@ -136,9 +136,17 @@ export function prefix(value: string): string {
 prefix.help = 'Type a name, or the start of one, between the brackets.';
 
 /**
- * Whether a name starts with what was typed, folded as the Search page's suggestions fold a name, so `mrmime` finds Mr.
- * Mime. Text the fold leaves nothing of, a Japanese nickname say, is compared as typed instead: folded to nothing, it
- * would be the start of every name.
+ * Whether a nickname or a tag starts with what was typed, in any case but otherwise as written, which is how the game
+ * compares one. In the game on 2026-12-29 (#2575), `keep` found a Pokémon nicknamed `Keep` and not one nicknamed
+ * `★Keep`, which `★keep` found alone and `!keep` left in. Accents and spaces count as signs do: `jose` did not find the
+ * nickname `José`, nor `#maybe` the tag `★Maybe`, nor `#mytag` the tag `My Tag`.
+ */
+export const startsAsWritten = (name: string, typed: string) => name.toLowerCase().startsWith(typed.toLowerCase());
+
+/**
+ * Whether a name the game gives, such as a species' or a move's, starts with what was typed, folded as the Search
+ * page's suggestions fold a name, so `mrmime` finds Mr. Mime. Text the fold leaves nothing of, such as `ミミ`, is
+ * compared as typed instead: folded to nothing, it would be the start of every name.
  */
 export function starts(name: string, typed: string) {
   const asked = fold(typed);
@@ -156,8 +164,8 @@ export const startsSpecies = (species: string, typed: string) =>
   species.split(/[^\p{Letter}\p{Number}]+/u).some((_, at, parts) => starts(parts.slice(at).join(' '), typed));
 
 /**
- * Whether a name is what was typed, all of it, folded as `starts` folds both: an exact `tag("keep")` finds `Keep` and
- * not `Keepers`.
+ * Whether a name is what was typed, all of it, folded as `starts` folds both: an exact `family("mew")` finds Mew's
+ * family and not Mewtwo's.
  */
 export function same(name: string, typed: string) {
   const asked = fold(typed);

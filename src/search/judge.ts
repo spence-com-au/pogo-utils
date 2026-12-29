@@ -22,7 +22,7 @@ import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, inLine, quoted, tagged, type Answer } from './atoms.js';
 import { maybeCostumed } from './costumes.js';
-import { remembered, starts, startsSpecies } from './kinds.js';
+import { remembered, starts, startsAsWritten, startsSpecies } from './kinds.js';
 import { dexOf } from './species.js';
 import { IDS_BY_TERM, NO_SECOND_MOVE, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -903,20 +903,19 @@ export function judging({ rows, data, now }: Collection) {
   }
 
   // What answers for each text read before as a name or a move's name and nothing else, which keeps whether it starts
-  // each species, nickname and move: a list of a hundred is asked about every Pokémon in the export, and finding that
-  // out folds both.
+  // each species and move: a list of a hundred is asked about every Pokémon in the export, and finding that out folds
+  // both.
   const names = new Map<string, (row: Row) => Answer>();
 
   function naming(text: string) {
     const species = reaching(text)?.species;
     const beginsSpecies = remembered((name) => startsSpecies(name, text));
-    const begins = remembered((name) => starts(name, text));
 
     // The start of a species' name, of a later word in it or of a nickname, or the whole of a tag's, where `#`
     // completes one. The export names every tag, so a tag only ever adds a yes.
     return (row: Row): Answer =>
       (species?.has(numberOf(row)) ?? (row.species !== null && beginsSpecies(row.species))) ||
-      (row.nickname !== null && begins(row.nickname)) ||
+      (row.nickname !== null && startsAsWritten(row.nickname, text)) ||
       (row.tags.length > 0 && taggedAs(text, row)) ||
       (row.species === null ? null : false);
   }
@@ -1030,10 +1029,9 @@ export function judging({ rows, data, now }: Collection) {
     }
 
     // A `<` or `>` in front of a whole type is a term, answered above, so what is left is a type half typed, such as
-    // `>wat`. No species' name starts with either mark, but `starts` folds it off and would find Watchog. A nickname or
-    // a tag can start with one, so both are compared as typed.
+    // `>wat`. No species' name starts with either mark, but `starts` folds it off and would find Watchog.
     if (/^[<>]/u.test(text)) {
-      return (row.nickname ?? '').toLowerCase().startsWith(text.toLowerCase()) || taggedAs(text, row);
+      return startsAsWritten(row.nickname ?? '', text) || taggedAs(text, row);
     }
 
     // What a text is read as goes by the text alone, so one that gets here for one Pokémon does for them all.
