@@ -1629,6 +1629,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                 onClick={(event) => {
                   // The button goes, and the map is behind it.
                   passOverSecond(event);
+
                   keepFocus(`#sidebar input[type="search"], [data-entry="${justHidden.id}"]`, '.eye');
                   hide(justHidden);
                 }}
