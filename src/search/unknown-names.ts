@@ -8,10 +8,10 @@ import { fold } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { nameOf } from '../pokemon/species.js';
 import { swallowing } from './clauses.js';
-import type { Owned } from './complete.js';
-import { sameValue, starts } from './kinds.js';
+import { isOwn } from './complete.js';
 import { words } from './parse.js';
 import { isGroup, type Node } from './tree.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 
 /** What `unknownNames` finds, each once whatever its capitals. */
 export interface UnknownNames {
@@ -53,17 +53,10 @@ function areTerms(typed: readonly string[]) {
 }
 
 /**
- * Whether a nickname starts with a name or a tag is it, folded as the results find a nickname. `isOwn` in `complete.ts`
- * folds no signs, since it says which names Copy may spell as the game does, and the game reads each sign.
- */
-const isOwn = (name: string, { nickname = [], tag = [] }: Owned) =>
-  nickname.some((one) => starts(one, name)) || tag.some((one) => sameValue(one) === sameValue(name));
-
-/**
- * The names in a tree that no species has, nor any nickname or tag in the open export, `owned` being what it holds. One
+ * The names in a tree that no species has, nor any nickname or tag in the open export, whose Pokémon `rows` are. One
  * that is terms with the `&` missing is only among those.
  */
-export function unknownNames(tree: Node, owned: Owned = {}): UnknownNames {
+export function unknownNames(tree: Node, rows: readonly Pick<Row, 'nickname' | 'tags'>[] = []): UnknownNames {
   const names = new Map<string, string>();
   const unjoined = new Map<string, string>();
   let family = false;
@@ -80,7 +73,7 @@ export function unknownNames(tree: Node, owned: Owned = {}): UnknownNames {
     const name = kin ? text.slice(1).trim() : text;
 
     // An `@` asks for a move and a `#` for a tag.
-    if (/^[@#]/.test(text) || !isName(text) || inSpecies(name) || (!kin && isOwn(name, owned))) {
+    if (/^[@#]/.test(text) || !isName(text) || inSpecies(name) || (!kin && isOwn(name, rows))) {
       return;
     }
 

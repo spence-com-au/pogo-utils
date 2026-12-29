@@ -653,16 +653,24 @@ test('the tag judge completes a tag’s name as the game’s `#` does, and an un
 
   expect(pikachu.tags).toEqual(['Keepers']);
   expect(judged('tag', 'keepers', pikachu)).toBe(true);
-  expect(judged('tag', 'KÉEP', pikachu)).toBe(true);
+  expect(judged('tag', 'KEEP', pikachu)).toBe(true);
   expect(judged('tag', 'eepers', pikachu)).toBe(false);
   expect(judged('tag', 'keepers 2', pikachu)).toBe(false);
 
-  // Any one of several tags is enough, spaces and punctuation folded away as the game folds them.
-  const pvp = { ...pikachu, tags: ['Keepers', 'PvP:Great'] };
+  // Any one of several tags is enough, each compared as written, as the game compares them (`startsAsWritten`).
+  const pvp = { ...pikachu, tags: ['Keepers', 'PvP Great', '★Best'] };
 
-  expect(judged('tag', 'pvp great', pvp)).toBe(true);
-  expect(judged('tag', 'pvpg', pvp)).toBe(true);
+  expect(judged('tag', 'pvp g', pvp)).toBe(true);
+  expect(judged('tag', '★best', pvp)).toBe(true);
+  expect(judged('tag', 'best', pvp)).toBe(false);
+  expect(judged('tag', 'kéep', pvp)).toBe(false);
+  expect(judged('tag', 'pvpg', pvp)).toBe(false);
   expect(judged('tag', 'great', pvp)).toBe(false);
+
+  // In quotes too, but for the punctuation that the brackets cannot hold.
+  expect(judged('tag', '"best"', pvp)).toBe(false);
+  expect(judged('tag', '"pvp great"', pvp)).toBe(true);
+  expect(judged('tag', '"pvp great"', { ...pikachu, tags: ['PvP:Great'] })).toBe(true);
 
   // Not the nickname, which has an atom of its own.
   expect(judged('tag', 'keepers', { ...byForm('CharmanderNormal'), nickname: 'Keepers' })).toBe(false);
@@ -674,7 +682,7 @@ test('the tag judge completes a tag’s name as the game’s `#` does, and an un
 });
 
 test('`tag(…)` finds what `#` finds, and Copy writes it as `#`', () => {
-  const rows = [...ROWS, { ...byForm('CharmanderNormal'), tags: ['Remote Trade', 'PvP:Great'] }];
+  const rows = [...ROWS, { ...byForm('CharmanderNormal'), tags: ['Remote Trade', 'PvP Great'] }];
 
   /** The rows a query finds, by where each sits, so two queries' answers can be compared whole. */
   const found = (query: string) => {
@@ -852,7 +860,7 @@ test('a tag value is refused only where the atom cannot hold it, and an emoji is
   expect(read('tag(!!)').error).toMatch(/takes one value/);
   expect(read('tag( )').error).toMatch(/needs a value/);
 
-  // The game's `#🔥` finds a tag starting with the emoji, which folds to nothing, so it is compared as typed.
+  // The game's `#🔥` finds a tag starting with the emoji.
   const fiery = { ...byForm('PikachuNormal'), tags: ['🔥 Keep'] };
 
   expect(judged('tag', '🔥', fiery)).toBe(true);

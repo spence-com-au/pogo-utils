@@ -225,8 +225,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * being read back, since it may hold them.
    */
   const misnamed = useMemo(
-    () => unknownNames(editing || restoring ? emptyState().tree : state.tree, owned),
-    [editing, restoring, state.tree, owned],
+    () => unknownNames(editing || restoring ? emptyState().tree : state.tree, rows ?? []),
+    [editing, restoring, state.tree, rows],
   );
 
   /**

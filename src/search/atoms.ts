@@ -18,11 +18,12 @@
  *
  * **Quotes ask for the whole name.** An atom that looks a name up takes its value in quotes as an exact match:
  * `form(a)` is every form with an `a` in it and `form("A")` Unown's A alone. Folding still applies, so case, accents
- * and punctuation are no part of it, and `species("Nidoran♀")` finds both Nidoran, which `29` and `32` tell apart. The
- * quotes can be straight or curly, as text pasted from a chat app or a document often has the curly kind. They stay on
- * the pill's value, which is what the pill writes back, and only count where they wrap the whole of it, so a nickname
- * with a `"` inside it is still found by `nickname(…)`, and one opened and never closed is refused as a value still
- * being typed. No game term asks for a whole name, so an exact atom is always local-only, `tag("keep")` included.
+ * and punctuation are no part of it, and `species("Nidoran♀")` finds both Nidoran, which `29` and `32` tell apart. Only
+ * a tag is compared as written, as its plain value is: `tag("keep")` finds no `★Keep`. The quotes can be straight or
+ * curly, as text pasted from a chat app or a document often has the curly kind. They stay on the pill's value, which is
+ * what the pill writes back, and only count where they wrap the whole of it, so a nickname with a `"` inside it is
+ * still found by `nickname(…)`, and one opened and never closed is refused as a value still being typed. No game term
+ * asks for a whole name, so an exact atom is always local-only, `tag("keep")` included.
  */
 
 import { type Variant } from '../core/game-master.mts';
@@ -43,7 +44,9 @@ import {
   numberRangeUpTo,
   prefix,
   same,
+  sameValue,
   starts,
+  startsAsWritten,
   text,
   type Kind,
   type Stretch,
@@ -111,7 +114,7 @@ export interface Atom {
  * list's `#{tag}` row notes, so `#keep` finds a tag called `Keepers`. `judge.ts` reads `#keep` by this too, which keeps
  * `tag(keep)` and the `#keep` Copy writes for it finding the same Pokémon.
  */
-export const tagged = (typed: string, row: Row): boolean => row.tags.some((tag) => starts(tag, typed));
+export const tagged = (typed: string, row: Row): boolean => row.tags.some((tag) => startsAsWritten(tag, typed));
 
 /**
  * What an atom's value holds between its quotes, for one written as an exact match, or null for one that is not. The
@@ -398,6 +401,9 @@ const REGISTRY: readonly Atom[] = [
   /*
    * A tag the reader gave the Pokémon, which is the game's `#{tag}` spelt as an atom: `tag(keep)` is `#keep`, judged by
    * the same `tagged` and copied as it. The export names every tag on every Pokémon, so this always answers.
+   *
+   * In quotes a tag is compared as an atom would write it, `sameValue`, since the brackets cannot hold the punctuation
+   * of one called `PvP:Great`.
    */
   {
     ...atom(
@@ -409,7 +415,7 @@ const REGISTRY: readonly Atom[] = [
       },
       prefix,
       (needle, row) => tagged(needle, row),
-      { exact: (typed, row) => row.tags.some((tag) => same(tag, typed)) },
+      { exact: (typed, row) => row.tags.some((tag) => sameValue(tag) === sameValue(typed)) },
     ),
     native: (value) => (quoted(value) === null ? `#${value}` : null),
   },

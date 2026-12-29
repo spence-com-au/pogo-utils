@@ -32,6 +32,7 @@ import {
   remembered,
   sameValue,
   starts,
+  startsAsWritten,
   startsShown,
   startsSpecies,
   text as textNeedle,
@@ -547,8 +548,8 @@ export function completions(typed: string, owned: Owned = {}): Completion[] {
     matched.filter((one) => one.rank >= from && one.rank <= to).map(({ row }) => row);
 
   const tagRows = (sought.startsWith('#') ? nearestFirst(owned.tag ?? [], sought.slice(1)) : [])
-    .map((name) => ({ writes: `#${atomValue(name)}`, label: name, kind: 'Tag' }))
-    .filter(({ writes }) => !IDS_BY_TERM.has(writes.toLowerCase()));
+    .map((name) => ({ writes: `#${tagStart(name)}`, label: name, kind: 'Tag', ...cutHelp(name) }))
+    .filter(({ writes }) => writes !== '#' && !IDS_BY_TERM.has(writes.toLowerCase()));
 
   const species = (MARKED.test(sought) ? [] : suggestions(sought)).map((offer): Completion => {
     const writes = speciesTerm(offer);
@@ -581,6 +582,20 @@ export function completions(typed: string, owned: Owned = {}): Completion[] {
 
   return rows.slice(0, LIMIT).map((row) => (row.opens === undefined ? { ...row, note: row.kind } : row));
 }
+
+/**
+ * As much of a tag's name as a search can hold, up to any of the game's punctuation. The game compares a tag as it is
+ * written and finds it by its start, so `#PvP` finds one called `PvP:Great` where `#PvP Great` finds nothing.
+ */
+function tagStart(name: string) {
+  const end = name.split('').findIndex(breaks);
+
+  return (end === -1 ? name : name.slice(0, end)).trimEnd();
+}
+
+/** What the row of a tag cut short by `tagStart` says, since it finds more than the tag it is labelled with. */
+const cutHelp = (name: string) =>
+  tagStart(name) === name.trimEnd() ? {} : { help: `Finds every tag that starts with \`${tagStart(name)}\`.` };
 
 /** The atoms whose names a word typed on its own is offered, with the kind said beside each. */
 const BY_NAME = [
@@ -955,13 +970,21 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
  *
  * `findsAlone` is whether the value in quotes finds no other, without which an exact row would not find what it says.
  * An exact value is compared as `same` compares one, its signs, spaces and accents folded away, so `"Ace%"` finds
- * `~Ace%` as well.
+ * `~Ace%` as well. A tag is compared as written, so in quotes it finds itself alone.
  *
  * Most species find no other, so `findsMore` walks all thousand of them for each row offered, on every key typed. The
  * names are therefore folded ahead of the checks, and `sameValue`, which is slower still, is asked only of a name the
  * value finds.
  */
 function findingAmong(atom: string, names: readonly string[]) {
+  if (atom === 'tag') {
+    return {
+      findsMore: (name: string) =>
+        names.some((other) => startsAsWritten(other, tagStart(name)) && sameValue(other) !== sameValue(name)),
+      findsAlone: () => true,
+    };
+  }
+
   const byStart = BY_START.has(atom);
   const folds = byStart || atom === 'event' ? fold : folded;
   const reads = folds === folded ? readings : (name: string) => [fold(name)];
@@ -996,9 +1019,7 @@ function findingAmong(atom: string, names: readonly string[]) {
 
       const finds = (other: (typeof all)[number]) =>
         asked === ''
-          ? byStart
-            ? starts(other.name, name)
-            : among(value, [other.name]) === true
+          ? among(value, [other.name]) === true
           : other.texts.some((text) => (byStart ? text.startsWith(asked) : text.includes(asked)));
 
       return all.some((other) => finds(other) && sameValue(other.name) !== value);
@@ -1065,7 +1086,9 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
 
       offered.add(plain.toLowerCase());
 
-      const value = word.atom === 'family' || word.atom === 'species' ? plain.toLowerCase() : plain;
+      const tag = word.atom === 'tag';
+      const lower = word.atom === 'family' || word.atom === 'species';
+      const value = tag ? tagStart(name) : lower ? plain.toLowerCase() : plain;
       const exact = row(
         `"${plain}"`,
         `Only "${name}"`,
@@ -1075,11 +1098,14 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
       // Ahead of `findsMore`, which walks every name.
       const promised = wantsExact && findsAlone(name);
 
-      if (quoting) {
+      // The brackets cannot hold the start of a tag that opens with punctuation or a quote, leaving its whole name.
+      if (quoting || value === '' || /^["“”]/u.test(value)) {
         return promised ? [exact] : [];
       }
 
-      return promised && findsMore(name) ? [row(value, name), exact] : [row(value, name)];
+      const named = row(value, name, tag ? cutHelp(name).help : undefined);
+
+      return promised && findsMore(name) ? [named, exact] : [named];
     });
 }
 
@@ -1646,14 +1672,12 @@ const rowNamed = (typed: string, named: readonly string[] = []) =>
   (PLAIN.test(typed) ? BY_ROW_NAME.get(fold(typed)) : undefined) ?? filterNamed(typed, named);
 
 /** Whether a nickname in the export starts with a word or a tag is it, as the game finds those by it. */
-const isOwn = (typed: string, rows: readonly Row[]) => {
-  const word = typed.toLowerCase();
-
-  return rows.some(
+export const isOwn = (typed: string, rows: readonly Pick<Row, 'nickname' | 'tags'>[]) =>
+  rows.some(
     ({ nickname, tags }) =>
-      nickname?.toLowerCase().startsWith(word) === true || tags.some((tag) => tag.toLowerCase() === word),
+      (nickname !== null && startsAsWritten(nickname, typed)) ||
+      tags.some((tag) => tag.toLowerCase() === typed.toLowerCase()),
   );
-};
 
 /**
  * A word that is the whole name of a row as the row itself, so typing `tagged` asks what taking Tagged does. One of the
