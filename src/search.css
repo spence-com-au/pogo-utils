@@ -1819,8 +1819,8 @@ body[data-page='search'] {
    * runs over the sort beside it, so it stays on screen when the heading wraps the button to the left of a phone. The
    * list of orders hangs from the end of the whole sort for that reason, since its **+** can wrap to either side.
    *
-   * Where the button is comes from `Grouping` in `search-results.tsx`, as an offset in the heading read as the list
-   * opens, so the list stays there when the button moves.
+   * Where the button is comes from `Grouping` in `search-results.tsx` as `--left` and `--top`, its offset in the
+   * heading read as the list opens, so the list stays there when the button moves.
    */
 
   .group-fields,
@@ -1846,6 +1846,8 @@ body[data-page='search'] {
    */
 
   .group-fields {
+    top: var(--top);
+    left: var(--left);
     width: max-content;
     max-width: calc(100vw - 48px);
   }
@@ -2631,17 +2633,98 @@ body[data-page='search'] {
     }
   }
 
-  /**
-   * A phone at 200% page zoom. A Pokémon's detail has no room there for a value beside its label, least of all for the
-   * IV bars, so the label goes above it.
-   */
+  /* A phone at 200% page zoom. */
 
   @media (width <= 280px) {
+    /* Less space at the sides of a panel, and of the results that line up with it, for the words of larger text. */
+    .panel,
+    .results {
+      padding-inline: 8px;
+    }
+
+    .label {
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+
+    /* A heading goes below its icon where it has no room beside it. */
+    .label button.fold,
+    .results-head button.fold {
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
     /* A menu of level names is wider than the pill on its own, where a number box is not. */
     .pill .bounds select {
       max-width: calc(100vw - 114px);
     }
 
+    /**
+     * The results' heading and the names on its buttons break where a line of larger text has no room for them, all but
+     * the Group button's, which it cuts short at any width.
+     */
+    .results-head > h2 {
+      font-size: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .group-by,
+    .results .back,
+    .sort-key {
+      font-size: 12px;
+    }
+
+    .group-by,
+    .results .back,
+    .sort-key .turn {
+      padding-inline: 8px;
+    }
+
+    .results .back,
+    .sort-key {
+      flex-wrap: wrap;
+      justify-content: center;
+      border-radius: 22px;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    /* From one margin of the page to the other at most, wherever the button is, so that a list stays on the screen. */
+    .group-fields,
+    .sort-orders {
+      right: auto;
+      left: -22px;
+      width: max-content;
+      max-width: calc(100% + 44px);
+      padding-inline: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .group-fields label {
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    /* Less space at the sides of a detail too, whose link and Close have a line each where one has no room for both. */
+    .mon-detail .body,
+    .mon-detail .buttons {
+      padding-inline: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .mon-detail .buttons {
+      flex-wrap: wrap;
+    }
+
+    .mon-detail button.confirm {
+      padding-inline: 8px;
+    }
+
+    .mon-detail h2 {
+      font-size: 16px;
+    }
+
+    /* A Pokémon's detail has no room for a value beside its label, least of all for the IV bars, so it goes below. */
     .mon-detail dl {
       grid-template-columns: minmax(0, 1fr);
       gap: 2px;
@@ -2676,6 +2759,12 @@ body[data-page='search'] {
     }
 
     .mon .top {
+      gap: 0;
+      font-size: 12px;
+    }
+
+    .results-head > h2,
+    .mon-detail h2 {
       font-size: 14px;
     }
   }

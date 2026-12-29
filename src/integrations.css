@@ -75,6 +75,28 @@ body[data-page='integrations'] {
     color: var(--text);
   }
 
+  /* A phone at 200% page zoom, where larger text leaves a long word little room beside the margins. */
+
+  @media (width <= 280px) {
+    .backup {
+      padding-inline: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .backup .body {
+      padding-inline: 10px;
+    }
+
+    .backup .pane-tab {
+      padding-inline: 4px;
+    }
+
+    /* So that the import password, which is kept on one line, fits a page 160px wide with text at 200%. */
+    .backup code {
+      font-size: min(1em, 5.6vw);
+    }
+  }
+
   /* What each tool is, before one is picked. The panel's own padding stands in for a list's indent. */
 
   .backup .tools {
