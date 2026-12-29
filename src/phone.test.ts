@@ -19,8 +19,8 @@ vi.mock('preact/hooks', async (original) => ({
   useLayoutEffect() {},
 }));
 
-// A browser that can connect to a phone, as Chrome can, which the panel asks once as the page loads.
-vi.mock('./core/browser/usb-support.js', () => ({ noWebUsb: () => null }));
+// A browser that can connect to a phone, as Chrome on a computer can, which the panel asks once as the page loads.
+vi.hoisted(() => Object.assign(navigator, { usb: {} }));
 
 /** What a browser says of a chunk it could not fetch, which names a file of the site's. */
 const UNFETCHED = 'Failed to fetch dynamically imported module: https://example.com/src/demo-phone-Z4XY6BJ7.js';
@@ -251,37 +251,49 @@ test('Forget asks about one Pokémon as one, whether or not its trainer is known
   );
 });
 
-/** Has the site open in Chrome on an Android phone, which can keep a folder picked. */
-function onAndroid() {
-  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 10; K)', maxTouchPoints: 5 });
+/**
+ * The phone button's name, whether it has a dot, and all its panel says once a press opens it. The panel asks what the
+ * browser is as the page loads, so each is a page loaded afresh.
+ */
+async function opened() {
+  vi.resetModules();
+
+  const bar = drawn(h((await import('./phone.js')).Phone, null));
+  const toggle = bar.getElementsByTagName('button')[0] as Element;
+  const dot = [...toggle.getElementsByTagName('span')].some((span) => span.getAttribute('class') === 'phone-dot');
+
+  press(toggle);
+
+  const panel = [...bar.getElementsByTagName('div')].find((div) => div.getAttribute('class') === 'menu-panel');
+
+  return { name: toggle.getAttribute('aria-label'), dot, panel: panel?.textContent };
+}
+
+test('a computer is offered a phone to connect, and then its Pokémon', async () => {
+  expect(await opened()).toEqual({
+    name: 'No phone connected',
+    dot: true,
+    panel: expect.stringMatching(
+      /^No phone connectedPlug in an Android phone .*ConnectTry the demo phone.*Your Pokémon *Connect a phone or open /,
+    ) as unknown,
+  });
+});
+
+test('a phone is offered its Pokémon and the demo phone, and no phone to connect', async () => {
+  // Chrome on Android, which has WebUSB and can keep a folder picked.
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 10; K)', maxTouchPoints: 5, usb: {} });
   vi.stubGlobal('showDirectoryPicker', () => {});
   onTestFinished(() => {
     vi.unstubAllGlobals();
   });
-}
 
-test('on an Android phone the panel starts with the Pokémon on it, and a phone to connect is another one', () => {
-  /** What the panel's sections say, once a press on the phone button opens it. */
-  const said = () => {
-    const bar = drawn(h(Phone, null));
-
-    press(bar.getElementsByTagName('button')[0] as Element);
-
-    return [...bar.getElementsByTagName('section')].map(({ textContent }) => textContent);
-  };
-
-  Object.assign(inventoryStore, { rows: null, folder: null });
-  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)', maxTouchPoints: 0 });
-  expect(said()).toEqual([
-    expect.stringMatching(/^Plug in an Android phone /),
-    expect.stringMatching(/^Your Pokémon *Connect a phone or open PGSharp’s PGSStats.json./),
-  ]);
-
-  onAndroid();
-  expect(said()).toEqual([
-    expect.stringMatching(/^Your Pokémon *Choose the folder PGSharp saves PGSStats.json in.Choose folder$/),
-    expect.stringMatching(/^Plug in another Android phone /),
-  ]);
+  expect(await opened()).toEqual({
+    name: 'Your Pokémon',
+    dot: false,
+    panel: expect.stringMatching(
+      /^Your Pokémon *Choose the folder PGSharp saves PGSStats.json in.Choose folderTry the demo phone$/,
+    ) as unknown,
+  });
 });
 
 test('the export in the folder is said to be read again only where it was read before', () => {

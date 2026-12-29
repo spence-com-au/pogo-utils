@@ -798,7 +798,8 @@ The phone is reached over WebUSB with [Tango](https://tangoadb.dev/) (`@yume-cha
 browser's own device chooser, and has to be authorised on the phone the first time as it does for `adb`. It is a
 Chromium API, so Chrome or Edge, and a phone an `adb` server on the same computer already holds cannot be claimed —
 `adb kill-server` first. Where the connection will not come up, [WebADB](https://webadb.com/) is a shell over the same
-WebUSB to find out why; it is a hosted app rather than a library, which is why the site imports Tango instead.
+WebUSB to find out why; it is a hosted app rather than a library, which is why the site imports Tango instead. On a
+phone or a tablet the site offers no phone to connect, since nobody plugs one phone into another.
 
 The phone is connected with 📱 in the top bar rather than from any one page, and the connection outlives the tab it was
 made on: [`src/phone-store.ts`](src/phone-store.ts) holds it for the document until it is disconnected there or

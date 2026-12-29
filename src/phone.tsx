@@ -4,9 +4,9 @@
  * says which from any tab. A press opens a panel. With a phone held, it says which phone it is, with a button to let it
  * go; with none, its button offers the browser's chooser to connect one, so the press itself touches nothing. With none
  * held, lent or plugged in, a second button holds the demo phone, which answers with a made-up PGSharp export in place
- * of a phone, the browser's chooser listing USB devices alone. A browser that cannot reach a phone at all, as on iOS,
+ * of a phone, the browser's chooser listing USB devices alone. A browser that cannot reach a phone at all, as Firefox,
  * gets the reason in place of the Connect button, the demo phone alone and no red dot, which would ask for what it
- * cannot do.
+ * cannot do. On a phone or a tablet, which nobody plugs a phone into, connecting one is not mentioned at all.
  *
  * A phone this site was allowed before, plugged in on its own, is held without the chooser or the panel — at the
  * document's load and as a phone is plugged in later. Pressing Disconnect blocks that for the rest of the tab, so a
@@ -20,11 +20,11 @@
  * in a battle or being sent filters there, and its dot is an outline. Disconnect's block reaches every tab.
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
- * it is held, and offers to read it again or open a copy of the export instead. On Android that comes first, since
- * PGSharp runs on the phone in the reader's hand and a phone to connect is another one. Where the browser there can
- * keep a folder picked, as Chrome can, it offers to choose the folder PGSharp writes the export to in place of the
- * file, and the export there is read again as the page loads and each time it comes back into view, if it has changed.
- * A visit the browser makes wait for a press says so under the bar as well, with a button that reads it: `ReadBar`.
+ * it is held, and offers to read it again or open a copy of the export instead. On a phone or a tablet that comes
+ * first, being what the panel is for there. Where the browser on Android can keep a folder picked, as Chrome can, it
+ * offers to choose the folder PGSharp writes the export to in place of the file, and the export there is read again as
+ * the page loads and each time it comes back into view, if it has changed. A visit the browser makes wait for a press
+ * says so under the bar as well, with a button that reads it: `ReadBar`.
  */
 
 import { Fragment, type RefObject } from 'preact';
@@ -495,7 +495,7 @@ function rows({ maker, model, android, screen, battery }: About, serial: string)
 /**
  * Whether a phone this site was allowed before is plugged in, which the browser says without asking, checked while the
  * panel is open. The chooser offers ADB phones alone, so every device the site was allowed is one. A phone plugged in
- * but never picked is not seen, and a browser with no WebUSB has none to see.
+ * but never picked is not seen, and a browser that cannot connect a phone has none to see.
  *
  * Checked again as each connect attempt ends, as well as on plugging and unplugging: a phone the chooser allows while
  * it is plugged in already fires no `connect`, and is there to retry once an attempt on it fails.
@@ -504,7 +504,7 @@ function usePluggedIn(open: boolean, connecting: boolean) {
   const [plugged, setPlugged] = useState(false);
 
   useEffect(() => {
-    if (!open || !('usb' in navigator)) {
+    if (!open || unsupported !== null) {
       return;
     }
 
@@ -696,15 +696,12 @@ export function Phone() {
   // connection rather than this site's hold on it, so nothing here clobbers a battle's lend. Where another tab has the
   // phone turn, each try does nothing, and the turn runs the auto-hold again once it comes here.
   useEffect(() => {
-    if (unsupported === null) {
-      phoneTurn.start(autoHold);
-    }
-
-    void autoHold.run();
-
-    if (!('usb' in navigator)) {
+    if (unsupported !== null) {
       return;
     }
+
+    phoneTurn.start(autoHold);
+    void autoHold.run();
 
     const check = () => void autoHold.run();
     navigator.usb.addEventListener('connect', check);
@@ -905,6 +902,9 @@ export function Phone() {
       .catch(() => undefined);
   }
 
+  /** Whether this is a phone or a tablet, where the panel is for the reader's Pokémon and the demo phone alone. */
+  const mobile = currentPlatform() !== 'other';
+
   const label =
     phone !== null
       ? demo
@@ -914,9 +914,11 @@ export function Phone() {
         ? `${lent.name} is in a battle`
         : elsewhere !== null
           ? whereabouts(elsewhere)
-          : 'No phone connected';
+          : mobile
+            ? 'Your Pokémon'
+            : 'No phone connected';
 
-  const onAndroid = currentPlatform() === 'android';
+  const heading = (phone ?? lent ?? elsewhere)?.name ?? (mobile ? null : 'No phone connected');
   const yours = <Yours held={phone} lent={lent} onForget={canForget ? () => forgetRef.current?.showModal() : null} />;
 
   return (
@@ -955,11 +957,13 @@ export function Phone() {
       {open && <div {...behindPanel(close)} />}
       {open && (
         <div class={opener === null ? 'menu-panel' : 'menu-panel floating'}>
-          <div class="menu-head">
-            <span>{(phone ?? lent ?? elsewhere)?.name ?? 'No phone connected'}</span>
-          </div>
+          {heading !== null && (
+            <div class="menu-head">
+              <span>{heading}</span>
+            </div>
+          )}
 
-          {onAndroid && yours}
+          {mobile && yours}
           <section class="menu-section">
             {elsewhere ? (
               <p class="menu-note">
@@ -972,10 +976,11 @@ export function Phone() {
             ) : lent ? (
               <p class="menu-note">In a battle.</p>
             ) : phone === null ? (
-              <p class="menu-note">
-                {unsupported ??
-                  `Plug in ${onAndroid ? 'another' : 'an'} Android phone with USB debugging on, then connect it.`}
-              </p>
+              !mobile && (
+                <p class="menu-note">
+                  {unsupported ?? 'Plug in an Android phone with USB debugging on, then connect it.'}
+                </p>
+              )
             ) : known?.about ? (
               <dl class="phone-about">
                 {rows(known.about, phone.serial).map(([term, value]) => (
@@ -1007,7 +1012,7 @@ export function Phone() {
                 </>
               ) : (
                 <>
-                  {/* Left out where it could only fail, the note above saying why. */}
+                  {/* Left out where it could only fail, the note above saying why, or on a phone or a tablet. */}
                   {unsupported === null && (
                     <button type="button" {...greyed(connecting, connectPhone)}>
                       Connect
@@ -1045,7 +1050,7 @@ export function Phone() {
             )}
           </section>
 
-          {!onAndroid && yours}
+          {!mobile && yours}
         </div>
       )}
 

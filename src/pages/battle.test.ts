@@ -115,6 +115,16 @@ test('offers the demo phone, and plays on it, in a browser that can play its bat
   });
 });
 
+test('sends a reader on a phone to a computer to connect one, and says nothing of plugging it in', async () => {
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 10; K)', maxTouchPoints: 5, usb: {} });
+
+  expect(await opened({ plays: true, demo: false })).toEqual({
+    above: expect.stringContaining('battles on an Android phone. The page') as unknown,
+    below: 'Open this page on a computer to connect a phone. Or try the demo phone with 📱 in the top bar.',
+    canStart: false,
+  });
+});
+
 test.each([false, true])(
   'says a browser that cannot play a battle cannot, with the demo phone held: %s',
   async (demo) => {
