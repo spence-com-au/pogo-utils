@@ -297,7 +297,7 @@ type Value = readonly [number, number] | null;
  * out is level 1 all the same. The export does not mark a Crowned Zacian, Crowned Zamazenta or Eternatus as able to
  * Dynamax but does list its Max moves, which is how `maxmove1-` finds them, as the list says it does.
  */
-function maxMovesOf(row: Row): MaxMoves | 'none' {
+export function maxMovesOf(row: Row): MaxMoves | 'none' {
   const moves = row.maxMoves;
 
   if (row.max === null && moves.attack === 0 && moves.guard === 0 && moves.spirit === 0) {

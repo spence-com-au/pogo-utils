@@ -18,6 +18,7 @@ import { toHash } from '../router.js';
 import { wornTitles } from './costumes.js';
 import { eventTitle } from './events.js';
 import { labelOf } from './groups.js';
+import { maxMovesOf } from './judge.js';
 import { shownName, withForm } from './results.js';
 import { isLegacyMove } from './terms.js';
 
@@ -153,6 +154,42 @@ export function moveWords(row: Row): string[] {
 const moves = (label: string, held: Move[]): Fact[] =>
   held.length === 0 ? [] : [{ kind: 'moves', label, moves: held }];
 
+/**
+ * Its Max moves with the level of each, as `maxmove{N}`, `maxguard{N}` and `maxspirit{N}` find it by. One still locked
+ * is left out.
+ */
+function maxMoveWords(row: Row): string | null {
+  const levels = maxMovesOf(row);
+
+  if (levels === 'none') {
+    return null;
+  }
+
+  return Object.entries({ Attack: levels.attack, Guard: levels.guard, Spirit: levels.spirit })
+    .filter(([, level]) => level > 0)
+    .map(([name, level]) => `${name} ${level}`)
+    .join(', ');
+}
+
+/** The ball it was caught in. The export gives a hatched Pokémon a Poké Ball too, which nobody threw. */
+const ballOf = ({ ball, hatched }: Row): string | null => (hatched || ball === 'none' ? null : ball);
+
+/** The number a Primal Reversion has in `megaEvolved`, as the `tempEvolution` of its form in the game master. */
+const PRIMAL = 4;
+
+/**
+ * Whether it has Mega Evolved, and to what level where the export gives one: it gives none for a species with a Mega X
+ * and Y, as `megaLevel` says. A Groudon or Kyogre takes Primal Reversion instead, whose level the game calls its
+ * [Primal Level](https://pokemongo.com/en/news/primal-reversion-2023).
+ */
+function megaOf({ megaEvolved, megaLevel }: Row): Fact[] {
+  const [label, level] = megaEvolved.includes(PRIMAL)
+    ? ['Primal Reversion', 'Primal Level']
+    : ['Mega Evolved', 'Mega Level'];
+
+  return flag(label, megaEvolved.length > 0, megaLevel === null ? 'Yes' : `${level} ${megaLevel}`);
+}
+
 /** When it was traded and who it came from, or the day alone where the export does not name them. */
 function tradeOf({ tradedAt, tradedFrom }: Row, dating: Dating): string | null {
   if (tradedAt === null) {
@@ -191,12 +228,16 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...text('Size', row.size === null ? null : SIZES[row.size]),
       ],
     },
-    { title: 'Moves', facts: [...moves('Fast', fast), ...moves('Charged', charged)] },
+    {
+      title: 'Moves',
+      facts: [...moves('Fast', fast), ...moves('Charged', charged), ...text('Max moves', maxMoveWords(row))],
+    },
     {
       title: 'History',
       facts: [
         ...text('Caught', dayOf(row.caught, dating)),
         ...text('Origin', originOf(row)),
+        ...text('Ball', ballOf(row)),
         ...text(row.events.length > 1 ? 'Events' : 'Event', row.events.map(eventTitle).join(', ')),
 
         ...text('Traded', tradeOf(row, dating)),
@@ -205,6 +246,7 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...flag('Hatched', row.hatched && row.origin !== 'egg'),
         ...flag('Party Play', row.party, 'Caught in a party'),
         ...flag('Best Buddy', row.bestBuddy),
+        ...megaOf(row),
       ],
     },
     {

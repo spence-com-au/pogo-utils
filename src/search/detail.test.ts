@@ -50,7 +50,13 @@ test('lays out what the export holds of a Pokémon, section by section', () => {
       'Types: Fire / Ghost',
       'Background: Barcelona City Safari 2023',
     ],
-    History: ['Caught: 13 Sept 2020', 'Origin: Raid', 'Traded: 15 Apr 2022', 'Party Play: Caught in a party'],
+    History: [
+      'Caught: 13 Sept 2020',
+      'Origin: Raid',
+      'Ball: Premier Ball',
+      'Traded: 15 Apr 2022',
+      'Party Play: Caught in a party',
+    ],
     Status: ['Tags: [Trade]'],
   });
 });
@@ -68,6 +74,7 @@ test('leaves out a row with nothing to say, and a section with no rows left', ()
     slots: [null, null, null],
     origin: 'none',
     events: [],
+    ball: 'none',
   };
 
   const sections = dialog(bare);
@@ -90,7 +97,7 @@ test('names the background, or its kind where the game data has no name for it',
 });
 
 test('says how it was caught, and the events it was caught under', () => {
-  const history = (over: Partial<Row>) => dialog({ ...row(1), ...over })['History'];
+  const history = (over: Partial<Row>) => dialog({ ...row(1), ball: 'none', ...over })['History'];
 
   expect(history({ origin: 'wild', events: [] })).toEqual(['Caught: 14 Nov 2023', 'Origin: Wild']);
   expect(history({ origin: 'invasion', events: ['gofest2026'] })).toContain('Origin: Team GO Rocket');
@@ -105,7 +112,8 @@ test('says how it was caught, and the events it was caught under', () => {
 });
 
 test('says when it was traded and who it came from, and nothing for one never traded', () => {
-  const history = (over: Partial<Row>) => dialog({ ...row(1), origin: 'none', events: [], ...over })['History'];
+  const history = (over: Partial<Row>) =>
+    dialog({ ...row(1), origin: 'none', events: [], ball: 'none', ...over })['History'];
 
   expect(history({ tradedAt: 1650000000000, tradedFrom: 'MadeUpFriend' })).toEqual([
     'Caught: 14 Nov 2023',
@@ -123,6 +131,49 @@ test('says it hatched once, from its origin where the game recorded one', () => 
 
   expect(history({ origin: 'egg', hatched: true })).toEqual(['Caught: 14 Nov 2023', 'Origin: Egg']);
   expect(history({ origin: 'none', hatched: true })).toEqual(['Caught: 14 Nov 2023', 'Hatched: Yes']);
+});
+
+test('names the ball it was caught in, and none for one the export names no ball for or that hatched', () => {
+  const ball = (one: Row) => dialog(one)['History']?.find((line) => line.startsWith('Ball'));
+
+  // The fixture's Unown, and its Venusaur, which hatched with the Poké Ball the export gives every hatched one.
+  expect(ball(row(3))).toBe('Ball: Master Ball');
+  expect(row(6)).toMatchObject({ hatched: true, ball: 'Poké Ball' });
+  expect(ball(row(6))).toBeUndefined();
+
+  expect(ball({ ...row(3), ball: 'none' })).toBeUndefined();
+  expect(ball({ ...row(3), ball: null })).toBeUndefined();
+});
+
+test('says it has Mega Evolved, to what level where the export gives one, and nothing where it never has', () => {
+  const mega = (over: Partial<Row>) =>
+    dialog({ ...row(1), ...over })['History']?.find((line) => /^(Mega|Primal)/.test(line));
+
+  expect(dialog(row(6))['History']).toContain('Mega Evolved: Mega Level 2');
+
+  // The export gives no level for a species with a Mega X and Y.
+  expect(mega({ megaEvolved: [3, 2], megaLevel: null })).toBe('Mega Evolved: Yes');
+  expect(mega({ megaEvolved: [4], megaLevel: 3 })).toBe('Primal Reversion: Primal Level 3');
+  expect(mega({ megaEvolved: [4], megaLevel: null })).toBe('Primal Reversion: Yes');
+  expect(mega({})).toBeUndefined();
+});
+
+test('lists the levels of the Max moves it has unlocked, as the search finds them', () => {
+  const max = (over: Partial<Row>) =>
+    dialog({ ...row(1), ...over })['Moves']?.find((line) => line.startsWith('Max moves'));
+
+  // The fixture's Charmander, whose Max Guard is locked.
+  expect(dialog(row(5))['Moves']).toContain('Max moves: Attack 2, Spirit 1');
+  expect(max({ max: 'gigantamax', maxMoves: { attack: 3, guard: 2, spirit: 1 } })).toBe(
+    'Max moves: Attack 3, Guard 2, Spirit 1',
+  );
+
+  // Every Max Pokémon has its attack, one the export lists no Max move for included.
+  expect(max({ max: 'dynamax', maxMoves: { attack: 0, guard: 0, spirit: 0 } })).toBe('Max moves: Attack 1');
+
+  // An Eternatus, whose Max moves the export lists without marking it as able to Dynamax.
+  expect(max({ max: null, maxMoves: { attack: 3, guard: 0, spirit: 0 } })).toBe('Max moves: Attack 3');
+  expect(max({})).toBeUndefined();
 });
 
 test('marks a move that can no longer be learned, by the species and form it is on', () => {
