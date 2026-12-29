@@ -102,6 +102,22 @@ test('Copy says how long a search over the 1,024 characters the game allows is, 
   ]);
 });
 
+test('the length of what Copy writes is beside Compact, and none where Copy is off', () => {
+  const length = (search: string, optimise = false) => {
+    const tree = search === '' ? emptyState().tree : treeOf(search);
+    const page = drawn(h(SearchPage, { query: toFragment({ ...emptyState(), tree, optimise }) }));
+
+    return [...page.getElementsByTagName('span')].find((one) => one.getAttribute('class') === 'length')?.textContent;
+  };
+
+  expect(length('shiny & lucky')).toBe('13 characters');
+  expect(length('shiny & lucky', true)).toBe('11 characters');
+  expect(length('a')).toBe('1 character');
+  expect(length('')).toBeUndefined();
+  expect(length('shiny & costume(gofest)')).toBeUndefined();
+  expect(length('shiny & filter(Raiders)')).toBeUndefined();
+});
+
 test('a ✕ on a pill pressed again in the same place takes out the next pill, and types nothing after the last', () => {
   const pressed = windowHeld();
   const page = drawn(h(SearchPage, { query: toFragment({ ...emptyState(), tree: treeOf('shiny & 4* & lucky') }) }));

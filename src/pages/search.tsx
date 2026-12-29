@@ -58,6 +58,7 @@ import {
   fromFragment,
   isPartial,
   lengthNote,
+  lengthOf,
   toFragment,
   tooLong,
   type State,
@@ -251,6 +252,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
       /** The filters whose search in the link is not the one the reader has under that name. */
       others: differing(state, filters.own),
+
+      /** How long what Copy writes is, or nothing where Copy is off. *Clear* is beside it and moves with it. */
+      copied: canCopy ? lengthOf(query) : '',
 
       /** What to say of a search Copy would write too long for the game. */
       long: canCopy ? `${lengthNote(query)}${fitsCompact ? ' Turn on Compact to bring it under the limit.' : ''}` : '',
@@ -835,6 +839,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               />
               Compact
             </label>
+            {/* The pills look the same with *Compact* on, so this is where what it does shows. */}
+            {notes.copied !== '' && <span class="length">{notes.copied}</span>}
             {backToResults !== null && (
               <button
                 type="button"

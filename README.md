@@ -504,13 +504,14 @@ output ends up in a mass transfer.
 ### Shortening
 
 **Compact**, beside _Clear_, says the same thing in fewer characters — worth having because the in-game search box is a
-small one and a long string is pasted with half of it out of sight. The three reductions are the ones where the reader
-has named a species at more length than the game needs, or a category has said what its own terms already settle: a name
-can lose its tail, since `charmander` and `charma` reach the same one species and so does the dex number `4`, and a
-family can be written as its species' numbers or a shorter fragment, `+charmander` as `4-6` and `+slowbro` as `+slo`;
-dex spans collapse, into their overlap where they are AND'd and their union where they are OR'd; and `terms.ts`'s
-`exclusive`, `exhaustive` and `covers` make `shadow&!purified` say `shadow`, every star rating at once say nothing at
-all, and the two backdrops say `background`.
+small one and a long string is pasted with half of it out of sight. The length beside it is that of what Copy writes, so
+ticking it shows what it saves. The three reductions are the ones where the reader has named a species at more length
+than the game needs, or a category has said what its own terms already settle: a name can lose its tail, since
+`charmander` and `charma` reach the same one species and so does the dex number `4`, and a family can be written as its
+species' numbers or a shorter fragment, `+charmander` as `4-6` and `+slowbro` as `+slo`; dex spans collapse, into their
+overlap where they are AND'd and their union where they are OR'd; and `terms.ts`'s `exclusive`, `exhaustive` and
+`covers` make `shadow&!purified` say `shadow`, every star rating at once say nothing at all, and the two backdrops say
+`background`.
 
 **Every one of them is local to one group.** That is the whole of what the canvas changed about
 [`src/search/optimise.ts`](src/search/optimise.ts): the earlier page AND'd one clause per category, so "this category's

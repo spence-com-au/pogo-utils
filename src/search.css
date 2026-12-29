@@ -610,9 +610,9 @@ body[data-page='search'] {
   }
 
   /**
-   * The row beneath the string: *Compact* and *Clear*, and between them the way back to the start of the results while
-   * that is out of sight. Flowed and gapped rather than justified, since there is only one group of things on it and
-   * nothing to hold on the opposite side.
+   * The row beneath the string: *Compact* and *Clear*, and between them the string's length and the way back to the
+   * start of the results while that is out of sight. Flowed and gapped rather than justified, since there is only one
+   * group of things on it and nothing to hold on the opposite side.
    */
 
   .output .meta {
@@ -622,6 +622,15 @@ body[data-page='search'] {
     gap: 10px;
     font-size: 11px;
     color: var(--muted);
+  }
+
+  /**
+   * How long the string is, in the room the row has left. Where that is less than its line, on the narrowest phones, it
+   * breaks after the number rather than sending *Clear* to a row of its own, which would make the card taller.
+   */
+
+  .output .length {
+    flex: 1 1 min-content;
   }
 
   /* *Compact* here, and the toggle under the Filters that shows the hidden ones. */
