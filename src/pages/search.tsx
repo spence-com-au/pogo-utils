@@ -244,8 +244,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     notes;
 
   const { names, searches } = notes.others;
-  const { families, unjoined } = notes.misnamed;
-  const nameless = [...notes.misnamed.names, ...families];
+  const { names: nameless, family, unjoined } = notes.misnamed;
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -837,9 +836,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             {/* Hints and not refusals, as a name can be one the reader gave a Pokémon or a tag: Copy stays on. */}
             <p class="help" aria-atomic="true" hidden={nameless.length === 0}>
               No Pokémon is called {listed(nameless, 'or')}
-              {families.length === 0 &&
-                `, so ${nameless.length === 1 ? 'this looks' : 'these look'} for a nickname or tag`}
-              .
+              {!family && `, so ${nameless.length === 1 ? 'this looks' : 'these look'} for a nickname or tag`}.
             </p>
 
             <p class="help" aria-atomic="true" hidden={unjoined.length === 0}>

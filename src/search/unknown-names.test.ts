@@ -10,21 +10,29 @@ import type { Owned } from './complete.js';
 import { SPECIES_NAMES } from './species.js';
 import { unknownNames } from './unknown-names.js';
 
-const QUIET = { names: [], families: [], unjoined: [] };
+const QUIET = { names: [], family: false, unjoined: [] };
 
 /** What is said of a typed search, without what is not. */
-const said = (query: string, owned?: Owned) =>
-  Object.fromEntries(Object.entries(unknownNames(treeOf(query), owned)).filter(([, names]) => names.length > 0));
+function said(query: string, owned?: Owned) {
+  const { names, family, unjoined } = unknownNames(treeOf(query), owned);
+
+  return { ...(names.length > 0 && { names }), ...(family && { family }), ...(unjoined.length > 0 && { unjoined }) };
+}
 
 test('a name no Pokémon has is found, wherever it is in the search and once however often', () => {
   expect(said('pikchu')).toEqual({ names: ['pikchu'] });
   expect(said('shiny & (!Shinny, (pikchu & lucky)), pikchu')).toEqual({ names: ['Shinny', 'pikchu'] });
+  expect(said('Pikchu, pikchu, Shiny Legendary, shiny legendary')).toEqual({
+    names: ['pikchu'],
+    unjoined: ['shiny & legendary'],
+  });
   expect(said('cp>1500')).toEqual({ names: ['cp>1500'] });
 });
 
 test('a family no Pokémon has is told apart, a `+` finding neither a nickname nor a tag', () => {
-  expect(said('+pikchu')).toEqual({ families: ['pikchu'] });
-  expect(said('+keepers', { nickname: ['Keepers'], tag: ['Keepers'] })).toEqual({ families: ['keepers'] });
+  expect(said('+pikchu')).toEqual({ names: ['pikchu'], family: true });
+  expect(said('pikchu, +pikchu')).toEqual({ names: ['pikchu'], family: true });
+  expect(said('+keepers', { nickname: ['Keepers'], tag: ['Keepers'] })).toEqual({ names: ['keepers'], family: true });
 });
 
 test('terms with only a space between them are found with the `&` put in, and not as a name as well', () => {

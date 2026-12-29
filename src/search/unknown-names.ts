@@ -7,18 +7,19 @@
 import { fold } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { nameOf } from '../pokemon/species.js';
+import { swallowing } from './clauses.js';
 import type { Owned } from './complete.js';
 import { sameValue, starts } from './kinds.js';
 import { words } from './parse.js';
-import { SHORTCUTS } from './terms.js';
 import { isGroup, type Node } from './tree.js';
 
-/** What `unknownNames` finds, each once and as it was typed. */
+/** What `unknownNames` finds, each once whatever its capitals. */
 export interface UnknownNames {
+  /** The names, without the `+` of one that asks for a family. */
   names: string[];
 
-  /** Those typed behind a `+`, without it. The game looks for no nickname or tag by one. */
-  families: string[];
+  /** Whether any had a `+`, by which the game looks for no nickname or tag. */
+  family: boolean;
 
   /** Terms with only spaces between them, with the `&` put in. */
   unjoined: string[];
@@ -44,10 +45,6 @@ const isName = (text: string) => words(text).every(({ leaf }) => leaf.kind === '
 const isTerm = (word: string) =>
   words(word).every(({ leaf }) => leaf.kind === 'term' || (leaf.kind === 'range' && leaf.id !== 'dex'));
 
-/** Whether the game reads a name as a span instead, as it does `counter`, which another note says (`clauses.ts`). */
-const isSwallowed = (name: string) =>
-  SHORTCUTS.some(({ finds, phrase }) => finds !== null && name.toLowerCase().startsWith(phrase));
-
 /** Whether words are terms, with one species at most among them: no Pokémon is two. */
 function areTerms(typed: readonly string[]) {
   const others = typed.filter((word) => !isTerm(word));
@@ -55,7 +52,10 @@ function areTerms(typed: readonly string[]) {
   return others.length < typed.length && others.length < 2 && others.every((word) => SPECIES.has(fold(word)));
 }
 
-/** Whether a nickname starts with a name or a tag is it, as the results find a Pokémon by either. */
+/**
+ * Whether a nickname starts with a name or a tag is it, folded as the results find a nickname. `isOwn` in `complete.ts`
+ * folds no signs, since it says which names Copy may spell as the game does, and the game reads each sign.
+ */
 const isOwn = (name: string, { nickname = [], tag = [] }: Owned) =>
   nickname.some((one) => starts(one, name)) || tag.some((one) => sameValue(one) === sameValue(name));
 
@@ -64,9 +64,9 @@ const isOwn = (name: string, { nickname = [], tag = [] }: Owned) =>
  * that is terms with the `&` missing is only among those.
  */
 export function unknownNames(tree: Node, owned: Owned = {}): UnknownNames {
-  const names = new Set<string>();
-  const families = new Set<string>();
-  const unjoined = new Set<string>();
+  const names = new Map<string, string>();
+  const unjoined = new Map<string, string>();
+  let family = false;
 
   const look = (node: Node) => {
     if (isGroup(node)) {
@@ -76,26 +76,27 @@ export function unknownNames(tree: Node, owned: Owned = {}): UnknownNames {
     }
 
     const text = node.kind === 'name' ? node.text.trim() : '';
-    const family = text.startsWith('+');
-    const name = family ? text.slice(1).trim() : text;
+    const kin = text.startsWith('+');
+    const name = kin ? text.slice(1).trim() : text;
 
     // An `@` asks for a move and a `#` for a tag.
-    if (/^[@#]/.test(text) || !isName(text) || inSpecies(name) || (!family && isOwn(name, owned))) {
+    if (/^[@#]/.test(text) || !isName(text) || inSpecies(name) || (!kin && isOwn(name, owned))) {
       return;
     }
 
     const typed = text.split(/\s+/);
 
     if (areTerms(typed)) {
-      unjoined.add((node.negated ? '!' : '') + typed.join(' & '));
-    } else if (family) {
-      families.add(name);
-    } else if (!isSwallowed(name)) {
-      names.add(name);
+      const joined = (node.negated ? '!' : '') + typed.join(' & ');
+
+      unjoined.set(joined.toLowerCase(), joined);
+    } else if (kin || swallowing(name) === undefined) {
+      names.set(name.toLowerCase(), name);
+      family ||= kin;
     }
   };
 
   look(tree);
 
-  return { names: [...names], families: [...families], unjoined: [...unjoined] };
+  return { names: [...names.values()], family, unjoined: [...unjoined.values()] };
 }

@@ -729,6 +729,17 @@ function absorbed(all: readonly (readonly Leaf[])[]) {
     .map((mine) => mine.leaves);
 }
 
+/** The shortcut that swallows a name without its `!`, as `count` does `counter`, or undefined where none does. */
+export function swallowing(name: string) {
+  const folded = name.toLowerCase();
+  const marked = folded.startsWith('@');
+  const rest = marked ? folded.slice(1) : folded;
+
+  // Behind an `@` the phrase is the span whatever follows it, including nothing. In front of a word it has to have
+  // something to swallow, a phrase standing alone being the shortcut `parse.js` reads as the span it stands for.
+  return SHORTCUTS.find((one) => one.finds && rest.startsWith(one.phrase) && (marked || rest !== one.phrase));
+}
+
 /**
  * The text a shortcut phrase swallows, each piece named once.
  *
@@ -774,11 +785,7 @@ function swallowed(clauses: readonly (readonly Leaf[])[]): Mishandled[] {
     const negated = text.startsWith('!');
     const folded = text.toLowerCase().replace(/^!/, '');
     const marked = folded.startsWith('@');
-    const rest = marked ? folded.slice(1) : folded;
-
-    // Behind an `@` the phrase is the span whatever follows it, including nothing. In front of a word it has to have
-    // something to swallow, a phrase standing alone being the shortcut `parse.js` reads as the span it stands for.
-    const eaten = SHORTCUTS.find((one) => one.finds && rest.startsWith(one.phrase) && (marked || rest !== one.phrase));
+    const eaten = swallowing(folded);
     const span = eaten && leafText({ kind: 'range', id: eaten.range, from: eaten.from, to: null, negated });
 
     if (eaten && span) {
