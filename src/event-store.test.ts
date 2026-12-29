@@ -496,8 +496,7 @@ test('the Events page search leaves the list whole, so following one notice clea
 
 /**
  * **Clear all** asks for no events whenever the other notices were all there was, which can be before any load has
- * settled the seen record. Nothing to record is nothing to write: a stored null would stop the read-through of the
- * record's unprefixed name.
+ * settled the seen record. Nothing to record is nothing to write.
  */
 test('acknowledging no events writes nothing and tells nobody', () => {
   const { store } = storeOver([feedEvent('a')]);

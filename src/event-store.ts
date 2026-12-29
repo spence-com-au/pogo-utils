@@ -403,7 +403,7 @@ export class EventStore extends Store {
    *
    * Asked for none, it writes nothing. **Clear all** clears every source of notices, so it asks for none whenever the
    * others' were all there was, and the set can be null then: before the first whole load, or for as long as loads keep
-   * missing a file. Written, that null would read as a stored `seen` and stop `keyFor` reading the unprefixed one.
+   * missing a file.
    */
   acknowledge(events: Iterable<Known>) {
     const ids = Array.from(events, firstID);
