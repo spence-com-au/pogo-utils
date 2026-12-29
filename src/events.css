@@ -928,6 +928,31 @@ body[data-page='events'] {
     padding: 2px 8px;
   }
 
+  /**
+   * On a phone at 200% page zoom the type can take the width of the card, so the × has a line of its own over it. The
+   * card would cut off a word wider than itself, as larger text makes some.
+   */
+
+  @media (width <= 280px) {
+    .card .body {
+      padding-inline: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    /* The type can take three lines, whose first and last letters rounder corners would cut. */
+    .card .badge {
+      border-radius: 10px;
+    }
+
+    .card:not(:has(.thumb)) .body {
+      padding-top: 34px;
+    }
+
+    .card:not(:has(.thumb)) .new-mark ~ .body .badge {
+      margin-left: 0;
+    }
+  }
+
   .card h3 {
     margin: 0;
     font-size: 15px;
@@ -1126,6 +1151,19 @@ body[data-page='events'] {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  /* So that Calendar and Refresh fit a page 160px wide with text at 200%, where Refreshing takes a second line. */
+  @media (width <= 280px) {
+    .viewtoggle button {
+      padding-inline: 5px;
+      font-size: 12px;
+    }
+
+    .controls .refresh {
+      padding-inline: 5px;
+      overflow-wrap: anywhere;
+    }
   }
 
   .viewtoggle button:hover {

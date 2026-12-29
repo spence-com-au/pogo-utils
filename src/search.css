@@ -2637,6 +2637,22 @@ body[data-page='search'] {
    */
 
   @media (width <= 280px) {
+    /* Less space at the sides of a panel, for the words of larger text. */
+    .panel {
+      padding-inline: 8px;
+    }
+
+    .label {
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+
+    /* A heading goes below its icon where it has no room beside it. */
+    .label button.fold {
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
     /* A menu of level names is wider than the pill on its own, where a number box is not. */
     .pill .bounds select {
       max-width: calc(100vw - 114px);

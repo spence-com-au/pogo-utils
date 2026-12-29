@@ -45,6 +45,7 @@ footer {
 
 footer p {
   margin: 0 0 6px;
+  overflow-wrap: anywhere;
 }
 
 footer a {
@@ -97,7 +98,18 @@ footer a {
   font-size: 13px;
   line-height: 1.45;
   color: var(--text);
+  overflow-wrap: anywhere;
   background: color-mix(in srgb, var(--city) 12%, var(--panel));
+}
+
+/* A phone at 200% page zoom, where larger text leaves a long word little room beside the margins. */
+@media (width <= 280px) {
+  .construction,
+  .unloaded {
+    margin-inline: 10px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
 }
 
 .unloaded {

@@ -1692,6 +1692,7 @@ body[data-page='pokedex'] {
   @media (width <= 280px) {
     .dexhead h1 {
       font-size: 18px;
+      overflow-wrap: anywhere;
     }
 
     .dexhead .stats li {
@@ -1700,6 +1701,32 @@ body[data-page='pokedex'] {
 
     .grid li {
       flex-basis: calc(100% / 3 - 5px);
+    }
+
+    /* Less space at the sides of a sheet and of a filter's row in it, for the words of larger text. */
+    .controls {
+      padding-inline: 10px;
+    }
+
+    .pgsharp h2 {
+      font-size: 16px;
+    }
+
+    .feeds > li {
+      padding-inline: 8px;
+    }
+
+    .feeds > li:has(> label) {
+      padding-left: 38px;
+    }
+
+    /* A filter's buttons start at the left of its row, as larger text leaves them too little room under its name. */
+    .feeds .buttons {
+      margin-left: -30px;
+    }
+
+    .feeds .ghost {
+      padding-inline: 8px;
     }
 
     /* So that the numbers of three still fit at 180px. */
@@ -1773,6 +1800,14 @@ body[data-page='pokedex'] {
 
     .regioncard .art {
       display: none;
+    }
+  }
+
+  /* A small phone at 200% page zoom, where larger text would stand the round buttons on three lines. */
+  @media (width <= 200px) {
+    .round .tag {
+      padding-inline: 2px;
+      font-size: 8px;
     }
   }
 

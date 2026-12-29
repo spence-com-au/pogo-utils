@@ -44,6 +44,21 @@ function declaredIn(page: string) {
   return declared;
 }
 
+/** What a page's sheet declares for a phone at 200% page zoom, each value by its selector and property. */
+function narrowIn(page: string) {
+  const narrow = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
+    if (media.params === '(width <= 280px)') {
+      media.walkDecls(({ parent, prop, value }) => {
+        (parent as Rule).selectors.forEach((selector) => narrow.set(`${selector} ${prop}`, value));
+      });
+    }
+  });
+
+  return narrow;
+}
+
 /** What a page's sheet declares for a contrast theme, each value by its selector and property. */
 function forcedIn(page: string) {
   const forced = new Map<string, string>();
@@ -1223,6 +1238,16 @@ test("whatever is said of a PGSharp filter below its name starts under the name,
   expect([...declared.keys()].filter((one) => moved.test(one))).toEqual([]);
 });
 
+test("a PGSharp filter's buttons start at the left of its row on a phone at 200% zoom", () => {
+  // Under the name, Rename ran 30px off a screen 160px wide with larger text (#3128).
+  const narrow = narrowIn('pokedex');
+  const px = (declaration: string) => parseInt(narrow.get(declaration) ?? '', 10);
+  const moved = px('.feeds .buttons margin-left');
+
+  expect(moved).toBeLessThan(0);
+  expect(moved).toBe(px('.feeds > li padding-inline') - px('.feeds > li:has(> label) padding-left'));
+});
+
 test("every line of the Pokédex's PGSharp filters that says a filter's name or search breaks a long word", () => {
   // A long word broke in the name of the filter's own row, and ran out of the window in the lines around it (#2798).
   const breaking = breakingSelectors(readFileSync(join(STYLES, 'pokedex.css'), 'utf8'));
@@ -1262,6 +1287,39 @@ test('the number in an Events heading goes on after its last word on a phone at 
   expect(breakingSelectors(sheet)).toContain('h2.group .gname');
   expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toMatch(
     /<span class="gname">\s*\{label\} <span class="gcount">/,
+  );
+});
+
+test('no page has a word or a button off the screen on a small phone at 200% zoom with larger text', () => {
+  // The words that were wider than their boxes, which made the page wider than the screen (#3128).
+  for (const [page, box] of [
+    ['chrome', '.construction'],
+    ['chrome', '.unloaded'],
+    ['chrome', 'footer p'],
+    ['events', '.card .body'],
+    ['events', '.controls .refresh'],
+    ['integrations', '.backup'],
+    ['pokedex', '.dexhead h1'],
+    ['search', '.label'],
+  ] as const) {
+    expect(breakingSelectors(readFileSync(join(STYLES, `${page}.css`), 'utf8')), box).toContain(box);
+  }
+
+  // The import password does not break, so it has to fit: ten letters, each 0.6 of its size wide, with text at 200%, in
+  // a page of 160px less the 42px that the padding and the border at its sides take.
+  const share = Number(
+    /^min\(1em, ([\d.]+)vw\)$/.exec(narrowIn('integrations').get('.backup code font-size') ?? '')?.[1],
+  );
+
+  expect(share * 0.6 * 10 * 2).toBeLessThan(100 * (1 - 42 / 160));
+});
+
+test("a card's × has a line of its own over the type on a phone at 200% zoom, where no picture is under it", () => {
+  const declared = declaredIn('events');
+  const under = parseInt(narrowIn('events').get('.card:not(:has(.thumb)) .body padding-top') ?? '', 10);
+
+  expect(under).toBeGreaterThan(
+    parseInt(declared.get('.dismiss top') ?? '', 10) + parseInt(declared.get('.dismiss height') ?? '', 10),
   );
 });
 
