@@ -1269,6 +1269,7 @@ export function SavingDialog({
         autocomplete="off"
         onInput={(event) => setDescribing(event.currentTarget.value)}
       />
+      <p class="help">Your grouping and sort are saved with the filter.</p>
     </NamingDialog>
   );
 }

@@ -195,12 +195,28 @@ function saving(own: OwnFilter[]) {
     /** What the dialog says of the name, and what its last button is called. */
     says: () => [
       ...[...page.getElementsByTagName('p')]
-        .filter((line) => !line.hasAttribute('hidden') && line.textContent !== '')
+        .filter((line) => line.hasAttribute('role') && !line.hasAttribute('hidden') && line.textContent !== '')
         .map((line) => line.textContent),
       save.textContent,
     ],
   };
 }
+
+test('the saving dialog says that the grouping and the sort are saved too, whatever is typed', () => {
+  const filters = { own: OWN, unsaved: false } as Filters;
+  const dialog = drawn(h(SavingDialog, { dialogRef: { current: null }, filters, fragment: '', onSaved() {} }));
+  const [name] = dialog.getElementsByTagName('input');
+
+  const told = () =>
+    [...dialog.getElementsByTagName('p')].some(
+      (line) =>
+        line.textContent === 'Your grouping and sort are saved with the filter.' && !line.hasAttribute('hidden'),
+    );
+
+  expect(told()).toBe(true);
+  fill(name as Element, 'Shiny gifts');
+  expect(told()).toBe(true);
+});
 
 test('a filter whose name differs only in its punctuation is named and asked about before it is replaced', () => {
   const dialog = saving([{ label: 'Mr. Mime', fragment: 'q=A1_Tshiny' }]);
