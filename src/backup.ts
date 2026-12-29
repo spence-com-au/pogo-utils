@@ -68,22 +68,11 @@ const twoDigit = (part: number) => String(part).padStart(2, '0');
 export const backupName = (when: Date) => `pogo-utils-backup-${dated(when)}.json`;
 
 /**
- * The keys this app reads, in whatever order storage lists them. Enumerated rather than named, so a key some later page
+ * The keys `storage` holds, in whatever order it lists them. Enumerated rather than named, so a key some later page
  * persists is carried without this module ever learning what it is called.
  */
-export function ownedKeys(): string[] {
-  const keys: string[] = [];
-
-  for (let index = 0; index < localStorage.length; index++) {
-    const key = localStorage.key(index);
-
-    if (key !== null && !key.startsWith(OLD_PREFIX)) {
-      keys.push(key);
-    }
-  }
-
-  return keys;
-}
+export const keysOf = (storage: Storage): string[] =>
+  Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter((key) => key !== null);
 
 /** What a backup file holds: the keys to write, and each database to replace by its name. */
 export interface Backup {
@@ -114,7 +103,7 @@ export interface Backup {
 export async function writeBackup(): Promise<string> {
   const keys = groupOf();
 
-  for (const path of ownedKeys().map(pathOf).sort(byLevel)) {
+  for (const path of keysOf(localStorage).map(pathOf).sort(byLevel)) {
     const stored = localStorage.getItem(keyOf(path));
 
     if (stored === null || path.includes(MARKER)) {

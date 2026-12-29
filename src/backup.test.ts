@@ -1,7 +1,7 @@
 import { IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { applyBackup, backupName, ownedKeys, parseBackup, restoreBackup, writeBackup } from './backup.js';
+import { applyBackup, backupName, parseBackup, restoreBackup, writeBackup } from './backup.js';
 import { KEYS, loadPrefs, persist, type Prefs } from './event-prefs.js';
 import { databaseNames, inStore, readDatabase, replaceDatabase } from './indexed-db.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
@@ -140,14 +140,6 @@ const emptyPrefs = (): Prefs => ({
   view: 'cards',
 });
 
-/** A browser from before the keys lost their prefix still holds them under it, which nothing reads. */
-test('a key left under the old prefix is not carried', async () => {
-  storage.setItem('pogo-utils:events:dismissed', '["event-b"]');
-  persist({ ...emptyPrefs(), dismissed: new Set(['event-a']) }, 'dismissed');
-
-  expect(carried(await writeBackup())).toEqual([KEYS.dismissed]);
-});
-
 test('a file of another site is refused, and writes nothing', () => {
   expect(() =>
     restore(JSON.stringify({ version: 3, namespace: 'other-project', values: { events: { dismissed: ['theirs'] } } })),
@@ -210,15 +202,6 @@ test('a version 1 file carrying no keys writes nothing and does not throw', asyn
 
   expect(restore('{"version":1}')).toEqual([]);
   expect(storage.snapshot()).toEqual(before);
-});
-
-/** Enumerated rather than named, which is the same property from the other end: nothing lists the keys to carry. */
-test('ownedKeys answers every key but those under the old prefix', async () => {
-  storage.setItem('pogo-utils:map:selected', '["old"]');
-  storage.setItem('map:selected', '[]');
-  persist({ ...emptyPrefs(), dismissed: new Set() }, 'dismissed');
-
-  expect(ownedKeys().sort()).toEqual([KEYS.dismissed, 'map:selected']);
 });
 
 /**
