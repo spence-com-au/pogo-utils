@@ -10,7 +10,7 @@ import type { Phone } from '../core/browser/webusb.js';
 import { DEMO_SERIAL, phoneStore } from '../phone-store.js';
 import { storePicked } from '../search/filters.js';
 import { drawn, press, send } from '../testing/drawn.js';
-import { installFakeStorage } from '../testing/storage.js';
+import { FakeStorage, installFakeStorage } from '../testing/storage.js';
 import { phoneFavourites } from '../tools/search/saved.mjs';
 import { SendToPhone } from './search-send.js';
 
@@ -43,7 +43,7 @@ function sendTo(serial: string) {
   Object.assign(phoneStore, { phone: { serial, transport: {} } });
   storePicked(['builtin:nundo']);
 
-  const panel = drawn(h(SendToPhone, { own: [], hidden: [], order: [] }));
+  const panel = drawn(h(SendToPhone, { folded: false, own: [], hidden: [], order: [] }));
 
   press(panel.getElementsByTagName('button')[0] as Element);
   send(panel.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
@@ -97,7 +97,7 @@ test('the browser asks nothing while the demo phone is sent filters', async () =
 function holding(serial: string) {
   phoneStore.phone = { serial, name: serial } as Phone;
 
-  return drawn(h(SendToPhone, { own: [], hidden: [], order: [] }));
+  return drawn(h(SendToPhone, { folded: false, own: [], hidden: [], order: [] }));
 }
 
 /** The line beside the button. */
@@ -154,6 +154,62 @@ test('a send that could not load what it needs says what to do, and one that fai
     close: async () => {},
   });
   expect(await sent()).toBe(`Sending stopped: ${gone.message}`);
+});
+
+test('a send the page had to load itself again for is asked for once more, on the filters it was of', async () => {
+  const logged = vi.spyOn(console, 'error').mockReturnValue();
+
+  onTestFinished(() => {
+    logged.mockRestore();
+    mocks.loadChunk.mockReset();
+    vi.unstubAllGlobals();
+    phoneStore.phone = null;
+  });
+  vi.stubGlobal('sessionStorage', new FakeStorage());
+  mocks.loadChunk.mockReset();
+  mocks.loadChunk.mockRejectedValue(new Error('gone'));
+  sendTo('pixel');
+  await vi.waitFor(() => expect(phoneStore.busy).toBe(0));
+
+  // An update took the files away, so `loadChunk` asks for the send to be kept and loads the page again.
+  const [, carry] = mocks.loadChunk.mock.lastCall as unknown as [unknown, () => Promise<boolean>];
+
+  /** What the next page says with no phone held, and then with each of these held in turn. */
+  const nextPage = async (serials: string[], folded = false) => {
+    vi.resetModules();
+
+    const { SendToPhone: Next } = await import('./search-send.js');
+    const { phoneStore: store } = await import('../phone-store.js');
+
+    const says = () =>
+      [...drawn(h(Next, { folded, own: [], hidden: [], order: [] })).getElementsByTagName('p')]
+        .map(({ textContent }) => textContent.trim())
+        .filter((text) => text !== '📱 Send to phone');
+
+    return [null, ...serials].map((serial) => {
+      store.phone = serial === null ? null : ({ serial, name: serial } as Phone);
+
+      return says();
+    });
+  };
+
+  expect(await carry()).toBe(true);
+  expect(await nextPage(['another', 'pixel', 'pixel'])).toEqual([
+    ['Nothing was sent, as the page had to load again first. Try again once the phone is connected.'],
+    [],
+    [
+      'Nothing was sent, as the page had to load again first. Press Send once more.',
+      expect.stringMatching(/^Sends 1 filter, /),
+    ],
+    [],
+  ]);
+
+  // The page after that one asks for nothing.
+  expect(await nextPage(['pixel'])).toEqual([[], []]);
+
+  // A dialog opened in a folded panel could not be seen.
+  expect(await carry()).toBe(true);
+  expect((await nextPage(['pixel'], true))[1]).toEqual([]);
 });
 
 test('Send can be reached while it is off, does nothing and is described by why', () => {

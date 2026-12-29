@@ -43,6 +43,17 @@ export function leftAt(key: string): string | null {
   }
 }
 
+/** Leaves `value` for `leftAt` to answer after a reload, as `loadChunk`'s `carry`: whether the browser kept it. */
+export const leave = (key: string, value: string) => async () => {
+  try {
+    sessionStorage.setItem(key, value);
+
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 /**
  * The build a failed import reloaded this document into, empty where that could not be told, or null where the document
  * is no such reload, which gets another try. A reload that could not be marked is never made.
