@@ -8,12 +8,12 @@ import { expect, test } from 'vitest';
 
 test('a route is taken with or without its #/, and with its query string', () => {
   expect(urlOf('http://127.0.0.1:8000/', 'search')).toBe('http://127.0.0.1:8000/#/search');
-  expect(urlOf(DEPLOYED, '#/pokedex?q=pika')).toBe('https://spence.com.au/pogo-utils/#/pokedex?q=pika');
-  expect(urlOf(DEPLOYED, '/map')).toBe('https://spence.com.au/pogo-utils/#/map');
+  expect(urlOf(DEPLOYED, '#/pokedex?q=pika')).toBe('https://pogo-utils.com/#/pokedex?q=pika');
+  expect(urlOf(DEPLOYED, '/map')).toBe('https://pogo-utils.com/#/map');
 });
 
 test('no route is the home page', () => {
-  expect(urlOf(DEPLOYED, '')).toBe('https://spence.com.au/pogo-utils/#/events');
+  expect(urlOf(DEPLOYED, '')).toBe('https://pogo-utils.com/#/events');
 });
 
 test('a page the site does not have is refused rather than shot as the home page', () => {

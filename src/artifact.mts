@@ -132,24 +132,19 @@ export function lfsPointers(dist: string): string[] {
  *
  * Relative paths resolve against the directory of the file that named them rather than against the artifact root,
  * which is what lets one function serve both a page and a manifest — the two resolve against different bases in the
- * specification and only share one while everything sits at the root.
+ * specification and only share one while everything sits at the root. One with a leading `/` resolves against the
+ * root, which is where the site is served from.
  *
- * A path that leaves the artifact throws rather than resolving, `join` normalising both such forms into one that does
- * not: a leading `/` would be read as relative, and a climb out of `dist/` stat'd against the repository.
+ * A climb out of `dist/` throws rather than resolving, since it would be stat'd against the repository.
  */
 export function localTarget(from: string, ref: string): string | null {
   if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref)) {
     return null;
   }
 
-  // The origin's root, where Pages serves this site from a directory beneath it (`/pogo-utils/`).
-  if (ref.startsWith('/')) {
-    throw new Error(`${from} names ${ref}, which leaves the Pages subdirectory`);
-  }
-
   // As written in an `href`, so percent-encoded: `Melbourne%20Zoo.gpx` names a file with a space in it.
   const path = decodeURIComponent(ref.split(/[?#]/)[0] ?? '');
-  const at = join(dirname(from), path);
+  const at = join(path.startsWith('/') ? '.' : dirname(from), path);
 
   if (at === '..' || at.startsWith(`..${sep}`)) {
     throw new Error(`${from} names ${ref}, which leaves the artifact`);

@@ -33,7 +33,7 @@ body:
         'The address bar, copied. The fragment carries the state a page was left in, so this is what reproduces it. A
         `pnpm battle` command, or a failure in repository tooling, has no address, so leave this empty for one and give
         the command or the run that failed under What happened instead.'
-      placeholder: 'https://spence.com.au/pogo-utils/#/pokedex?q=pika&n=25'
+      placeholder: 'https://pogo-utils.com/#/pokedex?q=pika&n=25'
 
   - type: 'textarea'
     id: 'expected'

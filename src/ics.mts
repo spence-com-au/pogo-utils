@@ -17,9 +17,10 @@ import { join } from 'node:path';
  * Where the pages are served from. A calendar app shows an event's description far away from this site, so the links
  * inside one have to be absolute — this is the only place that spelling is kept.
  */
-export const SITE = 'https://spence.com.au/pogo-utils';
+export const SITE = 'https://pogo-utils.com';
 
 // A UID has to be unique across every calendar its reader subscribes to, so the stable `eventID` is qualified by us.
+// Not by the domain in `SITE`: calendars already hold events under these, and importing one under another doubles it.
 const UID_DOMAIN = 'pogo-utils.spence.com.au';
 
 /**

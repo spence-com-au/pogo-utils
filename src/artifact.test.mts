@@ -69,20 +69,16 @@ test('localTarget resolves against the naming file, drops the query and decodes 
   expect(localTarget('index.html', 'data/Melbourne%20Zoo.gpx')).toBe('data/Melbourne Zoo.gpx');
   expect(localTarget('icons/manifest.json', '../src/main.js')).toBe('src/main.js');
   expect(localTarget('icons/manifest.json', '192.png')).toBe('icons/192.png');
+  expect(localTarget('icons/manifest.json', '/src/main.js')).toBe('src/main.js');
 });
 
-/*
- * The two forms `join` would normalise into a path inside the artifact: `/src/main.js` into `src/main.js`, which 404s
- * from the Pages subdirectory, and `../package.json` into the repository's own, which is there to be found.
- */
+/* `join` would normalise `../package.json` into the repository's own, which is there to be found. */
 test('localTarget refuses a path that leaves the artifact rather than resolving it', () => {
-  expect(() => localTarget('index.html', '/src/main.js')).toThrow(
-    'index.html names /src/main.js, which leaves the Pages subdirectory',
-  );
   expect(() => localTarget('index.html', '../package.json')).toThrow(
     'index.html names ../package.json, which leaves the artifact',
   );
   expect(() => localTarget('icons/manifest.json', '../../package.json')).toThrow('which leaves the artifact');
+  expect(() => localTarget('index.html', '/../package.json')).toThrow('which leaves the artifact');
   expect(() => localTarget('index.html', '..')).toThrow('which leaves the artifact');
 
   // A name that only begins with two dots stays inside.

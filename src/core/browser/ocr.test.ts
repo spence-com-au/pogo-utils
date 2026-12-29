@@ -27,7 +27,7 @@ test.each([
   [undefined, 1],
 ])('an engine on a device reporting %s cores gets %s workers: at most four, at least one', (cores, workers) => {
   vi.stubGlobal('navigator', { hardwareConcurrency: cores });
-  wasmEngine('https://spence.com.au/pogo-utils/');
+  wasmEngine('https://pogo-utils.com/');
 
   expect(mocks.tesseractWasm).toHaveBeenCalledWith(expect.objectContaining({ workers }));
 });
@@ -46,7 +46,7 @@ test('the engine finds its worker and cores against the base it is given, which 
 /** Written the way tesseract.js's own worker writes it, so that an update which keeps it elsewhere is noticed. */
 test('the engine is given the model tesseract.js kept, and nothing before it has kept one', async () => {
   vi.stubGlobal('indexedDB', new IDBFactory());
-  wasmEngine('https://spence.com.au/pogo-utils/');
+  wasmEngine('https://pogo-utils.com/');
 
   const [{ cache }] = mocks.tesseractWasm.mock.calls.map(([options]) => options);
   const theirs = await vi.importActual<{ writeCache(path: string, model: Uint8Array): Promise<void> }>(
@@ -61,8 +61,8 @@ test('the engine is given the model tesseract.js kept, and nothing before it has
 test('the engine hears the model download only where it is given someone to tell', () => {
   const progress = vi.fn();
 
-  wasmEngine('https://spence.com.au/pogo-utils/');
-  wasmEngine('https://spence.com.au/pogo-utils/', progress);
+  wasmEngine('https://pogo-utils.com/');
+  wasmEngine('https://pogo-utils.com/', progress);
 
   const [quiet, heard] = mocks.tesseractWasm.mock.calls.map(([options]) => options);
 

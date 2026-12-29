@@ -13,7 +13,7 @@
  *     it is left out. Each file is NAME-STATE-SIZE.png, as in `search-after-phone.png`, so a before and an after never
  *     write over each other. Prints each file's path.
  *
- *     --before       shoot master at https://spence.com.au/pogo-utils/ rather than the local build
+ *     --before       shoot master at https://pogo-utils.com/ rather than the local build
  *     --demo         hold the demo phone first, so the page has Your Pokémon to show and no real account
  *     --search TEXT  type TEXT into the Search box and leave it as pills (Search page only)
  *     --open PANEL   press PANEL's fold button open where it is folded, as `--open filters` for the Search page's

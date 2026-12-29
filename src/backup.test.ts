@@ -131,11 +131,11 @@ const emptyPrefs = (): Prefs => ({
 });
 
 /**
- * `localStorage` is keyed by origin and `spence.com.au` serves every repository published there, so the store
- * an export reads holds another site's keys too. They are not this app's to carry, and the assertion is that the file
- * says so in both directions: not exported, and a file naming another namespace refused rather than written back.
+ * The origin's storage can hold keys that are not under this app's namespace. They are not a backup's to carry, and the
+ * assertion is that the file says so in both directions: not exported, and a file naming another namespace refused
+ * rather than written back.
  */
-test('a key belonging to another site on this origin is neither carried nor written', async () => {
+test('a key outside the namespace is neither carried nor written', async () => {
   storage.setItem('other-project:token', '"secret"');
   persist({ ...emptyPrefs(), dismissed: new Set(['event-a']) }, 'dismissed');
 
@@ -541,8 +541,8 @@ test('a refused file runs no corrections', async () => {
 const INVENTORY = { export: { latest: { text: '{"box":[]}', at: 1_000 } }, other: { b: 2, a: 1 } };
 
 /**
- * A database in the namespace travels whole, and one outside it — another site's, on the same origin — neither
- * travels nor is touched. Restored into a browser cleared of both, the namespace's comes back as it was.
+ * A database in the namespace travels whole, and one outside it neither travels nor is touched. Restored into a browser
+ * cleared of both, the namespace's comes back as it was.
  */
 test('a database in the namespace round-trips, and one outside it is neither carried nor touched', async () => {
   await replaceDatabase('pogo-utils:inventory', INVENTORY);

@@ -8,10 +8,9 @@
  * machine — another browser, or this one with its site data cleared, asks again.
  *
  * Within the browser, though, it is the origin that is trusted rather than this site: the key and the WebUSB grant both
- * belong to `https://spence.com.au`, which every GitHub Pages site in the organization shares, so a script on any of
- * them could open a shell on the phone with no prompt. That is accepted while every one of those sites is ours and
- * renders nothing untrusted. Once one renders anything untrusted, or someone else can publish to one, this site needs
- * an origin of its own.
+ * belong to `https://pogo-utils.com`, so a script on any page there could open a shell on the phone with no prompt.
+ * That is why this site has the origin to itself rather than share `https://spence.com.au` with the organization's
+ * other GitHub Pages sites.
  */
 
 import { Adb, AdbDaemonTransport } from '@yume-chan/adb';
