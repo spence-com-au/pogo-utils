@@ -839,8 +839,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               />
               Compact
             </label>
+
             {/* The pills look the same with *Compact* on, so this is where what it does shows. */}
             {notes.copied !== '' && <span class="length">{notes.copied}</span>}
+
             {backToResults !== null && (
               <button
                 type="button"
