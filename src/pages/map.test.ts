@@ -13,7 +13,7 @@ import { HIDDEN_KEYS } from '../hidden-entries.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 
-/** The kind of each layer on the map. */
+/** The kind of each layer on the map, the last of them drawn over the rest. */
 const { onMap } = vi.hoisted(() => ({ onMap: new Map<object, string>() }));
 
 // Leaflet hands most of what is called on it back to be called again, and so does this.
@@ -24,7 +24,7 @@ vi.mock('leaflet', () => {
     return layer;
   };
 
-  const layerOf = (kind: string) => () => {
+  const layerOf = (kind: string) => {
     const layer = fake({
       addTo: () => (onMap.set(layer, kind), layer),
       remove: () => (onMap.delete(layer), layer),
@@ -34,12 +34,19 @@ vi.mock('leaflet', () => {
     return layer;
   };
 
+  /** The dots at the ends of a selected route, by the colour that sets each apart from a waypoint's. */
+  const ends: Record<string, string> = { 'var(--start)': 'start', 'var(--end)': 'end' };
+
   return {
     Popup: { mergeOptions() {} },
-    map: () => fake({ attributionControl: { getContainer: () => null } }),
+    map: () =>
+      fake({
+        attributionControl: { getContainer: () => null },
+        removeLayer: (layer: object) => onMap.delete(layer),
+      }),
     tileLayer: () => fake({}),
-    polyline: layerOf('route'),
-    circleMarker: layerOf('waypoint'),
+    polyline: () => layerOf('route'),
+    circleMarker: (_at: unknown, { fillColor }: { fillColor: string }) => layerOf(ends[fillColor] ?? 'waypoint'),
   };
 });
 
@@ -125,6 +132,7 @@ async function opened(query = '') {
     `${row.getElementsByTagName('a')[0]?.textContent} ${withClass('div', 'city').includes(row) ? 'waypoint' : 'route'}`;
 
   return {
+    count: () => withClass('div', 'sub')[0]?.textContent,
     onMap: () => [...onMap.values()].sort(),
     listed: () => {
       const [out, faded] = [withClass('div', 'hidden'), withClass('div', 'faded')];
@@ -193,10 +201,37 @@ test('a link to a hidden entry shows that one alone, until it is let go', async 
   const page = await opened(`route=${encodeURIComponent(PIER)}`);
 
   expect(page.listed()).toEqual(['Museum waypoint', 'Pier route, faded']);
-  expect(page.onMap().filter((kind) => kind === 'route')).toEqual(['route']);
+  expect(page.onMap()).toEqual(['end', 'route', 'start', 'waypoint']);
 
   page.show(true);
   page.show(false);
   expect(page.listed()).toEqual(['Museum waypoint']);
-  expect(page.onMap().filter((kind) => kind === 'route')).toEqual([]);
+  expect(page.onMap()).toEqual(['waypoint']);
+});
+
+test('the dots at the ends of a selected route are over every waypoint, one shown again among them', async () => {
+  storage.setItem(HIDDEN_KEYS.waypoints, JSON.stringify([PIER]));
+
+  const page = await opened(`route=${encodeURIComponent(PIER)}`);
+
+  expect([...onMap.values()].slice(-2)).toEqual(['start', 'end']);
+
+  page.show(true);
+  expect(page.onMap()).toEqual(['end', 'route', 'start', 'waypoint', 'waypoint']);
+  expect([...onMap.values()].slice(-2)).toEqual(['start', 'end']);
+});
+
+test('the count goes by what is shown, and says so where everything is hidden', async () => {
+  storage.setItem(HIDDEN_KEYS.waypoints, JSON.stringify([PIER]));
+  storage.setItem(KEYS.dismissed, JSON.stringify(['fossils']));
+
+  const page = await opened();
+
+  expect(page.count()).toBe('1 route');
+
+  page.pressEye('Pier route');
+  expect(page.count()).toBe('All hidden');
+
+  page.show(true);
+  expect(page.count()).toBe('1 route · 2 waypoints');
 });

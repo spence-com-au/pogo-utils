@@ -810,6 +810,18 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return;
     }
 
+    // Ahead of the dots at a selected route's ends, as the last layer added is drawn over the rest.
+    for (const [layer, isShown] of [
+      ...loaded.routes.map((route) => [route.line, isDrawn('routes', route)] as const),
+      ...loaded.cities.map((city) => [city.marker, isDrawn('waypoints', city)] as const),
+    ]) {
+      if (isShown) {
+        layer.addTo(map);
+      } else {
+        layer.remove();
+      }
+    }
+
     for (const route of loaded.routes) {
       const dots = markers.current.get(route.id);
 
@@ -817,13 +829,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
         dots.forEach((marker) => map.removeLayer(marker));
         markers.current.delete(route.id);
       }
-
-      if (!isDrawn('routes', route)) {
-        route.line.remove();
-        continue;
-      }
-
-      route.line.addTo(map);
 
       if (!chosen.has(route.id)) {
         route.line.setStyle(routeStyle(route, isHidden('routes', route)));
@@ -857,13 +862,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
 
     for (const city of loaded.cities) {
-      if (!isDrawn('waypoints', city)) {
-        city.marker.remove();
-        continue;
-      }
-
-      city.marker.addTo(map);
-
       if (!chosen.has(city.id)) {
         city.marker.setStyle(cityStyle(city, isHidden('waypoints', city)));
         continue;
@@ -1300,13 +1298,16 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   const routeCount = drawn.filter(({ kind }) => kind === 'routes').length;
 
-  const count = fatal
-    ? 'No routes loaded'
-    : loaded === null
+  const count =
+    loaded === null && !fatal
       ? 'Loading routes…'
-      : term !== ''
-        ? `${drawn.filter((row) => row.hit).length} of ${drawn.length} match`
-        : routeSummary({ routes: routeCount, waypoints: drawn.length - routeCount });
+      : all.length === 0
+        ? 'No routes loaded'
+        : drawn.length === 0
+          ? 'All hidden'
+          : term !== ''
+            ? `${drawn.filter((row) => row.hit).length} of ${drawn.length} match`
+            : routeSummary({ routes: routeCount, waypoints: drawn.length - routeCount });
 
   return (
     <main class="app">
