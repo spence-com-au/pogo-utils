@@ -28,7 +28,6 @@ import {
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import { closeOnBackdrop } from '../popover.js';
 import type { Phone } from '../core/browser/webusb.js';
-import { KEY_PREFIX } from '../storage-namespace.js';
 import { Store, useStore } from '../store.js';
 import { failure, panelChunk } from '../phone.js';
 
@@ -47,7 +46,7 @@ const demoFavourites: Favourites = {
 };
 
 /** The key the serial of the phone a send was to is left under, where the page has to load itself again to send. */
-const UNSENT = `${KEY_PREFIX}search:unsent`;
+const UNSENT = 'search:unsent';
 
 /** The game's favourites on `phone`, and what to call once the send is over. */
 async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; close: () => Promise<void> }> {

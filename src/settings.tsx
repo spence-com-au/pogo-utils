@@ -61,8 +61,8 @@ export function Settings() {
 
   /**
    * Read a site backup back, over whatever is stored now. Keys the file omits are left alone, so a faithful restore is
-   * one into a cleared browser, which is the browser's own site data: an import writes through anything in the
-   * namespace, and nothing in the app clears it.
+   * one into a cleared browser, which is the browser's own site data: an import writes through whatever keys it holds,
+   * and nothing in the app clears them all.
    *
    * A database another tab has open holds the restore until that tab lets it go, which cannot be hurried from here, so
    * the reader is told what to close.

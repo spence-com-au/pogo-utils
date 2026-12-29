@@ -1,36 +1,31 @@
 /**
  * The site backup: what this app has stored in `localStorage` and IndexedDB, read and written as one file. A transport
- * over the `pogo-utils:` namespace and nothing more: it narrows no value, because what a value may be is known to
- * whoever owns the key rather than here — `loadPrefs` already treats storage as a channel that can hand it anything, so
- * a file with a right key name and a wrong value lands in storage and is dropped on the next read.
+ * and nothing more: it narrows no value, because what a value may be is known to whoever owns the key rather than here
+ * — `loadPrefs` already treats storage as a channel that can hand it anything, so a file with a right key name and a
+ * wrong value lands in storage and is dropped on the next read.
  *
- * The namespace is the allowlist. One list decides both what an export carries and what an import writes, rather than
- * two that can come to disagree — and it is what keeps an export off what the origin's storage holds that is not for a
- * backup, as `LOCAL_PREFIX`'s keys are not. The file names it once, in `namespace`, and nests each value under what
- * follows it, split at every colon — `pogo-utils:events:seen` is `values.events.seen` — so a value cannot be written
- * outside the namespace however the file is edited. `KEY_PREFIX` comes from `storage-namespace.ts`, which every key is
- * built from, for the same reason: a sweep spelled here could be shortened to one the keys no longer agree with, and a
- * prefix short enough to reach the rest is exactly the way this goes wrong.
+ * Every key in `localStorage` is carried, the site having it to itself, and nested in the file under `keys`, split at
+ * every colon: `events:seen` is `keys.events.seen`.
  *
- * The same namespace names the IndexedDB databases a backup carries, under `databases`: each by its name within the
- * namespace, holding its stores and theirs their values by key. A database is carried and restored whole, since what
- * belongs together in one is its owner's to know — the inventory's export beside when it was read — and so is how a
- * value is read back, as for a key.
+ * IndexedDB holds what a file must not, so `BACKED_UP` is the allowlist there. One list decides both what an export
+ * carries and what an import writes, rather than two that can come to disagree. Each database stands in the file under
+ * `databases` by its name, holding its stores and theirs their values by key. A database is carried and restored whole,
+ * since what belongs together in one is its owner's to know — the inventory's export beside when it was read — and so
+ * is how a value is read back, as for a key.
  *
- * Versions 1 to 3 are still read. Version 1 carries each key whole at the top level, beside `version`, version 2 each
- * key's name within the namespace whole under `values`, and version 3 nests them under `values` as version 4 does under
- * `keys`, the name the code reads them by. Readers exported each for as long as it was the only layout: a backup exists
- * to be read back long after it was taken, so a page that stopped reading them would strand the very files it asked
- * people to keep. Only the namespace's own keys are taken from version 1, which keeps the allowlist holding for a
- * layout that has no `namespace` field to check. None of them carries a database, so reading one back leaves IndexedDB
- * alone.
+ * Versions 1 to 3 are still read. Version 1 carries each key at the top level, beside `version` and behind
+ * `OLD_PREFIX`, version 2 each key whole under `values`, and version 3 nests them under `values` as version 4 does
+ * under `keys`. Readers exported each for as long as it was the only layout: a backup exists to be read back long after
+ * it was taken, so a page that stopped reading them would strand the very files it asked people to keep. Only the keys
+ * behind the prefix are taken from version 1, which has no `namespace` field to say whose the rest are. None of them
+ * carries a database, so reading one back leaves IndexedDB alone.
  */
 
 import { namesIn } from './backup-names.js';
 import { byCodeUnit } from './code-unit.js';
 import { databaseNames, readDatabase, replaceDatabase, type Stores } from './indexed-db.js';
 import { otherFile } from './site-files.js';
-import { KEY_PREFIX, NAMESPACE } from './storage-namespace.js';
+import { BACKED_UP, NAMESPACE, OLD_PREFIX } from './storage-names.js';
 
 /**
  * What a file this code writes says it is. `parseBackup` reads this and versions 1 to 3, and refuses any other rather
@@ -51,9 +46,9 @@ const VERSION = 4;
  */
 const MARKER = '$value';
 
-const pathOf = (key: string) => key.slice(KEY_PREFIX.length).split(':');
+const pathOf = (key: string) => key.split(':');
 
-const keyOf = (path: readonly string[]) => `${KEY_PREFIX}${path.join(':')}`;
+const keyOf = (path: readonly string[]) => path.join(':');
 
 /**
  * The date in the name of a file the site saves, so successive ones do not land as `… (1).json` and stop saying which
@@ -73,7 +68,7 @@ const twoDigit = (part: number) => String(part).padStart(2, '0');
 export const backupName = (when: Date) => `pogo-utils-backup-${dated(when)}.json`;
 
 /**
- * The keys this app owns, in whatever order storage lists them. Enumerated rather than named, so a key some later page
+ * The keys this app reads, in whatever order storage lists them. Enumerated rather than named, so a key some later page
  * persists is carried without this module ever learning what it is called.
  */
 export function ownedKeys(): string[] {
@@ -82,7 +77,7 @@ export function ownedKeys(): string[] {
   for (let index = 0; index < localStorage.length; index++) {
     const key = localStorage.key(index);
 
-    if (key !== null && key.startsWith(KEY_PREFIX)) {
+    if (key !== null && !key.startsWith(OLD_PREFIX)) {
       keys.push(key);
     }
   }
@@ -90,7 +85,7 @@ export function ownedKeys(): string[] {
   return keys;
 }
 
-/** What a backup file holds: the keys to write, and each database to replace by its full name. */
+/** What a backup file holds: the keys to write, and each database to replace by its name. */
 export interface Backup {
   keys: [string, unknown][];
   databases: Map<string, Stores>;
@@ -139,7 +134,7 @@ export async function writeBackup(): Promise<string> {
   }
 
   const databases = groupOf();
-  const owned = (await databaseNames()).filter((name) => name.startsWith(KEY_PREFIX)).sort();
+  const owned = (await databaseNames()).filter((name) => BACKED_UP.includes(name)).sort();
 
   for (const name of owned) {
     const stores = await readDatabase(name);
@@ -150,7 +145,7 @@ export async function writeBackup(): Promise<string> {
       continue;
     }
 
-    databases[name.slice(KEY_PREFIX.length)] = sorted(
+    databases[name] = sorted(
       Object.fromEntries(Object.entries(stores).map(([store, entries]) => [store, sorted(entries)])),
     );
   }
@@ -195,7 +190,7 @@ function place(values: Record<string, unknown>, path: readonly string[], value: 
     group = below;
   }
 
-  // A key split at its colons has one part at least, the namespace's own key `pogo-utils:` having `""`.
+  // A key split at its colons has one part at least.
   group[path.at(-1) as string] = isObject(value) ? groupOf(value) : value;
 }
 
@@ -216,6 +211,7 @@ function groupOf(value?: unknown): Record<string, unknown> {
 // Read in the Settings panel after `Could not restore that file:`, so plain words rather than which field failed.
 const NOT_A_BACKUP = 'it is not a backup file';
 const DAMAGED = 'it is damaged or has been edited';
+const OTHER_VERSION = 'it comes from a different version of this site';
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -248,13 +244,15 @@ export function parseBackup(text: string): Backup {
 
   switch (parsed.version) {
     case 1:
-      return { keys: Object.entries(parsed).filter(([field]) => field.startsWith(KEY_PREFIX)), databases: none };
-
-    case 2:
       return {
-        keys: Object.entries(groupIn(parsed, 'values')).map(([name, value]) => [`${KEY_PREFIX}${name}`, value]),
+        keys: Object.entries(parsed)
+          .filter(([field]) => field.startsWith(OLD_PREFIX))
+          .map(([field, value]) => [field.slice(OLD_PREFIX.length), value]),
         databases: none,
       };
+
+    case 2:
+      return { keys: Object.entries(groupIn(parsed, 'values')), databases: none };
 
     case 3:
       return { keys: keysIn(groupIn(parsed, 'values')), databases: none };
@@ -267,7 +265,7 @@ export function parseBackup(text: string): Backup {
       throw new Error(otherFile(text, 'backup') ?? NOT_A_BACKUP);
 
     default:
-      throw new Error('it comes from a different version of this site');
+      throw new Error(OTHER_VERSION);
   }
 }
 
@@ -287,17 +285,22 @@ function groupIn(file: Record<string, unknown>, field: string): Record<string, u
 }
 
 /**
- * The databases a version 4 file carries, each by its full name, the namespace put back in front of the name the file
- * gives it — so a file cannot name one outside the namespace however it is edited, as it cannot a key.
+ * The databases a version 4 file carries, each by its name. One outside `BACKED_UP` is refused, so that however a file
+ * is edited it cannot replace the key a phone trusts this browser by. Refused rather than skipped, since a later
+ * version of the site may back up more, and leaving some of it behind would be a silent loss.
  */
 function databasesIn(group: Record<string, unknown>): Map<string, Stores> {
   return new Map(
     Object.entries(group).map(([name, stores]) => {
+      if (!BACKED_UP.includes(name)) {
+        throw new Error(OTHER_VERSION);
+      }
+
       if (!isObject(stores) || !Object.values(stores).every(isObject)) {
         throw new Error(DAMAGED);
       }
 
-      return [`${KEY_PREFIX}${name}`, stores as Stores];
+      return [name, stores as Stores];
     }),
   );
 }
@@ -308,7 +311,7 @@ function databasesIn(group: Record<string, unknown>): Map<string, Stores> {
  * A name holding a colon, and `$value` standing directly in `values`, are refused rather than read: an export writes
  * neither, so a file holding one has been edited into something with two readings. A version 2 file relabelled 3 is
  * the likely one, whose `events:seen` would otherwise read as a group and write the record's fields as keys of their
- * own. `$value` there would be the namespace's own value, the key `pogo-utils:` — which an export writes as `""`.
+ * own. `$value` there would be the value of no key at all.
  */
 function keysIn(group: Record<string, unknown>, path: readonly string[] = []): [string, unknown][] {
   return Object.entries(group).flatMap(([name, node]): [string, unknown][] => {
@@ -332,9 +335,9 @@ function keysIn(group: Record<string, unknown>, path: readonly string[] = []): [
  * Write what `parseBackup` answered into storage.
  *
  * Keys the file leaves out are left as they stand rather than cleared, so a restore is faithful into cleared storage —
- * which is the loss this exists for. Clearing the browser's site data is what gets there, nothing in the app reaching
- * the whole namespace this writes through. Leaving an omitted key alone is also what stops a file someone has trimmed
- * by hand from clearing whatever they trimmed.
+ * which is the loss this exists for. Clearing the browser's site data is what gets there, nothing in the app clearing
+ * all of it. Leaving an omitted key alone is also what stops a file someone has trimmed by hand from clearing whatever
+ * they trimmed.
  *
  * All of it or none of it. A `setItem` that raises partway — a store near the origin's quota is the way to see it —
  * would otherwise leave storage holding some keys from the file and the rest from before it, which is a state neither
@@ -457,7 +460,7 @@ export async function restoreBackup(
   }
 
   // Asked before the databases, so that blocked storage says so. Chrome's IndexedDB throws an `UnknownError` for it.
-  localStorage.getItem(KEY_PREFIX);
+  localStorage.getItem('');
 
   const before = await applyDatabases(databases, onBlocked);
 

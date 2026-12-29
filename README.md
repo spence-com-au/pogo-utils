@@ -40,26 +40,26 @@ what has been seen, so clearing either clears both. [`src/event-store.ts`](src/e
 
 The list's second kind is a new PGSharp release. The Vend workflow's scheduled run saves the current APK to
 `data/pgsharp-release.json`, committing only when it changes, and every tab reads that file too. It is compared with the
-last version this browser cleared, stored under `pogo-utils:pgsharp:acknowledged`. A first visit stores the current
-version as the baseline instead of reporting it, as `settleSeen` does for events.
+last version this browser cleared, stored under `pgsharp:acknowledged`. A first visit stores the current version as the
+baseline instead of reporting it, as `settleSeen` does for events.
 [`src/pgsharp/release-store.ts`](src/pgsharp/release-store.ts) holds it.
 
 A new [Coin Bag](https://github.com/na-ji/pokemon-go-coin-bag) release is the third, on the same terms: the same run
 saves the tag GitHub's latest release redirects to into `data/coin-bag-release.json`, acknowledged under
-`pogo-utils:coin-bag:acknowledged`. Both stores are a [`src/release-store.ts`](src/release-store.ts) each.
+`coin-bag:acknowledged`. Both stores are a [`src/release-store.ts`](src/release-store.ts) each.
 
 A gear at the end of the top bar, after the notifications and 📱, opens [`src/settings.tsx`](src/settings.tsx) on every
-tab. Its panel exports everything the site keeps in this browser as one JSON file and imports one back: every
-`localStorage` key under `pogo-utils:` and every IndexedDB database named under it. The namespace is the allowlist, so a
-key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed up with nothing added for it. An import
-then names what came back, in the words [`src/backup-names.ts`](src/backup-names.ts) keeps for it.
-[`src/backup.ts`](src/backup.ts) holds the format, which is versioned: it writes version 4 and still reads 1 to 3, since
-a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
-laid out bumps it and keeps a reader for the old one. [`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page
-already open when an import or another browser tab has written a key it reads, or may have while the browser had the
-page put away. The backup is one of two files the site reads, beside PGSharp's export, each at a button of its own.
-[`src/site-files.ts`](src/site-files.ts) tells them apart by what is in them, so a button given the other says which
-button takes it.
+tab. Its panel exports what the site keeps in this browser as one JSON file and imports one back: every `localStorage`
+key, and the IndexedDB databases [`src/storage-names.ts`](src/storage-names.ts) lists. A new key is backed up with
+nothing added for it, but a new database has to go on that list, since IndexedDB also holds what a file must not: the
+private key a phone trusts this browser by. An import then names what came back, in the words
+[`src/backup-names.ts`](src/backup-names.ts) keeps for it. [`src/backup.ts`](src/backup.ts) holds the format, which is
+versioned: it writes version 4 and still reads 1 to 3, since a backup exists to be read back long after it was taken. A
+new key leaves the version alone; a change to how a file is laid out bumps it and keeps a reader for the old one.
+[`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page already open when an import or another browser tab has
+written a key it reads, or may have while the browser had the page put away. The backup is one of two files the site
+reads, beside PGSharp's export, each at a button of its own. [`src/site-files.ts`](src/site-files.ts) tells them apart
+by what is in them, so a button given the other says which button takes it.
 
 Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
@@ -265,11 +265,11 @@ pressed, it turns into the search's own text with completions for the word you a
 The string is written live, with a link that carries the whole arrangement so one can be shared or bookmarked.
 
 Every entry in the **Filters** panel is a filter. The site's own are built-in filters, which can be hidden but not
-removed. Your own are searches you saved with the save button, each the same link, stored under
-`pogo-utils:search:favourites` by [`src/search/filters.ts`](src/search/filters.ts); the key keeps the name it had when
-filters were called favourites, so those still load. They are in order by name until you move one by its grip, with the
-mouse, a finger held on it first or the arrow keys; your order is kept under `pogo-utils:search:order`, a filter saved
-after it goes on the end, and **Sort by name** puts them back.
+removed. Your own are searches you saved with the save button, each the same link, stored under `search:favourites` by
+[`src/search/filters.ts`](src/search/filters.ts); the key keeps the name it had when filters were called favourites, so
+those still load. They are in order by name until you move one by its grip, with the mouse, a finger held on it first or
+the arrow keys; your order is kept under `search:order`, a filter saved after it goes on the end, and **Sort by name**
+puts them back.
 
 **Send to phone** in the Filters panel, while a phone is connected with 📱, opens a list of the filters the panel shows,
 and saves each one you tick as one of the game's favourite searches, named as the panel names it, cut to the 12
@@ -282,9 +282,9 @@ press **Send**. The game keeps at most 12 favourite searches, so with more than 
 instead. The list then shows where each one stands: already in the game, being saved or added. **Hide** closes it while
 the send carries on, and **Send to phone** opens it again; **Stop** ends the send once the search being saved is in.
 Closing or reloading the page would end it partway, so the browser asks first. What you tick is kept under
-`pogo-utils:search:send`, so the next send starts from it. Leave the game on the map and keep the phone unlocked while
-it runs. Any phone will do, held upright. An unfolded phone or a tablet, anything squatter than 16:9, is refused before
-the first tap, since not every favourite would be in sight. It has been run on a Pixel 8 Pro and a Pixel 4 XL.
+`search:send`, so the next send starts from it. Leave the game on the map and keep the phone unlocked while it runs. Any
+phone will do, held upright. An unfolded phone or a tablet, anything squatter than 16:9, is refused before the first
+tap, since not every favourite would be in sight. It has been run on a Pixel 8 Pro and a Pixel 4 XL.
 [`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
 [`src/search/send.ts`](src/search/send.ts) picks what to send.
 
@@ -563,7 +563,7 @@ list shuts. Groups the sort leaves level, as **Pokédex** leaves Raichu and Alol
 background in turn, none first and then A to Z. A built-in filter can name a grouping and a sort of its own, and one
 that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped by species, form, costume,
 shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used to be kept in storage
-under `pogo-utils:search:sort`, and the page clears that key.
+under `search:sort`, and the page clears that key.
 
 **Save picture** downloads the cards as one PNG, to send to someone the list is for: `#remote trade` shows them every
 Pokémon you have marked for a Remote Trade. It holds what the page lists, in the same order: the Pokémon, an open

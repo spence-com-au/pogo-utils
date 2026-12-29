@@ -29,7 +29,6 @@ import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone } from './core/browser/webusb.js';
 import { storageRefusal } from './errors.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
-import { KEY_PREFIX } from './storage-namespace.js';
 import { Store, useStore } from './store.js';
 import { tabChannel } from './tab-channel.js';
 
@@ -99,8 +98,8 @@ export interface PhoneTurnOptions {
   name?: string;
 }
 
-/** The name the lock and the channel go by, in the site's namespace. */
-const NAME = `${KEY_PREFIX}phone`;
+/** The name the lock and the channel go by. */
+const NAME = 'phone';
 
 /** Whether `phone` is a real one, which only the tab with the turn may hold: the demo phone claims no device. */
 const real = (phone: Phone | null): phone is Phone => phone !== null && phone.serial !== DEMO_SERIAL;

@@ -5,14 +5,13 @@
 
 import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL, type PhoneStore } from './phone-store.js';
-import { KEY_PREFIX } from './storage-namespace.js';
 import { loadChoice, storeChoice } from './stored-choice.js';
 
 /**
  * Whether the reader leaves auto-hold on, kept for the next visit as `true` or `false` by the panel's Connect
  * automatically. Absent until they first change it, which reads as on.
  */
-export const AUTO_HOLD_KEY = `${KEY_PREFIX}phone:auto-hold`;
+export const AUTO_HOLD_KEY = 'phone:auto-hold';
 
 /** Whether auto-hold is on, as kept for the next visit: on unless the reader turned it off. */
 export const loadAutoHold = (): boolean =>

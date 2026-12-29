@@ -1,6 +1,6 @@
 /**
  * The routes and waypoints a reader has hidden from the PGSharp backup the Integrations page builds, by the eye on
- * each of their rows on the Map page — which still draws them, faded in the list. Stored under `KEY_PREFIX` like every
+ * each of their rows on the Map page — which still draws them, faded in the list. Stored in `localStorage` like every
  * other choice this app keeps, so `src/backup.ts`'s sweep carries them without being told they exist.
  *
  * An entry is kept by its `entryName` rather than by anything the map numbers it with: those numbers follow the order
@@ -9,12 +9,11 @@
  * the one must leave the other.
  */
 
-import { KEY_PREFIX } from './storage-namespace.js';
 import { load, toggle } from './stored-list.js';
 
 export const HIDDEN_KEYS = {
-  routes: `${KEY_PREFIX}map:hidden-routes`,
-  waypoints: `${KEY_PREFIX}map:hidden-waypoints`,
+  routes: 'map:hidden-routes',
+  waypoints: 'map:hidden-waypoints',
 };
 
 export type Kind = keyof typeof HIDDEN_KEYS;

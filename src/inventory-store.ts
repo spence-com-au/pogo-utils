@@ -24,7 +24,7 @@ import { allowed, canKeep, exportIn, keepFolder, keptFolder, pickFolder, type Pi
 import { inStore } from './indexed-db.js';
 import type { Result } from './inventory-read.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
-import { KEY_PREFIX } from './storage-namespace.js';
+import { INVENTORY } from './storage-names.js';
 import { Store, useStore } from './store.js';
 import { PGSTATS } from './tools/inventory/pgstats.mts';
 import type { Row, Trainer } from './tools/inventory/snapshot.mts';
@@ -32,8 +32,7 @@ import type { Row, Trainer } from './tools/inventory/snapshot.mts';
 /** Whether a read is under way, or why the last one failed. */
 export type Status = { state: 'idle' } | { state: 'reading' } | { state: 'failed'; reason: string };
 
-/** Where the export is kept: a database of the namespace's own, its one store holding the latest read under one key. */
-const DATABASE = `${KEY_PREFIX}inventory`;
+/** Where the export is kept: in the database `INVENTORY`, its one store holding the latest read under one key. */
 const STORE = 'export';
 const LATEST = 'latest';
 
@@ -64,7 +63,7 @@ const isKept = (value: unknown): value is Kept =>
 
 /** The kept record on IndexedDB, or null with none there. Throws where the browser refuses storage. */
 async function storedCopy(): Promise<Kept | null> {
-  const value: unknown = await inStore(DATABASE, STORE, 'readonly', (store) => store.get(LATEST));
+  const value: unknown = await inStore(INVENTORY, STORE, 'readonly', (store) => store.get(LATEST));
 
   return isKept(value) ? value : null;
 }
@@ -534,7 +533,7 @@ export class InventoryStore extends Store {
         return false;
       }
 
-      await inStore(DATABASE, STORE, 'readwrite', (store) => store.put(text, CARRIED));
+      await inStore(INVENTORY, STORE, 'readwrite', (store) => store.put(text, CARRIED));
 
       return true;
     } catch (error) {
@@ -550,10 +549,10 @@ export class InventoryStore extends Store {
    */
   async resume(): Promise<void> {
     // Storage the browser refuses holds nothing.
-    const text: unknown = await inStore(DATABASE, STORE, 'readonly', (store) => store.get(CARRIED)).catch(() => null);
+    const text: unknown = await inStore(INVENTORY, STORE, 'readonly', (store) => store.get(CARRIED)).catch(() => null);
 
     if (typeof text === 'string') {
-      await inStore(DATABASE, STORE, 'readwrite', (store) => store.delete(CARRIED));
+      await inStore(INVENTORY, STORE, 'readwrite', (store) => store.delete(CARRIED));
       this.resumed = true;
       await this.open(new Blob([text]));
     }
@@ -1042,14 +1041,14 @@ export class InventoryStore extends Store {
    * only the next visit goes without them. Answers whether it was made.
    */
   #keep(act: (store: IDBObjectStore) => IDBRequest, notice: KeptNotice): Promise<boolean> {
-    return inStore(DATABASE, STORE, 'readwrite', act).then(
+    return inStore(INVENTORY, STORE, 'readwrite', act).then(
       () => {
         this.#channel?.postMessage(notice);
         return true;
       },
       (error: unknown) => {
         // Named, as the `QuotaExceededError` of a full disk has no message.
-        console.error(`${DATABASE}: ${String(error)} — the next visit will not have this read`);
+        console.error(`${INVENTORY}: ${String(error)} — the next visit will not have this read`);
         return false;
       },
     );

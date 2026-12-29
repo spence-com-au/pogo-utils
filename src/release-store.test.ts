@@ -5,7 +5,7 @@ import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
 import type { Release, VendedRelease } from './release.js';
 
-const ACKNOWLEDGED_KEY = 'pogo-utils:test:acknowledged';
+const ACKNOWLEDGED_KEY = 'test:acknowledged';
 
 let storage: FakeStorage;
 
@@ -119,7 +119,7 @@ test('storage that takes no writes reports nothing, since the reader could never
 });
 
 test('each store keeps its own acknowledgement, so clearing one app leaves the other', async () => {
-  const other = 'pogo-utils:other:acknowledged';
+  const other = 'other:acknowledged';
 
   const visitBoth = async (version: string) => {
     const ours = new ReleaseStore(ACKNOWLEDGED_KEY, async () => release(version));

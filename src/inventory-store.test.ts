@@ -308,9 +308,7 @@ test('a Forget before or after an export is carried over a reload keeps it from 
 
   void updated();
   void store.open(new Blob(['the export']));
-  await vi.waitFor(async () =>
-    expect(await inStore('pogo-utils:inventory', 'export', 'readonly', (at) => at.count())).toBe(1),
-  );
+  await vi.waitFor(async () => expect(await inStore('inventory', 'export', 'readonly', (at) => at.count())).toBe(1));
   await store.clear();
   expect((await reloaded()).resumed).toBe(false);
 });
@@ -732,7 +730,7 @@ test('the demo phone export is not kept in IndexedDB, even while the demo is sti
  * everything either has told on it.
  */
 function tabs() {
-  const name = `pogo-utils:inventory-${crypto.randomUUID()}`;
+  const name = `inventory-${crypto.randomUUID()}`;
   const listening = new BroadcastChannel(name);
   const channels = [listening];
   const told: unknown[] = [];
@@ -829,7 +827,7 @@ test('a kept copy a site backup restored in one tab shows in another, which tell
   const { first, second, told } = tabs();
   const copy = { text: 'the export in the backup', at: 1_000 };
 
-  await inStore('pogo-utils:inventory', 'export', 'readwrite', (store) => store.put(copy, 'latest'));
+  await inStore('inventory', 'export', 'readwrite', (store) => store.put(copy, 'latest'));
   await first.restored(true);
   await vi.waitFor(() => expect(second.readAt).toBe(1_000));
 
@@ -877,7 +875,7 @@ test('a page brought back follows what another tab kept or forgot meanwhile, and
 
   // Another tab, which this page has no channel to hear.
   const copy = { text: 'the export opened there', at: 1_000 };
-  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
+  await inStore('inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
   await store.broughtBack();
   await vi.waitFor(() => expect(store.readAt).toBe(1_000));
   expect(mocks.parseSnapshot).toHaveBeenCalledExactlyOnceWith('the export opened there');
@@ -1230,7 +1228,7 @@ test('a site backup restored during a read does not land over it, so what shows 
   await reached(answers);
 
   const copy = { text: 'the export in the backup', at: 1_000 };
-  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
+  await inStore('inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
   const restoring = store.restored(true);
   await vi.waitFor(() => expect(answers).toHaveLength(2));
 
@@ -1349,7 +1347,7 @@ test('a restore with nothing to show says it is over', async () => {
 test('a kept record read before 1970, as from an edited site backup, is taken for none', async () => {
   const record = { text: 'the export', at: -1e300 };
 
-  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(record, 'latest'));
+  await inStore('inventory', 'export', 'readwrite', (exports) => exports.put(record, 'latest'));
 
   const store = new InventoryStore(phones);
 
@@ -2065,7 +2063,7 @@ test.each([
 
   const record = { text: 'alice', at: 123, ...more };
 
-  await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(record, 'latest'));
+  await inStore('inventory', 'export', 'readwrite', (exports) => exports.put(record, 'latest'));
 
   const store = new InventoryStore(new PhoneStore());
   const opening = store.open(new Blob(['bob']));
@@ -2635,7 +2633,7 @@ test("a site backup's export gives way to the kept folder's as soon as that may 
   const imported = async () => {
     const copy = { text: 'the export in the backup', at: 1_000 };
 
-    await inStore('pogo-utils:inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
+    await inStore('inventory', 'export', 'readwrite', (exports) => exports.put(copy, 'latest'));
     await store.restored(true);
   };
 

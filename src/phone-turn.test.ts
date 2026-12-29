@@ -60,7 +60,7 @@ class Device {
 
 /** What every tab of one test shares: the phone, and a name for the lock and the channel no other test uses. */
 function site() {
-  return { device: new Device(), name: `pogo-utils:phone-${crypto.randomUUID()}` };
+  return { device: new Device(), name: `phone-${crypto.randomUUID()}` };
 }
 
 interface Opening {

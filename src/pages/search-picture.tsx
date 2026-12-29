@@ -27,13 +27,12 @@ import {
   type PictureCard,
   type Placed,
 } from '../search/picture.js';
-import { KEY_PREFIX } from '../storage-namespace.js';
 import { loadChoice, storeChoice } from '../stored-choice.js';
 import { passOverSecond } from './search-filters.js';
 import { CLOUDS, CORNERS, OVERLAYS } from './search-icons.js';
 
 /** Where the limit the reader last picked is kept for the next visit, by its columns in `GRIDS`, or null for none. */
-export const COLUMNS_KEY = `${KEY_PREFIX}search:picture-columns`;
+export const COLUMNS_KEY = 'search:picture-columns';
 
 const isColumns = (value: unknown): value is number => GRIDS.some(({ columns }) => columns === value);
 

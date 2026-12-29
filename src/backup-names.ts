@@ -1,39 +1,35 @@
 /**
  * What a site backup holds, in the reader's words, for Settings to name what an import brought back. Apart from
- * `backup.ts`, which carries every key under the namespace without knowing any: one left out here still travels, and is
- * named with the settings.
+ * `backup.ts`, which carries every key without knowing any: one left out here still travels, and is named with the
+ * settings.
  */
 
 import type { Backup } from './backup.js';
-import { KEY_PREFIX } from './storage-namespace.js';
+import { INVENTORY } from './storage-names.js';
 
 /** What PGSharp's export goes by, which says whether an import brought one back. */
 export const POKEMON = 'Pokémon';
 
 /** The keys and databases with a name of their own, by the name each goes by, in the order they are said. */
 const NAMES: ReadonlyMap<string, string> = new Map([
-  [`${KEY_PREFIX}inventory`, POKEMON],
-  [`${KEY_PREFIX}pokedex:marks:shiny`, 'Pokédex marks'],
-  [`${KEY_PREFIX}pokedex:marks:xxl`, 'Pokédex marks'],
-  [`${KEY_PREFIX}pokedex:marks:xxs`, 'Pokédex marks'],
-  [`${KEY_PREFIX}pokedex:marks:perfect`, 'Pokédex marks'],
-  [`${KEY_PREFIX}pokedex:export-marks:shiny`, 'Pokédex marks'],
-  [`${KEY_PREFIX}pokedex:export-marks:xxl`, 'Pokédex marks'],
-  [`${KEY_PREFIX}pokedex:export-marks:xxs`, 'Pokédex marks'],
-  [`${KEY_PREFIX}pokedex:export-marks:perfect`, 'Pokédex marks'],
-  [`${KEY_PREFIX}search:favourites`, 'filters'],
-  [`${KEY_PREFIX}pgsharp:filters`, 'PGSharp filters'],
+  [INVENTORY, POKEMON],
+  ['pokedex:marks:shiny', 'Pokédex marks'],
+  ['pokedex:marks:xxl', 'Pokédex marks'],
+  ['pokedex:marks:xxs', 'Pokédex marks'],
+  ['pokedex:marks:perfect', 'Pokédex marks'],
+  ['pokedex:export-marks:shiny', 'Pokédex marks'],
+  ['pokedex:export-marks:xxl', 'Pokédex marks'],
+  ['pokedex:export-marks:xxs', 'Pokédex marks'],
+  ['pokedex:export-marks:perfect', 'Pokédex marks'],
+  ['search:favourites', 'filters'],
+  ['pgsharp:filters', 'PGSharp filters'],
 ]);
 
 /** What the rest goes by: what the reader has hidden, folded, sorted or switched on a page. */
 const SETTINGS = 'settings';
 
 /** What the site notes for itself on a first visit, before the reader has saved anything. */
-const NOTES: ReadonlySet<string> = new Set([
-  `${KEY_PREFIX}events:seen`,
-  `${KEY_PREFIX}coin-bag:acknowledged`,
-  `${KEY_PREFIX}pgsharp:acknowledged`,
-]);
+const NOTES: ReadonlySet<string> = new Set(['events:seen', 'coin-bag:acknowledged', 'pgsharp:acknowledged']);
 
 /** What of the reader's is in `backup`, each name once. A list emptied since, as of filters all removed, is no more. */
 export function namesIn({ keys, databases }: Backup): string[] {

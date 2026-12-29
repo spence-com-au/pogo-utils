@@ -1,7 +1,7 @@
 /**
  * The Search page's filters: the built-in ones `terms.js` carries and the reader's own, which of them the reader has
  * hidden, the order they have put them in, which they last sent to the phone, and what `filter(Name)` in a search
- * refers to. Stored under `KEY_PREFIX` like every other choice this app keeps, so `src/backup.ts`'s sweep carries them
+ * refers to. Stored in `localStorage` like every other choice this app keeps, so `src/backup.ts`'s sweep carries them
  * without being told they exist.
  *
  * **One of the reader's filters is the link fragment, not a tree in a shape of its own.** `toFragment` and
@@ -20,7 +20,6 @@
 import { fold, foldKeepingSymbols } from '../pokemon/names.js';
 import { atomsIn, unquoted } from './atoms.js';
 import { laidOut } from './layout.js';
-import { KEY_PREFIX } from '../storage-namespace.js';
 import { loadChoice, storeChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
 import { read } from './parse.js';
@@ -33,33 +32,33 @@ import { isDefaultSort, type View } from './view.js';
  * Where the reader's own filters are stored. The key keeps the name they had before they were called filters, so a
  * list saved then, and a site backup taken then, still loads as their filters.
  */
-export const OWN_FILTERS_KEY = `${KEY_PREFIX}search:favourites`;
+export const OWN_FILTERS_KEY = 'search:favourites';
 
 /**
  * The built-in filters stored as the *hidden* set, by `id`, rather than as the shown one, as `event-prefs.ts` stores
  * the event types: one added later shows up rather than being left out by a list written before it existed. The key
  * keeps its earlier name for the reason `OWN_FILTERS_KEY` does.
  */
-export const HIDDEN_KEY = `${KEY_PREFIX}search:hidden-presets`;
+export const HIDDEN_KEY = 'search:hidden-presets';
 
 /**
  * The panels the reader has folded shut, by panel id, so the next visit draws them the way they left them. Stored as
  * the *collapsed* set rather than the open one, as `event-prefs.ts` does, so a panel added later arrives open rather
  * than being left out by a list written before it existed.
  */
-export const COLLAPSED_KEY = `${KEY_PREFIX}search:collapsed`;
+export const COLLAPSED_KEY = 'search:collapsed';
 
 /**
  * The order the reader has put the filters in, first to last, by `filterKey`, hidden ones too. Empty until they move
  * one, which is how the panel knows to lay them out by name, and empty again once they sort them by name.
  */
-export const ORDER_KEY = `${KEY_PREFIX}search:order`;
+export const ORDER_KEY = 'search:order';
 
 /**
  * The filters the reader last picked to send to the phone, by `filterKey`, so the next send starts from the same pick.
  * Empty until they first send, which picks none.
  */
-export const PICKED_KEY = `${KEY_PREFIX}search:send`;
+export const PICKED_KEY = 'search:send';
 
 /** The name a function atom referring to a filter goes by. */
 export const FILTER = 'filter';

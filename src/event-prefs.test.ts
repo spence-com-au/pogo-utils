@@ -27,27 +27,14 @@ const store = (key: keyof typeof KEYS, value: unknown) => storage.setItem(KEYS[k
  */
 test('the keys are the names readers hold', () => {
   expect(KEYS).toEqual({
-    hiddenTypes: 'pogo-utils:events:hidden-types',
-    hiddenByView: 'pogo-utils:events:hidden-by-view',
-    filterScope: 'pogo-utils:events:filter-scope',
-    dismissed: 'pogo-utils:events:dismissed',
-    seen: 'pogo-utils:events:seen',
-    collapsed: 'pogo-utils:events:collapsed',
-    view: 'pogo-utils:events:view',
+    hiddenTypes: 'events:hidden-types',
+    hiddenByView: 'events:hidden-by-view',
+    filterScope: 'events:filter-scope',
+    dismissed: 'events:dismissed',
+    seen: 'events:seen',
+    collapsed: 'events:collapsed',
+    view: 'events:view',
   });
-});
-
-/**
- * The rule those names keep, which the list above only happens to satisfy: each is namespaced to this app, and names a
- * page under that namespace. An unqualified key is one a site backup, which sweeps the namespace, would leave out.
- */
-test('every key is namespaced to this app, and names a page under it', () => {
-  const prefix = 'pogo-utils:';
-
-  for (const key of Object.values(KEYS)) {
-    expect(key.startsWith(prefix)).toBe(true);
-    expect(key.slice(prefix.length)).toContain(':');
-  }
 });
 
 /**

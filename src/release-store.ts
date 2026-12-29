@@ -57,8 +57,8 @@ export class ReleaseStore extends Store {
   release: VendedRelease | null = null;
 
   /**
-   * Under `KEY_PREFIX`, so `src/backup.ts`'s sweep carries it. Stored as a JSON string rather than the bare version,
-   * since a site backup carries values it can parse and leaves out the rest.
+   * The key the last release acknowledged is stored under, as a JSON string rather than the bare version, since a site
+   * backup carries values it can parse and leaves out the rest.
    */
   readonly acknowledgedKey: string;
 

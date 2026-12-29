@@ -4,10 +4,9 @@
  */
 
 import { fetchVendedRelease, ReleaseStore } from '../release-store.js';
-import { KEY_PREFIX } from '../storage-namespace.js';
 import { releaseFromApk, VENDED_RELEASE } from './release.js';
 
-const ACKNOWLEDGED_KEY = `${KEY_PREFIX}pgsharp:acknowledged`;
+const ACKNOWLEDGED_KEY = 'pgsharp:acknowledged';
 
 /** Through `releaseFromApk`, so whatever links to it links to `dl.pgsharp.com` or to nothing read here. */
 export const pgsharpReleaseStore = new ReleaseStore(ACKNOWLEDGED_KEY, () =>
