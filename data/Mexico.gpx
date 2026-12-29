@@ -7,6 +7,7 @@
     <name>Mexico City</name>
     <extensions>
       <pgr:country>Mexico</pgr:country>
+      <pgr:event>sendai-mexico-city-stamp-rally-2026</pgr:event>
     </extensions>
   </wpt>
 </gpx>

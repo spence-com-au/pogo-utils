@@ -3,6 +3,14 @@
      xmlns:pgr="https://spence.com.au/pogo-utils/gpx/1"
      version="1.1"
      creator="https://github.com/spence-com-au/pogo-utils">
+  <wpt lat="32.750161" lon="129.878100">
+    <name>Nagasaki</name>
+    <extensions>
+      <pgr:country>Japan</pgr:country>
+      <pgr:event temporary="true">poke-lid-stamp-rally-2025</pgr:event>
+    </extensions>
+  </wpt>
+
   <wpt lat="34.693759" lon="135.501064">
     <name>Osaka</name>
     <extensions>
@@ -25,6 +33,14 @@
       <pgr:city>Inagi, Tokyo</pgr:city>
       <pgr:country>Japan</pgr:country>
       <pgr:event>pokepark-kanto-2026</pgr:event>
+    </extensions>
+  </wpt>
+
+  <wpt lat="38.267755" lon="140.869150">
+    <name>Sendai</name>
+    <extensions>
+      <pgr:country>Japan</pgr:country>
+      <pgr:event temporary="true">sendai-mexico-city-stamp-rally-2026</pgr:event>
     </extensions>
   </wpt>
 
