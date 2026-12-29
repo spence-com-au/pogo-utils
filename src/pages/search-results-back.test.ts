@@ -181,14 +181,14 @@ test('an open group sorts by what its Pokémon differ by, and a press there leav
   sort = keys('-number,shiny');
   open();
   expect(pills()).toEqual(['Pokédex ↓', 'Shiny ↓']);
-  expect(offered()).toEqual(['Recent', 'Favourite', 'HP', 'CP', 'Name', 'Count']);
+  expect(offered()).toEqual(['Recent', 'Favourite', 'HP', 'CP', 'Name', 'IVs', 'Level', 'Count']);
 
   const groups = first();
 
-  // Two Pikachu, neither of them shiny nor with a nickname.
+  // Two Pikachu of one level, neither of them shiny nor with a nickname.
   choose('2Pikachu');
   expect(pills()).toEqual(['Recent: newest']);
-  expect(offered()).toEqual(['Favourite', 'HP', 'CP']);
+  expect(offered()).toEqual(['Favourite', 'HP', 'CP', 'IVs']);
 
   const newest = first();
 

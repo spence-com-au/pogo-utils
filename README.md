@@ -557,7 +557,8 @@ the background's reads `GO Wild Area 2026 background`.
 species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
 keys before it leave level. A pill's arrow is the way its key runs, but Recent says `newest` or `oldest`, as its arrow
 would point up with the newest first. Pressing a pill turns its key the other way, as CP lowest first, its ✕ takes it
-off, and **+** adds a key after the rest, or in place of the default Recent.
+off, and **+** adds a key after the rest, or in place of the default Recent. Beside the orders the game has, there are
+Shiny, Count, Level and IVs, which goes by the three added up, so that the best of many duplicates come first.
 
 The grouping and the sort go in the link, `g=species,form,costume&o=number,count`, a reversed key with a `-` before it,
 from [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
@@ -590,9 +591,9 @@ The Search box can say the grouping and the sort too, as a view tail at the end 
 `group by` naming fields the Group list holds or `sort by` naming sort keys counts, read from the end back (`tailOf`),
 and `shiny | group by` still asks for a name. A key sorts from low to high, Recent counting the time since a Pokémon was
 caught so that it puts the newest first, and a `!` in front of one sorts it from high to low, so `!cp` is CP highest
-first. That is the game's way round for CP, HP, Favourite and the page's Shiny and Count, so the tail writes those with
-a `!` when the results heading runs them that way. The box takes the tail off before it reads the search (`readBox`), so
-Copy never writes it, and the parser, which also reads the searches the game holds, never sees one.
+first. That is the game's way round for CP, HP, Favourite and the page's IVs, Level, Shiny and Count, so the tail writes
+those with a `!` when the results heading runs them that way. The box takes the tail off before it reads the search
+(`readBox`), so Copy never writes it, and the parser, which also reads the searches the game holds, never sees one.
 
 A part the tail leaves unsaid comes from the first filter the search names that has one, a ruled-out `!filter(…)` aside
 (`referredViews`), and otherwise is ungrouped, or Recent. So `filter(All Pokémon)` lays the results out as pressing All

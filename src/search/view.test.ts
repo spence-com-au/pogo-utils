@@ -108,6 +108,7 @@ test('a tail groups and sorts the results, the search in front of it left as it 
 test('a sort part names its keys in turn, each from low to high, or from high to low with a `!` in front of it', () => {
   expect(read('| sort by pokedex, shiny, !cp').view.sort).toEqual(keys('number,-shiny,cp'));
   expect(read('| sort by !name, hp, !favourite').view.sort).toEqual(keys('-name,-hp,favourite'));
+  expect(read('| sort by !ivs, level').view.sort).toEqual(keys('iv,-level'));
 
   // Recent counts the time since a Pokémon was caught, so from low to high it puts the newest first.
   expect(read('| sort by cp, recent').view.sort).toEqual(keys('-cp,recent'));

@@ -292,6 +292,9 @@ const IV_ROW_HELP = `The exact IV, from \`0\` to \`${MOST_IV}\`. Copy is off for
 const backgroundsOf = ({ background, backgroundName }: Row) =>
   backgroundName === null ? (background === null ? null : []) : [backgroundName];
 
+/** The three IVs added up, which the stars, the `iv(…)` atom and the IVs sort all go by. */
+export const ivTotal = ({ iv }: Pick<Row, 'iv'>): number => iv.attack + iv.defense + iv.stamina;
+
 const REGISTRY: readonly Atom[] = [
   /*
    * Anywhere in the species' English name and nowhere else: not its form, costume, dex number or family, which have
@@ -456,7 +459,7 @@ const REGISTRY: readonly Atom[] = [
       example: 'iv(37-45)',
     },
     numberRangeUpTo(3 * MOST_IV, 'An IV total'),
-    (span, { iv }) => holds(span, iv.attack + iv.defense + iv.stamina),
+    (span, row) => holds(span, ivTotal(row)),
   ),
   atom(
     {

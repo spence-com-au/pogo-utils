@@ -20,7 +20,7 @@ import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
-import { ATOMS, inLine, quoted, tagged, type Answer } from './atoms.js';
+import { ATOMS, inLine, ivTotal, quoted, tagged, type Answer } from './atoms.js';
 import { maybeCostumed } from './costumes.js';
 import { remembered, starts, startsAsWritten, startsSpecies } from './kinds.js';
 import { dexOf } from './species.js';
@@ -810,7 +810,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'star2':
       case 'star3':
       case 'star4':
-        return `star${starsOf(row.iv.attack + row.iv.defense + row.iv.stamina)}` === id;
+        return `star${starsOf(ivTotal(row))}` === id;
       case 'secondmove':
         return row.slots[2] === null;
       case 'special':

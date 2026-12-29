@@ -1906,7 +1906,18 @@ test('a part’s fields are offered by their word or any word of their label, le
   expect(offered('| group by form, species, ')).not.toContain('form');
   expect(offered('| group by sha')).toEqual(['alignment']);
   expect(offered('| group by giga')).toEqual(['max']);
-  expect(offered('| sort by ')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'shiny', 'count']);
+  expect(offered('| sort by ')).toEqual([
+    'recent',
+    'favourite',
+    'pokedex',
+    'hp',
+    'cp',
+    'name',
+    'ivs',
+    'level',
+    'shiny',
+    'count',
+  ]);
   expect(offered('| sort by c')).toEqual(['cp', 'count']);
   expect(offered('| sort by shiny, !cp, ')).not.toContain('cp');
   expect(offered('| sort by shiny, !cp, ')).not.toContain('shiny');
@@ -1932,7 +1943,17 @@ test('a group part naming no field yet is offered `nothing` too, for no groups, 
 test('a `!` in front of a sort key is offered the orders after it, and an order taken keeps it', () => {
   const offered = (text: string) => offers(wordAt(text, text.length), NOTHING, false).map((row) => row.writes);
 
-  expect(offered('| sort by shiny, !')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'count']);
+  expect(offered('| sort by shiny, !')).toEqual([
+    'recent',
+    'favourite',
+    'pokedex',
+    'hp',
+    'cp',
+    'name',
+    'ivs',
+    'level',
+    'count',
+  ]);
   expect(offered('| sort by shiny, !c')).toEqual(['cp', 'count']);
   expect(takeAt('| sort by shiny, !c▌', 'cp')).toBe('| sort by shiny, !cp▌');
 });
