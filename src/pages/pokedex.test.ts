@@ -286,6 +286,17 @@ test('an empty tile names its species under a mouse, and is announced as before'
   expect(tile('0002').getAttribute('aria-label')).toBe('0002 Ivysaur, not registered');
 });
 
+test('an empty tile holds its picture, the plain one on the Shiny tab where no shiny is out', () => {
+  const pictureOn = (query: string, number: string) =>
+    grid(query).tile(number).getElementsByTagName('img')[0]?.getAttribute('src')?.split('/').at(-1);
+
+  expect(pictureOn('m=xxl', '0002')).toBe('pm2.icon.png');
+  expect(pictureOn('m=shiny', '0002')).toBe('pm2.s.icon.png');
+
+  // Volcanion, whose shiny `pogo_assets` has no picture of.
+  expect(pictureOn('m=shiny', '0721')).toBe('pm721.icon.png');
+});
+
 test('an entry that closes gives the focus to its tile, or to a neighbour once a mark takes it off the grid', () => {
   const { page, tile } = grid('m=xxl&q=saur&f=hunt-xxl&n=2');
   const all = [...page.getElementsByTagName('*')];

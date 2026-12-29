@@ -297,8 +297,8 @@ body[data-page='pokedex'] {
 
   /**
    * A tile as the game's grid draws one: a pane of frosted glass, a little taller than wide, the picture in its upper
-   * part and the number under it. An empty one keeps the glass and the number, which is how the game shows a slot not
-   * yet registered.
+   * part and the number under it. An empty one has the picture's silhouette in its place, which is how the game shows a
+   * species seen but not yet registered.
    */
 
   .tile {
@@ -378,10 +378,31 @@ body[data-page='pokedex'] {
     line-height: 1;
   }
 
-  /* Drawn on an empty tile only while marking, faint enough that the ones marked still stand out from it. */
+  /**
+   * An empty tile's picture as a silhouette in the colour of its number, as the game draws one: the number is
+   * `(210, 142, 73)` in its shiny dex, and a silhouette `(225, 187, 126)`, that at half strength. Fainter here, since
+   * `--number` is deeper than the game's.
+   */
+
+  .defs {
+    position: absolute;
+  }
+
+  #silhouette feFlood {
+    flood-color: var(--number);
+  }
+
   .tile.empty .sprite {
-    filter: grayscale(1);
+    filter: url('#silhouette');
     opacity: 0.35;
+  }
+
+  /**
+   * The picture itself, as faint, on an empty tile that a press marks, since some species share a silhouette. Only a
+   * button is ever enabled, and a tile is one only while marking.
+   */
+  .tile.empty:enabled .sprite {
+    filter: grayscale(1);
   }
 
   .tile:disabled {

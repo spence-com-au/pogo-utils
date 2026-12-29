@@ -236,6 +236,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 - **Availability:** Whether a species or regional variant is released, and whether it has a shiny. Vended.
 - **Dex number:** A species' National Pokédex number.
+- **Empty tile:** One on the Pokédex grid for a species that is not registered in the open Pokédex mode, drawn as a
+  silhouette of its picture over its number. Not a battle silhouette.
 - **Unknown costume:** One the export gives by a number the bundled game data does not have yet. A new costume that it
   gives as a form is an unknown form.
 - **Unknown form:** One the bundled game data does not know yet, most often a new costume that the export gives as a
