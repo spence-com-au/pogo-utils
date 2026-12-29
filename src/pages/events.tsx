@@ -75,6 +75,9 @@ const REFETCH_EVERY = 10;
 /** How long the Refresh button goes on saying that the events are up to date. */
 const REFRESHED_MS = 2000;
 
+/** How long after the last dismissal the rows offering to undo one stay. */
+const UNDO_MS = 5000;
+
 /**
  * How near an event's start or end has to be for the card's label to read as urgent — the `soon` class. A day covers
  * the "today or tonight" window a reader would actually change their plans over.
@@ -367,11 +370,27 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const [onlyDismissed, setOnlyDismissed] = useKept('onlyDismissed', false);
 
   /**
-   * The IDs of the events dismissed since the reader last changed what the page shows, whose cards give their places to
-   * rows offering to undo that. All of them rather than the last alone, as a row that went at the next dismissal would
-   * move the cards after it up under the finger. Not saved, so a reload brings the cards alone.
+   * The IDs of the events just dismissed, whose cards give their places to rows offering to undo that for a few seconds
+   * or until the reader changes what the page shows. All of them rather than the last alone, as a row that went at the
+   * next dismissal would move the cards after it up under the finger. Not saved, so a reload brings the cards alone.
    */
   const [undoable, setUndoable] = useState<ReadonlySet<string>>(new Set());
+
+  // The rows go together, timed from the last dismissal, so that none goes while the reader is still dismissing others.
+  // An interval, so that rows held for a reader who is on an **Undo** go once they have left it.
+  useEffect(() => {
+    if (undoable.size === 0) {
+      return;
+    }
+
+    const clear = setInterval(() => {
+      if (document.querySelector('.undo:is(:hover, :focus-visible)') === null) {
+        setUndoable(new Set());
+      }
+    }, UNDO_MS);
+
+    return () => clearInterval(clear);
+  }, [undoable]);
 
   /**
    * The month the calendar view is showing, or the current one until the reader steps off it. `showMonth` keeps it with
