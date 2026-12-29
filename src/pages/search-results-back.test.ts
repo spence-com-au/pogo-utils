@@ -146,7 +146,7 @@ test('Back closes the details, and then the group', () => {
   expect(at).toBe(0);
 });
 
-/** The keys the sort shows, each with its arrow. */
+/** The keys the sort shows, each with its arrow or its word. */
 const pills = () =>
   [...page.getElementsByTagName('button')]
     .filter((one) => one.getAttribute('class') === 'turn')
@@ -162,13 +162,13 @@ test('an open group leaves Count out of its sort, and a press there leaves the b
   expect(first()).toBe('2Pikachu');
 
   choose('2Pikachu');
-  expect(pills()).toEqual(['Recent ↑']);
+  expect(pills()).toEqual(['Recent: newest']);
   choose('Recent');
-  expect(pills()).toEqual(['Recent ↓']);
+  expect(pills()).toEqual(['Recent: oldest']);
   expect(sort).toEqual(keys('count,-recent'));
 
   back();
-  expect(pills()).toEqual(['Count ↓', 'Recent ↓']);
+  expect(pills()).toEqual(['Count ↓', 'Recent: oldest']);
   expect(first()).toBe('2Pikachu');
 });
 
@@ -187,17 +187,17 @@ test('an open group sorts by what its Pokémon differ by, and a press there leav
 
   // Two Pikachu, neither of them shiny nor with a nickname.
   choose('2Pikachu');
-  expect(pills()).toEqual(['Recent ↑']);
+  expect(pills()).toEqual(['Recent: newest']);
   expect(offered()).toEqual(['Favourite', 'HP', 'CP']);
 
   const newest = first();
 
   choose('Recent');
-  expect(pills()).toEqual(['Recent ↓']);
+  expect(pills()).toEqual(['Recent: oldest']);
   expect(first()).not.toBe(newest);
 
   back();
-  expect(pills()).toEqual(['Pokédex ↓', 'Shiny ↓', 'Recent ↓']);
+  expect(pills()).toEqual(['Pokédex ↓', 'Shiny ↓', 'Recent: oldest']);
   expect(first()).toBe(groups);
 
   // One Pokémon has no order to be in.
