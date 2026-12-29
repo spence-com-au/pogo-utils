@@ -244,6 +244,7 @@ const WHY: Record<Unsendable, string> = {
   everything: 'Needs no search in the game',
   missing: 'Uses a filter you don’t have',
   local: 'The game can’t run this search',
+  long: 'Longer than the game allows',
 };
 
 /** Where one filter of a send stands, as its row says. */

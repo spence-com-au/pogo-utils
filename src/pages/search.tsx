@@ -22,7 +22,7 @@
  */
 
 import { Fragment } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { useBrieflySaid, useCopy } from '../copy.js';
 import { greyed, keepFocus, usePinned } from '../focus.js';
@@ -51,7 +51,16 @@ import {
 } from '../search/filters.js';
 import { asLayout, laidOut, layoutOf } from '../search/layout.js';
 import { current } from '../search/optimise.js';
-import { copyable, emptyState, fromFragment, isPartial, toFragment, type State } from '../search/query.js';
+import {
+  copyable,
+  emptyState,
+  fromFragment,
+  isPartial,
+  lengthNote,
+  toFragment,
+  tooLong,
+  type State,
+} from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
@@ -195,6 +204,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const refused = typing.rawError !== null && typing.raw !== '';
   const canCopy = copyable(read) && !refused;
 
+  /**
+   * Whether Compact, which is off, would bring a search too long for the game within its limit. Worked out again only
+   * as the search changes, since shortening a thousand names takes longer than a keystroke can wait.
+   */
+  const fitsCompact = useMemo(
+    () => tooLong(query) && !tooLong(current({ ...state, optimise: true }, known).query),
+    [state.tree, query],
+  );
+
   const copying = useCopy<HTMLTextAreaElement>(query);
   const copied = copying.label === 'Copied';
   const [saveLabel, setSaveLabel] = useBrieflySaid('Save');
@@ -221,6 +239,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
       /** The filters whose search in the link is not the one the reader has under that name. */
       others: differing(state, filters.own),
+
+      /** What to say of a search Copy would write too long for the game. */
+      long: canCopy ? `${lengthNote(query)}${fitsCompact ? ' Turn on Compact to bring it under the limit.' : ''}` : '',
 
       /** What was changed in the search as typed, said once the box is back to pills and the reader has finished. */
       changed: !editing && !refused && state.tree === typedAs?.tree ? typedAs.changes : [],
@@ -254,13 +275,17 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const keepable = keeping !== '';
 
-  /** The ids of the notes that say why *Copy* is off. There are none where it is off for want of a search. */
-  const whyOff = [
-    { id: 'refusalNote', up: error !== null || rawError !== null },
-    { id: 'localNote', up: localOnly.length > 0 },
-    { id: 'unknownNote', up: unknown.length > 0 },
+  /**
+   * The ids of the notes on *Copy*: that what it copies is too long for the game, or why it is off. There are none
+   * where it is off for want of a search.
+   */
+  const copyNotes = [
+    { id: 'lengthNote', up: canCopy && notes.long !== '' },
+    { id: 'refusalNote', up: !canCopy && (error !== null || rawError !== null) },
+    { id: 'localNote', up: !canCopy && localOnly.length > 0 },
+    { id: 'unknownNote', up: !canCopy && unknown.length > 0 },
   ]
-    .filter(({ up }) => up && !canCopy)
+    .filter(({ up }) => up)
     .map(({ id }) => id);
 
   /**
@@ -726,7 +751,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class={copied ? 'copy done' : 'copy'}
                 aria-label={copied ? 'Copied' : 'Copy'}
                 title={copied ? 'Copied' : 'Copy'}
-                aria-describedby={whyOff.length > 0 ? whyOff.join(' ') : undefined}
+                aria-describedby={copyNotes.length > 0 ? copyNotes.join(' ') : undefined}
                 {...greyed(!canCopy, copying.copy)}
               >
                 {icon(copied ? DONE_ICON : COPY_ICON)}
@@ -839,6 +864,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               This browser has no {unknown.length === 1 ? 'filter' : 'filters'} named {listed(unknown)}, so it can't be
               copied. Save {unknown.length === 1 ? 'one under that name' : 'them under those names'}, or take{' '}
               {unknown.length === 1 ? 'it' : 'them'} out.
+            </p>
+
+            <p id="lengthNote" class="caveat" aria-atomic="true" hidden={notes.long === ''}>
+              {notes.long}
             </p>
 
             {/*

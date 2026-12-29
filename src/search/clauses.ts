@@ -41,7 +41,7 @@ import { type AtomLeaf, group, isGroup, leafText, whole, type Leaf, type Node } 
 /**
  * As many clauses as the distribution is let reach. A query ORing a dozen pairs is 4096 clauses out of 24 pills, and
  * one ORing a dozen triples is 531441. The number bounds the whole tree rather than judging the length — a thousand
- * clauses is already a string no search box will show the end of, and the character count under the output box is what
+ * clauses is already a string no search box will show the end of, and the note under the box (`lengthNote`) is what
  * says so to the reader. This is here so that a pathological query comes back at all, rather than locking the tab up
  * building a megabyte nobody can use.
  *

@@ -78,6 +78,14 @@ test('a filter that uses one the reader does not have says so, unless the game c
   expect(why(inner, outer)).toEqual(['shiny', 'shiny & pikachu']);
 });
 
+test('a filter whose search is over the 1,024 characters the game allows says so, and one of exactly that many goes', () => {
+  const tags = Array.from({ length: 102 }, (_, at) => `#keep${1000 + at}`).join(',');
+  const offered = offers([own('Fits', `${tags},#abc`), own('Too long', `${tags},#abcd`)], EVERY_BUILT_IN);
+
+  expect(offered.map(({ search }) => search?.query.length)).toEqual([1024, undefined]);
+  expect(offered[1]).toEqual({ key: ownKey('Too long'), label: 'Too long', search: null, why: 'long' });
+});
+
 test('filters are offered in the order the panel draws them, so the game lists the picked ones that way too', () => {
   const others = EVERY_BUILT_IN.filter((id) => id !== 'nundo');
   const offered = offers([own('Big ones', 'xxl')], others, [ownKey('Big ones')]);

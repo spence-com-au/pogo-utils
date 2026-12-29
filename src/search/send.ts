@@ -3,7 +3,8 @@
  * from, and each one picked as the string Copy would copy, named as the panel names it, and saved only where the game
  * does not already hold it. Some cannot be picked, and say why (`Unsendable`): one that searches for nothing, as All
  * Pokémon or a reference to it does, since the game's own empty search already finds every Pokémon; one Copy could
- * copy but for a filter it names that this browser does not hold; and any other Copy cannot copy.
+ * copy but for a filter it names that this browser does not hold; any other Copy cannot copy; and one longer than the
+ * game's settings allow, which Copy still copies.
  *
  * The game's side is a `Favourites`, which the phone's walk in `src/tools/search/saved.mts` answers and the demo phone
  * answers from memory, so nothing here loads the walk.
@@ -13,7 +14,7 @@ import type { Favourites } from '../tools/search/saved.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import { allFilters, filterKey, lookup, type OwnFilter } from './filters.js';
 import { read } from './parse.js';
-import { builtInTree, compose, copyable, fromFragment } from './query.js';
+import { builtInTree, compose, copyable, fromFragment, tooLong } from './query.js';
 import { BUILT_IN_FILTERS } from './terms.js';
 
 /** One search to send: the string the game is to run, and the name its tile is to show. */
@@ -22,8 +23,11 @@ export interface Outgoing {
   name: string;
 }
 
-/** Why a filter cannot be sent: it searches for nothing, lacks only a filter it names, or the game cannot run it. */
-export type Unsendable = 'everything' | 'missing' | 'local';
+/**
+ * Why a filter cannot be sent: it searches for nothing, lacks only a filter it names, the game cannot run it, or it is
+ * longer than the game's settings allow.
+ */
+export type Unsendable = 'everything' | 'missing' | 'local' | 'long';
 
 /**
  * One filter Send to phone offers: its `filterKey`, which the pick is stored by, its name as the panel shows it, and
@@ -69,6 +73,12 @@ export function offers(own: readonly OwnFilter[], hidden: readonly string[], ord
 
     if (!copyable(composed)) {
       return { ...offer, search: null, why: copyable({ ...composed, unknown: [] }) ? 'missing' : 'local' };
+    }
+
+    // The walk would type it for minutes with nobody watching and, where the game's box held less than was typed, stop
+    // there, blaming the phone's keyboard and leaving the filters after it unsent.
+    if (tooLong(composed.query)) {
+      return { ...offer, search: null, why: 'long' };
     }
 
     return { ...offer, search: { query: composed.query, name: filter.label } };
