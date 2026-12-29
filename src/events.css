@@ -674,8 +674,9 @@ body[data-page='events'] {
   }
 
   /**
-   * A dismissed card is only ever visible while "Dismissed" is on. Give it a dashed edge and keep its restore button
-   * on-screen (rather than hover-only) so the reader can tell it is hidden and bring it back.
+   * A dismissed card is only ever visible while "Dismissed" is on, but for the few seconds it offers an Undo. Give it a
+   * dashed edge and keep its restore button on-screen (rather than hover-only) so the reader can tell it is hidden and
+   * bring it back.
    */
 
   .card.dismissed {
@@ -715,27 +716,31 @@ body[data-page='events'] {
   }
 
   /**
-   * What takes the place of a card just dismissed, with the way to undo that. On a phone, where it is all there is
-   * across the page, it is tall enough to cover where the × could be pressed, so that a second tap there lands on
-   * nothing rather than on the next card. Beside other cards the grid makes it as tall as they are.
+   * A card just dismissed fades behind the button that undoes it. Its words may be fainter than those of any other
+   * dismissed card, since it is about to go and the button is what is left to read. The button is outside the fade,
+   * which on the card itself would take it along. Nothing moves or lights up under the pointer, as there is nothing
+   * else to press.
    */
 
-  .undo-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 48px;
-    padding: 6px 10px;
-    border: 1px dashed var(--border);
-    border-radius: 10px;
-    color: var(--muted);
-    font-size: 13px;
-    overflow-wrap: anywhere;
+  .card.undoable {
+    border-color: var(--border);
+    transform: none;
+    box-shadow: none;
   }
 
-  .undo-row .undo {
-    flex: none;
-    font-size: inherit;
+  .card.undoable > :not(.undo) {
+    opacity: 0.4;
+    transition: opacity 0.2s;
+  }
+
+  .card .undo {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: fit-content;
+    height: fit-content;
+    margin: auto;
+    box-shadow: var(--shadow-lift);
   }
 
   /**
@@ -896,10 +901,11 @@ body[data-page='events'] {
 
   /**
    * A slow push in on the artwork answers the hover without moving any text. The card already clips its overflow, so
-   * the image grows into the frame rather than past it.
+   * the image grows into the frame rather than past it. Not on a card just dismissed, told by a `:where`, which leaves
+   * the rule no stronger than the one that stills it for a reader who asks for less movement.
    */
 
-  .card:hover .thumb {
+  .card:hover:where(:not(.undoable)) .thumb {
     transform: scale(1.04);
   }
 
@@ -1789,6 +1795,7 @@ body[data-page='events'] {
   @media (prefers-reduced-motion: reduce) {
     .card,
     .card .thumb,
+    .card.undoable > :not(.undo),
     .dismiss {
       transition: none;
     }

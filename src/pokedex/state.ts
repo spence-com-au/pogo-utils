@@ -18,7 +18,7 @@ export const AVAILABILITY_LABELS = { in: 'In Pokémon GO', out: 'Not released ye
 /**
  * The tabs along the foot of the game's Pokédex, which redraw the same grid as what has been registered in each: every
  * species, then the shinies, then the XXL, XXS and perfect ones. A view rather than a filter — the grid keeps every
- * slot, and the mode decides which are drawn filled and which are left as an empty numbered tile.
+ * slot, and the mode decides which are drawn filled and which are left empty, a silhouette over the number.
  */
 export type Mode = 'pokemon' | HuntId;
 export type Toggle = { id: string; label: string; test: (entry: Entry, marks: Marks) => boolean };
