@@ -389,6 +389,12 @@ body[data-page='pokedex'] {
     opacity: 0.5;
   }
 
+  /* An export mark, which a press says stays on. Still drawn as marked, so it is not faded as a disabled one is. */
+  .tile[aria-disabled='true'],
+  .chip[aria-disabled='true'] {
+    cursor: default;
+  }
+
   /**
    * How many of a species' shiny forms are marked, in the corner across from the tick. Its pill has a solid ground, as
    * the dark theme's own lets a tile lit by the pointer through.
@@ -1358,14 +1364,14 @@ body[data-page='pokedex'] {
     border-width: 5px;
   }
 
-  .detail .unsaved {
+  .detail .refusal {
     margin: 8px 0 0;
     color: var(--go-ink);
     font-weight: 600;
     text-align: center;
   }
 
-  .detail .unsaved:empty {
+  .detail .refusal:empty {
     display: none;
   }
 

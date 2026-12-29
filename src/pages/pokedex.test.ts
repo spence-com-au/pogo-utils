@@ -9,7 +9,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import PokedexPage from './pokedex.js';
 import { inventoryStore } from '../inventory-store.js';
 import { ENTRIES, HUNTS } from '../pokedex/entries.js';
-import { MARK_KEYS } from '../pokedex/marks.js';
+import { EXPORT_MARK_KEYS, MARK_KEYS } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import { UNSAVED } from '../stored-list.js';
 import { drawn, press, send } from '../testing/drawn.js';
@@ -394,6 +394,50 @@ test('a mark that could not be saved is said until the reader moves on from it',
     press(button(next));
     expect(status()).not.toBe(UNSAVED);
   }
+});
+
+test('a mark the export made stays on when its tile or switch is pressed, and the page says why', () => {
+  const why = 'This one came from PGSStats.json, so it stays marked.';
+
+  // Venusaur marked by hand too, before the export did.
+  localStorage.setItem(MARK_KEYS.xxl, JSON.stringify(['2', '3']));
+  localStorage.setItem(EXPORT_MARK_KEYS.xxl, JSON.stringify(['1', '3']));
+
+  const { page, tile, button, status, shown } = grid('m=xxl&q=saur');
+
+  press(button('Mark what you have'));
+  expect(['0001', '0002', '0003'].map((number) => tile(number).getAttribute('aria-disabled'))).toEqual([
+    'true',
+    'false',
+    'true',
+  ]);
+
+  for (const number of ['0001', '0003']) {
+    press(tile(number));
+    expect(status()).toBe(why);
+  }
+
+  press(tile('0002'));
+  expect(status()).toBe('Press each one you have.');
+  expect(shown()).toEqual(['0001*', '0002', '0003*']);
+
+  press(button('Done'));
+  press(tile('0001'));
+
+  const dialog = [...page.getElementsByTagName('dialog')].find(
+    (one) => one.getAttribute('class') === 'detail',
+  ) as Element;
+  const switchFor = (label: string) =>
+    [...dialog.getElementsByTagName('button')].find((one) => one.textContent === label) as Element;
+  const [xxl, xxs] = [switchFor('XXL'), switchFor('XXS')];
+
+  press(xxl);
+  expect(xxl.getAttribute('aria-pressed')).toBe('true');
+  expect(textOf(dialog, 'refusal')).toBe(why);
+
+  press(xxs);
+  expect(xxs.getAttribute('aria-pressed')).toBe('true');
+  expect(textOf(dialog, 'refusal')).toBe('');
 });
 
 test('a double press turns marking on or off once, and does nothing to the tile behind the button', () => {

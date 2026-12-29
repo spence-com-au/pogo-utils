@@ -6,7 +6,7 @@
 import { beforeEach, expect, test } from 'vitest';
 
 import { ENTRIES, type Entry } from './entries.js';
-import { loadMarks, MARK_KEYS, missingOf, toggleMark, watchedFor } from './marks.js';
+import { changeMarks, loadMarks, MARK_KEYS, missingOf, toggleMark, watchedFor } from './marks.js';
 import { allMarked, marksOf } from '../testing/marks.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 
@@ -56,15 +56,31 @@ test('a press marks a slot in its own hunt, and a second takes the mark off', ()
 test('a press builds on what storage holds now', () => {
   storage.setItem(MARK_KEYS.perfect, JSON.stringify(['133']));
 
-  expect(toggleMark('perfect', '25')?.perfect).toEqual(new Set(['133', '25']));
+  expect(toggleMark('perfect', '25')).toEqual(marksOf({ perfect: ['133', '25'] }));
+});
+
+const NONE = { shiny: [], xxl: [], xxs: [], perfect: [] };
+
+test('a mark the export made stays on, though the reader had made it first, and any other still comes off', () => {
+  toggleMark('xxl', '25');
+  toggleMark('xxl', '133');
+  changeMarks({ ...NONE, xxl: ['25', '1'] });
+
+  expect(toggleMark('xxl', '25')).toBe('from-export');
+  expect(toggleMark('xxl', '1')).toBe('from-export');
+  expect(loadMarks()).toEqual(marksOf({ xxl: ['25', '133', '1'] }));
+  expect(toggleMark('xxl', '133')).toEqual(marksOf({ xxl: ['25', '1'] }));
+
+  // Another hunt's, for the same species, is its own.
+  expect(toggleMark('xxs', '25')).toEqual(marksOf({ xxl: ['25', '1'], xxs: ['25'] }));
 });
 
 /** A mark the filters would not see is worse than none, so a refused write changes nothing and says so. */
-test('a refused write answers null and leaves what was stored', () => {
+test('a refused write is said and leaves what was stored', () => {
   storage.setItem(MARK_KEYS.xxl, JSON.stringify(['25']));
   storage.refusesWrites = true;
 
-  expect(toggleMark('xxl', '133')).toBeNull();
+  expect(toggleMark('xxl', '133')).toBe('unsaved');
   expect(loadMarks()).toEqual(marksOf({ xxl: ['25'] }));
 });
 
@@ -73,7 +89,7 @@ test('a key no slot has marks nothing and outlives a press', () => {
   storage.setItem(MARK_KEYS.shiny, JSON.stringify(['25/RENAMED']));
 
   expect(names(entry('Pikachu'))).toEqual(['Pikachu']);
-  expect(toggleMark('shiny', '1')?.shiny).toEqual(new Set(['25/RENAMED', '1']));
+  expect(toggleMark('shiny', '1')).toEqual(marksOf({ shiny: ['25/RENAMED', '1'] }));
 });
 
 /**

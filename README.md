@@ -630,12 +630,12 @@ cannot be marked and is never missing.
 
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
 [`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS and 100% in it. It takes no mark off, since a
-Pokémon stays registered once it is transferred, and a mark taken off by hand comes back at the next read while the
-Pokémon is still held. The demo phone marks nothing, being nobody's account. A shiny marks nothing where the export does
-not settle its form, as an Unown with its letter unset could be any of them. **Forget** in 📱's panel leaves the marks,
-and says so, with a box to tick that takes them off too, for an export that was somebody else's. It takes off every mark
-the forgotten Pokémon stand for, one made by hand among them, since a mark does not say what made it, and it is offered
-only once those Pokémon have been read.
+Pokémon stays registered once it is transferred. Nor can the reader take one of these off by hand, even where they had
+marked the slot before the export did: a press on it says that it came from the export. The demo phone marks nothing,
+being nobody's account. A shiny marks nothing where the export does not settle its form, as an Unown with its letter
+unset could be any of them. **Forget** in 📱's panel leaves the marks, and says so, with a box to tick that takes them
+off too, for an export that was somebody else's. It takes off every mark the forgotten Pokémon stand for, one made by
+hand among them, and it is offered only once those Pokémon have been read.
 
 The round **PGSharp** button opens the **PGSharp filters** sheet, which lists every feed filter with how many species it
 watches and a switch for whether it goes in the [PGSharp backup](#import-into-pgsharp). Four are built in, one a hunt.
@@ -651,11 +651,12 @@ match being marked or none of them wild, says so and is left out of the backup.
 
 [`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts) for the
 flags and for what there is to mark, and [`src/pokedex/marks.ts`](src/pokedex/marks.ts) keeps the Pokédex marks in
-`localStorage`, one list a hunt, so the site backup carries them and no link does. The built-in feed filters and the
-Live PokeMap display filter are built from those marks when they are downloaded or copied, and watch for whatever is
-missing that the wild can turn up. A browser that has marked nothing is missing everything. PGSharp stores a species as
-its dex number and nothing finer, so Shiny Hunting watches for one until every form of it that spawns is marked. The
-page says when a species is missing but the nearby feed cannot alert on it: only a raid will ever produce a 100% Mewtwo.
+`localStorage`, two lists a hunt, one for those made by hand and one for those the export made, so the site backup
+carries them and no link does. The built-in feed filters and the Live PokeMap display filter are built from both when
+they are downloaded or copied, and watch for whatever is missing that the wild can turn up. A browser that has marked
+nothing is missing everything. PGSharp stores a species as its dex number and nothing finer, so Shiny Hunting watches
+for one until every form of it that spawns is marked. The page says when a species is missing but the nearby feed cannot
+alert on it: only a raid will ever produce a 100% Mewtwo.
 
 No species is listed by hand. [`src/pokemon/species.ts`](src/pokemon/species.ts) takes their names from the
 [`pokemon`](https://github.com/sindresorhus/pokemon) package, whose list is the dex in order, so `pokedex.ts` holds only

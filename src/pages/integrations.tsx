@@ -27,7 +27,7 @@ import { loadHidden } from '../hidden-entries.js';
 import { storeTool, toolOf, TOOLS, type Tool } from '../integration-tools.js';
 import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filter.js';
 import { LOCALE } from '../locale.js';
-import { loadMarks, MARK_KEYS } from '../pokedex/marks.js';
+import { ALL_MARK_KEYS, loadMarks } from '../pokedex/marks.js';
 import { loadTable, useTable } from '../pokedex/tables.js';
 import type { Types } from '../pokedex/types.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
@@ -168,7 +168,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
     }
   }, [query]);
 
-  useEffect(() => onSavedElsewhere([...Object.values(MARK_KEYS), ...CHOICE_KEYS], () => setSaved(loadSaved())), []);
+  useEffect(() => onSavedElsewhere([...ALL_MARK_KEYS, ...CHOICE_KEYS], () => setSaved(loadSaved())), []);
 
   /**
    * Take the word of a copy that worked down again, so that the next press has something to say. A failure stays until
