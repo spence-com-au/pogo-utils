@@ -729,7 +729,6 @@ body[data-page='events'] {
   }
 
   .card.undoable > :not(.undo) {
-    transform: none;
     opacity: 0.4;
     transition: opacity 0.2s;
   }
@@ -902,10 +901,11 @@ body[data-page='events'] {
 
   /**
    * A slow push in on the artwork answers the hover without moving any text. The card already clips its overflow, so
-   * the image grows into the frame rather than past it.
+   * the image grows into the frame rather than past it. Not on a card just dismissed, told by a `:where`, which leaves
+   * the rule no stronger than the one that stills it for a reader who asks for less movement.
    */
 
-  .card:hover .thumb {
+  .card:hover:where(:not(.undoable)) .thumb {
     transform: scale(1.04);
   }
 
