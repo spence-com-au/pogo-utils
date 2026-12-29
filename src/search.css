@@ -2634,8 +2634,9 @@ body[data-page='search'] {
   /* A phone at 200% page zoom. */
 
   @media (width <= 280px) {
-    /* Less space at the sides of a panel, for the words of larger text. */
-    .panel {
+    /* Less space at the sides of a panel, and of the results that line up with it, for the words of larger text. */
+    .panel,
+    .results {
       padding-inline: 8px;
     }
 
@@ -2645,7 +2646,8 @@ body[data-page='search'] {
     }
 
     /* A heading goes below its icon where it has no room beside it. */
-    .label button.fold {
+    .label button.fold,
+    .results-head button.fold {
       flex-wrap: wrap;
       gap: 4px;
     }
@@ -2653,6 +2655,71 @@ body[data-page='search'] {
     /* A menu of level names is wider than the pill on its own, where a number box is not. */
     .pill .bounds select {
       max-width: calc(100vw - 114px);
+    }
+
+    /**
+     * The results' heading and the names on its buttons break where a line of larger text has no room for them, all but
+     * the Group button's, which it cuts short at any width.
+     */
+    .results-head > h2 {
+      font-size: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .group-by,
+    .results .back,
+    .sort-key {
+      font-size: 12px;
+    }
+
+    .group-by,
+    .results .back,
+    .sort-key .turn {
+      padding-inline: 8px;
+    }
+
+    .results .back,
+    .sort-key {
+      flex-wrap: wrap;
+      justify-content: center;
+      border-radius: 22px;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    /* From one margin of the page to the other at most, wherever the button is, so that a list stays on the screen. */
+    .group-fields,
+    .sort-orders {
+      right: auto;
+      left: -22px !important;
+      width: max-content;
+      max-width: calc(100% + 44px);
+      padding-inline: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .group-fields label {
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    /* Less space at the sides of a detail too, whose link and Close have a line each where one has no room for both. */
+    .mon-detail .body,
+    .mon-detail .buttons {
+      padding-inline: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .mon-detail .buttons {
+      flex-wrap: wrap;
+    }
+
+    .mon-detail button.confirm {
+      padding-inline: 8px;
+    }
+
+    .mon-detail h2 {
+      font-size: 16px;
     }
 
     /* A Pokémon's detail has no room for a value beside its label, least of all for the IV bars, so it goes below. */
@@ -2690,6 +2757,12 @@ body[data-page='search'] {
     }
 
     .mon .top {
+      gap: 0;
+      font-size: 12px;
+    }
+
+    .results-head > h2,
+    .mon-detail h2 {
       font-size: 14px;
     }
   }

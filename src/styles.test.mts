@@ -1320,9 +1320,23 @@ test('no page has a word or a button off the screen on a small phone at 200% zoo
     ['integrations', '.backup'],
     ['pokedex', '.dexhead h1'],
     ['search', '.label'],
+    ['search', '.results-head > h2'],
+    ['search', '.results .back'],
+    ['search', '.sort-key'],
+    ['search', '.group-fields'],
+    ['search', '.sort-orders'],
+    ['search', '.mon-detail .body'],
+    ['search', '.mon-detail .buttons'],
   ] as const) {
     expect(breakingSelectors(readFileSync(join(STYLES, `${page}.css`), 'utf8')), box).toContain(box);
   }
+
+  // What `index.html` says where no script loaded wears `.unloaded` too, and a rule for its id would outrank that one.
+  expect(readFileSync(join(STYLES, 'chrome.css'), 'utf8')).not.toContain('#unstarted');
+
+  // The results line up with the panels above them, which have less space at their sides there.
+  expect(sidesIn('search', '.results')).toBe(8);
+  expect(sidesIn('search', '.panel')).toBe(8);
 
   // The import password does not break, so it has to fit: each letter is 0.6 of its size wide, with text at 200%, in a
   // page of 160px less the padding and the 1px border at its sides.
