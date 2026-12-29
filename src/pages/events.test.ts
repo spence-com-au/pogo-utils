@@ -70,7 +70,7 @@ test('the New button on a card has a name that starts with New, for a voice comm
   expect(mark?.getAttribute('aria-label')).toBe('New: mark “Event new” as seen');
 });
 
-test('the row a dismissed card leaves names its event, as several in a row look alike', async () => {
+test('a card just dismissed keeps its place, with nothing to press but an Undo that names its event', async () => {
   vi.stubGlobal('CSS', { escape: (id: string) => id });
   vi.stubGlobal('fetch', async (url: string) =>
     Response.json(url.endsWith('events-feed.json') ? ['one', 'two', 'three'].map(feedEvent) : []),
@@ -83,15 +83,31 @@ test('the row a dismissed card leaves names its event, as several in a row look 
   const button = (label: string) =>
     [...page.getElementsByTagName('button')].find((one) => one.getAttribute('aria-label') === label) as Element;
 
+  /** What each card has that can be pressed, by its name to a screen reader, after the event's name. */
+  const cards = () =>
+    [...page.getElementsByTagName('article')].map((card) => [
+      card.getElementsByTagName('h3')[0]?.textContent,
+      ...[...card.getElementsByTagName('a'), ...card.getElementsByTagName('button')]
+        .filter((one) => !one.hasAttribute('inert'))
+        .map((one) => one.getAttribute('aria-label')),
+    ]);
+
   press(button('Dismiss “Event one”'));
   press(button('Dismiss “Event three”'));
 
-  // The page hears the store through an effect, which it has none of here, so another press is what draws the last row.
+  // The page hears the store through an effect, which it has none of here, so another press draws the last card.
   press(button('Filters'));
 
-  const rows = [...page.getElementsByTagName('div')].filter((div) => div.getAttribute('class') === 'undo-row');
+  expect(cards()).toEqual([
+    ['Event one', 'Undo dismissing “Event one”'],
+    ['Event two', 'Open “Event two”', 'Dismiss “Event two”', 'New: mark “Event two” as seen'],
+    ['Event three', 'Undo dismissing “Event three”'],
+  ]);
 
-  expect(rows.map((row) => row.textContent)).toEqual(['UndoDismissed Event one', 'UndoDismissed Event three']);
+  press(button('Undo dismissing “Event one”'));
+  press(button('Filters'));
+
+  expect(cards()[0]).toEqual(['Event one', 'Open “Event one”', 'Dismiss “Event one”', 'New: mark “Event one” as seen']);
 });
 
 test('the calendar opens on the month its history entry holds, and holds the one stepped to', () => {
