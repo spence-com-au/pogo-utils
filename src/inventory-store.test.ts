@@ -2760,7 +2760,7 @@ test('a folder picked with no export says so, and is kept for when there is one'
     state: 'failed',
     reason:
       'The folder PGSharp has no PGSStats.json. Turn on the inventory export in PGSharp’s settings, or choose the ' +
-      'folder it saves in, usually Download/PGSharp.',
+      'folder it saves in.',
   });
   expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
   expect(keptPick).toStrictEqual({ folder, modified: Number.NaN });

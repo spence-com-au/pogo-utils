@@ -26,7 +26,7 @@ import type { Result } from './inventory-read.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { INVENTORY } from './storage-names.js';
 import { Store, useStore } from './store.js';
-import { EXPORT_FOLDER, PGSTATS } from './tools/inventory/pgstats.mts';
+import { PGSTATS } from './tools/inventory/pgstats.mts';
 import type { Row, Trainer } from './tools/inventory/snapshot.mts';
 
 /** Whether a read is under way, or why the last one failed. */
@@ -686,7 +686,7 @@ export class InventoryStore extends Store {
       if (granted && file === null) {
         reason =
           `The folder ${folder.name} has no ${PGSTATS}. Turn on the inventory export in PGSharp’s settings, or choose ` +
-          `the folder it saves in, usually ${EXPORT_FOLDER}.`;
+          'the folder it saves in.';
       }
     } catch (error) {
       reason = `could not read ${PGSTATS}: ${said(error)}`;

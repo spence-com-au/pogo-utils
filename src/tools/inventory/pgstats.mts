@@ -9,13 +9,10 @@ import { said } from '../../errors.ts';
 /** What PGSharp names the export, in whichever folder of shared storage its settings point it at. */
 export const PGSTATS = 'PGSStats.json';
 
-/** Where in shared storage PGSharp writes it unless the reader picked another folder. */
-export const EXPORT_FOLDER = 'Download/PGSharp';
-
 /**
- * The export off the phone as text, found wherever PGSharp was told to write it: `EXPORT_FOLDER` unless the user picked
- * another folder, which PGSharp keeps in its own storage where `adb` cannot read it, so the file is looked for by name
- * instead. Throws where there is none, or it cannot be read.
+ * The export off the phone as text, found wherever PGSharp was told to write it. PGSharp keeps which folder that is in
+ * its own storage, where `adb` cannot read it, so the file is looked for by name instead. Throws where there is none,
+ * or it cannot be read.
  */
 export async function readExport(device: Pick<Device, 'locate' | 'read'>): Promise<string> {
   const path = await device.locate(PGSTATS);

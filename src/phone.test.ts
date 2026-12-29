@@ -335,8 +335,7 @@ test('the export in the folder is said to be read again only where it was read b
 
 test('how to get the export is said until there is one, or a read says what went wrong', () => {
   const HOW =
-    'Turn on the inventory export in PGSharp’s settings first. It saves the file in Download/PGSharp unless you chose ' +
-    'another folder.';
+    'Turn on the inventory export in PGSharp’s settings first. It saves the file in the folder you choose there.';
 
   expect(yours().textContent).not.toContain(HOW);
 
