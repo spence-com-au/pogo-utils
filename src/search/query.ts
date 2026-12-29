@@ -8,6 +8,7 @@
  * (`view.ts`). Nothing here holds a node of the document.
  */
 
+import { LOCALE } from '../locale.js';
 import { ATOMS } from './atoms.js';
 import { clausesOf } from './clauses.js';
 import { lookup, type Lookup } from './filters.js';
@@ -72,6 +73,26 @@ export const copyable = ({
   unknown,
 }: Pick<ReturnType<typeof compose>, 'query' | 'error' | 'localOnly' | 'unknown'>) =>
   query !== '' && error === null && localOnly.length === 0 && unknown.length === 0;
+
+/**
+ * The most characters the game's settings allow a search: `"maxQueryLength": 1024` under `GUI_SEARCH_SETTINGS` in the
+ * raw game master, beside the `"maxNumberFavoriteSearches": 12` that `MOST_FAVOURITES` is. What the game does with a
+ * longer search has not been tried on a phone, so the page says only that it may not work.
+ */
+const MOST_CHARACTERS = 1024;
+
+/**
+ * Whether a search string is longer than the game's settings allow. Counted as `length` counts it, one for a letter
+ * with an accent and two or more for an emoji in a tag or a nickname. How the game counts those is not known.
+ */
+export const tooLong = (query: string) => query.length > MOST_CHARACTERS;
+
+/** What the page says of a search string too long for the game, or nothing of one that fits. */
+export const lengthNote = (query: string) =>
+  tooLong(query)
+    ? `This search is ${query.length.toLocaleString(LOCALE)} characters long. The game's limit is ` +
+      `${MOST_CHARACTERS.toLocaleString(LOCALE)}, so it may not work there.`
+    : '';
 
 /**
  * What Copy writes for a search typed into the box as it stands, or null where Copy is off. The help dialog shows this

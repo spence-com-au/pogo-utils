@@ -276,17 +276,17 @@ and saves each one you tick as one of the game's favourite searches, named as th
 characters the game keeps and without emoji, which it drops from a name. It only adds: a search the game already has is
 skipped, and nothing in the game is removed or renamed. A filter that cannot be sent is dimmed, cannot be ticked and
 says why: one that searches for nothing, as All Pokémon does, since the game's empty search already finds every Pokémon;
-one that uses a filter you don't have; and any other Copy cannot copy. The game saves a search from its recent searches,
-so sending replaces those. It says how long the ones you tick will take, up to two minutes a filter, and sends once you
-press **Send**. The game keeps at most 12 favourite searches, so with more than that ticked it says how many to untick
-instead. The list then shows where each one stands: already in the game, being saved or added. **Hide** closes it while
-the send carries on, and **Send to phone** opens it again; **Stop** ends the send once the search being saved is in.
-Closing or reloading the page would end it partway, so the browser asks first. What you tick is kept under
-`search:send`, so the next send starts from it. Leave the game on the map and keep the phone unlocked while it runs. Any
-phone will do, held upright. An unfolded phone or a tablet, anything squatter than 16:9, is refused before the first
-tap, since not every favourite would be in sight. It has been run on a Pixel 8 Pro and a Pixel 4 XL.
-[`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
-[`src/search/send.ts`](src/search/send.ts) picks what to send.
+one that uses a filter you don't have; any other Copy cannot copy; and one over the 1,024 characters the game's settings
+allow, which Copy still copies. The game saves a search from its recent searches, so sending replaces those. It says how
+long the ones you tick will take, up to two minutes a filter, and sends once you press **Send**. The game keeps at most
+12 favourite searches, so with more than that ticked it says how many to untick instead. The list then shows where each
+one stands: already in the game, being saved or added. **Hide** closes it while the send carries on, and **Send to
+phone** opens it again; **Stop** ends the send once the search being saved is in. Closing or reloading the page would
+end it partway, so the browser asks first. What you tick is kept under `search:send`, so the next send starts from it.
+Leave the game on the map and keep the phone unlocked while it runs. Any phone will do, held upright. An unfolded phone
+or a tablet, anything squatter than 16:9, is refused before the first tap, since not every favourite would be in sight.
+It has been run on a Pixel 8 Pro and a Pixel 4 XL. [`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the
+game, and [`src/search/send.ts`](src/search/send.ts) picks what to send.
 
 **`filter(Name)` uses one in a search**, so `filter(Apex) & filter(Nundo)` is Apex and Nundo together. It is a
 reference, not a copy: the pill keeps the name, in the box and in the link, and the filter's search is put in its place
@@ -396,6 +396,10 @@ and `,` can be used multiple times in one search. Ambiguity is resolved by alway
 with `meowth,alola&vulpix,galar` as the example. Niantic's own list never combines the two operators, so that is the
 source that settles it. The page used to warn whenever a string mixed them and no longer does: there is nothing to warn
 about, and the caveat would have been up for nearly every query worth building in any case.
+
+The game's own settings allow a search 1,024 characters, as `maxQueryLength` under `GUI_SEARCH_SETTINGS` in the raw game
+master. What it does with a longer one has not been tried on a phone, so **Copy** and **Copy a search for these** still
+copy it, and the page says how long it is and that it may not work.
 
 [`src/search/tree.ts`](src/search/tree.ts) owns the arrangement itself: what a pill writes, and the one edit every press
 on a pill makes. A node is named by its **path** — `[2, 0]` is the first part of the third part of the root — which is

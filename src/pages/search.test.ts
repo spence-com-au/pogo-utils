@@ -76,6 +76,32 @@ test('the note on two filters this browser does not have says to save them under
   ]);
 });
 
+test('Copy says how long a search over the 1,024 characters the game allows is, and of Compact where that helps', () => {
+  /** Whether Copy is off in a search for any of `names`, and the note it is described by. */
+  const copying = (names: readonly string[]) => {
+    const page = drawn(h(SearchPage, { query: toFragment({ ...emptyState(), tree: treeOf(names.join(',')) }) }));
+    const button = [...page.getElementsByTagName('button')].find((one) => one.getAttribute('aria-label') === 'Copy');
+    const id = button?.getAttribute('aria-describedby') ?? 'none';
+    const note = [...page.getElementsByTagName('p')].find((one) => one.getAttribute('id') === id);
+
+    return [button?.getAttribute('aria-disabled'), note?.hasAttribute('hidden'), note?.textContent];
+  };
+
+  // 1,019 characters with the commas between them, of tags, which Compact leaves as they are.
+  const tags = Array.from({ length: 102 }, (_, at) => `#keep${1000 + at}`);
+  const words = "characters long. The game's limit is 1,024, so it may not work there.";
+
+  expect(copying([...tags, '#abc'])).toEqual(['false', undefined, undefined]);
+  expect(copying([...tags, '#abcd'])).toEqual(['false', false, `This search is 1,025 ${words}`]);
+
+  // Compact writes the species as its number.
+  expect(copying([...tags, 'charmander'])).toEqual([
+    'false',
+    false,
+    `This search is 1,030 ${words} Turn on Compact to bring it under the limit.`,
+  ]);
+});
+
 test('a ✕ on a pill pressed again in the same place takes out the next pill, and types nothing after the last', () => {
   const pressed = windowHeld();
   const page = drawn(h(SearchPage, { query: toFragment({ ...emptyState(), tree: treeOf('shiny & 4* & lucky') }) }));

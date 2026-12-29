@@ -44,7 +44,7 @@ import { atomsIn } from '../search/atoms.js';
 import { clausesOf } from '../search/clauses.js';
 import { wornTitles } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
-import { fromFragment } from '../search/query.js';
+import { fromFragment, lengthNote } from '../search/query.js';
 import { drawnBy, groupsOf, hasPicture, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import {
   cardLabel,
@@ -995,6 +995,8 @@ export function StandInCopy({
       ? 'It goes by how long ago each was caught, so use it now and copy it again later.'
       : 'It finds these Pokémon while your storage matches this export.';
 
+  const long = standIn ? lengthNote(standIn.query) : '';
+
   // The search can run to thousands of characters, so once it is on the clipboard it is folded away, there to look at
   // when asked for. Where the clipboard refused, the layout effect above opens it. It sits in a read-only text box so
   // that Select All, by keys or a phone's menu, takes the search rather than the whole page.
@@ -1014,7 +1016,7 @@ export function StandInCopy({
         {found !== null && (
           <span key={found.press}>
             {standIn
-              ? `${found.copied ? 'Copied' : copyHint(navigator)}. ${lasts}`
+              ? [long, `${found.copied ? 'Copied' : copyHint(navigator)}.`, lasts].filter(Boolean).join(' ')
               : 'Could not find a search for exactly these Pokémon.'}
           </span>
         )}

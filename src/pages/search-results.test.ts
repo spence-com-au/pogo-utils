@@ -220,6 +220,45 @@ test('Copy a search for these says what came of each press, in a region that was
   expect(none.button()).toBeUndefined();
 });
 
+test('Copy a search for these copies one longer than the game allows, and says how long it is first', async () => {
+  const copied: string[] = [];
+
+  vi.stubGlobal('window', { isSecureContext: true });
+  vi.stubGlobal('document', { activeElement: null });
+  vi.stubGlobal('navigator', { clipboard: { writeText: async (text: string) => void copied.push(text) } });
+
+  // Every other species from 1 to 299, alike in all else, so that each one between takes a clause to rule it out.
+  const rows = Array.from({ length: 299 }, (_, index): Row => ({
+    ...byForm('PikachuNormal'),
+    index,
+    number: index + 1,
+    dex: index + 1,
+  }));
+  const matches = rows.filter(({ number }) => number % 2 === 1);
+  const judge = judging({ rows, data: DATA, now: NOW });
+  const one = () => h(StandInCopy, { rows, matches, judge });
+  const page = drawn(one());
+  const region = [...page.getElementsByTagName('span')].find((line) => line.getAttribute('role') === 'status');
+
+  press(page.getElementsByTagName('button')[0] as Element);
+
+  await vi.waitFor(
+    () => {
+      render(one(), page);
+      expect(region?.textContent).not.toBe('');
+    },
+    { timeout: 30_000 },
+  );
+
+  const [query = ''] = copied;
+
+  expect(query.length).toBeGreaterThan(1024);
+  expect(region?.textContent).toBe(
+    `This search is ${query.length.toLocaleString('en-AU')} characters long. The game's limit is 1,024, so it may not ` +
+      'work there. Copied. It finds these Pokémon while your storage matches this export.',
+  );
+});
+
 test.each([
   ['Group', () => h(Grouping, { view: { group: [], sort: [] }, onGroup() {} })],
   ['+', () => h(Sorting, { sort: [], orders: () => true, onSort() {} })],
