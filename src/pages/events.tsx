@@ -45,6 +45,7 @@ import {
   isDismissed,
   isNew as isNewIn,
   isRevealed as isRevealedIn,
+  matches,
   matchesHiddenByType,
   newlyVisible as newlyVisibleIn,
   NOTHING_REVEALED,
@@ -57,7 +58,6 @@ import { ENTRIES_BY_EVENT } from '../generated.js';
 import { useKept } from '../kept.js';
 import { dateFormat } from '../locale.js';
 import { usePicture } from '../picture.js';
-import { contains } from '../pokemon/names.js';
 import { isRepeated } from '../popover.js';
 import { replaceHeld, replaceQuery, toHash, writeTitle } from '../router.js';
 
@@ -300,8 +300,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const { events, failed, awaited, generation } = store;
 
   /**
-   * How many routes and waypoints each event has here, by `eventID`. Empty until the index has loaded, and left as it
-   * is by a fetch that fails — see `load`, which tolerates any one of the three sources going missing.
+   * How many routes and waypoints each event has here and the countries they are in, by `eventID`. Empty until the
+   * index has loaded, and left as it is by a fetch that fails — see `load`, which tolerates any one of the three
+   * sources going missing.
    */
   const [routeIndex, setRouteIndex] = useState<RouteIndex>({});
 
@@ -434,7 +435,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const fromFoot = useRef(false);
 
   /** What the cards view is drawing under beyond the saved filters, which the top bar's count reads too. */
-  const filter = { reveals, search, now, unhidden };
+  const filter = { reveals, search, now, unhidden, routeIndex };
 
   /** The same with the dismissed events let through, whichever way the "Dismissed" chip is set. */
   const withDismissed = { ...filter, reveals: { ...reveals, showHidden: true } };
@@ -564,9 +565,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * The events and the route index, concurrently, tolerating either failing: a missing index costs the cards their map
-   * link and nothing else. The events are the store's, which the top bar has usually loaded already by the time this
-   * page opens — so opening the page reuses that load, and only Refresh, the ten-minute tick, a retry after a load that
-   * missed a file and a link to an event not among them fetch them again.
+   * link, the search its countries and nothing else. The events are the store's, which the top bar has usually loaded
+   * already by the time this page opens — so opening the page reuses that load, and only Refresh, the ten-minute tick,
+   * a retry after a load that missed a file and a link to an event not among them fetch them again.
    */
   async function load(eventsLoad: Promise<void>) {
     const [, index] = await Promise.allSettled([eventsLoad, fetchRouteIndex()]);
@@ -1274,7 +1275,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       narrowed && inMonth === 0 ? (nextMonthOf(visible, month, now) ?? earlierMonthOf(visible, month, now)) : null;
 
     // Held against every event, so that one in a past month, or that the filters hide, is not said to be nowhere.
-    const found = events.some(({ name }) => contains(name, search));
+    const found = events.some((ev) => matches(ev, filter));
     const none = !found ? 'No event matches.' : inMonth === 0 ? 'No match this month.' : 'No match today.';
 
     /**

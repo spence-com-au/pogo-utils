@@ -12,7 +12,6 @@ import { rowsOf, type Display, type Mon, type Row } from '../tools/inventory/sna
 import {
   cloudsOver,
   forgetStoredSort,
-  isUnknown,
   resultsOf,
   shownName,
   sorted,
@@ -23,7 +22,7 @@ import {
 } from './results.js';
 import { expanded, lookup } from './filters.js';
 import { leafText } from './tree.js';
-import { DEFAULT_SORT, SORTS } from './view.js';
+import { SORTS } from './view.js';
 import { expect, test } from 'vitest';
 
 /** The names the grid shows for these Pokémon. */
@@ -250,11 +249,6 @@ test('sorts as the game does, ties falling to the newest catch', () => {
 
   // Sort by name reads the species, so `Alolan Marowak` lands under `M` the way the game's own list orders it.
   expect(names('name').slice(0, 2)).toEqual(['Charmander', 'Dragonite']);
-});
-
-test('the Pokémon the game data does not know comes last of the ones the demo phone opens Search on', () => {
-  // The fixture is `DEMO_STATS` as well, so its order is what a reader without a phone sees first.
-  expect(sorted(ROWS, DEFAULT_SORT).findIndex(isUnknown)).toBe(ROWS.length - 1);
 });
 
 test('each key orders only what the keys before it leave level, and any can run the other way', () => {

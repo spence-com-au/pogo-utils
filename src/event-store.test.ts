@@ -437,6 +437,41 @@ test('the search reads a name as a reader types it, and a symbol as itself', () 
   expect(found('zubat')).toEqual([]);
 });
 
+test('the search finds an event by its type and by the countries the Map has places for it in', () => {
+  const prefs = loadPrefs();
+  const events = mergeEvents(
+    [
+      feedEvent('museum', { eventType: 'regional-event', heading: 'Regional Event' }),
+      feedEvent('rally', { eventType: 'regional-event', heading: '' }),
+      feedEvent('raids', { eventType: 'raid-battles', heading: 'Raid Battles' }),
+    ],
+    [],
+  );
+  const routeIndex = {
+    museum: { routes: 1, waypoints: 1, countries: ['South Korea'] },
+    rally: { routes: 0, waypoints: 2, countries: ['Japan', 'Mexico'] },
+  };
+
+  const found = (search: string, over: Partial<CardsFilter> = {}) =>
+    events
+      .filter((ev) => admits(ev, prefs, new Set(), { reveals: NOTHING_REVEALED, search, routeIndex, ...over }))
+      .map((ev) => ev.eventID);
+
+  expect(found('regional')).toEqual(['museum', 'rally']);
+  expect(found('raid battles')).toEqual(['raids']);
+  expect(['south korea', 'japan', 'Mexico', 'Korea'].map((typed) => found(typed))).toEqual([
+    ['museum'],
+    ['rally'],
+    ['rally'],
+    ['museum'],
+  ]);
+  expect(found('Taiwan')).toEqual([]);
+
+  // As before the index has loaded, or where it could not be.
+  expect(found('japan', { routeIndex: {} })).toEqual([]);
+  expect(found('regional', { routeIndex: {} })).toEqual(['museum', 'rally']);
+});
+
 /**
  * The type a link unhid lives in the filter the Events page publishes rather than in the stored set, which every chip
  * writes back whole: the top bar counts it while the page is open, a chip saving the set keeps it hidden, and closing

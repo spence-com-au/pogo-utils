@@ -274,6 +274,18 @@ test('a tile is a link to its species under the search that is on, which only a 
   expect(opened()).toBe(true);
 });
 
+test('an empty tile names its species under a mouse, and is announced as before', () => {
+  localStorage.setItem(MARK_KEYS.xxl, JSON.stringify(['1']));
+
+  const { tile } = grid('m=xxl');
+  const titled = (number: string) => (tile(number).parentNode as Element).getAttribute('title');
+
+  expect(titled('0001')).toBeNull();
+  expect(titled('0002')).toBe('Ivysaur');
+  expect(tile('0002').hasAttribute('title')).toBe(false);
+  expect(tile('0002').getAttribute('aria-label')).toBe('0002 Ivysaur, not registered');
+});
+
 test('an entry that closes gives the focus to its tile, or to a neighbour once a mark takes it off the grid', () => {
   const { page, tile } = grid('m=xxl&q=saur&f=hunt-xxl&n=2');
   const all = [...page.getElementsByTagName('*')];

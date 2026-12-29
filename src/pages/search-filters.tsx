@@ -968,6 +968,9 @@ export function FiltersPanel({
  * `taken` is the filter that keeping this one under the name typed would replace. Names that differ only in case,
  * spaces or punctuation are one filter's to `filter(…)`, though a reader can mean two by them, as by `IV 4*` and
  * `IV 4`. So a filter whose name is written another way is named and asked about before it goes, as is any with `asks`.
+ *
+ * A built-in's name is only told of, since both filters stay: `filter(…)` finds the reader's own from then on, in the
+ * searches saved before it as well.
  */
 function NamingDialog({
   dialogRef,
@@ -1000,6 +1003,7 @@ function NamingDialog({
   const other = taken === undefined || taken.label === name.trim() ? null : taken.label;
   const toAsk = other !== null || (asks && taken !== undefined);
   const asked = asking && toAsk;
+  const builtIn = taken === undefined ? BUILT_IN_FILTERS.find(({ label }) => sameName(label, name)) : undefined;
 
   return (
     <dialog
@@ -1039,7 +1043,7 @@ function NamingDialog({
           }}
         />
         {children}
-        {/* Drawn empty until a name is taken, since a screen reader follows only a region already there. */}
+        {/* Drawn empty until there is something to say, since a screen reader follows only a region already there. */}
         <p class="help" role="status">
           {asked
             ? other === null
@@ -1047,7 +1051,10 @@ function NamingDialog({
               : `Your filter ${other} counts as the same name. Replace it?`
             : other !== null
               ? `This replaces your filter ${other}, which counts as the same name.`
-              : taken !== undefined && 'This replaces your filter with that name.'}
+              : taken !== undefined
+                ? 'This replaces your filter with that name.'
+                : builtIn !== undefined &&
+                  `The site has a filter called ${builtIn.label}. Searches that use that name will use yours instead.`}
         </p>
         <p class="broken" role="alert" hidden={!unreadable}>
           A search can't name this filter. Leave out , &amp; | ! ; : and brackets.
