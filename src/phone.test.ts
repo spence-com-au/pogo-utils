@@ -15,7 +15,7 @@ import { FakeStorage } from './testing/storage.js';
 
 vi.mock('preact/hooks', async (original) => ({
   ...(await original<object>()),
-  useEffect() {},
+  useEffect: (...effect: [() => void, unknown[]?]) => mocks.useEffect(...effect),
   useLayoutEffect() {},
 }));
 
@@ -25,7 +25,12 @@ vi.mock('./core/browser/usb-support.js', () => ({ noWebUsb: () => null }));
 /** What a browser says of a chunk it could not fetch, which names a file of the site's. */
 const UNFETCHED = 'Failed to fetch dynamically imported module: https://example.com/src/demo-phone-Z4XY6BJ7.js';
 
-const mocks = vi.hoisted(() => ({ loadChunk: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  loadChunk: vi.fn(),
+
+  /** What the panel does once it is drawn, which nothing runs here but a test that asks to. */
+  useEffect: vi.fn<(effect: () => void, deps?: unknown[]) => void>(),
+}));
 
 vi.mock('./chunks.js', async (original) => ({ ...(await original<object>()), loadChunk: mocks.loadChunk }));
 
@@ -192,6 +197,31 @@ test.each([
 
   expect(await nextPage()).toEqual(asked);
   expect(await nextPage()).toBeNull();
+});
+
+test('an export the page had to load again for opens the panel over the page, wherever the reader is on it', () => {
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+    inventoryStore.resumed = false;
+  });
+  vi.stubGlobal('document', { body: {} });
+  inventoryStore.resumed = true;
+  mocks.useEffect.mockReset();
+
+  const bar = drawn(h(Phone, null));
+  const panels = () =>
+    [...bar.getElementsByTagName('div')]
+      .map((part) => part.getAttribute('class'))
+      .filter((name) => name?.startsWith('menu-panel'));
+
+  expect(panels()).toEqual([]);
+
+  // Only what goes by whether an export was carried over, as the rest wants a browser.
+  options.debounceRendering = (redraw) => redraw();
+  mocks.useEffect.mock.calls
+    .filter(([, deps]) => deps?.length === 1 && deps[0] === true)
+    .forEach(([effect]) => effect());
+  expect(panels()).toEqual(['menu-panel floating']);
 });
 
 test('a phone that refuses the connection says why', async () => {

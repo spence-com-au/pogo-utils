@@ -638,9 +638,11 @@ export function Phone() {
     };
   }, []);
 
-  // The panel is where an export carried over a reload was opened, and where what comes of it is said.
+  // The panel is where an export carried over a reload was opened, and where what comes of it is said. It is held to
+  // the window, since the reload leaves the reader where they were on the page, which can be far below the bar.
   useEffect(() => {
     if (inventory.resumed) {
+      setOpener(document.body);
       setOpen(true);
     }
   }, [inventory.resumed]);
