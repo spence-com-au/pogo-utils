@@ -2631,10 +2631,7 @@ body[data-page='search'] {
     }
   }
 
-  /**
-   * A phone at 200% page zoom. A Pokémon's detail has no room there for a value beside its label, least of all for the
-   * IV bars, so the label goes above it.
-   */
+  /* A phone at 200% page zoom. */
 
   @media (width <= 280px) {
     /* Less space at the sides of a panel, for the words of larger text. */
@@ -2658,6 +2655,7 @@ body[data-page='search'] {
       max-width: calc(100vw - 114px);
     }
 
+    /* A Pokémon's detail has no room for a value beside its label, least of all for the IV bars, so it goes below. */
     .mon-detail dl {
       grid-template-columns: minmax(0, 1fr);
       gap: 2px;

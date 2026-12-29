@@ -19,6 +19,7 @@ import postcss, { Container, Rule, type AtRule, type Declaration, type Node } fr
 import { expect, test } from 'vitest';
 
 import { PAGES } from './page-table.ts';
+import { DEFAULT_BACKUP_PASSWORD } from './pgsharp/password.ts';
 import { COLOURS } from './search/picture.ts';
 import { contrast } from './testing/contrast.mts';
 
@@ -1323,15 +1324,15 @@ test('no page has a word or a button off the screen on a small phone at 200% zoo
     expect(breakingSelectors(readFileSync(join(STYLES, `${page}.css`), 'utf8')), box).toContain(box);
   }
 
-  // The import password does not break, so it has to fit: ten letters, each 0.6 of its size wide, with text at 200%, in
-  // a page of 160px less the padding and the 1px border at its sides.
+  // The import password does not break, so it has to fit: each letter is 0.6 of its size wide, with text at 200%, in a
+  // page of 160px less the padding and the 1px border at its sides.
   const share = Number(
     /^min\(1em, ([\d.]+)vw\)$/.exec(narrowIn('integrations').get('.backup code font-size') ?? '')?.[1],
   );
 
   const sides = 2 * (sidesIn('integrations', '.backup') + sidesIn('integrations', '.backup .body') + 1);
 
-  expect(share * 0.6 * 10 * 2).toBeLessThan(100 * (1 - sides / 160));
+  expect(share * 0.6 * DEFAULT_BACKUP_PASSWORD.length * 2).toBeLessThan(100 * (1 - sides / 160));
 });
 
 test("a card's × has a line of its own over the type on a phone at 200% zoom, where no picture is under it", () => {
