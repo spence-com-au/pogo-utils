@@ -892,8 +892,12 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             // A link, so that the browser can open it in a new tab, but for while a press marks.
             const Tile = marking ? 'button' : 'a';
 
+            // An empty tile's name for a mouse. On the item, since a title on the tile itself would be read out after
+            // its label, which has the name already.
+            const title = filled ? undefined : entry.name;
+
             return (
-              <li key={entry.dex} hidden={!shown.has(entry.dex)}>
+              <li key={entry.dex} hidden={!shown.has(entry.dex)} title={title}>
                 <Tile
                   type={marking ? 'button' : undefined}
                   href={marking ? undefined : addressOf(entry)}
