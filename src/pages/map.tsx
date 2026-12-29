@@ -15,7 +15,7 @@ import * as L from 'leaflet';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import COUNTRIES from '../countries.js';
+import { continentOf } from '../countries.js';
 import {
   byKey,
   fmtDist,
@@ -97,6 +97,9 @@ async function loadGpxFile(file: string): Promise<{ routes: Route[]; waypoints: 
  * page of routes over.
  */
 const eventFor = (id: string) => eventNamed(eventStore.events, id);
+
+/** What the list shows for the event an entry was added for, or nothing for one that was added for none. */
+const eventShown = ({ event }: Pick<Route, 'event'>) => (event === '' ? '' : (eventFor(event)?.name ?? event));
 
 /**
  * How an unselected line and dot are drawn. Both the layer's creation and the deselect that returns it here read these,
@@ -424,11 +427,12 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const latest = useRef<readonly string[]>([]);
 
   /**
-   * Which groups are open, and the filter's term they were opened for. Everything starts closed, and the filter reopens
-   * whatever still has rows in it.
+   * Which groups are open, and the filter's term and the rows it found that they were opened for. Everything starts
+   * closed, and the filter reopens whatever still has rows in it.
    */
-  const [opened, setOpened] = useKept<{ term: string; keys: ReadonlySet<string> }>('opened', {
+  const [opened, setOpened] = useKept<{ term: string; found: string; keys: ReadonlySet<string> }>('opened', {
     term: '',
+    found: '',
     keys: new Set(),
   });
 
@@ -945,7 +949,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     const ids = [entry.id];
 
     // The page's query rather than `filter`, which is still as it was when the layers were drawn.
-    if (!matchesFilter(entry, termOf(filterIn(lastQuery('map'))))) {
+    if (!matchesFilter(entry, termOf(filterIn(lastQuery('map'))), eventShown(entry))) {
       setFilter('');
       write((params) => params.delete('q'));
     }
@@ -994,7 +998,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return [];
     }
 
-    const continent = COUNTRIES[country]?.continent ?? 'Other';
+    const continent = continentOf(country);
 
     return [continent, `${continent}/${country}`];
   }
@@ -1126,7 +1130,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         event: route.event,
         hidden: hidden.routes.has(route.fullName) || dismissed,
         dismissed,
-        hit: matchesFilter(route, term),
+        hit: matchesFilter(route, term, eventShown(route)),
         gpx: route.gpx,
         coordStr: null,
       };
@@ -1145,7 +1149,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         event: city.event,
         hidden: hidden.waypoints.has(city.fullName) || dismissed,
         dismissed,
-        hit: matchesFilter(city, term),
+        hit: matchesFilter(city, term, eventShown(city)),
         gpx: null,
         coordStr: city.coordStr,
       };
@@ -1173,7 +1177,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const byContinent = new Map<string, [string, Row[]][]>();
 
   for (const [country, held] of byCountry) {
-    const continent = COUNTRIES[country]?.continent ?? 'Other';
+    const continent = continentOf(country);
     const group = byContinent.get(continent);
 
     // Within each country, routes and waypoints are interleaved and sorted alphabetically by name.
@@ -1188,19 +1192,23 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   const continents = [...byContinent].sort(byKey);
 
+  /** The rows the filter leaves, by their ids, or nothing while it is empty and leaves them all. */
+  const found = term === '' ? '' : all.flatMap(({ id, hit }) => (hit ? [id] : [])).join(' ');
+
   /**
    * Every group reopened for the rows the filter leaves, and everything but what is selected closed again when the box
-   * is emptied, so a reader's own collapsing lasts until the next keystroke. Keyed on the term, and on the entries for
-   * one typed before they arrive, so it is those changing that resets them rather than any of the other reasons this
-   * component renders. Nor does coming back to the page, whose groups were opened for the term it still has.
+   * is emptied, so a reader's own collapsing lasts until the next keystroke. Keyed on the term and on the rows it
+   * finds, for one typed before the entries arrive or before the events that name some of them do, so it is those
+   * changing that resets them rather than any of the other reasons this component renders. Nor does coming back to the
+   * page, whose groups were opened for the term it still has.
    */
   useEffect(() => {
-    if (loaded === null || term === opened.term) {
+    if (loaded === null || (term === opened.term && found === opened.found)) {
       return;
     }
 
     if (term === '') {
-      setOpened({ term, keys: new Set(selected.flatMap(groupKeys)) });
+      setOpened({ term, found, keys: new Set(selected.flatMap(groupKeys)) });
 
       return;
     }
@@ -1216,8 +1224,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
       }
     }
 
-    setOpened({ term, keys: next });
-  }, [term, loaded]);
+    setOpened({ term, found, keys: next });
+  }, [term, found, loaded]);
 
   const open = opened.keys;
 
@@ -1446,7 +1454,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                       title="Show this event on the Events page"
                                       onClick={(event) => event.stopPropagation()}
                                     >
-                                      {eventFor(row.event)?.name ?? row.event}
+                                      {eventShown(row)}
                                     </a>
                                   </span>
                                 )}

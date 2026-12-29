@@ -121,17 +121,17 @@ test('a route is shown with its variant where it has one, and the filter finds i
   expect(pair.map(shownName)).toEqual(['Tan Track, Melbourne (short)', 'Tan Track, Melbourne (long)']);
   expect(shownName({ name: 'Kings Park, Perth', country: 'Australia', variant: '' })).toBe('Kings Park, Perth');
 
-  expect(pair.map((route) => matchesFilter(route, 'melbourne (long)'))).toEqual([false, true]);
+  expect(pair.map((route) => matchesFilter(route, 'melbourne (long)', ''))).toEqual([false, true]);
 });
 
-test("the Map's filter finds an entry by its name or its country, typed without accents or punctuation", () => {
+test("the Map's filter finds an entry by what the list shows, typed without accents or punctuation", () => {
   const entries = [
     { name: 'São Paulo', country: 'Brazil' },
     { name: 'PokéPark Kanto', country: 'Japan' },
     { name: 'Kings Park, Perth, Western Australia', country: 'Australia' },
   ];
 
-  const found = (typed: string) => entries.filter((entry) => matchesFilter(entry, typed)).map(({ name }) => name);
+  const found = (typed: string) => entries.filter((entry) => matchesFilter(entry, typed, '')).map(({ name }) => name);
 
   expect(found('')).toHaveLength(entries.length);
   expect(['são', 'sao', 'brazil'].map(found)).toEqual([['São Paulo'], ['São Paulo'], ['São Paulo']]);
@@ -141,6 +141,29 @@ test("the Map's filter finds an entry by its name or its country, typed without 
   // A symbol folds to nothing, which every name has in it, so it has to be looked for as typed.
   expect(found(',')).toEqual(['Kings Park, Perth, Western Australia']);
   expect(found('zubat')).toEqual([]);
+});
+
+test("the Map's filter takes words in any order, from any of what the list shows, and wants every one of them", () => {
+  const hibiya = { name: 'Hibiya Park, Tokyo', country: 'Japan' };
+  const hall = { name: 'Town Hall, Sydney, New South Wales', country: 'Australia' };
+  const event = 'Pokémon GO Tour: Alola';
+  const keeps = (typed: string) => [matchesFilter(hibiya, typed, event), matchesFilter(hall, typed, '')];
+
+  // A word moved, a comma left out, a word only in the event's name, one only in the continent, and some of each.
+  expect(['tokyo hibiya', ' park  tokyo ', 'alola', 'asia', 'asia pokemon park'].map(keeps)).toEqual(
+    Array.from({ length: 5 }, () => [true, false]),
+  );
+  expect(['town hall sydney', 'town hall - sydney', 'oceania'].map(keeps)).toEqual(
+    Array.from({ length: 3 }, () => [false, true]),
+  );
+
+  expect(['hibiya zzz', 'tokyo europe', 'alola sydney'].map(keeps)).toEqual(
+    Array.from({ length: 3 }, () => [false, false]),
+  );
+  expect(['', '  '].map(keeps)).toEqual([
+    [true, true],
+    [true, true],
+  ]);
 });
 
 /**
