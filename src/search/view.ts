@@ -13,7 +13,7 @@ import { PUNCTUATION } from './parse.js';
 
 /**
  * The game's six orders, as its sort button lists them save that its Number reads Pokédex here, and four that are the
- * page's own: IVs, the three added up, Level, Shiny, and Count, the biggest results group first. Count orders results
+ * page's own: IVs (the three added up), Level, Shiny and Count (the biggest results group first). Count orders results
  * groups only, so the page offers it while it shows them and nowhere else. Pokédex keeps the id `number`, which links
  * already carry.
  *
