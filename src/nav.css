@@ -613,6 +613,37 @@
 }
 
 /**
+ * On a phone zoomed in to 200% the controls take most of the bar's width, and all of it with larger text, so the tabs
+ * have a row of their own there, over theirs.
+ */
+@media (width <= 280px) {
+  .topbar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .topnav {
+    flex-basis: 100%;
+  }
+
+  .topnav + .menu::before {
+    content: none;
+  }
+
+  /* Wide enough for the icon with text at 200%, which leaves room for all three on a page 160px wide. */
+  .menu-toggle {
+    justify-content: center;
+    min-width: 44px;
+    padding: 13px 0;
+  }
+
+  /* What the window has left under both rows, which are taller with larger text. */
+  .menu-panel:not(.floating) {
+    max-height: min(calc(100dvh - 100% - 10px), 480px);
+  }
+}
+
+/**
  * A contrast theme draws a transparent border in the text's colour, which would underline every tab as the open one,
  * and drops the fill the dot on the phone control is drawn with. The dot is made to show in one colour, so the tick on
  * it is what says that a phone is held.
