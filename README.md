@@ -106,7 +106,7 @@ reader rather than something the viewer relies on — a file naming two countrie
 [`data/entries-by-event.json`](data/entries-by-event.json) is generated for the same kind of reason. The Events page
 links through to an event's routes, and the only record of which event an entry belongs to is a `<pgr:event>` inside a
 GPX file — finding those would cost the page a fetch of every one of them. It maps each `eventID` to how many routes and
-waypoints it has.
+waypoints it has and the countries they are in, which the page's search reads beside an event's name and type.
 
 Neither is in version control. `pnpm build` writes both, out of the very pass that validates the files, so adding or
 removing a `.gpx` is the whole of the change — there is no index to regenerate alongside it and no stale copy for a
@@ -299,9 +299,9 @@ saved as Tradeable is saved with what Tradeable held in place of its name, which
 search naming a filter you do not have cannot be saved under that name. Names are matched ignoring case, spaces and
 punctuation, so saving one as mr mime asks before it replaces your Mr. Mime. Symbols and emoji count, so Nidoran♂ and
 Nidoran♀ are two filters; `filter(Nidoran)` finds the one saved first where none has just that name. Where one of yours
-shares a built-in's name, yours wins, and a hidden filter still works. Typed in the box, a reference lays the results
-out as its filter does as well, where the view tail below does not say otherwise. A name this browser holds no filter
-under, such as one you have removed, is a dashed pill that turns Copy off.
+shares a built-in's name, yours wins, which the dialog says as you name it, and a hidden filter still works. Typed in
+the box, a reference lays the results out as its filter does as well, where the view tail below does not say otherwise.
+A name this browser holds no filter under, such as one you have removed, is a dashed pill that turns Copy off.
 
 **A link has the search of each of your own filters it names**, at its end, as `f=transfer.A2_O2_Tstar0_Tstar1_T!shiny`,
 with that of any other of yours inside it put in. A built-in goes by its name alone, since every browser has it. So the
@@ -555,9 +555,10 @@ the background's reads `GO Wild Area 2026 background`.
 
 **Sort** orders the cards by one key or several, each a pill in the heading: Pokédex, then Shiny, then CP puts each
 species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
-keys before it leave level. Pressing a pill turns its key the other way, as CP lowest first, its ✕ takes it off, and
-**+** adds a key after the rest, or in place of the default Recent. Beside the orders the game has, there are Shiny,
-Count, Level and IVs, which goes by the three added up, so that the best of many duplicates come first.
+keys before it leave level. A pill's arrow is the way its key runs, but Recent says `newest` or `oldest`, as its arrow
+would point up with the newest first. Pressing a pill turns its key the other way, as CP lowest first, its ✕ takes it
+off, and **+** adds a key after the rest, or in place of the default Recent. Beside the orders the game has, there are
+Shiny, Count, Level and IVs, which goes by the three added up, so that the best of many duplicates come first.
 
 The grouping and the sort go in the link, `g=species,form,costume&o=number,count`, a reversed key with a `-` before it,
 from [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
@@ -616,11 +617,12 @@ registered. The whole name of a type finds the species whose entry shows it, bes
 The tabs along the foot — Pokémon, Shiny, XXL, XXS and 100% — redraw the grid as that dex. The Pokémon tab fills a tile
 for every species in the game; each of the others fills a tile once any form of the species is marked in that hunt, as
 the game does once any form is registered, and leaves the rest as an empty numbered tile, as the game shows a slot not
-yet registered. The Shiny dex turns the page gold. The card heading the grid counts what is registered in the open mode
-against what the filters leave, with the counts for the four hunt modes — Shiny, XXL, XXS and 100% — beneath. In those
-four only a species with something to mark there counts, on the card and in the Regions sheet alike, so a region with
-nothing left to find says **Complete!**. While a search or a filter is on, its words are under the region's name. A grid
-of the missing with nothing on it says that nothing is missing, not that nothing matched.
+yet registered, which names its species under a mouse. The Shiny dex turns the page gold. The card heading the grid
+counts what is registered in the open mode against what the filters leave, with the counts for the four hunt modes —
+Shiny, XXL, XXS and 100% — beneath. In those four only a species with something to mark there counts, on the card and in
+the Regions sheet alike, so a region with nothing left to find says **Complete!**. While a search or a filter is on, its
+words are under the region's name. A grid of the missing with nothing on it says that nothing is missing, not that
+nothing matched.
 
 Picking a tile opens the species on a band of its type colour: its normal and shiny picture, its types, what is true of
 it, switches for what the reader has registered, each of its forms and regional variants with the same answers, and a

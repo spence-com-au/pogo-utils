@@ -29,9 +29,10 @@ export const TESSERACT_VENDOR = 'vendor/tesseract/';
 
 /**
  * What the demo phone in `src/core/demo.mts` serves: a made-up PGSharp export the Search page judges and the Pokédex
- * marks owned species against. It is invented and holds no account.
+ * marks owned species against. It is invented and holds no account. `src/search/demo.test.ts` holds it to a Pokémon for
+ * every search the page offers. It keeps each Pokémon to a line, which `.prettierignore` leaves alone.
  */
-export const DEMO_STATS = 'src/tools/inventory/fixtures/snapshot.json';
+export const DEMO_STATS = 'src/tools/inventory/demo-export.json';
 
 /**
  * What the demo phone in `src/battle/demo.ts` plays: a Training battle the loop won against `leader` in `league` on a

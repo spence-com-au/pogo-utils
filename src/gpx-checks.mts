@@ -9,7 +9,7 @@ import { byCodeUnit } from './code-unit.ts';
 import { said } from './errors.ts';
 import { MIN_TRKPTS, PGR_FIELDS, PGR_NS } from './gpx-dialect.ts';
 import { elementChildren, entryElements, eventRefs, parseGpx } from './gpx-source.mts';
-import type { RouteCounts } from './types.js';
+import type { EventEntries } from './types.js';
 import type { Document, Element } from '@xmldom/xmldom';
 import { validateXML } from 'xmllint-wasm';
 
@@ -25,11 +25,11 @@ export type EntryPass = {
   entryCount: number;
 
   /**
-   * How many routes and waypoints each event has, by `eventID`. Filled as the entries are walked rather than by a
-   * second pass, so what gets written to data/entries-by-event.json cannot describe a file differently from the checks
-   * that just validated it.
+   * How many routes and waypoints each event has and the countries they are in, by `eventID`. Filled as the entries
+   * are walked rather than by a second pass, so what gets written to data/entries-by-event.json cannot describe a file
+   * differently from the checks that just validated it.
    */
-  eventIndex: Map<string, RouteCounts>;
+  eventIndex: Map<string, EventEntries>;
 };
 
 /**
@@ -63,7 +63,7 @@ const PGR_EXPECTED = [...PGR_FIELDS].join(', ').replace(/, (?=[^,]*$)/, ' or ');
  */
 export function entryProblems(sources: readonly GpxSource[], { eventIds, countries }: Tables): EntryPass {
   const problems: string[] = [];
-  const eventIndex = new Map<string, RouteCounts>();
+  const eventIndex = new Map<string, EventEntries>();
   let entryCount = 0;
 
   // Report against the file, at the element's own line where there is one, matching the schema pass's `file:line:`
@@ -154,6 +154,7 @@ export function entryProblems(sources: readonly GpxSource[], { eventIds, countri
       const ext = elementChildren(entry).find((child) => child.localName === 'extensions');
       const counts: Record<string, number> = {};
       let eventId = null;
+      let country = null;
 
       for (const field of ext ? elementChildren(ext) : []) {
         /**
@@ -180,6 +181,8 @@ export function entryProblems(sources: readonly GpxSource[], { eventIds, countri
 
         if (name === 'event' && text) {
           eventId = text;
+        } else if (name === 'country' && text) {
+          country = text;
         }
 
         if (!text) {
@@ -219,8 +222,13 @@ export function entryProblems(sources: readonly GpxSource[], { eventIds, countri
       // Split by element the way the viewer does: the events page counts routes and waypoints separately, so an index
       // that merged them could not label a card.
       if (eventId) {
-        const tally = eventIndex.get(eventId) || { routes: 0, waypoints: 0 };
+        const tally = eventIndex.get(eventId) || { routes: 0, waypoints: 0, countries: [] };
         tally[entry.localName === 'trk' ? 'routes' : 'waypoints'] += 1;
+
+        if (country !== null && !tally.countries.includes(country)) {
+          tally.countries.push(country);
+        }
+
         eventIndex.set(eventId, tally);
       }
     }
@@ -233,7 +241,7 @@ export function entryProblems(sources: readonly GpxSource[], { eventIds, countri
  * `eventIndex` as data/entries-by-event.json holds it. Keys are sorted so that two runs over the same repository
  * produce the same bytes.
  */
-export function entriesByEvent(eventIndex: ReadonlyMap<string, RouteCounts>): string {
+export function entriesByEvent(eventIndex: ReadonlyMap<string, EventEntries>): string {
   const sorted = [...eventIndex].sort(([a], [b]) => byCodeUnit(a, b));
 
   return `${JSON.stringify(Object.fromEntries(sorted), null, 2)}\n`;

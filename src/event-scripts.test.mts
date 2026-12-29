@@ -551,8 +551,8 @@ test('validate writes both indexes for files that pass, an event from either lis
   expect(stdout).toContain('Wrote data/entries-by-event.json');
   expect(JSON.parse(read(directory, 'data/gpx-paths.json'))).toEqual(['data/one.gpx', 'data/two.gpx']);
   expect(JSON.parse(read(directory, 'data/entries-by-event.json'))).toEqual({
-    'local-2999': { routes: 0, waypoints: 1 },
-    'vended-2999': { routes: 0, waypoints: 1 },
+    'local-2999': { routes: 0, waypoints: 1, countries: ['Japan'] },
+    'vended-2999': { routes: 0, waypoints: 1, countries: ['Japan'] },
   });
 });
 
@@ -562,7 +562,7 @@ test('validate reads a file that opens with a byte order mark as it does any oth
 
   expect(code).toBe(0);
   expect(JSON.parse(read(marked, 'data/entries-by-event.json'))).toEqual({
-    'local-2999': { routes: 0, waypoints: 1 },
+    'local-2999': { routes: 0, waypoints: 1, countries: ['Japan'] },
   });
 
   const refused = await run(validated(`\uFEFF${place().replace(/.*<pgr:country>.*\n/, '')}`), [VALIDATE]);

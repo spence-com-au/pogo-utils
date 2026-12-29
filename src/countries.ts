@@ -58,4 +58,7 @@ const COUNTRIES: Record<string, Country> = {
   'United States': { code: 'US', continent: 'North America' },
 };
 
+/** The continent the sidebar groups a country under. */
+export const continentOf = (country: string): string => COUNTRIES[country]?.continent ?? 'Other';
+
 export default COUNTRIES;

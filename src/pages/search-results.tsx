@@ -811,8 +811,9 @@ function Adding({
 /**
  * The sort as a row of pills beside the Group button, one to each key, in the order they apply: each key after the
  * first orders only what the keys before it leave level. Pressing a pill turns its key the other way, its arrow showing
- * which, and its ✕ takes it off, but for the default Recent, where there is nothing to take off. **+** adds a key from
- * the orders not in use, `withKey` saying where, but for one that `orders` says would leave the cards as they are.
+ * which, or on Recent a word, and its ✕ takes it off, but for the default Recent, where there is nothing to take off.
+ * **+** adds a key from the orders not in use, `withKey` saying where, but for one that `orders` says would leave the
+ * cards as they are.
  *
  * Each press is handed up as a change to the sort there is by then: one straight after typing in the Search box has the
  * box read first, and is not to undo a sort typed there.
@@ -835,7 +836,8 @@ export function Sorting({
         Sort
       </span>
       {sort.map((key) => {
-        const { label, ways } = sortOf(key.by);
+        const order = sortOf(key.by);
+        const { label, ways } = order;
         const way = ways[Number(key.reversed)];
         const other = ways[Number(!key.reversed)];
 
@@ -848,10 +850,16 @@ export function Sorting({
               title={`${way}. Press for ${other}.`}
               onClick={() => onSort((was) => turned(was, key.by))}
             >
-              {label}{' '}
-              <span class="arrow" aria-hidden="true">
-                {falling(key) ? '↓' : '↑'}
-              </span>
+              {'short' in order ? (
+                `${label}: ${order.short[Number(key.reversed)]}`
+              ) : (
+                <>
+                  {label}{' '}
+                  <span class="arrow" aria-hidden="true">
+                    {falling(key) ? '↓' : '↑'}
+                  </span>
+                </>
+              )}
             </button>
             {!fresh && (
               <button
