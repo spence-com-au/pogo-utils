@@ -264,7 +264,8 @@
 
 /**
  * Opened from a control down the page, where the bar may be out of view: held to the window in the place the panel has
- * under the bar at the top of the page, so the reader keeps theirs.
+ * under a bar of one row at the top of the page, so the reader keeps theirs. It lies over the second row of a bar that
+ * has two, whose controls the layer behind the panel covers anyway, and so keeps the height of a small window.
  */
 .menu-panel.floating {
   position: fixed;
@@ -609,6 +610,37 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/**
+ * On a phone zoomed in to 200% the controls take most of the bar's width, and all of it with larger text, so the tabs
+ * have a row of their own there, over theirs.
+ */
+@media (width <= 280px) {
+  .topbar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .topnav {
+    flex-basis: 100%;
+  }
+
+  .topnav + .menu::before {
+    content: none;
+  }
+
+  /* Wide enough for the icon with text at 200%, which leaves room for all three on a page 160px wide. */
+  .menu-toggle {
+    justify-content: center;
+    min-width: 44px;
+    padding: 13px 0;
+  }
+
+  /* What the window has left under both rows, which are taller with larger text. */
+  .menu-panel:not(.floating) {
+    max-height: min(calc(100dvh - 100% - 10px), 480px);
   }
 }
 

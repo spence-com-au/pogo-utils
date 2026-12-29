@@ -952,6 +952,30 @@ test('a panel under the top bar takes the height the window has left, and shades
   expect(declared.get('.menu-panel background')).toBe('var(--panel-scrolls)');
 });
 
+test('the tabs have a row of their own on a phone at 200% zoom, over one that the three controls fit', () => {
+  // With larger text as well, the controls left the tabs 4px and ran off the screen (#3119).
+  const narrow = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'nav.css'), 'utf8')).walkAtRules('media', (media) => {
+    if (media.params === '(width <= 280px)') {
+      media.walkDecls(({ parent, prop, value }) => void narrow.set(`${(parent as Rule).selector} ${prop}`, value));
+    }
+  });
+
+  expect(narrow.get('.topbar flex-wrap')).toBe('wrap');
+  expect(narrow.get('.topnav flex-basis')).toBe('100%');
+
+  // An icon is 42px wide with text at 200%, and a phone 320px wide has a page of 160px at that zoom.
+  const wide = parseInt(narrow.get('.menu-toggle min-width') ?? '', 10);
+
+  expect(narrow.get('.menu-toggle padding')).toMatch(/ 0$/);
+  expect(wide).toBeGreaterThanOrEqual(42);
+  expect(wide * 3).toBeLessThanOrEqual(160);
+
+  // The panels take what the window has left under both rows, however tall those are.
+  expect(narrow.get('.menu-panel:not(.floating) max-height')).toContain('100dvh - 100%');
+});
+
 test("the Map's list shades its foot while there is more, on its own and as part of the sidebar", () => {
   // On some phones it ended right under a continent, and looked complete with others below it (#2705).
   const grounds: string[] = [];
