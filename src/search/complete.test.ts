@@ -44,14 +44,13 @@ import {
   type Completion,
   type Owned,
 } from './complete.js';
-import { views } from './filters.js';
 import { inForm, startsSpecies, text as textNeedle } from './kinds.js';
 import { PUNCTUATION, read } from './parse.js';
 import { copiesAs } from './query.js';
 import { SPECIES_NAMES } from './species.js';
 import { CATEGORIES, IDS_BY_TERM, RANGES, TERMS_BY_ID } from './terms.js';
 import { arranged, isGroup, leafText, spanned } from './tree.js';
-import { emptyView, GROUP_FIELDS } from './view.js';
+import { GROUP_FIELDS } from './view.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys as linkSort, treeOf } from '../testing/search.js';
@@ -1412,12 +1411,10 @@ test('a filter typed by its name in the list is read as its row', () => {
   expect(readAs('!my keepers', row({ tags: ['My Keepers'] }))).toEqual(treeOf('!my keepers'));
   expect(readAs('my keepers', row({ nickname: 'My keepers 2' }))).toEqual(treeOf('my keepers'));
 
-  // The results are laid out as the filter's are, as they are for its row.
-  const laidOutBy = views([]);
-  const { view } = readBox('all pokemon', laidOutBy, (tree) => speltOut(tree, [], named));
-
-  expect(view).toEqual(readBox('filter(All Pokémon)', laidOutBy).view);
-  expect(view).not.toEqual(emptyView());
+  // The view tail after it is read as it is after its row.
+  expect(readBox('all pokemon | sort by cp', (tree) => speltOut(tree, [], named))).toEqual(
+    readBox('filter(All Pokémon) | sort by cp'),
+  );
 
   // And the box, opened again, starts another clause after it.
   expect(joinerFor('my keepers', 's', false, named)).toBe(' & ');
@@ -2024,15 +2021,15 @@ test('a field or an order half typed is awaited before the box is read, and one 
 test('the box reads a view tail off the end, and the search in front of it as it would be alone', () => {
   const box = readBox('shiny & 4* | group by species, form | sort by cp');
 
-  expect(box.view).toEqual({ group: ['species', 'form'], sort: linkSort('-cp') });
+  expect(box.said).toEqual({ group: ['species', 'form'], sort: linkSort('-cp') });
   expect(box.tree).toEqual(read('shiny & 4*').tree);
-  expect(readBox('shiny | lucky')).toEqual({ ...read('shiny | lucky'), view: emptyView(), leftOut: [] });
+  expect(readBox('shiny | lucky')).toEqual({ ...read('shiny | lucky'), said: {}, leftOut: [] });
 
   // A box holding a tail alone lays every Pokémon out its way, with nothing to put in the layout.
   expect(readBox(' | group by species')).toEqual({
     tree: null,
     error: null,
-    view: { group: ['species'], sort: linkSort('recent') },
+    said: { group: ['species'] },
     leftOut: [],
   });
 
@@ -2040,14 +2037,14 @@ test('the box reads a view tail off the end, and the search in front of it as it
   expect(readBox('(pika | sort by cp')).toEqual({
     tree: null,
     error: 'A `(` is never closed',
-    view: { group: [], sort: linkSort('-cp') },
+    said: { sort: linkSort('-cp') },
     leftOut: [],
   });
 
   // A part the tail refused stays search, though finishing drops the `&` that made it so.
   expect(readBox('x | group by species & | sort by hp')).toEqual({
     ...read('x | group by species'),
-    view: { group: [], sort: linkSort('-hp') },
+    said: { sort: linkSort('-hp') },
     leftOut: [],
   });
 

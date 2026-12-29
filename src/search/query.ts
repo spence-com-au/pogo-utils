@@ -5,7 +5,7 @@
  *
  * The state is the tree, one toggle and the view: everything a pill, a group, a name or a bound can say lives in the
  * tree, the arrangement now being the reader's, and how the Pokémon it finds are laid out lives in the view
- * (`view.ts`). Nothing here holds a node of the document.
+ * (`view.ts`), what the search says of it apart from what the reader picked. Nothing here holds a node of the document.
  */
 
 import { LOCALE } from '../locale.js';
@@ -16,19 +16,31 @@ import { levels, read as readTyped } from './parse.js';
 import { writeable } from './species.js';
 import { emptyTree, group, isGroup, NESTING, type AtomLeaf, type Leaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
-import { DEFAULT_SORT, emptyView, groupFields, sortKeys, viewOf, type SortKey, type View } from './view.js';
+import { emptyView, groupFields, isDefaultSort, isSort, NO_GROUPS, sortKeys, type SortKey, type View } from './view.js';
 
-/** The state above, named. */
-export interface State extends View {
+/** The state above, named. `viewIn` in `filters.ts` is the view its finds are laid out in. */
+export interface State {
   tree: Node;
   optimise: boolean;
+
+  /** What the search's view tail says of the view, which is as much a part of the search as the tree is. */
+  said: Partial<View>;
+
+  /**
+   * The view picked with the Group list and the sort's buttons, for each part the search says nothing of. It stays as
+   * one search takes the place of another. A link carries it and a saved filter does not.
+   */
+  chosen: View;
 }
+
+/** What the Search box holds: a search, and what its view tail says. */
+export type Boxed = Pick<State, 'tree' | 'said'>;
 
 /** What the string is written from: the arrangement and the Compact toggle, the view having no say in it. */
 export type Search = Pick<State, 'tree' | 'optimise'>;
 
 /** An empty state, which every reader of a link starts from. */
-export const emptyState = (): State => ({ tree: emptyTree(), optimise: false, ...emptyView() });
+export const emptyState = (): State => ({ tree: emptyTree(), optimise: false, said: {}, chosen: emptyView() });
 
 /**
  * The search string, and whatever is worth saying about it.
@@ -148,13 +160,6 @@ export const builtInTree = (builtIn: BuiltInFilter): Node => {
 };
 
 /**
- * The view a built-in filter leaves: its own grouping and order where it carries them, and the reader's where it does
- * not, a filter being a search before it is a way of looking at one. The same rule as a typed `filter(…)` follows
- * (`viewOf`), the reader's view standing where the default does there.
- */
-export const builtInView = (was: View, builtIn: BuiltInFilter): View => viewOf(builtIn, was);
-
-/**
  * A name as a token carries it. `encodeURIComponent` leaves `_` and `!` alone and the reader below takes both for its
  * own, so those two are escaped by hand on top. `_` separates the tokens, so a nickname holding one would otherwise end
  * the token early and the rest of the name would read as a pill of its own. `!` at a token's head is what rules a pill
@@ -211,10 +216,12 @@ const sortText = (sort: readonly SortKey[]) => sort.map(({ by, reversed }) => (r
  * toggle and never the compression: the arrangement travels as itself, and the short string is composed again at the
  * other end from a tree that still says `charmander`.
  *
- * `g` is the fields the cards are grouped by and `o` the sort they go in, `g=species,form,costume&o=count`, so a link
- * opens laid out the way it was sent. The sort is its keys in turn, each one's order by its id and a reversed one with
- * a `-` before it, so `o=number,shiny,-cp` is Pokédex, then Shiny, then CP lowest first. Neither is written while it
- * says what a link without it would, ungrouped and Recent.
+ * `g` is the fields the search says to group the cards by and `o` the sort it says they go in,
+ * `g=species,form,costume&o=count`. Neither is written where it says nothing, so `g=nothing` is a search that says no
+ * groups. The sort is its keys in turn, each one's order by its id and a reversed one with a `-` before it, so
+ * `o=number,shiny,-cp` is Pokédex, then Shiny, then CP lowest first. `vg` and `vo` are the same two as the reader
+ * picked them with the buttons, left out while they are ungrouped and Recent, so a link opens laid out the way it was
+ * sent.
  *
  * Each `f` is one of `searches`, those of the filters the search names, as `f=transfer.A2_Tstar0_T!shiny`: the name, a
  * `.` and the search as `q` has one. One nested past what the reader below takes is left out, since the link would be
@@ -233,14 +240,22 @@ export function toFragment(state: State, searches: Lookup = new Map()) {
     parts.push('s=1');
   }
 
-  if (state.group.length > 0) {
-    parts.push(`g=${state.group.join(',')}`);
+  const { said, chosen } = state;
+
+  if (said.group !== undefined) {
+    parts.push(`g=${said.group.join(',') || NO_GROUPS}`);
   }
 
-  const sort = sortText(state.sort);
+  if (said.sort !== undefined) {
+    parts.push(`o=${sortText(said.sort)}`);
+  }
 
-  if (sort !== sortText(DEFAULT_SORT)) {
-    parts.push(`o=${sort}`);
+  if (chosen.group.length > 0) {
+    parts.push(`vg=${chosen.group.join(',')}`);
+  }
+
+  if (!isDefaultSort(chosen.sort)) {
+    parts.push(`vo=${sortText(chosen.sort)}`);
   }
 
   for (const [name, search] of searches) {
@@ -405,6 +420,23 @@ function decodeName(body: string) {
   }
 }
 
+/** The grouping a link's `g` or `vg` holds, or nothing where it names no field there is and does not say no groups. */
+function groupIn(written: string | null) {
+  const fields = groupFields(written?.split(',') ?? []);
+
+  return fields.length > 0 || written === NO_GROUPS ? fields : undefined;
+}
+
+/** The sort a link's `o` or `vo` holds, or nothing where it names no order there is. */
+function sortIn(written: string | null) {
+  const keys = (written?.split(',') ?? []).map((text) => ({
+    by: text.replace(/^-/, ''),
+    reversed: text.startsWith('-'),
+  }));
+
+  return keys.some(({ by }) => isSort(by)) ? sortKeys(keys, true) : undefined;
+}
+
 /**
  * The state a fragment describes. Every part is checked against the tables rather than trusted, so a link that has
  * rotted past a renamed id or been typed by hand restores what still means something instead of failing whole.
@@ -416,24 +448,15 @@ function decodeName(body: string) {
  */
 export function fromFragment(fragment: string): State {
   const params = new URLSearchParams(fragment);
-  const fields = groupFields(params.get('g')?.split(',') ?? []);
-  const sort = (params.get('o')?.split(',') ?? []).map((text) => ({
-    by: text.replace(/^-/, ''),
-    reversed: text.startsWith('-'),
-  }));
-
-  const state: State = {
-    ...emptyState(),
-    optimise: params.get('s') === '1',
-    group: fields,
-    sort: sortKeys(sort, fields.length > 0),
-  };
-
   const { root } = readTree(params.get('q'));
+  const none = emptyView();
 
-  state.tree = root === null ? emptyTree() : isGroup(root) ? root : group('all', [root]);
-
-  return state;
+  return {
+    tree: root === null ? emptyTree() : isGroup(root) ? root : group('all', [root]),
+    optimise: params.get('s') === '1',
+    said: { group: groupIn(params.get('g')), sort: sortIn(params.get('o')) },
+    chosen: { group: groupIn(params.get('vg')) ?? none.group, sort: sortIn(params.get('vo')) ?? none.sort },
+  };
 }
 
 /** The tree a link's `q` describes, or null where it describes none, and whether part of it could not be read. */

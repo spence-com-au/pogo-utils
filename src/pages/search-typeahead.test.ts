@@ -11,7 +11,6 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { AGAIN } from '../press.js';
 import { browse, hint, wordAt, type Completion, type Owned } from '../search/complete.js';
 import { arranged, type Node } from '../search/tree.js';
-import { emptyView } from '../search/view.js';
 import { drawn, send as sendTo } from '../testing/drawn.js';
 import { ROWS } from '../testing/export.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -216,13 +215,12 @@ test('refused text is back in the box as it was typed, and any other without wha
     h(() => {
       box = useTypeahead({
         setTree() {},
-        setView() {},
+        setSaid() {},
         setEditing() {},
         dropTyped() {},
         known: new Map(),
-        views: new Map(),
         named: [],
-        view: emptyView(),
+        said: {},
       } as unknown as TypeaheadInputs);
 
       return null;
@@ -273,7 +271,6 @@ test('text typed is not read until a press on a card has clicked, where Safari f
         setEditing() {},
         dropTyped() {},
         known: new Map(),
-        views: new Map(),
         named: [],
       } as unknown as TypeaheadInputs);
 
@@ -321,14 +318,14 @@ test('the box scrolls to the end of a paste that goes in after a waiting joiner,
   onTestFinished(() => void vi.unstubAllGlobals());
 
   for (const [group, tail] of [
-    [[], ''],
+    [undefined, ''],
     [['species'], ' | group by species'],
   ]) {
-    const inputs = { unshortened: 'shiny', view: { ...emptyView(), group }, setEditing() {} };
+    const inputs = { unshortened: 'shiny', said: { group }, setEditing() {} };
 
     const root = drawn(
       h(() => {
-        const box = useTypeahead({ ...inputs, known: new Map(), views: new Map() } as unknown as TypeaheadInputs);
+        const box = useTypeahead({ ...inputs, known: new Map() } as unknown as TypeaheadInputs);
 
         box.inputRef.current = field as unknown as HTMLInputElement;
 
@@ -368,7 +365,7 @@ function beforeNames() {
   onTestFinished(() => void vi.unstubAllGlobals());
 
   const Box = ({ owned }: { owned: Owned }) => {
-    box = useTypeahead({ known: new Map(), views: new Map(), named: [], owned } as unknown as TypeaheadInputs);
+    box = useTypeahead({ known: new Map(), named: [], owned } as unknown as TypeaheadInputs);
 
     return null;
   };
@@ -456,13 +453,12 @@ test('a search typed before the export opens is read again as it does, a word of
         rows: held,
         unshortened: 'baby, keepers',
         setTree: (tree: Node) => read.push(arranged(tree)),
-        setView() {},
+        setSaid() {},
         setEditing() {},
         dropTyped() {},
         known: new Map(),
-        views: new Map(),
         named: ['Keepers'],
-        view: emptyView(),
+        said: {},
       } as unknown as TypeaheadInputs);
 
       return null;
@@ -512,7 +508,6 @@ test('text typed is not read while a press is down on Group or the sort, which t
         setTree,
         dropTyped() {},
         known: new Map(),
-        views: new Map(),
         named: [],
       } as unknown as TypeaheadInputs);
 

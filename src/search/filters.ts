@@ -23,10 +23,10 @@ import { laidOut } from './layout.js';
 import { loadChoice, storeChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
 import { read } from './parse.js';
-import { builtInTree, fromFragment, toFragment } from './query.js';
+import { builtInTree, fromFragment, toFragment, type Boxed, type State } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
 import { type AtomLeaf, group, isGroup, leafText, type Leaf, type Node } from './tree.js';
-import { isDefaultSort, type View } from './view.js';
+import { firstSaid, sameGroup, sameSort, settled, type View } from './view.js';
 
 /**
  * Where the reader's own filters are stored. The key keeps the name they had before they were called filters, so a
@@ -353,7 +353,7 @@ function everyFilter<T>(
   return found;
 }
 
-/** Every filter's search, by its name as `everyFilter` finds it. Its grouping and order are `views`'s. */
+/** Every filter's search, by its name as `everyFilter` finds it. What it says of the view is `views`'s. */
 export type Lookup = ReadonlyMap<string, Node>;
 
 export const lookup = (own: readonly OwnFilter[] = loadOwnFilters()): Lookup =>
@@ -382,38 +382,116 @@ export function ownSearches(node: Node, own: readonly OwnFilter[] = loadOwnFilte
   );
 }
 
-/**
- * Every filter's grouping and order, by its name as `everyFilter` finds it, where it has either: a built-in's own, and
- * what the link one of the reader's is saved as carries. A filter that has neither, as Apex has not, says nothing.
- */
+/** What every filter says of the view, by its name as `everyFilter` finds it. Apex says nothing. */
 export type Views = ReadonlyMap<string, Partial<View>>;
 
-export const views = (own: readonly OwnFilter[] = loadOwnFilters()): Views =>
-  everyFilter(
+/**
+ * What each filter says of the view: a built-in's own grouping and order, and what one of the reader's has in its view
+ * tail, or else what the filters it names say in turn. `searches` is what they each hold, for a page that has it.
+ */
+export function views(own: readonly OwnFilter[] = loadOwnFilters(), searches: Lookup = lookup(own)): Views {
+  const tails = everyFilter<Partial<View>>(
     own,
-    (builtIn) => ({
-      ...(builtIn.group !== undefined && { group: builtIn.group }),
-      ...(builtIn.sort !== undefined && { sort: builtIn.sort }),
-    }),
-    ({ fragment }) => {
-      const saved = fromFragment(fragment);
-
-      return {
-        ...(saved.group.length > 0 && { group: saved.group }),
-        ...(!isDefaultSort(saved.sort) && { sort: saved.sort }),
-      };
-    },
+    (filter) => ({ group: filter.group, sort: filter.sort }),
+    ({ fragment }) => fromFragment(fragment).said,
   );
 
+  /** What the filter under `key` says, but nothing where it comes back round to one it is already `inside`. */
+  const saying = (key: string, inside: readonly string[]): Partial<View> => {
+    const tree = inside.includes(key) ? undefined : searches.get(key);
+
+    return tree === undefined
+      ? {}
+      : firstSaid(tails.get(key) ?? {}, ...referred(tree).map((name) => saying(name, [...inside, key])));
+  };
+
+  return new Map([...tails.keys()].map((key) => [key, saying(key, [])]));
+}
+
 /**
- * What the filters a search names say of the view, in the order the search names them, for `viewOf` to take each part
- * from the first that says it. A ruled-out `!filter(…)` says nothing, its results being every Pokémon the filter does
- * not find. Nor does a filter named only inside another, the search holding the reference to the other alone.
+ * The keys of the filters a search names whose view it takes, in the order it names them. Not of a ruled-out
+ * `!filter(…)`, its results being every Pokémon the filter does not find.
  */
-export const referredViews = (tree: Node, filters: Views): Partial<View>[] =>
-  atomsIn(tree)
-    .filter((atom) => isReference(atom) && !atom.negated)
-    .map(({ value }) => filters.get(keyOf(value)) ?? {});
+const referred = (tree: Node): string[] =>
+  references(tree)
+    .filter((pill) => !pill.negated)
+    .map(({ value }) => keyOf(value));
+
+/** What the filters a search names say of the view, each part from the first that says it. */
+const broughtBy = (tree: Node, filters: Views): Partial<View> =>
+  firstSaid(...referred(tree).map((key) => filters.get(key) ?? {}));
+
+/** What a search says of the view: each part as its tail has it, or else as the filters it names do. */
+export const sayingOf = ({ tree, said }: Boxed, filters: Views): Partial<View> =>
+  firstSaid(said, broughtBy(tree, filters));
+
+/**
+ * The view a search's finds are laid out in: what the search says, and the reader's own where it says nothing. So
+ * `filter(All Pokémon) | sort by cp` is grouped as All Pokémon is, in CP order, and `pikachu` as the reader last
+ * picked.
+ */
+export function viewIn(state: State, filters: Views): View {
+  const says = sayingOf(state, filters);
+
+  return settled({ group: says.group ?? state.chosen.group, sort: says.sort ?? state.chosen.sort });
+}
+
+/**
+ * The state with its finds laid out as `view`, as the Group list or the sort's buttons ask. A part that changes goes in
+ * the search's tail where the search says that part, since nothing else would override what it says, and is otherwise
+ * the reader's own.
+ */
+export function relaid<T extends State>(state: T, view: View, filters: Views): T {
+  const was = viewIn(state, filters);
+  const says = sayingOf(state, filters);
+  const regrouped = !sameGroup(view.group, was.group) && { group: view.group };
+  const resorted = !sameSort(view.sort, was.sort) && { sort: view.sort };
+
+  return {
+    ...state,
+    said: { ...state.said, ...(says.group !== undefined && regrouped), ...(says.sort !== undefined && resorted) },
+    chosen: { ...state.chosen, ...(says.group === undefined && regrouped), ...(says.sort === undefined && resorted) },
+  };
+}
+
+/**
+ * What a search's tail has to say once filters it names are opened up into what they hold, which leaves `tree`: what
+ * only they said of the view as well, so that its finds stay laid out as they were.
+ */
+export function saidOpened(search: Boxed, tree: Node, filters: Views): Partial<View> {
+  const before = sayingOf(search, filters);
+  const after = sayingOf({ ...search, tree }, filters);
+
+  return {
+    group: after.group === undefined ? before.group : search.said.group,
+    sort: after.sort === undefined ? before.sort : search.said.sort,
+  };
+}
+
+/** What a tail after `tree` says but for each part that only repeats what the filters named there say. */
+export function unrepeated({ tree, said }: Boxed, filters: Views): Partial<View> {
+  const brought = broughtBy(tree, filters);
+
+  return {
+    group: said.group && brought.group && sameGroup(said.group, brought.group) ? undefined : said.group,
+    sort: said.sort && brought.sort && sameSort(said.sort, brought.sort) ? undefined : said.sort,
+  };
+}
+
+/**
+ * What the tail of a search that came in a link says, for its finds to be laid out as the link has them whatever the
+ * filters it names say here. The link has each part as the search said it, itself or by a filter, or as the reader who
+ * sent it had picked it. So a part that a filter here says differently goes in the tail.
+ */
+export function saidInLink({ tree, said, chosen }: State, filters: Views): Partial<View> {
+  const brought = broughtBy(tree, filters);
+  const sent = {
+    group: said.group ?? (brought.group && chosen.group),
+    sort: said.sort ?? (brought.sort && chosen.sort),
+  };
+
+  return unrepeated({ tree, said: sent }, filters);
+}
 
 /** Whether a pill is a reference to a filter. */
 export const isReference = (node: Node): node is AtomLeaf =>
@@ -508,7 +586,7 @@ export function expanded(
 /**
  * `filter(Name)` for a built-in, which is what pressing it in the Filters panel puts in the box: one pill in place of a
  * search that can run to dozens, as Legacy moves does. All Pokémon gets one too, though it asks nothing: it names the
- * grouping and the order the box's text would otherwise spell out after an empty search. Null where the reference would
+ * grouping and the order the box would otherwise spell out after an empty search. Null where the reference would
  * not find the built-in: where one of the reader's own goes by the same name, which `lookup` lets win, or where
  * `filter(…)` cannot spell the name.
  */
@@ -521,12 +599,11 @@ export function referenceTo(builtIn: BuiltInFilter, own: readonly OwnFilter[]): 
 }
 
 /**
- * What pressing one of the reader's own filters puts in the box: its search, for the reader to change, or
- * `filter(Name)` for one that only lays the finds out, which would otherwise leave the box with no pill to say what it
- * holds.
+ * What pressing one of the reader's own filters puts in the box: its search and what that says of the view, for the
+ * reader to change, or `filter(Name)` for one that only lays the finds out, which its name does as well.
  */
-export const ownPressed = (label: string, tree: Node): Node =>
-  isGroup(tree) && tree.parts.length === 0 && referable(label) ? reference(label) : tree;
+export const ownPressed = (label: string, { tree, said }: Boxed): Boxed =>
+  isGroup(tree) && tree.parts.length === 0 && referable(label) ? { tree: reference(label), said: {} } : { tree, said };
 
 const reference = (label: string): Node => group('all', [pillOf(label)]);
 
@@ -651,7 +728,11 @@ export function withoutItself(filter: OwnFilter, own: readonly OwnFilter[]): Own
   const refers = referringTo(filter, own);
   const state = fromFragment(filter.fragment);
 
-  return refers(state.tree)
-    ? { ...filter, fragment: toFragment({ ...state, tree: laidOut(expanded(state.tree, lookup(own), [], refers)) }) }
-    : filter;
+  if (!refers(state.tree)) {
+    return filter;
+  }
+
+  const tree = laidOut(expanded(state.tree, lookup(own), [], refers));
+
+  return { ...filter, fragment: toFragment({ ...state, tree, said: saidOpened(state, tree, views(own)) }) };
 }

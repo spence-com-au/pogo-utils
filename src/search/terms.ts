@@ -156,8 +156,8 @@ export interface Range {
 
 /**
  * A starting point: a query read the way a typed one is, and where it wants its finds laid out a certain way, the
- * fields to group them by and the order to put them in. A built-in that names neither leaves the reader's own
- * (`builtInView` in `query.ts`).
+ * fields to group them by and the order to put them in. A built-in that names neither leaves the reader's own (`viewIn`
+ * in `filters.ts`).
  *
  * A misspelt word in a query reads as a name pill rather than failing, and the exclusion it meant goes missing in
  * silence, so `query.test.js` pins the names each built-in's query holds and fails on one nobody listed.

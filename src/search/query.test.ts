@@ -20,15 +20,14 @@ import {
   isPartial,
   nameFragment,
   builtInTree,
-  builtInView,
   toFragment,
   type State,
 } from './query.js';
 import { layoutOf } from './layout.js';
 import { current } from './optimise.js';
 import { group, isGroup, NESTING, type Node } from './tree.js';
-import { BUILT_IN_FILTERS, RANGES, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
-import type { View } from './view.js';
+import { BUILT_IN_FILTERS, RANGES, TERMS_BY_ID } from './terms.js';
+import { emptyView } from './view.js';
 
 /** A state as the page would have it, with only the part a test is about spelled out. */
 const state = (tree: Node, optimise = false): State => ({ ...emptyState(), tree, optimise });
@@ -290,84 +289,65 @@ test('an arrangement survives the round trip', () => {
   expect(fromFragment('s=true').optimise).toBe(false);
 });
 
-test('the grouping and the sort travel in the link, and the defaults go unwritten', () => {
-  const grouped: State = { ...state(all(yes('costume'))), group: ['species', 'form', 'costume'], sort: keys('count') };
+test('what the search says of the view travels in the link, and what it leaves unsaid goes unwritten', () => {
+  const grouped: State = {
+    ...state(all(yes('costume'))),
+    said: { group: ['species', 'form', 'costume'], sort: keys('count') },
+  };
 
   expect(toFragment(grouped)).toBe('q=A1_Tcostume&g=species,form,costume&o=count');
   expect(roundTrip(grouped)).toEqual(grouped);
-  expect(roundTrip({ ...emptyState(), sort: keys('cp') })).toEqual({ ...emptyState(), sort: keys('cp') });
+  expect(roundTrip({ ...emptyState(), said: { sort: keys('cp') } })).toEqual({
+    ...emptyState(),
+    said: { sort: keys('cp') },
+  });
 
-  // Ungrouped and Recent is what a link with neither opens in, so neither is written: a filter saved before the
-  // two were carried is a link with neither, and opens the same.
+  // Saying no groups or Recent is not the same as saying nothing, so each is written.
+  const plain: State = { ...emptyState(), said: { group: [], sort: keys('recent') } };
+
+  expect(toFragment(plain)).toBe('g=nothing&o=recent');
+  expect(roundTrip(plain)).toEqual(plain);
+
   expect(toFragment(emptyState())).toBe('');
-  expect(fromFragment('q=A1_Tshiny')).toMatchObject({ group: [], sort: keys('recent') });
+  expect(fromFragment('q=A1_Tshiny')).toMatchObject({ said: {}, chosen: emptyView() });
+});
+
+test('the view picked with the buttons travels apart from what the search says, and the defaults go unwritten', () => {
+  const picked: State = {
+    ...state(all(yes('costume'))),
+    said: { sort: keys('cp') },
+    chosen: { group: ['species', 'form'], sort: keys('count') },
+  };
+
+  expect(toFragment(picked)).toBe('q=A1_Tcostume&o=cp&vg=species,form&vo=count');
+  expect(roundTrip(picked)).toEqual(picked);
+  expect(toFragment({ ...emptyState(), chosen: { group: [], sort: keys('-recent') } })).toBe('vo=-recent');
 });
 
 test('a sort of many keys travels as each in turn, a reversed one with a `-` before it', () => {
-  const sorting: State = { ...emptyState(), sort: keys('number,shiny,-cp') };
+  const sorting: State = { ...emptyState(), said: { sort: keys('number,shiny,-cp') } };
 
   expect(toFragment(sorting)).toBe('o=number,shiny,-cp');
   expect(roundTrip(sorting)).toEqual(sorting);
-
-  // Recent the other way round is not the default, so it is written.
-  expect(toFragment({ ...emptyState(), sort: keys('-recent') })).toBe('o=-recent');
 });
 
 test("a grouping from a stranger keeps the fields it can, each once and in the list's order", () => {
-  expect(fromFragment('g=costume,species,species').group).toEqual(['species', 'costume']);
-  expect(fromFragment('g=costume,types,,height').group).toEqual(['costume']);
-  expect(fromFragment('g=costume,family').group).toEqual(['family', 'costume']);
-  expect(fromFragment('g=').group).toEqual([]);
+  expect(fromFragment('g=costume,species,species').said.group).toEqual(['species', 'costume']);
+  expect(fromFragment('g=costume,types,,height').said.group).toEqual(['costume']);
+  expect(fromFragment('vg=costume,family').chosen.group).toEqual(['family', 'costume']);
 
-  // An order it does not know is dropped, as is Count with nothing to count, and a sort left with no key is Recent.
-  expect(fromFragment('o=sideways').sort).toEqual(keys('recent'));
-  expect(fromFragment('o=count').sort).toEqual(keys('recent'));
-  expect(fromFragment('o=-').sort).toEqual(keys('recent'));
-  expect(fromFragment('g=nonsense&o=count').sort).toEqual(keys('recent'));
-  expect(fromFragment('g=shiny&o=count').sort).toEqual(keys('count'));
+  // With no field or order it knows, a link says nothing of the view.
+  for (const fragment of ['g=', 'g=types', 'o=sideways', 'o=-', 'o=', 'vg=types&vo=sideways']) {
+    expect(fromFragment(fragment), fragment).toEqual(emptyState());
+  }
 });
 
 test('a sort from a stranger keeps the keys that order something, each order once', () => {
-  expect(fromFragment('o=cp,sideways,-cp,-hp').sort).toEqual(keys('cp,-hp'));
-  expect(fromFragment('o=number,,count,shiny').sort).toEqual(keys('number,shiny'));
-  expect(fromFragment('g=species&o=number,count').sort).toEqual(keys('number,count'));
+  expect(fromFragment('o=cp,sideways,-cp,-hp').said.sort).toEqual(keys('cp,-hp'));
+  expect(fromFragment('vo=number,,count,shiny').chosen.sort).toEqual(keys('number,count,shiny'));
 
   // Recent leaves no two Pokémon level, so nothing after it could order anything.
-  expect(fromFragment('o=number,-recent,cp').sort).toEqual(keys('number,-recent'));
-});
-
-test("a built-in filter sets the grouping and sort it names, and leaves the reader's where it names none", () => {
-  const reader: View = { group: ['shiny'], sort: keys('cp') };
-  const plain: BuiltInFilter = { id: 'plain', label: 'Plain', note: '', query: 'shiny' };
-
-  // All Pokémon lays every Pokémon out a card to each variant in Pokédex order, and the rest leave the reader's view.
-  for (const builtIn of BUILT_IN_FILTERS) {
-    expect(builtInView(reader, builtIn), builtIn.label).toEqual(
-      builtIn.id === 'allpokemon'
-        ? { group: ['species', 'form', 'costume', 'shiny', 'alignment', 'max', 'background'], sort: keys('number') }
-        : reader,
-    );
-  }
-
-  expect(builtInView(reader, plain)).toEqual(reader);
-  expect(builtInView(reader, { ...plain, group: ['costume', 'species'] })).toEqual({
-    group: ['species', 'costume'],
-    sort: keys('cp'),
-  });
-  expect(builtInView(reader, { ...plain, group: ['species'], sort: keys('count') })).toEqual({
-    group: ['species'],
-    sort: keys('count'),
-  });
-
-  // Count with no grouping orders nothing, whichever side the grouping was taken from.
-  expect(builtInView({ group: [], sort: keys('recent') }, { ...plain, sort: keys('count') })).toEqual({
-    group: [],
-    sort: keys('recent'),
-  });
-  expect(builtInView(reader, { ...plain, group: [], sort: keys('count') })).toEqual({
-    group: [],
-    sort: keys('recent'),
-  });
+  expect(fromFragment('o=number,-recent,cp').said.sort).toEqual(keys('number,-recent'));
 });
 
 test('a name carries the characters the token stream uses for itself', () => {

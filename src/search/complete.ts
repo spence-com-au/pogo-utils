@@ -38,7 +38,7 @@ import {
   text as textNeedle,
 } from './kinds.js';
 import { eventTitle } from './events.js';
-import { FILTER, referredViews, sameName, type Views } from './filters.js';
+import { FILTER, sameName } from './filters.js';
 import { formShown } from '../pokedex/owned.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
@@ -68,7 +68,6 @@ import {
   sortKeyOf,
   tailOf,
   VIEW_PART,
-  viewOf,
   viewWord,
   type View,
 } from './view.js';
@@ -1607,25 +1606,18 @@ export function finished(text: string) {
 
 /**
  * What the Search box's text comes to: the search in front of the view tail, finished and read as the game's own
- * searches are, and the view, each part from the tail where it says one and otherwise from the filters the search names
- * (`referredViews`). So `filter(All Pokémon) | sort by cp` is grouped as All Pokémon is, in CP order. The tail is found
- * on the text as typed, since finishing can turn a part it refused into one, as `| group by species & |` would be
- * without its `&`. A text holding only a tail reads as no tree and no error, as an empty one does. `leftOut` is each
- * phrase and move slot that finishing took out, once each.
+ * searches are, and what the tail says. The tail is found on the text as typed, since finishing can turn a part it
+ * refused into one, as `| group by species & |` would be without its `&`. A text holding only a tail reads as no tree
+ * and no error, as an empty one does. `leftOut` is each phrase and move slot that finishing took out, once each.
  *
  * `spelt` is what the page makes of the names typed (`speltOut`), one of which can be a filter's.
  */
-export function readBox(
-  text: string,
-  filters: Views = new Map(),
-  spelt = (node: Node) => node,
-): Read & { view: View; leftOut: string[] } {
+export function readBox(text: string, spelt = (node: Node) => node): Read & { said: Partial<View>; leftOut: string[] } {
   const { start, said } = tailOf(text);
   const { kept, leftOut } = finishedSearch(text.slice(0, start));
   const { tree: typed, error } = read(kept, true);
-  const tree = typed === null ? null : spelt(typed);
 
-  return { tree, error, view: viewOf(said, ...(tree === null ? [] : referredViews(tree, filters))), leftOut };
+  return { tree: typed === null ? null : spelt(typed), error, said, leftOut };
 }
 
 /** Each species' name as a row writes it, by its fold, and null where two fold alike, as both Nidoran do. */

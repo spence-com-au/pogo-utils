@@ -1,11 +1,12 @@
 /**
  * How the Search page lays out the Pokémon a search finds: the order the cards go in and the fields they are grouped
- * by. Neither changes which Pokémon match or the string Copy writes, but both travel in the link, so a link or a
- * saved filter opens laid out the way its sender left it. Kept apart from `results.ts`, which draws on the game data,
- * because `query.ts` reads and writes these and the Pokédex reaches the Search page through `query.ts`.
+ * by. Neither changes which Pokémon match or the string Copy writes, but both travel in the link, so a link opens laid
+ * out the way its sender left it. Kept apart from `results.ts`, which draws on the game data, because `query.ts` reads
+ * and writes these and the Pokédex reaches the Search page through `query.ts`.
  *
  * The Search box can say them too, at the end of its text: the view tail,
- * `| group by species, form | sort by pokedex, !cp`.
+ * `| group by species, form | sort by pokedex, !cp`. What it says is part of the search, so a filter saved from it
+ * keeps that. What the Group list and the sort's buttons pick is the reader's own, for a search that says nothing.
  */
 
 import { fold } from '../pokemon/names.js';
@@ -43,7 +44,8 @@ export const SORTS = [
 
 export type Sort = (typeof SORTS)[number]['id'];
 
-const isSort = (value: unknown): value is Sort => SORTS.some(({ id }) => id === value);
+/** Whether `value` is the id of an order. */
+export const isSort = (value: unknown): value is Sort => SORTS.some(({ id }) => id === value);
 
 /** One order of the sort, and whether it runs the other way from the game's. */
 export interface SortKey {
@@ -180,29 +182,24 @@ export interface View {
 /** An ungrouped Recent, which a link carrying neither opens in. */
 export const emptyView = (): View => ({ group: [], sort: DEFAULT_SORT });
 
-/**
- * The view where each part is the first of `views` to say one, ungrouped or in Recent where none does: what a view tail
- * says, then what each filter the search names says, in turn.
- */
-export const viewOf = (...views: readonly Partial<View>[]): View =>
-  settled({
-    group: groupFields(views.find(({ group }) => group !== undefined)?.group ?? []),
-    sort: views.find(({ sort }) => sort !== undefined)?.sort ?? DEFAULT_SORT,
-  });
+/** Each part of the view from the first of `views` to say it: a view tail, then each filter a search names, in turn. */
+export const firstSaid = (...views: readonly Partial<View>[]): Partial<View> => ({
+  group: views.find(({ group }) => group !== undefined)?.group,
+  sort: views.find(({ sort }) => sort !== undefined)?.sort,
+});
 
 /**
- * The view with nothing left in its sort that sorts nothing, as `sortKeys` says: a hand-made link can carry Count with
- * no grouping, and taking the grouping away leaves it.
+ * The view with nothing left in its sort that sorts nothing, as `sortKeys` says: a search can ask for Count with no
+ * grouping, and taking the grouping away leaves it.
  */
-export const settled = <T extends View>(view: T): T => ({ ...view, sort: sortKeys(view.sort, view.group.length > 0) });
+export const settled = (view: View): View => ({ ...view, sort: sortKeys(view.sort, view.group.length > 0) });
 
 /**
- * The view with the grouping set to `group`, in the list's order. `kept` is the sort as the Group list opened, so that
- * one field ticked in place of another keeps Count whichever is pressed first: with none ticked in between, the view
- * has lost it.
+ * The view grouped by `group`, in the list's order. `kept` is the sort as the Group list opened, so that one field
+ * ticked in place of another keeps Count whichever is pressed first: with none ticked in between, the view has lost it.
  */
-export const withGroup = <T extends View>(view: T, group: Iterable<unknown>, kept: View['sort']): T =>
-  settled({ ...view, group: groupFields(group), sort: kept });
+export const withGroup = (group: Iterable<unknown>, kept: View['sort']): View =>
+  settled({ group: groupFields(group), sort: kept });
 
 /** A field or an order, as the lists above hold one. */
 interface Entry {
@@ -275,7 +272,7 @@ export const VIEW_PART = /^\s*(group|sort)\s+by\s+/iu;
  * What one part of a view tail says, the text after its `|`, or null where the text is not one: the keyword, then one
  * field or more between commas for `group`, or `NO_GROUPS` alone, and one sort key or more for `sort`, each named as
  * the Group list and the sort name it. An empty one between two commas is passed over, as a reader half way to adding
- * another leaves one.
+ * another leaves one. Count is kept with no grouping beside it, since a filter or the reader can bring one.
  */
 function part(text: string): Partial<View> | null {
   const keyword = VIEW_PART.exec(text);
@@ -300,7 +297,7 @@ function part(text: string): Partial<View> | null {
   if (keyword[1].toLowerCase() === 'sort') {
     const sort = all(sortKeyOf);
 
-    return sort === null ? null : { sort };
+    return sort === null ? null : { sort: sortKeys(sort, true) };
   }
 
   const [only, ...rest] = typed;
@@ -311,7 +308,7 @@ function part(text: string): Partial<View> | null {
 
   const group = all(groupFieldOf);
 
-  return group === null ? null : { group };
+  return group === null ? null : { group: groupFields(group) };
 }
 
 /**
@@ -331,7 +328,7 @@ export interface Tail {
  * also reads the searches the game holds, takes `| sort by cp` as the name search it is there.
  *
  * Where a part is written twice, the later one counts. A part the tail leaves unsaid comes from the filters the search
- * names, or else is ungrouped or Recent, as `viewOf` says.
+ * names, or else is the reader's own, as `viewIn` in `filters.ts` says.
  */
 export function tailOf(text: string): Tail {
   let start = text.length;
@@ -357,32 +354,30 @@ export function tailOf(text: string): Tail {
 }
 
 /** Whether two groupings are the same fields, in whatever order. */
-const sameGroup = (one: readonly GroupField[], other: readonly GroupField[]) =>
+export const sameGroup = (one: readonly GroupField[], other: readonly GroupField[]) =>
   one.length === other.length && one.every((field) => other.includes(field));
 
 /** Whether two sorts are the same keys, each run the same way. */
-const sameSort = (one: readonly SortKey[], other: readonly SortKey[]) =>
+export const sameSort = (one: readonly SortKey[], other: readonly SortKey[]) =>
   one.length === other.length &&
   one.every((key, at) => key.by === other[at]?.by && key.reversed === other[at].reversed);
 
 /**
- * The view tail that says `view` where it differs from `unsaid`, the view the search in front of it lays the results
- * out in with no tail: `| group by species, form | sort by pokedex, !cp`. So an ungrouped Recent needs none after a
- * search naming no filter that has a view, and after `filter(All Pokémon)` it is `| group by nothing | sort by recent`.
+ * The parts of the view tail that says `said`, `group by species, form` and `sort by pokedex, !cp`, each with the part
+ * of the view it is.
  */
-export function writeTail(view: View, unsaid: View = emptyView()): string {
-  const fields = GROUP_FIELDS.filter(({ id }) => view.group.includes(id));
-  const parts = [];
+export function tailParts({ group, sort }: Partial<View>): { part: keyof View; text: string }[] {
+  const fields = GROUP_FIELDS.filter(({ id }) => group?.includes(id)).map(viewWord);
+  const keys = sort?.map((key) => `${falling(key) ? '!' : ''}${viewWord(sortOf(key.by))}`);
 
-  if (!sameGroup(view.group, unsaid.group)) {
-    parts.push(`| group by ${fields.length > 0 ? fields.map(viewWord).join(', ') : NO_GROUPS}`);
-  }
-
-  if (!sameSort(view.sort, unsaid.sort)) {
-    const keys = view.sort.map((key) => `${falling(key) ? '!' : ''}${viewWord(sortOf(key.by))}`);
-
-    parts.push(`| sort by ${keys.join(', ')}`);
-  }
-
-  return parts.join(' ');
+  return [
+    ...(group === undefined ? [] : [{ part: 'group' as const, text: `group by ${fields.join(', ') || NO_GROUPS}` }]),
+    ...(keys === undefined ? [] : [{ part: 'sort' as const, text: `sort by ${keys.join(', ')}` }]),
+  ];
 }
+
+/** The view tail that says `said`: `| group by species, form | sort by pokedex, !cp`, or nothing where it says none. */
+export const writeTail = (said: Partial<View>): string =>
+  tailParts(said)
+    .map(({ text }) => `| ${text}`)
+    .join(' ');

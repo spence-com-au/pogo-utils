@@ -45,7 +45,7 @@ import {
   type Waiting,
   type Word,
 } from '../search/complete.js';
-import { expanded, type Lookup, type Views } from '../search/filters.js';
+import { expanded, type Lookup } from '../search/filters.js';
 import { asLayout, laidOut, layoutOf } from '../search/layout.js';
 import { emptyState } from '../search/query.js';
 import type { Judge } from '../search/stand-in.js';
@@ -78,25 +78,22 @@ export interface TypeaheadInputs {
   setEditing: (editing: boolean) => void;
 
   /**
-   * The tree a typed query reads as, put in place of the one there, the view its text says and a sentence on each
+   * The tree a typed query reads as, put in place of the one there, what its view tail says and a sentence on each
    * phrase left out of it (`whyLeftOut`) and each number changed (`whyChanged`).
    */
-  setTree: (tree: Node, view: View, changes: readonly string[]) => void;
+  setTree: (tree: Node, said: Partial<View>, changes: readonly string[]) => void;
 
-  /** The view the text of a refused query says, its search leaving the tree as it is. */
-  setView: (view: View) => void;
+  /** What the view tail of a refused query says, its search leaving the tree as it is. */
+  setSaid: (said: Partial<View>) => void;
 
-  /** The grouping and the sort, which the box's text ends with while it is typed in (`writeTail`). */
-  view: View;
+  /** What the search says of the view, which the box's text ends with while it is typed in (`writeTail`). */
+  said: Partial<View>;
 
   /** The digits being typed in a span's box, which a read of the text leaves behind. */
   dropTyped: () => void;
 
   /** What each filter's name holds. */
   known: Lookup;
-
-  /** The grouping and the order each filter's name has, which a search naming it lays its results out in. */
-  views: Views;
 
   /** Each filter's name a search can hold: what the box offers inside the brackets of `filter(…)`. */
   named: readonly string[];
@@ -233,11 +230,10 @@ export function useTypeahead({
   editing,
   setEditing,
   setTree,
-  setView,
-  view,
+  setSaid,
+  said,
   dropTyped,
   known,
-  views,
   named,
   unshortened,
   rows,
@@ -347,7 +343,7 @@ export function useTypeahead({
   useEffect(() => {
     if (rows !== null && raw !== '' && raw === importedRef.current) {
       importTyped(raw);
-      setView(view);
+      setSaid(said);
     }
   }, [rows !== null]);
 
@@ -505,12 +501,11 @@ export function useTypeahead({
    *
    * **A query that does not read leaves the pills as they were**, the refusal said under the box and the results going
    * on showing the last query that read. Its tail is read all the same, as nothing else holds a view typed there and
-   * the box writes its tail from the view when it opens again. An emptied box clears the pills, since that is the only
-   * way the box has to say it wants nothing.
+   * the box writes its tail from what was read when it opens again. An emptied box clears the pills, since that is the
+   * only way the box has to say it wants nothing.
    *
-   * The text says the view as well as the search, so one read sets both. A part its view tail leaves unsaid comes from
-   * the filters the search names, as `filter(All Pokémon)` groups the results, or else is ungrouped or Recent. The box
-   * starts from a tail saying the view there is, so only deleting a part changes it.
+   * The text can say the view as well as the search, so one read sets both. A part its view tail leaves unsaid is laid
+   * out as `viewIn` says. The box starts from the tail the search has, so only deleting a part takes it out.
    *
    * Not through `arrange`, which would wipe `raw` — the reader is the one driving the tree, so their typed form stays
    * as it is and the next time they type it shows again. The pills have a term or a filter typed by its name as its row
@@ -519,12 +514,12 @@ export function useTypeahead({
   function importTyped(text: string) {
     importedRef.current = text;
 
-    const { tree, error: readError, view: wanted, leftOut } = readBox(text, views, spelt);
+    const { tree, error: readError, said: tail, leftOut } = readBox(text, spelt);
     const changes = [...leftOut.map(whyLeftOut), ...whyChanged(text)];
 
     if (tree === null && readError === null) {
       setRawError(null);
-      setTree(emptyState().tree, wanted, changes);
+      setTree(emptyState().tree, tail, changes);
       dropTyped();
 
       return;
@@ -537,9 +532,9 @@ export function useTypeahead({
     setRawError(tree === null ? readError : laid === null ? clausesOf(laidOut(tree), known).error : null);
 
     if (laid === null) {
-      setView(wanted);
+      setSaid(tail);
     } else {
-      setTree(layoutOf(laid, known), wanted, changes);
+      setTree(layoutOf(laid, known), tail, changes);
       dropTyped();
     }
   }
@@ -587,9 +582,8 @@ export function useTypeahead({
    * with them. *Compact*'s rewrites are deliberately left out — seeding from `query` with it on would hand `charmander`
    * → `4` back to the next read and replace the pill.
    *
-   * The view tail goes after the caret, written from the view there is rather than kept from last time, as the Group
-   * list or the sort's buttons may have changed it since. It says only what the search in front of it does not, so
-   * `filter(All Pokémon)` laid out as All Pokémon is comes back without one.
+   * The view tail goes after the caret, written from what the search says rather than kept from last time, as the Group
+   * list or the sort's buttons may have changed that since, or its pill been taken off.
    *
    * Text that was refused is offered no next clause: the reader is coming back to mend it, and an `&` after an open
    * `(pika` would land inside the bracket. Its tail is written afresh all the same, or mending it would undo a grouping
@@ -599,7 +593,7 @@ export function useTypeahead({
     const seed = raw === '' ? unshortened : raw;
     const before = seed.slice(0, tailOf(seed).start);
     const search = rawError !== null ? before.trimEnd() : finished(before);
-    const tail = writeTail(view, readBox(before, views, spelt).view);
+    const tail = writeTail(said);
     const text = tail === '' ? search : `${search} ${tail}`;
 
     const joiner = rawError !== null ? '' : joined(search).slice(search.length);
@@ -971,13 +965,13 @@ export function useTypeahead({
 
     /**
      * Text the box could not read on an earlier visit put back in it, and read again to say what is wrong with it. The
-     * results stay laid out by `link`, the view of the link it was kept with: the Group list or the sort's buttons may
-     * have changed the view since the text was typed.
+     * results stay laid out by `link`, what the link it was kept with says of the view: the Group list or the sort's
+     * buttons may have changed that since the text was typed.
      */
-    restore(text: string, link: View) {
+    restore(text: string, link: Partial<View>) {
       setRaw(text);
       importTyped(text);
-      setView(link);
+      setSaid(link);
     },
   };
 }
