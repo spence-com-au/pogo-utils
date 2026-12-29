@@ -1342,6 +1342,11 @@ test('no page has a word or a button off the screen on a small phone at 200% zoo
     ['events', '.card .body'],
     ['events', '.controls .refresh'],
     ['integrations', '.backup'],
+    ['map', '#banner'],
+    ['map', '.leaflet-control-attribution'],
+    ['map', '.continent'],
+    ['map', '.country'],
+    ['map', '.route .event'],
     ['pokedex', '.dexhead h1'],
     ['search', '.label'],
     ['search', '.results-head > h2'],
@@ -1371,6 +1376,22 @@ test('no page has a word or a button off the screen on a small phone at 200% zoo
   const sides = 2 * (sidesIn('integrations', '.backup') + sidesIn('integrations', '.backup .body') + 1);
 
   expect(share * 0.6 * DEFAULT_BACKUP_PASSWORD.length * 2).toBeLessThan(100 * (1 - sides / 160));
+});
+
+test("the Map's list fits on a phone at 200% zoom", () => {
+  const narrow = narrowIn('map');
+  const [, right] = (narrow.get('.continent-items .country-items .route padding-inline') ?? '').split(' ');
+
+  // Room for the longest word of a continent beside its number, with text at 200% (#3139).
+  expect(sidesIn('map', '.continent')).toBeLessThanOrEqual(6);
+
+  // The eye is drawn 6px into the padding, and its tap area reaches 7px on from inside its 1px border.
+  expect(parseInt(right ?? '', 10)).toBeGreaterThanOrEqual(6 + 7 - 1);
+
+  // Held to its row, a name breaks on a line of its own rather than beside the buttons, which wrap as well.
+  expect(narrow.get('.route .name max-width')).toBe('100%');
+  expect(narrow.get('.route .name overflow-wrap')).toBe('break-word');
+  expect(narrow.get('.route .end flex-wrap')).toBe('wrap');
 });
 
 test("a card's × has a line of its own over the type on a phone at 200% zoom, where no picture is under it", () => {

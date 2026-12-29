@@ -683,6 +683,71 @@ body[data-page='map'] {
     }
   }
 
+  /* A phone at 200% page zoom. */
+
+  @media (width <= 280px) {
+    /**
+     * Less space at the sides of the list and between its levels, for the words of larger text. A word too long for its
+     * line breaks, so that it does not push the number beside it off the screen.
+     */
+    .continent,
+    .country {
+      gap: 3px;
+      padding-inline: 6px;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .continent-items .country {
+      padding-left: 10px;
+    }
+
+    /* The tap area of the eye takes the 12px at the right. */
+    .continent-items .country-items .route {
+      padding-inline: 14px 12px;
+    }
+
+    .route .end {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .continent .gcount,
+    .country .gcount {
+      flex: none;
+      padding-inline: 4px;
+    }
+
+    /* Held to the row rather than to its text, so that a word breaks only once the name has a line of its own. */
+    .route .name {
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
+
+    .route .event {
+      border-radius: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    #banner,
+    .leaflet-control-attribution {
+      overflow-wrap: anywhere;
+    }
+
+    #banner {
+      padding-inline: 8px;
+    }
+
+    #banner .close {
+      margin-right: -4px;
+    }
+
+    /* Under the × as well as beside it, where there is no room for a word. */
+    #banner :is(p, b) {
+      display: block;
+    }
+  }
+
   /**
    * A reader who has asked the operating system for less movement still gets the layout, colour and elevation — only
    * the swinging chevron, the fading copy and hide buttons, the toast's slide and the zooms and fades of Leaflet's map
