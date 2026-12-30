@@ -283,14 +283,25 @@ says why: one that searches for nothing, as All Pokémon does, since the game's 
 one that uses a filter you don't have; any other Copy cannot copy; and one over the 1,024 characters the game's settings
 allow, which Copy still copies. The game saves a search from its recent searches, so sending replaces those. It says how
 long the ones you tick will take, up to two minutes a filter, and sends once you press **Send**. The game keeps at most
-12 favourite searches, so with more than that ticked it says how many to untick instead. The list then shows where each
-one stands: already in the game, being saved or added. **Hide** closes it while the send carries on, and **Send to
-phone** opens it again; **Stop** ends the send once the search being saved is in. Closing or reloading the page would
-end it partway, so the browser asks first. What you tick is kept under `search:send`, so the next send starts from it.
-Leave the game on the map and keep the phone unlocked while it runs. Any phone will do, held upright. An unfolded phone
-or a tablet, anything squatter than 16:9, is refused before the first tap, since not every favourite would be in sight.
-It has been run on a Pixel 8 Pro and a Pixel 4 XL. [`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the
-game, and [`src/search/send.ts`](src/search/send.ts) picks what to send.
+12 favourite searches, so with more than that ticked it says how many to untick instead.
+
+PGSharp's export lists the searches saved in the game. Once the site has read it off the connected phone, the list says
+how many the game has, and marks each filter whose search is already there and each whose name is on another search
+there. The time then counts only the ones the game does not have. A search of the same name stays in the game beside the
+one sent, so the page says to check for it there: it may be an older version of the filter or one the reader wants.
+Where the new ones ticked do not fit in the places left, it says how many to untick or remove. That is only a warning,
+as the game may have changed since PGSharp wrote the export: **Send** always reads the game first, and saves none where
+they do not all fit. After a send the list goes by what that send found and added, until the site reads an export from a
+later day, or one from the same day that lists other searches than the export read before the send.
+
+Once it sends, the list shows where each one stands: already in the game, being saved or added. **Hide** closes it while
+the send carries on, and **Send to phone** opens it again; **Stop** ends the send once the search being saved is in.
+Closing or reloading the page would end it partway, so the browser asks first. What you tick is kept under
+`search:send`, so the next send starts from it. Leave the game on the map and keep the phone unlocked while it runs. Any
+phone will do, held upright. An unfolded phone or a tablet, anything squatter than 16:9, is refused before the first
+tap, since not every favourite would be in sight. It has been run on a Pixel 8 Pro and a Pixel 4 XL.
+[`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
+[`src/search/send.ts`](src/search/send.ts) picks what to send.
 
 **`filter(Name)` uses one in a search**, so `filter(Apex) & filter(Nundo)` is Apex and Nundo together. It is a
 reference, not a copy: the pill keeps the name, in the box and in the link, and the filter's search is put in its place
@@ -859,11 +870,13 @@ made on: [`src/phone-store.ts`](src/phone-store.ts) holds it for the document un
 unplugged, so `adb` cannot reach the phone until then or until the site is closed. The Battle tab plays through it,
 [`src/inventory-store.ts`](src/inventory-store.ts) reads PGSharp's export off each phone it comes to hold, which the
 Pokédex marks and the Search page judges a search against, and the Search page's **Send to phone** walks the game's
-storage search to read its favourite searches and add to them. That walk taps the screen and reads it with the OCR
-below, finding each favourite's full text in the input bar the game raises over the keyboard, which `uiautomator dump`
-can see. It types a search into that bar with `input text`, or, for one with a character that cannot type, such as the é
-in Flabébé, has [`Views.java`](src/tools/adb/views/Views.java) set the bar's text. The demo phone keeps its favourites
-in memory instead.
+storage search to read its favourite searches and add to them. The export lists those too, in the game's own encoding,
+which [`protobuf.mts`](src/core/protobuf.mts) reads, so the list to send from can say what the game has before the walk,
+but only the walk knows what it has now. The walk taps the screen and reads it with the OCR below, finding each
+favourite's full text in the input bar the game raises over the keyboard, which `uiautomator dump` can see. It types a
+search into that bar with `input text`, or, for one with a character that cannot type, such as the é in Flabébé, has
+[`Views.java`](src/tools/adb/views/Views.java) set the bar's text. The demo phone starts with the favourites its made-up
+export lists and keeps what it is sent in memory instead.
 
 With no phone to hand, **Try the demo phone** beside **Connect** in 📱's panel holds a demo phone instead, which answers
 from recorded screens rather than an account, so each tab can be tried without one; **Disconnect** puts it away, and

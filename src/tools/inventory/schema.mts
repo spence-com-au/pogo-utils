@@ -8,11 +8,12 @@
  * ## What the export carries
  *
  * Ten top-level sections, of which four are read: `pokemons` and `tags` by `rowsOf`, `account` by `trainerOf` for its
- * `name` alone and `time` by `exportedOn` for its day. The middle column states whether the check pins the section:
+ * `name` and by `gameFavouritesOf` for the searches saved in the game, and `time` by `exportedOn` for its day. The
+ * middle column states whether the check pins the section:
  *
  * | Section    | Pinned?            | Notes                                                               |
  * | ---------- | ------------------ | ------------------------------------------------------------------- |
- * | `account`  | no                 | Trainer `name`, buddy stats, walk souvenirs, map progress, IDs      |
+ * | `account`  | no                 | Trainer `name`, searches, buddy stats, souvenirs, map progress, IDs |
  * | `friends`  | no                 | Null on every export seen so far                                    |
  * | `gifting`  | no                 | Null on every export seen so far                                    |
  * | `items`    | no                 | Bag contents, item by item                                          |
@@ -27,9 +28,10 @@
  *
  * The check pins what the rows depend on, not what the export happens to carry. A PGSharp release that adds a field
  * under `account` or reshapes a `pokedex` entry passes silently; a rename like `pokemonDisplay.alignment` → `.align`
- * fails at the first Pokémon that hits it. `account` stays unpinned although `trainerOf` reads its `name`: a missing or
- * non-string name only leaves the trainer unnamed, as an export older than the block does anyway. So does `time`, whose
- * day the phone panel leaves out where it is missing or not a date. Pinning the six sections nothing reads would make
+ * fails at the first Pokémon that hits it. `account` stays unpinned although `trainerOf` and `gameFavouritesOf` read
+ * it: a missing or non-string name only leaves the trainer unnamed, as an export older than the block does anyway, and
+ * Send to phone does without saved searches that are missing or do not decode. `time` stays unpinned too, since the
+ * phone panel leaves its day out where it is missing or not a date. Pinning the six sections nothing reads would make
  * the check fire on every cosmetic release — today's two-sample diff (v1 → v2) shows no field-level drift in the
  * sections we read, only new data filling previously empty maps in `account` and a handful of consumables used — and
  * would add maintenance cost for a signal we do not need.
@@ -331,8 +333,8 @@ function validateTag(value: unknown, path: string): void {
  * The parsed export's shape matches `Snapshot`, or a `SchemaError` naming the first field that failed. Called from
  * `parseSnapshot` after the reviver has run, so the IDs the reviver converts to strings arrive as the strings `Mon`
  * and `Tag` declare. The other eight top-level sections — `account`, `friends`, `gifting`, `items`, `player`,
- * `pokedex`, `time`, `trading` — are not inspected, `account` and `time` although `trainerOf` and `exportedOn` read
- * them: see the module doc for why.
+ * `pokedex`, `time`, `trading` — are not inspected, `account` and `time` although `trainerOf`, `gameFavouritesOf` and
+ * `exportedOn` read them: see the module doc for why.
  */
 export function validateSnapshot(value: unknown): asserts value is Snapshot {
   const root = asObject(value, '$');

@@ -26,6 +26,7 @@ import {
   type Size,
 } from '../../core/game-master.mts';
 import { type Moves } from '../../core/moves.mts';
+import { fieldsOf } from '../../core/protobuf.mts';
 import { countryOf } from './country.mts';
 import { BALLS, baseForm, squash, type Ball } from './names.mts';
 import { validateSnapshot } from './schema.mts';
@@ -238,6 +239,18 @@ export interface Tag {
  */
 export interface Account {
   name?: string;
+
+  /**
+   * The settings the game keeps for the account. The one read is its `SearchFilterPreferenceProto`, still encoded: the
+   * searches saved in Pokémon storage, and the recent ones, which are not read.
+   */
+  playerPreferences?: { searchFilterPreferenceBase64?: string };
+}
+
+/** A search saved in the game, under the name the reader gave it, empty for one never named. */
+export interface GameFavourite {
+  name: string;
+  query: string;
 }
 
 /** The parts of `PGSStats.json` this reads. */
@@ -264,6 +277,35 @@ export function trainerOf(snapshot: Snapshot): Trainer | null {
   const name = snapshot.account?.name;
 
   return typeof name === 'string' && name !== '' ? { name } : null;
+}
+
+/**
+ * The searches saved in the game when PGSharp wrote the export, in the game's order, or null where the export has none
+ * of this or it does not decode. One with no name or no search is kept, since it takes up a place in the game too.
+ */
+export function gameFavouritesOf(snapshot: Snapshot): GameFavourite[] | null {
+  const encoded = snapshot.account?.playerPreferences?.searchFilterPreferenceBase64;
+
+  if (typeof encoded !== 'string' || encoded === '') {
+    return null;
+  }
+
+  const utf8 = new TextDecoder('utf-8', { fatal: true });
+
+  try {
+    const message = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+
+    // Field 1 is the recent searches and 2 the favourite ones. In each search, 1 is its name and 2 its query.
+    return [...fieldsOf(message)]
+      .filter(([number]) => number === 2)
+      .map(([, search]) => {
+        const fields = new Map(fieldsOf(search));
+
+        return { name: utf8.decode(fields.get(1)), query: utf8.decode(fields.get(2)) };
+      });
+  } catch {
+    return null;
+  }
 }
 
 /**
