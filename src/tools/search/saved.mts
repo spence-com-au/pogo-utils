@@ -234,15 +234,6 @@ export function barOf(xml: string, pkg: string): Bar | null {
 }
 
 /**
- * `text` cut so that each piece ends on a word: `lugia`, `,ho`, `-oh`, ` & shadow`. The phone's keyboard corrects a
- * word as the space, `&` or `-` after it is typed, as it once made `ho-oh` `no-one`, so the walk types these from the
- * last, each at the start of what is there: no piece is ever typed behind a word.
- */
-export function pieces(text: string): string[] {
-  return text.match(/[^a-z\d]*[a-z\d]+|[^a-z\d]+$/gi) ?? [];
-}
-
-/**
  * The `×` that closes storage, tapped with nothing on the screen to find it by, as `layout.mts` places a piece on a
  * screen of any shape: a fraction of the width across, and widths from the foot of the screen.
  */
@@ -447,48 +438,43 @@ export function phoneFavourites(
   /**
    * Types `text` into the input bar in place of whatever it holds, and submits it once the bar holds exactly that.
    * `input text` goes through the phone's keyboard, whose autocorrect once made a sent Apex `lugia,no-one & …`, so
-   * what landed is read back rather than trusted, and a send stops rather than save what was not asked for. Text it
-   * cannot type, as the é in `flabébé`, is put in the bar by `write` instead, and read back the same way.
+   * what landed is read back rather than trusted. Text the keyboard got wrong, or cannot type, as the é in `flabébé`,
+   * is put in the bar by `write` instead and read back the same way, and a send stops rather than save what was not
+   * asked for.
+   *
+   * No key moves the cursor, taken to open at the bar's end as the box's that `replaceSearch` clears does: `MOVE_END`
+   * and `MOVE_HOME` take the phone out of touch mode, which can leave the whole game darker until it is restarted, as
+   * it says. Opened elsewhere, the cursor leaves text behind it that reads back wrong, and `write` replaces it all.
    */
   const enter = async (text: string) => {
     const before = await raisedBar('the game raised no keyboard for its search box');
+    let held = '';
 
-    // Typed twice at most, the second time back to front. Each clear is as long as what the bar holds, which before
-    // a second go is a whole search, Legacy moves' 600 and more.
-    let held = before.text;
-
-    for (let attempt = 0; ; attempt++) {
+    if (write === undefined || typeable(text)) {
       await inFront();
-      await device.key(KEY.MOVE_END, ...Array<number>(held.length + CLEAR_MARGIN).fill(KEY.DEL));
-
-      if (write !== undefined && !typeable(text)) {
-        await write(text);
-      } else if (attempt === 0) {
-        await device.type(text);
-      } else {
-        await backwards(text);
-      }
-
+      await device.key(...Array<number>(before.text.length + CLEAR_MARGIN).fill(KEY.DEL));
+      await device.type(text);
       held = (await bar())?.text ?? '';
+    }
 
-      if (attempt === 1 || held === text) {
-        break;
+    if (write !== undefined && held !== text) {
+      await inFront();
+
+      try {
+        await write(text);
+        held = (await bar())?.text ?? '';
+      } catch (error) {
+        if (!typeable(text)) {
+          throw error;
+        }
+
+        // Left to what the keyboard typed, whose refusal says how to put that right.
+        say(`Writing to the text box failed: ${said(error)}`);
       }
     }
 
     mistyped(held, text);
     await tap(before.ok);
-  };
-
-  /** Types `text` a piece at a time from its end, each piece at the start of the bar, so its keyboard corrects none. */
-  const backwards = async (text: string) => {
-    for (const [index, piece] of pieces(text).reverse().entries()) {
-      if (index > 0) {
-        await device.key(KEY.MOVE_HOME);
-      }
-
-      await device.type(piece);
-    }
   };
 
   /** Fails unless `got`, what the input bar was read to hold, is `text`. */

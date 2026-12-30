@@ -7,7 +7,7 @@ import { Device } from '../../core/adb.mts';
 import { crop, decodePng, encodePng, type Image } from '../../core/png.mts';
 import { ocr } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
-import { barOf, panelOf, phoneFavourites, pieces } from './saved.mts';
+import { barOf, panelOf, phoneFavourites } from './saved.mts';
 import { Unnamed } from './unnamed.mts';
 import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
@@ -330,9 +330,9 @@ function dialogDown(cancel: boolean): Uint8Array {
  * The search panel on a Pixel 8 Pro holding one favourite, which a send saves a second to and names, answering taps on
  * the controls its captures show, and on the way back to the map. Its `views` and `write` stand in for `Views.dex`, and
  * `typed` is what `input text` was sent. `cancel` is whether the dialog's Cancel can be read, and `sheet` whether the
- * Manage sheet is open behind it, neither being known of the game.
+ * Manage sheet is open behind it, neither being known of the game. `corrects` is what the keyboard makes of a text.
  */
-function saving({ cancel = true, sheet = false } = {}) {
+function saving({ cancel = true, sheet = false, corrects = (text: string) => text } = {}) {
   const files = {
     compact: 'compact-1.png',
     expanded: 'expanded.png',
@@ -413,10 +413,12 @@ function saving({ cancel = true, sheet = false } = {}) {
       } else if (what === 'swipe') {
         held(rest.map(Number));
       } else if (what === 'keyevent') {
-        bar = rest[0] === '111' ? null : '';
+        // Escape or backspaces. Any navigation key would take the phone out of touch mode, and can darken the game.
+        expect(['67', '111']).toEqual(expect.arrayContaining([...new Set(rest)]));
+        bar = rest[0] === '111' ? null : (bar as string).slice(0, -rest.length);
       } else if (what === 'text') {
         typed.push(rest.join(' '));
-        bar += rest.join(' ').slice(1, -1).replaceAll('%s', ' ');
+        bar += corrects(rest.join(' ').slice(1, -1).replaceAll('%s', ' '));
       }
 
       return Promise.resolve(
@@ -465,6 +467,34 @@ test.concurrent(
     expect(typed).toEqual(["'Fairy'"]);
   },
 );
+
+// As Gboard once corrected a sent Apex.
+const gboard = (text: string) => text.replace('ho-oh', 'no-one');
+
+test.concurrent(
+  "a search the phone's keyboard corrects is written over what it typed",
+  { timeout: 60_000 },
+  async () => {
+    const { device, views, write, favourites, typed } = saving({ corrects: gboard });
+
+    await phoneFavourites(device, { views, write }).save('lugia,ho-oh & shadow', 'Birds');
+
+    expect(favourites).toEqual([{ query: 'lugia,ho-oh & shadow', name: 'Birds' }]);
+    expect(typed).toEqual(["'lugia,ho-oh%s&%sshadow'", "'Birds'"]);
+  },
+);
+
+test.concurrent.each([
+  ['nothing can write it', undefined],
+  ['writing it fails', () => Promise.reject(new Error('NoSuchMethodException'))],
+])('a search the keyboard corrects is refused, unsaved, where %s', { timeout: 60_000 }, async (_, write) => {
+  const { device, views, favourites } = saving({ corrects: gboard });
+
+  await expect(phoneFavourites(device, { views, write }).save('ho-oh', 'Birds')).rejects.toThrow(
+    'ho-oh was not saved: the phone\'s keyboard typed "no-one" for "ho-oh"; turn off its autocorrect, and send again',
+  );
+  expect(favourites).toEqual([]);
+});
 
 test.concurrent(
   'a search no keyboard types is refused, unsaved, where nothing can write it',
@@ -532,15 +562,4 @@ test('an unfolded phone, squatter than 16:9, is refused before a tap, even with 
   await expect(favourites.read()).rejects.toThrow(/taller screen than 1440x1728/);
   await favourites.close();
   expect(showing()).toBe('map');
-});
-
-test('a search is cut so each piece ends on a word, and the pieces make the search again', () => {
-  const apex = 'lugia,ho-oh & shadow,purified & research';
-
-  expect(pieces(apex)).toEqual(['lugia', ',ho', '-oh', ' & shadow', ',purified', ' & research']);
-  expect(pieces('!shiny & 4*')).toEqual(['!shiny', ' & 4', '*']);
-
-  for (const text of [apex, '!shiny & 4*', '@1acid & !muk', '']) {
-    expect(pieces(text).join('')).toBe(text);
-  }
 });
