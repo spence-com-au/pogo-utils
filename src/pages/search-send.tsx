@@ -146,9 +146,9 @@ const exportedBy = (serial: string, { readFrom, gameFavourites, exportedOn }: In
 
 /**
  * Whether an export that lists `held`, of the day `on`, says more of the game than what a send `left` there. One from a
- * later day does. One from the same day, or with no day, can be from before the send, so it does only where it lists the
- * last search a send added and is not just the one known by the send, read again. It need not list the ones added before
- * that, as the page itself says to remove an older search of the same name.
+ * later day does. One from the same day, or with no day, can be from before the send, so it does only where it lists
+ * the last search a send added and is not just the one known by the send, read again. It need not list the ones added
+ * before that, as the page itself says to remove an older search of the same name.
  */
 function isSince({ held, on }: Known, left: Left): boolean {
   if (on !== null && on.getTime() !== left.on.getTime()) {
