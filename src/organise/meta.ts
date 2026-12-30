@@ -9,6 +9,7 @@
  *   Pokémon whose costume cannot evolve is not covered that way.
  * - For a fused or crowned form, the form it is made from: ordinary Kyurem for White Kyurem.
  * - Its Shadows where the Shadow is listed, and no Shadow where it is not. A purified Pokémon is no Shadow.
+ * - It in any costume, except one with stats of its own: Armored Mewtwo is listed apart from Mewtwo.
  *
  * It says nothing of a Pokémon's IVs.
  */
@@ -32,6 +33,8 @@ const LISTS: Lists = { pvp: PVP_META, raids: Object.values(RAID_ATTACKERS).flat(
 /** The form a raid attacker is, and undefined for a name the game data does not have. */
 export const formOf = (data: GameData, { species, form }: RaidAttacker): Form | undefined =>
   data.forms.find((one) => one.species === species && one.form === (form ?? null) && !one.costume);
+
+const STATS = ['attack', 'defense', 'stamina'] as const;
 
 const keyOf = (dex: number, form: string | null) => `${dex}|${form ?? ''}`;
 
@@ -95,6 +98,10 @@ export const metaOf = (data: GameData, { pvp, raids }: Lists = LISTS): ((row: Ro
         (into) => !seen.includes(into) && (isListed(into, row) || becomes(row, into, into.evolutions, [...seen, into])),
       );
 
+  /** The form the game master has the costume `row` wears as, where it is sure to be the one worn. */
+  const costumedOf = ({ costume }: Row, { dex }: Form): Form | undefined =>
+    costume?.length === 1 ? byKey.get(keyOf(dex, costume[0] ?? null)) : undefined;
+
   /**
    * The branches `row` can evolve along, its costume settling them where it wears one, as `evolvesBy` in
    * `search/judge.ts` reads it: a costume the game master has as a form has its own, and one the game numbers has the
@@ -103,10 +110,9 @@ export const metaOf = (data: GameData, { pvp, raids }: Lists = LISTS): ((row: Ro
    */
   const branchesOf = (row: Row, form: Form): readonly Evolution[] => {
     const [worn = null] = row.costume?.length === 1 ? row.costume : [];
-    const costumed = worn === null ? undefined : byKey.get(keyOf(form.dex, worn));
     const stuck = row.costumeEvolves === false && !(worn !== null && form.allowNoEvolve?.includes(worn));
 
-    return costumed?.evolutions ?? (stuck ? [] : form.evolutions);
+    return costumedOf(row, form)?.evolutions ?? (stuck ? [] : form.evolutions);
   };
 
   return (row) => {
@@ -117,9 +123,11 @@ export const metaOf = (data: GameData, { pvp, raids }: Lists = LISTS): ((row: Ro
     }
 
     const made = MADE_FORMS[form.species] ?? [];
+    const costumed = costumedOf(row, form);
+    const isApart = costumed && STATS.some((stat) => costumed[stat] !== form[stat]);
 
     return (
-      isListed(form, row) ||
+      isListed(isApart ? costumed : form, row) ||
       becomes(row, form, branchesOf(row, form)) ||
       (!made.includes(form.form ?? '') && made.some((into) => isListed({ dex: form.dex, form: into }, row)))
     );

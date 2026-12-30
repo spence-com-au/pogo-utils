@@ -5,7 +5,8 @@
  * PvPoke has one id for a species, its form and whether it is a Shadow: `ninetales_alolan_shadow`. The id is matched to
  * a form by the dex number, stats and types PvPoke gives it. Where several forms share all three, the id says which, as
  * `keldeo_resolute` does. Where it says nothing, it is all of them: `florges` is Florges in every colour, and
- * `lugia_shadow` the Apex Lugia as well. A form taken only in battle is no Pokémon's in storage, so it is left out.
+ * `lugia_shadow` the Apex Lugia as well. A form taken only in battle is no Pokémon's in storage, so it is left out, and
+ * a costume is the form under it, except where its stats are its own, as Armored Mewtwo's are.
  */
 
 import { byCodeUnit } from '../code-unit.ts';
@@ -19,7 +20,7 @@ const TOP = 50;
 export interface Listing {
   dex: number;
 
-  /** As `Form.form` has it: `Alola`, or null for the ordinary form. */
+  /** As `Form.form` has it: `Alola`, null for the ordinary form, or `A` for the costume Armored Mewtwo is. */
   form: string | null;
 
   shadow: boolean;
@@ -40,15 +41,13 @@ function formsOf(data: GameData, species: PvPokeSpecies): Form[] {
 
   const types = species.types?.filter((type) => type !== 'none').sort();
   const alike = data.forms.filter(
-    (form) =>
-      !form.costume &&
-      !form.battleOnly &&
-      sharesStats(form, species) &&
-      form.types.map(spelt).sort().join() === types?.join(),
+    (form) => !form.battleOnly && sharesStats(form, species) && form.types.map(spelt).sort().join() === types?.join(),
   );
-  const named = alike.filter(({ form }) => form !== null && `${species.speciesId}_`.includes(`_${spelt(form)}_`));
+  const plain = alike.filter(({ costume }) => !costume);
+  const forms = plain.length > 0 ? plain : alike;
+  const named = forms.filter(({ form }) => form !== null && `${species.speciesId}_`.includes(`_${spelt(form)}_`));
 
-  return named.length > 0 ? named : alike;
+  return named.length > 0 ? named : forms;
 }
 
 /**

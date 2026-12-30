@@ -34,6 +34,8 @@ const PVPOKE = {
     species('mimikyu', 778, [177, 199, 146], ['ghost', 'fairy']),
     species('slowpoke', 79, [109, 98, 207], ['water', 'psychic']),
     species('slowbro_mega', 80, [224, 259, 216], ['water', 'psychic'], ['shadoweligible', 'mega']),
+    species('mewtwo', 150, [300, 182, 214], ['psychic', 'none'], ['legendary', 'shadoweligible']),
+    species('mewtwo_armored', 150, [182, 278, 214], ['psychic', 'none'], ['legendary']),
     species('clodsire', 980, [1, 1, 1], ['poison', 'ground']),
   ],
 };
@@ -52,6 +54,8 @@ test.each([
   ['lugia_shadow', [listing(249, null, true), listing(249, 'S', true)], 'the Apex Lugia among them'],
   ['mimikyu', [listing(778, 'Disguised')], 'less the form it takes only in battle'],
   ['slowpoke', [listing(79)], 'and less its costumes'],
+  ['mewtwo_armored', [listing(150, 'A')], 'but for a costume with stats of its own'],
+  ['mewtwo', [listing(150)], 'which the form under it is listed without'],
   ['slowbro_mega', [listing(80)], 'a Mega is the form that takes it, not the Galarian one'],
 ])('%s is read as %j: %s', (id, listings) => {
   expect(read(id)).toStrictEqual(listings);
