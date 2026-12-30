@@ -790,49 +790,108 @@ test('a hold goes on a fear of fainting, whatever weighed it', () => {
   );
 });
 
-/**
- * Xerneas out first with Geomancy read off its card, 13 energy each 3 turns, and the second card's fast move unread:
- * 1.5s of the fight gains it 13, the time the fight stands still for nothing, and its energy waits on the bench.
- */
-test('counts our energy off the fight’s time at the fast move read, per slot', () => {
+/** Xerneas out first, Geomancy read off its card, 13 energy each 3 turns, and the second card's fast move unread. */
+function xerneasOut() {
   const ours = new OurEnergy(DATA, ['Geomancy', null]);
+  let now = 0;
 
-  const readBetween = (slot: number, from: number, to: number) => {
-    for (let at = from; at <= to; at += 100) {
-      ours.read(slot, at);
-    }
+  return {
+    ours,
+
+    /** `frames` of the fight at 30 a second, each showing Close Combat's button and Moonblast's `fills` full. */
+    show: (fills: readonly (number | 'lit' | undefined)[], frames = 2, slot = 0) => {
+      for (let i = 0; i < frames; i++) {
+        now += 33;
+        ours.read(
+          slot,
+          {},
+          now,
+          ['Close Combat', 'Moonblast'].map((move, button) => {
+            const fill = fills[button];
+
+            return { move, fill: fill === 'lit' ? undefined : fill, lit: fill === 'lit' };
+          }),
+        );
+      }
+    },
   };
+}
 
-  readBetween(0, 0, 4400);
-  expect(ours.estimate(0), 'two Geomancy, the third not yet landed').toEqual({
-    energy: 26,
-    fast: 'Geomancy',
-    gain: 13,
-  });
+test('reads our energy off how full the buttons are, per slot', () => {
+  const { ours, show } = xerneasOut();
+  const energy = () => ours.estimate(0)?.energy;
 
-  ours.pause();
-  readBetween(0, 10_000, 10_100);
-  expect(ours.estimate(0)?.energy, 'the time across a pause gaining nothing').toBe(39);
+  show([undefined, undefined]);
+  expect(energy(), 'both empty, as a battle begins').toBe(0);
+  show([13 / 45, 13 / 50]);
+  expect(ours.estimate(0)).toEqual({ energy: 13, fast: 'Geomancy', gain: 13 });
 
-  ours.pause();
-  readBetween(1, 20_000, 30_000);
+  show([39 / 45, 39 / 50], 1);
+  expect(energy(), 'one frame alone, as a trail across the button may be').toBe(13);
+  show([13 / 45, 13 / 50]);
+  expect(energy()).toBe(13);
+  show([undefined, 26 / 50]);
+  expect(energy(), 'by the one that can be read').toBe(26);
+  show([undefined, undefined]);
+  expect(energy(), 'neither read, as through a flash').toBe(26);
+
+  show(['lit', undefined]);
+  expect(energy(), 'a lit move’s cost at least').toBe(45);
+  show(['lit', 10 / 50]);
+  expect(energy(), 'no reading short of a lit move’s cost').toBe(45);
+  show(['lit', 48 / 50]);
+  expect(energy()).toBe(48);
+
+  show([0.5, 0.5], 2, 1);
   expect(ours.estimate(1), 'a card whose fast move went unread').toBe(null);
-  expect(ours.estimate(0)?.energy, 'kept on the bench').toBe(39);
+  expect(energy(), 'kept on the bench').toBe(48);
 
-  ours.lit(0, 'Close Combat');
-  expect(ours.estimate(0)?.energy, 'raised to a lit move’s cost').toBe(45);
-  ours.lit(0, 'Body Slam');
-  expect(ours.estimate(0)?.energy, 'never lowered by one').toBe(45);
-
-  ours.pause();
-  readBetween(0, 40_000, 41_000);
   ours.threw(0, 'Close Combat');
-  expect(ours.estimate(0)?.energy, 'what is left after the throw').toBe(0);
-  readBetween(0, 41_100, 41_500);
-  expect(ours.estimate(0)?.energy, 'the fast move under way going on').toBe(13);
+  expect(energy(), 'what is left after the throw').toBe(3);
+});
 
-  readBetween(0, 41_600, 100_000);
-  expect(ours.estimate(0)?.energy, 'capped').toBe(100);
+test('waits for a reading no one fast move can have led to to hold still', () => {
+  const { ours, show } = xerneasOut();
+  const energy = () => ours.estimate(0)?.energy;
+  const at = (read: number) => [read / 45, undefined];
+
+  show(at(13));
+  show(['lit', undefined]);
+  show(at(3), 5);
+  expect(energy(), 'a lit button taken for unlit, its second fill read').toBe(45);
+  show(['lit', undefined], 1);
+  show(at(3), 5);
+  expect(energy(), 'and again, a lit frame between').toBe(45);
+
+  ours.threw(0, 'Close Combat');
+
+  for (let read = 44; read > 14; read--) {
+    show(at(read), 1);
+  }
+
+  expect(energy(), 'a button drawn draining after a throw').toBe(0);
+  show(at(13));
+  expect(energy(), 'a fast move’s gain').toBe(13);
+
+  show(at(39), 9);
+  expect(energy(), 'two fast moves’, as one hidden by a flash').toBe(13);
+  show(at(39), 2);
+  expect(energy()).toBe(39);
+
+  show(at(13), 11);
+  expect(energy(), 'a throw we did not see go').toBe(13);
+});
+
+test('does not take one frame handed over twice to agree with itself', () => {
+  const ours = new OurEnergy(DATA, ['Geomancy']);
+  const [first, second] = [{}, {}];
+  const buttons = [{ move: 'Close Combat', fill: 13 / 45, lit: false }];
+
+  ours.read(0, first, 0, buttons);
+  ours.read(0, first, 20, buttons);
+  expect(ours.estimate(0)?.energy).toBe(0);
+  ours.read(0, second, 33, buttons);
+  expect(ours.estimate(0)?.energy).toBe(13);
 });
 
 /**

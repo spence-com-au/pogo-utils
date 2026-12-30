@@ -25,10 +25,10 @@ import { expect, test } from 'vitest';
 
 /**
  * The opponent throws, and its move plays out after the shield prompt, the HUD up and none of our buttons drawn:
- * nothing is touched, and our energy is counted no further. In a kept run, swipes landed through Garchomp's Sand Tomb
- * and the `Get Ready!` of ours after it, and our energy was counted from 52 to 91 through them.
+ * nothing is touched, and our energy is held as it was. In a kept run, swipes landed through Garchomp's Sand Tomb and
+ * the `Get Ready!` of ours after it.
  */
-test('touches nothing and counts none of our energy through the opponent’s charged move', async () => {
+test('touches nothing and holds our energy through the opponent’s charged move', async () => {
   const { strokes, told } = await fightThen({
     next: {
       frame: fixture('shield-pixel8'),

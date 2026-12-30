@@ -250,9 +250,9 @@ for text and done every few seconds.
    `Outrage not thrown: Mewtwo fainted first`: the game hides our buttons while it picks its next, 6s live, longer than
    the 3.5s a throw waits to be taken as playing, and lights the button again once the newcomer is in, its energy kept.
    Nor is anything thrown for half a second after the Poké Ball goes grey, a button tapped as it fades out being a throw
-   that never plays. Through a `playing` frame other than our minigame's nothing is touched and none of our energy
-   counted, no fast move firing there; one straight from the fight is still the fight for 0.6s, a fast move's flash
-   having washed our buttons' names out for up to 0.46s.
+   that never plays. Through a `playing` frame other than our minigame's nothing is touched and none of our energy read,
+   no fast move firing there; one straight from the fight is still the fight for 0.6s, a fast move's flash having washed
+   our buttons' names out for up to 0.46s.
 7. **Off the battle:** once a screen has read `other` for 1.5s, take a screenshot and read it as a menu, again beside
    the battle, and tap or scroll it, reading the party's cards off the selection screen on the way. That is
    [`menu-reader.mts`](menu-reader.mts). If nothing at all has been recognised for 20s, stop with `Lost`, keeping the
@@ -342,11 +342,11 @@ gaps safely.
 - **Our party:** each card's fast and charged moves, read off the selection screen before the party is used
   ([`selection.mts`](selection.mts)), where they could be.
 - **Banners:** the opponent's charged moves as they land.
+- **Our energy,** by [how full our buttons are](#our-energy).
 
 **What it can't see:**
 
 - either side's IVs or level
-- our own energy, which it [counts](#our-energy) where our fast move was read
 - the opponent's energy or fast move
 - the opponent's charged moves before they're thrown
 - whether a move's chance-based stat change actually happened
@@ -357,18 +357,21 @@ It swipes for fast moves continuously, about six a second, so no turn goes unuse
 
 ### Our energy
 
-Where a card's fast move was read off its panel, our energy is counted from it ([`energy.mts`](energy.mts)'s
-`OurEnergy`), since we swipe non-stop: one fast move lands each time one takes, and gains its energy. Only the fight's
-own time counts, not a charged move, a prompt or the minigame, in which neither side's fast moves land.
+Each charged move's button fills from the foot as our energy climbs to the move's cost, and lights there, so how full
+one is times the cost is our energy ([`recognise.mts`](recognise.mts)'s `buttonFill`, [`energy.mts`](energy.mts)'s
+`OurEnergy`). Steady readings over five recorded battles were within 1 of it.
 
-- **Corrected by the buttons.** A lit button proves at least its move's cost, and a count short of it is raised to it.
-  An unlit one isn't taken to prove less, a lit button being misread unlit for a frame now and then. Counted as if every
-  swipe landed at once, the count runs ahead rather than behind.
-- **Settled at each throw** of ours, at what is left after the move's own cost.
-- **Kept per card**, across a switch, as a Pokémon keeps its energy on the bench, and capped at 100.
+- **Off the cheapest move unlit**, whose button fills the most for each point. A lit one proves at least its move's
+  cost.
+- **Believed once two frames agree**, a rise being drawn over about five and a swipe's trail crossing a button now and
+  then. A fall, or a rise of more than one fast move, has to hold still for 0.3s first: a lit button is taken for unlit
+  now and then and its second fill read, and one coming back after a throw is drawn draining. A button with no fill to
+  be seen, empty or washed out by a flash, leaves our energy as it was.
+- **Settled at each throw** of ours, at what is left after the move's own cost, until the buttons are back.
+- **Kept per card**, across a switch, as a Pokémon keeps its energy on the bench.
 
 It is shown under our HP bar, as the opponent's is under theirs, as `energy 45 by Geomancy`. A card whose fast move
-wasn't read has no count, and plays as before.
+wasn't read shows none, what each one gains being unknown, and plays without it.
 
 ### Which charged move to throw
 
@@ -483,9 +486,9 @@ land one before the opponent's next, a timing that needs to know how far into it
 It is logged as
 `threw Avalanche: their next fast move would faint us, one taking ~12% with 13% left; not holding for Hydro Pump`.
 
-**Filling in time.** Seen sooner, where [our energy is counted](#our-energy): the same throw goes once the move held for
+**Filling in time.** Seen sooner, where [our energy is read](#our-energy): the same throw goes once the move held for
 would fill only after the opponent's fast moves have fainted us ([`energy.mts`](energy.mts)'s `wornDown`). It fills
-after the fast moves of ours that make up what our count is short of its cost, and we faint after those of theirs that
+after the fast moves of ours that make up what our energy is short of its cost, and we faint after those of theirs that
 take what is left of our bar at the hit measured, less its 2 points of wander, each side's timed in turns of its own
 fast move, theirs the one their count goes by. Filling on the turn we would faint is too late. Thrown now, what's lit
 lands while we stand and what is left over goes on towards another throw; held, all of it goes with the faint. PvPoke's
@@ -768,8 +771,8 @@ it can answer with a switch of its own; that risk is accepted.
 The strategy still leaves some gaps:
 
 - **Holding until we're full.** A move lowering our defense waits for the opponent's throw no longer than our energy
-  could fill at the soonest ([above](#which-charged-move-to-throw)), where PvPoke waits until it is full. Where
-  [our energy is counted](#our-energy), the count could say when it is.
+  could fill at the soonest ([above](#which-charged-move-to-throw)), where PvPoke waits until it is full. A lit button
+  fills again in a deeper shade, which would say when it is and which nothing reads yet.
 - **Our own fast move, unread.** Where its card's panel went unread, holding for the next
   ([above](#which-charged-move-to-throw)) takes ours to be the longest our species has. Told apart by the size of our
   hits, as the opponent's is by its, it would hold more often.

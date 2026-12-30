@@ -173,6 +173,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
   thrown into.
 - **Battle mode:** **Training** (Team Leader training) or **GBL** (GO Battle League).
 - **Battle silhouette:** A form icon's outline matched against a party card.
+- **Button fill:** How full a charged move's unlit button is drawn, which is our energy as a share of the move's cost.
 - **Charge-move priority (CMP):** Who throws first when both sides throw a charged move on the same turn: the higher
   attack stat.
 - **Counted energy:** The opponent's energy, worked out from the steps its fast moves take off our HP bar.

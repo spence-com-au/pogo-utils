@@ -10,8 +10,9 @@ import { type Image } from '../../core/png.mts';
 import { type Battle } from './battle.mts';
 import { type Matchup } from './energy.mts';
 import { type Health } from './health.mts';
+import { type Point } from './layout.mts';
 import { type Card } from './party.mts';
-import { type FrameKind } from './recognise.mts';
+import { buttonFill, type FrameKind } from './recognise.mts';
 import { type Reporter } from './reporter.mts';
 import { type Clock, type Reads } from './run.mts';
 import { activeOf, type Shown } from './strategy.mts';
@@ -258,11 +259,12 @@ export function countEnergy(
   frameKind: FrameKind,
   bars: Health | undefined,
   { slot, ours, facing }: Out,
+  frame: Image,
+  ready: readonly Point[],
   clock: Clock,
 ): boolean {
   // Only the fight's own frames count our fast moves, and the opponent's for the most it can hold: the shield prompt, a
-  // charged move under way and a switch pause them. In a kept run, our energy was counted from 52 to 91 through
-  // Garchomp's Sand Tomb and the `Get Ready!` of ours after it. The opponent's hits on our bar are counted through a
+  // charged move under way and a switch pause them. The opponent's hits on our bar are counted through a
   // charged move under way too, bar our minigame: ours sent in shows no button until it has flown in, and in a kept run
   // Tyranitar's fast move landed on Dragonite 0.2s before its button was drawn. A frame with our bar not found does
   // neither, the drop across it still the fight's. A frame that did find it counts the HP decided on, a misread's drop
@@ -285,9 +287,16 @@ export function countEnergy(
   } else {
     battle.energy.fought(clock.now(), facing);
 
-    // Our fast moves gain energy only for the one whose card's moves are ours, the one out.
+    // The buttons are the one out's, whose card's moves are ours.
     if (slot !== undefined && ours) {
-      battle.ourEnergy.read(slot, clock.now());
+      const xs = [...battle.seen.moves.keys()];
+      const buttons = [...battle.seen.moves].map(([x, move]) => ({
+        move,
+        fill: buttonFill(frame, x, xs),
+        lit: ready.some(([at]) => at === x),
+      }));
+
+      battle.ourEnergy.read(slot, frame, clock.now(), buttons);
     } else {
       battle.ourEnergy.pause();
     }

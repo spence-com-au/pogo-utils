@@ -16,9 +16,11 @@ import { expect, test } from 'vitest';
 import {
   banner,
   blank,
+  buttonFill,
   countdown,
   darkened,
   fleeButton,
+  LAYOUTS,
   opponentShields,
   ownShields,
   pokemonLeft,
@@ -86,6 +88,39 @@ test.each([
  * `switch` first, and the run asks for the countdown only of a frame `recognise` reads as `other`.
  */
 const countdowns = pngs.filter((name) => name.startsWith('shield-') || name.startsWith('other-pixel8-countdown'));
+
+/**
+ * Each button by its x, with what its move cost as the frame was recorded: every one unlit tells the same energy, on
+ * either phone and in each layout.
+ */
+test.each<[string, Record<number, number>, number]>([
+  ['battle-lugia-foliage-split', { 0.499: 60 }, 35],
+  ['battle-latias', { 0.499: 55 }, 24],
+  ['battle-tap-ring', { 0.31: 75, 0.69: 45 }, 5],
+  ['battle-two-unlit', { 0.31: 75, 0.69: 45 }, 10],
+  ['battle-one-shield', { 0.31: 55, 0.69: 40 }, 30],
+  ['battle-pixel8-moltres-wing', { 0.31: 55, 0.69: 45 }, 36],
+  ['battle-pixel8-palkia-star', { 0.31: 55, 0.69: 35 }, 32],
+  ['battle-pixel8-xerneas-super-effective', { 0.31: 50, 0.69: 45 }, 6.5],
+  ['battle-pixel8-mega-unlit', { 0.214: 75, 0.499: 80, 0.783: 45 }, 10],
+  ['battle-pixel8-mega-mewtwo-y', { 0.214: 75, 0.499: 80, 0.783: 45 }, 36.5],
+  ['charged-deep-sky', { 0.31: 75 }, 50],
+])('%s shows our energy by how full its buttons are', (name, costs, energy) => {
+  const xs = name === 'charged-deep-sky' ? LAYOUTS[1] : Object.keys(costs).map(Number);
+
+  for (const [x, cost] of Object.entries(costs)) {
+    expect(Math.abs((buttonFill(fixture(name), Number(x), xs) ?? NaN) * cost - energy), `at ${x}`).toBeLessThan(1.5);
+  }
+});
+
+test.each([
+  'battle-charizard-magmar',
+  'battle-countdown-one',
+  'battle-countdown-two',
+  'battle-lugia-foliage-beside-split',
+])('%s shows no fill, its buttons empty', (name) => {
+  expect(LAYOUTS[1].map((x) => buttonFill(fixture(name), x, LAYOUTS[1]))).toEqual([undefined, undefined]);
+});
 
 test.each(pngs.filter((name) => !name.startsWith('switch-')))('%s shows the countdown only where it is up', (name) => {
   expect(countdown(fixture(name))).toBe(countdowns.includes(name));
