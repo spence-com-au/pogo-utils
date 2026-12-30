@@ -264,11 +264,11 @@ export function countEnergy(
   clock: Clock,
 ): boolean {
   // Only the fight's own frames count our fast moves, and the opponent's for the most it can hold: the shield prompt, a
-  // charged move under way and a switch pause them. The opponent's hits on our bar are counted through a
-  // charged move under way too, bar our minigame: ours sent in shows no button until it has flown in, and in a kept run
-  // Tyranitar's fast move landed on Dragonite 0.2s before its button was drawn. A frame with our bar not found does
-  // neither, the drop across it still the fight's. A frame that did find it counts the HP decided on, a misread's drop
-  // and the rise back from it being no hits.
+  // charged move under way and a switch pause them. The opponent's hits on our bar are counted through a charged move
+  // under way too, bar our minigame: ours sent in shows no button until it has flown in, and in a kept run Tyranitar's
+  // fast move landed on Dragonite 0.2s before its button was drawn. A frame with our bar not found does neither, the
+  // drop across it still the fight's. A frame that did find it counts the HP decided on, a misread's drop and the rise
+  // back from it being no hits.
   const health = battle.steady.health;
   const bar = bars && bars.own !== null ? health.own : null;
   const theirBar = bars && bars.opponent !== null ? health.opponent : null;

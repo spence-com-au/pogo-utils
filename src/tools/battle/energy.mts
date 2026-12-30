@@ -27,8 +27,7 @@
  * `untilTheirsLands`.
  *
  * Our own energy is read off the charged moves' buttons, which fill as it climbs: `OurEnergy`. With what one of their
- * fast moves takes of our bar, it says whether the move we hold for fills before those fast moves faint us:
- * `wornDown`.
+ * fast moves takes of our bar, it says whether the move we hold for fills before those fast moves faint us: `wornDown`.
  */
 
 import { type GameData } from '../../core/game-master.mts';
