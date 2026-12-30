@@ -12,7 +12,7 @@ import { closest, distance, type GameData } from '../../core/game-master.mts';
 import { centre, fold, ocr, ocrLine, type Line } from '../../core/ocr.mts';
 import { crop, scale, type Image } from '../../core/png.mts';
 import { BOTTOM, down, spanning, TOP, type Area, type Size } from './layout.mts';
-import { BANNER_ANCHOR, BANNERS, BUTTON_XS, LAYOUTS, layoutsOf } from './recognise.mts';
+import { BANNER_ANCHOR, BANNERS, BUTTON_XS, dropping, hudTop, LAYOUTS, layoutsOf, namesLine } from './recognise.mts';
 import { chargedPool, fielded, formsOf, type Typing } from './strategy.mts';
 
 export interface Sighting {
@@ -153,7 +153,7 @@ export async function readBattle(
   species: string | null = null,
 ): Promise<Sighting> {
   // Every band is cropped before the first read, since `stream.mts` frees the frame two frames on, while OCR runs.
-  const names = band(image, NAMES, TOP, 2);
+  const names = band(image, NAMES, hudTop(image), 2);
   const labels = band(image, LABELS, BOTTOM, 3);
   const raised = band(image, RAISED, BOTTOM, 3);
   const sighting = unseen();
@@ -314,7 +314,10 @@ export function areas(screen: Size): Area[] {
     [left, top, right, bottom] as const;
 
   return [
-    { name: "the battle's names and CPs", boxes: [spanning(box(NAMES), TOP, screen)] },
+    {
+      name: "the battle's names and CPs",
+      boxes: [dropping(spanning(box(NAMES), TOP, screen), screen), ...namesLine(screen)],
+    },
     { name: "the charged moves' names", boxes: [spanning(box(LABELS), BOTTOM, screen)] },
     { name: "a Mega's mega move's name", boxes: [spanning(box(RAISED), BOTTOM, screen)] },
     {

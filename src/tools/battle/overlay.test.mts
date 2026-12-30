@@ -65,8 +65,8 @@ test('refuses the open toolbar, naming what it covers and how to clear it', () =
 });
 
 // Dragged in over the screen, the star lies across Blanche's portrait on the Battle tab and where our HP bar is drawn,
-// and the timer where it starts lies across a held Pokémon's panel, which a tall one's types are read off, and the top
-// of the button to flee the battle.
+// and the timer where it starts lies across a held Pokémon's panel, which a tall one's types are read off, the top of
+// the button to flee the battle and, where the game draws them lower, the names, types and Poké Balls.
 test('refuses the star and the timer where they cover what is read', () => {
   expect(Object.fromEntries(covered(panelsOf(views('pixel4xl-star'), PIXEL_4_XL), areas(PIXEL_4_XL)))).toEqual({
     star: [
@@ -76,7 +76,14 @@ test('refuses the star and the timer where they cover what is read', () => {
       "the result's verdict",
       'our HP bar',
     ],
-    timer: ["a held Pokémon's panel", 'the button to flee the battle'],
+    timer: [
+      "a held Pokémon's panel",
+      "the battle's names and CPs",
+      "each side's Poké Balls",
+      'the button to flee the battle',
+      "the battle's names and CPs",
+      "each side's types",
+    ],
   });
 });
 

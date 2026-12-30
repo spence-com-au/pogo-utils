@@ -14,10 +14,11 @@
 
 import { medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
 import { around, down, TOP, type Area, type Size } from './layout.mts';
+import { dropping, hudTop, namesLine } from './recognise.mts';
 
 /**
  * Where each icon's centre sits across the screen: ours at 0.042 and 0.094, a single type at the first; the opponent's
- * at 0.902 and 0.958, a single type at the last. Each at 0.098 widths below the top, with a radius of 0.019.
+ * at 0.902 and 0.958, a single type at the last. Each at 0.098 widths below `hudTop`, with a radius of 0.019.
  */
 const PLACES = { own: [0.042, 0.094], opponent: [0.902, 0.958] } as const;
 const ICON = { y: 0.098, radius: 0.019 } as const;
@@ -62,8 +63,13 @@ export function iconColour(icon: Image): Colour {
 const distance = (a: Colour, b: Colour) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** The type an icon at `x` shows, null where the place is empty, or undefined where it is neither clearly. */
-function iconAt(image: Image, x: number, colours: Readonly<Record<string, Colour>>): string | null | undefined {
-  const [cx, cy, r] = [x * image.width, down(ICON.y, TOP, image) * image.height, ICON.radius * image.width];
+function iconAt(
+  image: Image,
+  x: number,
+  top: number,
+  colours: Readonly<Record<string, Colour>>,
+): string | null | undefined {
+  const [cx, cy, r] = [x * image.width, down(ICON.y, top, image) * image.height, ICON.radius * image.width];
   const discs: Colour[] = [];
   let [emblem, n] = [0, 0];
 
@@ -106,8 +112,10 @@ export function readTypes(
   image: Image,
   colours: Readonly<Record<string, Colour>>,
 ): { own: string[] | null; opponent: string[] | null } {
+  const top = hudTop(image);
+
   const side = (places: readonly number[], single: number) => {
-    const icons = places.map((x) => iconAt(image, x, colours));
+    const icons = places.map((x) => iconAt(image, x, top, colours));
 
     if (icons.includes(undefined) || icons[single] === null) {
       return null;
@@ -119,12 +127,9 @@ export function readTypes(
   return { own: side(PLACES.own, 0), opponent: side(PLACES.opponent, 1) };
 }
 
-/** Where each side's type icons are read, for `overlay.mts`. */
+/** Where each side's type icons are read, and the names they are found by, for `overlay.mts`. */
 export function areas(screen: Size): Area[] {
-  return [
-    {
-      name: "each side's types",
-      boxes: [...PLACES.own, ...PLACES.opponent].map((x) => around([x, ICON.y], ICON.radius, TOP, screen)),
-    },
-  ];
+  const icons = [...PLACES.own, ...PLACES.opponent].map((x) => around([x, ICON.y], ICON.radius, TOP, screen));
+
+  return [{ name: "each side's types", boxes: [...icons.map((icon) => dropping(icon, screen)), ...namesLine(screen)] }];
 }

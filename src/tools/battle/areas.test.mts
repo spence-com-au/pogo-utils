@@ -33,7 +33,7 @@ import {
 import { areas as selectionAreas, isSelection, pinkCell, readPanel } from './selection.mts';
 import { areas as typingAreas, readTypes } from './typing.mts';
 import { DATA } from '../../testing/game-master.mts';
-import { fixture } from './node/test-fixture.mts';
+import { fixture, lowered } from './node/test-fixture.mts';
 import { ICONS, TYPE_COLOURS } from './node/test-fixtures.mts';
 
 afterAll(useWasmEngine());
@@ -200,8 +200,11 @@ test.each(fixtures(/^menu-pixel8-(selection-searched|search|held)(?!-palkia-low)
 /** Every frame of a battle, its prompts and its minigame, and the frames around it that are not one. */
 const BATTLE = /^(battle|charged|shield|switch|other)-/;
 
-test.each(fixtures(BATTLE))('tells %s apart as it does whole with all but its areas scrambled', (name) => {
-  const image = fixture(name);
+/** Each frame as it was captured, and with the top of the battle as far down as it is looked for. */
+const HEIGHTS = fixtures(BATTLE).flatMap((name) => [0, 12].map((rows) => [name, rows] as const));
+
+test.each(HEIGHTS)('tells %s apart, %i rows lower, as it does whole with all but its areas scrambled', (name, rows) => {
+  const image = lowered(fixture(name), rows);
   const painted = masked(image, recogniseAreas(image)).image;
   const told = (on: Image) => ({
     frameKind: recognise(on),
@@ -223,11 +226,14 @@ test.each(fixtures(BATTLE))('reads the HP bars on %s as it does whole with all b
   expect(readHealth(masked(image, healthAreas()).image)).toEqual(near(readHealth(image)));
 });
 
-test.each(fixtures(BATTLE))('reads the types on %s as it does whole with all but theirs scrambled', (name) => {
-  const image = fixture(name);
+test.each(HEIGHTS)(
+  'reads the types on %s, %i rows lower, as it does whole with all but theirs scrambled',
+  (name, rows) => {
+    const image = lowered(fixture(name), rows);
 
-  expect(readTypes(masked(image, typingAreas(image)).image, TYPE_COLOURS)).toEqual(readTypes(image, TYPE_COLOURS));
-});
+    expect(readTypes(masked(image, typingAreas(image)).image, TYPE_COLOURS)).toEqual(readTypes(image, TYPE_COLOURS));
+  },
+);
 
 test.each(fixtures(/^(battle|charged|shield)-/))(
   'reads the names, labels and banner on %s as it does whole with all but theirs scrambled',

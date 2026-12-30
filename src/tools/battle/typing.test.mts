@@ -9,7 +9,7 @@ import { expect, test } from 'vitest';
 import { type Colour, type Image } from '../../core/png.mts';
 import { down, TOP } from './layout.mts';
 import { readTypes } from './typing.mts';
-import { fixture } from './node/test-fixture.mts';
+import { fixture, lowered } from './node/test-fixture.mts';
 import { TYPE_COLOURS } from './node/test-fixtures.mts';
 
 const KYOGRE = ['Water'];
@@ -70,6 +70,7 @@ test.each([
   ['playing-minigame-pixel8-dark', ['Normal'], COMBUSKEN],
 ])('%s: %j against %j', (name, own, opponent) => {
   expect(readTypes(fixture(name), TYPE_COLOURS)).toEqual({ own, opponent });
+  expect(readTypes(lowered(fixture(name), 8), TYPE_COLOURS), 'drawn lower').toEqual({ own, opponent });
 });
 
 test('a screen without the HUD reads neither side', () => {

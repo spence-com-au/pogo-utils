@@ -24,6 +24,7 @@ import {
   ULTRA,
   withSpecies,
 } from './node/test-run.mts';
+import { lowered } from './node/test-fixture.mts';
 import { expect, test } from 'vitest';
 
 // The party screen is tapped twice: its first card, for a selection screen these scenes never open, and USE THIS PARTY.
@@ -34,6 +35,33 @@ test('plays a battle from the Battle tab and taps its way back round', async () 
 
   expect(battles).toEqual({ battles: 1, won: 1, lost: 0 });
   expect(taps).toEqual(['training', 'intro', 'league', 'party', 'party', 'charged', 'result']);
+});
+
+// As a Pixel 8 Pro drew it on 2026-12-30, 8 rows lower, where every frame of a battle read as `other` and the run
+// stopped partway through.
+test('plays a battle the same with the top of it drawn lower', async () => {
+  const played = async (rows: number) => {
+    const scenes = battleAndBack();
+    const report = recorder();
+
+    for (const name of ['fight', 'charged', 'minigame']) {
+      const scene = scenes[name];
+
+      if (scene) {
+        scene.frame = lowered(scene.frame, rows);
+      }
+    }
+
+    const { phone, clock, taps } = scripted(scenes, 'training');
+    const battles = await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+    return { battles, taps, events: report.events };
+  };
+
+  const [captured, lower] = [await played(0), await played(8)];
+
+  expect(captured.battles).toEqual({ battles: 1, won: 1, lost: 0 });
+  expect(lower).toEqual(captured);
 });
 
 // The demo clip's first frame of its result, the ✓ drawn and the verdict still fading in, caught by a read as #610 saw

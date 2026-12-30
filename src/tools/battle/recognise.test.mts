@@ -13,6 +13,7 @@
 import { createReadStream, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
+import { type Image } from '../../core/png.mts';
 import {
   banner,
   blank,
@@ -30,7 +31,7 @@ import {
 } from './recognise.mts';
 import { streamSize } from './record-command.mts';
 import { decodeFrames } from './node/stream.mts';
-import { fixture } from './node/test-fixture.mts';
+import { fixture, lowered } from './node/test-fixture.mts';
 
 const FIXTURES = fileURLToPath(new URL('fixtures/', import.meta.url));
 
@@ -118,6 +119,36 @@ test.each([
  * `switch` first, and the run asks for the countdown only of a frame `recognise` reads as `other`.
  */
 const countdowns = pngs.filter((name) => name.startsWith('shield-') || name.startsWith('other-pixel8-countdown'));
+
+/** As far down as the top of a battle has been drawn, and as far as it is looked for. */
+const ROWS = [8, 12];
+
+test.each(stills.filter((name) => /^(battle|charged|playing)-/.test(name)))(
+  '%s reads as it does with the top of the battle drawn lower',
+  (name) => {
+    const told = (on: Image) => ({
+      frameKind: recognise(on),
+      left: pokemonLeft(on),
+      theirs: opponentShields(on),
+      ours: ownShields(on),
+      flee: fleeButton(on),
+    });
+    const image = fixture(name);
+
+    for (const rows of ROWS) {
+      expect(told(lowered(image, rows)), `${rows} rows lower`).toEqual(told(image));
+    }
+  },
+);
+
+test.each(stills.filter((name) => /^(shield|other)-/.test(name)))(
+  '%s shows the countdown drawn lower only where one is drawn',
+  (name) => {
+    for (const rows of ROWS) {
+      expect(countdown(lowered(fixture(name), rows)), `${rows} rows lower`).toBe(countdowns.includes(name));
+    }
+  },
+);
 
 /**
  * Each button by its x, with what its move cost as the frame was recorded: every one unlit tells the same energy, on
