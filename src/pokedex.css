@@ -159,6 +159,7 @@ body[data-page='pokedex'] {
 
   .dexhead .top,
   .dexhead .narrowed,
+  .dexhead .kept,
   .dexhead .stats {
     max-width: calc(var(--content-w) - 44px);
     margin: 0 auto;
@@ -213,6 +214,11 @@ body[data-page='pokedex'] {
     font-size: 15px;
     font-weight: 600;
     overflow-wrap: anywhere;
+  }
+
+  .dexhead .kept {
+    padding: 4px 22px 0;
+    font-size: 13px;
   }
 
   .dexhead .stats {
@@ -1980,7 +1986,8 @@ body[data-page='pokedex'] {
       padding: 14px 14px 4px;
     }
 
-    .dexhead .narrowed {
+    .dexhead .narrowed,
+    .dexhead .kept {
       padding-inline: 14px;
     }
 
