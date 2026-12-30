@@ -896,8 +896,12 @@ export function Phone() {
    * `adb` server on this computer. A phone that throws as it closes was unplugged already, and is gone either way.
    */
   function disconnect() {
+    // Keeps auto-hold from taking the phone straight back, as it never would the demo phone, which claims no device.
     // Set before `release`, so the plug event a close may fire does not race with the flag.
-    autoHold.released = true;
+    if (!demo) {
+      autoHold.released = true;
+    }
+
     setStatus(null);
     void phoneStore
       .release()
