@@ -616,6 +616,9 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
   - If the banner names a move dearer than what was counted, the count was short, and the opponent is left with nothing.
 - **Bookkeeping.**
   - Energy is kept per opponent Pokémon, including while it's switched out, and capped at 100.
+  - Nor does the count go above the most the fight's time allows: one fast move for each that fits in the time since the
+    last throw. Hits harder than the one they are priced by, as a shadow's are before any clean step, would each count
+    as more than one: a Mewtwo's once ran to 63 where the time allowed 27.
   - HP lost across a prompt, the minigame, a switch or a banner isn't counted as a fast move.
   - Nor is what the bar goes on losing after one: a charged move's hit drains it for about 2s once the fight is back, a
     drop every frame. Counting starts again only once the bar has held for 300ms, which a fast move's hit, landing in
