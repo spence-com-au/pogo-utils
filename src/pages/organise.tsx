@@ -256,12 +256,11 @@ interface Context {
   rows: readonly Row[];
   judge: Judge;
   pictures: Pictures;
+  ticked: (group: Pick<Group, 'key' | 'rows'>) => boolean;
+  onTick: (group: Pick<Group, 'key' | 'rows'>, on: boolean) => void;
 
   /** Every group on the page. A search for one goes by nothing that doing the rest changes. */
   others: readonly Group[];
-
-  ticked: (group: Pick<Group, 'key' | 'rows'>) => boolean;
-  onTick: (group: Pick<Group, 'key' | 'rows'>, on: boolean) => void;
 }
 
 /** The heading of a group with the box that ticks it off, which `count` follows. */
