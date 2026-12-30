@@ -17,7 +17,8 @@
  * - A line stands under one category where two rate it the same, as a regional form and the ordinary one mostly do.
  * - A costume or a background goes in quotes, so that `costume("Anniversary")` leaves out `Anniversary 2022`.
  * - Shadows, Mythicals, fused Pokémon, Zygarde, Eternatus, and Crowned Zacian and Zamazenta are left out, as the game
- *   puts none of them up for a Remote Trade.
+ *   puts none of them up for a Remote Trade. So every search has `!shadow` or `purified`, and one for a species that
+ *   can be fused or crowned has its form, since `+kyurem` finds Black Kyurem too.
  */
 
 import type { Verdict } from '../search/judge.js';
@@ -49,39 +50,39 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Background.
   {
     value: 'high',
-    search: `shiny & !background & (
+    search: `shiny & !shadow & !background & (
       (+pikachu & (
         (costume("Feb 2019") & year2019),
         (costume("GO Tour 2023 Hat") & female),
         (costume("GO Tour 2023 Bandana") & male))),
       (species("Gardevoir") & costume("GO Fest 2021")))`,
   },
-  { value: 'high', search: '!background & +lugia & costume("One Year Anniversary")' },
+  { value: 'high', search: '!shadow & !background & +lugia & costume("One Year Anniversary")' },
 
   // Nightcap Snorlax
-  { value: 'high', search: 'shiny & !background & +snorlax & costume("Nightcap")' },
+  { value: 'high', search: 'shiny & !shadow & !background & +snorlax & costume("Nightcap")' },
 
   // Rotom
   { value: 'high', search: `${PLAIN_SHINY} & +rotom & form("Normal")` },
   { value: 'low', search: `${REGULAR} & +rotom & form("Frost"),form("Heat"),form("Mow"),form("Wash")` },
 
   // Non-Pokemon Collaboration
-  { value: 'high', search: 'shiny & !background & +pikachu & costume("Fall 2018"),costume("May 2019")' },
+  { value: 'high', search: 'shiny & !shadow & !background & +pikachu & costume("Fall 2018"),costume("May 2019")' },
 
   // Ticket Raid Background (Old)
-  { value: 'high', search: 'shiny & +kyogre,+groudon & background("Las Vegas GO Tour 2023")' },
-  { value: 'high', search: 'shiny & +latias,+latios & background("Jeju Air Adventures 2023")' },
+  { value: 'high', search: 'shiny & !shadow & +kyogre,+groudon & background("Las Vegas GO Tour 2023")' },
+  { value: 'high', search: 'shiny & !shadow & +latias,+latios & background("Jeju Air Adventures 2023")' },
   {
     value: 'high',
-    search: `shiny & +rayquaza,+cresselia,+xerneas,+yveltal &
+    search: `shiny & !shadow & +rayquaza,+cresselia,+xerneas,+yveltal &
       background("Osaka GO Fest 2023"),background("London GO Fest 2023"),background("NYC GO Fest 2023")`,
   },
-  { value: 'high', search: 'shiny & +dialga,+palkia & background("Los Angeles GO Tour 2024")' },
+  { value: 'high', search: 'shiny & !shadow & +dialga,+palkia & background("Los Angeles GO Tour 2024")' },
 
   // Hatched Costumes (Old)
   {
     value: 'high',
-    search: `shiny & !background & species("Pichu") &
+    search: `shiny & !shadow & !background & species("Pichu") &
       costume("One Year Anniversary"),costume("Winter 2018"),costume("New Year's Hat"),costume("Holiday 2016")`,
   },
 
@@ -89,12 +90,12 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   { value: 'high', search: '+lugia,+ho-oh & form("Apex") & purified' },
 
   // Clone
-  { value: 'high', search: '!background & +bulbasaur,+charmander,+squirtle,+pikachu & costume("Clone")' },
+  { value: 'high', search: '!shadow & !background & +bulbasaur,+charmander,+squirtle,+pikachu & costume("Clone")' },
 
   // Wild Costumes (Old)
   {
     value: 'high',
-    search: `shiny & !background & (
+    search: `shiny & !shadow & !background & (
       (+bulbasaur,+charmander,+squirtle & costume("Fall 2019")),
       (species("Pikachu") &
         costume("One Year Anniversary"),costume("Kanto 2020"),costume("Johto 2020"),costume("Hoenn 2020"),
@@ -111,10 +112,10 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   },
 
   // GO Fest Costume (Old)
-  { value: 'high', search: 'shiny & !background & +ponyta,+zigzagoon & costume("GO Fest 2021")' },
+  { value: 'high', search: 'shiny & !shadow & !background & +ponyta,+zigzagoon & costume("GO Fest 2021")' },
   {
     value: 'medium',
-    search: `!background & (
+    search: `!shadow & !background & (
       (shiny & +bulbasaur,+charmander,+squirtle & costume("Spring 2020")),
       (shiny & +pikachu & costume("GO Fest 2021")),
       (!shiny & species("Gardevoir"),species("Flygon") & costume("GO Fest 2021")))`,
@@ -123,25 +124,25 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Cosplay Pikachu
   {
     value: 'high',
-    search: 'shiny & !background & +pikachu & costume("Libre"),costume("Pop Star"),costume("Rock Star")',
+    search: 'shiny & !shadow & !background & +pikachu & costume("Libre"),costume("Pop Star"),costume("Rock Star")',
   },
-  { value: 'medium', search: '!shiny & !background & +pikachu & costume("Doctor")' },
+  { value: 'medium', search: '!shiny & !shadow & !background & +pikachu & costume("Doctor")' },
 
   // Non-Wild Costume (Old)
   {
     value: 'high',
-    search: `shiny & !background & (
+    search: `shiny & !shadow & !background & (
       (+pikachu & costume("Fall 2019")),
       (species("Gengar") & costume("Halloween 2020")))`,
   },
 
   // Explorer Eevee, with whichever City Safari's background
-  { value: 'high', search: 'shiny & +eevee & costume("May 2023") & background' },
+  { value: 'high', search: 'shiny & !shadow & +eevee & costume("May 2023") & background' },
 
   // Ticket Background (Regional) and (Global)
   {
     value: 'high',
-    search: `species("Solgaleo"),species("Lunala") &
+    search: `!shadow & species("Solgaleo"),species("Lunala") &
       background("Sendai GO Fest 2024"),background("Madrid GO Fest 2024"),background("NYC GO Fest 2024"),
       background("Global GO Fest Radiance 2024"),background("Global GO Fest Umbra 2024")`,
   },
@@ -149,36 +150,40 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Ticket Community Day Background
   {
     value: 'high',
-    search: 'shiny & +porygon,+cyndaquil,+bagon,+beldum & background("December Community Day Recap 2024")',
+    search: 'shiny & !shadow & +porygon,+cyndaquil,+bagon,+beldum & background("December Community Day Recap 2024")',
   },
 
   // Ticket Raid Background (New)
   {
     value: 'high',
-    search: `shiny & +latias,+latios &
+    search: `shiny & !shadow & +latias,+latios &
       background("Bali Air Adventures 2024"),background("Surabaya Air Adventures 2024"),
       background("Yogyakarta Air Adventures 2024"),background("Jakarta Air Adventures 2024")`,
   },
   {
     value: 'high',
-    search: `(shiny & +nihilego,+buzzwole,+pheromosa,+xurkitree,+kartana,+guzzlord,+necrozma),+stakataka,+blacephalon &
+    search: `!shadow &
+      (shiny & +nihilego,+buzzwole,+pheromosa,+xurkitree,+kartana,+guzzlord,(+necrozma & form(normal))),
+      +stakataka,+blacephalon &
       background("Sendai GO Fest 2024"),background("Madrid GO Fest 2024"),background("NYC GO Fest 2024")`,
   },
-  { value: 'high', search: 'shiny & +dialga,+palkia,+toxtricity & background("Fukuoka GO Wild Area 2024")' },
+  { value: 'high', search: 'shiny & !shadow & +dialga,+palkia,+toxtricity & background("Fukuoka GO Wild Area 2024")' },
   {
     value: 'high',
-    search: `shiny & +reshiram,+zekrom,+kyurem &
+    search: `shiny & !shadow & +reshiram,+zekrom,(+kyurem & form(normal)) &
       background("New Taipei City GO Tour 2025"),background("Los Angeles GO Tour 2025")`,
   },
   {
     value: 'high',
-    search: '(shiny & +zacian,+zamazenta & form(hero)),species("Rillaboom") & background("Osaka GO Fest 2025")',
+    search: `!shadow & (shiny & +zacian,+zamazenta & form(hero)),species("Rillaboom") &
+      background("Osaka GO Fest 2025")`,
   },
 
   // Regional Costumes: the Saree, the Kurta and the Jersey
   {
     value: 'high',
-    search: 'shiny & !background & +pikachu & costume("Diwali 2024"),costume("Kurta"),costume("Indonesia 2025")',
+    search: `shiny & !shadow & !background & +pikachu &
+      costume("Diwali 2024"),costume("Kurta"),costume("Indonesia 2025")`,
   },
 
   // Adventure Effect. Without the move, it is with the other Legendaries.
@@ -187,7 +192,7 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Baseball Background. The game has a card for each of the 30 teams, and the reference rates the nine that were out.
   {
     value: 'high',
-    search: `shiny & !costume & species("Pikachu") &
+    search: `shiny & !shadow & !costume & species("Pikachu") &
       background("MLB 1 2024"),background("MLB 2 2024"),background("MLB 3 2024"),background("MLB 4 2024"),
       background("MLB 5 2024"),background("MLB 6 2024"),background("MLB 7 2024"),background("MLB 8 2024"),
       background("MLB 9 2024")`,
@@ -196,26 +201,29 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Global Raid Background
   {
     value: 'high',
-    search: `(shiny & +nihilego,+buzzwole,+pheromosa,+xurkitree,+celesteela,+kartana,+guzzlord,+necrozma),
+    search: `!shadow &
+      (shiny &
+        +nihilego,+buzzwole,+pheromosa,+xurkitree,+celesteela,+kartana,+guzzlord,(+necrozma & form(normal))),
       +stakataka,+blacephalon & background("Global GO Fest Ultra Wormhole 2024")`,
   },
   {
     value: 'high',
-    search: 'shiny & +kyogre,+groudon,+dialga,+palkia,+toxtricity & background("Global GO Wild Area 2024")',
+    search: 'shiny & !shadow & +kyogre,+groudon,+dialga,+palkia,+toxtricity & background("Global GO Wild Area 2024")',
   },
   {
     value: 'high',
-    search: `shiny & +cobalion,+terrakion,+virizion,+tornadus,+thundurus,+landorus,+reshiram,+zekrom,+kyurem &
+    search: `shiny & !shadow & +cobalion,+terrakion,+virizion,+tornadus,+thundurus,+landorus,+reshiram,+zekrom,
+      (+kyurem & form(normal)) &
       background("Global GO Tour Black 2025"),background("Global GO Tour White 2025")`,
   },
 
   // Armored Mewtwo
-  { value: 'medium', search: '!shiny & !background & +mewtwo & costume("Armored")' },
+  { value: 'medium', search: '!shiny & !shadow & !background & +mewtwo & costume("Armored")' },
 
   // Team Leader Costume, with a background or none
   {
     value: 'medium',
-    search: `shiny & (
+    search: `shiny & !shadow & (
       (+ponyta & costume("Spring 2023 Valor")),
       (+lapras & costume("Spring 2023 Mystic")),
       (+elekid & costume("Spring 2023 Instinct")))`,
@@ -224,7 +232,7 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Special Research Background (Global)
   {
     value: 'medium',
-    search: `shiny & !costume & (
+    search: `shiny & !shadow & !costume & (
       (+snivy,+tepig,+oshawott & background("Global GO Tour Black 2025"),background("Global GO Tour White 2025")),
       (+meditite,+stunky,+mareanie,+charcadet & background(Might and Mastery)))`,
   },
@@ -247,7 +255,7 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Field Research Background, (Paid), (Regional) and (Global)
   {
     value: 'medium',
-    search: `shiny & (
+    search: `shiny & !shadow & (
       (+pikachu & costume("Safari 2020") & background("Incheon Safari Zone 2024")),
       (+pikachu & costume("April 2020") & background("Cherry Blossom Festival 2025")),
       (!costume & +skiddo & background("Incheon Safari Zone 2024")),
@@ -260,14 +268,14 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Gigantamax
   {
     value: 'medium',
-    search: `shiny & !costume & !background & gigantamax &
+    search: `shiny & !shadow & !costume & !background & gigantamax &
       +bulbasaur,+charmander,+squirtle,+caterpie,+machop,+gastly,+krabby,+lapras,+snorlax,+toxel`,
   },
 
   // Wild Costume (Medium)
   {
     value: 'medium',
-    search: `shiny & !background & (
+    search: `shiny & !shadow & !background & (
       (+pikachu &
         costume("Jan 2023"),costume("New Year's Hat"),costume("November 2018"),costume("Spring 2023"),
         costume("Holiday 2016")),
@@ -277,12 +285,12 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   },
 
   // Wild Area Costumes
-  { value: 'medium', search: 'shiny & !background & +snorlax & costume("GO Wild Area 2024")' },
+  { value: 'medium', search: 'shiny & !shadow & !background & +snorlax & costume("GO Wild Area 2024")' },
 
   // WCS Pikachus, with a background or none
   {
     value: 'medium',
-    search: `shiny & +pikachu &
+    search: `shiny & !shadow & +pikachu &
       costume("World Championships 2022"),costume("World Championships 2023"),costume("World Championships 2024"),
       costume("World Championships 2025")`,
   },
@@ -290,14 +298,14 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Pokemon Crossover. Detective Pikachu's hat in 2023 is a costume of its own.
   {
     value: 'medium',
-    search: `!background & +pikachu & costume("Feb 2019"),(shiny &
+    search: `!shadow & !background & +pikachu & costume("Feb 2019"),(shiny &
       costume("Detective Hat"),costume("Adventure Hat 2020"),costume("TCG 2022"),costume("Horizons"))`,
   },
 
   // Hatched Costume (New)
   {
     value: 'medium',
-    search: `shiny & !background & (
+    search: `shiny & !shadow & !background & (
       (+pikachu &
         costume("Halloween 2017"),costume("Anniversary"),costume("Summer 2018"),costume("Spring 2023"),
         costume("November 2018")),
@@ -309,7 +317,7 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Non-Wild Costume (New)
   {
     value: 'medium',
-    search: `shiny & !background & (
+    search: `shiny & !shadow & !background & (
       (+rattata,+nidoran♂,+gastly,+wobbuffet & costume("Jan 2020")),
       (+lapras & costume("Scarf")),
       (+dratini & costume("Fall 2023")),
@@ -323,7 +331,7 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // regular one is as common as any other in Max Battles.
   {
     value: 'medium',
-    search: `shiny & !costume & !background & dynamax &
+    search: `shiny & !shadow & !costume & !background & dynamax &
       +bulbasaur,+charmander,+squirtle,+caterpie,+machop,+gastly,+krabby,+chansey,+articuno,+zapdos,+moltres,+raikou,
       +entei,+suicune,+sableye,+beldum,+pidove,+drilbur,+darumaka,+cryogonal,+passimian,+grookey,+scorbunny,+sobble,
       +skwovet,+wooloo,+toxel,+falinks`,
@@ -334,10 +342,10 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   { value: 'medium', search: `${REGULAR} & +unown & form("K"),form("Q"),form("W"),form("Z")` },
 
   // Flying Pikachu
-  { value: 'high', search: 'shiny & !background & +pikachu & costume("Flying 5th Anniversary")' },
+  { value: 'high', search: 'shiny & !shadow & !background & +pikachu & costume("Flying 5th Anniversary")' },
   {
     value: 'medium',
-    search: `shiny & !background & +pikachu &
+    search: `shiny & !shadow & !background & +pikachu &
       costume("Flying 01"),costume("Flying 02"),costume("Flying 03"),costume("Flying 04"),costume("Flying Okinawa"),
       costume("4th Anniversary Balloons")`,
   },
@@ -345,13 +353,13 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Stamp Rally Backgrounds
   {
     value: 'medium',
-    search: 'shiny & !costume & +bulbasaur,+charmander,+squirtle,+pikachu & background(Osaka Event)',
+    search: 'shiny & !shadow & !costume & +bulbasaur,+charmander,+squirtle,+pikachu & background(Osaka Event)',
   },
 
   // Free Community Day Background
   {
     value: 'medium',
-    search: `shiny & !costume & (
+    search: `shiny & !shadow & !costume & (
       (background("December Community Day Recap 2024") &
         +mankey,+bellsprout,+ponyta,+chansey,+sewaddle,+tynamo,+goomy,+rowlet,+litten,+popplio,+bounsweet),
       (background("Season 17 Dual Destiny 2025") & +ralts,+karrablast,+shelmet,+sprigatito),
@@ -361,7 +369,7 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Rare Wild Costume
   {
     value: 'medium',
-    search: `shiny & !background & (
+    search: `shiny & !shadow & !background & (
       (+nidoran♀,+nidoran♂ & costume("Royal")),
       (+gastly & costume("Fall 2022"),costume("Fall 2023")),
       (+drifloon & costume("Halloween 2021")))`,
@@ -377,14 +385,14 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // Shirt Pikachu
   {
     value: 'medium',
-    search: `shiny & !background & +pikachu &
+    search: `shiny & !shadow & !background & +pikachu &
       costume("T-shirt 01"),costume("T-shirt 02"),costume("T-shirt 03"),costume("Jeju"),costume("Kariyushi")`,
   },
 
   // GO Tour Costume
   {
     value: 'medium',
-    search: `shiny & !background & +pikachu &
+    search: `shiny & !shadow & !background & +pikachu &
       costume("GO Tour 2023 Bandana"),costume("GO Tour 2023 Hat"),costume("Lucas's Hat"),costume("Dawn's Hat"),
       costume("Rei's Cap"),costume("Akari's Kerchief"),costume("Hilbert's Hat"),costume("Hilda's Hat"),
       costume("Nate's Visor"),costume("Rosa's Visor")`,
@@ -393,7 +401,7 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   // GO Fest Costume (New)
   {
     value: 'medium',
-    search: `shiny & !background & (
+    search: `shiny & !shadow & !background & (
       (+pikachu &
         costume("GO Fest 2022"),costume("Malachite Crown"),costume("Aquamarine Crown"),costume("Quartz Crown"),
         costume("Pyrite Crown"),costume("Amethyst Crown"),costume("GO Fest 2025 Monocle Blue"),
@@ -406,12 +414,12 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   },
 
   // Road Trip Backgrounds
-  { value: 'medium', search: 'shiny & +pikachu & costume("Summer 2018") & background(Road Trip 2025)' },
+  { value: 'medium', search: 'shiny & !shadow & +pikachu & costume("Summer 2018") & background(Road Trip 2025)' },
 
   // Wild Costumes (New)
   {
     value: 'medium',
-    search: `shiny & !background & (
+    search: `shiny & !shadow & !background & (
       (+bulbasaur,+charmander,+squirtle,+pikachu,+eevee,+wurmple & costume("Jan 2020")),
       (+pikachu & costume("Halloween 2017"),costume("Safari 2020"),costume("Anniversary 2022")),
       (+squirtle,+pikachu & costume("Summer 2018")),

@@ -83,7 +83,7 @@ const { slots, slotTypes } = holding(PLAIN, 'Dragon Breath', 'Roar of Time', 'Sp
 const FIELDS: Readonly<Record<string, Partial<Row>>> = {
   'shiny': { shiny: true },
   'male': { gender: 'male' },
-  'purified': { purified: true },
+  'purified': { purified: true, shadow: false },
   'dynamax': { max: 'dynamax' },
   'gigantamax': { max: 'gigantamax' },
   'research': { origin: 'quest' },
@@ -103,27 +103,44 @@ const costumesOf = (dex: number | null) => [
   ...Object.values(DATA.costumes).map(({ name }) => name),
 ];
 
-/** Whether a pill asks for this atom, or for this term by its id, rather than ruling it out. */
-const asksFor = (leaf: Leaf, name: string) =>
-  !leaf.negated && ((leaf.kind === 'atom' && leaf.name === name) || (leaf.kind === 'term' && leaf.id === name));
+/** What one way of meeting a search asks of the costume or the background, null where it asks for none. */
+function asking(way: readonly Leaf[], name: 'costume' | 'background') {
+  const leaves = way.filter(
+    (leaf) =>
+      !leaf.negated && ((leaf.kind === 'atom' && leaf.name === name) || (leaf.kind === 'term' && leaf.id === name)),
+  );
 
-/** Every Pokémon the game data could make that meets one way of meeting a search, whatever its search says of it. */
-function* candidates(way: readonly Leaf[]) {
+  return leaves.length === 0 ? null : group('all', leaves);
+}
+
+/**
+ * Each of these Pokémon that is of the species one way of meeting a search names, made to fit the rest of it: in every
+ * costume and with every background it asks for.
+ */
+function* candidates(way: readonly Leaf[], from: readonly Row[]) {
   const fields = Object.assign({}, ...way.map((leaf) => FIELDS[leafText(leaf) ?? ''])) as Partial<Row>;
   const species = group('all', way.filter(namesSpecies));
-  const costumed = way.some((leaf) => asksFor(leaf, 'costume'));
-  const backgrounds = way.some((leaf) => asksFor(leaf, 'background')) ? Object.values(DATA.backgroundNames) : [null];
+  const costume = asking(way, 'costume');
+  const background = asking(way, 'background');
 
-  for (const row of POKEMON.filter((one) => judge(species, one) === 'yes')) {
-    for (const costume of costumed ? costumesOf(row.dex).map((name) => [name]) : [[]]) {
-      for (const backgroundName of backgrounds) {
-        yield {
-          ...row,
-          ...fields,
-          costume,
-          backgroundName,
-          background: backgroundName === null ? ('none' as const) : ('location' as const),
-        };
+  const backgrounds: readonly Partial<Row>[] =
+    background === null
+      ? [{}]
+      : Object.values(DATA.backgroundNames)
+          .map((backgroundName) => ({ background: 'location' as const, backgroundName }))
+          .filter((shown) => judge(background, { ...PLAIN, ...shown }) === 'yes');
+
+  for (const row of from.filter((one) => judge(species, one) === 'yes')) {
+    const costumes: readonly Partial<Row>[] =
+      costume === null
+        ? [{}]
+        : costumesOf(row.dex)
+            .map((name) => ({ costume: [name] }))
+            .filter((worn) => judge(costume, { ...row, ...worn }) === 'yes');
+
+    for (const worn of costumes) {
+      for (const shown of backgrounds) {
+        yield { ...row, ...fields, ...worn, ...shown };
       }
     }
   }
@@ -156,10 +173,40 @@ test.each(TRADE_VALUES)('$value: $search', ({ search }) => {
   const findingNothing = ways.filter((way) => {
     const asked = group('all', way);
 
-    return ![...candidates(way)].some((row) => judge(asked, row) === 'yes');
+    return ![...candidates(way, POKEMON)].some((row) => judge(asked, row) === 'yes');
   });
 
   expect(findingNothing.map(written)).toEqual([]);
+});
+
+/** The species that have a form of their own only while fused with another. */
+const FUSED = new Set(['Kyurem', 'Necrozma', 'Calyrex']);
+
+/** Whether the game never puts a Pokémon up for a Remote Trade. */
+const neverUp = (row: Row) =>
+  row.shadow ||
+  judge(treeOf('mythical, zygarde, eternatus'), row) === 'yes' ||
+  (row.form !== null && (row.form.startsWith('Crowned') || FUSED.has(row.species ?? '')));
+
+test('no search finds a Pokémon the game never puts up for a Remote Trade', () => {
+  const never = [...POKEMON, ...POKEMON.map((row) => ({ ...row, shadow: true }))].filter(neverUp);
+
+  const found = TRADE_VALUES.flatMap(({ search }) =>
+    waysOf(treeOf(search)).flatMap((way) => {
+      const asked = group('all', way);
+
+      // Asked again, since a search for a purified Pokémon makes one that is no longer a Shadow.
+      const rows = [...candidates(way, never)].filter((row) => neverUp(row) && judge(asked, row) === 'yes');
+
+      const names = rows.map(({ shadow, form, species }) =>
+        [shadow && 'Shadow', form, species].filter(Boolean).join(' '),
+      );
+
+      return [...new Set(names)].map((name) => `${name}: ${written(way)}`);
+    }),
+  );
+
+  expect(found).toEqual([]);
 });
 
 test('no search is unsure on a Pokémon the game data knows all of', () => {
@@ -187,6 +234,18 @@ test.each<[what: string, row: Row, value: TradeValue | null]>([
   ],
   ['a shiny Shadow Bidoof', pokemon('Bidoof', { shiny: true, shadow: true }), null],
   ['a shiny Mew', pokemon('Mew', { shiny: true }), null],
+
+  // Its background is high on a Kyurem that is not fused.
+  [
+    'a shiny Black Kyurem with a background',
+    pokemon('Kyurem', {
+      form: 'Black',
+      shiny: true,
+      background: 'location',
+      backgroundName: 'Los Angeles GO Tour 2025',
+    }),
+    null,
+  ],
 
   // Medium as a Legendary however it was caught, and high for some ways, so the highest wins.
   ['a shiny Zapdos from a raid', pokemon('Zapdos', { form: null, shiny: true, origin: 'raid' }), 'medium'],
