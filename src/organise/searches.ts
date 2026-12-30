@@ -85,8 +85,11 @@ export function steady(judge: Judge, others: readonly Group[]): Judge {
   );
 }
 
-/** The region a Pokémon is from, by the generation it came in, or what the rest go under. */
-function regionOf({ number }: Row): string {
+/**
+ * The regions of the generation a Pokémon came in, as one name, or what the rest go under. By generation rather than by
+ * `regionIn`, which would give Hisui's few and Meltan's line a search each, and every search is one more to paste.
+ */
+function generationName({ number }: Row): string {
   const generation = GENERATIONS.find(({ first, last }) => number >= first && number <= last);
 
   return generation === undefined ? 'Other' : regionsOf(generation);
@@ -94,10 +97,10 @@ function regionOf({ number }: Row): string {
 
 /** A part as smaller ones: by region, then by halves of its species, then each Pokémon alone, which has none. */
 function partsOf({ name, rows }: Part): Part[] {
-  const regions = [...new Set(rows.map(regionOf))];
+  const regions = [...new Set(rows.map(generationName))];
 
   if (name === null && regions.length > 1) {
-    return regions.map((region) => ({ name: region, rows: rows.filter((row) => regionOf(row) === region) }));
+    return regions.map((region) => ({ name: region, rows: rows.filter((row) => generationName(row) === region) }));
   }
 
   const species = [...new Set(rows.map(({ number }) => number))].sort((one, two) => one - two);
@@ -116,7 +119,10 @@ function spanned(rows: readonly Row[]): Part {
   const numbers = rows.map(({ number }) => number);
   const [first, last] = [Math.min(...numbers), Math.max(...numbers)];
 
-  return { name: first === last ? (row?.species ?? `${first}`) : `${row && regionOf(row)} ${first}–${last}`, rows };
+  return {
+    name: first === last ? (row?.species ?? `${first}`) : `${row && generationName(row)} ${first}–${last}`,
+    rows,
+  };
 }
 
 /** The searches that find `part` among `rows`, a step at a time, each step saying how far it has got from 0 to 1. */
