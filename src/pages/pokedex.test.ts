@@ -536,7 +536,7 @@ test('a species with several shiny forms says how many are marked, while marking
   expect(grid('m=shiny&f=hunt-shiny').tile('0001').textContent).toBe('0001');
 });
 
-test('Enter held is one press, on the marking, search and region buttons, a tile, each Close and an entry’s switch', () => {
+test('Enter held is one press, on the marking, search and region buttons, a tile, each Close and a switch', () => {
   const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
 
   for (const [attribute, value] of [
