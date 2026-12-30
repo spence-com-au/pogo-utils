@@ -98,6 +98,17 @@ export interface KeptFolder {
   asks: boolean;
 }
 
+/**
+ * What the export read off the phone with this `serial` says of the game there: whose it is, the day PGSharp wrote the
+ * export and the searches saved by then, each null where it does not say.
+ */
+export interface OnPhone {
+  serial: string;
+  trainer: Trainer | null;
+  exportedOn: Date | null;
+  gameFavourites: readonly GameFavourite[] | null;
+}
+
 /** What a prompt is open about: the trainer the kept copy belongs to, and the one about to replace it. */
 export interface PendingReplace {
   previous: Trainer;
@@ -137,17 +148,11 @@ export class InventoryStore extends Store {
   exportedOn: Date | null = null;
 
   /**
-   * The searches saved in the game when PGSharp wrote the export the rows came from, or null where the export has none
-   * of them or there are no rows. Parsed from the kept export again each visit, as `trainer` is.
+   * What the last export read off a phone says of the game there. Known before the reader is asked whether to replace
+   * another trainer's Pokémon and kept whichever they answer, so it can be of another trainer than the rows. Null with
+   * none read, and once the rows are a file's, a site backup's or another tab's.
    */
-  gameFavourites: readonly GameFavourite[] | null = null;
-
-  /**
-   * The serial of the phone the rows were read off, which alone says that `gameFavourites` are that phone's: null for
-   * those from a file or from what an earlier visit or another tab kept, any of which may be of another account, and
-   * with no rows. Not `#serial`, which a read that fails sets too, over rows that came from elsewhere.
-   */
-  readFrom: string | null = null;
+  onPhone: OnPhone | null = null;
 
   /** When the read the rows came from was made, in milliseconds since the epoch, or null with no rows. */
   readAt: number | null = null;
@@ -424,6 +429,7 @@ export class InventoryStore extends Store {
 
     // As `#land` does for a file, or the tab the phone goes to next would read it over the backup's Pokémon.
     if (replaced) {
+      this.onPhone = null;
       this.#phones.leaveUnread();
     }
 
@@ -503,10 +509,9 @@ export class InventoryStore extends Store {
       this.rows = landed.rows;
       this.trainer = landed.trainer;
       this.exportedOn = landed.exportedOn;
-      this.gameFavourites = landed.gameFavourites;
 
-      // Put back over itself, as once another trainer's export is turned down, it is still the phone's own.
-      this.readFrom = kept.at === this.readAt ? this.readFrom : null;
+      // Another tab's can be a newer read of the same phone, which the kept copy does not say.
+      this.onPhone = this.#behind ? null : this.onPhone;
       this.readAt = kept.at;
       this.unread = null;
       this.unkept = kept === this.#unsaved;
@@ -813,6 +818,12 @@ export class InventoryStore extends Store {
     this.#reading = null;
 
     if ('rows' in landed) {
+      if (source !== 'file') {
+        const { trainer, exportedOn, gameFavourites } = landed;
+
+        this.onPhone = { serial: source.serial, trainer, exportedOn, gameFavourites };
+      }
+
       // The demo phone's export is not kept across visits: it is a made-up account for showing what the tab does, and a
       // next visit with no demo connected would read as the reader's own Pokémon.
       const willKeep = source === 'file' || source.serial !== DEMO_SERIAL;
@@ -855,8 +866,6 @@ export class InventoryStore extends Store {
       this.rows = landed.rows;
       this.trainer = landed.trainer;
       this.exportedOn = landed.exportedOn;
-      this.gameFavourites = landed.gameFavourites;
-      this.readFrom = source === 'file' ? null : source.serial;
       this.readAt = kept.at;
       this.unread = null;
       this.unkept = false;
@@ -872,6 +881,7 @@ export class InventoryStore extends Store {
       // file.
       if (source === 'file') {
         this.#serial = null;
+        this.onPhone = null;
         this.#phones.leaveUnread();
       }
 
@@ -1024,15 +1034,14 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Empties what is shown of a read: the rows, their trainer, when they were exported, what the game had saved then,
-   * which phone they were read off, when and if not kept.
+   * Empties what is shown of a read: the rows, their trainer, when they were exported, what the export said of its
+   * phone, when it was read and if not kept.
    */
   #blank(): void {
     this.rows = null;
     this.trainer = null;
     this.exportedOn = null;
-    this.gameFavourites = null;
-    this.readFrom = null;
+    this.onPhone = null;
     this.readAt = null;
     this.unkept = false;
     this.#ownWaiting = false;

@@ -1181,75 +1181,59 @@ test('the day the export was written lands with its rows, comes back next visit 
 /** A parsed export whose one saved search is `xxl`, named `Big`: field 2, a search, holding fields 1 and 2. */
 const SAVED = { account: { playerPreferences: { searchFilterPreferenceBase64: btoa('\x12\n\n\x03Big\x12\x03xxl') } } };
 
-test('the searches saved in the game land with the rows, come back next visit and go with a clear', async () => {
-  mocks.parseSnapshot.mockReturnValue(SAVED);
+test('what an export says of the phone it was read off lasts until other rows land, a Forget or the next visit', async () => {
+  mocks.parseSnapshot.mockReturnValue({
+    account: { name: 'Alice', ...SAVED.account },
+    time: '2026-11-23 10:00:00 AEDT',
+  });
 
-  const saved = [{ name: 'Big', query: 'xxl' }];
-  const store = new InventoryStore(phones);
-  await store.open(new Blob(['the export']));
-
-  expect(store.gameFavourites).toEqual(saved);
-  expect((await kept([{ dex: 25 }])).gameFavourites).toEqual(saved);
-
-  // The next export has none of them, so those of the one before it do not stay beside its rows.
-  mocks.parseSnapshot.mockReturnValue({});
-  await store.open(new Blob(['an export with none saved']));
-  expect(store.gameFavourites).toBeNull();
-
-  mocks.parseSnapshot.mockReturnValue(SAVED);
-  await store.open(new Blob(['the export']));
-  await store.clear();
-  expect(store.gameFavourites).toBeNull();
-});
-
-test('the rows name the phone they were read off, and none where they are a file’s, the kept copy’s or gone', async () => {
   const store = new InventoryStore(phones);
   const read = () => store.read(phone(async () => bytes('the export'), 'A').phone);
 
-  await read();
-  expect(store.readFrom).toBe('A');
+  const said = {
+    serial: 'A',
+    trainer: { name: 'Alice' },
+    exportedOn: new Date(2026, 10, 23),
+    gameFavourites: [{ name: 'Big', query: 'xxl' }],
+  };
 
-  // Another phone with no export leaves the rows of the first on show, and they are still not its own.
+  await read();
+  expect(store.onPhone).toEqual(said);
+
+  // Another phone with no export leaves what the first one's said, which is still not of its own game.
   await phones.hold(phone(() => Promise.reject(new Error('no such file')), 'B').phone);
   await landed(store);
   expect(store.status.state).toBe('failed');
-  expect(store.readFrom).toBe('A');
+  expect(store.onPhone).toEqual(said);
 
   await store.open(new Blob(['a file']));
-  expect(store.readFrom).toBeNull();
+  expect(store.onPhone).toBeNull();
 
   await read();
-  expect(store.readFrom).toBe('A');
-  expect((await kept([{ dex: 25 }])).readFrom).toBeNull();
+  expect((await kept([{ dex: 25 }])).onPhone).toBeNull();
 
+  // Put back over itself, and then a site backup's in its place.
+  await store.restore();
+  expect(store.onPhone).toEqual(said);
+  await store.restored(true);
+  expect(store.onPhone).toBeNull();
+
+  await read();
   await store.clear();
-  expect(store.readFrom).toBeNull();
+  expect(store.onPhone).toBeNull();
 });
 
-test('the kept copy put back over the read it is of still names the phone, and another one put over it does not', async () => {
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
-  vi.setSystemTime(new Date(2026, 10, 23, 9));
+test('a read another tab kept says nothing of the phone read here before it, which it may be a newer one of', async () => {
+  const { first, second } = tabs();
 
-  const store = new InventoryStore(phones);
-  await store.read(phone(async () => bytes('the export'), 'A').phone);
-  await store.written;
+  await first.read(phone(async () => bytes('the export'), 'A').phone);
+  await vi.waitFor(() => expect(second.rows).not.toBeNull());
+  expect(first.onPhone?.serial).toBe('A');
 
-  // As once a file of another trainer's is turned down.
-  await store.restore();
-  expect(store.rows).not.toBeNull();
-  expect(store.readFrom).toBe('A');
-
-  // As another tab reads its own meanwhile.
-  vi.setSystemTime(new Date(2026, 10, 23, 10));
-
-  const other = new InventoryStore(new PhoneStore());
-  await other.read(phone(async () => bytes('another export'), 'B').phone);
-  await other.written;
-  await store.restore();
-  expect(store.readAt).toBe(other.readAt);
-  expect(store.readFrom).toBeNull();
+  mocks.rowsOf.mockReturnValue([{ dex: 150 }]);
+  await second.read(phone(async () => bytes('a newer export'), 'A').phone);
+  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 150 }]));
+  expect(first.onPhone).toBeNull();
 });
 
 test('an opened export is kept the same way', async () => {
@@ -1619,18 +1603,11 @@ test('a kept export is parsed in a Worker, and the rows it answers with land', a
   const next = new InventoryStore(new PhoneStore());
   await next.restore();
 
-  const read = {
-    rows: [{ dex: 25 }],
-    trainer: { name: 'Alice' },
-    exportedOn: new Date(2026, 10, 23),
-    gameFavourites: [{ name: 'Big', query: 'xxl' }],
-  };
-  expect(answered).toHaveBeenCalledExactlyOnceWith(read);
+  const shown = { rows: [{ dex: 25 }], trainer: { name: 'Alice' }, exportedOn: new Date(2026, 10, 23) };
+  expect(answered).toHaveBeenCalledExactlyOnceWith({ ...shown, gameFavourites: [{ name: 'Big', query: 'xxl' }] });
   expect(mocks.parseSnapshot, 'once, in the Worker').toHaveBeenCalledExactlyOnceWith('the export');
 
-  const { rows, trainer, exportedOn, gameFavourites } = next;
-
-  expect({ rows, trainer, exportedOn, gameFavourites }).toStrictEqual(read);
+  expect(next).toMatchObject(shown);
   expect(terminate).toHaveBeenCalledOnce();
 });
 
