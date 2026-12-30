@@ -186,6 +186,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **HUD, banner and band:** The battle screen's names, CP, shields and HP bars; the "X used Y!" line; the strip read by
   OCR.
 - **Lead and bench:** The Pokémon in play, and the two waiting to switch in.
+- **Locked:** Of a party card's second charged move, that it has not been unlocked, so the Pokémon has one charged move.
+  Not a move whose row on the card's panel went unread.
 - **Meta:** PvPoke's rankings, used to narrow the moves an opponent is assumed to have.
 - **Overlay:** PGSharp's star, toolbar and timer drawn over the game, which readers must ignore.
 - **Party card:** One of the three Pokémon on the party screen.

@@ -176,6 +176,58 @@ test('reads the moves of a proven panel whose types went unread', async () => {
   expect(await readPanel(held, DATA, null, read)).toBeUndefined();
 });
 
+/** `image` with the rows of pixels from `from` to `to`, in widths, cut out and everything below drawn up over them. */
+function cut(image: Image, from: number, to: number): Image {
+  const data = image.data.slice();
+  const [start, end] = [from, to].map((widths) => Math.round(widths * image.width) * image.width * 4);
+
+  data.copyWithin(start ?? 0, end ?? 0);
+
+  return { ...image, data };
+}
+
+// No capture of a one-move panel free of a trainer's name being on hand, a two-move one a move's row shorter:
+// Metagross's without Earthquake's, and Xerneas's without Moonblast's and its caption's, which leaves Close Combat's
+// caption making it as tall as a panel of two moves.
+test.each([
+  ['menu-pixel8-held-metagross', [0.6045, 0.6715], { fast: 'Shadow Claw', charged: ['Meteor Mash'] }],
+  ['menu-pixel8-held-xerneas', [0.4035, 0.5375], { fast: 'Geomancy', charged: ['Close Combat'] }],
+] as const)('reads the second charged move locked off %s with the rows %o cut out', async (name, [from, to], moves) => {
+  const species = name.endsWith('xerneas') ? 'Xerneas' : 'Metagross';
+
+  expect(await readPanel(cut(fixture(name), from, to), DATA, species)).toEqual({ species, ...moves, locked: true });
+});
+
+// The other charged move's row on the panel and OCR missing it: Metagross's Earthquake, and either of Xerneas's, whose
+// captions are rows without a move.
+test.each([
+  ['menu-pixel8-held-metagross', 'Metagross', /Earthquake/, 'Shadow Claw', 'Meteor Mash'],
+  ['menu-pixel8-held-xerneas', 'Xerneas', /Close Combat/, 'Geomancy', 'Moonblast'],
+  ['menu-pixel8-held-xerneas', 'Xerneas', /Moonblast/, 'Geomancy', 'Close Combat'],
+])('takes no move of %s for locked where OCR missed its row', async (name, species, missed, fast, charged) => {
+  const read = misreading((lines) => lines.filter((line) => !missed.test(line.text)));
+
+  expect(await readPanel(fixture(name), DATA, species, read)).toEqual({ species, fast, charged: [charged] });
+});
+
+// Earthquake's row drawn black from its icon to its power, and so under 40% white, as a long energy bar's is on a frame
+// off the video: the panel is found as ending above it, at the height of a panel of one move, but its right margin runs
+// on past the row.
+test('takes no move for locked where the panel found stops short of its foot', async () => {
+  const held = fixture('menu-pixel8-held-metagross');
+  const data = held.data.slice();
+
+  for (let y = 620; y < 665; y++) {
+    data.fill(0, (y * held.width + 80) * 4, (y * held.width + 978) * 4);
+  }
+
+  expect(await readPanel({ ...held, data }, DATA, 'Metagross')).toEqual({
+    species: 'Metagross',
+    fast: 'Shadow Claw',
+    charged: ['Meteor Mash'],
+  });
+});
+
 /**
  * Metagross's panel read as the Mega Mewtwo Y's #1037 comes from, no capture of one at the screencap's size being on
  * hand: Psychic alone, its three moves' rows reading `fast`, `first` and `second`, and a fourth row reading `fourth`
@@ -232,6 +284,27 @@ test.each([
     species: 'Mega Mewtwo Y',
     fast: 'Psycho Cut',
     charged: ['Focus Blast', 'Psystrike', 'Future Sight+'],
+  });
+});
+
+// Metagross's panel lists three moves, as a Mega's of one charged move does: its fast move, that one and its mega move.
+test("reads a Mega's second charged move locked beside its mega move", async () => {
+  const read = misreading((lines) =>
+    lines.map((line) => ({
+      ...line,
+      text: line.text
+        .replace('Steel', '')
+        .replace('Shadow Claw', 'Psycho Cut')
+        .replace('Meteor Mash', 'Psystrike')
+        .replace('Earthquake', 'Future Sight+'),
+    })),
+  );
+
+  expect(await readPanel(fixture('menu-pixel8-held-metagross'), DATA, 'Mewtwo', read)).toEqual({
+    species: 'Mega Mewtwo Y',
+    fast: 'Psycho Cut',
+    charged: ['Psystrike', 'Future Sight+'],
+    locked: true,
   });
 });
 

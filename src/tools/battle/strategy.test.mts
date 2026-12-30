@@ -591,9 +591,9 @@ test('tells which slot is out by the charged moves its card was read with', () =
 });
 
 /**
- * One charged move read is no surer than the species, a row OCR missed looking the same as a second move locked: Kyogre
- * read with Surf alone may hold Blizzard and counters Salamence by it, and Mamoswine read with Avalanche alone may hold
- * Stone Edge.
+ * One charged move read of a card not known to have its second locked is no surer than the species, OCR having missed
+ * the other's row: Kyogre read with Surf alone may hold Blizzard and counters Salamence by it, and Mamoswine read with
+ * Avalanche alone may hold Stone Edge.
  */
 test('judges a card read with one charged move by every one its species can hold', () => {
   const one = (species: string, charged: string[]) => ({ species, cp: null, moves: { fast: null, charged } });
@@ -610,6 +610,44 @@ test('judges a card read with one charged move by every one its species can hold
   const nickname = { species: null, cp: null, moves: { fast: null, charged: ['Avalanche'] } };
 
   expect(activeOf(DATA, [nickname, ...cards(['Mamoswine'])], new Set(), ['Stone Edge'])).toBe(0);
+});
+
+/**
+ * One charged move read and the second locked is all the card has: the Zamazenta, Kyogre and Dragonite of a recorded
+ * GBL set, whose Dragonite holds Outrage alone where its species can hold Hurricane and Draco Meteor, each a harder hit
+ * on one of the two opponents it was sent in against.
+ */
+test('judges a card whose second charged move is locked by the one it has', () => {
+  const card = (species: string | null, charged: string[], locked?: true) => ({
+    species,
+    cp: null,
+    moves: { fast: null, charged, ...(locked && { locked }) },
+  });
+  const party = (locked?: true) => [
+    card('Zamazenta', ['Close Combat'], locked),
+    card('Kyogre', ['Hydro Pump', 'Avalanche']),
+    card('Dragonite', ['Outrage'], locked),
+  ];
+  const against = (species: string, locked?: true) => nextOut(DATA, party(locked), new Set([0]), { species });
+
+  expect(against('Passimian')?.why).toBe("safe from Passimian's moves, and hits hardest (Hurricane)");
+  expect(against('Passimian', true)).toEqual({
+    slot: 1,
+    why: "safe from Passimian's moves, and hits hardest (Hydro Pump)",
+  });
+  expect(against('Goodra')?.why).toBe("none safe from Goodra's moves; hits hardest (Draco Meteor)");
+  expect(against('Goodra', true)).toEqual({ slot: 2, why: "none safe from Goodra's moves; hits hardest (Outrage)" });
+
+  // Kyogre with Surf alone has no Blizzard to counter Salamence by, and Mamoswine with Avalanche alone is not the one
+  // out with Stone Edge under its button.
+  const kyogre = [...cards(['Tyranitar']), card('Kyogre', ['Surf'], true)];
+
+  expect(counterOf(DATA, kyogre, 0, { species: 'Tyranitar' }, new Set(), { species: 'Salamence' })).toBe(undefined);
+  expect(activeOf(DATA, [card('Mamoswine', ['Avalanche'], true)], new Set(), ['Stone Edge'])).toBe(undefined);
+
+  // A nickname read so can be checked by its one move, with no species to go on.
+  expect(activeOf(DATA, [card(null, ['Avalanche'], true)], new Set(), ['Stone Edge'])).toBe(undefined);
+  expect(activeOf(DATA, [card(null, ['Avalanche'], true)], new Set(), ['Avalanche'])).toBe(0);
 });
 
 test('a counter says why it was switched to', () => {

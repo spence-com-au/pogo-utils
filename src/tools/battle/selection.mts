@@ -19,6 +19,7 @@ import { fold, ocr, type Line } from '../../core/ocr.mts';
 import { crop, rgb, type Image } from '../../core/png.mts';
 import { around, BOTTOM, down, place, tall, TOP, type Area, type Point, type Size } from './layout.mts';
 import { FINGER, onParty, SAMPLE } from './menus.mts';
+import { type CardMoves } from './party.mts';
 import { fielded, formsOf, isMegaMove } from './strategy.mts';
 
 /** The search field, tapped right of its middle, which is inside it whether or not a search has drawn `<` before it. */
@@ -109,6 +110,9 @@ const PANEL = 0.4;
 const RULE = 0.01;
 const PANEL_TALL = 0.15;
 
+/** Whether the pixel at a point is the panel's own white. */
+const isWhite = (image: Image, x: number, y: number) => rgb(image, x, y).every((c) => c >= WHITE);
+
 function panelBand(image: Image): { top: number; height: number } | undefined {
   const bottom = Math.round(down(BAR, BOTTOM, image) * image.height);
   const step = Math.max(1, Math.round(image.width / 120));
@@ -121,7 +125,7 @@ function panelBand(image: Image): { top: number; height: number } | undefined {
     let all = 0;
 
     for (let x = 0; y < bottom && x < image.width; x += step, all++) {
-      white += rgb(image, x, y).every((c) => c >= WHITE) ? 1 : 0;
+      white += isWhite(image, x, y) ? 1 : 0;
     }
 
     // A run past its gap is closed before this row can start another.
@@ -140,10 +144,51 @@ function panelBand(image: Image): { top: number; height: number } | undefined {
 }
 
 /**
+ * A panel's rows, in widths: under its types and the rule, `TYPES_TALL` together, each is `MOVE_ROW` tall, the last
+ * centred `LAST_ROW` above the panel's foot. A move's has its type's icon at the left. The caption under a move with a
+ * stat change, `DEFENSE DROP`, is a row as tall, indented past the icons, so a panel of one move and its caption is as
+ * tall as one of two moves. The icon is looked for on its ring, either side of the white glyph in its middle, and the
+ * panel's top and foot down its right margin, clear of everything drawn on it, by where it gives way to the dimmed
+ * screen, nothing of which is as light as `DIMMED`. The four committed captures and the six panels in the video of two
+ * GBL sets on a Pixel 4 XL all come to within 0.03 of a whole number of rows.
+ */
+const TYPES_TALL = 0.1175;
+const MOVE_ROW = 0.067;
+const LAST_ROW = 0.0475;
+const ICON_RING = [0.032, 0.076];
+const MARGIN_X = 0.982;
+const DIMMED = 220;
+
+/**
+ * How many moves the panel at `band` lists, whether or not OCR read them. Its height is taken down its margin rather
+ * than from `band`, which a row under `PANEL` white, as a long energy bar's is on a frame off the video, cuts short at
+ * about the height of a panel a move shorter.
+ */
+function movesListed(image: Image, band: { top: number; height: number }): number {
+  const { width } = image;
+  const onPanel = (y: number) => rgb(image, MARGIN_X * width, y).every((c) => c >= DIMMED);
+  const middle = band.top + Math.floor(band.height / 2);
+  let [top, foot] = [middle, middle];
+
+  while (onPanel(top - 1)) {
+    top--;
+  }
+
+  while (onPanel(foot)) {
+    foot++;
+  }
+
+  const rows = Math.max(0, Math.round(((foot - top) / width - TYPES_TALL) / MOVE_ROW));
+  const centres = Array.from({ length: rows }, (_, row) => foot - (LAST_ROW + row * MOVE_ROW) * width);
+
+  return centres.filter((y) => ICON_RING.some((x) => !isWhite(image, x * width, y))).length;
+}
+
+/**
  * A card's Pokémon as its panel shows it: the species its search proved or its types and moves name, where they name
  * one, and its moves.
  */
-export interface Panel extends Moves {
+export interface Panel extends CardMoves {
   species: string | null;
 }
 
@@ -151,12 +196,12 @@ const same = (a: readonly string[], b: ReadonlySet<string>) => a.length === b.si
 
 /**
  * What the panel on `image`, a screenshot taken while a Pokémon is held, says of it: its fast move and charged moves,
- * and its species. `species` is the Pokémon's where a search by its dex number found it, and its moves are matched
- * among that species' own whatever types were read: a type OCR missed leaves the moves read to fit another, a Metagross
- * whose Steel went unread holding Shadow Claw and Psychic as Mew does. Null, the moves are matched among every move and
- * name the species: the one whose forms of the panel's types hold them all. A Pokémon whose moves two species of its
- * types can hold is named by neither, and one whose moves no form of its types holds, by none. Undefined where no panel
- * is drawn, its moves went unread, or, `species` being null, its types did.
+ * whether its second charged move is locked, and its species. `species` is the Pokémon's where a search by its dex
+ * number found it, and its moves are matched among that species' own whatever types were read: a type OCR missed leaves
+ * the moves read to fit another, a Metagross whose Steel went unread holding Shadow Claw and Psychic as Mew does. Null,
+ * the moves are matched among every move and name the species: the one whose forms of the panel's types hold them all.
+ * A Pokémon whose moves two species of its types can hold is named by neither, and one whose moves no form of its types
+ * holds, by none. Undefined where no panel is drawn, its moves went unread, or, `species` being null, its types did.
  */
 export async function readPanel(
   image: Image,
@@ -222,16 +267,20 @@ export async function readPanel(
 
   // Matched among every move there is: read again among the moves of the species they name, which affords slack the
   // whole list cannot, for a row the first pass lost. A Mega's mega move is neither of its two charged moves.
-  const taught = moves.charged.filter((move) => !isMegaMove(data, move));
+  const taught = ({ charged }: Moves) => charged.filter((move) => !isMegaMove(data, move)).length;
 
-  if (species === null && named !== null && (moves.fast === null || taught.length < 2)) {
+  if (species === null && named !== null && (moves.fast === null || taught(moves) < 2)) {
     moves = await movesAmong(of(named));
     named = speciesOf(moves);
   }
 
+  // The one charged move read is all it has where the panel lists only that, a Mega's mega move where it has one, and
+  // the fast move every panel does.
+  const locked = taught(moves) === 1 && movesListed(image, band) === moves.charged.length + 1;
+
   return (species === null && types.size === 0) || (moves.fast === null && moves.charged.length === 0)
     ? undefined
-    : { species: named, ...moves };
+    : { species: named, ...moves, ...(locked && { locked }) };
 }
 
 /** What reading a card needs of the phone, as the `Phone` in `phone.mts` gives it. */
