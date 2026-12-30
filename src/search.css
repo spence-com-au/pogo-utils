@@ -611,8 +611,8 @@ body[data-page='search'] {
 
   /**
    * The row beneath the string: *Compact*, how many Pokémon match and *Clear*, and before *Clear* the way back to the
-   * start of the results while that is out of sight. Flowed and gapped rather than justified, as *Clear* keeps itself to
-   * the far end.
+   * start of the results while that is out of sight. Flowed and gapped rather than justified, as *Clear* keeps itself
+   * to the far end.
    */
 
   .output .meta {

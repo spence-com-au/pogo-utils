@@ -27,7 +27,7 @@ beforeEach(() => {
   rows = ROWS;
 });
 
-/** What the row of buttons under the box says of `search` that is not on a button, and whether it is read out. */
+/** What the row of buttons under the box says of `tree` that is not on a button, and whether it is read out. */
 function counted(tree: Search) {
   const page = drawn(h(SearchPage, { query: toFragment({ ...emptyState(), tree }) }));
 
