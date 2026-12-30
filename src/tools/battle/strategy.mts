@@ -202,7 +202,7 @@ export function chargedOf(form: Form, moveset?: Moveset): string[] {
  * one where the panel shows the second locked, and a Mega's mega move beside them where that was read too, which is
  * neither of the two. One read alone of a card not `locked` is no surer than its species, OCR having missed the other.
  */
-const ownMoves = (data: GameData, { moves }: Card) =>
+export const ownMoves = (data: GameData, { moves }: Card) =>
   moves && (moves.locked || moves.charged.filter((move) => !isMegaMove(data, move)).length >= MOVES_HELD)
     ? moves.charged
     : undefined;
