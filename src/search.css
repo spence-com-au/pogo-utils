@@ -1182,7 +1182,7 @@ body[data-page='search'] {
    */
 
   .sending {
-    --top: max(16px, 50dvh - 308px);
+    --top: max(16px, 50dvh - 334px);
 
     width: min(400px, calc(100vw - 32px));
     max-height: calc(100dvh - var(--top) - 16px);
@@ -1220,7 +1220,8 @@ body[data-page='search'] {
 
   /**
    * While filters are picked, the list leaves room for the most that is said around it, `340px` with the space outside
-   * the dialog, so that no tick puts the buttons out of reach in a short window.
+   * the dialog, so that no tick puts the buttons out of reach in a short window. In one under 430px tall it stays at
+   * 90px, and under about 360px the dialog scrolls.
    */
 
   .sending fieldset {
