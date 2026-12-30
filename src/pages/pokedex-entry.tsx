@@ -219,12 +219,12 @@ const Tiles = ({
 
 /** What the reader last picked in an entry. Each part is absent until they pick one. */
 interface Picked {
-  /** The mode and the species it was picked in, since a step to another starts afresh. */
-  at: string;
-
   form?: string;
   tile?: string;
   gender?: Gender;
+
+  /** The mode and the species it was picked in, since a step to another starts afresh. */
+  at: string;
 }
 
 /**

@@ -10,12 +10,13 @@
 
 import type { Form, GameData } from '../core/game-master.mts';
 import { wornTitles } from '../search/costumes.js';
+import { NEVER_TRADED, TRADED_MYTHICALS } from '../search/terms.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { declaredAsForms, HUNTS, type Entry, type HuntId } from './entries.js';
 import { ICON_BASE, spriteOf, type Icons } from './icons.js';
 import type { Marks } from './marks.js';
 import { placeOf } from './owned.js';
-import { sprites } from './pictures.js';
+import { pictureFrom, sprites } from './pictures.js';
 
 export type Gender = 'male' | 'female';
 
@@ -84,22 +85,13 @@ function lookOf(entry: Entry, key: string, data: GameData, icons: Icons): Look {
   }
 
   const only = genderIn(key) ?? found.onlyGender;
-  const { icon, shiny: ownShiny } = found;
 
   return {
     types: found.types,
     genders: found.genderless ? [] : only === undefined ? BOTH : [only],
     battleOnly: found.battleOnly ?? false,
     hasShadow: found.moves.some(({ name }) => name === 'Frustration'),
-    picture: (shiny, gender) => {
-      if (icon === null) {
-        return spriteOf(dex, shiny, { [dex]: data.speciesIcons[dex] ?? null });
-      }
-
-      const art = (gender === 'female' ? data.femaleIcons[icon] : undefined) ?? { icon, shiny: ownShiny };
-
-      return ICON_BASE + (shiny && art.shiny !== null ? art.shiny : art.icon);
-    },
+    picture: (shiny, gender) => pictureFrom(found, { dex, shiny, gender }, data),
   };
 }
 
@@ -155,14 +147,11 @@ export const PLAIN = 'normal';
 /** What the game calls each Mega's tile, by its `Form.tempEvolution`. */
 const MEGA_LABELS: Readonly<Record<number, string>> = { 1: 'Mega', 2: 'Mega X', 3: 'Mega Y', 4: 'Primal' };
 
-/**
- * Whether the game never trades a species, so none can be Lucky: every Mythical but Meltan and Melmetal, and Zygarde
- * and Eternatus. `tradeable` in `search/terms.ts` says where the list is from.
- */
-const isUntradeable = ({ constant, categories }: Entry) =>
+/** Whether the game never trades a species, so none can be Lucky. */
+const isUntradeable = ({ name, categories }: Entry) =>
   categories.includes('mythical')
-    ? !['MELTAN', 'MELMETAL'].includes(constant)
-    : ['ZYGARDE', 'ETERNATUS'].includes(constant);
+    ? !TRADED_MYTHICALS.includes(name.toLowerCase())
+    : NEVER_TRADED.includes(name.toLowerCase());
 
 const huntLabel = (hunt: HuntId) => HUNTS.find(({ id }) => id === hunt)?.label ?? hunt;
 

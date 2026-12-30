@@ -7,6 +7,33 @@ import type { GameData } from '../core/game-master.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { ICON_BASE, spriteOf, type Icons } from './icons.js';
 
+/** A form's or a costume's artwork in `pogo_assets`, with no `icon` where the game has none of its own for it. */
+interface Artwork {
+  icon: string | null;
+  shiny: string | null;
+}
+
+/**
+ * The picture of a Pokémon with this artwork, in its shiny colouring where there is one, and in the one both genders
+ * share unless the female has her own.
+ *
+ * A form with no artwork of its own draws its species' only where the game has nothing finer: each of Scatterbug's
+ * patterns is the one render, where Ultra Necrozma drawn as the plain species would be the wrong Pokémon.
+ */
+export function pictureFrom(
+  artwork: Artwork,
+  { dex, shiny, gender }: { dex: number; shiny: boolean; gender: Row['gender'] },
+  { speciesIcons, femaleIcons = {} }: Pick<GameData, 'speciesIcons'> & Partial<Pick<GameData, 'femaleIcons'>>,
+): string | null {
+  if (artwork.icon === null) {
+    return spriteOf(dex, shiny, { [dex]: speciesIcons[dex] ?? null });
+  }
+
+  const drawn = (gender === 'female' ? femaleIcons[artwork.icon] : undefined) ?? artwork;
+
+  return ICON_BASE + (shiny && drawn.shiny !== null ? drawn.shiny : drawn.icon);
+}
+
 /**
  * Each Pokémon's picture: its own form's, or its costume's, in its shiny colouring where it is shiny and the game has
  * one, and the species' where the game data has no such form. A costume is looked for among the forms first, where the
@@ -38,7 +65,7 @@ export function sprites(
     Partial<Pick<GameData, 'gigantamaxIcons' | 'femaleIcons'>>,
   icons: Icons,
 ): (row: Row) => string | null {
-  const byName = new Map<string, { icon: string | null; shiny: string | null }>();
+  const byName = new Map<string, Artwork>();
 
   for (const form of forms) {
     const key = `${form.dex} ${form.form ?? ''}`;
@@ -91,15 +118,7 @@ export function sprites(
       return spriteOf(row.dex, row.shiny, icons);
     }
 
-    // A form with no artwork of its own draws its species' only where the game has nothing finer: each of Scatterbug's
-    // patterns is the one render, where Ultra Necrozma drawn as the plain species would be the wrong Pokémon.
-    if (art.icon === null) {
-      return spriteOf(row.dex, row.shiny, { [row.dex]: speciesIcons[row.dex] ?? null });
-    }
-
-    const { icon, shiny } = (row.gender === 'female' ? femaleIcons[art.icon] : undefined) ?? art;
-
-    return ICON_BASE + (row.shiny && shiny !== null ? shiny : icon);
+    return pictureFrom(art, { dex: row.dex, shiny: row.shiny, gender: row.gender }, { speciesIcons, femaleIcons });
   };
 }
 

@@ -22,8 +22,9 @@ hand because that file does not have them, each with the source it was read off 
 - **The precedence rule** the whole of `src/search/clauses.ts` rests on: a `,` binds tighter than an `&`.
 - **The negation caveats**: `MISHANDLED` in the same file, the IV, mega level and buddy level terms whose negation the
   game gets wrong, read off SearchPhrases and the Reddit thread it cites for the buddy level.
-- **The species that cannot be traded**: the `tradeable` built-in filter in `BUILT_IN_FILTERS` in `src/search/terms.ts`,
-  which rules out Zygarde, Eternatus and every Mythical but Meltan and Melmetal.
+- **The species that cannot be traded**: `NEVER_TRADED` and `TRADED_MYTHICALS` in `src/search/terms.ts`, which the
+  `tradeable` built-in filter and the Pokédex's Lucky tiles read: Zygarde, Eternatus and every Mythical but Meltan and
+  Melmetal.
 
 The job ends on a report and a wait. Every source but the game master is a page written for people, and its claims need
 judging before any of them reaches the code.
