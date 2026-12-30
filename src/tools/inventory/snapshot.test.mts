@@ -679,7 +679,7 @@ test('a numbered costume says whether it can evolve, and no costume or one named
 test('the trainer comes off the account block, and is null where the export leaves one out or names none', () => {
   // The real export carries `account.name`; the fixture snapshot is older, with no `account`, so the trainer is null.
   expect(trainerOf(SNAPSHOT)).toBeNull();
-  expect(trainerOf({ ...SNAPSHOT, account: { name: '0xNULL' } })).toEqual({ name: '0xNULL' });
+  expect(trainerOf({ ...SNAPSHOT, account: { name: 'Alice' } })).toEqual({ name: 'Alice' });
 
   // An empty name is nothing answered, not a nameless trainer, since the export only reaches this once a sign-in has.
   expect(trainerOf({ ...SNAPSHOT, account: { name: '' } })).toBeNull();

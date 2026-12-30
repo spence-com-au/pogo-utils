@@ -134,7 +134,7 @@ afterEach(() => {
 
 test('a read reaches the phone for the export, converts it, and lands the rows', async () => {
   const rows = [{ dex: 25 }, { dex: 1 }];
-  const snapshot = { box: [], account: { name: '0xNULL' } };
+  const snapshot = { box: [], account: { name: 'Alice' } };
 
   mocks.parseSnapshot.mockReturnValue(snapshot);
   mocks.gameData.mockResolvedValue({ forms: [] });
@@ -151,7 +151,7 @@ test('a read reaches the phone for the export, converts it, and lands the rows',
   expect(store.rows).toStrictEqual(rows);
 
   // The trainer is read off the same parsed snapshot as the rows, through the real `trainerOf`.
-  expect(store.trainer).toEqual({ name: '0xNULL' });
+  expect(store.trainer).toEqual({ name: 'Alice' });
   expect(store.status).toStrictEqual({ state: 'idle' });
 });
 
@@ -164,12 +164,12 @@ test('an export older than the account block lands without a trainer', async () 
 });
 
 test('clear forgets the trainer along with the rows', async () => {
-  mocks.parseSnapshot.mockReturnValue({ account: { name: '0xNULL' } });
+  mocks.parseSnapshot.mockReturnValue({ account: { name: 'Alice' } });
 
   const store = new InventoryStore(phones);
   await store.read(phone(async () => bytes('the export')).phone);
 
-  expect(store.trainer).toEqual({ name: '0xNULL' });
+  expect(store.trainer).toEqual({ name: 'Alice' });
 
   await store.clear();
   expect(store.trainer).toBeNull();
@@ -1538,12 +1538,12 @@ test('a kept export is parsed in a Worker, and the rows it answers with land', a
     },
   );
 
-  mocks.parseSnapshot.mockReset().mockReturnValue({ account: { name: '0xNULL' }, time: '2026-11-23 10:00:00 AEDT' });
+  mocks.parseSnapshot.mockReset().mockReturnValue({ account: { name: 'Alice' }, time: '2026-11-23 10:00:00 AEDT' });
 
   const next = new InventoryStore(new PhoneStore());
   await next.restore();
 
-  const read = { rows: [{ dex: 25 }], trainer: { name: '0xNULL' }, exportedOn: new Date(2026, 10, 23) };
+  const read = { rows: [{ dex: 25 }], trainer: { name: 'Alice' }, exportedOn: new Date(2026, 10, 23) };
   expect(answered).toHaveBeenCalledExactlyOnceWith(read);
   expect(mocks.parseSnapshot, 'once, in the Worker').toHaveBeenCalledExactlyOnceWith('the export');
   expect({ rows: next.rows, trainer: next.trainer, exportedOn: next.exportedOn }).toStrictEqual(read);
