@@ -281,7 +281,7 @@ function atom<T>(
 }
 
 /** The most one IV can be. */
-const MOST_IV = 15;
+export const MOST_IV = 15;
 
 const IV = numberRangeUpTo(MOST_IV, 'One IV');
 

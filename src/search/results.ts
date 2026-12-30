@@ -24,11 +24,11 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 import { formTitle } from '../pokemon/forms.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { unnamed, withoutHiddenPower, type Verdict } from './judge.js';
-import { ivTotal, unquoted } from './atoms.js';
+import { ivTotal, MOST_IV, unquoted } from './atoms.js';
 import { expanded, isReference, type Lookup } from './filters.js';
 import { RANGES_BY_ID, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafLabel, leafText, type AtomLeaf, type Leaf, type Node } from './tree.js';
-import type { Sort, SortKey } from './view.js';
+import { sortOf, type Sort, type SortKey } from './view.js';
 
 /**
  * Where the sort was kept before the link carried it. Nothing reads it now: a link without a sort opens in Recent
@@ -104,6 +104,36 @@ const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
   // Every Pokémon is one of its own, so Count leaves them to the keys after it.
   count: () => 0,
 };
+
+/** A level as the game counts them, in halves: `40`, `40.5`. */
+export const levelText = (level: number) => String(Math.round(level * 2) / 2);
+
+/** The sort figure of each order that goes by a number. IVs is the three added up, out of the most they can make. */
+const FIGURES: Partial<Record<Sort, (row: Row) => string>> = {
+  hp: ({ hp }) => String(hp),
+  cp: ({ cp }) => String(cp),
+  iv: (row) => `${ivTotal(row)}/${3 * MOST_IV}`,
+  level: ({ level }) => levelText(level),
+};
+
+/** A sort figure: the number, and the word for it, as in `CP 764`. */
+export interface Figure {
+  label: string;
+  text: string;
+}
+
+/** The sort figure of `row`: that of the first key of `sort` to go by a number, or null where none does. */
+export function sortedBy(row: Row, sort: readonly SortKey[]): Figure | null {
+  for (const { by } of sort) {
+    const text = FIGURES[by]?.(row);
+
+    if (text !== undefined) {
+      return { label: sortOf(by).label, text };
+    }
+  }
+
+  return null;
+}
 
 /** The comparison `key` makes of two Pokémon, the other way round where it is reversed. */
 export const compare = ({ by, reversed }: SortKey) =>
