@@ -139,6 +139,18 @@ test('an event without a name is named, `escape(ev.name)` otherwise throwing a b
   ]);
 });
 
+test('an entry with no type or heading is named, the search otherwise throwing for every event', () => {
+  const untyped = event({ eventType: undefined as unknown as string, heading: 7 as unknown as string });
+
+  expect(eventProblems([untyped])).toEqual([
+    "an-event: no eventType — the page's search reads one",
+    "an-event: no heading — the page's search reads one",
+  ]);
+
+  // As the vend writes a feed event that came without a heading, and may adopt it.
+  expect(eventProblems([event({ heading: '' })])).toEqual([]);
+});
+
 test('an eventID an earlier entry has is named, the later entry overriding it in both merges', () => {
   expect(eventProblems([event(), event({ name: 'The Same Event Again' })])).toEqual([
     'an-event: an earlier entry has this eventID, which this one would silently override',

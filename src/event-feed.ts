@@ -104,6 +104,9 @@ export function datesOf(events: readonly Pick<FeedEvent, 'eventID' | 'start' | '
   return new Map(events.map(({ eventID, start, end }) => [eventID, { start, end }] as const));
 }
 
+/** A feed field as text, empty where the feed sent anything else. */
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+
 /**
  * The feed as this repository keeps it: every event cut down to the fields it reads, ordered by `eventID`, with any
  * `start` or `end` the upstream has nulled since filled in from `previous` — keyed by `eventID`, as `datesOf` builds
@@ -122,6 +125,10 @@ export function datesOf(events: readonly Pick<FeedEvent, 'eventID' | 'start' | '
  * for either merge to key on, both `mergeEvents` and `build-ics.mts` keying a `Map` on it; and one whose `name` is not
  * a string throws in `ics.mts`'s `escape`, failing every build, and in the page's search, both calling string methods
  * on it. The previous copy is committed, so a refusal here leaves the pages serving what they already held.
+ *
+ * A missing type is not worth that, since a refusal holds back every other event with it. So an `eventType` that is
+ * empty or not a string becomes the feed's own generic one, `event`, and a `heading` that is not a string an empty one,
+ * which the page draws as the type.
  */
 export function vendable(raw: unknown, previous: ReadonlyMap<string, FeedDates> = new Map()): FeedEvent[] {
   if (!Array.isArray(raw) || raw.length === 0) {
@@ -146,8 +153,8 @@ export function vendable(raw: unknown, previous: ReadonlyMap<string, FeedDates> 
     return {
       eventID: ev.eventID,
       name: ev.name,
-      eventType: ev.eventType,
-      heading: ev.heading,
+      eventType: text(ev.eventType) || 'event',
+      heading: text(ev.heading),
       link: ev.link,
       image: ev.image,
       start: ev.start ?? held?.start ?? null,

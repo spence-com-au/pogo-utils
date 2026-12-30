@@ -229,6 +229,24 @@ test('an event whose name is not a string is refused, the calendar and the searc
   expect(() => vendable([upstream('ok-2026'), upstream('x', { name: 42 })])).toThrow(/name/);
 });
 
+test('an event with no type is vended under the generic one, and one with no heading under an empty one', () => {
+  // Kept rather than refused, the event being real and only its label missing. A number goes the same way, as the
+  // search and the calendar both call string methods on what they are given.
+  const typed = vendable([
+    upstream('a-both', { eventType: undefined, heading: undefined }),
+    upstream('b-numbers', { eventType: 7, heading: 7 }),
+    upstream('c-no-type', { eventType: null }),
+    upstream('d-no-heading', { heading: null }),
+  ]).map(({ eventType, heading }) => [eventType, heading]);
+
+  expect(typed).toEqual([
+    ['event', ''],
+    ['event', ''],
+    ['event', 'Community Day'],
+    ['community-day', ''],
+  ]);
+});
+
 test('a zoned end has passed once its instant has', () => {
   const end = '2026-09-27T08:00:00.000Z';
 

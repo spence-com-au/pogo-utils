@@ -14,7 +14,7 @@ import {
 import { LOCALE } from './locale.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
-import type { StampedEvent } from './event-feed.js';
+import { vendable, type StampedEvent } from './event-feed.js';
 
 let storage: FakeStorage;
 
@@ -470,6 +470,22 @@ test('the search finds an event by its type and by the countries the Map has pla
   // As before the index has loaded, or where it could not be.
   expect(found('japan', { routeIndex: {} })).toEqual([]);
   expect(found('regional', { routeIndex: {} })).toEqual(['museum', 'rally']);
+});
+
+/** A search reads every event the page holds, so one the feed gave no type would stop it for all of them. */
+test.each([
+  ['no type or heading', {}],
+  ['a number for each', { eventType: 7, heading: 7 }],
+])('a search misses an event vended with %s, and its name finds it', (_, over) => {
+  const prefs = loadPrefs();
+  const odd = { ...feedEvent('odd', { name: 'Raid Day' }), eventType: undefined, heading: undefined, ...over };
+  const events = mergeEvents(vendable([odd, feedEvent('zubat', { name: 'Zubat Hour' })]), []);
+
+  const found = (search: string) =>
+    events.filter((ev) => admits(ev, prefs, new Set(), { reveals: NOTHING_REVEALED, search })).map((ev) => ev.eventID);
+
+  expect(found('zubat')).toEqual(['zubat']);
+  expect(found('raid')).toEqual(['odd']);
 });
 
 /**
