@@ -14,10 +14,11 @@ interface Change {
 
 /** Pokémon that want one thing done. */
 export interface Group {
-  /** What it is ticked off by, the same for as long as it asks for the same thing. */
-  key: string;
   title: string;
   rows: readonly Row[];
+
+  /** What it is ticked off by, the same for as long as it asks for the same thing. */
+  key: string;
 
   /** What the page says of it beyond the title and its heading. */
   help?: string;

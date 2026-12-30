@@ -166,14 +166,15 @@ function SearchCopy({ found, already }: { found: Found; already: boolean | undef
  * takes several. Worked out once it is pressed, since each takes the judging of a good many terms over every Pokémon.
  */
 function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } & Context) {
+  const [busy, setBusy] = useState(false);
+  const working = useRef<AbortController | null>(null);
+  const id = useId();
+
   // What was found, and how copying the one search went, or undefined where the reader has several to copy.
   const [searches, setSearches] = useState<(Searches & { copied: boolean | undefined }) | null>(null);
-  const [busy, setBusy] = useState(false);
 
   // How far it has got, once it has taken longer than a slice.
   const [share, setShare] = useState<number | null>(null);
-  const working = useRef<AbortController | null>(null);
-  const id = useId();
 
   useEffect(() => () => working.current?.abort(), []);
 
@@ -319,10 +320,10 @@ function Changes({
 }: Pick<Inputs, 'rows' | 'isMeta' | 'tradeValue' | 'settings'> & {
   data: GameData;
   judge: Judge;
+  onPrints: (prints: Done['prints']) => void;
 
   /** The print of each group that is ticked off, by its key. */
   prints: Done['prints'];
-  onPrints: (prints: Done['prints']) => void;
 }) {
   const { exportedOn, madeUp, tagNames } = useInventory();
   const icons = useTable<Icons>(POKEMON_ICONS, 'some Pokémon will show no picture');
@@ -352,6 +353,7 @@ function Changes({
 
   // The names are in its key, so that it is no longer ticked once there is another to create.
   const create = { key: `create ${plan.create.join()}`, rows: [] };
+
   const from = new Map(plan.tooNew.map(({ row, from: day }) => [row, day]));
   const waiting = useMemo(
     () => plan.tooNew.toSorted((one, two) => one.from - two.from).map(({ row }) => row),
