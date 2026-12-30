@@ -265,6 +265,9 @@ test('Send can be reached while it is off, does nothing and is described by why'
 const HAS = 'Already in the game';
 const NAMED = 'Name taken in the game';
 
+/** What Special moves is said to be, where the game has neither its search nor its name. */
+const SPECIAL = 'Named Special in the game';
+
 /**
  * Has the export read off the phone with this `serial` list these favourites, as one of the day `ago` days before
  * today, or of no day it says.
@@ -315,6 +318,36 @@ const others = (count: number) =>
 const mine = (label: string, typed: string): OwnFilter => ({
   label,
   fragment: toFragment({ ...emptyState(), tree: treeOf(typed) }),
+});
+
+test('a filter says the name it would get in the game where that is not its own', () => {
+  onTestFinished(() => {
+    phoneStore.phone = null;
+  });
+
+  const own = [
+    'Great League attackers',
+    'Great League tanks',
+    'Pokémon to trade',
+    'Fire 🔥 types',
+    '🔥🎉',
+    'Flabébé',
+  ].map((label) => mine(label, 'pikachu'));
+
+  expect(dialog('names', [], own).rows).toEqual({
+    'All Pokémon': 'Needs no search in the game',
+    'Apex': undefined,
+    'Fire 🔥 types': 'Named Fire types in the game',
+    'Flabébé': undefined,
+    'Great League attackers': 'Named Great League in the game',
+    'Great League tanks': 'Named Great League in the game',
+    'Legacy moves': undefined,
+    'Nundo': undefined,
+    'Pokémon to trade': 'Named Pokémon to in the game',
+    'Special moves': SPECIAL,
+    'Tradeable': undefined,
+    '🔥🎉': 'No name in the game',
+  });
 });
 
 describe('what the game already has', () => {
@@ -424,7 +457,7 @@ describe('what the game already has', () => {
         'Apex': undefined,
         'Legacy moves': undefined,
         'Nundo': undefined,
-        'Special moves': undefined,
+        'Special moves': SPECIAL,
         'Tradeable': undefined,
       },
     });
@@ -613,7 +646,7 @@ describe('what the game already has', () => {
 
     expect(dialog('replaced')).toMatchObject({
       help: 'Pick the filters to save as favourite searches in the game.',
-      rows: { 'Special moves': undefined },
+      rows: { 'Special moves': SPECIAL },
     });
   });
 
@@ -661,7 +694,7 @@ describe('what the game already has', () => {
       const reading = read('Bob', bobs);
       const his = {
         help: expect.stringMatching(bobs === null ? / in the game\.$/ : / The game has 1 favourite search and keeps /),
-        rows: { 'Apex': undefined, 'Special moves': undefined, 'Nundo': bobs === null ? undefined : NAMED },
+        rows: { 'Apex': undefined, 'Special moves': SPECIAL, 'Nundo': bobs === null ? undefined : NAMED },
       };
 
       await vi.waitFor(() => expect(inventoryStore.pendingReplace).not.toBeNull());
@@ -683,7 +716,7 @@ describe('what the game already has', () => {
 
     expect(dialog('renamed', [ownKey(label)], [mine(label, 'xxl&shiny')])).toMatchObject({
       note: expect.stringMatching(/ older searches called Biggest of, and remove any you don’t want\.$/),
-      rows: { [label]: NAMED },
+      rows: { [label]: 'Named Biggest of, a name taken in the game' },
     });
   });
 

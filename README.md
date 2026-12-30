@@ -279,14 +279,15 @@ replaced.
 
 **Send to phone** in the Filters panel, while a phone is connected with 📱, opens a list of the filters the panel shows,
 and saves each one you tick as one of the game's favourite searches, named as the panel names it, cut to the 12
-characters the game keeps and without emoji, which it drops from a name. It only adds: a search the game already has is
-skipped, and nothing in the game is removed or renamed. Two filters with the same search count as one, saved under the
-first one's name. A filter that cannot be sent is dimmed, cannot be ticked and says why: one that searches for nothing,
-as All Pokémon does, since the game's empty search already finds every Pokémon; one that uses a filter you don't have;
-any other Copy cannot copy; and one over the 1,024 characters the game's settings allow, which Copy still copies. The
-game saves a search from its recent searches, so sending replaces those. It says how long the ones you tick will take,
-up to two minutes a filter, and sends once you press **Send**. The game keeps at most 12 favourite searches, so with
-more than that ticked it says how many to untick instead.
+characters the game keeps and without emoji, which it drops from a name. Where that changes a filter's name, its row
+says what the game will call it, or that it will have no name there, as one that is all emoji does. It only adds: a
+search the game already has is skipped, and nothing in the game is removed or renamed. Two filters with the same search
+count as one, saved under the first one's name. A filter that cannot be sent is dimmed, cannot be ticked and says why:
+one that searches for nothing, as All Pokémon does, since the game's empty search already finds every Pokémon; one that
+uses a filter you don't have; any other Copy cannot copy; and one over the 1,024 characters the game's settings allow,
+which Copy still copies. The game saves a search from its recent searches, so sending replaces those. It says how long
+the ones you tick will take, up to two minutes a filter, and sends once you press **Send**. The game keeps at most 12
+favourite searches, so with more than that ticked it says how many to untick instead.
 
 PGSharp's export lists the searches saved in the game. Once the site has read it off the connected phone, the list says
 how many the game has, and marks each filter whose search is already there and each whose name is on another search
