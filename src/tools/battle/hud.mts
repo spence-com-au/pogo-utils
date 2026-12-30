@@ -282,8 +282,14 @@ export function countEnergy(
 
   if (!fighting) {
     battle.hits.pause();
-    battle.ourEnergy.pause();
     battle.energy.stood();
+
+    // A prompt or our minigame is the fight standing still. Our buttons' names hidden may be a fast move's artwork.
+    if (frameKind === 'playing' && !battle.player.minigame) {
+      battle.ourEnergy.hidden(clock.now());
+    } else {
+      battle.ourEnergy.pause();
+    }
   } else {
     battle.energy.fought(clock.now(), facing);
 

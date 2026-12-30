@@ -950,7 +950,14 @@ test('tells when the fast move under way began, and when it lights a button', ()
   expect(ours.lights(0, 'Moonblast')).toEqual({ begun: rose, at: rose + 1500 });
   expect(ours.lights(0, 'Hydro Pump'), 'more than one fast move short').toBe(undefined);
 
-  ours.pause();
+  ours.hidden(at() + 33);
+  ours.hidden(at() + 200);
+  show([39 / 45, 39 / 50]);
+  expect(ours.lights(0, 'Close Combat'), 'through a fast move’s artwork').toEqual({ begun: rose, at: rose + 1500 });
+
+  ours.hidden(at() + 33);
+  ours.hidden(at() + 300);
+  expect(ours.lights(0, 'Close Combat'), 'hidden for longer, the fight standing still').toBe(undefined);
   show([undefined, undefined], 1);
 
   const back = at();

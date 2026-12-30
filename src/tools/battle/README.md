@@ -363,8 +363,9 @@ So where [our energy](#our-energy) is no more than one fast move short of a butt
 after that fast move began ([`throws.mts`](throws.mts)'s `UNDERWAY_MS`), by when it is surely under way, until the
 button lights, or until 0.3s after it should have (`LATE_MS`). A fast move of one turn lights it sooner than that, so
 the swipes stop 0.3s before the light at the latest (`LEAST_MS`). The fast move begins as our energy rises, or as the
-fight comes back. Any unlit button counts, not only that of the throw chosen, as a smaller move is thrown as it lights
-to finish the opponent or before we faint.
+fight comes back. A fast move's artwork hiding the fight for less than 0.25s ([`energy.mts`](energy.mts)'s `HIDDEN_MS`),
+as Snarl's rings do, is not the fight stopping, and leaves that timing as it was. Any unlit button counts, not only that
+of the throw chosen, as a smaller move is thrown as it lights to finish the opponent or before we faint.
 
 Against a Team Leader it swipes on: none of 53 throws there went late, and the pause can keep the fast move that lights
 the button from beginning.

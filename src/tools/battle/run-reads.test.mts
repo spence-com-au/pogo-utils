@@ -24,6 +24,7 @@ import {
   withSpecies,
   xerneas,
 } from './node/test-run.mts';
+import { recognise } from './recognise.mts';
 import { expect, test } from 'vitest';
 
 /**
@@ -126,6 +127,34 @@ test.each<[string, Record<string, Scene>]>([
   expect(fought.told.map(({ energy }) => energy)).toContain(39);
   expect(Math.max(...swipesAt('filling', fought)), 'until it is under way').toBeGreaterThan(600);
   expect(Math.max(...swipesAt('filling', fought)), 'and no longer').toBeLessThan(900);
+  expect(swipesAt('lit', fought)).toEqual([]);
+  expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
+});
+
+/**
+ * A ring painted across the HUD, read as `other`, and then across our buttons' names, read as `playing`, stands for a
+ * fast move's artwork running down the screen, as Snarl's rings do. The fight goes on beneath, so the fast move under
+ * way is timed from when it began and not from when the artwork has gone.
+ */
+test('times the fast move about to light a button through artwork that hides the fight for a moment', async () => {
+  const ring = (top: number) => painted(filled(39), [170, 80, 210], [0, top, 1, top + 0.08]);
+  const [atHud, atNames] = [ring(0.14), ring(2.08)];
+  const fought = await fightThen(
+    {
+      next: { frame: filled(26), lasts: { ms: 1500, to: 'risen' } },
+      risen: { frame: filled(39), lasts: { ms: 400, to: 'atHud' } },
+      atHud: { frame: atHud, lasts: { ms: 80, to: 'atNames' } },
+      atNames: { frame: atNames, lasts: { ms: 80, to: 'filling' } },
+      ...lightsIn(940),
+    },
+    { mode: GBL },
+  );
+  const risen = fought.visits.find(({ scene }) => scene === 'risen')?.at ?? NaN;
+  const filling = fought.visits.find(({ scene }) => scene === 'filling')?.at ?? NaN;
+
+  expect([atHud, atNames].map(recognise)).toEqual(['other', 'playing']);
+  expect(Math.max(...swipesAt('filling', fought)) + filling - risen, 'until it is under way').toBeGreaterThan(600);
+  expect(Math.max(...swipesAt('filling', fought)) + filling - risen, 'and no longer').toBeLessThan(900);
   expect(swipesAt('lit', fought)).toEqual([]);
   expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
 });
