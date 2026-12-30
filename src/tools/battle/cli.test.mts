@@ -258,7 +258,7 @@ test.each([
   expect(readFileSync(out, 'utf8')).toBe('x');
 });
 
-test('record --debug writes the phone log to stderr, the recording as it starts and ends, and none of the video', async () => {
+test('record --debug writes the phone log to stderr, the recording as it starts and ends but none of the video', async () => {
   const bin = fakeAdb(() => `${sized('Physical size: 1440x3040')}printf VIDEO\n`);
   const out = join(bin, 'out.h264');
   const { code, stderr } = await promisify(execFile)('node', [SCRIPT, 'record', '--seconds', '1', '--debug', out], {

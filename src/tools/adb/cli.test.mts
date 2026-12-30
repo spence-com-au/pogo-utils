@@ -431,3 +431,36 @@ esac
   expect(code).toBe(1);
   expect(stderr).toContain("adb: error: remote object '/sdcard/Download/foo.bin' does not exist");
 });
+
+test('--debug logs a failed pull without what `adb pull` said, which names where the file was to go', async () => {
+  const { code, stderr } = await adbMulti(
+    `
+case "$1" in
+  shell)
+    case "$2" in
+      content) printf 'Row: 0 _data=/sdcard/Download/foo.bin\\n' ;;
+      stat) printf '1700000000 /sdcard/Download/foo.bin\\n' ;;
+    esac
+    ;;
+  pull)
+    echo "adb: error: cannot create '/home/trainer/foo.bin': Permission denied" >&2
+    exit 1
+    ;;
+esac
+`,
+    'pull',
+    'foo.bin',
+    '/home/trainer/foo.bin',
+    '--debug',
+  );
+  const warned = stderr.split('\n').filter((line) => / warn phone /.test(line));
+
+  expect(code).toBe(1);
+  expect(warned).toStrictEqual([
+    expect.stringMatching(
+      /^\+\d+\.\d{3}s warn phone adb \{ command: 'pull \/sdcard\/Download\/foo\.bin', ms: \d+ \} adb pull failed; /,
+    ),
+  ]);
+  expect(warned.join('\n')).not.toContain('trainer');
+  expect(stderr, 'as the reader is told').toContain("cannot create '/home/trainer/foo.bin'");
+});

@@ -108,7 +108,7 @@ const real = (phone: Phone | null): phone is Phone => phone !== null && phone.se
 /** A tab's id as the phone log names it, cut short: enough to tell the site's tabs apart. */
 const short = (id: string) => id.slice(0, 8);
 
-/** A notice as the phone log has it: flat, the tabs' ids cut short, and a phone by its name, never its serial. */
+/** A notice as the phone log has it: flat, the tabs' ids cut short and a phone by its name, never its serial. */
 function noticeFields(notice: Notice): Fields {
   switch (notice.type) {
     case 'ask':
