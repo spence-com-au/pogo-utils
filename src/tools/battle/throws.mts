@@ -364,16 +364,17 @@ export interface Choice {
 
 /**
  * How long after the fast move that lights a button begins no more are swiped for in GBL, in milliseconds. A swipe too
- * near the light starts another fast move, which the throw then waits out: in two recorded GBL sets 17 of 39 throws did
- * where the last swipe ended less than 0.39s before the light, and none of 7 where it ended sooner. Stopped too soon,
- * the fast move never begins, which it did in all 6 of one set's whose swipes ended 0.71s or more after our energy rose
- * or the fight came back.
+ * near the light starts another fast move, which the throw then waits out: in a recorded GBL set that stopped at 0.7s,
+ * 6 of 20 throws after a fast move of two turns did, the last swipe begun 0.05s to 0.20s before the light, and none of
+ * 20 in the next set, at 0.6s. Stopped too soon, the fast move never begins, though swiping only until our energy rose
+ * was enough for it in all 5 of the first set's that show it. Of 0.4s to 0.7s replayed over five recorded sets, 0.55s
+ * and 0.6s lost the least time to throws gone late and swipes missed together.
  *
  * Not in training, where none of 53 throws waited one out: one goes ~0.65s after its button lights there, to GBL's
  * ~0.2s, so the next fast move begins that much later, and swipes ending 0.63s and 0.75s after our energy rose began
  * none.
  */
-const UNDERWAY_MS = 700;
+const UNDERWAY_MS = 600;
 
 /**
  * How long before the button lights the swipes stop at the latest, in milliseconds. A fast move of one turn, 0.5s, as
@@ -387,6 +388,13 @@ const LEAST_MS = 300;
  * battles, each lit from 0.26s before to 0.19s after a fast move on from our energy last rising.
  */
 const LATE_MS = 300;
+
+/**
+ * How long after the fast move waited on has landed the swipes still wait for the button, in milliseconds: it is drawn
+ * filling before it is drawn lit, for up to 0.19s over the 84 lit in three recorded GBL sets, and our energy rises once
+ * two frames of that agree. Past it the fast move left the button short, and the next has to be swiped for.
+ */
+const DRAWN_MS = 150;
 
 /**
  * Whether to take a shield and which of our charged moves to throw on this frame, telling as they begin and end the
@@ -545,12 +553,16 @@ export function choose(
       : undefined;
 
   if (lights && clock.now() >= Math.min(lights.begun + UNDERWAY_MS, lights.at - LEAST_MS)) {
-    battle.lightsBy = lights.at + LATE_MS;
+    battle.lighting = { begun: lights.begun, by: lights.at + LATE_MS };
   }
 
+  // The one waited on has landed where another has begun since, and with nothing lit it was short.
+  const awaited = battle.lighting;
+  const short = lights !== undefined && !going && lights.begun !== awaited?.begun;
+  const by = awaited && (short ? Math.min(awaited.by, lights.begun + DRAWN_MS) : awaited.by);
+
   // Until it lights and is thrown, or, lit and not to be, until then alone.
-  const lighting =
-    !held && (lights !== undefined || going) && battle.lightsBy !== undefined && clock.now() < battle.lightsBy;
+  const lighting = !held && (lights !== undefined || going) && by !== undefined && clock.now() < by;
 
   // A bait held in a mirror for the move it stands in for, told as its button lights alone.
   const bait = throwing === pick ? pick?.held : undefined;

@@ -128,7 +128,7 @@ test.each<[string, Record<string, Scene>]>([
   const fought = await fightThen({ ...before, ...lightsIn(1500) }, { mode: GBL });
 
   expect(fought.told.map(({ energy }) => energy)).toContain(39);
-  expect(Math.max(...swipesAt('filling', fought)), 'until it is under way').toBeGreaterThan(600);
+  expect(Math.max(...swipesAt('filling', fought)), 'until it is under way').toBeGreaterThan(500);
   expect(Math.max(...swipesAt('filling', fought)), 'and no longer').toBeLessThan(900);
   expect(swipesAt('lit', fought)).toEqual([]);
   expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
@@ -156,7 +156,7 @@ test('times the fast move about to light a button through artwork that hides the
   const filling = fought.visits.find(({ scene }) => scene === 'filling')?.at ?? NaN;
 
   expect([atHud, atNames].map(recognise)).toEqual(['other', 'playing']);
-  expect(Math.max(...swipesAt('filling', fought)) + filling - risen, 'until it is under way').toBeGreaterThan(600);
+  expect(Math.max(...swipesAt('filling', fought)) + filling - risen, 'until it is under way').toBeGreaterThan(500);
   expect(Math.max(...swipesAt('filling', fought)) + filling - risen, 'and no longer').toBeLessThan(900);
   expect(swipesAt('lit', fought)).toEqual([]);
   expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
@@ -199,6 +199,25 @@ test('stops swiping for a button about to light that is not the one chosen', asy
   expect(fought.told.findLast(({ screen }) => screen === 'battle')?.throwing).toBe('Moonblast');
   expect(Math.max(...swipesAt('filling', fought))).toBeLessThan(900);
   expect(Math.min(...swipesAt('lit', fought))).toBeLessThan(200);
+});
+
+/**
+ * From 33 a Geomancy that reads as 43 lights neither button, Close Combat costing 45: the swipes begin again for the
+ * next, well before the 0.3s past when the light was due that a button drawn late is given.
+ */
+test('swipes on once the fast move waited on has landed and lit nothing', async () => {
+  const fought = await fightThen(
+    {
+      next: { frame: filled(20), lasts: { ms: 1500, to: 'filling' } },
+      filling: { frame: filled(33), lasts: { ms: 1300, to: 'short' } },
+      short: { frame: filled(43), lasts: { ms: 1500, to: 'won' } },
+    },
+    { mode: GBL },
+  );
+
+  expect(Math.max(...swipesAt('filling', fought)), 'waited on').toBeLessThan(900);
+  expect(Math.min(...swipesAt('short', fought)), 'until it is surely drawn').toBeGreaterThan(100);
+  expect(Math.min(...swipesAt('short', fought)), 'and no longer').toBeLessThan(350);
 });
 
 /**
