@@ -741,7 +741,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        * bar for the rest — "Complete!" once there is none. Counted over the whole region rather than what a search
        * leaves, since it is the dex's progress the card reports and not the search's.
        */}
-      <dialog ref={regionsRef} class="sheet regionlist" aria-labelledby="regionsTitle" {...closeOnBackdrop}>
+      <dialog
+        ref={regionsRef}
+        class="sheet regionlist"
+        aria-labelledby="regionsTitle"
+        {...closeOnBackdrop}
+        onKeyDown={pressOnce}
+      >
         <div class="listhead">
           <h2 id="regionsTitle">Pokédex</h2>
           <p>
@@ -795,13 +801,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
         {/* As an entry has at its foot. After the list, which leaves the focus opening on the first card. */}
         <div class="foot">
-          <button
-            type="button"
-            class="close"
-            aria-label="Close"
-            onKeyDown={pressOnce}
-            onClick={() => regionsRef.current?.close()}
-          >
+          <button type="button" class="close" aria-label="Close" onClick={() => regionsRef.current?.close()}>
             ✕
           </button>
         </div>

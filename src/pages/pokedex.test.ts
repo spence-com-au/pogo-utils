@@ -536,30 +536,21 @@ test('a species with several shiny forms says how many are marked, while marking
   expect(grid('m=shiny&f=hunt-shiny').tile('0001').textContent).toBe('0001');
 });
 
-test('Enter held is one press, on the marking, search and region buttons, a tile, each Close and a switch', () => {
+test('Enter held is one press, on the marking, search and region buttons, a tile, the region list and an entry', () => {
   const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
 
-  for (const [attribute, value] of [
-    ['class', 'marking'],
-    ['class', 'round search'],
-    ['class', 'round regions'],
-    ['class', 'grid'],
-    ['class', 'register'],
-    ['class', 'close'],
-  ] as const) {
-    const boxes = everything.filter((one) => one.getAttribute(attribute) === value);
+  for (const name of ['marking', 'round search', 'round regions', 'grid', 'register', 'sheet regionlist', 'close']) {
+    // The last, as the region list has a Close of its own before the entry's, which its dialog answers for.
+    const box = everything.findLast((one) => one.getAttribute('class') === name);
+    const preventDefault = vi.fn();
 
-    expect(boxes, value).toHaveLength(value === 'close' ? 2 : 1);
+    expect(box, name).toBeDefined();
 
-    for (const box of boxes) {
-      const preventDefault = vi.fn();
+    send(box as Element, { type: 'keydown', key: 'Enter', repeat: false, preventDefault });
+    expect(preventDefault, name).not.toHaveBeenCalled();
 
-      send(box, { type: 'keydown', key: 'Enter', repeat: false, preventDefault });
-      expect(preventDefault, value).not.toHaveBeenCalled();
-
-      send(box, { type: 'keydown', key: 'Enter', repeat: true, preventDefault });
-      expect(preventDefault, value).toHaveBeenCalledOnce();
-    }
+    send(box as Element, { type: 'keydown', key: 'Enter', repeat: true, preventDefault });
+    expect(preventDefault, name).toHaveBeenCalledOnce();
   }
 });
 
