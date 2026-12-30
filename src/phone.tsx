@@ -498,8 +498,9 @@ function rows({ maker, model, android, screen, battery }: About, serial: string)
  * panel is open. The chooser offers ADB phones alone, so every device the site was allowed is one. A phone plugged in
  * but never picked is not seen, and a browser that cannot connect a phone has none to see.
  *
- * Checked again as each connect attempt ends, as well as on plugging and unplugging: a phone the chooser allows while
- * it is plugged in already fires no `connect`, and is there to retry once an attempt on it fails.
+ * Checked again as each connect attempt ends, as well as on plugging and unplugging: the browser fires no `connect` for
+ * a phone the chooser allows while it is plugged in already, though Tango sends one of its own as it is picked, and it
+ * is there to retry once an attempt on it fails.
  */
 function usePluggedIn(open: boolean, connecting: boolean) {
   const [plugged, setPlugged] = useState(false);
@@ -706,7 +707,14 @@ export function Phone() {
     phoneTurn.start(autoHold);
     void autoHold.run();
 
-    const check = () => void autoHold.run();
+    // Only the browser's own event, which is trusted, means a phone plugged in. Tango's `requestDevice` sends another
+    // for the phone picked in the chooser, which is Connect's to open and, where that fails, not to be tried again.
+    const check = ({ isTrusted }: Event) => {
+      if (isTrusted) {
+        void autoHold.run();
+      }
+    };
+
     navigator.usb.addEventListener('connect', check);
     return () => navigator.usb.removeEventListener('connect', check);
   }, []);
@@ -761,6 +769,10 @@ export function Phone() {
       // The phone turn first, from whichever tab has it, which runs the auto-hold that the wait below is for.
       await phoneTurn.claim();
 
+      // From here on the phone is Connect's to open, whatever else would set auto-hold off, as a phone plugged in or
+      // another tab letting one go.
+      autoHold.pause();
+
       // Wait for an auto-hold on its way rather than open the chooser into a device it has claimed: `connect` would
       // read the claim as nothing to pick and return null, so the press would look like it did nothing. Once the hold
       // settles the story is clear — a held phone means success and the status goes away, no phone means the attempt
@@ -780,7 +792,7 @@ export function Phone() {
       const picked = await connect();
 
       // The chooser dismissed, or a phone picked in it that this page still has claimed, as one disconnected a moment
-      // ago may be, or as one auto-hold took while the chooser was open is, with nothing left to check.
+      // ago may be, or as one a battle gave back while the chooser was open is, with nothing left to check.
       if (picked === null) {
         setStatus(phoneStore.phone === null ? NOT_LISTED : null);
         return;
@@ -800,6 +812,7 @@ export function Phone() {
     } catch (e) {
       tell(failure('Could not connect', e));
     } finally {
+      autoHold.resume();
       setConnecting(false);
     }
   }

@@ -228,6 +228,47 @@ test('a phone plugged in during an attempt that found none is held by the retry'
   await vi.waitFor(() => expect(store.phone?.serial).toBe('serial0'));
 });
 
+test('paused for Connect, an attempt on its way is finished and none is started until the resume', async () => {
+  const listed = gate<{ serialNumber?: string }[]>();
+  const { auto, store, taken, usb } = setup(() => listed.opened);
+
+  const under = auto.run();
+
+  auto.pause();
+  void auto.run();
+  listed.open([]);
+  await under;
+  await auto.run();
+  expect(auto.inFlight).toBeNull();
+  expect(usb.getDevices).toHaveBeenCalledOnce();
+
+  vi.mocked(usb.getDevices).mockResolvedValue(devices(1) as USBDevice[]);
+  auto.resume();
+  await auto.inFlight;
+  expect(taken).toHaveBeenCalledExactlyOnceWith('serial0');
+  expect(store.phone?.serial).toBe('serial0');
+});
+
+test('a pause leaves the phone an attempt on its way opens held, and a resume alone sets nothing off', async () => {
+  const opened = gate<Phone>();
+  const { auto, store, usb } = setup(
+    () => Promise.resolve(devices(1)),
+    () => opened.opened,
+  );
+  const phone = fake('slow');
+  const under = auto.run();
+
+  auto.pause();
+  opened.open(phone);
+  await under;
+  expect(store.phone).toBe(phone);
+
+  store.release();
+  auto.resume();
+  expect(auto.inFlight).toBeNull();
+  expect(usb.getDevices).toHaveBeenCalledOnce();
+});
+
 test('a disconnect during the open lets the opened phone go unheld', async () => {
   const opened = gate<Phone>();
   const { auto, store, held } = setup(

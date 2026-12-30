@@ -259,7 +259,7 @@ test('a chooser closed with nothing picked says what to check, until a phone is 
   expect([...bar.getElementsByTagName('p')].filter((p) => p.getAttribute('role') === 'alert')).toEqual([]);
 });
 
-test('a phone that connected by itself while the chooser was open leaves nothing to check', async () => {
+test('a phone a battle gave back while the chooser was open leaves nothing to check', async () => {
   const { bar, pressed, says } = openPanel();
   let dismiss = () => {};
   const chooser = new Promise<null>((resolve) => {
