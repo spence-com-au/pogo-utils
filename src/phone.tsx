@@ -789,6 +789,14 @@ export function Phone() {
 
       setStatus({ message: 'Pick the phone in the browser’s chooser, then allow USB debugging on it…' });
       const { connect } = await panelChunk(() => import('./core/browser/webusb.js'), leave(PRESSED, 'connect'));
+
+      // Only a press has the browser show its chooser, and Chrome counts one for about five seconds, which either wait
+      // above can outlast.
+      if (!navigator.userActivation.isActive) {
+        tell('That took too long for the browser to show its chooser. Press Connect once more.');
+        return;
+      }
+
       const picked = await connect();
 
       // The chooser dismissed, or a phone picked in it that this page still has claimed, as one disconnected a moment
