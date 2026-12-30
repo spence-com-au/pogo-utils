@@ -1115,7 +1115,7 @@ test('`country(…)` finds the start of a country’s name, or of a later word i
   expect(finds('KOREA', 'South Korea', 'North Korea', 'Japan')).toEqual(['South Korea', 'North Korea']);
   expect(finds('reunion', 'Réunion')).toEqual(['Réunion']);
 
-  // The everyday short names, none of which is part of another country's.
+  // An everyday short name finds its own country alone, and not one it only starts, as `uk` does Ukraine.
   const short = ['United Kingdom', 'Ukraine', 'United States', 'Australia', 'Russia', 'United Arab Emirates'];
 
   expect(finds('uk', ...short)).toEqual(['United Kingdom']);

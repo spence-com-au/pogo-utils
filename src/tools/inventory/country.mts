@@ -105,10 +105,11 @@ export function middleOf(cell: string): [latitude: number, longitude: number] | 
   const face = parseInt(bits.slice(0, 3), 2);
   const quarters = bits.slice(3, bits.lastIndexOf('1')).match(/../g) ?? [];
 
-  // A face starts in the first of the orders or, for every other face, the second.
-  let order = face % 2;
   let column = 0;
   let row = 0;
+
+  // A face starts in the first of the orders or, for every other face, the second.
+  let order = face % 2;
 
   for (const pair of quarters) {
     const visited = parseInt(pair, 2);

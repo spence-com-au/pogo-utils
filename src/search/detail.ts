@@ -238,6 +238,7 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
 
         // The export has where a hatched Pokémon's Egg was picked up, and not where it hatched.
         ...text(row.hatched ? 'Egg from' : 'Caught in', row.country),
+
         ...text('Origin', originOf(row)),
         ...text('Ball', ballOf(row)),
         ...text(row.events.length > 1 ? 'Events' : 'Event', row.events.map(eventTitle).join(', ')),
