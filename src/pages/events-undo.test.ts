@@ -56,7 +56,11 @@ test('dismissed cards go a few seconds after the last, but not from under a read
   const page = drawn(h(EventsPage, { query: '' }));
 
   const pressOn = (label: string) =>
-    press([...page.getElementsByTagName('button')].find((one) => one.getAttribute('aria-label') === label) as Element);
+    press(
+      [...page.getElementsByTagName('button')].find((one) =>
+        [one.getAttribute('aria-label'), one.textContent].includes(label),
+      ) as Element,
+    );
 
   /** The events with an Undo, drawn again by a press on the filters' button, which has the page's effects run too. */
   const undoable = () => {

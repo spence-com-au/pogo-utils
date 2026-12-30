@@ -900,6 +900,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   const types = [...labels].sort(([, a], [, b]) => byCodeUnit(a, b));
 
+  // Of the types with a chip to turn them on, where the hidden set can name some the feed does not carry now.
+  const off = types.filter(([eventType]) => hidden.has(eventType)).length;
+
   const newly = newlyVisible().length;
 
   /**
@@ -1680,10 +1683,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             {refreshing}
           </button>
           {/*
-           * `aria-expanded` carries the state and the title says which way a click goes, so the label stays neutral in
-           * both. The chevron points the way a click moves the panel — down to open it, up to close it — and is swapped
-           * in the markup rather than turned by a CSS transform so it still points the right way without the
-           * stylesheet. Its size is set in attributes for the same reason.
+           * `aria-expanded` carries the state and the title says which way a click goes, so the words stay neutral in
+           * both. They count the types switched off, since some start off and a new reader has no other sign of it. The
+           * chevron points the way a click moves the panel — down to open it, up to close it — and is swapped in the
+           * markup rather than turned by a CSS transform so it still points the right way without the stylesheet. Its
+           * size is set in attributes for the same reason.
            */}
           <div class="disclose-row">
             <button
@@ -1691,10 +1695,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               class="disclose"
               aria-controls="filters"
               aria-expanded={filtersOpen}
-              aria-label="Filters"
               title={`${filtersOpen ? 'Hide' : 'Show'} filters`}
               onClick={() => setFiltersOpen(!filtersOpen)}
             >
+              Filters{off > 0 && ` · ${off} off`}
               <svg
                 viewBox="0 0 24 24"
                 width="16"

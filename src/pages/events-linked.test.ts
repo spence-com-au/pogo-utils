@@ -55,9 +55,7 @@ test('an event renamed while its link has the page to itself stays on it, under 
 
   /** The names on the cards and what the search box holds, drawn again by a press on the filters' button. */
   const shown = () => {
-    press(
-      [...page.getElementsByTagName('button')].find((one) => one.getAttribute('aria-label') === 'Filters') as Element,
-    );
+    press([...page.getElementsByTagName('button')].find((one) => one.textContent === 'Filters') as Element);
 
     return [
       ...[...page.getElementsByTagName('h3')].map((name) => name.textContent),

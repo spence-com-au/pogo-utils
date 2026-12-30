@@ -256,20 +256,14 @@ body[data-page='events'] {
     justify-content: center;
   }
 
-  /**
-   * The chevron is a block so the button's height is the icon's and the padding's, with no line box around it to
-   * leave space under the ink the way a glyph's descender would.
-   */
-
   .controls .disclose {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     padding: 6px 18px;
     border-color: var(--border);
     background: transparent;
     color: var(--muted);
-  }
-
-  .controls .disclose svg {
-    display: block;
   }
 
   /**
