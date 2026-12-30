@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint';
 import type { Linter } from 'eslint';
 
 import prettierConfig from './prettier.config.ts';
-import { personallyIdentifiableInformation } from './src/personally-identifiable-information.mts';
+import { personallyIdentifiableInformation } from './src/eslint/rules/personally-identifiable-information.mts';
 
 export default defineConfig([
   // Whatever the repository does not track goes unlinted, so a checkout lints as CI's fresh clone of it does: `dist/`
