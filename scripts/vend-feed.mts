@@ -130,11 +130,15 @@ const adopted = previous
   )
   .map((ev): StampedEvent => ({ ...ev, adopted: true }));
 
+// Looked for under every earlier ID rather than the one just renamed, since an override can merge after the run that
+// found the rename. The old entry is at hand in that run alone.
 const overrides = events.flatMap((ev) => {
-  const old = renamed.get(ev.eventID);
-  const ours = kept.find(({ eventID }) => eventID === old?.eventID);
+  const from = ev.renamedFrom?.findLast((eventID) => localIds.has(eventID));
+  const ours = kept.find(({ eventID }) => eventID === from);
+  const replaced = renamed.get(ev.eventID);
+  const old = replaced?.eventID === from ? replaced : undefined;
 
-  return old && ours ? [{ ours, moved: moveOverride(ours, old, ev) }] : [];
+  return ours ? [{ ours, moved: moveOverride(ours, old, ev), late: !old }] : [];
 });
 
 // An override is left under its old ID where we have an entry for the new one, since `validate-gpx.mts` refuses two
@@ -152,11 +156,12 @@ if (unstamped.length > 0 || adopted.length > 0 || released.length > 0 || moves.s
   await writeEvents(LOCAL_EVENTS, [...stamp(current, stampsOf(events), now), ...adopted]);
 }
 
-for (const { ours, moved } of overrides) {
+for (const { ours, moved, late } of overrides) {
   console.log(
     `${LOCAL_EVENTS}: ` +
       (moves.has(ours)
-        ? `moved the override of ${ours.eventID} to ${moved.eventID}`
+        ? `moved the override of ${ours.eventID} to ${moved.eventID}` +
+          (late ? ' as it was written, so check its name and link' : '')
         : `${ours.eventID} overrides nothing now, ${moved.eventID} having its own entry`),
   );
 }

@@ -242,10 +242,13 @@ export function withRenames<T extends Pick<StampedEvent, 'eventID'>>(
  * would hide the one announced, or another event altogether where `renames` paired two that were not the same. The type
  * and dates need no such care, both entries having the same. `renamedFrom` is written out for when the feed drops the
  * event and ours is the only entry left.
+ *
+ * With `old` undefined, as for an override that merged once the old entry had gone, nothing says what ours repeats, so
+ * every field stays.
  */
-export function moveOverride(ours: StampedEvent, old: FeedEvent, renamed: StampedEvent): StampedEvent {
+export function moveOverride(ours: StampedEvent, old: FeedEvent | undefined, renamed: StampedEvent): StampedEvent {
   const follow = (field: 'heading' | 'image' | 'link' | 'name') =>
-    ours[field] === old[field] ? renamed[field] : ours[field];
+    ours[field] === old?.[field] ? renamed[field] : ours[field];
 
   return {
     ...ours,

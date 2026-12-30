@@ -403,6 +403,24 @@ test('vend moves our override of a renamed event to its new ID, so that it goes 
   ]);
 });
 
+test('vend moves an override merged after its event was renamed as it was written', async () => {
+  // Named by the first of two earlier IDs, as one drafted before either rename is. What the feed held under it is gone.
+  const renamedFrom = ['placeholder', 'second-placeholder'];
+  const revealed = event('revealed', { name: 'As announced', renamedFrom, added: '2026-01-01T00:00:00.000Z' });
+  const ours = event('placeholder', { name: 'A name of ours', end: '2998-01-01T00:00:00.000Z' });
+  const { directory, stdout } = await vend(
+    { 'data/events-feed.json': json([revealed]), 'data/events.json': json([ours]) },
+    [event('revealed', { name: 'As announced' })],
+  );
+  const moved = { ...ours, eventID: 'revealed', renamedFrom, added: '2026-01-01T00:00:00.000Z' };
+
+  expect(events(directory, LOCAL)).toEqual([moved]);
+  expect(calendarEvents(events(directory, VENDED), events(directory, LOCAL))).toHaveLength(1);
+  expect(stdout).toContain(
+    'data/events.json: moved the override of placeholder to revealed as it was written, so check its name and link',
+  );
+});
+
 test('vend leaves our override of a renamed event where we have an entry for its new ID, and says so', async () => {
   // Two entries of one ID are what `validate-gpx.mts` refuses, which would hold back this vend and every later one.
   const placeholder = event('placeholder', { added: '2026-01-01T00:00:00.000Z' });
