@@ -14,7 +14,12 @@ import { drawn, press, send } from '../testing/drawn.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 
 /** The kind of each layer on the map, the last of them drawn over the rest. */
-const { onMap } = vi.hoisted(() => ({ onMap: new Map<object, string>() }));
+const { onMap, view } = vi.hoisted(() => ({
+  onMap: new Map<object, string>(),
+
+  /** The map's zoom, and what it calls as one ends. */
+  view: { zoom: 0, ended: new Set<() => void>() },
+}));
 
 // Leaflet hands most of what is called on it back to be called again, and so does this.
 vi.mock('leaflet', () => {
@@ -43,10 +48,15 @@ vi.mock('leaflet', () => {
       fake({
         attributionControl: { getContainer: () => null },
         removeLayer: (layer: object) => onMap.delete(layer),
+        getZoom: () => view.zoom,
+        project: ([y, x]: [number, number]) => ({ x, y }),
+        on: (name: string, act: () => void) => name === 'zoomend' && view.ended.add(act),
+        off: (_name: string, act: () => void) => view.ended.delete(act),
       }),
     tileLayer: () => fake({}),
     polyline: () => layerOf('route'),
-    circleMarker: (_at: unknown, { fillColor }: { fillColor: string }) => layerOf(ends[fillColor] ?? 'waypoint'),
+    circleMarker: (_at: unknown, { fillColor }: { fillColor: string }) =>
+      layerOf(ends[fillColor] ?? (fillColor === 'var(--track)' ? 'mark' : 'waypoint')),
   };
 });
 
@@ -83,6 +93,9 @@ let root: Element;
 beforeEach(() => {
   storage = installFakeStorage();
   onMap.clear();
+
+  // Close enough for a route's line to be seen.
+  view.zoom = 10;
 
   const nothing = () => {};
 
@@ -266,4 +279,41 @@ test('the count goes by what is shown, and says so where everything is hidden', 
 
   page.show(true);
   expect(page.count()).toBe('1 route · 2 waypoints');
+});
+
+test('a route has a mark while its line is too small to see, unless it is selected or hidden', async () => {
+  const zoomTo = (zoom: number) => {
+    view.zoom = zoom;
+    view.ended.forEach((act) => act());
+  };
+
+  view.zoom = 2;
+
+  const page = await opened();
+
+  expect(page.onMap()).toEqual(['mark', 'route', 'waypoint', 'waypoint']);
+
+  zoomTo(10);
+  expect(page.onMap()).toEqual(['route', 'waypoint', 'waypoint']);
+
+  zoomTo(2);
+  expect(page.onMap()).toEqual(['mark', 'route', 'waypoint', 'waypoint']);
+
+  page.pressEye('Pier route');
+  expect(page.onMap()).toEqual(['waypoint', 'waypoint']);
+
+  // As the zoom ends after the route was hidden, which the marks go by too.
+  zoomTo(2);
+  expect(page.onMap()).toEqual(['waypoint', 'waypoint']);
+
+  page.show(true);
+  expect(page.onMap()).toEqual(['mark', 'route', 'waypoint', 'waypoint']);
+});
+
+test('a route selected where its line is too small to see has its Start and End dots and no mark', async () => {
+  view.zoom = 2;
+
+  const page = await opened(`route=${encodeURIComponent(PIER)}`);
+
+  expect(page.onMap()).toEqual(['end', 'route', 'start', 'waypoint', 'waypoint']);
 });

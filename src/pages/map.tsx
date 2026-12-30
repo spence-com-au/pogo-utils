@@ -34,7 +34,7 @@ import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
-import { placeView, pressedView, routeView, type Pair, type View } from '../route-view.js';
+import { placeView, pressedView, reachOf, routeView, type Pair, type View } from '../route-view.js';
 import { said } from '../errors.js';
 import { greyed, keepFocus, pressOnce, useUndoExpiry } from '../focus.js';
 import { useKept, useKeptScroll } from '../kept.js';
@@ -44,12 +44,13 @@ import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { goStraight } from '../still-map.js';
 
 /**
- * A route once the page has it: the layer drawn for it and the distance measured off it.
+ * A route once the page has it: the line drawn for it, the route mark that stands for the line where that is too small
+ * to see, how far the line reaches in pixels at zoom 0 and the distance measured off it.
  *
  * `id` is assigned as the entries are made, a name not being unique — two countries can both have a Central Park — and
  * is what the row and the layer are joined by, neither holding a pointer to the other.
  */
-type RouteEntry = Route & { id: string; line: L.Polyline; distance: number };
+type RouteEntry = Route & { id: string; line: L.Polyline; mark: L.CircleMarker; reach: number; distance: number };
 
 /** A waypoint once the page has it. No distance: the dot is the entry, so selecting it restyles the one layer. */
 type CityEntry = Waypoint & { id: string; marker: L.CircleMarker };
@@ -114,21 +115,24 @@ const eventShown = ({ event }: Pick<Route, 'event'>) => (event === '' ? '' : (ev
  * `faded` is a hidden entry, drawn while the hidden ones are shown and fainter than the rest, as its row is.
  */
 function routeStyle(route: Route, faded = false): L.PolylineOptions {
-  return { color: route.event ? 'var(--event)' : 'var(--track)', weight: 2, opacity: faded ? 0.25 : 0.55 };
+  return { color: routeColour(route), weight: 2, opacity: faded ? 0.25 : 0.55 };
 }
 
-function cityStyle(place: Waypoint, faded = false): L.CircleMarkerOptions {
+const routeColour = ({ event }: Route) => (event ? 'var(--event)' : 'var(--track)');
+
+function dotStyle(radius: number, fillColor: string, faded: boolean): L.CircleMarkerOptions {
   const opacity = faded ? 0.4 : 1;
 
-  return {
-    radius: 5,
-    color: '#fff',
-    weight: 2,
-    opacity,
-    fillColor: place.event ? 'var(--event)' : 'var(--city)',
-    fillOpacity: opacity,
-  };
+  return { radius, color: '#fff', weight: 2, opacity, fillColor, fillOpacity: opacity };
 }
+
+const cityStyle = (place: Waypoint, faded = false) => dotStyle(5, place.event ? 'var(--event)' : 'var(--city)', faded);
+
+/** A route mark, in its line's colour and smaller than a waypoint's dot, as most routes start beside one. */
+const markStyle = (route: Route, faded = false) => dotStyle(4, routeColour(route), faded);
+
+/** How far a route's line has to reach on the screen to stand for the route without its mark, in pixels. */
+const SEEN = 16;
 
 /**
  * A dot whose name shows while the pointer is over it, for the caller to put on the map.
@@ -722,7 +726,21 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
         for (const route of gpx.routes) {
           const line = L.polyline(route.latlngs, routeStyle(route));
-          const entry: RouteEntry = { ...route, id: `r${routes.length}`, line, distance: routeDistance(route.latlngs) };
+          const [start] = route.latlngs;
+
+          if (!start) {
+            throw new Error(`“${route.name}” has no points to mark`);
+          }
+
+          const mark = makeDot(start, { ...markStyle(route), bubblingMouseEvents: false }, shownName(route));
+          const entry: RouteEntry = {
+            ...route,
+            id: `r${routes.length}`,
+            line,
+            mark,
+            reach: reachOf(route.latlngs.map((at) => flat(map, at))),
+            distance: routeDistance(route.latlngs),
+          };
 
           // Bound as the layer is made, so Leaflet's own click handler is there for the first click; built as it opens.
           line.bindPopup(() => {
@@ -732,6 +750,12 @@ export default function MapPage({ query: fragment }: { query: string }) {
             return buildPopup(title, detail, 'Copy GPX', route.gpx, (ok) => sayCopied(ok, `“${title}” GPX`));
           });
           line.on('click', ({ latlng }) => press(entry, 'routes', line, latlng));
+
+          // The line's own popup, since the mark goes as the route is selected and would take one of its own with it.
+          mark.on('click', ({ latlng }) => {
+            line.openPopup(latlng);
+            press(entry, 'routes', line, latlng);
+          });
           routes.push(entry);
         }
 
@@ -831,6 +855,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       if (!chosen.has(route.id)) {
         route.line.setStyle(routeStyle(route, isHidden('routes', route)));
+        route.mark.setStyle(markStyle(route, isHidden('routes', route)));
         route.line.bringToBack();
         continue;
       }
@@ -869,6 +894,26 @@ export default function MapPage({ query: fragment }: { query: string }) {
       city.marker.setStyle({ ...cityStyle(city), radius: 8, fillColor: 'var(--accent)' });
       city.marker.bringToFront();
     }
+
+    /**
+     * Mark each route whose line is too small to see at the map's zoom, over the line and under every waypoint, so that
+     * a press on a spot the two share is still the waypoint's. Not one selected, whose Start dot is on the same spot.
+     */
+    const markRoutes = () => {
+      for (const route of loaded.routes) {
+        if (isDrawn('routes', route) && !chosen.has(route.id) && route.reach * 2 ** map.getZoom() < SEEN) {
+          route.mark.addTo(map).bringToBack();
+          route.line.bringToBack();
+        } else {
+          route.mark.remove();
+        }
+      }
+    };
+
+    markRoutes();
+    map.on('zoomend', markRoutes);
+
+    return () => void map.off('zoomend', markRoutes);
 
     // The dismissed events as text, their set being a new one at every render.
   }, [selected, loaded, hidden, showHidden, [...dismissedEvents].join()]);
