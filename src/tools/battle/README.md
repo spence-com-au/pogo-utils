@@ -613,8 +613,9 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
   one gaining energy fastest), at the smallest hit any build would land. That counts the most hits, erring towards more
   energy.
 - **Throws.**
-  - A shield prompt that holds for three frames counts as the opponent's throw. It's taken to be its cheapest allowed
-    move until the banner names it; then the throw is settled at the named move's real cost.
+  - A shield prompt that holds for three frames counts as the opponent's throw, once, though our tap dims its shield for
+    a frame or two. It's taken to be its cheapest allowed move until the banner names it; then the throw is settled at
+    the named move's real cost.
   - With none of our shields left, a throw puts up no prompt, only `No Protect Shields remaining!` and the countdown at
     the top of the screen, a disc of translucent black around the seconds left. The countdown showing for three frames
     since the fight last did, in a row or not, counts as the throw instead, once only until the fight shows again, so

@@ -131,6 +131,33 @@ test.each([
 });
 
 /**
+ * The prompt at 9% as above, its shield dimmed under our tap and pink again before it goes, as Zamazenta's was for 64ms
+ * against a Mega Metagross's Psychic in a recorded GBL battle: one throw, answered once.
+ */
+test('takes a prompt whose shield our tap dims for the same one', async () => {
+  const prompt = fixture('shield-low');
+  const dimmed = painted(prompt, [179, 124, 190], [0.4, 760 / 360 - 0.48, 0.6, 760 / 360 - 0.28]);
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      ...charizardHit(prompt),
+      prompt: { frame: prompt, tap: { at: [0.5, 0.82], to: 'dimmed' } },
+      dimmed: { frame: dimmed, lasts: { ms: 64, to: 'going' } },
+      going: { frame: prompt, lasts: { ms: 250, to: 'won' } },
+    },
+    'fight',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect(report.events.filter((line) => /threw| shield/.test(line))).toEqual([
+    'opponent: Magmar threw a charged move',
+    'own: took shield: Fire Blast would take ~48%, with 9% left; that would faint us',
+  ]);
+});
+
+/**
  * The prompt at 86% with one shield spent as above, but straight after the fight starts, before any of Magmar's fast
  * moves has been measured on Charizard: the model's stands in, and the shield is kept as against one measured.
  */
