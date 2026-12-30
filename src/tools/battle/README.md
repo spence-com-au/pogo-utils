@@ -147,7 +147,8 @@ for text and done every few seconds.
     BATTLE, the league, USE THIS PARTY.
   - **GO Battle League:** BATTLE on its card, the welcome before a set, the league chooser, the party (optionally a
     saved party named by `--party`, searched for along the carousel), matchmaking, and NEXT BATTLE. A set's reward is
-    left to be collected by hand.
+    left to be collected by hand, and the run stops for it, as it does once a banner over the card says that the day's
+    battles are all played.
   - **From the map:** the Poké Ball, then BATTLE on the main menu.
   - **How it reads:** colour where that settles it, as for the leaders' portraits and the green buttons, and OCR for
     screens told apart by their words. GO Battle League's party screen also states the league's CP cap.

@@ -47,7 +47,7 @@ export type Menu =
   // And the CP over each card, off the same read; Training's party screen is told by colour, and read for none.
   | { screen: 'party'; tap: Point; cap?: number | null; title?: string; cps?: (number | null)[] }
   | { screen: 'battle-tab' | 'league' | 'party'; swipe: readonly [Point, Point] }
-  | { screen: 'matchmaking' | 'no-battle' | 'unknown' };
+  | { screen: 'matchmaking' | 'no-battle' | 'used-up' | 'unknown' };
 
 /**
  * The leaders' portraits on the Battle tab, found by colour rather than by name: OCR read the names under them as
@@ -576,6 +576,11 @@ export async function readMenu(
       return { screen: 'battle-tab', swipe: SCROLL };
     }
 
+    // Read before the card, which is left as it was, its BATTLE as green as ever, and can be read around the banner.
+    if ((await lettering(image)).includes(USED_UP)) {
+      return { screen: 'used-up' };
+    }
+
     const [heading] = words('go battle league');
     const button = heading && buttonBelow(image, heading);
 
@@ -609,21 +614,25 @@ export async function readMenu(
 /**
  * The band the result's verdict is lettered across, mid-screen, as fractions of the screen's height: `YOU WIN!` on one
  * line or `GOOD EFFORT!` on two, from 0.43 to 0.61 at most across a Pixel 4 XL's frames and screenshots and a Pixel 8
- * Pro's frame.
+ * Pro's frame. GO Battle League's banner is within it too, from 0.477 to 0.523 on a Pixel 8 Pro's screenshot.
  */
 const VERDICT = { top: 0.38, bottom: 0.65 } as const;
 
 /**
  * How bright each channel of the verdict's white lettering is at least. OCR reads none of the six committed results as
  * they are, the letters lost in the trees and the avatar behind them; kept to only what is this white, it reads all six
- * at any threshold from 215 to 250.
+ * at any threshold from 215 to 250. The banner's, white on pink, goes unread off a whole screenshot in the same way.
  */
 const LETTERING = 235;
 
-export type Outcome = 'won' | 'lost';
+/**
+ * What the pink banner over GO Battle League's card says, folded, for the ~5s it stays up once BATTLE is tapped with
+ * the day's battles all played: `You've reached the maximum number of battles for today.`
+ */
+const USED_UP = 'maximum number of battles';
 
-/** What the result on `image` says of the battle: won for `YOU WIN!`, lost for `GOOD EFFORT!`, or neither. */
-export async function readOutcome(image: Image): Promise<Outcome | undefined> {
+/** What is lettered in white across the middle of `image`, folded. */
+async function lettering(image: Image): Promise<string> {
   const top = Math.round(VERDICT.top * image.height);
   const band = crop(image, 0, top, image.width, Math.round(VERDICT.bottom * image.height) - top);
 
@@ -634,7 +643,14 @@ export async function readOutcome(image: Image): Promise<Outcome | undefined> {
     band.data[i + 3] = 255;
   }
 
-  const text = (await ocr(band)).map((line) => fold(line.text)).join(' ');
+  return (await ocr(band)).map((line) => fold(line.text)).join(' ');
+}
+
+export type Outcome = 'won' | 'lost';
+
+/** What the result on `image` says of the battle: won for `YOU WIN!`, lost for `GOOD EFFORT!`, or neither. */
+export async function readOutcome(image: Image): Promise<Outcome | undefined> {
+  const text = await lettering(image);
 
   return /\bwin\b/.test(text) ? 'won' : /\beffort\b/.test(text) ? 'lost' : undefined;
 }

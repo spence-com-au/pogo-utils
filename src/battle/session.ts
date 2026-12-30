@@ -175,7 +175,7 @@ export class Session extends Store {
 
     try {
       const tally = await run.ended;
-      this.#set({ kind: 'over', lines: tally ? ending(tally, count) : ['Stopped.'], failed: false, run });
+      this.#set({ kind: 'over', lines: tally ? ending(tally) : ['Stopped.'], failed: false, run });
     } catch (error) {
       this.#set({ kind: 'over', lines: [said(error)], failed: true, run });
     }

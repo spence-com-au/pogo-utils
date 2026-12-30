@@ -183,7 +183,7 @@ test("stops for GO Battle League's reward only once BATTLE reads greyed out twic
   expect(await reader.act(matchmaking), 'matchmaking is progress').toBe('acted');
   expect(told.progress).toBe(1);
   expect(await reader.act(collect), 'not twice in a row').toBe('acted');
-  expect(await reader.act(collect)).toBe('stop');
+  expect(await reader.act(collect)).toBe('reward');
   expect(told.events).toEqual(['no-battle: a reward to collect']);
 });
 

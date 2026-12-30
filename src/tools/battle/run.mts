@@ -107,7 +107,13 @@ export interface Tally {
   battles: number;
   won: number;
   lost: number;
+
+  /** Why the run ended of itself before the battles asked for were played, if it did. */
+  short?: Short;
 }
+
+/** Why GO Battle League has no battle to offer: a reward to collect by hand first, or the day's battles all played. */
+export type Short = 'reward' | 'used-up';
 
 const copyOf = (image: Image): Image => ({ ...image, data: image.data.slice() });
 
@@ -425,9 +431,9 @@ async function tap(
 
 /**
  * Plays `count` battles, or until stopped, starting from the map or anywhere between the result of one battle and the
- * start of the next. Answers how many battles finished, fewer than `count` where GO Battle League has no battle to
- * offer until its reward is collected by hand, and how many were won and lost. Throws `Lost` with the last few frames
- * when nothing has been recognised for `LOST_MS`.
+ * start of the next. Answers how many battles finished, how many were won and lost and, where GO Battle League had
+ * none to offer before `count` were, why. Throws `Lost` with the last few frames when nothing has been recognised for
+ * `LOST_MS`.
  */
 export async function run(
   phone: Phone,
@@ -804,12 +810,12 @@ export async function run(
         throw new Lost(kept);
       }
 
-      if (acted === 'stop') {
-        return { battles, ...outcomes };
-      }
-
       if (acted === 'acted') {
         continue;
+      }
+
+      if (acted) {
+        return { battles, ...outcomes, short: acted };
       }
     }
 

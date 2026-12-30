@@ -409,7 +409,7 @@ test('a run that finished reads how its battles went, and why it stopped short o
   const session = new Session();
   const started = session.start(STORE, PLAY);
   await settle();
-  resolve({ battles: 2, won: 1, lost: 1 });
+  resolve({ battles: 2, won: 1, lost: 1, short: 'reward' });
   await started;
 
   expect(session.phase).toStrictEqual({

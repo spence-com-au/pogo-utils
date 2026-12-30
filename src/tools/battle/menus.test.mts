@@ -426,6 +426,11 @@ test('finds no battle on the GO Battle League card while its reward waits to be 
   expect(await readMenu(fixture('menu-gbl-collect'), { ...GBL, league: 'ultra' })).toEqual({ screen: 'no-battle' });
 });
 
+// The banner of a Pixel 8 Pro's screenshot laid over `menu-gbl-new-set`, whose BATTLE is as green under it.
+test("reads the banner that turns BATTLE down once the day's battles are all played", async () => {
+  expect(await readMenu(fixture('menu-gbl-used-up'), { ...GBL, league: 'ultra' })).toEqual({ screen: 'used-up' });
+});
+
 // A frame of a kept video, as the card slid up after a set's last ✓: a scroll up would have dragged it shut.
 test('waits out the GO Battle League card sliding up at the end of a set rather than scroll it', async () => {
   expect(await readMenu(fixture('menu-gbl-collect-sliding'), { ...GBL, league: 'master' })).toEqual({
