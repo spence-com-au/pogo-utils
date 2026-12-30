@@ -7,9 +7,12 @@
  * game's settings allow, which Copy still copies.
  *
  * The game's side is a `Favourites`, which the phone's walk in `src/tools/search/saved.mts` answers and the demo phone
- * answers from memory, so nothing here loads the walk.
+ * answers from memory, so nothing here loads the walk. Before a send reads it, the `GameFavourite`s the page knows of
+ * say what each filter would be in the game, how long the send would take and whether it would fit.
  */
 
+import type { GameFavourite } from '../tools/inventory/snapshot.mts';
+import { fitName } from '../tools/search/fit-name.mts';
 import type { Favourites } from '../tools/search/saved.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import { allFilters, filterKey, lookup, type OwnFilter } from './filters.js';
@@ -100,6 +103,32 @@ export function picked(offered: readonly Offer[], keys: readonly string[]) {
   };
 }
 
+/**
+ * What the game has of each of `offered` where it holds the favourites `held`, by the filter's key: `search` for the
+ * filter's own search, under whatever name, or else `name` for another search under the name the filter would get, one
+ * a send leaves there beside the new one. A filter the game has neither of is left out, as is one whose name is on
+ * another offered filter's search, which is no older version of its own.
+ */
+export function heldAs(offered: readonly Offer[], held: readonly GameFavourite[]): Map<string, 'search' | 'name'> {
+  const there = held.map(({ name, query }) => ({ name, query: same(query) }));
+
+  const wanted = offered.flatMap(({ key, search }) =>
+    search === null ? [] : [{ key, name: fitName(search.name), query: same(search.query) }],
+  );
+
+  const searches = new Set(there.map(({ query }) => query));
+  const sendable = new Set(wanted.map(({ query }) => query));
+  const names = new Set(there.flatMap(({ name, query }) => (name === '' || sendable.has(query) ? [] : [name])));
+
+  return new Map(
+    wanted.flatMap(({ key, name, query }) => {
+      const as = searches.has(query) ? 'search' : names.has(name) ? 'name' : null;
+
+      return as ? [[key, as]] : [];
+    }),
+  );
+}
+
 /** Seconds a send spends whatever it sends, walking into storage and back out. Timed on a Pixel 8 Pro, as below. */
 const WALK_SECONDS = 30;
 
@@ -123,23 +152,26 @@ const SAVE_SECONDS = 90;
 
 /**
  * How long sending `count` searches takes at most, as the Filters panel warns of it before a send: at most, since one
- * the game already holds is not saved, and the read is counted for a full screen of favourites, how many the game holds
- * not being known until it is read. Timed on a Pixel 8 Pro.
+ * the game already holds is not saved, and the read is counted for a full screen of favourites where how many the game
+ * holds, `held`, is not known until it is read. Timed on a Pixel 8 Pro.
  */
-export function howLong(count: number): string {
-  const seconds = WALK_SECONDS + SCREEN_FAVOURITES * READ_SECONDS + count * SAVE_SECONDS;
+export function howLong(count: number, held = SCREEN_FAVOURITES): string {
+  const seconds = WALK_SECONDS + held * READ_SECONDS + count * SAVE_SECONDS;
 
   return `about ${Math.ceil(seconds / 60)} minutes`;
 }
 
+/** How many more favourites the game takes once it holds `held`. */
+export const roomBeside = (held: number) => Math.max(0, MOST_FAVOURITES - held);
+
 /**
- * How many of `searches` are more than the game can ever keep, so the dialog can say so before a send walks to the
- * game's storage only to be refused. What the game holds already makes no difference, since it takes up places too. Two
- * that `same` writes alike are one, as `sendSearches` saves them once. At 0 a send can still not fit, which only the
- * read of the game's favourites can tell.
+ * How many of `searches` are more than the game has `room` for, so the dialog can say so before a send walks to the
+ * game's storage only to be refused. The room is all it can ever keep unless given, and then what the game holds
+ * already makes no difference, since it takes up places too. Two that `same` writes alike are one, as `sendSearches`
+ * saves them once. At 0 a send can still not fit, which only the read of the game's favourites can tell.
  */
-export function tooMany(searches: readonly Outgoing[]): number {
-  return Math.max(0, new Set(searches.map(({ query }) => same(query))).size - MOST_FAVOURITES);
+export function tooMany(searches: readonly Outgoing[], room = MOST_FAVOURITES): number {
+  return Math.max(0, new Set(searches.map(({ query }) => same(query))).size - room);
 }
 
 /**
@@ -193,7 +225,7 @@ export async function sendSearches(
   progress?.([...states]);
 
   const toSave = states.filter((state) => state === 'waiting').length;
-  const room = Math.max(0, MOST_FAVOURITES - inGame.length);
+  const room = roomBeside(inGame.length);
 
   if (toSave > room) {
     const over = toSave - room;

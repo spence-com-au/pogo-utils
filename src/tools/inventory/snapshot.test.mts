@@ -14,6 +14,7 @@ import {
   baseForm,
   ORIGINS,
   exportedOn,
+  gameFavouritesOf,
   parseSnapshot,
   rowsOf,
   trainerOf,
@@ -684,6 +685,91 @@ test('the trainer comes off the account block, and is null where the export leav
   // An empty name is nothing answered, not a nameless trainer, since the export only reaches this once a sign-in has.
   expect(trainerOf({ ...SNAPSHOT, account: { name: '' } })).toBeNull();
   expect(trainerOf({ ...SNAPSHOT, account: {} })).toBeNull();
+});
+
+/** `bytes` as field `number` of a protobuf message, fewer than 128 of them. */
+const field = (number: number, bytes: string | Uint8Array) => {
+  const value = Buffer.from(bytes);
+
+  return Buffer.concat([Buffer.from([(number << 3) | 2, value.length]), value]);
+};
+
+/** A search as the game's `SearchFilterQueryProto` holds it, a name or a query it lacks left out. */
+const saved = (name: string, query: string) =>
+  Buffer.concat([...(name === '' ? [] : [field(1, name)]), ...(query === '' ? [] : [field(2, query)])]);
+
+/** What the page reads of an export whose `account` holds this, through the real parser. */
+const favouritesIn = (account: unknown) =>
+  gameFavouritesOf(parseSnapshot(JSON.stringify({ account, pokemons: [], tags: [] })));
+
+const preferring = (...parts: Uint8Array[]) =>
+  favouritesIn({ playerPreferences: { searchFilterPreferenceBase64: Buffer.concat(parts).toString('base64') } });
+
+test('the searches saved in the game come off the account in its order, and the recent ones do not', () => {
+  expect(
+    preferring(
+      field(1, saved('', 'pikachu')),
+      field(2, saved('Apex', 'lugia,ho-oh&shadow')),
+      field(2, saved('', 'xxl')),
+      field(2, saved('Empty', '')),
+      field(1, saved('', 'eevee')),
+      field(2, saved('★ flabébé', 'flabébé')),
+      field(2, saved('Apex too', 'lugia,ho-oh&shadow')),
+    ),
+  ).toEqual([
+    { name: 'Apex', query: 'lugia,ho-oh&shadow' },
+    { name: '', query: 'xxl' },
+    { name: 'Empty', query: '' },
+    { name: '★ flabébé', query: 'flabébé' },
+    { name: 'Apex too', query: 'lugia,ho-oh&shadow' },
+  ]);
+
+  expect(preferring(field(1, saved('', 'pikachu')))).toEqual([]);
+});
+
+test('a field the game adds to its saved searches is stepped over, in the list and in a search', () => {
+  const [number, bytes] = [Buffer.from([0x18, 0x96, 0x01]), field(9, Uint8Array.of(0xff, 0xfe))];
+
+  expect(preferring(number, field(2, Buffer.concat([bytes, saved('Big', 'xxl'), number])), bytes)).toEqual([
+    { name: 'Big', query: 'xxl' },
+  ]);
+});
+
+test('an export with no saved searches, or with some that do not decode, answers null and is not refused', () => {
+  const whole = Buffer.concat([field(2, saved('Big', 'xxl')), field(2, saved('Small', 'xxs'))]);
+
+  expect(gameFavouritesOf(SNAPSHOT)).toBeNull();
+
+  for (const account of [undefined, null, 'AshK', {}, { playerPreferences: null }, { playerPreferences: 7 }]) {
+    expect(favouritesIn(account), JSON.stringify(account)).toBeNull();
+  }
+
+  for (const searchFilterPreferenceBase64 of ['', null, 12, {}, 'not base64!', 'AAAAA']) {
+    const account = { playerPreferences: { searchFilterPreferenceBase64 } };
+
+    expect(favouritesIn(account), String(searchFilterPreferenceBase64)).toBeNull();
+  }
+
+  // Cut inside the second search, and a name that is no UTF-8.
+  expect(preferring(whole.subarray(0, -1))).toBeNull();
+  expect(preferring(field(2, field(1, Uint8Array.of(0xff))))).toBeNull();
+});
+
+/** Read against the installed protocol package, as the origins are, whose encoder cannot be run here. */
+test('the saved searches are numbered as the protocol package numbers them', () => {
+  const compiled = readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.js'), 'utf8');
+
+  const numbered = (message: string) => {
+    const start = compiled.indexOf(`${message}.encode=function`);
+    const encoder = compiled.slice(start, compiled.indexOf('return w}', start));
+    const names = [...encoder.matchAll(/if\(m\.(\w+)!=null/g)].map(([, name = '']) => name);
+
+    return Object.fromEntries([...encoder.matchAll(/w\.uint32\((\d+)\)/g)].map(([, tag], at) => [names[at], tag]));
+  };
+
+  // Each tag is `number << 3 | 2`.
+  expect(numbered('SearchFilterPreferenceProto')).toEqual({ recent_searches: '10', favorite_searches: '18' });
+  expect(numbered('SearchFilterQueryProto')).toEqual({ title: '10', query: '18' });
 });
 
 test('the day of the export comes off the front of its time, and is null where that is missing or not a date', () => {

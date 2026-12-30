@@ -1174,7 +1174,8 @@ body[data-page='search'] {
    * Send to phone's dialog: the naming dialog's box and buttons, around a list of the filters, one row apiece. While
    * they are picked, All is set off above them and one that cannot be sent is muted with why beside it; while a send
    * runs, each says where it stands. The list scrolls rather than the dialog, so the buttons stay in reach however many
-   * filters the reader has. Only a row being picked is a label, and so clickable.
+   * filters the reader has. Only a row being picked is a label, and so clickable. A warning that the game may have no
+   * room for the ones picked is on a line of its own, above how long they take.
    */
 
   .sending {
@@ -1187,6 +1188,12 @@ body[data-page='search'] {
 
   .sending .help {
     margin: 0 0 10px;
+  }
+
+  .sending .warning {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--accent);
   }
 
   .sending .picks {

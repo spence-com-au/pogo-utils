@@ -12,23 +12,44 @@ import { said } from './errors.js';
 import { otherFile } from './site-files.js';
 import { PGSTATS, readExport, unreadExport } from './tools/inventory/pgstats.mts';
 import { SchemaError } from './tools/inventory/schema.mts';
-import { exportedOn, parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } from './tools/inventory/snapshot.mts';
+import {
+  exportedOn,
+  gameFavouritesOf,
+  parseSnapshot,
+  rowsOf,
+  trainerOf,
+  type GameFavourite,
+  type Row,
+  type Trainer,
+} from './tools/inventory/snapshot.mts';
 
 /**
- * The rows an export holds, the trainer it belongs to, the day PGSharp wrote it and the export itself kept to parse
- * again on the next visit; or why there are none, `corrupt` where the export does not parse, which reading it again
- * would not change. The trainer is null for an export older than the `account` block or one whose block names no
- * trainer, and the day for one whose `time` is missing or not a date.
+ * The rows an export holds, the trainer it belongs to, the day PGSharp wrote it, the searches saved in the game then
+ * and the export itself kept to parse again on the next visit; or why there are none, `corrupt` where the export does
+ * not parse, which reading it again would not change. The trainer is null for an export older than the `account` block
+ * or one whose block names no trainer, the day for one whose `time` is missing or not a date, and the searches for one
+ * that has none of them.
  */
 export type Result =
-  | { rows: readonly Row[]; trainer: Trainer | null; exportedOn: Date | null; text: string }
+  | {
+      rows: readonly Row[];
+      trainer: Trainer | null;
+      exportedOn: Date | null;
+      gameFavourites: readonly GameFavourite[] | null;
+      text: string;
+    }
   | { reason: string; corrupt?: boolean };
 
-/** The rows, the trainer and the day the export's `text` holds, read against the game master `data`. */
+/** What `Result` has of the export's `text`, its rows read against the game master `data`. */
 function parse(text: string, data: GameData) {
   const snapshot = parseSnapshot(text);
 
-  return { rows: rowsOf(snapshot, data), trainer: trainerOf(snapshot), exportedOn: exportedOn(snapshot) };
+  return {
+    rows: rowsOf(snapshot, data),
+    trainer: trainerOf(snapshot),
+    exportedOn: exportedOn(snapshot),
+    gameFavourites: gameFavouritesOf(snapshot),
+  };
 }
 
 type Asked = Parameters<typeof parse>;
@@ -61,8 +82,8 @@ async function parseInWorker(...asked: Asked): Promise<Parsed> {
 }
 
 /**
- * The export's `text` parsed to rows, a trainer and the day it was written, or why it could not be. Throws where the
- * game master does not load, which is no fault of the export.
+ * The export's `text` parsed as `parse` does, or why it could not be. Throws where the game master does not load, which
+ * is no fault of the export.
  */
 export async function textRows(text: string): Promise<Result> {
   const data = await gameData();

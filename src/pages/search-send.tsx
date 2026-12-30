@@ -1,25 +1,32 @@
 /**
  * Send to phone, in the Filters panel while a phone is held: a dialog listing the filters shown there, and each one the
- * reader ticks saved as one of the game's favourite searches, unless the game already has it. The walk and Tesseract
- * are loaded only once Send is pressed on a real phone, so a page that never sends loads neither, and the demo phone
- * never does.
+ * reader ticks saved as one of the game's favourite searches, unless the game already has it. Only the walk knows for
+ * sure which it has. Until then the dialog goes by the phone's export, which lists them as they were when PGSharp wrote
+ * it, so nothing said from that keeps a filter from being sent. The walk and Tesseract are loaded only once Send is
+ * pressed on a real phone, so a page that never sends loads neither, and the demo phone never does.
  */
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { leave, leftAt } from '../chunks.js';
+import { startOfDay } from '../event-schedule.js';
 import { greyed } from '../focus.js';
+import { inventoryStore, useInventory, type InventoryStore } from '../inventory-store.js';
+import type { GameFavourite } from '../tools/inventory/snapshot.mts';
+import { fitName } from '../tools/search/fit-name.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import type { Favourites } from '../tools/search/saved.mts';
 import { loadPicked, storePicked, type OwnFilter } from '../search/filters.js';
 import {
+  heldAs,
   howLong,
   offers,
   picked,
+  roomBeside,
+  same,
   sendSearches,
   tooMany,
-  type Offer,
   type Outgoing,
   type SendState,
   type Sent,
@@ -29,20 +36,18 @@ import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import { closeOnBackdrop } from '../popover.js';
 import type { Phone } from '../core/browser/webusb.js';
 import { Store, useStore } from '../store.js';
-import { failure, panelChunk } from '../phone.js';
+import { daysAgo, failure, panelChunk } from '../phone.js';
+
+const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 
 /**
- * The demo phone's favourites, kept for as long as the page is open, so a second send adds nothing there either. Each
- * save takes a moment, as the phone's do, so the count can be seen going up.
+ * The demo phone's favourites: whatever the page knows it to hold, which `sends` keeps for as long as the page is open,
+ * so a second send adds nothing there either. Each save takes a moment, as the phone's do, so the count can be seen
+ * going up.
  */
-const demoHeld: string[] = [];
-
 const demoFavourites: Favourites = {
-  read: () => Promise.resolve([...demoHeld]),
-  save: async (query) => {
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    demoHeld.push(query);
-  },
+  read: () => Promise.resolve((sends.known(DEMO_SERIAL, inventoryStore)?.held ?? []).map(({ query }) => query)),
+  save: () => new Promise((resolve) => setTimeout(resolve, 400)),
 };
 
 /** The key the serial of the phone a send was to is left under, where the page has to load itself again to send. */
@@ -119,6 +124,32 @@ interface Run {
   said: string | null;
 }
 
+/** What the page knows a phone's game to hold: its favourites, and the day it held them, null where that is unknown. */
+interface Known {
+  held: readonly GameFavourite[];
+  on: Date | null;
+}
+
+/** What a send left in a phone's game, the day it did and what the phone's export was known to list by then, if any. */
+interface Left extends Known {
+  on: Date;
+  exported: readonly GameFavourite[] | null;
+}
+
+/** What the export read off the phone with this `serial` lists, or null where none has been read or it lists none. */
+const exportedBy = (serial: string, { readFrom, gameFavourites, exportedOn }: InventoryStore): Known | null =>
+  readFrom === serial && gameFavourites !== null ? { held: gameFavourites, on: exportedOn } : null;
+
+/**
+ * Whether an export that lists `held`, of the day `on`, says more of the game than what a send `left` there. One from a
+ * later day does. One from the same day, or with no day, does only where it lists other favourites than the one known
+ * by the send: that one may only have been read again, and with none known this one can be from before the send.
+ */
+const isSince = ({ held, on }: Known, left: Left) =>
+  on === null || on.getTime() === left.on.getTime()
+    ? left.exported !== null && JSON.stringify(held) !== JSON.stringify(left.exported)
+    : on > left.on;
+
 /**
  * The send under way, or the last one, for the document rather than the panel: a send outlives the Search page it was
  * pressed on, and the page drawn again on coming back has to show its progress rather than offer a second walk over
@@ -133,6 +164,67 @@ class SendStore extends Store {
    * another press rather than go on by itself, since it takes the game over for minutes.
    */
   unsent = leftAt(UNSENT);
+
+  /** What the last send to each phone left in its game, by its serial, until an export since is read off it. */
+  readonly #left = new Map<string, Left>();
+
+  constructor() {
+    super();
+
+    // As the export lands rather than as the dialog asks, so that what the send left does not come back once a file is
+    // opened over the export.
+    inventoryStore.subscribe(() => {
+      const serial = inventoryStore.readFrom ?? '';
+      const left = this.#left.get(serial);
+      const exported = exportedBy(serial, inventoryStore);
+
+      if (left && exported && isSince(exported, left)) {
+        this.#left.delete(serial);
+      }
+    });
+  }
+
+  /**
+   * What the page knows of the game on the phone with this `serial`, or null with nothing known: what the last send
+   * left there, or else what the export `inventory` holds lists.
+   */
+  known(serial: string, inventory: InventoryStore): Known | null {
+    return this.#left.get(serial) ?? exportedBy(serial, inventory);
+  }
+
+  /** `favourites`, those on the phone with this `serial`, with what a send reads and saves there kept for `known`. */
+  noted(serial: string, favourites: Favourites): Favourites {
+    let held: readonly GameFavourite[] = [];
+
+    const note = (now: readonly GameFavourite[]) => {
+      const exported = exportedBy(serial, inventoryStore);
+      const today = startOfDay(new Date());
+
+      held = now;
+
+      // A phone in a time zone ahead of this browser's can already be on the next day, as its export then says.
+      const on = exported?.on && exported.on > today ? exported.on : today;
+
+      this.#left.set(serial, { held, on, exported: exported && exported.held });
+    };
+
+    return {
+      read: async (signal) => {
+        const queries = await favourites.read(signal);
+
+        // The walk reads no names, so each search keeps the one it was known by.
+        const names = new Map(this.known(serial, inventoryStore)?.held.map(({ name, query }) => [same(query), name]));
+
+        note(queries.map((query) => ({ name: names.get(same(query)) ?? '', query })));
+
+        return queries;
+      },
+      save: async (query, name) => {
+        await favourites.save(query, name);
+        note([...held, { name: fitName(name), query }]);
+      },
+    };
+  }
 
   /** Whether that send was to the phone with this `serial`, for the dialog to open on it once. */
   again(serial: string): boolean {
@@ -196,7 +288,7 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
         addEventListener('beforeunload', ask);
       }
 
-      const sent = await sendSearches(on.favourites, searches, {
+      const sent = await sendSearches(sends.noted(phone.serial, on.favourites), searches, {
         signal: controller.signal,
         progress: (states) => sends.set({ ...(sends.run ?? { ...begun, said: null }), states }),
       });
@@ -256,6 +348,17 @@ const STATE: Record<SendState, string> = {
   failed: 'Failed',
 };
 
+/** What the game already has of a filter, as its row says while it can still be picked. */
+const HELD = { search: 'Already in the game', name: 'Name taken in the game' } as const;
+
+/** How many favourites the game has and how many it keeps, and when it had them, where that was on another day. */
+function taken({ held, on }: Known): string {
+  const searches = plural(held.length, 'favourite search', 'favourite searches');
+  const when = on === null ? 'today' : daysAgo(on);
+
+  return `The game ${when === 'today' ? `has ${searches}` : `had ${searches} ${when}`} and keeps up to ${MOST_FAVOURITES}.`;
+}
+
 /** Said after a reload for a send, before what to do about it. */
 const NOT_SENT = 'Nothing was sent, as the page had to load again first.';
 
@@ -270,28 +373,49 @@ type View = 'shut' | 'picking' | 'again' | 'progress';
  * more to tick, and how long the ones ticked will take, or how many to untick where the game can never keep them all.
  * One the game cannot take is dimmed, cannot be ticked and says why. `picking` is every key ticked, and `again` says
  * that Send has to be pressed once more.
+ *
+ * Where `known` says what the game holds, a row it has something of says so, and the time counts only the ones it does
+ * not have. None of that stops a tick or a send, as the game may have changed since.
  */
 function Picking({
   again,
-  offered,
+  own,
+  hidden,
+  order,
+  known,
   picking,
   onPick,
   onSend,
   onShut,
-}: {
+}: Omit<Shown, 'folded'> & {
   again: boolean;
-  offered: readonly Offer[];
+  known: Known | null;
   picking: readonly string[];
   onPick: (keys: string[]) => void;
   onSend: (chosen: ReturnType<typeof picked>) => void;
   onShut: () => void;
 }) {
+  const held = known?.held;
+
+  // Kept from one tick to the next, since reading every search to compose and compare it takes a while.
+  const offered = useMemo(() => offers(own, hidden, order), [own, hidden, order]);
+  const had = useMemo(() => heldAs(offered, held ?? []), [offered, held]);
+
   const takeable = offered.flatMap((offer) => (offer.search === null ? [] : [offer.key]));
   const chosen = picked(offered, picking);
   const { keys } = chosen;
   const all = takeable.length > 0 && keys.length === takeable.length;
   const count = keys.length;
   const over = tooMany(chosen.searches);
+
+  // The ones a send would add, how many of them the game has no room for, and the names it would then have twice.
+  const fresh = picked(
+    offered,
+    keys.filter((key) => had.get(key) !== 'search'),
+  );
+  const room = held && roomBeside(held.length);
+  const unfit = tooMany(fresh.searches, room);
+  const twice = new Set(fresh.labels.filter((_, at) => had.get(fresh.keys[at] ?? '') === 'name').map(fitName));
 
   /** Why these cannot be sent, or nothing where they can. */
   const why =
@@ -300,6 +424,23 @@ function Picking({
       : over > 0
         ? `The game keeps at most ${MOST_FAVOURITES} favourite searches. Untick ${over} to send.`
         : '';
+
+  /** That the game had no room for these, which Send does not wait on, since only the walk knows that for sure. */
+  const warning =
+    why !== '' || unfit === 0
+      ? ''
+      : (room === 0
+          ? `The game had no room for more. Remove ${unfit} in the game first.`
+          : `The game had room for ${room} more. Untick ${unfit} new ${unfit === 1 ? 'one' : 'ones'}, or remove ` +
+            `${unfit} in the game first.`) + ' Send checks the game again before it saves anything.';
+
+  /** What a send of these does, and what may be left to do after it where it is not first to be made to fit. */
+  const does =
+    `Sends ${plural(fresh.keys.length, 'filter', 'filters')}, which takes ` +
+    `${howLong(fresh.keys.length, held?.length)}. Leave the phone alone until it is done.` +
+    (twice.size > 0 && warning === ''
+      ? ` Then check the game for older searches called ${LIST.format(twice)}, and remove any you don’t want.`
+      : '');
 
   return (
     <form
@@ -314,6 +455,7 @@ function Picking({
       <h2 id="sendingLabel">Send to phone</h2>
       <p id="sendingHelp" class="help">
         {again ? `${NOT_SENT} Press Send once more.` : 'Pick the filters to save as favourite searches in the game.'}
+        {known !== null && ` ${taken(known)}`}
       </p>
       <fieldset class="picks">
         <legend class="sr">Filters to send</legend>
@@ -328,25 +470,34 @@ function Picking({
             All
           </label>
         )}
-        {offered.map((offer) => (
-          <label key={offer.key} class="pick">
-            <input
-              type="checkbox"
-              checked={keys.includes(offer.key)}
-              disabled={offer.search === null}
-              onChange={(event) =>
-                onPick(event.currentTarget.checked ? [...keys, offer.key] : keys.filter((one) => one !== offer.key))
-              }
-            />
-            <span class="name">{offer.label}</span>
-            {offer.search === null && <span class="note">{WHY[offer.why]}</span>}
-          </label>
-        ))}
+        {offered.map((offer) => {
+          const has = had.get(offer.key);
+
+          return (
+            <label key={offer.key} class="pick">
+              <input
+                type="checkbox"
+                checked={keys.includes(offer.key)}
+                disabled={offer.search === null}
+                onChange={(event) =>
+                  onPick(event.currentTarget.checked ? [...keys, offer.key] : keys.filter((one) => one !== offer.key))
+                }
+              />
+              <span class="name">{offer.label}</span>
+              {offer.search === null && <span class="note">{WHY[offer.why]}</span>}
+              {has && <span class="note">{HELD[has]}</span>}
+            </label>
+          );
+        })}
       </fieldset>
       <p id="sendingNote" class="help">
-        <span role="status">{why}</span>
+        <span role="status" class={warning ? 'warning' : undefined}>
+          {why || warning}
+        </span>
         {why === '' &&
-          `Sends ${plural(count, 'filter', 'filters')}, which takes ${howLong(count)}. Leave the phone alone until it is done.`}
+          (fresh.keys.length > 0
+            ? does
+            : 'The game already has what you ticked. Send checks again and adds any it no longer has.')}
       </p>
       <div class="buttons">
         <button type="button" class="use" onClick={onShut}>
@@ -477,6 +628,8 @@ export function SendToPhone(shown: Shown) {
 function Sender({ phone, folded, own, hidden, order }: Shown & { phone: Phone }) {
   const { run } = useStore(sends);
 
+  const inventory = useInventory();
+
   // Not in a folded panel, where the dialog would hold the page while nothing of it can be seen.
   const [view, setView] = useState<View>(() => (sends.again(phone.serial) && !folded ? 'again' : 'shut'));
 
@@ -509,11 +662,14 @@ function Sender({ phone, folded, own, hidden, order }: Shown & { phone: Phone })
         <span role="status">{line}</span>
       </p>
       <SendDialog view={view} onShut={shut}>
-        {/* The filters are composed only while they are picked, so a page that never sends composes none for it. */}
+        {/* Drawn only while they are picked, so a page that never sends composes no filter for it. */}
         {(view === 'picking' || view === 'again') && (
           <Picking
             again={view === 'again'}
-            offered={offers(own, hidden, order)}
+            own={own}
+            hidden={hidden}
+            order={order}
+            known={sends.known(phone.serial, inventory)}
             picking={picking}
             onPick={setPicking}
             onShut={shut}
