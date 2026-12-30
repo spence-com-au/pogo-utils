@@ -28,6 +28,14 @@ export const GAME_MASTER = 'data/game-master.json';
 export const TESSERACT_VENDOR = 'vendor/tesseract/';
 
 /**
+ * Which of the game's game masters the one above was made from, as `gameMasterVersion` in `src/core/node/download.mts`
+ * reads it from upstream, for telling whether the vended one is behind. `scripts/vend-game-master.mts` writes the two
+ * together. A file of its own because it moves with every dump, where the game master moves only when something the
+ * site keeps of it has, and a page would otherwise fetch 1.5 MB again for a new version of the same thing.
+ */
+export const GAME_MASTER_VERSION = 'data/game-master-version.json';
+
+/**
  * What the demo phone in `src/core/demo.mts` serves: a made-up PGSharp export the Search page judges and the Pokédex
  * marks owned species against. It is invented and holds no account. `src/search/demo.test.ts` holds it to a Pokémon for
  * every search the page offers. It keeps each Pokémon to a line, which `.prettierignore` leaves alone.

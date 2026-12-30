@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { STILL_DIR, STILLS } from '../../pokedex/icons.ts';
 import { DATA, siteGameMaster } from '../../testing/game-master.mts';
-import { BACKGROUND_CACHE, backgroundBlobs, cachedAs, loadGameData } from './download.mts';
+import { BACKGROUND_CACHE, backgroundBlobs, cachedAs, gameMasterVersion, loadGameData } from './download.mts';
 import { backgroundsOf, costumesOf, UNNUMBERED_CARDS } from './protocol.mts';
 import { seedCache, type Seed } from './test-cache.mts';
 
@@ -1619,4 +1619,24 @@ test('a backgrounds listing that was never cached is null, and one with no tree 
   writeFileSync(join(dir, BACKGROUND_CACHE), '{}');
 
   expect(backgroundBlobs(dir)).toStrictEqual(new Map());
+});
+
+test('the version is read from beside the dump', async () => {
+  const version = { batchId: '1798061602638', uploadTime: '1798542406266' };
+  const { fetch } = network(async () => Response.json({ ...version, other: 1 }));
+
+  expect(await gameMasterVersion()).toStrictEqual(version);
+  expect(fetch.mock.calls[0]?.[0]).toBe(
+    'https://raw.githubusercontent.com/alexelgt/game_masters/master/timestamp.json',
+  );
+});
+
+test.each([
+  ['a field renamed', { batchId: '1798061602638', uploadedAt: '1798542406266' }],
+  ['a time in seconds', { batchId: '1798061602638', uploadTime: '1798542406' }],
+  ['a time as a number', { batchId: 1798061602638, uploadTime: '1798542406266' }],
+])('a version with %s is refused', async (_, version) => {
+  network(async () => Response.json(version));
+
+  await expect(gameMasterVersion()).rejects.toThrow('timestamp.json: no `batchId` and `uploadTime` in milliseconds');
 });

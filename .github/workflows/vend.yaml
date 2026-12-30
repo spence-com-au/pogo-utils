@@ -91,7 +91,7 @@ jobs:
           - name: 'Game Master'
             vend: 'game-master'
             message: 'Update the game master'
-            files: 'data/backgrounds data/game-master.json data/silhouettes.json src/pokemon/*.json'
+            files: 'data/backgrounds data/game-master*.json data/silhouettes.json src/pokemon/*.json'
           - name: 'Availability'
             vend: 'availability'
             message: 'Update which Pokémon are released and have a shiny'

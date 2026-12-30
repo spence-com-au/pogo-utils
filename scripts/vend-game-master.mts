@@ -3,11 +3,11 @@
  * against, and that the export and the Search page name their rows and pictures from. A page fetches this rather than
  * the two files upstream, which are 22 MB for the 0.85 MB anything here consults.
  *
- * Nothing reads the clock, so the output is a pure function of the four things `loadGameData` downloads and the
- * protocol package the lockfile pins, and `git diff --quiet` after a run answers exactly "has the game master moved?".
- * That holds only if all four downloads are upstream's as of now, so they go into an empty directory rather than
- * `CACHE`, and a failed one throws: in `loadGameData` for the game master and the string table, and below for the two
- * listings it does without.
+ * Nothing reads the clock, so the output is a pure function of the four things `loadGameData` downloads, the version
+ * beside the first and the protocol package the lockfile pins, and `git diff --quiet` after a run answers exactly "has
+ * the game master moved?". That holds only if all four downloads are upstream's as of now, so they go into an empty
+ * directory rather than `CACHE`, and a failed one throws: in `loadGameData` for the game master and the string table,
+ * and below for the two listings it does without.
  *
  * Written unpruned. Dropping the per-form move pools would take it from 0.85 MB to 0.35 MB and is the one cut worth
  * refusing: a move read off the screen is matched against its form's pool.
@@ -16,6 +16,9 @@
  * Search page needs of them before it has the game master, and `src/pokemon/classes.json`, which `pokedex.ts` marks its
  * species from, and runs `vend-silhouettes.mts` when their icons no longer match `data/silhouettes.json`, the outlines
  * the battle tool reads a party card against in a page. Only then, since that downloads every form icon.
+ *
+ * `GAME_MASTER_VERSION` says which dump it was made from, and so moves with every dump, including one that changes
+ * nothing kept here.
  *
  * And it keeps `PICTURES` holding a copy of every background picture the game master names that `pogo_assets` holds,
  * downloading only the ones whose blob in the listing has moved, so the directory is a function of upstream as well.
@@ -28,18 +31,18 @@
  * Usage, from the repository root:
  *
  *   pnpm vend:game-master
- *     Download the game master and write `data/game-master.json`, `src/pokemon/classes.json`,
- *     `src/pokemon/evolutions.json`, `src/pokemon/lines.json` and the pictures of the backgrounds, and the
- *     silhouettes where the form icons have changed.
+ *     Download the game master and write `data/game-master.json`, `data/game-master-version.json`,
+ *     `src/pokemon/classes.json`, `src/pokemon/evolutions.json`, `src/pokemon/lines.json` and the pictures of the
+ *     backgrounds, and the silhouettes where the form icons have changed.
  *
  * `--help` or `-h` prints this.
  */
 
-import { GAME_MASTER, PICTURES, SILHOUETTES } from '../src/generated.ts';
+import { GAME_MASTER, GAME_MASTER_VERSION, PICTURES, SILHOUETTES } from '../src/generated.ts';
 import { fetchOk } from '../src/core/fetch-ok.mts';
 import { classesOf, familiesOf, linesOf } from '../src/core/game-master.mts';
 import { vendPictures } from '../src/core/node/backgrounds.mts';
-import { backgroundBlobs, loadGameData } from '../src/core/node/download.mts';
+import { backgroundBlobs, gameMasterVersion, loadGameData } from '../src/core/node/download.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import { BACKGROUND_BASE, BACKGROUND_DIR } from '../src/pokedex/icons.ts';
 import { formIcons, type Silhouettes } from '../src/tools/battle/assets.mts';
@@ -51,6 +54,10 @@ import prettier from 'prettier';
 
 flagsOf(import.meta.url);
 reportFailure();
+
+// Ahead of the dump, so that one pushed between the two downloads is vended under the version before it. The other way
+// round, the file would claim a dump the site does not hold yet. Either is put right by the next run.
+const version = await gameMasterVersion();
 
 const dir = mkdtempSync(join(tmpdir(), 'game-master-'));
 const [data, listed] = await loadGameData(dir)
@@ -93,6 +100,7 @@ for (const [name, species] of Object.entries(classes)) {
 const options = await prettier.resolveConfig(GAME_MASTER);
 
 writeFileSync(GAME_MASTER, await prettier.format(JSON.stringify(data), { ...options, filepath: GAME_MASTER }));
+writeFileSync(GAME_MASTER_VERSION, `${JSON.stringify(version, null, 2)}\n`);
 
 // The families on their own, each as the dex numbers of its species — `[4, 5, 6]` is the three the game's
 // `+charmander` finds — which the Search page's Compact folds `+charmander` into `4-6` with: a file the bundle inlines
@@ -118,7 +126,8 @@ const LINES = 'src/pokemon/lines.json';
 writeFileSync(LINES, await prettier.format(JSON.stringify(linesOf(data.forms)), { ...options, filepath: LINES }));
 
 console.error(
-  `${GAME_MASTER}: ${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +
+  `${GAME_MASTER}: batch ${version.batchId}, ` +
+    `${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +
     `${data.moves.length} moves, ${data.types.length} types, ${data.cpm.length} levels, ` +
     `${Object.keys(data.backgrounds).length} backgrounds (${data.profileBackgrounds.length} for the profile), ` +
     `${Object.keys(data.costumes).length} numbered costumes`,
