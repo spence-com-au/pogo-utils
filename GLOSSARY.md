@@ -17,6 +17,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   `Arrival` and `route.query` are this, so its query string is the page's own state, not a Search query. Not a GPX
   route, which is on the Map.
 - **Game master:** The game's data file of every species, form, move and costume.
+- **Game master version:** Which game master the site has, in two halves: `batchId`, the number the game's servers give
+  it, and `uploadTime`, when the copy that was vended went up on GitHub.
 - **Lease:** A Claude session's turn on the shared phone, taken and refused by `bin/adb`. Development tooling only.
 - **Phone:** The one Android phone the site or a CLI talks to over ADB. The page _holds_ it through `phoneStore`; a
   Worker borrows it by _lend_.
@@ -181,6 +183,23 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Settled screen:** A screenshot taken once the screen has stopped moving.
 - **Snapshot:** The parsed export. Not the GO Snapshot catch origin, which Search also has a term for.
 - **Your Pokémon:** The reader's own Pokémon in the export.
+
+## Organise
+
+- **Favourited Pokémon:** One with the game's star. Not a game favourite, which is a search, nor a PGSharp favourite.
+- **Keep tag:** A strategy's tag that is a reason to hold on to a Pokémon, as `Hundo` is, so it is neither offered for
+  trade nor listed for transfer. A tag of the reader's own is one too. A **label** says only what a Pokémon is, as
+  `Shadow` does, and is no such reason.
+- **Organise plan:** The changes a strategy asks the reader to make by hand in the game: tags, favourites and nicknames,
+  then what is theirs to decide and what could be transferred.
+- **Remote Trade tag:** The tag the game makes itself for what the reader offers in a Remote Trade. The export marks it
+  apart from the reader's own tags.
+- **Reserved:** Promised to a trainer, whose name is its nickname. The reader puts the tag on by hand.
+- **Spare hundo:** A perfect Pokémon outside the meta that is not the best of its form.
+- **Strategy:** The rules a plan is worked out by, with the reader's settings for them. **Default** is the only one. It
+  owns the tags its settings name, putting them on and taking them off, and touches no other.
+- **Trade variant:** What a trader tells a Pokémon by: its form, costume, background, whether it is shiny and whether it
+  is Dynamax or Gigantamax. How many to keep for trade is counted for each.
 
 ## Battle
 

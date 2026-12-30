@@ -19,6 +19,7 @@
     "build:manifest": "node scripts/build-manifest.mts",
     "build:sprites": "node scripts/build-sprites.mts",
     "build:types": "tsc -b tsconfig.json scripts/tsconfig.json",
+    "check:game-master": "node scripts/check-game-master.mts",
     "clean": "rm -rf dist .types",
     "lint": "npm-run-all --continue-on-error --parallel --print-label 'lint:!(fix|dex)'",
     "lint:css": "stylelint '**/*.css' '!.claude/worktrees/**'",

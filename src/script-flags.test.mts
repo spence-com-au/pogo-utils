@@ -23,7 +23,7 @@ const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 const SCRIPTS = Object.entries(scripts).flatMap(([name, command]) => {
   const [, script] = /^node (scripts\/[a-z-]+\.mts)$/.exec(command) ?? [];
 
-  return script && /^(prune:|serve$|vend:|lint:xml$)/.test(name) ? [[name, join(ROOT, script)] as const] : [];
+  return script && /^(check:|prune:|serve$|vend:|lint:xml$)/.test(name) ? [[name, join(ROOT, script)] as const] : [];
 });
 
 /** Off the usage in each script's own header, so that a script added later is held to it as well. */

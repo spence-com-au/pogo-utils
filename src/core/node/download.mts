@@ -10,7 +10,7 @@
 
 import { messageOf, said } from '../../errors.ts';
 import { BACKGROUND_DIR, ICON_DIR } from '../../pokedex/icons.ts';
-import { fetchOk, httpStatus } from '../fetch-ok.mts';
+import { fetchJson, fetchOk, httpStatus } from '../fetch-ok.mts';
 import { type GameData } from '../game-master.mts';
 import {
   backgroundEffectsOf,
@@ -52,6 +52,36 @@ import { join, resolve } from 'node:path';
  * to `pnpm battle`, which judges every shield and throw by the power, energy and move pools in it.
  */
 const GAME_MASTER = 'https://raw.githubusercontent.com/alexelgt/game_masters/master/GAME_MASTER.json';
+
+/** What the bot writes beside its dump to say which game master it is, the dump itself holding no version. */
+const VERSION = new URL('timestamp.json', GAME_MASTER).href;
+
+/** Which game master the dump is, each a time in milliseconds since 1970 as the string the bot writes it as. */
+export interface GameMasterVersion {
+  /**
+   * The game's own version: the `batch_id` its servers send the game master with. Two dumps can share one and still
+   * differ, as those of 2026-12-26 and 2026-12-29 did.
+   */
+  batchId: string;
+
+  /** When the bot pushed the dump, which with `batchId` tells any two dumps apart. */
+  uploadTime: string;
+}
+
+/**
+ * The version of the game master as last dumped. Throws where either half is not a time, so that a field renamed
+ * upstream fails its reader rather than being read as no version at all.
+ */
+export async function gameMasterVersion(): Promise<GameMasterVersion> {
+  const { batchId, uploadTime } = (await fetchJson(VERSION)) as Record<string, unknown>;
+  const isTime = (value: unknown): value is string => typeof value === 'string' && /^\d{13}$/.test(value);
+
+  if (!isTime(batchId) || !isTime(uploadTime)) {
+    throw new Error(`${VERSION}: no \`batchId\` and \`uploadTime\` in milliseconds`);
+  }
+
+  return { batchId, uploadTime };
+}
 
 /** The English string table, from PokeMiners' `pogo_assets`, there being none beside alexelgt's game master. */
 const STRINGS =
