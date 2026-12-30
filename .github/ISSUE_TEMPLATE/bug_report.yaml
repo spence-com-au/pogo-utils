@@ -17,6 +17,7 @@ body:
         - 'Map'
         - 'Search'
         - 'Pokédex'
+        - 'Organise'
         - 'Battle'
         - 'Integrations'
         - 'The whole site'

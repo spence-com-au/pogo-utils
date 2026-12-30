@@ -28,6 +28,7 @@ import './events.css';
 import './map.css';
 import './search.css';
 import './pokedex.css';
+import './organise.css';
 import './battle.css';
 import './integrations.css';
 

@@ -1,6 +1,6 @@
 /**
  * The smaller pieces of the Search page's state that stand on their own: the export and the game data the box and the
- * results are judged against, and the *Copy* button's label and clipboard fallback.
+ * results are judged against, which the Organise page works its plan out from too.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -24,7 +24,7 @@ const STALE = 60 * 60 * 1000;
 /**
  * The export's Pokémon, the game data it was read against and the judge over them.
  *
- * The store's Pokémon have no country, since the borders that say it load on this page alone, so each is given its own
+ * The store's Pokémon have no country, since the borders that say it load for this alone, so each is given its own
  * here. The judge waits for that as it does for the game data, or a search for a country would find none at first.
  *
  * The game data is fetched once by the read and so answered from memory here, and the judge is what the results are

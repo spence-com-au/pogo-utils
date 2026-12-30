@@ -25,7 +25,6 @@ import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
-import { addDays } from '../event-schedule.js';
 import { isFocusLost, keepFocus } from '../focus.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
@@ -38,10 +37,8 @@ import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } fr
 import { Sprite } from '../sprite.js';
 import { listed as listedNames } from '../ticked.js';
 import { CLOUDS, CORNERS, OVERLAYS, STAR } from './search-icons.js';
-import { UnreadExport, useReadButton } from './unread-export.js';
+import { asOf, NoRows } from './unread-export.js';
 import { useInventory } from '../inventory-store.js';
-import { dayOf } from '../notices.js';
-import { useCanConnect } from '../phone-turn.js';
 import { atomsIn } from '../search/atoms.js';
 import { clausesOf } from '../search/clauses.js';
 import { wornTitles } from '../search/costumes.js';
@@ -49,6 +46,7 @@ import { expanded, type Lookup } from '../search/filters.js';
 import { fromFragment, lengthNote } from '../search/query.js';
 import { drawnBy, groupsOf, hasPicture, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import {
+  badgesOf,
   cardLabel,
   foundAgain,
   movesOf,
@@ -126,24 +124,6 @@ function MovesLine({ row }: { row: Row }) {
       </span>
     </span>
   );
-}
-
-/**
- * The status marks a card carries, each with the words a screen reader is given for its corner icon. Lucky is not among
- * them: it stays as the sprite's gold ring, so it is not drawn in the overlays beside it.
- */
-function badgesOf(row: Row): { kind: string; label: string }[] {
-  return [
-    row.shiny && { kind: 'shiny', label: 'Shiny' },
-    row.shadow && { kind: 'shadow', label: 'Shadow' },
-    row.purified && { kind: 'purified', label: 'Purified' },
-    row.max === 'dynamax' && { kind: 'dynamax', label: 'Dynamax' },
-    row.max === 'gigantamax' && { kind: 'gigantamax', label: 'Gigantamax' },
-    row.background !== 'none' && {
-      kind: 'background',
-      label: row.backgroundName === null ? 'Background' : `Background: ${row.backgroundName}`,
-    },
-  ].filter((badge) => badge !== false);
 }
 
 function Overlays({ marks, corner }: { marks: { kind: string; label: string }[]; corner: string }) {
@@ -1106,16 +1086,6 @@ export function StandInCopy({
 }
 
 /**
- * The day the count is from, once that is over a day ago: the Pokémon caught since are not in the export, so a search
- * for recent ones finds fewer each day. Only the day of an export is known, and one from yesterday may be an hour old.
- */
-function asOf(exportedOn: Date | null) {
-  const now = new Date();
-
-  return exportedOn !== null && addDays(exportedOn, 2) <= now ? `, as of ${dayOf(exportedOn, now)}` : '';
-}
-
-/**
  * How many Pokémon the search could not judge and the cards leave out, and `why`, or nothing for none. A search Copy is
  * off for is not sent to the game, and the stand-in finds the cards alone, so neither finds them.
  */
@@ -1404,9 +1374,7 @@ export function Results({
    */
   onPast: (back: (() => void) | null) => void;
 }) {
-  const { exportedOn, madeUp, status, restoring, unread } = useInventory();
-  const button = useReadButton();
-  const canConnect = useCanConnect();
+  const { exportedOn, madeUp } = useInventory();
   const [icons, setIcons] = useState<Icons>({});
   const { group, sort } = view;
   const grouped = group.length > 0;
@@ -1868,22 +1836,7 @@ export function Results({
   if (rows === null || found === null || spriteOf === null) {
     return (
       <section class="results" aria-label="Your Pokémon" tabIndex={-1}>
-        {unread !== null && !held ? (
-          <UnreadExport button="back" focus=".results" />
-        ) : (
-          <p class="empty">
-            {held || status.state === 'reading' || restoring ? (
-              'Reading your Pokémon…'
-            ) : button !== null ? (
-              `No export open yet. Press ${button} in 📱 in the top bar to read your Pokémon.`
-            ) : (
-              <>
-                No export open yet. {canConnect ? 'Connect your phone or open' : 'Open'} your PGSharp export with 📱 in
-                the top bar to see which of your Pokémon match.
-              </>
-            )}
-          </p>
-        )}
+        <NoRows held={held} to="see which of your Pokémon match" button="back" focus=".results" />
       </section>
     );
   }

@@ -240,27 +240,24 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
   }
 }
 
-/** How long `standInBySlices` works before it hands the page its thread back: short of a frame. */
+/** How long `bySlices` works before it hands the page its thread back: short of a frame. */
 const SLICE = 12;
 
-/**
- * `standIn` worked out a slice of `slice` milliseconds at a time, the page free to draw and to answer a press between
- * slices: after each slice but the last, `onShare` is told how far it has got. Aborting `signal` stops it between
- * slices, and it rejects with the signal's reason.
- */
-export async function standInBySlices(
-  rows: readonly Row[],
-  wanted: readonly Row[],
-  judge: Judge,
-  {
-    search,
-    onShare,
-    signal,
-    slice = SLICE,
-  }: { search?: Node; onShare?: (share: number) => void; signal?: AbortSignal; slice?: number } = {},
-): Promise<StandIn | null> {
-  const steps = standInSteps(rows, wanted, judge, search);
+interface Slicing {
+  onShare?: (share: number) => void;
+  signal?: AbortSignal;
+  slice?: number;
+}
 
+/**
+ * What `steps` come to, worked out a slice of `slice` milliseconds at a time, the page free to draw and to answer a
+ * press between slices: after each slice but the last, `onShare` is told how far it has got. Aborting `signal` stops it
+ * between slices, and it rejects with the signal's reason.
+ */
+export async function bySlices<T>(
+  steps: Generator<number, T, undefined>,
+  { onShare, signal, slice = SLICE }: Slicing = {},
+): Promise<T> {
   for (;;) {
     signal?.throwIfAborted();
 
@@ -279,6 +276,14 @@ export async function standInBySlices(
     await new Promise((resolve) => setTimeout(resolve));
   }
 }
+
+/** `standIn` worked out by slices. */
+export const standInBySlices = (
+  rows: readonly Row[],
+  wanted: readonly Row[],
+  judge: Judge,
+  { search, ...slicing }: Slicing & { search?: Node } = {},
+) => bySlices(standInSteps(rows, wanted, judge, search), slicing);
 
 /**
  * `standIn`, a step at a time: each step hands back how far it has got, from 0 to 1, and the last the search. Most of

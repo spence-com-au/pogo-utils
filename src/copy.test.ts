@@ -24,11 +24,11 @@ beforeEach(() => {
 });
 
 /** A page with a *Copy* button for `text`, redrawn as soon as it changes, and what the button says now. */
-function copying(text: string) {
+function copying(text: string, already?: boolean) {
   let now = {} as ReturnType<typeof useCopy>;
 
   function Page() {
-    now = useCopy(text);
+    now = useCopy(text, already);
 
     return h('code', { ref: now.ref }, text);
   }
@@ -70,4 +70,12 @@ test('a copy refused selects the text and says how to copy it, each time, until 
 
   expect(page.says()).toEqual({ label: 'Copied', refused: false });
   expect(selected).toHaveLength(2);
+});
+
+test('a button drawn for a text already copied says so, and one for a text refused has it selected', () => {
+  expect(copying('shiny & 4*', true).says()).toEqual({ label: 'Copied', refused: false });
+  expect(selected).toEqual([]);
+
+  expect(copying('shiny & 4*', false).says()).toEqual({ label: 'Press Ctrl+C', refused: true });
+  expect(selected).toEqual(['shiny & 4*']);
 });

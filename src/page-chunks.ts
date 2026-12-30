@@ -10,13 +10,14 @@ export type PageComponent = FunctionComponent<{ query: string }>;
 /**
  * Where each page's chunk comes from. A table of thunks rather than one `import(\`./pages/${name}.js\`)`, because a
  * template literal gives esbuild nothing to resolve at build time: it would bundle every file matching the pattern, or
- * fail, and either way the six names would no longer be checked against anything.
+ * fail, and either way the seven names would no longer be checked against anything.
  */
 export const PAGE_CHUNKS: Record<Page, () => Promise<{ default: PageComponent }>> = {
   events: () => import('./pages/events.js'),
   map: () => import('./pages/map.js'),
   search: () => import('./pages/search.js'),
   pokedex: () => import('./pages/pokedex.js'),
+  organise: () => import('./pages/organise.js'),
   battle: () => import('./pages/battle.js'),
   integrations: () => import('./pages/integrations.js'),
 };

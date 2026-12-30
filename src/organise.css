@@ -1,0 +1,363 @@
+/**
+ * The Organise page: the settings, then the changes to make in the game, a card to each group of Pokémon. Shares the
+ * colour tokens in theme.css, the tab bar in nav.css and the folds in chrome.css with the other pages.
+ */
+
+/**
+ * Everything below is scoped to the open page, as `search.css` says: one document loads every page's sheet, and a class
+ * name means something different on each.
+ */
+body[data-page='organise'] {
+  /* Wide enough for three columns of Pokémon in a card. */
+  --content-w: 880px;
+
+  .organise {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: var(--content-w);
+    margin: 0 auto;
+    padding: 0 22px 40px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .organise:focus {
+    outline: none;
+  }
+
+  .organise h2,
+  .organise h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  .organise h3 {
+    font-size: 14px;
+  }
+
+  .organise p,
+  .organise ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .help,
+  .empty {
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .summary {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* A heading, what is said under it and its cards. */
+
+  .organise > section:not(.panel),
+  .folds,
+  .todo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+
+  /* Paired with the `display` above, which would otherwise beat the browser's own rule for `hidden`. */
+
+  .folds[hidden],
+  .todo[hidden] {
+    display: none !important;
+  }
+
+  /* A group's name and how many Pokémon it has, with the box that ticks it off in front. */
+
+  .tick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    align-items: center;
+    min-height: 28px;
+    cursor: pointer;
+  }
+
+  .tick input,
+  td input[type='checkbox'] {
+    display: block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0 auto;
+  }
+
+  .tick input {
+    margin: 0;
+  }
+
+  /* The count goes under a name that has no room beside it, as on a phone at 200% page zoom. */
+
+  .what {
+    flex: 1 1 6em;
+  }
+
+  .count {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .done .what {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  /* The buttons that copy a search, a row of them where a group takes several. */
+
+  .searches,
+  .searches > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+  }
+
+  .searches p {
+    color: var(--muted);
+  }
+
+  .searches p:empty {
+    display: none;
+  }
+
+  .copy,
+  .more {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .copy {
+    border-color: var(--track);
+    color: var(--track);
+  }
+
+  .copy[aria-disabled='true'] {
+    border-color: var(--border);
+    color: var(--muted);
+    cursor: progress;
+  }
+
+  .more {
+    align-self: start;
+  }
+
+  .copy:hover:not([aria-disabled='true']),
+  .more:hover {
+    background: var(--bg);
+  }
+
+  .copy:focus-visible,
+  .more:focus-visible,
+  .by-hand textarea:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 1px;
+  }
+
+  .by-hand textarea {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+    resize: none;
+  }
+
+  /* The Pokémon, each a small picture with three lines beside it. */
+
+  .mons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: 10px 16px;
+  }
+
+  .mons li {
+    display: flex;
+    gap: 10px;
+  }
+
+  /* A group can hold thousands, so once all of them are listed, one out of sight is neither laid out nor drawn. */
+
+  .mons.all li {
+    content-visibility: auto;
+    contain-intrinsic-height: auto 54px;
+  }
+
+  .mons .sprite,
+  .unknown {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+  }
+
+  .about {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .mon-name {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* The settings. */
+
+  .folds table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 4px 8px 4px 0;
+    font-weight: 400;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  th:last-child,
+  td:last-child {
+    width: 56px;
+    padding-right: 0;
+    text-align: center;
+  }
+
+  /* On a phone the names take two lines, so that the longest tag the settings start with fits its box. */
+
+  @media (width <= 560px) {
+    tbody th {
+      width: 86px;
+    }
+  }
+
+  td input[type='text'] {
+    width: 100%;
+  }
+
+  td input[type='text'],
+  fieldset input {
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+
+  /* The reader's own tags are offered as they type, so Chrome's arrow for the list only takes a long one's room. */
+
+  td input::-webkit-calendar-picker-indicator {
+    display: none !important;
+  }
+
+  td input:focus-visible,
+  fieldset input:focus-visible,
+  .tick input:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 1px;
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0 0 6px;
+  }
+
+  fieldset label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  fieldset input {
+    width: 72px;
+  }
+
+  /* A phone at 200% page zoom, where each tag's boxes go under what it is for, and the margins are the banner's. */
+
+  @media (width <= 280px) {
+    .organise {
+      padding-inline: 10px;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tbody :is(tr, th, td),
+    td:last-child {
+      display: block;
+      width: auto;
+      padding-right: 0;
+    }
+
+    td:has(input[type='checkbox']) {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    td:has(input[type='checkbox'])::after {
+      content: 'Favourite';
+    }
+
+    fieldset input {
+      width: 56px;
+    }
+
+    td input[type='checkbox'] {
+      margin: 0;
+    }
+  }
+}

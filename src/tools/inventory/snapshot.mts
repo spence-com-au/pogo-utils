@@ -314,6 +314,9 @@ export function trainerOf(snapshot: Snapshot): Trainer | null {
   return typeof name === 'string' && name !== '' ? { name } : null;
 }
 
+/** The name of every tag of the reader's own, one that no Pokémon has included. */
+export const tagNamesOf = ({ tags }: Snapshot): string[] => tags.map(({ name }) => name);
+
 /**
  * The searches saved in the game when PGSharp wrote the export, in the game's order, or null where the export has none
  * of this or it does not decode. One with no name or no search is kept, since it takes up a place in the game too.

@@ -1,7 +1,7 @@
 /**
  * The one document's shell: the tab bar, and whichever page the fragment names below it.
  *
- * Each page is reached through `import()` rather than imported outright, which is what keeps the six off each other's
+ * Each page is reached through `import()` rather than imported outright, which is what keeps the seven off each other's
  * download — Leaflet is 164KB, and imported statically it would land in the bundle every reader fetches to look at the
  * events calendar. A dynamic import is a split point to esbuild.
  */

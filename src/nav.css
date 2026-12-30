@@ -571,11 +571,11 @@
  * so the whole of it fits from a phone up. The scrolling above stays for a viewport narrower still, or a tab added
  * later.
  *
- * Set in Inter, the bar needs 933px as drawn above, 665px tightened and at most 350px, with Integrations open, once the
- * other labels are gone. Each width below is 75px or more past what the layout wider than it needs, as the font and
+ * Set in Inter, the bar needs 1069px as drawn above, 769px tightened and at most 349px, with Integrations open, once
+ * the other labels are gone. Each width below is 75px or more past what the layout wider than it needs, as the font and
  * emoji are the system's and a media query counts a scrollbar as part of the width.
  */
-@media (width <= 1020px) {
+@media (width <= 1150px) {
   .topnav {
     gap: 0;
     padding: 0 2px;
@@ -598,14 +598,15 @@
   }
 }
 
-@media (width <= 740px) {
+@media (width <= 850px) {
   /**
-   * Six tabs, the open one's label and three controls fit 360px at this padding, the narrowest phone width in common
-   * use. Narrower still, the tabs scroll, and `Nav` keeps the open one in view.
+   * Seven tabs, the open one's label and three controls fit 360px at this padding, the narrowest phone width in common
+   * use, and the tabs share what is spare on a wider one. Narrower still, the tabs scroll, and `Nav` keeps the open one
+   * in view.
    */
   .topnav .tab {
     gap: 4px;
-    padding-inline: 3px;
+    padding-inline: 1px;
   }
 
   .topnav .tab .tab-label {

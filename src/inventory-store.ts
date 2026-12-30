@@ -135,6 +135,9 @@ export class InventoryStore extends Store {
   /** The rows the last read that landed produced, kept through a read after it and after its phone is let go. */
   rows: readonly Row[] | null = null;
 
+  /** The name of every tag in the export the rows came from, one that no Pokémon has included. */
+  tagNames: readonly string[] = [];
+
   /**
    * The trainer the rows came from, kept beside them. Null where an older export leaves out the `account` block, or
    * where there are no rows: the next visit re-derives it from the kept export, so no migration.
@@ -508,6 +511,7 @@ export class InventoryStore extends Store {
 
     if ('rows' in landed) {
       this.rows = landed.rows;
+      this.tagNames = landed.tagNames;
       this.trainer = landed.trainer;
       this.exportedOn = landed.exportedOn;
 
@@ -865,6 +869,7 @@ export class InventoryStore extends Store {
       const kept: Kept = { text: landed.text, at: Date.now(), trainer: landed.trainer };
 
       this.rows = landed.rows;
+      this.tagNames = landed.tagNames;
       this.trainer = landed.trainer;
       this.exportedOn = landed.exportedOn;
       this.readAt = kept.at;
@@ -1035,11 +1040,12 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Empties what is shown of a read: the rows, their trainer, when they were exported, what the export said of its
-   * phone, when it was read and if not kept.
+   * Empties what is shown of a read: the rows, the tags, their trainer, when they were exported, what the export said
+   * of its phone, when it was read and if not kept.
    */
   #blank(): void {
     this.rows = null;
+    this.tagNames = [];
     this.trainer = null;
     this.exportedOn = null;
     this.onPhone = null;

@@ -1,14 +1,17 @@
 /**
- * What Search and the Pokédex say where the export kept from an earlier visit could not be read back, and so none of
- * the reader's Pokémon are on show.
+ * What the pages that show the reader's Pokémon say of the export: that none is open yet, that the one kept from an
+ * earlier visit could not be read back, or which day it is from.
  */
 
 import { useEffect, useRef } from 'preact/hooks';
 
+import { addDays } from '../event-schedule.js';
 import { canKeep } from '../export-file.js';
 import { greyed, keepFocus } from '../focus.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
+import { dayOf } from '../notices.js';
 import { usePhone } from '../phone-store.js';
+import { useCanConnect } from '../phone-turn.js';
 
 /**
  * The button in the phone panel that reads an export, or null where that is Connect or Open: Refresh reads the phone
@@ -67,4 +70,44 @@ export function UnreadExport({ button, focus }: { button: string; focus: string 
       )}
     </>
   );
+}
+
+/**
+ * What stands in for the reader's Pokémon where a page cannot draw them: why there are none, or that they are being
+ * read. `held` is whether an export is open and only what it is judged by is on its way, `to` what the page would do
+ * with one, and `button` and `focus` are as for `UnreadExport`.
+ */
+export function NoRows({ held, to, button, focus }: { held: boolean; to: string; button: string; focus: string }) {
+  const { status, restoring, unread } = useInventory();
+  const readButton = useReadButton();
+  const canConnect = useCanConnect();
+
+  if (unread !== null && !held) {
+    return <UnreadExport button={button} focus={focus} />;
+  }
+
+  return (
+    <p class="empty">
+      {held || status.state === 'reading' || restoring ? (
+        'Reading your Pokémon…'
+      ) : readButton !== null ? (
+        `No export open yet. Press ${readButton} in 📱 in the top bar to read your Pokémon.`
+      ) : (
+        <>
+          No export open yet. {canConnect ? 'Connect your phone or open' : 'Open'} your PGSharp export with 📱 in the
+          top bar to {to}.
+        </>
+      )}
+    </p>
+  );
+}
+
+/**
+ * The day the count is from, once that is over a day ago: the Pokémon caught since are not in the export, so a search
+ * for recent ones finds fewer each day. Only the day of an export is known, and one from yesterday may be an hour old.
+ */
+export function asOf(exportedOn: Date | null) {
+  const now = new Date();
+
+  return exportedOn !== null && addDays(exportedOn, 2) <= now ? `, as of ${dayOf(exportedOn, now)}` : '';
 }
