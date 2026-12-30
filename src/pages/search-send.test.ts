@@ -3,10 +3,12 @@
  * game already has, and whether the browser asks before a reload or a closed tab ends a send partway.
  */
 
+import { IDBFactory } from 'fake-indexeddb';
 import { h, options, render } from 'preact';
 import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import type { Phone } from '../core/browser/webusb.js';
+import { phoneRows, textRows } from '../inventory-read.js';
 import { inventoryStore } from '../inventory-store.js';
 import { DEMO_SERIAL, phoneStore } from '../phone-store.js';
 import { ownKey, storePicked, type OwnFilter } from '../search/filters.js';
@@ -37,6 +39,10 @@ vi.mock('../core/ocr.mts', () => ({ useEngine() {} }));
 vi.mock('../core/browser/ocr.js', () => ({ wasmEngine: () => ({ terminate() {} }) }));
 vi.mock('../core/browser/held-shell.js', () => ({ heldShell: async () => ({ close() {} }) }));
 vi.mock('../tools/adb/views/Views.dex', () => ({ default: new Uint8Array() }));
+
+// What reads an export, and what marks its Pokémon on the Pokédex.
+vi.mock('../inventory-read.js', () => ({ phoneRows: vi.fn(async () => ({ reason: 'gone' })), textRows: vi.fn() }));
+vi.mock('../pokedex/held.js', () => ({ markHeld: () => false }));
 
 vi.mock('../chunks.js', async (original) => ({ ...(await original<object>()), loadChunk: mocks.loadChunk }));
 
@@ -267,7 +273,7 @@ function exported(serial: string | null, gameFavourites: readonly GameFavourite[
   const now = new Date();
   const exportedOn = ago === undefined ? null : new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago);
 
-  Object.assign(inventoryStore, { readFrom: serial, gameFavourites, exportedOn });
+  Object.assign(inventoryStore, { onPhone: serial && { serial, trainer: null, gameFavourites, exportedOn } });
   inventoryStore.emit();
 }
 
@@ -423,10 +429,7 @@ describe('what the game already has', () => {
       },
     });
 
-    // From a file or the kept copy, off another phone, and an export that has none of it.
-    exported(null, [APEX, NUNDO]);
-    expect(said(dialog('unknown', [APEX_KEY, NUNDO_KEY]))).toEqual(said(plain));
-
+    // Off another phone, and an export that has none of it.
     exported('another', [APEX, NUNDO]);
     expect(said(dialog('unknown', [APEX_KEY, NUNDO_KEY]))).toEqual(said(plain));
 
@@ -500,7 +503,7 @@ describe('what the game already has', () => {
     expect(dialog('sent')).toMatchObject(after);
 
     // One from a file says nothing of this phone, and another phone's game is another game.
-    exported(null, [APEX]);
+    exported(null, null);
     expect(dialog('sent')).toMatchObject(after);
     expect(dialog('unsent').help).not.toMatch(/The game has/);
 
@@ -606,11 +609,62 @@ describe('what the game already has', () => {
 
     // While no dialog asks, as on another page.
     exported('replaced', [APEX], -1);
-    exported(null, [NUNDO]);
+    exported(null, null);
 
     expect(dialog('replaced')).toMatchObject({
       help: 'Pick the filters to save as favourite searches in the game.',
       rows: { 'Special moves': undefined },
+    });
+  });
+
+  describe.each([
+    ['', [], [NUNDO]],
+    [' after a send as the other', [SPECIAL_KEY], [NUNDO]],
+    [' after a send as the other, with none in their export', [SPECIAL_KEY], null],
+  ])('the dialog goes by the export of the trainer now on the phone%s', (_, ticked, bobs) => {
+    test.each([
+      ['turned down', false],
+      ['let in', true],
+    ])('while the reader is asked about their Pokémon and once those are %s', async (_, answer) => {
+      onTestFinished(async () => {
+        await inventoryStore.clear();
+        vi.unstubAllGlobals();
+      });
+      vi.stubGlobal('indexedDB', new IDBFactory());
+      vi.mocked(inventoryStore.read).mockReset();
+
+      /** Starts reading an export off the phone, which is `name`'s and lists these favourites. */
+      const read = (name: string, gameFavourites: readonly GameFavourite[] | null) => {
+        const landed = { rows: [], text: name, trainer: { name }, exportedOn: new Date(2099, 10, 23), gameFavourites };
+
+        vi.mocked(phoneRows).mockResolvedValue(landed);
+
+        return inventoryStore.read({ serial: 'shared', name: 'shared' } as Phone);
+      };
+
+      await read('Alice', [APEX]);
+      vi.mocked(textRows).mockResolvedValue(await phoneRows({} as Phone));
+
+      if (ticked.length > 0) {
+        await sent('shared', [APEX.query], ticked);
+      }
+
+      expect(dialog('shared').rows.Apex).toBe(HAS);
+
+      const reading = read('Bob', bobs);
+      const his = {
+        help: expect.stringMatching(bobs === null ? / in the game\.$/ : / The game has 1 favourite search and keeps /),
+        rows: { 'Apex': undefined, 'Special moves': undefined, 'Nundo': bobs === null ? undefined : NAMED },
+      };
+
+      await vi.waitFor(() => expect(inventoryStore.pendingReplace).not.toBeNull());
+      expect(dialog('shared')).toMatchObject(his);
+
+      inventoryStore.answerReplace(answer);
+      await reading;
+      await vi.waitFor(() => expect(inventoryStore.restoring).toBe(false));
+      expect(inventoryStore.trainer?.name).toBe(answer ? 'Bob' : 'Alice');
+      expect(dialog('shared')).toMatchObject(his);
     });
   });
 

@@ -13,7 +13,7 @@ import { leave, leftAt } from '../chunks.js';
 import { startOfDay } from '../event-schedule.js';
 import { greyed } from '../focus.js';
 import { inventoryStore, useInventory, type InventoryStore } from '../inventory-store.js';
-import type { GameFavourite } from '../tools/inventory/snapshot.mts';
+import type { GameFavourite, Trainer } from '../tools/inventory/snapshot.mts';
 import { fitName } from '../tools/search/fit-name.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import type { Favourites } from '../tools/search/saved.mts';
@@ -134,15 +134,21 @@ interface Known {
   on: Date | null;
 }
 
-/** What a send left in a phone's game, the day it did and what the phone's export was known to list by then, if any. */
+/**
+ * What a send left in a phone's game, the day it did and what the phone's export was known to say by then, if any: what
+ * it lists and whose game it is of.
+ */
 interface Left extends Known {
   on: Date;
   exported: readonly GameFavourite[] | null;
+  trainer: Trainer | null;
 }
 
 /** What the export read off the phone with this `serial` lists, or null where none has been read or it lists none. */
-const exportedBy = (serial: string, { readFrom, gameFavourites, exportedOn }: InventoryStore): Known | null =>
-  readFrom === serial && gameFavourites !== null ? { held: gameFavourites, on: exportedOn } : null;
+const exportedBy = (serial: string, { onPhone }: InventoryStore): Known | null =>
+  onPhone?.serial === serial && onPhone.gameFavourites !== null
+    ? { held: onPhone.gameFavourites, on: onPhone.exportedOn }
+    : null;
 
 /**
  * Whether an export that lists `held`, of the day `on`, says more of the game than what a send `left` there. One from a
@@ -203,11 +209,14 @@ class SendStore extends Store {
     // As the export lands rather than as the dialog asks, so that what the send left does not come back once a file is
     // opened over the export.
     inventoryStore.subscribe(() => {
-      const serial = inventoryStore.readFrom ?? '';
+      const { serial = '', trainer } = inventoryStore.onPhone ?? {};
       const left = this.#left.get(serial);
       const exported = exportedBy(serial, inventoryStore);
 
-      if (left && exported && isSince(exported, left)) {
+      // Another trainer's game has none of it, whichever day their export is of and even where it lists nothing.
+      const another = trainer && left?.trainer && trainer.name !== left.trainer.name;
+
+      if (left && (another || (exported && isSince(exported, left)))) {
         this.#left.delete(serial);
       } else if (left && exported) {
         // One from before the send still has the names, which the walk does not read.
@@ -218,7 +227,7 @@ class SendStore extends Store {
 
   /**
    * What the page knows of the game on the phone with this `serial`, or null with nothing known: what the last send
-   * left there, or else what the export `inventory` holds lists.
+   * left there, or else what the export `inventory` last read off it lists.
    */
   known(serial: string, inventory: InventoryStore): Known | null {
     return this.#left.get(serial) ?? exportedBy(serial, inventory);
@@ -229,6 +238,8 @@ class SendStore extends Store {
     let held: Known['held'] = [];
 
     const note = (now: Known['held']) => {
+      const { onPhone } = inventoryStore;
+      const trainer = onPhone?.serial === serial ? onPhone.trainer : null;
       const exported = exportedBy(serial, inventoryStore);
       const today = startOfDay(new Date());
 
@@ -237,7 +248,7 @@ class SendStore extends Store {
       // A phone in a time zone ahead of this browser's can already be on the next day, as its export then says.
       const on = exported?.on && exported.on > today ? exported.on : today;
 
-      this.#left.set(serial, { held, on, exported: exported && exported.held });
+      this.#left.set(serial, { held, on, exported: exported && exported.held, trainer });
     };
 
     return {

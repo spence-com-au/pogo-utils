@@ -294,7 +294,8 @@ Where the new ones ticked do not fit in the places left, it says how many to unt
 as the game may have changed since PGSharp wrote the export: **Send** always reads the game first, and saves none where
 they do not all fit. After a send the list goes by what that send found and added, until the site reads an export from a
 later day, or a new one from the same day that lists the last search added. So where that one is then removed in the
-game, it can still show as there until the next send or the next day's export.
+game, it can still show as there until the next send or the next day's export. Where the phone's next export is another
+trainer's, the list goes by that one, even where you keep the first trainer's Pokémon.
 
 Once it sends, the list shows where each one stands: already in the game, being saved or added. **Hide** closes it while
 the send carries on, and **Send to phone** opens it again; **Stop** ends the send once the search being saved is in.
