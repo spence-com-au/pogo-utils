@@ -543,8 +543,8 @@ export default function Organise() {
     [],
   );
 
-  // Kept here rather than in `Changes`, which a change of settings draws afresh, since neither goes by the settings. The
-  // answers go with the export they are of.
+  // Kept here rather than in `Changes`, which a change of settings draws afresh, since neither goes by the settings.
+  // The answers go with the export they are of.
   const isMeta = useMemo(() => data && remembered(metaOf(data)), [data, rows]);
   const tradeValue = useMemo(() => judge && remembered(tradeValueOf(judge)), [judge]);
 
