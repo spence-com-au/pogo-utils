@@ -86,6 +86,9 @@ export interface Choices {
   /** Whether a shield offered is taken: declined, the prompt is left to run out. */
   shield?: boolean;
 
+  /** How long a tap is given to take, in milliseconds, in place of `RETAP_MS`. */
+  retapMs?: number | undefined;
+
   /**
    * Whether the caller takes a throw of ours to be playing on this frame, swiped as a minigame from then until the
    * throw plays though no tap here began it: a throw the opponent's came ahead of plays after theirs with no tap of its
@@ -485,6 +488,7 @@ export class Player {
       best,
       lighting = false,
       shield = true,
+      retapMs = RETAP_MS,
       minigame = false,
       card = this.#taps.switch,
       bench,
@@ -617,7 +621,7 @@ export class Player {
       return { kind: 'wait' };
     }
 
-    if (this.#tapped?.frameKind === frameKind && now - this.#tapped.at < RETAP_MS) {
+    if (this.#tapped?.frameKind === frameKind && now - this.#tapped.at < retapMs) {
       return { kind: 'wait' };
     }
 

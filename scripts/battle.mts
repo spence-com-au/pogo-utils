@@ -51,6 +51,8 @@
  *     --party NAME       for gbl, a party saved for the league to battle with rather than whichever the screen opens
  *                        on; one not saved stops the run
  *     --count N          stop once N battles have finished
+ *     --retap-trial      for gbl, tap every other throw still waiting after 0.5s again then as well as after 1s, and
+ *                        tell when each throw went: the trial of issue #3255
  *     --keep-frames DIR  save the frames around each faint and shield prompt, and before a stop, to DIR
  *     --keep-video FILE  save everything the run watched to FILE as MPEG-TS video, about 15 MB a minute at most
  *     --no-graphics      leave the phone's screen out of the terminal's table
@@ -128,6 +130,7 @@ const { values: options, positionals } = parsed({
     'league': { type: 'string' },
     'party': { type: 'string' },
     'count': { type: 'string' },
+    'retap-trial': { type: 'boolean', default: false },
     'keep-frames': { type: 'string' },
     'keep-video': { type: 'string' },
     'no-graphics': { type: 'boolean', default: false },
@@ -151,6 +154,7 @@ const HONOURED: Record<string, readonly string[]> = {
     'league',
     'party',
     'count',
+    'retap-trial',
     'serial',
     'keep-frames',
     'keep-video',
@@ -223,6 +227,11 @@ if (command === 'run') {
   }
 
   const { mode, count } = asked;
+  const retapTrial = options['retap-trial'];
+
+  if (retapTrial && mode.mode !== 'gbl') {
+    fail('--retap-trial is for GO Battle League');
+  }
 
   // Taps and swipes go through one held shell, six swipes a second being too many to start a process for each; the
   // settings put back on every way out go a process each, so that a shell gone with the connection still tries.
@@ -433,7 +442,7 @@ if (command === 'run') {
 
     const finished = await run(
       phone,
-      { mode, data, icons, typeIcons: types, meta, metaOf, count, ...(frames && { keep: frames.keep }) },
+      { mode, data, icons, typeIcons: types, meta, metaOf, count, retapTrial, ...(frames && { keep: frames.keep }) },
       clock,
       report,
     ).finally(() => panel?.done());

@@ -106,6 +106,12 @@ for text and done every few seconds.
   Pokémon low on HP can faint while it waits. Nothing is swiped for 0.7s after a charged-move tap, since a swipe
   straight after one could cost the throw. A bench card to switch to is tapped ahead of a lit move, since the switch is
   made to keep that move's energy.
+- **[`retap-trial.mts`](retap-trial.mts)** is a trial for
+  [#3255](https://github.com/spence-com-au/pogo-utils/issues/3255), run only by `--retap-trial` in GO Battle League: a
+  throw still waiting 0.5s after its tap is tapped again then or at the usual 1s, in turn. The sooner tap is one more,
+  the usual one still following at 1s. Each throw is told with which it was given, when its button lit, was tapped and
+  went dark, how long into the fight it lit and by which fast move, for the two to be compared: `grep 'retap trial'`
+  finds them in the lines `--verbose` writes.
 - **Sending them** goes through one `adb shell` held open for the run ([`adbHeld`](../../core/node/adb-cli.mts), over
   the marker protocol in [`held-shell.mts`](../../core/held-shell.mts) that a page's shell over WebUSB shares), not a
   fresh `adb` process for each tap and swipe, and to a touchscreen of the run's own

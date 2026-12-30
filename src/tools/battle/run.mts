@@ -38,6 +38,7 @@ import { countEnergy, countFaints, countHud, countThrows, fewer, outOf, readBars
 import { beginRead, lookForBanner, lookForReady, mergeRead, READ_MS } from './text-reads.mts';
 import { formsOf, thrownBy } from './strategy.mts';
 import { choose, type Choice } from './throws.mts';
+import { RetapTrial } from './retap-trial.mts';
 
 export interface Clock {
   now(): number;
@@ -182,6 +183,9 @@ export interface Options {
    */
   metaOf?: (league: string, warn: (line: string) => void) => Promise<Meta | null>;
   count?: number;
+
+  /** Whether to run `RetapTrial`, which taps some throws again sooner than a second on. */
+  retapTrial?: boolean;
 
   /**
    * Handed each frame from `AROUND_MS` before a faint or a shield prompt to `AROUND_MS` after it, once, with the time
@@ -431,7 +435,7 @@ async function tap(
  */
 export async function run(
   phone: Phone,
-  { mode, data, icons, typeIcons, meta, metaOf, count = Infinity, keep }: Options,
+  { mode, data, icons, typeIcons, meta, metaOf, count = Infinity, retapTrial = false, keep }: Options,
   clock: Clock,
   report: Reporter = { event: () => {}, status: () => {} },
 ): Promise<Tally> {
@@ -446,6 +450,7 @@ export async function run(
   const bubbleColours = coloursBy(typeColour);
   const badges = coloursBy(iconColour);
   const reads = readsOf();
+  const trial = retapTrial ? new RetapTrial(data, log) : undefined;
   let battles = 0;
   const outcomes: Record<Outcome, number> = { won: 0, lost: 0 };
   let battling = false;
@@ -591,6 +596,10 @@ export async function run(
 
     countThrows(battle, frameKind, countingDown, log);
 
+    if (frameKind === 'shield' || countingDown) {
+      trial?.overtaken();
+    }
+
     // The countdown hides the HUD, so it and the animation after it read as `other`: it is the battle going on, however
     // many throws in a row, and each of its frames holds off `LOST_MS` as the fight's do.
     if (countingDown) {
@@ -720,11 +729,15 @@ export async function run(
           ? reads.bubbleSwipes(frame, battle.bubbleColour)
           : undefined;
 
+      const pending = battle.pending !== undefined;
+      const retapMs = trial?.see(clock.now(), { frameKind, lit, pending, playing, fast: counted?.fast });
+
       const played = battle.player.next(frameKind, clock.now(), {
         ready: !held && !naming && !flying && !fading ? ready : [],
         best,
         lighting,
         shield,
+        retapMs,
         minigame: playing,
         ...(card && { card }),
         ...(battle.bench.chosen && !flying && { bench: battle.bench.chosen.at }),
@@ -749,6 +762,10 @@ export async function run(
         await phone.swipe(...begun, action.ms);
       } else if (action.kind === 'tap') {
         await tap(battle, action, field, choice, data, bubbleColours, phone, clock, log);
+
+        if (action.what === 'charged') {
+          trial?.tapped(clock.now(), action.at[0], battle.pending?.move);
+        }
       } else {
         await clock.sleep(20);
       }
@@ -757,6 +774,7 @@ export async function run(
     }
 
     battle.player.next(frameKind, clock.now());
+    trial?.see(clock.now(), { frameKind, lit: [], pending: battle.pending !== undefined, playing: false });
     battle.energy.pause();
     battle.energy.stood();
     battle.hits.pause();
