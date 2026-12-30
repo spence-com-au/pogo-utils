@@ -284,6 +284,9 @@ export class Energy {
   readonly #tallies = new Map<string, Tally>();
   #stretch: Stretch | undefined;
 
+  /** The CP last read for each species of ours and of the opponent's, for `#withCps`. */
+  readonly #cps = { own: new Map<string | null, number>(), opponent: new Map<string | null, number>() };
+
   /** When `fought` was last told of the fight, since anything it stood still for. */
   #foughtAt: number | undefined;
 
@@ -307,6 +310,14 @@ export class Energy {
       this.#stretch?.pause();
       this.#stretch = undefined;
       return;
+    }
+
+    for (const side of ['own', 'opponent'] as const) {
+      const { species: whose, cp } = matchup[side];
+
+      if (cp !== null) {
+        this.#cps[side].set(whose, cp);
+      }
     }
 
     const tally = this.#tallyOf(species);
@@ -504,7 +515,7 @@ export class Energy {
 
   /**
    * The opponent's energy as counted, or null where it cannot be: its species unknown, or HP lost that no step or
-   * build says how many hits held.
+   * build says how many hits held, as where a CP is still to be read in a league with no cap to take theirs as.
    */
   estimate(matchup: Matchup): Estimate | null {
     const species = matchup.opponent.species;
@@ -528,7 +539,7 @@ export class Energy {
         continue;
       }
 
-      const step = stretch.step ?? Math.min(...this.#fractions(fast, stretch));
+      const step = stretch.step ?? Math.min(...this.#fractions(fast, { matchup: this.#withCps(stretch.matchup) }));
 
       if (!Number.isFinite(step) || step <= 0) {
         return null;
@@ -538,6 +549,21 @@ export class Energy {
     }
 
     return { energy: Math.min(FULL, tally.carried + hits * gain), fast, gain };
+  }
+
+  /**
+   * `matchup` with a CP that went unread in it taken as the last read for that species on that side, to build what a
+   * hit took of the bar before it was. A CP read starts a stretch of its own, so one left without a clean step while
+   * the CP was unread would otherwise never be priced, and nor would the count. In a GO Battle League run on 2026-12-30
+   * our Zamazenta's was read 0.2s after Dragonite's first Dragon Tail landed, and Dragonite's energy went uncounted
+   * until it threw 19s later.
+   */
+  #withCps({ own, opponent, cap }: Matchup): Matchup {
+    return {
+      own: { ...own, cp: own.cp ?? this.#cps.own.get(own.species) ?? null },
+      opponent: { ...opponent, cp: opponent.cp ?? this.#cps.opponent.get(opponent.species) ?? null },
+      cap,
+    };
   }
 
   /** The step measured in this stretch, where it is one of `matchup`'s pairing. */

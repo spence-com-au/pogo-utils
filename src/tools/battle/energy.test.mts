@@ -278,6 +278,29 @@ test('nothing is counted for an opponent not named, nor HP lost that nothing say
   expect(energy.estimate(uncapped)).toBe(null);
 });
 
+test.each(['own', 'opponent'] as const)(
+  'HP lost while the %s CP went unread is counted by the build it gives once read',
+  (side) => {
+    const energy = new Energy(DATA);
+    const read: Matchup = { ...MATCHUP, cap: null };
+    const unread: Matchup = { ...read, [side]: { ...MATCHUP[side], cp: null } };
+
+    // Two hits with no time to come to rest, and so no clean step: the opponent goes unnamed for a frame after the
+    // first, and the CP is read 50ms after the second.
+    energy.read(0, 1, unread);
+    energy.read(100, 1 - PSYCHO_CUT, unread);
+    energy.read(150, 1 - PSYCHO_CUT, { ...unread, opponent: { species: null, cp: null } });
+    energy.read(200, 1 - PSYCHO_CUT, unread);
+    rest(energy, 300, 1 - PSYCHO_CUT, unread);
+    rest(energy, 600, 1 - PSYCHO_CUT, unread);
+    energy.read(1100, 1 - 2 * PSYCHO_CUT, unread);
+    expect(energy.estimate(unread), 'with no build to say what a hit takes').toBe(null);
+
+    fight(energy, { from: 1 - 2 * PSYCHO_CUT, step: PSYCHO_CUT, hits: 3, start: 1150 }, read);
+    expect(energy.estimate(read)).toStrictEqual({ energy: 45, fast: 'Psycho Cut', gain: 9 });
+  },
+);
+
 test('the banner settles what a throw cost: the move named rather than the cheapest', () => {
   const energy = new Energy(DATA);
   const hp = fight(energy, { step: PSYCHO_CUT, hits: 10 });
