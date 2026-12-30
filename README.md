@@ -1078,6 +1078,10 @@ The Events page began as a look at three sites covering the same ground, each wo
 The last two are built on the same [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck) mirror of Leek Duck as the
 Events page here, so an event missing from one is usually missing from all three.
 
+The trade values in [`src/organise/trade-values.ts`](src/organise/trade-values.ts) were drafted from the
+[r/PokemonGoTrade value reference](https://pogotrades.github.io/), which rates each category of rare Pokémon in moons
+and is worth reading for why.
+
 ## License
 
 The code, the documentation and everything else made for this repository are under the [MIT License](LICENSE.md). What
