@@ -26,6 +26,22 @@ export interface PhoneLog {
 
 let sink: PhoneLog | undefined;
 
+/** The errors told of as another, by `loggedAs`. */
+const standIns = new WeakMap<Error, Error>();
+
+/**
+ * `error`, which the log tells of as `standIn`: for a failure whose message is what the command printed, of which the
+ * log keeps no more than of an answer.
+ */
+export function loggedAs<E extends Error>(error: E, standIn: Error): E {
+  standIns.set(error, standIn);
+
+  return error;
+}
+
+/** What the log tells of `error`: what `loggedAs` stood in for it, or the error itself. */
+const toldOf = (error: unknown): unknown => (error instanceof Error && standIns.get(error)) || error;
+
 /** Has entries written to `next` from now on, or nowhere where it is undefined, as they are until this is called. */
 export function setPhoneLog(next: PhoneLog | undefined): void {
   sink = next;
@@ -38,7 +54,7 @@ export function phoneDebug(layer: string, fields: Fields = {}): void {
 
 /** A failure in `layer`, with the error it failed with. */
 export function phoneWarn(layer: string, fields: Fields, error: unknown): void {
-  sink?.warn(`phone ${layer}`, fields, error);
+  sink?.warn(`phone ${layer}`, fields, toldOf(error));
 }
 
 /**
@@ -47,7 +63,7 @@ export function phoneWarn(layer: string, fields: Fields, error: unknown): void {
  */
 export function phoneFailed(layer: string, fields: Fields, error: unknown, expected: boolean): void {
   if (expected) {
-    phoneDebug(layer, { ...fields, why: said(error) });
+    phoneDebug(layer, { ...fields, why: said(toldOf(error)) });
   } else {
     phoneWarn(layer, fields, error);
   }

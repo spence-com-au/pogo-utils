@@ -191,7 +191,7 @@ export async function connect(): Promise<Phone | null> {
   }
 
   if (device.raw.configuration?.interfaces.some((candidate) => candidate.claimed)) {
-    phoneDebug('connect', { phone: device.name || device.serial, event: 'already held here' });
+    phoneDebug('connect', { phone: nameOf(device), event: 'already held here' });
     return null;
   }
 
@@ -218,11 +218,17 @@ export async function reconnect(serial: string): Promise<Phone> {
 }
 
 /**
+ * What the site calls the phone `device` is: the product name it gives, or for one that gives none, a name that is not
+ * its serial, which the page shows and the phone log writes out.
+ */
+const nameOf = (device: AdbDaemonWebUsbDevice): string => device.name || 'Android phone';
+
+/**
  * `connected`, told to the phone log: as it starts, as it waits on the phone to allow this browser, and as it ends,
  * how long it took. A failure is warned of, the phone's in use and its going unanswered among them.
  */
 async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
-  const phone = device.name || device.serial;
+  const phone = nameOf(device);
   const start = performance.now();
 
   phoneDebug('connect', { phone, event: 'connecting' });

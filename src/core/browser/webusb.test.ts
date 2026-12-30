@@ -396,6 +396,17 @@ test('a connect is logged as it starts, as it waits on the phone and once connec
   expect(JSON.stringify(entries), 'what the phone answered, or its serial').not.toMatch(/TrainerName|"ABC123"/);
 });
 
+test('a phone that gives no product name is called an Android phone, not by its serial', async () => {
+  const entries = phoneEntries();
+  const nameless = { ...device('ABC123'), name: '' };
+
+  mocks.usb.requestDevice.mockResolvedValue(nameless);
+  mocks.authenticate.mockResolvedValue({});
+
+  await expect(connect()).resolves.toMatchObject({ name: 'Android phone', serial: 'ABC123' });
+  expect(JSON.stringify(entries), 'the serial').not.toContain('ABC123');
+});
+
 test('a chooser dismissed and a phone held already are news, and a phone in use a failure', async () => {
   const entries = phoneEntries();
   const busy = device('BUSY');

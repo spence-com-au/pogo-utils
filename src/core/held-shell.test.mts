@@ -186,6 +186,28 @@ test('each command is logged and an unlogged one only counted, how many it ran t
   expect(JSON.stringify(entries), 'what the command answered').not.toContain('hierarchy');
 });
 
+test('a command that fails is warned of by how it exited, without what it printed, which it still fails with', async () => {
+  const entries = phoneEntries();
+  const fake = pipe();
+  const held = holdShell(fake, 'adb shell');
+  const failed = expect(held.shell(['cat', 'export.json'])).rejects.toThrow(
+    /^adb shell cat export.json: \{"trainer":"TrainerName"\}$/,
+  );
+
+  await vi.advanceTimersByTimeAsync(0);
+  held.output(encoder.encode(`{"trainer":"TrainerName"}\n${markerOf(fake)} 1\n`));
+  await failed;
+
+  expect(entries).toStrictEqual([
+    {
+      level: 'warn',
+      label: 'phone held shell',
+      fields: { command: 'cat export.json', ms: expect.any(Number) },
+      error: new Error('adb shell cat export.json: exited 1'),
+    },
+  ]);
+});
+
 test('a shell that ends unasked is warned of once, with why', () => {
   const entries = phoneEntries();
   const held = holdShell(pipe(), 'adb shell');

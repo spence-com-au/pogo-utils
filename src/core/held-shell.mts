@@ -13,7 +13,7 @@
 
 import { said } from '../errors.ts';
 import { NO_ANSWER, TIMEOUT_MS } from './adb.mts';
-import { loggedShell, phoneDebug, phoneWarn, secondsSince } from './phone-log.mts';
+import { loggedAs, loggedShell, phoneDebug, phoneWarn, secondsSince } from './phone-log.mts';
 
 /** How the shell's stdin is reached: written to, ended once nothing more is to be sent, and stopped outright. */
 export interface Pipe {
@@ -47,6 +47,16 @@ export interface HeldShell {
 
   /** The shell having ended, with what its carrier wrote of why, where it wrote anything. */
   exited(detail: string): void;
+}
+
+/** A command that exited other than 0, its message what it printed: its stderr too, which `exec 2>&1` sends there. */
+class Exited extends Error {
+  readonly status: number;
+
+  constructor(printed: string, status: number) {
+    super(printed || `exited ${status}`);
+    this.status = status;
+  }
 }
 
 /** Where `needle` first occurs in `bytes`, or -1: its first byte found natively, and the rest compared there. */
@@ -125,7 +135,7 @@ export function holdShell(pipe: Pipe, name: string): HeldShell {
       if (status === 0) {
         resolve(out);
       } else {
-        reject(new Error(new TextDecoder().decode(out).trim() || `exited ${status}`));
+        reject(new Exited(new TextDecoder().decode(out).trim(), status));
       }
     }
   };
@@ -162,8 +172,13 @@ export function holdShell(pipe: Pipe, name: string): HeldShell {
     const command = args.join(' ');
     const shown = command.length > 60 ? `${command.slice(0, 60)}…` : command;
 
+    // What a command that failed printed is told the reader, and only how it exited the phone log.
     return run.catch((error: unknown) => {
-      throw new Error(`${name} ${shown}: ${said(error)}`);
+      const failure = new Error(`${name} ${shown}: ${said(error)}`);
+
+      throw error instanceof Exited
+        ? loggedAs(failure, new Error(`${name} ${shown}: exited ${error.status}`))
+        : failure;
     });
   };
 
