@@ -93,14 +93,14 @@ function threatOf(
 ): Threat {
   const health = battle.steady.health;
 
-  // What the opponent can afford: the energy counted, raised to the most the fight's time since its last throw could
-  // have given it, where the count has missed hits too small for our bar to show, and a fast move's more for a hit
-  // missed by both. Live, Melmetal was counted at 27 against our Mega Mewtwo Y, whose bar its Thunder Shock took about
-  // 1.4% of, and Dynamic Punch, seen 19s before at 45, was ruled out at the prompt it was thrown at. `wouldShield`'s
-  // cycle keeps the count as it is, more energy there keeping the shield more often.
+  // What the opponent can afford: the most the fight's time since its last throw could have given it, or the energy
+  // counted where that is unknown, and a fast move's more for a hit missed by both. The count is never above that most,
+  // and is below it where it has missed hits too small for our bar to show. Live, Melmetal was counted at 27 against
+  // our Mega Mewtwo Y, whose bar its Thunder Shock took about 1.4% of, and Dynamic Punch, seen 19s before at 45, was
+  // ruled out at the prompt it was thrown at. `wouldShield`'s cycle goes by the count itself, more energy there keeping
+  // the shield more often.
   const estimate = battle.energy.estimate(facing);
-  const most = battle.energy.most(facing);
-  const raised = estimate && { ...estimate, energy: Math.max(estimate.energy, most ?? 0) };
+  const raised = estimate && { ...estimate, energy: battle.energy.most(facing) ?? estimate.energy };
   const affordable = raised ? raised.energy + raised.gain : undefined;
 
   // Whether the opponent's hardest charged move would faint us: hardest of those it can afford, where its energy is

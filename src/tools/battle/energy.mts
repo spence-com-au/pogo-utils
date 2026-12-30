@@ -19,7 +19,8 @@
  * The count misses hits too small for our bar to show, a pixel of its 100 being 1% and Thunder Shock taking about 1.4%
  * of a Mega Mewtwo Y, and hits landing while the bar goes unread. So a charged move is ruled out by it only where the
  * fight's time since the opponent's last throw could not have paid for it either: `most`, every turn of that time going
- * on its fast move, as a player counts the opponent's energy by its fast moves' rhythm.
+ * on its fast move, as a player counts the opponent's energy by its fast moves' rhythm. The count goes no higher than
+ * that, where our bar falls faster than the hits it is priced by.
  *
  * Our own fast moves' hits are measured off the opponent's bar the same way, and with the count they say whether those
  * alone finish it before it can throw, and so whether our charged moves are better kept for the next one: `spare`. And
@@ -376,15 +377,8 @@ export class Energy {
 
     const tally = this.#tallyOf(species);
     const fast = this.#fastOf({ species, types: matchup.opponent.types }, tally);
-    const move = fast === undefined ? undefined : this.#data.combat[fast];
 
-    if (!move || !(move.turns > 0)) {
-      return undefined;
-    }
-
-    const { carried, ms } = tally.most;
-
-    return Math.min(FULL, carried + Math.floor(ms / (move.turns * TURN_MS)) * move.energy);
+    return fast === undefined ? undefined : this.#mostBy(fast, tally);
   }
 
   /** What one of the opponent's fast moves takes of our bar in this stretch, measured, or undefined before any step. */
@@ -515,6 +509,10 @@ export class Energy {
   /**
    * The opponent's energy as counted, or null where it cannot be: its species unknown, or HP lost that no step or
    * build says how many hits held, as where a CP is still to be read in a league with no cap to take theirs as.
+   *
+   * No more than `most`: a count over it took each hit for more than one, as a step modelled at the smallest any build
+   * lands does of a shadow's, or one measured before our defense fell. In a GO Battle League run on 2026-12-30 a
+   * Mewtwo's, no step of its measured, ran to 63 by Psycho Cut where the fight's time allowed 27.
    */
   estimate(matchup: Matchup): Estimate | null {
     const species = matchup.opponent.species;
@@ -547,7 +545,7 @@ export class Energy {
       hits += Math.round(stretch.lost / step);
     }
 
-    return { energy: Math.min(FULL, tally.carried + hits * gain), fast, gain };
+    return { energy: Math.min(this.#mostBy(fast, tally) ?? FULL, tally.carried + hits * gain), fast, gain };
   }
 
   /**
@@ -568,6 +566,15 @@ export class Energy {
   /** The step measured in this stretch, where it is one of `matchup`'s pairing. */
   #stepAgainst(matchup: Matchup): number | undefined {
     return this.#stretch && keyOf(this.#stretch.matchup) === keyOf(matchup) ? this.#stretch.step : undefined;
+  }
+
+  /** What `most` answers of `tally`, its fast move being `fast`, or undefined where that move's turns are unknown. */
+  #mostBy(fast: string, { most: { carried, ms } }: Tally): number | undefined {
+    const move = this.#data.combat[fast];
+
+    return move && move.turns > 0
+      ? Math.min(FULL, carried + Math.floor(ms / (move.turns * TURN_MS)) * move.energy)
+      : undefined;
   }
 
   #tallyOf(species: string): Tally {
@@ -709,7 +716,7 @@ export interface Standing {
    */
   steps: { ours: number | undefined; theirs: number | undefined };
 
-  /** The opponent's energy, as `Energy` counts it, raised to `Energy.most` where that is more. */
+  /** The opponent's energy as `Energy` counts it, raised to `Energy.most` wherever that is known. */
   estimate: Estimate | null;
 
   /** The charged moves the opponent has been seen to use. */

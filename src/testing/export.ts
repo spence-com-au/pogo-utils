@@ -8,6 +8,7 @@
 
 import { fixture } from './fixture.mts';
 import { DATA } from './game-master.mts';
+import { placed } from '../tools/inventory/country.mts';
 import { parseSnapshot, rowsOf, slotsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging } from '../search/judge.js';
 
@@ -16,7 +17,8 @@ const bytes = fixture(new URL('../tools/inventory/fixtures/snapshot.json', impor
 /** The export itself, for a test that makes rows of its own from a Pokémon in it. */
 export const SNAPSHOT = parseSnapshot(new TextDecoder().decode(bytes));
 
-export const ROWS = rowsOf(SNAPSHOT, DATA);
+/** Its rows as the Search page has them, each with its country. */
+export const ROWS = placed(rowsOf(SNAPSHOT, DATA));
 
 /** Noon on 1 December 2026, where the suite runs. */
 export const NOW = new Date(2026, 11, 1, 12).getTime();

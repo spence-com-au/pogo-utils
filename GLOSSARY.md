@@ -152,12 +152,18 @@ _event feed_ and _nearby feed_ rather than _feed_.
   the game master's `imageUrl` names, and its _effect_ is the animation its `vfxAddress` names, which the game plays
   over the picture. Its _art_ is what the site draws behind the Pokémon on its card: a still of the effect where the
   site keeps one, and the picture otherwise. `background(…)` finds it by part of its name.
+- **Battle team:** A team saved in the game for a league or for Max Battles, off the export's `battleParties`. The game
+  calls it a battle party, and the site a team since `party` is the search term for Party Play. A Pokémon's details say
+  which it is on.
 - **Bread:** The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
 - **Costume title:** The name Search shows for a costume, such as `GO Fest 2026 Cap Red`, in place of the game master's
   own, `Gofest 2026 Cap Red`, since the game's text names none. Where one Pokémon has two costumes the game master names
   alike, each title says what is worn, as `GO Fest 2022 Scarf`, and so does the title of one it names in a code, as
   `Day Scarf` for `Gofest 2024 Sscarf`. A name it gives to different costumes on different species has a title on each,
   as `Litwick Hat` on Sableye and `Halloween 2020` on Gengar for `Costume 2020`. `costume(…)` finds a costume by either.
+- **Country caught:** The country a Pokémon was caught in, by the middle of the S2 cell the export gives for the place,
+  its `capturedS2CellId`. For a hatched one it is where the Egg was picked up, which the details call `Egg from`, and a
+  traded one keeps the place its first trainer caught it. `country(…)` finds it by the start of a word in the name.
 - **Event key:** The game's own id for an event badge a Pokémon was caught under, such as
   `safari_city_2026_munich_title`, from the export's `originEvents`. Its **event title** is how Search offers it, such
   as `Safari City 2026 Munich`, made from the key's own letters so `event(…)` still finds it.

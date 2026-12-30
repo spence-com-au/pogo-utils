@@ -621,9 +621,9 @@ const THEIR_PANEL = [0.58, 0.13, 1, 0.225];
  * grey, is read as sent in after Glaceon fainted, its count not anchored, and nothing switched; or ours, by our grey
  * Poké Ball left grey, the faint counted off it, and the party Giratina, Glaceon and Giratina, the second of whom is
  * out. Their lead never gone and a faint starting no switch timer, the second Giratina switches to Glaceon as the first
- * would. The hits wait 2.5s, so that Mamoswine has flown in by the last, `FLY_IN_MS` after it is named, a switch
- * decided on before then being given up for Giratina doomed. Shadow Sneak, lit once the hits are over, is tapped and
- * goes nowhere, the scene having no minigame to go to.
+ * would. Mamoswine has flown in by the last hit, `FLY_IN_MS` after it is named, a switch decided on before then being
+ * given up for Giratina doomed. Shadow Sneak, lit once the hits are over, is tapped and goes nowhere, the scene having
+ * no minigame to go to.
  */
 test.each([
   [
@@ -653,7 +653,6 @@ test.each([
     const { phone, clock, taps } = scripted(
       {
         ...scenes,
-        fight: { frame: fight, lasts: { ms: 2500, to: 'hit1' } },
         loading: { frame: fixture('other-vs-fade'), lasts: { ms: 4000, to: before ? 'glaceon' : 'fight' } },
         glaceon: { frame: pasted(fight, fixture('battle-latias'), THEIR_PANEL), lasts: { ms: 2000, to: 'coming' } },
         coming: { frame: fixture('other-vs-fade'), lasts: { ms: 1500, to: 'fight' } },

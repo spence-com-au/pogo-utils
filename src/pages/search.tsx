@@ -1073,6 +1073,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           onPast={(back) => setBackToResults(() => back)}
           local={read.localOnly.length > 0 && read.unknown.length === 0 && read.error === null}
           canCopy={canCopy}
+          rows={rows}
           data={data}
           judge={judge}
         />

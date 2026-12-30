@@ -387,8 +387,8 @@ function withoutNot(selector: string) {
 
 /**
  * The rules keyed on the `hidden` attribute, split by what they do with it: `weak` hides the element but can be
- * outranked, `strong` hides it unconditionally, and `kept` is a rule that styles a hidden element without hiding it —
- * a dimming like the one `.chip.off` gives an off chip, which there is nothing to report about.
+ * outranked, `strong` hides it unconditionally, and `kept` is a rule that styles a hidden element without hiding it,
+ * as one that only dims it would, which there is nothing to report about.
  *
  * Parsed rather than matched. Every selector in these sheets is nested inside a `body[data-page='…']` wrapper, and a
  * regex over `{…}` cannot read a rule that holds a nested child, a selector list or a descendant without either
@@ -655,7 +655,7 @@ test('the hiding check can tell an outranked rule from an unconditional one', ()
   /*
    * The four shapes a regex over `{…}` got wrong, each of which is valid CSS this check has no business failing: a
    * rule keyed on `[hidden]` that dims rather than hides, one that hides a descendant of the hidden element, one in a
-   * selector list, and one holding a nested child. The first is the shape `.chip.off` is in two rules along.
+   * selector list, and one holding a nested child.
    */
   expect(hiddenHides('.chip[hidden] { opacity: 0 }')).toEqual({ weak: [], strong: [], kept: ['.chip[hidden]'] });
   expect(hiddenHides('.pane[hidden] .x { display: none !important }')).toEqual({
@@ -2037,6 +2037,21 @@ test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 
   // And that both were read, and the palette with them, rather than a walk that found nothing to weigh.
   expect(texts).toEqual(['.card .badge', '.bar']);
   expect(fills.size).toBeGreaterThan(1);
+});
+
+test.each(['light', 'dark'] as const)('the words of a chip that is off read at 4.5:1 in the %s theme', (theme) => {
+  const { palette } = eventTypes(theme);
+  const declared = declaredIn('events');
+
+  // It would fade the words with the chip.
+  expect(declared.has('.chip.off opacity')).toBe(false);
+  expect(declared.get('.chip.off background')).toBe('none');
+
+  for (const chip of ['.chip.off', '.chip.off:hover']) {
+    const words = colourOf(declared.get(`${chip} color`) ?? '', palette);
+
+    expect(contrast(words, colourOf('var(--panel)', palette)), chip).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 test.each(['light', 'dark'] as const)('the words of an event gone by read at 4.5:1 in the %s theme', (theme) => {

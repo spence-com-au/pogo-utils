@@ -52,10 +52,12 @@ test('lays out what the export holds of a Pokémon, section by section', () => {
     ],
     History: [
       'Caught: 13 Sept 2020',
+      'Caught in: Spain',
       'Origin: Raid',
       'Ball: Premier Ball',
       'Traded: 15 Apr 2022',
       'Party Play: Caught in a party',
+      'Walked as buddy: 4 km',
     ],
     Status: ['Tags: [Trade]'],
   });
@@ -112,6 +114,15 @@ test('says how it was caught, and the events it was caught under', () => {
   ]);
 });
 
+test('says the country it was caught in, or its Egg came from, and nothing where there is none', () => {
+  const place = (one: Row) => dialog(one)['History']?.filter((line) => /^(?:Caught in|Egg from):/.test(line));
+
+  // The fixture's Venusaur hatched, and its Unown has no place.
+  expect(place(row(2))).toEqual(['Caught in: Spain']);
+  expect(place(row(6))).toEqual(['Egg from: United Kingdom']);
+  expect(place(row(3))).toEqual([]);
+});
+
 test('says when it was traded and who it came from, and nothing for one never traded', () => {
   const history = (over: Partial<Row>) =>
     dialog({ ...row(1), origin: 'none', events: [], ball: 'none', ...over })['History'];
@@ -157,6 +168,41 @@ test('says it has Mega Evolved, to what level where the export gives one, and no
   expect(mega({ megaEvolved: [4], megaLevel: 3 })).toBe('Primal Reversion: Primal Level 3');
   expect(mega({ megaEvolved: [4], megaLevel: null })).toBe('Primal Reversion: Yes');
   expect(mega({})).toBeUndefined();
+});
+
+test('says what has been put into it, and nothing where nothing has', () => {
+  const history = (over: Partial<Row>) =>
+    dialog({ ...row(1), origin: 'none', events: [], ball: 'none', ...over })['History']?.slice(1);
+
+  expect(history({})).toEqual([]);
+
+  expect(
+    history({
+      bestBuddy: true,
+      powerUps: 40,
+      walkedKm: 1180,
+      buddyCandy: 275,
+      battles: { total: 2750, won: 1480 },
+      teams: [
+        { league: 'Great League', name: 'Bubbles' },
+        { league: null, name: 'Unnamed' },
+      ],
+    }),
+  ).toEqual([
+    'Best Buddy: Yes',
+    'Power-ups: 40',
+    'Walked as buddy: 1,180 km, 275 Candy',
+    'Trainer Battles: 2,750, won 1,480',
+    'Battle teams: Great League · Bubbles, Unnamed',
+  ]);
+
+  expect(
+    history({
+      walkedKm: 2,
+      battles: { total: 1, won: 0 },
+      teams: [{ league: 'Max Battle', name: 'Bubbles' }],
+    }),
+  ).toEqual(['Walked as buddy: 2 km', 'Trainer Battles: 1, won 0', 'Battle team: Max Battle · Bubbles']);
 });
 
 test('lists the levels of the Max moves it has unlocked, as the search finds them', () => {

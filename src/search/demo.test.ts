@@ -17,11 +17,12 @@ import { NOW } from '../testing/export.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf, yes } from '../testing/search.js';
+import { placed } from '../tools/inventory/country.mts';
 import { gameFavouritesOf, parseSnapshot, rowsOf } from '../tools/inventory/snapshot.mts';
 import { expect, test } from 'vitest';
 
 const EXPORT = parseSnapshot(new TextDecoder().decode(fixture(new URL(`../../${DEMO_STATS}`, import.meta.url))));
-const ROWS = rowsOf(EXPORT, DATA);
+const ROWS = placed(rowsOf(EXPORT, DATA));
 const judge = judging({ rows: ROWS, data: DATA, now: NOW });
 
 /** The most values a range has for each to want a Pokémon of its own: the appraisal bars and Max levels, not CP. */
@@ -50,6 +51,19 @@ test('every search the page offers and can answer finds one of them', () => {
 
 test('the game data knows all of every one, so none looks broken to a reader trying the site', () => {
   expect(ROWS.filter(isUnknown).map((row) => shownName(row))).toEqual([]);
+});
+
+test('the power-ups of every one neither traded nor purified are the half levels it has gained', () => {
+  // With nothing added to its multiplier, each is at the level it was caught at.
+  const pokemons = EXPORT.pokemons.map((mon) => ({ ...mon, additionalCpMultiplier: 0, preBoostedCp: 0 }));
+  const caughtAt = new Map(rowsOf({ ...EXPORT, pokemons }, DATA).map(({ id, level }) => [id, level]));
+
+  const wrong = ROWS.filter(
+    ({ id, tradedAt, purified, powerUps, unboostedLevel }) =>
+      tradedAt === null && !purified && powerUps !== (unboostedLevel - (caughtAt.get(id) ?? 0)) * 2,
+  );
+
+  expect(wrong.map(({ id }) => id)).toEqual([]);
 });
 
 test('its game has one of the filters Send to phone offers, another search under the name of a second, and room', () => {

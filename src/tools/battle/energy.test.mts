@@ -28,6 +28,19 @@ const MATCHUP: Matchup = {
 const PSYCHO_CUT = 2 / 132;
 const COUNTER = 6 / 132;
 
+/** `Energy` told the fight's time with each reading of the bar, as `countEnergy` tells it of a frame of the fight. */
+class Watched extends Energy {
+  override read(at: number, hp: number, matchup: Matchup): void {
+    super.read(at, hp, matchup);
+    this.fought(at, matchup);
+  }
+
+  override pause(): void {
+    super.pause();
+    this.stood();
+  }
+}
+
 /** A bar read at `hp` every 100ms for 200ms from `at`: long enough to have come to rest there. */
 function rest(energy: Pick<Energy, 'read'>, at: number, hp: number, matchup = MATCHUP): void {
   for (let t = 0; t <= 200; t += 100) {
@@ -70,7 +83,7 @@ interface Fight {
 }
 
 test('nothing has landed yet: no energy, counted by the fast move gaining it fastest', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
 
   energy.read(0, 1, MATCHUP);
 
@@ -83,7 +96,7 @@ test('or by the one PvPoke recommends, where it ranks the species', () => {
     cap: 1500,
     movesets: new Map([['Medicham', { fast: 'Counter', fastMoves: ['Psycho Cut', 'Counter'], chargedMoves: [] }]]),
   };
-  const energy = new Energy(DATA, meta);
+  const energy = new Watched(DATA, meta);
 
   energy.read(0, 1, MATCHUP);
 
@@ -94,7 +107,7 @@ test.each([
   ['Psycho Cut', 9, PSYCHO_CUT, 63],
   ['Counter', 6, COUNTER, 42],
 ])('seven hits of %s are told by their size and gain %s each', (fast, gain, step, total) => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
 
   fight(energy, { step, hits: 7 });
 
@@ -102,7 +115,7 @@ test.each([
 });
 
 test('hits run together between readings are counted by the step measured before them', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 3 });
 
   // Four more, two between each time the bar is read: no clean step among them, but the HP they took is four of the
@@ -114,7 +127,7 @@ test('hits run together between readings are counted by the step measured before
 });
 
 test('no more than a full bar of energy, however many hits land', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
 
   fight(energy, { step: PSYCHO_CUT, hits: 15 });
 
@@ -122,7 +135,7 @@ test('no more than a full bar of energy, however many hits land', () => {
 });
 
 test('what is lost across a pause is no fast move’s', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 2 });
 
   energy.pause();
@@ -133,7 +146,7 @@ test('what is lost across a pause is no fast move’s', () => {
 });
 
 test('nor is what the bar goes on losing after it, until it holds', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 2 });
 
   // A charged hit draining the bar 3% a frame for 2s after the fight is back, then two more Counters once it has held.
@@ -151,7 +164,7 @@ test('nor is what the bar goes on losing after it, until it holds', () => {
 });
 
 test('a low the bar reads back above was a misread, and the hits after it still count', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 1 });
 
   // 22%, as a ring drawn across our bar once had it, for long enough to come to rest, and then what it held.
@@ -163,7 +176,7 @@ test('a low the bar reads back above was a misread, and the hits after it still 
 });
 
 test('however many drops took it there, a hit landing meanwhile measured from before them', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 1 });
 
   rest(energy, 1300, 0.4);
@@ -175,7 +188,7 @@ test('however many drops took it there, a hit landing meanwhile measured from be
 });
 
 test('but a bar wobbling back up a few points is no misread, and splits no hit', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 1 });
 
   // 3 points up and back after the hit, as our Kyogre's bar read 74% and 77% in turn against Lugia.
@@ -190,7 +203,7 @@ test('but a bar wobbling back up a few points is no misread, and splits no hit',
 });
 
 test('nor does a misread low as the bar settles stand for what it settled at', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 1 });
 
   energy.pause();
@@ -202,34 +215,35 @@ test('nor does a misread low as the bar settles stand for what it settled at', (
 });
 
 test('a hit read short as it lands is measured to where the bar comes to rest, and the hits after it count', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 1 });
   const rested = hp - COUNTER;
 
   // A frame 5 points short of where the hit leaves the bar and two within `WANDER` of it, a frame apart, as our
   // Kyogre's read 42%, 35%, 38%, 38% and then 40% against Snorlax.
-  energy.read(1233, rested - 0.05, MATCHUP);
-  energy.read(1266, rested - 0.015, MATCHUP);
-  energy.read(1300, rested - 0.015, MATCHUP);
-  rest(energy, 1333, rested);
-  fight(energy, { from: rested, step: COUNTER, hits: 1, start: 1600 });
+  rest(energy, 1700, hp);
+  energy.read(2000, rested - 0.05, MATCHUP);
+  energy.read(2033, rested - 0.015, MATCHUP);
+  energy.read(2066, rested - 0.015, MATCHUP);
+  rest(energy, 2100, rested);
+  fight(energy, { from: rested, step: COUNTER, hits: 1, start: 2400 });
 
   expect(energy.estimate(MATCHUP)?.energy).toBe(18);
   expect(energy.step).toBeCloseTo(COUNTER);
 });
 
 test('a hit yet to rest as the fight pauses is counted all the same', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 2 });
 
-  energy.read(2300, hp - COUNTER, MATCHUP);
+  energy.read(3000, hp - COUNTER, MATCHUP);
   energy.pause();
 
   expect(energy.estimate(MATCHUP)?.energy).toBe(18);
 });
 
 test('a throw spends the cheapest charged move it is allowed for, from what it had', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: PSYCHO_CUT, hits: 10 });
 
   // 90, less Power-Up Punch's 35, the cheapest of Ice Punch, Psychic, Dynamic Punch and Power-Up Punch.
@@ -241,7 +255,7 @@ test('a throw spends the cheapest charged move it is allowed for, from what it h
 });
 
 test('its energy is kept while it is out, and a drop across our switch is not a hit', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const azumarill: Matchup = { ...MATCHUP, own: { species: 'Azumarill', cp: 1499 } };
 
   fight(energy, { step: COUNTER, hits: 3 });
@@ -253,18 +267,18 @@ test('its energy is kept while it is out, and a drop across our switch is not a 
 });
 
 test('a hit yet to rest as our switch starts another stretch is counted to the one it landed in', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const azumarill: Matchup = { ...MATCHUP, own: { species: 'Azumarill', cp: 1499 } };
   const hp = fight(energy, { step: COUNTER, hits: 2 });
 
-  energy.read(2300, hp - COUNTER, MATCHUP);
-  rest(energy, 2400, 0.8, azumarill);
+  energy.read(3000, hp - COUNTER, MATCHUP);
+  rest(energy, 3100, 0.8, azumarill);
 
   expect(energy.estimate(azumarill)?.energy).toBe(18);
 });
 
 test('nothing is counted for an opponent not named, nor HP lost that nothing says how many hits held', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const unnamed: Matchup = { ...MATCHUP, opponent: { species: null, cp: 1497 } };
   const uncapped: Matchup = { ...MATCHUP, opponent: { species: 'Medicham', cp: null }, cap: null };
 
@@ -281,28 +295,28 @@ test('nothing is counted for an opponent not named, nor HP lost that nothing say
 test.each(['own', 'opponent'] as const)(
   'HP lost while the %s CP went unread is counted by the build it gives once read',
   (side) => {
-    const energy = new Energy(DATA);
+    const energy = new Watched(DATA);
     const read: Matchup = { ...MATCHUP, cap: null };
     const unread: Matchup = { ...read, [side]: { ...MATCHUP[side], cp: null } };
 
     // Two hits with no time to come to rest, and so no clean step: the opponent goes unnamed for a frame after the
     // first, and the CP is read 50ms after the second.
-    energy.read(0, 1, unread);
-    energy.read(100, 1 - PSYCHO_CUT, unread);
-    energy.read(150, 1 - PSYCHO_CUT, { ...unread, opponent: { species: null, cp: null } });
-    energy.read(200, 1 - PSYCHO_CUT, unread);
-    rest(energy, 300, 1 - PSYCHO_CUT, unread);
-    rest(energy, 600, 1 - PSYCHO_CUT, unread);
-    energy.read(1100, 1 - 2 * PSYCHO_CUT, unread);
+    rest(energy, 0, 1, unread);
+    energy.read(1000, 1 - PSYCHO_CUT, unread);
+    energy.read(1050, 1 - PSYCHO_CUT, { ...unread, opponent: { species: null, cp: null } });
+    energy.read(1100, 1 - PSYCHO_CUT, unread);
+    rest(energy, 1200, 1 - PSYCHO_CUT, unread);
+    rest(energy, 1500, 1 - PSYCHO_CUT, unread);
+    energy.read(2000, 1 - 2 * PSYCHO_CUT, unread);
     expect(energy.estimate(unread), 'with no build to say what a hit takes').toBe(null);
 
-    fight(energy, { from: 1 - 2 * PSYCHO_CUT, step: PSYCHO_CUT, hits: 3, start: 1150 }, read);
+    fight(energy, { from: 1 - 2 * PSYCHO_CUT, step: PSYCHO_CUT, hits: 3, start: 2050 }, read);
     expect(energy.estimate(read)).toStrictEqual({ energy: 45, fast: 'Psycho Cut', gain: 9 });
   },
 );
 
 test('the banner settles what a throw cost: the move named rather than the cheapest', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hp = fight(energy, { step: PSYCHO_CUT, hits: 10 });
 
   energy.threw(MATCHUP);
@@ -317,7 +331,7 @@ test('the banner settles what a throw cost: the move named rather than the cheap
 });
 
 test('a move named that cost more than was counted leaves nothing: the count was short', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
 
   fight(energy, { step: PSYCHO_CUT, hits: 4 });
   energy.threw(MATCHUP);
@@ -327,7 +341,7 @@ test('a move named that cost more than was counted leaves nothing: the count was
 });
 
 test('once both of its moves have been seen, a throw is the cheaper of them', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
 
   fight(energy, { step: PSYCHO_CUT, hits: 10 });
   energy.threw(MATCHUP, new Set(['Ice Punch', 'Psychic']));
@@ -343,7 +357,7 @@ test('one move seen is the cheapest where it is cheaper than those its players r
       ['Medicham', { fast: 'Psycho Cut', fastMoves: ['Psycho Cut'], chargedMoves: ['Ice Punch', 'Dynamic Punch'] }],
     ]),
   };
-  const energy = new Energy(DATA, meta);
+  const energy = new Watched(DATA, meta);
 
   fight(energy, { step: PSYCHO_CUT, hits: 10 });
   energy.threw(MATCHUP, new Set(['Power-Up Punch']));
@@ -381,6 +395,33 @@ test('the most it can hold is a fast move for each the fight’s time could have
   expect(energy.most(MATCHUP), 'capped').toBe(100);
 });
 
+// Mewtwo's hits on our Dragonite landing once a second, as Psycho Cut does, and each taking 4% of its bar where no
+// build of Mewtwo's takes more than 2.7%. The bar goes unread for 800ms as each lands, so none is a clean step to go by
+// instead, and uncapped the six counted 81.
+test('counts no more than the fight’s time allows, however much our bar falls', () => {
+  const matchup: Matchup = {
+    own: { species: 'Dragonite', cp: 4287 },
+    opponent: { species: 'Mewtwo', cp: 4724 },
+    cap: null,
+  };
+  const energy = new Watched(DATA);
+
+  rest(energy, 0, 1, matchup);
+
+  for (let hit = 1; hit <= 6; hit++) {
+    rest(energy, hit * 1000, 1 - 0.04 * hit, matchup);
+  }
+
+  expect(energy.step).toBe(undefined);
+  expect(energy.most(matchup)).toBe(54);
+  expect(energy.estimate(matchup)).toStrictEqual({ energy: 54, fast: 'Psycho Cut', gain: 9 });
+
+  // Settled at what the time allowed, less the move's own cost.
+  energy.threw(matchup);
+  energy.named('Mewtwo', 'Shadow Ball');
+  expect(energy.estimate(matchup)?.energy).toBe(4);
+});
+
 test('the time an opponent is out unnamed goes to the next one named', () => {
   const energy = new Energy(DATA);
   const unnamed: Matchup = { ...MATCHUP, opponent: { species: null, cp: 1497 } };
@@ -412,12 +453,12 @@ test('an opponent CP unread is counted as the cap until it is read', () => {
   const at = (cp: number | null): Matchup => ({ ...MATCHUP, opponent: { species: 'Medicham', cp } });
 
   const estimate = (matchup: Matchup, then = matchup) => {
-    const energy = new Energy(DATA);
+    const energy = new Watched(DATA);
 
-    // Read 2.5s apart, so no clean step: what a hit takes is the model's.
+    // Read 5s apart, so no clean step: what a hit takes is the model's.
     energy.read(0, 1, matchup);
-    rest(energy, 2500, 0.96, matchup);
-    energy.read(2800, 0.96, then);
+    rest(energy, 5000, 0.96, matchup);
+    energy.read(5300, 0.96, then);
 
     return energy.estimate(then);
   };
@@ -429,7 +470,7 @@ test('an opponent CP unread is counted as the cap until it is read', () => {
 });
 
 test('steps measured before a CP was read do not stop later ones from telling the fast move', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const unread: Matchup = { ...MATCHUP, opponent: { species: 'Medicham', cp: null }, cap: null };
 
   // Counter's steps with Medicham's CP not yet read and no cap to take it as, which no build can check, and then with
@@ -441,7 +482,7 @@ test('steps measured before a CP was read do not stop later ones from telling th
 });
 
 test('what one hit takes is the median clean step, for this matchup only', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const hits = new Hits();
 
   expect([energy.step, hits.step], 'before any step').toEqual([undefined, undefined]);
@@ -470,7 +511,7 @@ test.each([
   [0.06, 'their next fast move would faint us, one taking ~5% with 6% left'],
   [0.07, undefined],
 ])('with a hit measured and %f left, the next fast move would faint us: %s', (hp, said) => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
 
   fight(energy, { step: COUNTER, hits: 3 });
 
@@ -487,7 +528,7 @@ test('a hit measured larger than the model outweighs it', () => {
     cap: 1500,
     movesets: new Map([['Medicham', { fast: 'Counter', fastMoves: ['Psycho Cut', 'Counter'], chargedMoves: [] }]]),
   };
-  const energy = new Energy(DATA, meta);
+  const energy = new Watched(DATA, meta);
   const lowered = { own: { attack: 0, defense: -2 }, their: { attack: 0, defense: 0 } };
 
   fight(energy, { step: (9 / 132) * 1.2, hits: 3 });
@@ -512,7 +553,7 @@ test.each([
     cap: 1500,
     movesets: new Map([['Medicham', { fast, fastMoves: ['Psycho Cut', 'Counter'], chargedMoves: [] }]]),
   };
-  const energy = new Energy(DATA, meta);
+  const energy = new Watched(DATA, meta);
 
   energy.read(0, hp, MATCHUP);
 
@@ -532,7 +573,7 @@ test.each([
     cap: 1500,
     movesets: new Map([['Medicham', { fast: 'Counter', fastMoves: ['Psycho Cut', 'Counter'], chargedMoves: [] }]]),
   };
-  const energy = new Energy(DATA, meta);
+  const energy = new Watched(DATA, meta);
   const lowered = { own: { attack: 0, defense: -2 }, their: { attack: 0, defense: 0 } };
 
   fight(energy, { step: COUNTER, hits });
@@ -548,7 +589,7 @@ test.each([
  * model, never a step from another pairing, as at a prompt straight after a switch, and never once the stages move.
  */
 test('a hit measured is one measured against the Pokémon out, at no stages', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const none = { own: NO_STAGES, their: NO_STAGES };
   const lowered = { own: { attack: 0, defense: -2 }, their: NO_STAGES };
   const azumarill: Matchup = { ...MATCHUP, opponent: { species: 'Azumarill', cp: 1497 } };
@@ -572,7 +613,7 @@ test('a hit modelled is the fast move counted by, at its hardest, at the stages 
     cap: 1500,
     movesets: new Map([['Medicham', { fast: 'Counter', fastMoves: ['Psycho Cut', 'Counter'], chargedMoves: [] }]]),
   };
-  const energy = new Energy(DATA, meta);
+  const energy = new Watched(DATA, meta);
   const lowered = { own: { attack: 0, defense: -2 }, their: NO_STAGES };
   const uncapped: Matchup = { ...MATCHUP, opponent: { species: 'Medicham', cp: null }, cap: null };
 
@@ -604,7 +645,7 @@ test('the model keeps a shield where no fast move has been measured on the Poké
   const own = { species: 'Mewtwo', cp: 4724 };
   const opponent = { species: 'Melmetal', cp: 4045 };
   const matchup: Matchup = { own, opponent, cap: null };
-  const energy = new Energy(DATA, meta);
+  const energy = new Watched(DATA, meta);
 
   energy.read(0, 0.98, matchup);
 
@@ -628,7 +669,7 @@ test('the model keeps a shield where no fast move has been measured on the Poké
 });
 
 test('nothing is told of a fast move where our HP or a build to model it on is unknown', () => {
-  const energy = new Energy(DATA);
+  const energy = new Watched(DATA);
   const uncapped: Matchup = { ...MATCHUP, opponent: { species: 'Medicham', cp: null }, cap: null };
 
   expect(energy.fastFaints(MATCHUP, null), 'our HP unread').toBe(undefined);

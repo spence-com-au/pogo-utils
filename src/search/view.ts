@@ -160,6 +160,7 @@ export const GROUP_FIELDS = [
   { id: 'stars', label: 'Stars' },
   { id: 'year', label: 'Year caught' },
   { id: 'background', label: 'Background' },
+  { id: 'country', label: 'Country' },
 ] as const;
 
 export type GroupField = (typeof GROUP_FIELDS)[number]['id'];

@@ -163,13 +163,14 @@ const HOLDING =
  * Giratina's energy takes to fill from 50 at 8 a second, as any of its fast moves gains: 6.25s of the fight, the 3s off
  * the field between `lit` and `relit` not counting, so after the 6s the two last and before `late`, 0.5s after them,
  * ends. Or as a finish, Mamoswine's shields painted spent, takes its place, which ends the hold. Or as our bar, at 4%,
- * comes within one of Mamoswine's fast moves, `fastFaints`'s fear named with the charged move the count affords before
- * the drop has come to rest and been counted. Never on `lit` or `relit`, which take no tap.
+ * comes within one of Mamoswine's fast moves, `fastFaints`'s fear named with Bulldoze, which the time held affords by
+ * one Powder Snow more, and no more for the drop however far the bar fell. Never on `lit` or `relit`, which take no
+ * tap.
  */
 test.each([
   [
     'lands',
-    { lasts: { ms: 2000, to: 'countdown' } },
+    { lasts: { ms: 500, to: 'countdown' } },
     'back',
     [
       HOLDING,
@@ -202,11 +203,11 @@ test.each([
   ],
   [
     'gives way to a fast move fainting us',
-    { lasts: { ms: 2000, to: 'low' } },
+    { lasts: { ms: 1000, to: 'low' } },
     'low',
     [
       HOLDING,
-      'own: no longer holding Shadow Sneak: their next fast move would faint us, one taking ~4% with 4% left; Ancient Power would faint us, 48 energy affords it',
+      'own: no longer holding Shadow Sneak: their next fast move would faint us, one taking ~4% with 4% left; Bulldoze would faint us, 56 energy affords it',
       'own: threw Shadow Sneak',
     ],
   ],
