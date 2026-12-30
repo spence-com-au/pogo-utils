@@ -1,23 +1,32 @@
 /**
- * What Send to phone says beside its button of the last send, what its dialog says while Send is off, and whether the
- * browser asks before a reload or a closed tab ends a send partway.
+ * What Send to phone says beside its button of the last send, what its dialog says while Send is off and of what the
+ * game already has, and whether the browser asks before a reload or a closed tab ends a send partway.
  */
 
-import { h } from 'preact';
-import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
+import { h, options, render } from 'preact';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import type { Phone } from '../core/browser/webusb.js';
+import { inventoryStore } from '../inventory-store.js';
 import { DEMO_SERIAL, phoneStore } from '../phone-store.js';
-import { storePicked } from '../search/filters.js';
+import { ownKey, storePicked, type OwnFilter } from '../search/filters.js';
+import { emptyState, toFragment } from '../search/query.js';
 import { drawn, press, send } from '../testing/drawn.js';
+import { treeOf } from '../testing/search.js';
 import { FakeStorage, installFakeStorage } from '../testing/storage.js';
+import type { GameFavourite } from '../tools/inventory/snapshot.mjs';
 import { phoneFavourites } from '../tools/search/saved.mjs';
 import { SendToPhone } from './search-send.js';
+
+const mocks = vi.hoisted(() => ({
+  loadChunk: vi.fn((load: () => Promise<unknown>) => load()),
+  useEffect: vi.fn(),
+}));
 
 // The dialog opens itself and moves the focus in one, for which there is no browser here.
 vi.mock('preact/hooks', async (original) => ({
   ...(await original<object>()),
-  useEffect() {},
+  useEffect: mocks.useEffect,
   useLayoutEffect() {},
 }));
 
@@ -27,8 +36,6 @@ vi.mock('../core/ocr.mts', () => ({ useEngine() {} }));
 vi.mock('../core/browser/ocr.js', () => ({ wasmEngine: () => ({ terminate() {} }) }));
 vi.mock('../core/browser/held-shell.js', () => ({ heldShell: async () => ({ close() {} }) }));
 vi.mock('../tools/adb/views/Views.dex', () => ({ default: new Uint8Array() }));
-
-const mocks = vi.hoisted(() => ({ loadChunk: vi.fn((load: () => Promise<unknown>) => load()) }));
 
 vi.mock('../chunks.js', async (original) => ({ ...(await original<object>()), loadChunk: mocks.loadChunk }));
 
@@ -93,11 +100,11 @@ test('the browser asks nothing while the demo phone is sent filters', async () =
   await vi.waitFor(() => expect(phoneStore.busy).toBe(0));
 });
 
-/** Holds the phone `serial` names, and draws Send to phone for it. */
-function holding(serial: string) {
+/** Holds the phone `serial` names, and draws Send to phone for it, beside the reader's `own` filters. */
+function holding(serial: string, own: readonly OwnFilter[] = []) {
   phoneStore.phone = { serial, name: serial } as Phone;
 
-  return drawn(h(SendToPhone, { folded: false, own: [], hidden: [], order: [] }));
+  return drawn(h(SendToPhone, { folded: false, own, hidden: [], order: [] }));
 }
 
 /** The line beside the button. */
@@ -217,11 +224,12 @@ test('Send can be reached while it is off, does nothing and is described by why'
     phoneStore.phone = null;
   });
 
-  const demo = holding(DEMO_SERIAL);
+  // Not one an earlier test sent to, whose rows would say so.
+  const panel = holding('off');
 
-  press(demo.getElementsByTagName('button')[0] as Element);
+  press(panel.getElementsByTagName('button')[0] as Element);
 
-  const form = demo.getElementsByTagName('form')[0] as Element;
+  const form = panel.getElementsByTagName('form')[0] as Element;
   const button = [...form.getElementsByTagName('button')].find(({ textContent }) => textContent === 'Send');
   const note = [...form.getElementsByTagName('p')].find((one) => one.getAttribute('id') === 'sendingNote');
   const said = note?.getElementsByTagName('span')[0];
@@ -244,4 +252,323 @@ test('Send can be reached while it is off, does nothing and is described by why'
   expect(button?.getAttribute('aria-disabled')).toBe('false');
   expect(said?.textContent).toBe('');
   expect(note?.textContent).toMatch(/^Sends 1 filter, which takes/);
+});
+
+/** What a filter in the game already is said to be, and one whose name is on another search there. */
+const HAS = 'Already in the game';
+const NAMED = 'Name taken in the game';
+
+/**
+ * Has the export read off the phone with this `serial` list these favourites, as one of the day `ago` days before
+ * today, or of no day it says.
+ */
+function exported(serial: string | null, gameFavourites: readonly GameFavourite[] | null, ago?: number) {
+  const now = new Date();
+  const exportedOn = ago === undefined ? null : new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago);
+
+  Object.assign(inventoryStore, { readFrom: serial, gameFavourites, exportedOn });
+  inventoryStore.emit();
+}
+
+/** Send to phone's dialog, opened on the phone with this `serial` with the filters of these keys ticked. */
+function dialog(serial: string, ticked: string[] = [], own: readonly OwnFilter[] = []) {
+  storePicked(ticked);
+
+  const panel = holding(serial, own);
+
+  press(panel.getElementsByTagName('button')[0] as Element);
+
+  return { form: panel.getElementsByTagName('form')[0] as Element, ...told(panel) };
+}
+
+/** What the dialog open in `panel` says: its line under the heading, its line over the buttons and each row's note. */
+function told(panel: Element) {
+  const form = panel.getElementsByTagName('form')[0] as Element;
+  const [help, note] = [...form.getElementsByTagName('p')].map(({ textContent }) => textContent);
+
+  const rows = [...form.getElementsByTagName('label')].map((row) =>
+    [...row.getElementsByTagName('span')].map(({ textContent }) => textContent),
+  );
+
+  return { help, note, rows: Object.fromEntries(rows.filter(([name]) => name !== undefined)) };
+}
+
+const APEX = { name: 'Apex', query: 'lugia,ho-oh&shadow,purified&research' };
+const NUNDO = { name: 'Nundo', query: '0*' };
+
+const [APEX_KEY, NUNDO_KEY, SPECIAL_KEY, TRADEABLE_KEY] = ['apex', 'nundo', 'specialmoves', 'tradeable'].map(
+  (id) => `builtin:${id}`,
+) as [string, string, string, string];
+
+/** `count` favourites that no built-in filter searches for or is named as. */
+const others = (count: number) =>
+  Array.from({ length: count }, (_, at) => ({ name: `Mine ${at}`, query: `cp${1000 + at}-` }));
+
+/** One of the reader's own filters, as its search is typed. */
+const mine = (label: string, typed: string): OwnFilter => ({
+  label,
+  fragment: toFragment({ ...emptyState(), tree: treeOf(typed) }),
+});
+
+describe('what the game already has', () => {
+  beforeEach(() => {
+    // Only the day, since a send waits on what the timers do, and one long after any test above sent on.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2099, 10, 23, 9) });
+
+    // A send has the store read a phone it has not read yet, and there is no phone here.
+    vi.spyOn(inventoryStore, 'read').mockResolvedValue();
+    exported(null, null);
+
+    return () => {
+      vi.useRealTimers();
+      vi.mocked(inventoryStore.read).mockRestore();
+      exported(null, null);
+      phoneStore.phone = null;
+    };
+  });
+
+  /** Sends these filters to the phone with this `serial`, whose game holds `held`, until the send is over. */
+  async function sent(serial: string, held: readonly string[], ticked: string[], own: readonly OwnFilter[] = []) {
+    const save = vi.fn(async () => {});
+
+    vi.mocked(phoneFavourites).mockReturnValue({ read: async () => [...held], save, close: async () => {} });
+    send(dialog(serial, ticked, own).form, { type: 'submit', preventDefault() {} });
+    await vi.waitFor(() => expect(phoneStore.busy).toBe(0));
+
+    return save.mock.calls.length;
+  }
+
+  test('the dialog says what the phone’s export has of each filter, and counts only the ones it does not have', () => {
+    exported('some', [APEX, NUNDO, ...others(6)], 0);
+
+    expect(dialog('some', [APEX_KEY, NUNDO_KEY, TRADEABLE_KEY])).toMatchObject({
+      help:
+        'Pick the filters to save as favourite searches in the game. The game has 8 favourite searches and keeps up ' +
+        'to 12.',
+      note:
+        'Sends 2 filters, which takes about 5 minutes. Leave the phone alone until it is done. Then check the game ' +
+        'for older searches called Nundo, and remove any you don’t want.',
+      rows: { Apex: HAS, Nundo: NAMED, Tradeable: undefined },
+    });
+
+    expect(dialog('some', [APEX_KEY]).note).toBe(
+      'The game already has what you ticked. Send checks again and adds any it no longer has.',
+    );
+    expect(dialog('some').note).toBe('Pick at least one to send.');
+  });
+
+  test('an export of an earlier day is said to be, since the game may have changed since', () => {
+    exported('aged', [APEX, NUNDO], 1);
+    expect(dialog('aged').help).toMatch(/ The game had 2 favourite searches yesterday and keeps up to 12\.$/);
+
+    exported('aged', [APEX], 3);
+    expect(dialog('aged').help).toMatch(/ The game had 1 favourite search 3 days ago and keeps up to 12\.$/);
+  });
+
+  test('a name on several of the filters ticked is said once', () => {
+    const own = [mine('Biggest of them', 'xxl'), mine('Biggest of all', 'xxl&shiny')];
+
+    exported('alike', [NUNDO, { name: 'Biggest of', query: 'xl' }], 0);
+
+    expect(dialog('alike', [NUNDO_KEY, ...own.map((one) => ownKey(one.label))], own).note).toMatch(
+      / older searches called (Nundo and Biggest of|Biggest of and Nundo), and remove any you don’t want\.$/,
+    );
+  });
+
+  test('with nothing known of the phone held, the dialog says nothing of what the game has', () => {
+    const plain = dialog('unknown', [APEX_KEY, NUNDO_KEY]);
+    const said = ({ help, note, rows }: typeof plain) => ({ help, note, rows });
+
+    expect(said(plain)).toEqual({
+      help: 'Pick the filters to save as favourite searches in the game.',
+      note: 'Sends 2 filters, which takes about 5 minutes. Leave the phone alone until it is done.',
+      rows: {
+        'All Pokémon': 'Needs no search in the game',
+        'Apex': undefined,
+        'Legacy moves': undefined,
+        'Nundo': undefined,
+        'Special moves': undefined,
+        'Tradeable': undefined,
+      },
+    });
+
+    // From a file or the kept copy, off another phone, and an export that has none of it.
+    exported(null, [APEX, NUNDO]);
+    expect(said(dialog('unknown', [APEX_KEY, NUNDO_KEY]))).toEqual(said(plain));
+
+    exported('another', [APEX, NUNDO]);
+    expect(said(dialog('unknown', [APEX_KEY, NUNDO_KEY]))).toEqual(said(plain));
+
+    exported('unknown', null);
+    expect(said(dialog('unknown', [APEX_KEY, NUNDO_KEY]))).toEqual(said(plain));
+  });
+
+  test('a dialog that is open follows an export as it lands', async () => {
+    const { useEffect } = await vi.importActual<typeof import('preact/hooks')>('preact/hooks');
+
+    mocks.useEffect.mockImplementation(useEffect);
+    storePicked([APEX_KEY]);
+
+    const panel = holding('landing');
+
+    onTestFinished(() => {
+      render(null, panel);
+      mocks.useEffect.mockReset();
+      options.debounceRendering = () => {};
+    });
+
+    press(panel.getElementsByTagName('button')[0] as Element);
+    expect(told(panel).rows.Apex).toBeUndefined();
+
+    options.debounceRendering = (redraw) => redraw();
+    exported('landing', [APEX], 0);
+    expect(told(panel)).toMatchObject({
+      help: expect.stringMatching(/ The game has 1 favourite search and keeps up to 12\.$/),
+      rows: { Apex: HAS },
+    });
+  });
+
+  test('new ones past the room the export leaves are warned of and can still be sent', async () => {
+    exported('roomy', [APEX, NUNDO, ...others(9)], 0);
+
+    // Apex takes no more room, having its place already.
+    expect(dialog('roomy', [APEX_KEY, TRADEABLE_KEY]).note).toMatch(/^Sends 1 filter, /);
+
+    // What to look for in the game after a send waits until these are made to fit.
+    expect(dialog('roomy', [APEX_KEY, TRADEABLE_KEY, NUNDO_KEY]).note).toBe(
+      'The game had room for 1 more. Untick 1 new one, or remove 1 in the game first. Send checks the game again ' +
+        'before it saves anything.Sends 2 filters, which takes about 5 minutes. Leave the phone alone until it is done.',
+    );
+
+    exported('roomy', others(12), 0);
+
+    const { form, note } = dialog('roomy', [TRADEABLE_KEY, NUNDO_KEY]);
+    const button = [...form.getElementsByTagName('button')].find(({ textContent }) => textContent === 'Send');
+
+    expect(note).toMatch(
+      /^The game had no room for more\. Remove 2 in the game first\. Send checks the game again before it saves /,
+    );
+    expect(button?.getAttribute('aria-disabled')).toBe('false');
+
+    // The game has none of them by now, which the send finds out for itself.
+    expect(await sent('roomy', [], [TRADEABLE_KEY, NUNDO_KEY])).toBe(2);
+  });
+
+  test('after a send the dialog goes by what it found and added, for that phone alone', async () => {
+    exported('sent', [APEX, NUNDO], 0);
+    expect(dialog('sent').rows.Apex).toBe(HAS);
+
+    // Apex has been removed in the game since the export, so it is sent, and Nundo keeps the name the export gave it.
+    expect(await sent('sent', [NUNDO.query, 'xxl'], [APEX_KEY, SPECIAL_KEY])).toBe(2);
+
+    const after = {
+      help: expect.stringMatching(/ The game has 4 favourite searches and keeps up to 12\.$/),
+      rows: { 'Apex': HAS, 'Special moves': HAS, 'Nundo': NAMED, 'Tradeable': undefined },
+    };
+
+    expect(dialog('sent')).toMatchObject(after);
+
+    // One from a file says nothing of this phone, and another phone's game is another game.
+    exported(null, [APEX]);
+    expect(dialog('sent')).toMatchObject(after);
+    expect(dialog('unsent').help).not.toMatch(/The game has/);
+
+    // It ages as an export does.
+    vi.setSystemTime(new Date(2099, 10, 25, 9));
+    expect(dialog('sent').help).toMatch(/ The game had 4 favourite searches 2 days ago and keeps up to 12\.$/);
+  });
+
+  /** Whether an export of a day `ago` days before the send, or after it below 0, says more than a send `to` a phone. */
+  async function takesOver(to: string, before: [GameFavourite[], number?] | null, after: [GameFavourite[], number?]) {
+    if (before === null) {
+      exported(null, null);
+    } else {
+      exported(to, ...before);
+    }
+
+    await sent(to, [], [SPECIAL_KEY]);
+    exported(to, ...after);
+
+    const { help, rows } = dialog(to);
+    const by = rows['Special moves'] === HAS ? 'send' : 'export';
+
+    expect(help).toMatch(by === 'send' ? /1 favourite search / : / 2 favourite searches /);
+
+    return by === 'export';
+  }
+
+  test('an export of a later day than a send, or another of the same day, says more than the send', async () => {
+    const [then, since] = [others(1), others(2)];
+
+    expect(await takesOver('later', [then, 0], [since, -1])).toBe(true);
+    expect(await takesOver('later unseen', null, [since, -1])).toBe(true);
+    expect(await takesOver('later alike', [since, 0], [since, -1])).toBe(true);
+    expect(await takesOver('same day', [then, 0], [since, 0])).toBe(true);
+    expect(await takesOver('no day', [then], [since])).toBe(true);
+  });
+
+  test('an export that can be from before a send does not take its place', async () => {
+    const [then, since] = [others(1), others(2)];
+
+    expect(await takesOver('again', [since, 0], [structuredClone(since), 0])).toBe(false);
+    expect(await takesOver('again with no day', [since], [structuredClone(since)])).toBe(false);
+    expect(await takesOver('earlier', [then, 2], [since, 1])).toBe(false);
+    expect(await takesOver('unseen', null, [since, 0])).toBe(false);
+    expect(await takesOver('unseen with no day', null, [since])).toBe(false);
+    expect(await takesOver('unseen earlier', null, [since, 1])).toBe(false);
+
+    // The phone's calendar can be a day ahead of the browser's, which gets to that day with the same export to read.
+    expect(await takesOver('ahead', [since, -1], [since, -1])).toBe(false);
+  });
+
+  test('what a send left does not come back once an export has taken its place', async () => {
+    exported('replaced', [APEX], 1);
+    await sent('replaced', [], [SPECIAL_KEY]);
+
+    // While no dialog asks, as on another page.
+    exported('replaced', [APEX], -1);
+    exported(null, [NUNDO]);
+
+    expect(dialog('replaced')).toMatchObject({
+      help: 'Pick the filters to save as favourite searches in the game.',
+      rows: { 'Special moves': undefined },
+    });
+  });
+
+  test('a filter sent and then given another search has its name taken, as the game cut it', async () => {
+    const label = 'Biggest of them all';
+
+    await sent('renamed', [], [ownKey(label)], [mine(label, 'xxl')]);
+    expect(dialog('renamed', [], [mine(label, 'xxl')]).rows[label]).toBe(HAS);
+
+    expect(dialog('renamed', [ownKey(label)], [mine(label, 'xxl&shiny')])).toMatchObject({
+      note: expect.stringMatching(/ older searches called Biggest of, and remove any you don’t want\.$/),
+      rows: { [label]: NAMED },
+    });
+  });
+
+  test('a send stopped by a failed save keeps what it had added', async () => {
+    const save = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValue(new Error('the game did not save it'));
+
+    vi.mocked(phoneFavourites).mockReturnValue({ read: async () => [], save, close: async () => {} });
+    send(dialog('stopped', [APEX_KEY, NUNDO_KEY]).form, { type: 'submit', preventDefault() {} });
+    await vi.waitFor(() => expect(phoneStore.busy).toBe(0));
+
+    expect(dialog('stopped')).toMatchObject({
+      help: expect.stringMatching(/ The game has 1 favourite search and keeps up to 12\.$/),
+      rows: { Apex: HAS, Nundo: undefined },
+    });
+  });
+
+  test('the demo phone’s game starts from what its export lists', async () => {
+    exported(DEMO_SERIAL, [APEX, NUNDO], 0);
+    send(dialog(DEMO_SERIAL, [APEX_KEY, NUNDO_KEY]).form, { type: 'submit', preventDefault() {} });
+    await vi.waitFor(() => expect(phoneStore.busy).toBe(0));
+
+    expect(line(holding(DEMO_SERIAL))).toBe('1 added, 1 already there.');
+    expect(dialog(DEMO_SERIAL)).toMatchObject({
+      help: expect.stringMatching(/ The game has 3 favourite searches and keeps up to 12\.$/),
+      rows: { Apex: HAS, Nundo: HAS },
+    });
+  });
 });

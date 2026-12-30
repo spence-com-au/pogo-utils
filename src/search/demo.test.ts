@@ -11,12 +11,13 @@ import { isUnknown, shownName } from './results.js';
 import { BUILT_IN_FILTERS, CATEGORIES, RANGES } from './terms.js';
 import type { Node } from './tree.js';
 import { builtInTree } from './query.js';
+import { heldAs, offers, roomBeside } from './send.js';
 import { DEMO_STATS } from '../generated.js';
 import { NOW } from '../testing/export.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf, yes } from '../testing/search.js';
-import { parseSnapshot, rowsOf } from '../tools/inventory/snapshot.mts';
+import { gameFavouritesOf, parseSnapshot, rowsOf } from '../tools/inventory/snapshot.mts';
 import { expect, test } from 'vitest';
 
 const EXPORT = parseSnapshot(new TextDecoder().decode(fixture(new URL(`../../${DEMO_STATS}`, import.meta.url))));
@@ -62,4 +63,16 @@ test('the power-ups of every one neither traded nor purified are the half levels
   );
 
   expect(wrong.map(({ id }) => id)).toEqual([]);
+});
+
+test('its game has one of the filters Send to phone offers, another search under the name of a second, and room', () => {
+  const held = gameFavouritesOf(EXPORT) ?? [];
+
+  expect(heldAs(offers([], []), held)).toEqual(
+    new Map([
+      ['builtin:apex', 'search'],
+      ['builtin:nundo', 'name'],
+    ]),
+  );
+  expect(roomBeside(held.length)).toBe(4);
 });

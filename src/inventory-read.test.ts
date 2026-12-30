@@ -20,8 +20,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test('an export that parses gives its trainer', async () => {
+test('an export that parses gives its trainer and the searches saved in the game', async () => {
+  // Field 2, a search, holding field 1, `Big`, and field 2, `xxl`.
+  const account = {
+    name: 'AshK',
+    playerPreferences: { searchFilterPreferenceBase64: btoa('\x12\n\n\x03Big\x12\x03xxl') },
+  };
+
   expect(await textRows(EXPORT)).toMatchObject({ rows: [], trainer: { name: 'AshK' }, text: EXPORT });
+  expect(await textRows(JSON.stringify({ ...JSON.parse(EXPORT), account }))).toMatchObject({
+    trainer: { name: 'AshK' },
+    gameFavourites: [{ name: 'Big', query: 'xxl' }],
+  });
   expect(errors).not.toHaveBeenCalled();
 });
 

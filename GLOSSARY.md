@@ -125,8 +125,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Carried search:** The search of one of the reader's own search filters that a link has beside the filter's name. It
   is put in place of the name in a browser with no filter of that name, and offered in one with another. A link has none
   for a built-in filter, whose name alone means it, but the page offers its search in the same way.
-- **Game favourite:** A search saved in the game, under Favorite in its storage search panel. **Send to phone** saves
-  the search filters the reader picks as game favourites. Not a PGSharp favourite.
+- **Game favourite:** A search saved in the game, under Favorite in its storage search panel, of which it keeps 12.
+  **Send to phone** saves the search filters the reader picks as game favourites. PGSharp's export lists the ones the
+  game had as it was written, under `account.playerPreferences`. Not a PGSharp favourite.
 - **Search view:** The sort and grouping of the results, carried in the link. Each part is as the view tail says it, or
   else as the first filter the search names that says it, or else as the chosen view has it.
 - **Chosen view:** The sort and grouping the reader picked with the **Group** button and the sort's pills. It stays as

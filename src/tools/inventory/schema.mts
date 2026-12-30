@@ -8,12 +8,12 @@
  * ## What the export carries
  *
  * Ten top-level sections, of which four are read: `pokemons` and `tags` by `rowsOf`, `account` by `trainerOf` for its
- * `name` and by `rowsOf` for its battle teams, and `time` by `exportedOn` for its day. The middle column states whether
- * the check pins the section:
+ * `name`, by `rowsOf` for its battle teams and by `gameFavouritesOf` for the searches saved in the game, and `time` by
+ * `exportedOn` for its day. The middle column states whether the check pins the section:
  *
  * | Section    | Pinned?            | Notes                                                               |
  * | ---------- | ------------------ | ------------------------------------------------------------------- |
- * | `account`  | no                 | Trainer `name`, battle teams, buddy, souvenirs, map progress, IDs   |
+ * | `account`  | no                 | Trainer `name`, battle teams, searches, buddy stats, map progress   |
  * | `friends`  | no                 | Null on every export seen so far                                    |
  * | `gifting`  | no                 | Null on every export seen so far                                    |
  * | `items`    | no                 | Bag contents, item by item                                          |
@@ -28,13 +28,13 @@
  *
  * The check pins what the rows depend on, not what the export happens to carry. A PGSharp release that adds a field
  * under `account` or reshapes a `pokedex` entry passes silently; a rename like `pokemonDisplay.alignment` → `.align`
- * fails at the first Pokémon that hits it. `account` stays unpinned although two of its fields are read: a missing or
- * non-string `name` only leaves the trainer unnamed, and battle teams missing or in another shape only leave every
- * Pokémon on none, as an export older than the block does anyway. So does `time`, whose day the phone panel leaves out
- * where it is missing or not a date. Pinning the six sections nothing reads would make the check fire on every cosmetic
- * release — today's two-sample diff (v1 → v2) shows no field-level drift in the sections we read, only new data filling
- * previously empty maps in `account` and a handful of consumables used — and would add maintenance cost for a signal we
- * do not need.
+ * fails at the first Pokémon that hits it. `account` stays unpinned although three of its fields are read: a missing or
+ * non-string `name` only leaves the trainer unnamed, battle teams missing or in another shape leave every Pokémon on
+ * none, as an export older than the block does anyway, and Send to phone does without saved searches that are missing
+ * or do not decode. `time` stays unpinned too, since the phone panel leaves its day out where it is missing or not a
+ * date. Pinning the six sections nothing reads would make the check fire on every cosmetic release — today's two-sample
+ * diff (v1 → v2) shows no field-level drift in the sections we read, only new data filling previously empty maps in
+ * `account` and a handful of consumables used — and would add maintenance cost for a signal we do not need.
  *
  * ## After the reviver
  *

@@ -7,7 +7,7 @@ import { Device } from '../../core/adb.mts';
 import { crop, decodePng, encodePng, type Image } from '../../core/png.mts';
 import { ocr } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
-import { barOf, fitName, panelOf, phoneFavourites, pieces } from './saved.mts';
+import { barOf, panelOf, phoneFavourites, pieces } from './saved.mts';
 import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
 
@@ -528,19 +528,6 @@ test('an unfolded phone, squatter than 16:9, is refused before a tap, even with 
   await expect(favourites.read()).rejects.toThrow(/taller screen than 1440x1728/);
   await favourites.close();
   expect(showing()).toBe('map');
-});
-
-test("a name is cut at the last word inside the game's 12 characters, and only cut mid-word where it must be", () => {
-  expect(fitName('Legacy moves')).toBe('Legacy moves');
-  expect(fitName('Special moves')).toBe('Special');
-  expect(fitName('Legacy moves too')).toBe('Legacy moves');
-  expect(fitName('Unbreakablestring')).toBe('Unbreakables');
-
-  // The game's name box drops emoji, and keeps every other character it was sent.
-  expect(fitName('Fire 🔥 types')).toBe('Fire types');
-  expect(fitName('Nido♀🎉🎉🎉🎉')).toBe('Nido♀');
-  expect(fitName('★ flabébé 👩‍🚀')).toBe('★ flabébé');
-  expect(fitName('🏳️‍🌈')).toBe('');
 });
 
 test('a search is cut so each piece ends on a word, and the pieces make the search again', () => {

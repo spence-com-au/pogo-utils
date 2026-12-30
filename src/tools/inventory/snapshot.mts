@@ -27,6 +27,7 @@ import {
 } from '../../core/game-master.mts';
 import { type Moves } from '../../core/moves.mts';
 import { fold } from '../../core/ocr.mts';
+import { fieldsOf } from '../../core/protobuf.mts';
 import { validateSnapshot } from './schema.mts';
 
 /** A Pokémon's `pokemonDisplay`, the enums the game draws it by. Null on an egg, which carries none. */
@@ -250,8 +251,17 @@ export interface Tag {
 export interface Account {
   name?: string;
 
-  /** The game's settings, `battleParties` twice over being how the export nests the list of them. */
-  playerPreferences?: { battleParties?: { battleParties?: unknown } };
+  /** The settings the game keeps for the account, of which two are read. */
+  playerPreferences?: {
+    /** The battle teams, the name twice over being how the export nests the list of them. */
+    battleParties?: { battleParties?: unknown };
+
+    /**
+     * A `SearchFilterPreferenceProto`, still encoded: the searches saved in Pokémon storage, and the recent ones, which
+     * are not read.
+     */
+    searchFilterPreferenceBase64?: string;
+  };
 }
 
 /**
@@ -261,6 +271,12 @@ export interface Account {
 export interface Team {
   league: string | null;
   name: string;
+}
+
+/** A search saved in the game, under the name the reader gave it, empty for one never named. */
+export interface GameFavourite {
+  name: string;
+  query: string;
 }
 
 /** The parts of `PGSStats.json` this reads. */
@@ -287,6 +303,35 @@ export function trainerOf(snapshot: Snapshot): Trainer | null {
   const name = snapshot.account?.name;
 
   return typeof name === 'string' && name !== '' ? { name } : null;
+}
+
+/**
+ * The searches saved in the game when PGSharp wrote the export, in the game's order, or null where the export has none
+ * of this or it does not decode. One with no name or no search is kept, since it takes up a place in the game too.
+ */
+export function gameFavouritesOf(snapshot: Snapshot): GameFavourite[] | null {
+  const encoded = snapshot.account?.playerPreferences?.searchFilterPreferenceBase64;
+
+  if (typeof encoded !== 'string' || encoded === '') {
+    return null;
+  }
+
+  const utf8 = new TextDecoder('utf-8', { fatal: true });
+
+  try {
+    const message = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+
+    // Field 1 is the recent searches and 2 the favourite ones. In each search, 1 is its name and 2 its query.
+    return [...fieldsOf(message)]
+      .filter(([number]) => number === 2)
+      .map(([, search]) => {
+        const fields = new Map(fieldsOf(search));
+
+        return { name: utf8.decode(fields.get(1)), query: utf8.decode(fields.get(2)) };
+      });
+  } catch {
+    return null;
+  }
 }
 
 /**

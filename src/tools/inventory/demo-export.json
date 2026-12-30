@@ -1,6 +1,7 @@
 {
   "account": {
     "playerPreferences": {
+      "searchFilterPreferenceBase64":"Cg8SDXBpa2FjaHUmc2hpbnkSLAoEQXBleBIkbHVnaWEsaG8tb2gmc2hhZG93LHB1cmlmaWVkJnJlc2VhcmNoEgsKBU51bmRvEgIwKhI0CgxUcmFkZSBmb2RkZXISJDAqLDEqLDIqJiFzaGlueSYhbGVnZW5kYXJ5JiFmYXZvcml0ZRIdCgxHcmVhdCBMZWFndWUSDWNwLTE1MDAmMyosNCoSFwoGRXZvbHZlEg1ldm9sdmUmIXNoaW55Eg4KBUx1Y2t5EgVsdWNreRIXCgdTaGFkb3dzEgxzaGFkb3cmMyosNCoSFhIUZGlzdGFuY2UxMDAtJiF0cmFkZWQ=",
       "battleParties": {
         "battleParties": [
           {"name":"Bubble Squad","teamNumber":1,"combatLeagueId":"COMBAT_LEAGUE_DEFAULT_GREAT","ids":["2000000000000000896","2000000000000000120","2000000000000000114"]},

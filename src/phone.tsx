@@ -162,7 +162,7 @@ const ago = (at: number) => (Date.now() - at < 60_000 ? 'just now' : relative(ne
  * How many days ago PGSharp wrote the export. A phone in a time zone ahead of this browser's can already be on the next
  * day, which is said as today rather than as "tomorrow".
  */
-function daysAgo(day: Date) {
+export function daysAgo(day: Date) {
   const now = new Date();
 
   return relativeDay(day > now ? now : day, now);
