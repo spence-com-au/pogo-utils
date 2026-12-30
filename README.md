@@ -903,6 +903,27 @@ The suite reads the captures with tesseract.js too. It takes the model from an i
 network, and checks that it is the same file the page fetches: `brew install tesseract` and `apt install tesseract-ocr`
 both install it.
 
+### Meta-relevant Pokémon
+
+[`src/organise/meta.ts`](src/organise/meta.ts) says whether a Pokémon in the export is worth keeping for GO Battle
+League or for raids, for the Organise page [#3233](https://github.com/spence-com-au/pogo-utils/issues/3233) asks for. It
+goes by two lists, and counts a Pokémon that can still evolve into a listed one as well.
+
+[`src/organise/pvp-meta.json`](src/organise/pvp-meta.json) is the top 50 of Great, Ultra and Master League by
+[PvPoke](https://pvpoke.com)'s rankings, which [`scripts/vend-meta.mts`](scripts/vend-meta.mts) writes in the game
+master's names:
+
+```sh
+pnpm vend:meta
+```
+
+The [Vend workflow](.github/workflows/vend.yaml) runs it on a schedule, after the game master's own vend. Rankings that
+come back short, or that name a Pokémon the game master does not have, are refused rather than written.
+
+[`src/organise/raid-attackers.ts`](src/organise/raid-attackers.ts) is the raid attackers, kept by hand. PvPoke ranks
+Trainer Battles alone, and what is worth having several of for raids is a matter of taste past the best few of a type.
+The file says how to add one.
+
 ## Trainer battles
 
 `pnpm battle` plays the game's Team Leader training battles one after another, driving the phone over `adb`, which has
@@ -1092,8 +1113,9 @@ came from somebody else is not, and stays under its owner's terms:
 - **[Leek Duck](https://leekduck.com)** — the events in [`data/events-feed.json`](data/events-feed.json), by way of
   [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck), and the shinies in
   [`src/pokemon/availability.json`](src/pokemon/availability.json).
-- **[PvPoke](https://github.com/pvpoke/pvpoke)** — which species are in the game, in `availability.json` as well, under
-  PvPoke's own MIT license.
+- **[PvPoke](https://github.com/pvpoke/pvpoke)** — which species are in the game, in `availability.json` as well, and
+  the Pokémon it ranks highest, in [`src/organise/pvp-meta.json`](src/organise/pvp-meta.json), under PvPoke's own MIT
+  license.
 - **[Topografix](https://www.topografix.com/gpx.asp)** — the GPX schema, [`resources/gpx.xsd`](resources/gpx.xsd).
 - **[king-owl](https://github.com/king-owl/pogo-gpx-archive)** — 14 routes and 21 waypoints in [`data/`](data).
   - Routes: Botanic Garden (Wellington), Central Park, Golden Gate Bridge, Hibiya Park, Honolulu Downtown, Memorial

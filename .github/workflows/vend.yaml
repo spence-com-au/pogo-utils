@@ -29,6 +29,7 @@ on:
       - 'src/generated.ts'
       - 'src/gpx-dialect.ts'
       - 'src/gpx-source.mts'
+      - 'src/organise/pvp-meta.mts'
       - 'src/pgsharp/release.ts'
       - 'src/pokedex/icons.ts'
       - 'src/pokemon/availability.json'
@@ -73,8 +74,9 @@ jobs:
     runs-on: 'ubuntu-latest'
     strategy:
       # One leg at a time, since each pushes to `master` without pulling and the second of two at once would be
-      # rejected, and in the order listed: Availability reads the files Game Master writes, so it comes after it. Every
-      # leg runs whether or not another failed, since a failed Game Master only leaves Availability the older files.
+      # rejected, and in the order listed: Availability and Meta read the files Game Master writes, so they come after
+      # it. Every leg runs whether or not another failed, since a failed Game Master only leaves those two the older
+      # files.
       fail-fast: false
       max-parallel: 1
 
@@ -96,6 +98,10 @@ jobs:
             vend: 'availability'
             message: 'Update which Pokémon are released and have a shiny'
             files: 'src/pokemon/availability.json'
+          - name: 'Meta'
+            vend: 'meta'
+            message: 'Update the PvP meta'
+            files: 'src/organise/pvp-meta.json'
           - name: 'PGSharp'
             vend: 'pgsharp'
             message: 'Update the PGSharp release'
