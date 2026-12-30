@@ -27,9 +27,10 @@ test.each([
   expect(searched(lines)).toBe(search);
 });
 
-test('searches by dex number and CP, or by the CP alone where the species is unread', () => {
+test('searches by dex number and CP, or by either alone', () => {
   expect(query(376, 3986)).toBe('376&cp3986');
   expect(query(undefined, 4673)).toBe('cp4673');
+  expect(query(150)).toBe('150');
 });
 
 // Palkia tapped, unsearched, at the top of storage in the second row; each searched for, alone in the first cell; and
@@ -285,6 +286,38 @@ test.each([
     fast: 'Psycho Cut',
     charged: ['Focus Blast', 'Psystrike', 'Future Sight+'],
   });
+});
+
+// The game finds no Mega by the CP it draws it with, so a Mega's card is searched for by its dex number alone, which
+// proves its species as the search by dex number and CP does another's: Focus Blast's row is garbled past matching
+// among every move, and read among the Mega's own.
+test("finds a Mega's card by its dex number alone", async () => {
+  const screens = ['menu-pixel8-selection', 'menu-pixel8-search-metagross', 'menu-pixel8-party-master'].map(fixture);
+  const { hands, searches } = phone(screens, fixture('menu-pixel8-held-metagross'));
+  const read = megaMewtwoY('Future Sight+ 130+26', ['Psycho Cut', 'oO Focus Blas', 'Psystrike']);
+  const { panel } = await readCard(hands, asleep, [0.185, 0.6], { species: 'Mega Mewtwo Y', cp: 7267 }, DATA, read);
+
+  expect(searches).toEqual(['150']);
+  expect(panel).toEqual({
+    species: 'Mega Mewtwo Y',
+    fast: 'Psycho Cut',
+    charged: ['Focus Blast', 'Psystrike', 'Future Sight+'],
+  });
+});
+
+// Metagross's silhouette read as a Mega's: the dex number shows no pink cell, and its CP finds it, the panel naming it.
+test("finds a card misread as a Mega's by its CP", async () => {
+  const screens = [
+    'menu-pixel8-selection',
+    'menu-pixel8-selection-searched',
+    'menu-pixel8-search-metagross',
+    'menu-pixel8-party-master',
+  ].map(fixture);
+  const { hands, searches } = phone(screens, fixture('menu-pixel8-held-metagross'));
+  const { panel } = await readCard(hands, asleep, [0.185, 0.6], { species: 'Mega Mewtwo Y', cp: 3986 }, DATA);
+
+  expect(searches).toEqual(['150', 'cp3986']);
+  expect(panel).toEqual({ species: 'Metagross', fast: 'Shadow Claw', charged: ['Meteor Mash', 'Earthquake'] });
 });
 
 // Metagross's panel lists three moves, as a Mega's of one charged move does: its fast move, that one and its mega move.
