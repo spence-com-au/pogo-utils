@@ -275,6 +275,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **`pgr` dialect:** The GPX extension fields `country`, `city`, `variant` and `event`. Here `variant` is short or long,
   not a regional variant.
 - **Route:** A GPX track (`<trk>`) drawn on the Map. Not a fragment route.
+- **Route mark:** The dot at the start of a route on the Map while the map is zoomed out too far to see the line. Not a
+  Pokédex mark.
 - **Waypoint:** A GPX `<wpt>`, a single place to teleport to.
 
 ## Pokédex and game data

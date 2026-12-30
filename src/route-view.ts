@@ -28,6 +28,13 @@ const FOOT = 8;
 /** The zoom a short route stops at, rather than filling the map with a few houses. */
 const CLOSEST = 17;
 
+/** How far a line reaches from side to side or from top to bottom, whichever is further. */
+export function reachOf(points: readonly Pair[]): number {
+  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+
+  return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+}
+
 /** The view with its centre moved north, which moves the map down, by what the popup would be past the top of it. */
 function lowered({ at, centre: [x, y], zoom }: View, [, height]: Pair, [, popup]: Pair): View {
   return { at, centre: [x, Math.min(y, at[1] + (height / 2 - popup - GAP) / 2 ** zoom)], zoom };

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { placeView, pressedView, routeView, type Pair, type View } from './route-view.js';
+import { placeView, pressedView, reachOf, routeView, type Pair, type View } from './route-view.js';
 
 /** The map at 1280x800, on a phone at 390x844 and on one held sideways at 568x320, and a popup of the usual size. */
 const DESKTOP: Pair = [960, 759];
@@ -172,4 +172,15 @@ test('a place pressed where its popup fits leaves the map as it is', () => {
   const middle: Pair = [10, 10];
 
   expect(pressedView([10.005, 10.01], middle, 12, PHONE, POPUP).centre).toEqual(middle);
+});
+
+test('a line reaches as far as the longer of its two ways, whichever that is', () => {
+  const points: Pair[] = [
+    [10, 5],
+    [12, 9],
+    [11, 6],
+  ];
+
+  expect(reachOf(points)).toBe(4);
+  expect(reachOf(points.map(([x, y]): Pair => [y, x]))).toBe(4);
 });
