@@ -113,11 +113,12 @@ const ENTEI_STRONGER: GameData = {
  * Kyogre, CP 3813, against Entei, CP 4163, in Master League, both sides' shields painted spent and Hydro Pump's button
  * painted unlit: Hydro Pump is held for, worth more per energy into Entei, with Avalanche lit. Giratina's icon stands
  * for Kyogre on the party screen, as `mirror`'s does for Entei, so that the card the moves under the buttons fit names
- * ours. Our bar, repainted, loses 4 points to each of Entei's fast moves, counted as Fire Spin's 10 energy, 200ms apart
- * once the battle's first read has named it, from 60%. Overheat, 55 energy, would take ~42% of a rank-1 Kyogre,
- * fainting us from 46% down; Scorching Sands, 50, ~35%, from 38%. After 4 hits, at 44%, 40 energy and one more for the
- * count afford only Scorching Sands, and Overheat only with one more again; after 5, at 40%, Overheat. Losing CMP,
- * Avalanche goes after 4; winning it, after 5, the throw it saved told after 4.
+ * ours. Our bar, repainted, loses 4 points to each of Entei's fast moves, counted as Fire Spin's 10 energy, from 60%:
+ * one for its 3 turns, each on our bar half a second before the time since the battle's first frame allows for it.
+ * Overheat, 55 energy, would take ~42% of a rank-1 Kyogre, fainting us from 46% down; Scorching Sands, 50, ~35%, from
+ * 38%. After 4 hits, at 44%, 40 energy and one more for the count afford only Scorching Sands, and Overheat only with
+ * one more again; after 5, at 40%, Overheat. Losing CMP, Avalanche goes after 4; winning it, after 5, the throw it
+ * saved told after 4.
  */
 test.each([
   [
@@ -158,7 +159,7 @@ test.each([
     {
       frame: ours(60 - 4 * i),
       tap: { at: [0.69, 0.889], to: 'minigame' },
-      lasts: { ms: i === 0 ? 400 : 200, to: names[i + 1] ?? 'won' },
+      lasts: { ms: i === 0 ? 1000 : 1500, to: names[i + 1] ?? 'won' },
     },
   ]);
   const { phone, clock, taps } = scripted(
