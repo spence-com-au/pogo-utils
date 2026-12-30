@@ -33,6 +33,7 @@ import { Grip, movedTo, standing, useMoving } from '../moving.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
+import { cloudsOver, sprites } from '../pokedex/pictures.js';
 import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } from '../router.js';
 import { Sprite } from '../sprite.js';
 import { listed as listedNames } from '../ticked.js';
@@ -58,17 +59,7 @@ import {
   type Fact,
   type OpenMon,
 } from '../search/detail.js';
-import {
-  cloudsOver,
-  resultsOf,
-  shownName,
-  sorted,
-  sortedBy,
-  sprites,
-  tellsApart,
-  whyUnchecked,
-  type Figure,
-} from '../search/results.js';
+import { resultsOf, shownName, sorted, sortedBy, tellsApart, whyUnchecked, type Figure } from '../search/results.js';
 import type { PictureCard } from '../search/picture.js';
 import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import {

@@ -4,13 +4,14 @@
  */
 
 import { ICON_BASE } from '../pokedex/icons.js';
+import { sprites } from '../pokedex/pictures.js';
 import { NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys, treeOf } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { drawnBy, groupsOf as grouped, hasPicture, labelOf, sampleOf, type ResultsGroup } from './groups.js';
 import { judging } from './judge.js';
-import { resultsOf, sprites } from './results.js';
+import { resultsOf } from './results.js';
 import type { GroupField } from './view.js';
 import { expect, test } from 'vitest';
 

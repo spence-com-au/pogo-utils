@@ -21,7 +21,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { backgroundArt, ICON_BASE, ordinaryIcon, spriteOf, STILL_DIR, type Icons } from './icons.js';
 import { GAME_MASTER, PICTURES, POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GAME_MASTER_FIXTURE } from '../testing/game-master.mts';
-import { TYPE_PAINT, type Types } from './types.js';
+import { TYPE_COLOURS, type Types } from './types.js';
 
 const run = promisify(execFile);
 
@@ -178,7 +178,7 @@ test('`build:sprites` writes the types of every species the game master holds, f
   const types: Types = JSON.parse(readFileSync(join(TREE, POKEMON_TYPES), 'utf8'));
 
   // Every type named is one the page has a colour for, or that entry would be drawn in the page's fallback colour.
-  expect([...new Set(Object.values(types).flat())].sort()).toEqual(Object.keys(TYPE_PAINT).sort());
+  expect([...new Set(Object.values(types).flat())].sort()).toEqual(Object.keys(TYPE_COLOURS).sort());
 
   expect(types).toMatchObject({
     1: ['Grass', 'Poison'],

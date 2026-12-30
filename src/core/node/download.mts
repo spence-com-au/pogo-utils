@@ -31,7 +31,7 @@ import {
   effectivenessOf,
   femaleIconsOf,
   formsOf,
-  genderlessOf,
+  gendersOf,
   gigantamaxIconsOf,
   grantedMovesOf,
   megaMovesOf,
@@ -183,7 +183,7 @@ export async function loadGameData(cacheDir: string): Promise<GameData> {
     megaMoves,
     granted: grantedMovesOf(templates),
     heights: sizeBandsOf(templates),
-    genderless: genderlessOf(templates),
+    genders: gendersOf(templates),
     battleOnly: battleOnlyOf(templates),
     speciesName: speciesNamesOf(templates, strings),
   });

@@ -994,6 +994,19 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
   (LEGACY_BY_DEX.get(dex)?.has(move.toLowerCase()) ?? false);
 
 /**
+ * The species the game never trades, beside the Mythicals, each as its search term. Read off `isTradable` in the raw
+ * game master's `pokemonSettings`, which 22 species lack, and hardcoded rather than derived: `data/game-master.json`
+ * leaves the field out, so a species Niantic makes tradeable stays here until it is taken out by hand.
+ */
+export const NEVER_TRADED: readonly string[] = ['zygarde', 'eternatus'];
+
+/**
+ * The Mythicals it does trade, kept as `NEVER_TRADED` is. Pecharunt has the field too, and is not here while it is not
+ * in the game.
+ */
+export const TRADED_MYTHICALS: readonly string[] = ['meltan', 'melmetal'];
+
+/**
  * The built-in filters: starting points, each a plain state the builder loads and the reader then edits, or a search
  * a reader names with `filter(…)`. The point of pressing one is to land mid-way through a query rather than to hand
  * over a finished one.
@@ -1056,28 +1069,26 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
 
   /**
    * Niantic blocks a trade when the Pokémon is Shadow, has already been traded — which takes in every Lucky, since the
-   * only way to a Lucky is through a trade — or is of a species the game never trades. Those are Zygarde, Eternatus and
-   * every Mythical but Meltan and Melmetal, which are named back in.
+   * only way to a Lucky is through a trade — or is of a species the game never trades. Those are `NEVER_TRADED` and
+   * every Mythical but `TRADED_MYTHICALS`, which are named back in.
    *
    * No `!defender`, though a Pokémon in a Gym cannot be traded while it is there: a defender lifts the moment it is
    * knocked out or recalled, where the three above do not. A filter is one a reader applies and leaves on,
    * so a clause that would strike a defender out one minute and let it back in the next is a state the search should
    * not carry.
    *
-   * The species were read off `isTradable` in the raw game master's `pokemonSettings`, which 22 species lack. The field
-   * is also missing from seven forms of species that can be traded: Black and White Kyurem, Dusk Mane, Dawn Wings and
-   * Ultra Necrozma, Crowned Sword Zacian and Crowned Shield Zamazenta. The game has no search term for any of them, so
-   * they still get through. Pecharunt is a Mythical that has the field, and is not named back in while it is not in the
-   * game.
-   *
-   * Hardcoded rather than derived: `data/game-master.json` leaves `isTradable` out, so a species Niantic makes
-   * tradeable stays excluded until this string is updated.
+   * Seven forms of species that can be traded cannot be: Black and White Kyurem, Dusk Mane, Dawn Wings and Ultra
+   * Necrozma, Crowned Sword Zacian and Crowned Shield Zamazenta. The game has no search term for any of them, so they
+   * still get through.
    */
   {
     id: 'tradeable',
     label: 'Tradeable',
     note: 'Filters out most Pokémon that cannot be traded.',
-    query: '!shadow & !traded & !zygarde & !eternatus & !mythical,meltan,melmetal',
+    query: [
+      ...['shadow', 'traded', ...NEVER_TRADED].map((term) => `!${term}`),
+      ['!mythical', ...TRADED_MYTHICALS].join(','),
+    ].join(' & '),
   },
 ];
 

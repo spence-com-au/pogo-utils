@@ -135,6 +135,12 @@ export interface Form {
   genderless?: true;
 
   /**
+   * The one gender the form comes in, `female` for Nidoran♀ and `male` for Tauros: the Pokédex draws that gender alone.
+   * Absent on every form that has both or neither, and on every Mega.
+   */
+  onlyGender?: 'male' | 'female';
+
+  /**
    * The game master's `pokemonClass`, which the game's `legendary`, `mythical` and `ultrabeast` searches follow. Every
    * form of a species shares it. Absent on every other species, and on every Mega.
    */

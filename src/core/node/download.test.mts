@@ -1316,6 +1316,24 @@ test('a form is genderless where its spawns are all genderless', async () => {
   ]);
 });
 
+test('a form has one gender where its spawns are all of it', async () => {
+  const spawn = (templateId: string, gender: object) => ({ templateId, data: { genderSettings: { gender } } });
+  const forms = await formsOf([
+    spawn('SPAWN_V0029_POKEMON_NIDORAN_NORMAL', { femalePercent: 1 }),
+    species('V0029_POKEMON_NIDORAN_NORMAL', { pokemonId: 'NIDORAN_FEMALE', form: 'NIDORAN_NORMAL' }),
+    spawn('SPAWN_V0128_POKEMON_TAUROS_NORMAL', { malePercent: 1 }),
+    species('V0128_POKEMON_TAUROS_NORMAL', { pokemonId: 'TAUROS', form: 'TAUROS_NORMAL' }),
+    spawn('SPAWN_V0138_POKEMON_OMANYTE_NORMAL', { malePercent: 0.875, femalePercent: 0.125 }),
+    species('V0138_POKEMON_OMANYTE_NORMAL', { pokemonId: 'OMANYTE', form: 'OMANYTE_NORMAL' }),
+  ]);
+
+  expect(forms.map((f) => [f.dex, f.onlyGender])).toStrictEqual([
+    [29, 'female'],
+    [128, 'male'],
+    [138, undefined],
+  ]);
+});
+
 /**
  * Charizard's ordinary form and its Goggles 2026 one name Mega Charizard X and Y as the dump has them, its Copy 2019
  * one names neither, and Hisuian Zorua's one override names no Mega at all.
