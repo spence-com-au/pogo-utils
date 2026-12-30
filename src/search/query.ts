@@ -12,7 +12,7 @@ import { LOCALE } from '../locale.js';
 import { ATOMS } from './atoms.js';
 import { clausesOf } from './clauses.js';
 import { lookup, type Lookup } from './filters.js';
-import { levels, read as readTyped } from './parse.js';
+import { levels, pill as typedPill, read as readTyped } from './parse.js';
 import { writeable } from './species.js';
 import { emptyTree, group, isGroup, NESTING, type AtomLeaf, type Leaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
@@ -356,7 +356,16 @@ function read(all: readonly string[], at: Cursor, depth: number): Node | null {
 
     // A name holding a game operator is one pill on the page and several terms in the string, so the box never makes
     // one and a link cannot either: `x,4*` would draw as one name and go to the game as `x` OR `4*`.
-    return text && writeable(text) ? { kind: 'name', text, negated } : null;
+    if (!text || !writeable(text)) {
+      return null;
+    }
+
+    // Text the box reads as a range is that range here too. As a name, `candykm5-` would find only a nickname or a tag,
+    // and Copy would write `!3attack`, whose `!` the game ignores. A term can stay a name, which the page reads as the
+    // term.
+    const typed = typedPill(text, negated);
+
+    return typed.kind === 'range' ? typed : { kind: 'name', text, negated };
   }
 
   if (kind === 'R') {
