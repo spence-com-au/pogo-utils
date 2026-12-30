@@ -19,9 +19,6 @@ export function demoPhone(): Phone {
   return {
     name: 'Demo phone',
     serial: DEMO_SERIAL,
-
-    // Logged as a real phone's commands are, so the phone log can be seen, and tested, with no phone plugged in.
-    transport: logged(demoTransport(fetchBytes)),
     spawn: () => Promise.reject(new Error('the demo phone plays its battle in the battle Worker alone')),
     close: () => {
       hangUp();
@@ -29,5 +26,8 @@ export function demoPhone(): Phone {
       return Promise.resolve();
     },
     disconnected,
+
+    // Logged as a real phone's commands are, so the phone log can be seen, and tested, with no phone plugged in.
+    transport: logged(demoTransport(fetchBytes)),
   };
 }
