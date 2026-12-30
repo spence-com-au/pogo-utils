@@ -401,6 +401,25 @@ const STATE: Record<SendState, string> = {
 /** What the game already has of a filter, as its row says while it can still be picked. */
 const HELD = { search: 'Already in the game', name: 'Name taken in the game' } as const;
 
+/**
+ * What the row of a filter called `label` says while it can be picked, or null with nothing to say: what the game
+ * already `has` of it, and the name it would get there where that is not its own. A send leaves out one whose search
+ * the game has, so that one gets no name.
+ */
+function noteOf(label: string, has?: keyof typeof HELD): string | null {
+  const name = fitName(label);
+
+  if (has === 'search' || name === label) {
+    return has ? HELD[has] : null;
+  }
+
+  if (name === '') {
+    return 'No name in the game';
+  }
+
+  return has === 'name' ? `Named ${name}, a name taken in the game` : `Named ${name} in the game`;
+}
+
 /** How many favourites the game has and how many it keeps, and when it had them, where that was on another day. */
 function taken({ held, on }: Known): string {
   const searches = plural(held.length, 'favourite search', 'favourite searches');
@@ -424,9 +443,9 @@ type View = 'shut' | 'picking' | 'again' | 'progress';
  * One the game cannot take is dimmed, cannot be ticked and says why. `picking` is every key ticked, and `again` says
  * that Send has to be pressed once more.
  *
- * Ones ticked with the same search count as one. Where `known` says what the game holds, a row it has something of says
- * so, and the time counts only the ones it does not have. None of that stops a tick or a send, as the game may have
- * changed since.
+ * A filter whose name the game would not hold as it is says what it would be called there. Ones ticked with the same
+ * search count as one. Where `known` says what the game holds, a row it has something of says so, and the time counts
+ * only the ones it does not have. None of that stops a tick or a send, as the game may have changed since.
  */
 function Picking({
   again,
@@ -527,7 +546,7 @@ function Picking({
           </label>
         )}
         {offered.map((offer) => {
-          const has = had.get(offer.key);
+          const note = offer.search === null ? WHY[offer.why] : noteOf(offer.search.name, had.get(offer.key));
 
           return (
             <label key={offer.key} class="pick">
@@ -540,8 +559,7 @@ function Picking({
                 }
               />
               <span class="name">{offer.label}</span>
-              {offer.search === null && <span class="note">{WHY[offer.why]}</span>}
-              {has && <span class="note">{HELD[has]}</span>}
+              {note && <span class="note">{note}</span>}
             </label>
           );
         })}
