@@ -146,7 +146,13 @@ function inRegion(dex: number, form: string | null, id: string) {
 /** The appraisal's star rating: 4 ★ is 45 points in all, 3 ★ is 37 or more, 2 ★ 30, 1 ★ 23, and 0 ★ the rest. */
 const STARS = [0, 23, 30, 37, 45];
 
-const starsOf = (total: number) => STARS.findLastIndex((floor) => total >= floor);
+export const starsOf = (row: Row) => STARS.findLastIndex((floor) => ivTotal(row) >= floor);
+
+/**
+ * The year a Pokémon was caught, in UTC wherever the reader is. Checked in the game on 2026-12-11 at 09:50 AEDT
+ * (#1606), `year2020` found 917, UTC's count, where Sydney's calendar gives 916.
+ */
+export const yearOf = (row: Row) => new Date(row.caught).getUTCFullYear();
 
 /** Best Buddy as `buddylevel` numbers it, the top of its range. */
 const BEST_BUDDY = 5;
@@ -700,10 +706,8 @@ export function judging({ rows, data, now }: Collection) {
       case 'age':
         return known(Math.floor((now - row.caught) / 86_400_000));
 
-      // The year in UTC, wherever the reader is: in the same check `year2020` found 917, UTC's count, where Sydney's
-      // calendar gives 916.
       case 'year':
-        return known(new Date(row.caught).getUTCFullYear());
+        return known(yearOf(row));
 
       // Left to the game, for the reasons `terms.ts` gives them.
       default:
@@ -811,7 +815,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'star2':
       case 'star3':
       case 'star4':
-        return `star${starsOf(ivTotal(row))}` === id;
+        return `star${starsOf(row)}` === id;
       case 'secondmove':
         return row.slots[2] === null;
       case 'special':

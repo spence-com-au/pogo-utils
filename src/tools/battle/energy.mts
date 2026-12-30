@@ -26,9 +26,8 @@
  * the count says whether a move of ours lowering our defense is better kept until the opponent's throw has landed:
  * `untilTheirsLands`.
  *
- * Our own energy is counted too, off the fight's time at the fast move each card's panel was read with: `OurEnergy`.
- * With what one of their fast moves takes of our bar, it says whether the move we hold for fills before those fast
- * moves faint us: `wornDown`.
+ * Our own energy is read off the charged moves' buttons, which fill as it climbs: `OurEnergy`. With what one of their
+ * fast moves takes of our bar, it says whether the move we hold for fills before those fast moves faint us: `wornDown`.
  */
 
 import { type GameData } from '../../core/game-master.mts';
@@ -910,28 +909,48 @@ export function holding(rule: Hold | undefined, fears: readonly string[]): Hold 
   return rule && fears.length > 0 ? { held: false, why: fears.join('; ') } : rule;
 }
 
-/** One Pokémon of ours as counted: its energy when last settled, and the fight's time since, in milliseconds. */
-interface Count {
-  settled: number;
-  ms: number;
+/** A button of ours on a frame: its move, how full it is where `buttonFill` tells, and whether it is lit. */
+export interface Button {
+  move: string;
+  fill: number | undefined;
+  lit: boolean;
 }
 
 /**
- * Our own energy, per party slot, counted off the fight's time at the fast move each card's panel was read with: the
- * HUD shows which of our charged moves are lit, never how near the rest are. We swipe without a break, so a fast move
- * lands each time one takes, and gains its energy; the time the fight stands still for — a charged move, a prompt, the
- * minigame — gains nothing, neither side's fast moves landing in it. Kept per slot, a Pokémon keeping its energy on the
- * bench, and capped at `FULL`.
+ * How far our energy as read may lie from what it is: a row of pixels is 1.8 energy of a move costing 100, and moves
+ * costing 45 to 75 read within 1 of it in five recorded battles.
+ */
+const READ_WITHIN = 2;
+
+/**
+ * How long a reading no one fast move of ours can have led to must hold still to be believed, in milliseconds. In those
+ * battles a lit button taken for unlit had its second fill read for up to 0.16s, 3 energy for 45, and a button coming
+ * back after a throw was drawn draining, 57 to 4, over 0.6s.
+ */
+const SETTLED_MS = 300;
+
+/**
+ * Our own energy, per party slot, read off the charged moves' buttons: each fills from the foot as our energy climbs to
+ * its move's cost, and lights there. Kept per slot, a Pokémon keeping its energy on the bench.
  *
- * Counted as if every swipe lands at once, the count runs ahead of the energy rather than behind it. A button lit
- * corrects it the other way, proving at least its move's cost; one unlit is not taken to prove less, a lit button being
- * misread unlit for a frame now and then. Each throw of ours settles it at what is left after the move's own cost.
+ * As `Steady` holds a bar, a reading counts once the next frame's agrees: a rise is drawn over five frames or so, and a
+ * flash or our own swipe's trail can cross a button. One lower than the energy held, or higher by more than a fast move
+ * gains, waits `SETTLED_MS`. A frame with no fill to read, a button empty among them, leaves the energy as it was held,
+ * which each throw of ours settles at what is left after its cost.
  */
 export class OurEnergy {
   readonly #data: GameData;
   readonly #fast: readonly (string | null | undefined)[];
-  readonly #counts = new Map<number, Count>();
-  #at: number | undefined;
+  readonly #held = new Map<number, number>();
+
+  // The frame last read, which the loop hands over turn after turn and which would agree with itself, and the first of
+  // the readings that agree up to it, and when that was.
+  #from: object | undefined;
+  #pending: { energy: number; since: number } | undefined;
+
+  // The energy last read since the fight last stood still, and when it rose there as our last fast move landed.
+  #level: number | undefined;
+  #rose: number | undefined;
 
   /** `fast` is each slot's fast move, as its card's panel was read, in party order. */
   constructor(data: GameData, fast: readonly (string | null | undefined)[]) {
@@ -939,63 +958,89 @@ export class OurEnergy {
     this.#fast = fast;
   }
 
-  /** The fight read at `at` milliseconds with `slot` out: the time since the last reading went on its fast moves. */
-  read(slot: number, at: number): void {
-    const count = this.#countOf(slot);
-    count.ms += this.#at === undefined ? 0 : at - this.#at;
-    this.#at = at;
+  /** `buttons` as `frame` of the fight shows them at `at` milliseconds, `slot` being out. */
+  read(slot: number, frame: object, at: number, buttons: readonly Button[]): void {
+    if (this.#from === frame) {
+      return;
+    }
+
+    this.#from = frame;
+    const costed = buttons
+      .map((button) => ({ ...button, cost: costOf(this.#data, button.move) }))
+      .filter(({ cost }) => cost > 0);
+    const proven = Math.max(0, ...costed.filter(({ lit }) => lit).map(({ cost }) => cost));
+
+    // The cheapest move's button fills the most for each point of energy, and so tells it the finest.
+    const [read] = costed
+      .filter(({ lit }) => !lit)
+      .sort((a, b) => a.cost - b.cost)
+      .flatMap(({ cost, fill }) => (fill === undefined || fill * cost < proven ? [] : [fill * cost]));
+
+    if (read === undefined) {
+      this.#held.set(slot, Math.max(proven, this.#held.get(slot) ?? 0));
+
+      // A lit button gainsays what was read off it when taken for unlit.
+      if (proven > 0) {
+        this.#pending = undefined;
+      }
+
+      return;
+    }
+
+    if (!this.#pending || Math.abs(read - this.#pending.energy) > READ_WITHIN) {
+      this.#pending = { energy: read, since: at };
+
+      return;
+    }
+
+    const step = read - (this.#held.get(slot) ?? 0);
+    const landed = step >= -READ_WITHIN && step <= (this.estimate(slot)?.gain ?? 0) + READ_WITHIN;
+
+    if (!landed && at - this.#pending.since < SETTLED_MS) {
+      return;
+    }
+
+    this.#held.set(slot, read);
+
+    if (this.#level === undefined || Math.abs(read - this.#level) > READ_WITHIN) {
+      this.#rose = landed && this.#level !== undefined ? at : undefined;
+      this.#level = read;
+    }
   }
 
-  /** Anything the fight stands still for: the time across it gains nothing. */
+  /** Anything the fight stands still for: no fast move lands in it, and none is timed across it. */
   pause(): void {
-    this.#at = undefined;
+    this.#pending = undefined;
+    this.#level = undefined;
+    this.#rose = undefined;
   }
 
-  /** A button of `slot`'s lit for `move`: at least its cost, the fast move under way counted afresh from there. */
-  lit(slot: number, move: string): void {
-    const cost = costOf(this.#data, move);
-    const energy = this.estimate(slot)?.energy;
-
-    if (energy !== undefined && energy < cost) {
-      this.#counts.set(slot, { settled: cost, ms: 0 });
-    }
-  }
-
-  /** `slot` threw `move`: what it had, less the move's cost, the fast move under way going on from where it was. */
+  /** `slot` threw `move`: what it had, less the move's cost. */
   threw(slot: number, move: string): void {
-    const estimate = this.estimate(slot);
-    const count = this.#countOf(slot);
-
-    if (estimate) {
-      count.settled = Math.max(0, estimate.energy - costOf(this.#data, move));
-      count.ms %= this.#duration(estimate.fast);
-    }
+    this.#held.set(slot, Math.max(0, (this.#held.get(slot) ?? 0) - costOf(this.#data, move)));
   }
 
-  /** `slot`'s energy as counted, or null where its card's fast move was not read or is not known. */
+  /** `slot`'s energy as last read, or null where its card's fast move was not read or is not known. */
   estimate(slot: number): Estimate | null {
     const fast = this.#fast[slot];
     const move = fast ? this.#data.combat[fast] : undefined;
 
-    if (!fast || !move || !(move.turns > 0)) {
-      return null;
-    }
-
-    const { settled, ms } = this.#countOf(slot);
-    const landed = Math.floor(ms / this.#duration(fast));
-
-    return { energy: Math.min(FULL, settled + landed * move.energy), fast, gain: move.energy };
+    return fast && move && move.turns > 0
+      ? { energy: Math.round(this.#held.get(slot) ?? 0), fast, gain: move.energy }
+      : null;
   }
 
-  #duration(fast: string): number {
-    return (this.#data.combat[fast]?.turns ?? 0) * TURN_MS;
-  }
+  /**
+   * When the fast move under way lights `move`'s button, in milliseconds, or undefined where it will not or cannot be
+   * told: a fast move after our energy last rose, one landing each time one takes while we swipe without a break.
+   */
+  lights(slot: number, move: string): number | undefined {
+    const estimate = this.estimate(slot);
+    const short = estimate ? costOf(this.#data, move) - estimate.energy : 0;
 
-  #countOf(slot: number): Count {
-    const count = this.#counts.get(slot) ?? { settled: 0, ms: 0 };
-    this.#counts.set(slot, count);
-
-    return count;
+    return estimate && this.#rose !== undefined && short > 0 && short <= estimate.gain + READ_WITHIN
+      ? this.#rose + (this.#data.combat[estimate.fast]?.turns ?? 0) * TURN_MS
+      : undefined;
   }
 }
 
@@ -1004,12 +1049,12 @@ export class OurEnergy {
  * where it will or cannot be told. Thrown now, whatever is lit lands while we stand, and what is left over goes on
  * towards another throw; held, everything goes with the faint, which `fastFaints` sees coming only a hit ahead.
  *
- * It fills after the fast moves of ours that make up what `ours`, our energy as counted, is short of its cost, and we
- * faint after the fast moves of theirs that take what is left of our bar, `hp`, at `step` apiece as measured, less the
- * bar's `WANDER`. Each side's are timed in whole turns of its own fast move, `theirs` being the one the opponent's
- * energy is counted by, as if each began now: nothing on screen says how far into its fast move either side is.
- * Filling on the turn we would faint counts as too late, the throw not going before the hit. Anything unread or
- * unmeasured says nothing, and the move is held for as before.
+ * It fills after the fast moves of ours that make up what `ours`, our energy as read, is short of its cost, less
+ * `READ_WITHIN`, and we faint after the fast moves of theirs that take what is left of our bar, `hp`, at `step` apiece
+ * as measured, less the bar's `WANDER`. Each side's are timed in whole turns of its own fast move, `theirs` being the
+ * one the opponent's energy is counted by, as if each began now: nothing on screen says how far into its fast move
+ * either side is. Filling on the turn we would faint counts as too late, the throw not going before the hit. Anything
+ * unread or unmeasured says nothing, and the move is held for as before.
  */
 export function wornDown(
   data: GameData,
@@ -1032,7 +1077,7 @@ export function wornDown(
     return undefined;
   }
 
-  const fills = Math.ceil(short / ours.gain) * ourTurns;
+  const fills = Math.max(1, Math.ceil((short - READ_WITHIN) / ours.gain)) * ourTurns;
   const hits = Math.max(1, Math.ceil((hp - WANDER) / step));
   const faints = hits * theirTurns;
   const percent = (fraction: number) => Math.round(fraction * 100);

@@ -99,8 +99,10 @@ export class Battle {
   // The hold of a bait in a mirror as last told: told once, as the bait lights alone, until a throw ends it.
   mirrored: string | undefined;
 
-  // Our own energy, counted per party slot off the fight's time at the fast move its card was read with.
+  // Our own energy, read per party slot off the buttons, and by when the fast move under way will have lit the one of
+  // the throw chosen, from `LIGHTS_MS` before it should.
   readonly ourEnergy: OurEnergy;
+  lightsBy: number | undefined;
 
   // The colour of the bubbles the minigame now showing draws, that of the move last tapped, where its type is known.
   bubbleColour: Colour | undefined;

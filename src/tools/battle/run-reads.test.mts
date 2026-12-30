@@ -13,6 +13,7 @@ import {
   minigameNoneFainted,
   OCR_MS,
   painted,
+  pasted,
   play,
   recorder,
   type Scene,
@@ -20,15 +21,16 @@ import {
   ULTRA,
   unnamed,
   withSpecies,
+  xerneas,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
 /**
  * The opponent throws, and its move plays out after the shield prompt, the HUD up and none of our buttons drawn:
- * nothing is touched, and our energy is counted no further. In a kept run, swipes landed through Garchomp's Sand Tomb
- * and the `Get Ready!` of ours after it, and our energy was counted from 52 to 91 through them.
+ * nothing is touched, and our energy is held as it was. In a kept run, swipes landed through Garchomp's Sand Tomb and
+ * the `Get Ready!` of ours after it.
  */
-test('touches nothing and counts none of our energy through the opponent’s charged move', async () => {
+test('touches nothing and holds our energy through the opponent’s charged move', async () => {
   const { strokes, told } = await fightThen({
     next: {
       frame: fixture('shield-pixel8'),
@@ -57,6 +59,45 @@ test('fights on through a flash that hides our buttons’ names for a moment', a
 
   expect(flash.length).toBeGreaterThan(0);
   expect(Math.max(...flash) - Math.min(...flash)).toBeLessThan(600);
+});
+
+/**
+ * Geomancy lands every 1.5s and gains 13 energy, Moonblast costing 50 and Close Combat 45, so from 39 the next lights
+ * both buttons. The fight is swiped at until just before, and then not until the throw is tapped: a fast move begun
+ * between the two is waited out by the throw, as 3 of 20 were in the recorded runs `2026-12-30-master-mega-1` and `-2`.
+ */
+test('swipes for no fast move as the one under way is about to light a button', async () => {
+  const filled = (energy: number) => {
+    const disc = (x: number, cost: number) => {
+      const foot = 802 / 360 - 0.2315 + 0.0764;
+
+      return [x - 0.08, foot - (energy / cost) * 0.1528, x + 0.08, foot];
+    };
+
+    return painted(painted(xerneas(), [200, 120, 190], disc(0.31, 50)), [190, 60, 80], disc(0.69, 45));
+  };
+
+  const lit = pasted(xerneas(), fixture('charged-pixel8-xerneas-not-very-effective'), [0.1, 1.86, 0.9, 2.16]);
+  const { strokes, told, visits } = await fightThen({
+    next: { frame: filled(26), lasts: { ms: 1500, to: 'filling' } },
+    filling: { frame: filled(39), lasts: { ms: 1500, to: 'lit' } },
+    lit: {
+      frame: lit,
+      tap: [
+        { at: [0.31, 0.895], to: 'minigame' },
+        { at: [0.69, 0.895], to: 'minigame' },
+      ],
+    },
+    minigame: minigameNoneFainted(),
+  });
+  const from = visits.find(({ scene }) => scene === 'filling')?.at ?? NaN;
+  const during = strokes.filter(({ scene }) => scene === 'filling').map(({ at }) => at - from);
+
+  expect(told.map(({ energy }) => energy)).toEqual(expect.arrayContaining([26, 39]));
+  expect(Math.max(...during)).toBeGreaterThan(1000);
+  expect(Math.max(...during)).toBeLessThan(1300);
+  expect(strokes.filter(({ scene }) => scene === 'lit')).toEqual([]);
+  expect(visits.map(({ scene }) => scene)).toContain('minigame');
 });
 
 /**
