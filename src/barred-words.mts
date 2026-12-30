@@ -13,7 +13,9 @@ import { join } from 'node:path';
  *
  * To bar another, add what this prints, and leave the word itself out of the commit message and the pull request:
  *
- *   printf %s "$WORD" | tr A-Z a-z | sha256sum | cut -c1-6
+ * ```sh
+ * printf %s "$WORD" | tr A-Z a-z | sha256sum | cut -c1-6
+ * ```
  */
 const BARRED: ReadonlySet<string> = new Set(['897176', '2014e6']);
 
