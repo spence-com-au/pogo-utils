@@ -39,10 +39,10 @@ export type FavouriteRuleId =
   'perfect' | 'livingShiny' | 'livingCostume' | 'livingBackground' | 'maxLevel' | 'bestBuddy';
 
 export interface Settings {
+  favourites: Readonly<Record<FavouriteRuleId, boolean>>;
+
   /** Each rule's tag. A blank one turns the rule off. */
   tags: Readonly<Record<RuleId, string>>;
-
-  favourites: Readonly<Record<FavouriteRuleId, boolean>>;
 
   /** How many of each variant to keep for trade, by its trade value. */
   quantities: Readonly<Record<'high' | 'medium' | 'low', number>>;

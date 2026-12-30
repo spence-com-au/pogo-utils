@@ -24,19 +24,17 @@ import { RULE_IDS, RULES, type FavouriteRuleId, type RuleId, type Settings } fro
 
 export interface Inputs {
   rows: readonly Row[];
+  settings: Settings;
+  isMeta: (row: Row) => boolean;
 
   /** The name of every tag in the account, one that no Pokémon has included. */
   tags: readonly string[];
-
-  settings: Settings;
 
   /** The time, in milliseconds since 1970. */
   now: number;
 
   /** What a Pokémon is worth in trade, or null where nothing says. */
   tradeValue: (row: Row) => keyof Settings['quantities'] | null;
-
-  isMeta: (row: Row) => boolean;
 }
 
 /** A tag, and the Pokémon to put it on or take it off. */
@@ -46,13 +44,13 @@ export interface TagChange {
 }
 
 export interface Plan {
-  /** The tags to make in the game before they can be put on a Pokémon. */
-  create: readonly string[];
-
   remove: readonly TagChange[];
   add: readonly TagChange[];
   favourite: readonly Row[];
   unfavourite: readonly Row[];
+
+  /** The tags to make in the game before they can be put on a Pokémon. */
+  create: readonly string[];
 
   /** The reserved Pokémon with no nickname, to be given the name of the trainer each is for. */
   name: readonly Row[];
@@ -118,8 +116,9 @@ const isRare = (row: Row) =>
 
 /**
  * Whether a Remote Trade could ever take a Pokémon, by the list in
- * [Niantic's announcement](https://pokemongo.com/en/news/pgo-remote-trade-2025) of those it does not. What passes, as
- * defending a Gym or being the buddy does, is left out.
+ * [Niantic's announcement](https://pokemongo.com/en/news/pgo-remote-trade-2025) of those it does not. That has every
+ * Mythical, where an ordinary trade takes Meltan and Melmetal. What passes, as defending a Gym or being the buddy does,
+ * is left out.
  */
 const isTradeable = (row: Row) =>
   !row.shadow &&
