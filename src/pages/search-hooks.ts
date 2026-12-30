@@ -75,8 +75,8 @@ export function useExport(editing: boolean) {
     restoring,
 
     /**
-     * The costumes, forms, nicknames, tags, events, balls and backgrounds the export holds, which the values of the
-     * seven atoms that look for a name are offered from. While no export is open, every costume, form, ball and
+     * The costumes, forms, nicknames, tags, countries, events, balls and backgrounds the export holds, which the values
+     * of the eight atoms that look for a name are offered from. While no export is open, every costume, form, ball and
      * background the game has.
      */
     owned: useMemo(() => (rows === null ? possible(data) : ownedBy(rows)), [rows, data]),

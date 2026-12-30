@@ -4,7 +4,8 @@
  * out of the page so the wording and the stepping are tested without a DOM.
  *
  * Only what the export holds is shown. A figure worked out from the game master — a CP at another level, a league
- * rank — is a different promise, that the working is right, and nothing here makes it.
+ * rank — is a different promise, that the working is right, and nothing here makes it. The country it was caught in is
+ * the exception: `country.mts` works it out from the export's S2 cell, so beside a border it can be the one across it.
  *
  * A row or a section with nothing to say is left out rather than drawn empty: a Pokémon with no tags shows no Tags
  * row, and one with no moves recorded shows no Moves section.
@@ -234,6 +235,9 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
       title: 'History',
       facts: [
         ...text('Caught', dayOf(row.caught, dating)),
+
+        // The export has where a hatched Pokémon's Egg was picked up, and not where it hatched.
+        ...text(row.hatched ? 'Egg from' : 'Caught in', row.country),
         ...text('Origin', originOf(row)),
         ...text('Ball', ballOf(row)),
         ...text(row.events.length > 1 ? 'Events' : 'Event', row.events.map(eventTitle).join(', ')),

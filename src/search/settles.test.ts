@@ -15,7 +15,8 @@ import type { Leaf, Node } from './tree.js';
 import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf, yes } from '../testing/search.js';
-import { BALLS, ORIGINS, type Row } from '../tools/inventory/snapshot.mts';
+import { BALLS } from '../tools/inventory/names.mts';
+import { ORIGINS, type Row } from '../tools/inventory/snapshot.mts';
 import { expect, test } from 'vitest';
 
 /** One pill as a failure names it, whether `terms.ts` leaves it to the game, and the trees it is asked as. */
@@ -101,6 +102,7 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
   () => (['XXS', 'XS', 'average', 'XL', 'XXL'] as const).map((size) => ({ size })),
   () => (['none', ...Object.values(ORIGINS), 'stampcollection'] as const).map((origin) => ({ origin })),
   () => (['none', ...Object.values(BALLS)] as const).map((ball) => ({ ball })),
+  () => [null, 'Japan', 'United Kingdom'].map((country) => ({ country })),
   () => [
     { background: 'none', backgroundName: null, profileBackground: false },
     { background: 'location', backgroundName: 'Barcelona City Safari 2023', profileBackground: false },

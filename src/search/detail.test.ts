@@ -52,6 +52,7 @@ test('lays out what the export holds of a Pokémon, section by section', () => {
     ],
     History: [
       'Caught: 13 Sept 2020',
+      'Caught in: Spain',
       'Origin: Raid',
       'Ball: Premier Ball',
       'Traded: 15 Apr 2022',
@@ -110,6 +111,15 @@ test('says how it was caught, and the events it was caught under', () => {
     'Caught: 14 Nov 2023',
     'Events: GO Fest 2021 Day 1, GO Tour 2022',
   ]);
+});
+
+test('says the country it was caught in, or its Egg came from, and nothing where there is none', () => {
+  const place = (one: Row) => dialog(one)['History']?.filter((line) => /^(?:Caught in|Egg from):/.test(line));
+
+  // The fixture's Venusaur hatched, and its Unown has no place.
+  expect(place(row(2))).toEqual(['Caught in: Spain']);
+  expect(place(row(6))).toEqual(['Egg from: United Kingdom']);
+  expect(place(row(3))).toEqual([]);
 });
 
 test('says when it was traded and who it came from, and nothing for one never traded', () => {

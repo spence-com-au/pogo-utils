@@ -437,19 +437,19 @@ rest — each opening its own rows, which is how a reader who does not know what
 kind's name offers it as well.
 
 Between an atom's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
-and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one
-on the most Pokémon first. With no export open, `costume(…)` and `form(…)` are offered the names in the game master,
-fetched once the box opens, and `ball(…)` every ball; nicknames, tags and events wait for an export. The rest of the
-query narrows them where it asks for a species, a form, a costume, a family or a dex number, so `pikachu & costume(` is
-offered Pikachu's costumes; a part the game master cannot answer, such as `shiny`, narrows nothing. A costume is offered
-by its title from [`src/search/costumes.ts`](src/search/costumes.ts), as `Clone` for the game master's `Copy 2019`,
-which is what the results show too, and `costume(…)` finds it by either name. A form is offered by its title from
-[`src/pokemon/forms.ts`](src/pokemon/forms.ts) in the same way, as `Hero of Many Battles` for Zacian's `Hero`, and
-`form(…)` also finds it by its name on the Pokédex page, as `plant cloak` finds Burmy's `Plant`. An event is offered by
-the game's own key for it with its underscores as spaces, as in `community day snivy event name`, since the game's
-English names cover only the older events. An atom with nothing to offer, such as `iv(…)`, says what goes there instead.
-An empty atom is not refused while the caret is still between its brackets, so taking an atom's row leaves time to type
-its value.
+and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `country(…)`, `event(…)` and `ball(…)` the names in the open
+export, the one on the most Pokémon first. With no export open, `costume(…)` and `form(…)` are offered the names in the
+game master, fetched once the box opens, and `ball(…)` every ball; nicknames, tags, countries and events wait for an
+export. The rest of the query narrows them where it asks for a species, a form, a costume, a family or a dex number, so
+`pikachu & costume(` is offered Pikachu's costumes; a part the game master cannot answer, such as `shiny`, narrows
+nothing. A costume is offered by its title from [`src/search/costumes.ts`](src/search/costumes.ts), as `Clone` for the
+game master's `Copy 2019`, which is what the results show too, and `costume(…)` finds it by either name. A form is
+offered by its title from [`src/pokemon/forms.ts`](src/pokemon/forms.ts) in the same way, as `Hero of Many Battles` for
+Zacian's `Hero`, and `form(…)` also finds it by its name on the Pokédex page, as `plant cloak` finds Burmy's `Plant`. An
+event is offered by the game's own key for it with its underscores as spaces, as in `community day snivy event name`,
+since the game's English names cover only the older events. An atom with nothing to offer, such as `iv(…)`, says what
+goes there instead. An empty atom is not refused while the caret is still between its brackets, so taking an atom's row
+leaves time to type its value.
 
 The `?` beside Copy and Save opens **How to write a search**, [`src/pages/search-help.tsx`](src/pages/search-help.tsx):
 the operators, the spans, the `+ @ # < >` marks and what a bare word matches, then every atom in `ATOMS` with its
@@ -539,8 +539,8 @@ and costume counts how many of each variant a search found. Pressing a card open
 All groups** or the browser's Back returns to the groups.
 
 The fields are the ones a Pokémon has exactly one value of — family, species, form, region, costume, shiny, gender,
-size, shadow or purified, Dynamax or Gigantamax, lucky, stars, year caught and background — which is what keeps a
-Pokémon out of two groups at once, and why tags and types are not among them. Stars and year caught go by the game's
+size, shadow or purified, Dynamax or Gigantamax, lucky, stars, year caught, background and country — which is what keeps
+a Pokémon out of two groups at once, and why tags and types are not among them. Stars and year caught go by the game's
 search, so a group holds what `0*` or `year2020` finds. A regional form is in the region it is named for and any other
 Pokémon in the one its species is from, so Hisuian Decidueye is in Hisui alone, though the game finds it under `alola`
 too. Meltan and Melmetal, which no region's search finds, are in none.
@@ -584,10 +584,10 @@ Count puts each species' most common variant first. An open group shows only the
 by, so never **Count**, nor **Pokédex** where they are all one species, and Recent where that leaves none. The others
 keep their places in the sort for when the reader goes back to the groups. A group of one Pokémon has no sort to show.
 **Count** goes once no field is ticked, and is back if another is ticked before the Group list shuts. Groups the sort
-leaves level, as **Pokédex** leaves Raichu and Alolan Raichu, go by form, costume, background, region and stars in turn,
-none first and then A to Z. A built-in filter can name a grouping and a sort of its own. All Pokémon is only that: every
-Pokémon grouped by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex
-order. The sort used to be kept in storage under `search:sort`, and the page clears that key.
+leaves level, as **Pokédex** leaves Raichu and Alolan Raichu, go by form, costume, background, region, stars and country
+in turn, none first and then A to Z. A built-in filter can name a grouping and a sort of its own. All Pokémon is only
+that: every Pokémon grouped by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background,
+in Pokédex order. The sort used to be kept in storage under `search:sort`, and the page clears that key.
 
 **Save picture** downloads the cards as one PNG, to send to someone the list is for: `#remote trade` shows them every
 Pokémon you have marked for a Remote Trade. It holds what the page lists, in the same order: the Pokémon, an open
@@ -841,8 +841,11 @@ reads it off a connected phone or as a file you open. [`snapshot.mts`](src/tools
 rows, one per Pokémon. The export states the exact IVs, the form, the level from the CP multiplier (a best buddy's boost
 added in), shadow and purified, Dynamax and Gigantamax outright, so every field is read rather than inferred. A
 `costume` the export names only by a number the game master has no name for is kept as the costumes the dex could be
-wearing rather than guessed, or as `null` where those are fewer than two. Reading the game's data out of PGSharp breaks
-Niantic's terms of service; the risk to the account is yours to weigh.
+wearing rather than guessed, or as `null` where those are fewer than two. The country a Pokémon was caught in is worked
+out from the S2 cell the export gives for the place, by the borders in
+[`@rapideditor/country-coder`](https://github.com/rapideditor/country-coder) (ISC), so one caught beside a border can be
+put in the country across it. The country is all the site says of the place, which can be somebody's home. Reading the
+game's data out of PGSharp breaks Niantic's terms of service; the risk to the account is yours to weigh.
 
 The phone is reached over WebUSB with [Tango](https://tangoadb.dev/) (`@yume-chan/adb`, MIT), picked through the
 browser's own device chooser, and has to be authorised on the phone the first time as it does for `adb`. It is a

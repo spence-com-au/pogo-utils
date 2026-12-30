@@ -9,9 +9,9 @@
  * does not know, and the egg, which is left out.
  */
 
+import { countryOf } from './country.mts';
+import { BALLS, baseForm } from './names.mts';
 import {
-  BALLS,
-  baseForm,
   ORIGINS,
   exportedOn,
   parseSnapshot,
@@ -593,6 +593,19 @@ test('origin fields read off the export, null and empty where an older export le
   expect(byDex(201)).toMatchObject({ origin: 'none', events: [] });
 });
 
+test('the country is the one its place is in, and null where the export has no place', () => {
+  // Barcelona, where a hatched Pokémon's Egg came from in London, Brisbane and New York, whose id is below 0.
+  expect([105, 3, 25, 854].map((dex) => rows.findLast((row) => row.raw.pokemonId === dex)?.country)).toEqual([
+    'Spain',
+    'United Kingdom',
+    'Australia',
+    'United States',
+  ]);
+
+  // Unown's place is the 0 the export has for none, and an export without the field leaves out the first Pikachu's.
+  expect([byDex(201)?.country, byDex(25)?.country]).toEqual([null, null]);
+});
+
 test('how it was caught is named off its case, `none` where no origin was recorded and unknown past the table', () => {
   const pikachu = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 25);
 
@@ -710,7 +723,7 @@ test('parseSnapshot keeps the ids as strings whatever their length and leaves ot
     '{"pokemons":[{' +
     '"id":3533574831663761643,"isEgg":false,"cp":764,"creationTimeMs":1607999501342,' +
     '"pokemonTagIds":[5651286867452610075,123],"pokemonDisplay":null' +
-    '}],' +
+    ',"capturedS2CellId":-8520150126091560319},{"id":2,"isEgg":true,"capturedS2CellId":0}],' +
     '"tags":[{"id":"5651286867452610075","name":"Perfect"},{"id":"123","name":"Short"}]}';
 
   const snapshot = parseSnapshot(text);
@@ -722,6 +735,9 @@ test('parseSnapshot keeps the ids as strings whatever their length and leaves ot
 
   // Both the long tag id and the short one meet their tag through the string-keyed map.
   expect(mon?.pokemonTagIds.map((id) => byId.get(id))).toEqual(['Perfect', 'Short']);
+
+  // A cell's sign is kept, and the 0 for none is a string as well.
+  expect(snapshot.pokemons.map(({ capturedS2CellId }) => capturedS2CellId)).toEqual(['-8520150126091560319', '0']);
 
   // CP and a 13-digit timestamp are not id fields, so they stay numbers.
   expect(mon?.cp).toBe(764);
@@ -742,7 +758,7 @@ test('parseSnapshot still returns string ids, and tags that meet their Pokémon,
   try {
     const snapshot = parseSnapshot(
       '{"pokemons":[{"id":123,"isEgg":false,"cp":764,"creationTimeMs":1607999501342,' +
-        '"pokemonTagIds":[456],"pokemonDisplay":null}],' +
+        '"pokemonTagIds":[456],"pokemonDisplay":null,"capturedS2CellId":-8520150126091560319}],' +
         '"tags":[{"id":"456","name":"Short"}]}',
     );
     const mon = snapshot.pokemons[0];
@@ -750,6 +766,10 @@ test('parseSnapshot still returns string ids, and tags that meet their Pokémon,
 
     expect(mon?.id).toBe('123');
     expect(mon?.pokemonTagIds.map((id) => byId.get(id))).toEqual(['Short']);
+
+    // Rounded, and near enough to still be in New York.
+    expect(mon?.capturedS2CellId).toBe('-8520150126091560000');
+    expect(countryOf(mon?.capturedS2CellId)).toBe('United States');
   } finally {
     spy.mockRestore();
   }

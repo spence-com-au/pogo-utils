@@ -12,7 +12,19 @@ import { expect, test } from 'vitest';
 
 import { siteGameMaster } from '../testing/game-master.mts';
 import { testEveryZone } from '../testing/zones.js';
-import { among, dateRange, holds, levelRange, numberRange, numberRangeUpTo, same, text } from './kinds.js';
+import { NAMES } from '../tools/inventory/country.mts';
+import {
+  among,
+  countryName,
+  dateRange,
+  holds,
+  levelRange,
+  numberRange,
+  numberRangeUpTo,
+  same,
+  startsWord,
+  text,
+} from './kinds.js';
 
 /** Local midnight on a day, or its first moment where the clocks skip midnight, as a date range bounds it. */
 const day = (year: number, month: number, date = 1) => new Date(year, month - 1, date).getTime();
@@ -88,6 +100,30 @@ test('an exact name is the whole of it, folded, and an emoji the fold leaves not
   expect(same('Keep 🔥', '🔥')).toBe(false);
   expect(same('🌊', '🔥')).toBe(false);
   expect(same('', '🔥')).toBe(false);
+});
+
+test('a name starts with what was typed at any word in it, and nowhere else', () => {
+  expect(['korea', 'south', 'South K'].map((typed) => startsWord('South Korea', typed))).toEqual([true, true, true]);
+  expect(startsWord('Australia', 'us')).toBe(false);
+  expect(startsWord('Guinea-Bissau', 'bissau')).toBe(true);
+  expect(startsWord('Türkiye', 'turk')).toBe(true);
+});
+
+test('an everyday name of a country is read as the name it has here, and any other as typed', () => {
+  expect(['UK', 'us', 'USA', 'America', 'uae', 'Turkey'].map(countryName)).toEqual([
+    'United Kingdom',
+    'United States',
+    'United States',
+    'United States',
+    'United Arab Emirates',
+    'Türkiye',
+  ]);
+  expect(['jap', 'Japan', 'u', 'american'].map(countryName)).toEqual(['jap', 'Japan', 'u', 'american']);
+
+  // Each is a country a Pokémon can be caught in, or it would find none.
+  expect([...NAMES.values()]).toEqual(
+    expect.arrayContaining(['United Kingdom', 'United States', 'United Arab Emirates', 'Türkiye']),
+  );
 });
 
 test('a number range is read in every spelling it takes', () => {

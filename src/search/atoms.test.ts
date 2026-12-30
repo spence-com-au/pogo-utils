@@ -1,10 +1,10 @@
 /**
  * Function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, `family(…)`, the IVs, `level(…)`, `caught(…)`,
- * `event(…)`, `ball(…)`, `background(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are
- * that the parser reads the atom exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge
- * answers the row against the registered judge function, and that `clauses.js` lists the atom in its `localOnly` field
- * so the page knows to disable Copy — three ends of the same wire, which is why they sit in one file rather than
- * threaded through three.
+ * `country(…)`, `event(…)`, `ball(…)`, `background(…)` and whatever `atoms.ts` grows to carry. The three things worth
+ * pinning are that the parser reads the atom exactly where it is meant to (and leaves `(` grouping everywhere else),
+ * that the judge answers the row against the registered judge function, and that `clauses.js` lists the atom in its
+ * `localOnly` field so the page knows to disable Copy — three ends of the same wire, which is why they sit in one file
+ * rather than threaded through three.
  */
 
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -1102,6 +1102,64 @@ test('`caught(…)` turns Copy off and comes back through a link and the box as 
   expect(clauses).toEqual(['caught(2024-06..2024-08)', '!caught(2024-07)']);
   expect(localOnly).toEqual(['caught(2024-06..2024-08)', 'caught(2024-07)']);
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+});
+
+/** The plain Charmander caught in the country given. */
+const caughtIn = (country: string | null): Row => ({ ...byForm('CharmanderNormal'), country });
+
+test('`country(…)` finds the start of a country’s name, or of a later word in it', () => {
+  const finds = (typed: string, ...countries: string[]) =>
+    countries.filter((country) => judged('country', typed, caughtIn(country)));
+
+  expect(finds('jap', 'Japan', 'Jamaica')).toEqual(['Japan']);
+  expect(finds('KOREA', 'South Korea', 'North Korea', 'Japan')).toEqual(['South Korea', 'North Korea']);
+  expect(finds('reunion', 'Réunion')).toEqual(['Réunion']);
+
+  // The everyday short names, none of which is part of another country's.
+  const short = ['United Kingdom', 'Ukraine', 'United States', 'Australia', 'Russia', 'United Arab Emirates'];
+
+  expect(finds('uk', ...short)).toEqual(['United Kingdom']);
+  expect(finds('us', ...short)).toEqual(['United States']);
+  expect(finds('USA', ...short)).toEqual(['United States']);
+  expect(finds('uae', ...short)).toEqual(['United Arab Emirates']);
+  expect(finds('united', ...short)).toEqual(['United Kingdom', 'United States', 'United Arab Emirates']);
+});
+
+test('`country(…)` in quotes is the whole name', () => {
+  const found = (query: string, ...countries: string[]) =>
+    countries.filter((country) => JUDGE(treeOf(query), caughtIn(country)) === 'yes');
+
+  expect(found('country(guinea)', 'Guinea', 'Guinea-Bissau', 'Papua New Guinea')).toHaveLength(3);
+  expect(found('country("guinea")', 'Guinea', 'Guinea-Bissau', 'Papua New Guinea')).toEqual(['Guinea']);
+  expect(found('country("uk")', 'United Kingdom', 'Ukraine')).toEqual(['United Kingdom']);
+});
+
+test('`country(…)` answers every Pokémon in the export yes or no, one with no place among them', () => {
+  const answers = (query: string) => ROWS.map((row) => [row.raw.formName, JUDGE(treeOf(query), row)]);
+  const found = (query: string) => answers(query).flatMap(([form, answer]) => (answer === 'yes' ? [form] : []));
+
+  // The fixture's Venusaur hatched from an Egg picked up in London.
+  expect(found('country(uk)')).toEqual(['VenusaurNormal']);
+  expect(found('country(united)')).toEqual(['VenusaurNormal', 'SinisteaAHalloween202601']);
+  expect(found('!country(united)')).toHaveLength(ROWS.length - 2);
+  expect(answers('country(united)').filter(([, answer]) => answer === 'unsure')).toEqual([]);
+  expect(JUDGE(treeOf('country(null)'), caughtIn(null))).toBe('no');
+});
+
+test('`country(…)` refuses a value it cannot look for as the query is read', () => {
+  expect(refusedFor('country()')).toBe('`country(…)` needs a value between its brackets');
+  expect(refusedFor('country(japan,spain)')).toBe('`country(…)` takes one value. Try `country(japan),country(spain)`');
+});
+
+test('`country(…)` turns Copy off and comes back through a link and the box as typed', () => {
+  const tree = treeOf('shiny&country(uk)&!country("south korea")');
+
+  const { clauses, localOnly } = clausesOf(tree);
+
+  expect(clauses).toEqual(['shiny', 'country(uk)', '!country("south korea")']);
+  expect(localOnly).toEqual(['country(uk)', 'country("south korea")']);
+  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+  expect(read(clauses.join('&')).tree).toEqual(tree);
 });
 
 /** The plain Charmander caught during the events given, by the keys the export names them by. */

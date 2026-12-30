@@ -36,9 +36,9 @@
  *
  * ## After the reviver
  *
- * `parseSnapshot`'s reviver converts a 64-bit `id` from a JSON number to its exact source digits, and `pokemonTagIds`
- * from a list of such numbers to a list of strings. So the validator sees Pokémon and tag IDs as `string`s and IV/CP
- * fields as `number`s, which is what the `Mon` and `Tag` types in `snapshot.mts` declare.
+ * `parseSnapshot`'s reviver converts a 64-bit `id` or `capturedS2CellId` from a JSON number to its exact source digits,
+ * and `pokemonTagIds` from a list of such numbers to a list of strings. So the validator sees Pokémon, tag and cell IDs
+ * as `string`s and IV/CP fields as `number`s, which is what the `Mon` and `Tag` types in `snapshot.mts` declare.
  *
  * ## Tied to the types
  *
@@ -247,6 +247,7 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
  */
 const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
   originEvents: asStringArray,
+  capturedS2CellId: asString,
   preBoostedCp: asNumber,
   preBoostedAdditionalCpMultiplier: asNumber,
   megaEvolvedForms: asNumberArray,
