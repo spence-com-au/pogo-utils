@@ -646,7 +646,10 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
   - Nor is a drop the bar snaps back from. HP never comes back while the same two Pokémon face each other, so a low our
     bar later reads more than 10 points above was a misread: the drops to it are taken back, and the hits after it are
     measured from what the bar reads again, rather than going uncounted until it falls below the misread. A smaller rise
-    is the bar wobbling, by 3 points at times after a hit, and is left to the lowest reading.
+    is the bar wobbling, by 3 points at times after a hit, and is left to the lowest reading, unless the bar has held
+    above that for 100ms as the next hit lands. The low was then drawn short, and the step before it is measured to
+    where the bar held and the next one from there: from the low, a Dragonite's Dragon Tail measured 5% rather than 8%,
+    nearer its Steel Wing, which gains 5 energy to 12.
 
 The count can only run low through hits it can't see, such as one landing behind a banner or one smaller than a pixel of
 the bar. The one-hit allowance covers a single miss. When the allowance still leaves no move the opponent could afford,
