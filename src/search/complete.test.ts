@@ -263,6 +263,9 @@ test('the rows leading with the word come first, then the species, then the rest
 
   // A term typed whole goes ahead of what else starts with it, as Country Caught does with `count`.
   expect(writes('count').slice(0, 2)).toEqual(['count', 'country()']);
+
+  // Mega Level is only the start of a term, so it waits behind the two that are whole.
+  expect(writes('mega').slice(0, 3)).toEqual(['megaevolve', 'megaraid', 'mega']);
   expect(writes('rock').slice(0, 2)).toEqual(['rock', 'rocket']);
 
   // A text that starts with the word goes ahead of one with a later word that does.

@@ -163,7 +163,11 @@ export function starts(name: string, typed: string) {
 export const startsWord = (name: string, typed: string) =>
   name.split(/[^\p{Letter}\p{Number}]+/u).some((_, at, parts) => starts(parts.slice(at).join(' '), typed));
 
-/** The everyday names of a country that start no word of the one `country.mts` gives it, folded, and that name. */
+/**
+ * The everyday names of a country that start no word of the one `country.mts` gives it, folded, and that name. Three
+ * start a word of another country's: `uk` of Ukraine, `us` of US Virgin Islands and US Minor Outlying Islands, and
+ * `america` of American Samoa. Those are left to a letter more, as `ukr`, `us v` and `american` find them.
+ */
 const EVERYDAY: ReadonlyMap<string, string> = new Map([
   ['uk', 'United Kingdom'],
   ['us', 'United States'],
@@ -175,7 +179,7 @@ const EVERYDAY: ReadonlyMap<string, string> = new Map([
 
 /**
  * A country's name, or the start of a word in it, as typed. An everyday name is read as the country's own and nothing
- * else, so `uk` is the United Kingdom and not the start of Ukraine.
+ * else, so `uk` is the United Kingdom alone, and Ukraine not found by it.
  */
 export function countryName(value: string): string {
   return EVERYDAY.get(fold(value)) ?? value;

@@ -252,8 +252,8 @@ test('breadMoves is a list of Max moves, each a kind and a level by number', () 
   expect(pathFor(unlevelled)).toBe('$.pokemons[0].breadMoves[0].moveLevel');
 });
 
-test('originDetail may be null, as the real export has it on some rows, and so may the trainer it was traded from', () => {
-  for (const field of ['originDetail', 'originalOwnerNickname']) {
+test('originDetail may be null, as the real export has it on some rows, and so may two more', () => {
+  for (const field of ['originDetail', 'originalOwnerNickname', 'capturedS2CellId']) {
     const asNull = sample();
     firstMon(asNull)[field] = null;
     expect(pathFor(asNull)).toBeNull();

@@ -120,6 +120,16 @@ test('an everyday name of a country is read as the name it has here, and any oth
   ]);
   expect(['jap', 'Japan', 'u', 'american'].map(countryName)).toEqual(['jap', 'Japan', 'u', 'american']);
 
+  // A letter more finds the countries an everyday name leaves out.
+  const found = (typed: string) => [...NAMES.values()].filter((name) => startsWord(name, countryName(typed)));
+
+  expect(['us', 'america', 'uk'].map(found)).toEqual([['United States'], ['United States'], ['United Kingdom']]);
+  expect(['us v', 'american', 'ukr'].map((typed) => [...new Set(found(typed))])).toEqual([
+    ['US Virgin Islands'],
+    ['American Samoa'],
+    ['Ukraine'],
+  ]);
+
   // Each is a country a Pokémon can be caught in, or it would find none.
   expect([...NAMES.values()]).toEqual(
     expect.arrayContaining(['United Kingdom', 'United States', 'United Arab Emirates', 'Türkiye']),

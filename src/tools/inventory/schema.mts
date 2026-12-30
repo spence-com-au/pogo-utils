@@ -109,6 +109,12 @@ function asString(value: unknown, path: string): void {
   }
 }
 
+function asStringOrNull(value: unknown, path: string): void {
+  if (value !== null) {
+    asString(value, path);
+  }
+}
+
 function asNumber(value: unknown, path: string): void {
   if (typeof value !== 'number') {
     fail(path, 'number', value);
@@ -243,21 +249,18 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
 };
 
 /**
- * The optional fields of a Mon. Each may be absent for an older export; when present, the type is pinned the same as
- * a required field's is. `originDetail` may also be null on a row the game left blank, and `originalOwnerNickname` is
- * let be null too, since a field that fails its check refuses the whole export — the types say so and the checks match.
+ * The optional fields of a Mon. Each may be absent for an older export; when present, the type is pinned the same as a
+ * required field's is. `originDetail` may also be null on a row the game left blank, and `originalOwnerNickname` and
+ * `capturedS2CellId` are let be null too, since a field that fails its check refuses the whole export — the types say
+ * so and the checks match.
  */
 const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
   originEvents: asStringArray,
-  capturedS2CellId: asString,
+  capturedS2CellId: asStringOrNull,
   preBoostedCp: asNumber,
   preBoostedAdditionalCpMultiplier: asNumber,
   megaEvolvedForms: asNumberArray,
-  originalOwnerNickname: (value, path) => {
-    if (value !== null) {
-      asString(value, path);
-    }
-  },
+  originalOwnerNickname: asStringOrNull,
   originDetail: (value, path) => {
     if (value === null) {
       return;

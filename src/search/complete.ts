@@ -496,16 +496,17 @@ const texts = ({ row, aliases }: Entry) =>
   [row.writes, row.label, ...(aliases ?? [])].map((text) => text.toLowerCase());
 
 /**
- * How near the front an entry goes for what was typed: 0 where it writes exactly that, 1 where a text it answers to
- * starts with it and its label has it too, 2 where only a text does, 3 where the first word of one does, 4 where a
- * later word does and 5 where it is only somewhere inside. A word starts after a space or an operator's mark, so the
- * `<` of `<dragon` does not hide the word behind it. `count` then offers Quantity, which writes it, ahead of Country
- * Caught, `gen` Gen 1 ahead of Unknown, which writes `genderunknown`, `dra` all four Dragon terms ahead of any later
- * word, and `raid` Remote Raid ahead of a label carrying the letters inside a word.
+ * How near the front an entry goes for what was typed: 0 where it writes exactly that, 1 where it does but still wants
+ * a value, or where a text it answers to starts with it and its label has it too, 2 where only a text does, 3 where the
+ * first word of one does, 4 where a later word does and 5 where it is only somewhere inside. A word starts after a
+ * space or an operator's mark, so the `<` of `<dragon` does not hide the word behind it. `count` then offers Quantity,
+ * which writes it, no later than Country Caught, `mega` Can Mega Evolve no later than Mega Level, which wants a number,
+ * `gen` Gen 1 ahead of Unknown, which writes `genderunknown`, `dra` all four Dragon terms ahead of any later word, and
+ * `raid` Remote Raid ahead of a label carrying the letters inside a word.
  */
 function rank(entry: Entry, sought: string) {
   if (entry.row.writes === sought) {
-    return 0;
+    return entry.wants === undefined ? 0 : 1;
   }
 
   const all = texts(entry);

@@ -80,6 +80,7 @@ test('a cell of any of the sizes the export has is in the country its middle is 
 test('no cell is in no country, nor is a number that is not one', () => {
   expect(countryOf()).toBeNull();
   expect(countryOf('0')).toBeNull();
+  expect(countryOf(null)).toBeNull();
 
   // -1 is of a seventh face, and there are six.
   expect(['-1', '', 'none', '1.5', '6.9e18'].map((id) => countryOf(id))).toEqual(Array(5).fill(null));

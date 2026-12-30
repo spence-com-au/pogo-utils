@@ -196,7 +196,7 @@ export interface Mon {
    * so some are below 0. The cells are at level 10, about 9 km across, 20 or 30, and a Pokémon with no place, as 20 of
    * the user's 13,429, has a 0.
    */
-  capturedS2CellId?: string;
+  capturedS2CellId?: string | null;
 
   /**
    * The CP and the `additionalCpMultiplier` a Best Buddy has without its boost, filled in on the buddy alone while it

@@ -7,6 +7,7 @@
  *
  * It can be wrong beside a border. A cell at level 10 is about 9 km across, so its middle can be over one, and the
  * borders are simplified. They reach out over the sea as well, so one caught off a coast is in the country it is off.
+ * Where a border is disputed they mostly go by who holds the land, so most of Western Sahara is in Morocco.
  */
 
 import { borders, featuresContaining } from '@rapideditor/country-coder';
@@ -142,8 +143,8 @@ export function countryAt(latitude: number, longitude: number): string | null {
  * The name of the country the middle of an S2 cell is in, or null where that is none or the export gives no cell, which
  * it writes as 0 or leaves out.
  */
-export function countryOf(cell = '0'): string | null {
-  const middle = /^-?[1-9]\d*$/.test(cell) ? middleOf(cell) : null;
+export function countryOf(cell?: string | null): string | null {
+  const middle = cell && /^-?[1-9]\d*$/.test(cell) ? middleOf(cell) : null;
 
   return middle && countryAt(...middle);
 }
