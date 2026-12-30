@@ -12,6 +12,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { AGAIN } from '../press.js';
 import { allFilters, loadPicked, storeOwnFilters, storePicked, type OwnFilter } from '../search/filters.js';
 import { emptyState } from '../search/query.js';
+import type { View } from '../search/view.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import { emptyTree } from '../search/tree.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
@@ -169,7 +170,7 @@ test('a filter removed goes from the pick to send, for no filter with a symbol b
 });
 
 /** The saving dialog with the reader's filters `own`, for a name to be typed in and saved. */
-function saving(own: OwnFilter[], unkept = '') {
+function saving(own: OwnFilter[], picked: Partial<View> = {}) {
   let kept = own;
 
   const changeOwnFilters = (change: (list: readonly OwnFilter[]) => OwnFilter[]) => {
@@ -180,13 +181,15 @@ function saving(own: OwnFilter[], unkept = '') {
 
   const filters = { own, unsaved: false, changeOwnFilters } as Filters;
   const dialogRef = { current: null as HTMLDialogElement | null };
-  const page = drawn(h(SavingDialog, { dialogRef, filters, fragment: 'q=A1_Tlucky', unkept, onSaved() {} }));
+  const kinds = { fragment: 'q=A1_Tlucky', picked, withPicked: 'q=A1_Tlucky&o=cp' };
+  const page = drawn(h(SavingDialog, { dialogRef, filters, ...kinds, onSaved() {} }));
   const [name] = page.getElementsByTagName('input');
   const save = page.getElementsByTagName('button')[1] as Element;
 
   Object.assign(dialogRef.current as object, { close() {} });
 
   return {
+    page,
     kept: () => kept.map(({ label, fragment }) => `${label} ${fragment}`),
     type: (typed: string) => fill(name as Element, typed),
     press: () => send(page.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} }),
@@ -225,11 +228,27 @@ test('a filter whose name differs only in its punctuation is named and asked abo
   expect(dialog.kept()).toEqual(['mr mime q=A1_Tlucky']);
 });
 
-test('the saving dialog says how to keep a grouping or a sort that the search does not say', () => {
-  const [told] = saving([], '| sort by !cp').says();
+test('the saving dialog offers to keep the grouping and the sort picked, each time it opens afresh', () => {
+  const sort = [{ by: 'cp', reversed: false }] as const;
+  const offered = (picked: Partial<View>) => saving([], picked).page.getElementsByTagName('label')[0]?.textContent;
 
-  expect(told).toMatch(/not save .* end the search with \| sort by !cp\.$/);
-  expect(saving([]).says()).toEqual(['Save']);
+  expect(offered({})).toBeUndefined();
+  expect(offered({ sort })).toBe('Also save the sort you picked: sort by !cp');
+  expect(offered({ group: ['species'] })).toBe('Also save the grouping you picked: group by species');
+  expect(offered({ group: ['species'], sort })).toBe(
+    'Also save the grouping and sort you picked: group by species and sort by !cp',
+  );
+
+  const dialog = saving([], { sort });
+  const box = [...dialog.page.getElementsByTagName('input')].at(-1) as Element;
+
+  send(box, { type: 'change', currentTarget: { checked: true } });
+  dialog.type('Sorted');
+  dialog.press();
+  send(dialog.page.getElementsByTagName('dialog')[0] as Element, { type: 'close' });
+  dialog.type('Plain');
+  dialog.press();
+  expect(dialog.kept()).toEqual(['Sorted q=A1_Tlucky&o=cp', 'Plain q=A1_Tlucky']);
 });
 
 test('a filter whose name differs by a symbol is saved beside the other without a question', () => {
@@ -378,7 +397,7 @@ test('Enter held on an eye presses it once', () => {
 test('the saving dialog tells a screen reader that a name is taken, in a line it follows from the start', () => {
   const filters = { own: OWN, unsaved: false } as Filters;
   const dialog = drawn(
-    h(SavingDialog, { dialogRef: { current: null }, filters, fragment: '', unkept: '', onSaved() {} }),
+    h(SavingDialog, { dialogRef: { current: null }, filters, fragment: '', picked: {}, withPicked: '', onSaved() {} }),
   );
   const [name] = dialog.getElementsByTagName('input');
   const line = [...dialog.getElementsByTagName('p')].find((one) => one.getAttribute('role') === 'status');

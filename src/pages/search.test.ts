@@ -151,7 +151,7 @@ test('a search saved over a filter it names goes on as what was saved, since the
   ]);
 });
 
-test('a search is saved with the view its tail says, and not with what the buttons picked', () => {
+test('a search is saved with the view its tail says, and with what the buttons picked where that is asked for', () => {
   windowHeld();
   vi.stubGlobal(
     'ResizeObserver',
@@ -167,23 +167,37 @@ test('a search is saved with the view its tail says, and not with what the butto
 
   Object.assign(saving, { close() {} });
 
-  /** What is kept of the search saved as Mine, and the view the dialog says is not. */
-  const saved = () => {
-    fill(saving.getElementsByTagName('input')[0] as Element, 'Mine');
+  const pills = () => crosses().map((cross) => cross.getAttribute('aria-label'));
 
-    const [unkept] = saving.getElementsByTagName('code');
+  /** What is kept of the search saved as Mine, and what the dialog offers to keep with it, taken up where `ticked`. */
+  const saved = (ticked = false) => {
+    const [name, , box] = saving.getElementsByTagName('input');
+    const offered = saving.getElementsByTagName('code')[0]?.textContent;
+
+    fill(name as Element, 'Mine');
+
+    if (ticked) {
+      send(box as Element, { type: 'change', currentTarget: { checked: true } });
+    }
 
     send(saving.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
+    send(saving, { type: 'close' });
 
-    return [loadOwnFilters()[0]?.fragment, unkept?.textContent];
+    return [loadOwnFilters()[0]?.fragment, offered];
   };
 
-  expect(saved()).toEqual(['q=A1_Tshiny&o=cp', '| group by species']);
+  expect(saved()).toEqual(['q=A1_Tshiny&o=cp', 'group by species']);
 
-  expect(crosses().map((cross) => cross.getAttribute('aria-label'))).toEqual(['Remove Shiny', 'Remove sort by !cp']);
+  expect(pills()).toEqual(['Remove Shiny', 'Remove sort by !cp']);
   pressCross(crosses()[1] as Element, 100, 200);
-  expect(crosses().map((cross) => cross.getAttribute('aria-label'))).toEqual(['Remove Shiny']);
-  expect(saved()).toEqual(['q=A1_Tshiny', '| group by species']);
+  expect(pills()).toEqual(['Remove Shiny']);
+  expect(saved()).toEqual(['q=A1_Tshiny', 'group by species']);
+  expect(pills()).toEqual(['Remove Shiny']);
+
+  // Kept, it is part of the search from then on, which leaves nothing more to offer.
+  expect(saved(true)).toEqual(['q=A1_Tshiny&g=species', 'group by species']);
+  expect(pills()).toEqual(['Remove Shiny', 'Remove group by species']);
+  expect(saved()).toEqual(['q=A1_Tshiny&g=species', undefined]);
 });
 
 test('a filter that is another search in the link is said to be, with a button to put that one in the box', () => {

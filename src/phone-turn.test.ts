@@ -12,6 +12,7 @@ import { AutoHold } from './auto-hold.js';
 import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
 import { PhoneTurn, whereabouts, type Channel, type Elsewhere } from './phone-turn.js';
+import { phoneEntries } from './testing/phone-log.mts';
 
 /** Every tab a test opened, closed after it so no lock or channel outlives it. */
 let opened: { close(): void }[] = [];
@@ -563,6 +564,7 @@ test('a browser with no Web Locks has every tab take a phone as it can, and tell
 
 /** Chrome does where it lets the site save nothing, though it gives out the channel. */
 test('a browser that refuses the lock says why at a press, and leaves the tab without the turn', async () => {
+  const entries = phoneEntries();
   const locks = { request: vi.fn(() => Promise.reject(new DOMException('The request was denied.', 'SecurityError'))) };
   const channel = { postMessage: vi.fn(), addEventListener: vi.fn() };
   const page = { visible: () => true, watch: vi.fn() };
@@ -574,6 +576,12 @@ test('a browser that refuses the lock says why at a press, and leaves the tab wi
   await expect(turn.claim()).rejects.toThrow(/^this browser is not letting the site save anything/);
   expect(turn.mine).toBe(false);
   expect(run).not.toHaveBeenCalled();
+
+  const warned = entries.filter(({ level }) => level === 'warn');
+
+  expect(warned.length, 'in line as it started, and at the press').toBe(2);
+  expect(warned.map(({ fields }) => fields.event)).toStrictEqual(['refused', 'refused']);
+  expect(warned.map(({ error }) => (error as Error).name)).toStrictEqual(['SecurityError', 'SecurityError']);
 });
 
 /** Firefox does, with cookies blocked, and refuses a Web Lock as well, so a tab in line would wait for good. */
@@ -587,4 +595,61 @@ test('a browser that refuses the channel has every tab take a phone as it can', 
 
   expect(turn.mine).toBe(true);
   expect(locks.request).not.toHaveBeenCalled();
+});
+
+test("the phone log has each tab's turn by a short id, and every notice told and heard, with no serial", async () => {
+  const entries = phoneEntries();
+  const shared = site();
+  const first = tab('first', shared);
+
+  await vi.waitFor(() => expect(first.store.phone).not.toBeNull());
+
+  const second = tab('second', shared);
+
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual(PIXEL));
+  first.store.leaveUnread();
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual({ ...PIXEL, unread: 'pixel' }));
+  await second.turn.claim();
+  await vi.waitFor(() => expect(second.store.phone).not.toBeNull());
+
+  const turns = entries.filter(({ label }) => label === 'phone turn');
+  const [one, two, ...more] = [...new Set(turns.map(({ fields }) => fields.tab))];
+  const events = (id: unknown) => turns.filter(({ fields }) => fields.tab === id).map(({ fields }) => fields.event);
+
+  expect(more).toStrictEqual([]);
+  expect([one, two]).toStrictEqual([expect.stringMatching(/^[\da-f]{8}$/), expect.stringMatching(/^[\da-f]{8}$/)]);
+  expect(events(one)).toStrictEqual(expect.arrayContaining(['started', 'in line', 'taken', 'stolen', 'letting go']));
+  expect(events(two)).toStrictEqual(expect.arrayContaining(['started', 'in line', 'called off', 'stealing', 'taken']));
+  expect(turns).toContainEqual({
+    level: 'debug',
+    label: 'phone turn',
+    fields: {
+      tab: one,
+      event: 'sent',
+      notice: 'state',
+      turn: true,
+      phone: 'Pixel 8',
+      lent: false,
+      busy: false,
+      unread: true,
+      pressed: false,
+    },
+  });
+  expect(turns).toContainEqual({
+    level: 'debug',
+    label: 'phone turn',
+    fields: {
+      tab: two,
+      event: 'heard',
+      notice: 'state',
+      turn: true,
+      phone: 'Pixel 8',
+      lent: false,
+      busy: false,
+      unread: true,
+      pressed: false,
+    },
+  });
+  expect(turns.filter(({ level }) => level !== 'debug')).toStrictEqual([]);
+  expect(JSON.stringify(entries), 'the serial').not.toContain('"pixel"');
 });

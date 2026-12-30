@@ -257,6 +257,31 @@ test('about prints the maker, model, Android version, screen and battery', async
   expect(stdout).toContain('battery: 85%');
 });
 
+test('--debug writes the phone log to stderr, each call timed and sized but none of what came back', async () => {
+  const props = '[ro.product.model]: [Pixel 8 Pro]\\n';
+  const quiet = await adb(aboutShim(props), 'about', '--serial', 'PHONE');
+  const { code, stdout, stderr } = await adb(aboutShim(props), 'about', '--serial', 'PHONE', '--debug');
+
+  expect(quiet.stderr, 'without --debug').toBe('');
+  expect(code).toBe(0);
+  expect(stdout).toBe('model: Pixel 8 Pro\nscreen: 1344x2992\nbattery: 85%\n');
+
+  const lines = stderr.trimEnd().split('\n');
+
+  expect(lines).toHaveLength(4);
+  expect(lines[0]).toMatch(/^\+\d+\.\d{3}s phone adb \{ command: 'get-devpath', ms: \d+ \}$/);
+
+  // In whichever order the three calls `about` makes at once came back.
+  expect(lines.slice(1)).toStrictEqual(
+    expect.arrayContaining([
+      expect.stringMatching(/^\+\d+\.\d{3}s phone shell \{ command: 'dumpsys battery', ms: \d+, bytes: 12 \}$/),
+      expect.stringMatching(/^\+\d+\.\d{3}s phone shell \{ command: 'getprop', ms: \d+, bytes: 34 \}$/),
+      expect.stringMatching(/^\+\d+\.\d{3}s phone shell \{ command: 'wm size', ms: \d+, bytes: 25 \}$/),
+    ]),
+  );
+  expect(stderr, 'what the phone answered, or its serial').not.toMatch(/Pixel|PHONE/);
+});
+
 test('about leaves out a field the phone did not name', async () => {
   const { code, stdout } = await adb(
     aboutShim('[ro.product.manufacturer]: [Google]\\n[ro.build.version.release]: [14]\\n'),
@@ -405,4 +430,37 @@ esac
 
   expect(code).toBe(1);
   expect(stderr).toContain("adb: error: remote object '/sdcard/Download/foo.bin' does not exist");
+});
+
+test('--debug logs a failed pull without what `adb pull` said, which names where the file was to go', async () => {
+  const { code, stderr } = await adbMulti(
+    `
+case "$1" in
+  shell)
+    case "$2" in
+      content) printf 'Row: 0 _data=/sdcard/Download/foo.bin\\n' ;;
+      stat) printf '1700000000 /sdcard/Download/foo.bin\\n' ;;
+    esac
+    ;;
+  pull)
+    echo "adb: error: cannot create '/home/trainer/foo.bin': Permission denied" >&2
+    exit 1
+    ;;
+esac
+`,
+    'pull',
+    'foo.bin',
+    '/home/trainer/foo.bin',
+    '--debug',
+  );
+  const warned = stderr.split('\n').filter((line) => / warn phone /.test(line));
+
+  expect(code).toBe(1);
+  expect(warned).toStrictEqual([
+    expect.stringMatching(
+      /^\+\d+\.\d{3}s warn phone adb \{ command: 'pull \/sdcard\/Download\/foo\.bin', ms: \d+ \} adb pull failed; /,
+    ),
+  ]);
+  expect(warned.join('\n')).not.toContain('trainer');
+  expect(stderr, 'as the reader is told').toContain("cannot create '/home/trainer/foo.bin'");
 });

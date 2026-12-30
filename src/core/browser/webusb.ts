@@ -17,7 +17,9 @@ import { Adb, AdbDaemonTransport } from '@yume-chan/adb';
 import AdbWebCredentialStore from '@yume-chan/adb-credential-web';
 import { AdbDaemonWebUsbDevice, AdbDaemonWebUsbDeviceManager } from '@yume-chan/adb-daemon-webusb';
 
+import { said } from '../../errors.js';
 import { CLOSED, NO_ANSWER, TIMEOUT_MS, type Transport } from '../adb.mts';
+import { logged, msSince, phoneDebug, phoneFailed, phoneWarn, spawned } from '../phone-log.mts';
 import { noWebUsb } from './usb-support.js';
 
 /** What the exit status is printed behind on a phone without the shell protocol; see `legacy` in `open`. */
@@ -121,8 +123,11 @@ export async function release(connection: {
   readable: { cancel(): Promise<void> };
   writable: { close(): Promise<void> };
 }): Promise<void> {
-  await connection.writable.close().catch(() => undefined);
-  await connection.readable.cancel().catch(() => undefined);
+  const failed = (stream: string) => (error: unknown) =>
+    phoneDebug('connect', { event: 'release failed', stream, why: said(error) });
+
+  await connection.writable.close().catch(failed('writable'));
+  await connection.readable.cancel().catch(failed('readable'));
 }
 
 /** A process on the phone, its stdin held open and its stdout apart from its stderr. */
@@ -173,9 +178,20 @@ function usb(): AdbDaemonWebUsbDeviceManager {
  * connection would contend with the first for its packets, and closing either closes the device under both.
  */
 export async function connect(): Promise<Phone | null> {
-  const device = await usb().requestDevice();
+  const device = await usb()
+    .requestDevice()
+    .catch((error: unknown) => {
+      phoneWarn('connect', { event: 'chooser failed' }, error);
+      throw error;
+    });
 
-  if (device === undefined || device.raw.configuration?.interfaces.some((candidate) => candidate.claimed)) {
+  if (device === undefined) {
+    phoneDebug('connect', { event: 'chooser dismissed' });
+    return null;
+  }
+
+  if (device.raw.configuration?.interfaces.some((candidate) => candidate.claimed)) {
+    phoneDebug('connect', { phone: nameOf(device), event: 'already held here' });
     return null;
   }
 
@@ -192,10 +208,41 @@ export async function reconnect(serial: string): Promise<Phone> {
   const device = (await usb().getDevices()).find((candidate) => candidate.serial === serial);
 
   if (device === undefined) {
-    throw new Error(`the phone ${serial} is unplugged, or this site has lost access to it`);
+    const error = new Error(`the phone ${serial} is unplugged, or this site has lost access to it`);
+
+    phoneWarn('connect', { event: 'not found' }, error);
+    throw error;
   }
 
   return open(device);
+}
+
+/**
+ * What the site calls the phone `device` is: the product name it gives, or for one that gives none, a name that is not
+ * its serial, which the page shows and the phone log writes out.
+ */
+const nameOf = (device: AdbDaemonWebUsbDevice): string => device.name || 'Android phone';
+
+/**
+ * `connected`, told to the phone log: as it starts, as it waits on the phone to allow this browser and as it ends, how
+ * long it took. A failure is warned of, the phone's in use and its going unanswered among them.
+ */
+async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
+  const phone = nameOf(device);
+  const start = performance.now();
+
+  phoneDebug('connect', { phone, event: 'connecting' });
+
+  try {
+    const opened = await connected(device, phone);
+
+    phoneDebug('connect', { phone, event: 'connected', ms: msSince(start) });
+
+    return opened;
+  } catch (error) {
+    phoneWarn('connect', { phone, event: 'failed', ms: msSince(start) }, error);
+    throw error;
+  }
 }
 
 /**
@@ -204,7 +251,7 @@ export async function reconnect(serial: string): Promise<Phone> {
  * can be the site in another tab, or this site's own battle Worker, which holds it for as long as a run goes on and may
  * not yet have let it go when `reconnect` takes it back.
  */
-async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
+async function connected(device: AdbDaemonWebUsbDevice, name: string): Promise<Phone> {
   let connection;
 
   try {
@@ -221,6 +268,8 @@ async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
     throw error;
   }
 
+  phoneDebug('connect', { phone: name, event: 'authenticating' });
+
   let transport;
   let unanswered = false;
 
@@ -229,7 +278,10 @@ async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
   // Tango aborts its pending transfers, which ends the wait with a throw.
   const timer = setTimeout(() => {
     unanswered = true;
-    void device.raw.close().catch(() => undefined);
+    phoneDebug('connect', { phone: name, event: 'no answer', ms: ALLOW_MS });
+    void device.raw
+      .close()
+      .catch((error: unknown) => phoneDebug('connect', { phone: name, event: 'close failed', why: said(error) }));
   }, ALLOW_MS);
 
   try {
@@ -258,6 +310,20 @@ async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
   const close = () => closed.abort(new Error(CLOSED));
 
   adb.disconnected.then(close, close);
+
+  // Whether the connection is over, by which closing it or killing a process on it failing is no news.
+  let over = false;
+
+  adb.disconnected.then(
+    () => {
+      over = true;
+      phoneDebug('connect', { phone: name, event: 'closed' });
+    },
+    (error: unknown) => {
+      over = true;
+      phoneDebug('connect', { phone: name, event: 'unplugged', why: said(error) });
+    },
+  );
 
   const run = (command: readonly string[]): Promise<Uint8Array> =>
     within(command, whileOpen(closed.signal, output(command)));
@@ -290,40 +356,77 @@ async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
     return answered(command, await shell.spawnWait(command));
   };
 
-  // Tango types its streams as its own polyfill's, which are the platform's at run time.
-  const spawn = async (command: readonly string[]): Promise<Process> => {
+  const started = async (command: readonly string[]) => {
     const shell = adb.subprocess.shellProtocol;
 
     if (shell === undefined) {
       throw new Error("this phone's adb has no shell protocol, so it needs Android 7 or later");
     }
 
-    const process = await whileOpen(closed.signal, shell.spawn(command));
+    return whileOpen(closed.signal, shell.spawn(command));
+  };
 
+  /**
+   * `command` started, told to the phone log as it starts and as it exits. A failure to kill it is no news where it has
+   * exited already, or the connection is over.
+   */
+  const spawn = async (command: readonly string[]): Promise<Process> => {
+    const line = command.join(' ');
+    const process = await started(command).catch((error: unknown) => {
+      phoneWarn('spawn', { command: line }, error);
+      throw error;
+    });
+
+    const ended = spawned(line);
+    let exited = false;
+
+    process.exited.then(
+      (exit) => {
+        exited = true;
+        ended({ exit });
+      },
+      (error: unknown) => {
+        exited = true;
+        ended({ why: said(error) });
+      },
+    );
+
+    // Tango types its streams as its own polyfill's, which are the platform's at run time.
     return {
       stdin: process.stdin as unknown as WritableStream<Uint8Array>,
       stdout: process.stdout as unknown as ReadableStream<Uint8Array>,
       stderr: process.stderr as unknown as ReadableStream<Uint8Array>,
-      kill: () => void Promise.resolve(process.kill()).catch(() => undefined),
+      kill: () =>
+        void Promise.resolve(process.kill()).catch((error: unknown) =>
+          phoneFailed('spawn', { command: line, event: 'kill failed' }, error, exited || over),
+        ),
     };
   };
 
   return {
-    name: device.name || device.serial,
+    name,
     serial: device.serial,
-    transport: {
+    transport: logged({
       // Authenticated is what `adb get-state` calls `device`; a phone that refused the key never gets this far.
       state: () => Promise.resolve('device'),
 
       shell: run,
       screencap: () => run(['screencap', '-p']),
-    },
+    }),
     spawn,
 
     // Tango's `close` answers while the device is still closing, and nothing else can claim the phone until it has.
+    // Failing to is no news once the connection is over, as for a phone unplugged.
     close: async () => {
-      await adb.close();
-      await adb.disconnected.catch(() => undefined);
+      phoneDebug('connect', { phone: name, event: 'closing' });
+
+      try {
+        await adb.close();
+        await adb.disconnected.catch(() => undefined);
+      } catch (error) {
+        phoneFailed('connect', { phone: name, event: 'close failed' }, error, over);
+        throw error;
+      }
     },
 
     disconnected: adb.disconnected,

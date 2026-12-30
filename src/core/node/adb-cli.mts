@@ -8,6 +8,7 @@
 
 import { NO_ANSWER, TIMEOUT_MS, type Transport } from '../adb.mts';
 import { holdShell } from '../held-shell.mts';
+import { logged, spawned, timed } from '../phone-log.mts';
 import { execFile, spawn } from 'node:child_process';
 
 /** `adb args` for the phone `serial` names, or the only one attached where it names none, resolving with its stdout. */
@@ -55,7 +56,7 @@ async function severalAttached(): Promise<Error> {
  * Wi-Fi.
  */
 export async function usbOnly(serial?: string): Promise<void> {
-  const path = (await run(serial, ['get-devpath'])).toString().trim();
+  const path = (await timed('adb', { command: 'get-devpath' }, () => run(serial, ['get-devpath']))).toString().trim();
 
   if (!path.startsWith('usb:')) {
     throw new Error(
@@ -69,8 +70,9 @@ export async function usbOnly(serial?: string): Promise<void> {
 export function adbCli(serial?: string): Transport {
   const adb = (args: readonly string[]) => run(serial, args);
 
-  return {
-    state: async () => (await adb(['get-state'])).toString(),
+  // Each call written to the phone log, the commands and screenshots as the pages write theirs.
+  return logged({
+    state: async () => (await timed('adb', { command: 'get-state' }, () => adb(['get-state']))).toString(),
     shell: (args) => adb(['shell', ...args]),
 
     // Raw pixels rather than `-p`'s PNG, which the phone takes longer to compress than USB takes to carry the pixels:
@@ -80,7 +82,7 @@ export function adbCli(serial?: string): Transport {
     // header: a phone with two screens, a foldable, warns there that it took the first. A screenshot that fails exits
     // non-zero, so `adb` rejects with `screencap`'s own words.
     screencap: () => adb(['shell', 'screencap']),
-  };
+  });
 }
 
 /**
@@ -89,10 +91,11 @@ export function adbCli(serial?: string): Transport {
  * battle's six swipes a second cost a median 50ms over a Training battle on a Pixel 4 XL, against a fast move's 80ms
  * swipe. The state, being no shell command, and the screenshot, being binary, stay a process each.
  */
-export function adbHeld(serial?: string): Transport & { close(): void } {
+export function adbHeld(serial?: string): Transport & { close(): void; unlogged: Transport['shell'] } {
   const prefix = serial ? ['-s', serial] : [];
   const cli = adbCli(serial);
   const child = spawn('adb', [...prefix, 'shell'], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const ended = spawned('shell');
   let errors = '';
 
   const held = holdShell(
@@ -114,11 +117,16 @@ export function adbHeld(serial?: string): Transport & { close(): void } {
   child.on('error', (error) => held.fail(new Error(`adb shell: ${error.message}`)));
 
   // `close` rather than `exit`: it waits for both streams to end, so a marker or a reason adb wrote is not lost.
-  child.on('close', () => held.exited(errors.trim()));
+  child.on('close', (code, signal) => {
+    ended(code === null ? { signal: signal ?? '' } : { exit: code });
+    held.exited(errors.trim());
+  });
 
+  // `unlogged` for the touchscreen's taps and swipes, which the phone log counts rather than lists.
   return {
     state: () => cli.state(),
     shell: held.shell,
+    unlogged: held.unlogged,
     screencap: () => cli.screencap(),
     close: held.close,
   };

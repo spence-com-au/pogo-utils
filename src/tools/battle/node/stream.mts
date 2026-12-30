@@ -9,6 +9,7 @@
  * the latest frame.
  */
 
+import { phoneWarn, spawned } from '../../../core/phone-log.mts';
 import { type Image } from '../../../core/png.mts';
 import { said } from '../../../errors.ts';
 import { type Size } from '../layout.mts';
@@ -29,9 +30,15 @@ const adbArgs = (serial: string | undefined, ...args: string[]) => [...(serial ?
  * stderr out of the video and on the process's own stderr, where `Feed.reason()` hears why a recording ended.
  */
 export function screenrecord(serial: string | undefined, size: Size, seconds = RECORD_LIMIT_S): Recording {
-  return spawn('adb', adbArgs(serial, 'shell', ...recordCommand(size, seconds)), {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  const command = recordCommand(size, seconds);
+  const recording = spawn('adb', adbArgs(serial, 'shell', ...command), { stdio: ['ignore', 'pipe', 'pipe'] });
+  const ended = spawned(command.join(' '));
+
+  // Told to the phone log as it ends, or as it fails to start, which `feed` hears of on its own as well.
+  recording.once('close', (code, signal) => ended(code === null ? { signal: signal ?? '' } : { exit: code }));
+  recording.once('error', (error) => phoneWarn('spawn', { command: command.join(' ') }, error));
+
+  return recording;
 }
 
 /** Refuses a computer `ffmpeg` cannot be run on, so that a run says so before it downloads or changes anything. */

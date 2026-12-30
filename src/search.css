@@ -868,6 +868,7 @@ body[data-page='search'] {
   }
 
   .help code,
+  .naming .toggle code,
   .syntax code {
     padding: 1px 4px;
     border-radius: 3px;
@@ -1122,6 +1123,17 @@ body[data-page='search'] {
 
   .naming .toggle {
     margin-top: 10px;
+  }
+
+  /* The grouping and the sort to keep can take several lines, with the box in the middle of the first. */
+
+  .naming .toggle:has(code) {
+    align-items: baseline;
+    line-height: 1.6;
+  }
+
+  .naming .toggle:has(code) input {
+    translate: 0 2px;
   }
 
   .naming .field {
@@ -1971,8 +1983,9 @@ body[data-page='search'] {
   /**
    * Three columns across the top: the status overlays left, CP centred, favourite star right — or, on a results group's
    * card, no CP and its count where the star goes. The side columns each take `1fr` so the centre column reads as
-   * centred in the card, not biased either way by an empty overlays set or a missing star. The CP keeps to one line, as
-   * one that wrapped would make its card taller than the rest.
+   * centred in the card, not biased either way by an empty overlays set or a missing star. The figure the cards are
+   * sorted by goes under all three. It and the CP keep to one line each, as one that wrapped would make its card taller
+   * than the rest.
    */
 
   .mon .top {
@@ -1987,12 +2000,18 @@ body[data-page='search'] {
     font-weight: 700;
   }
 
-  .mon .cp {
+  .mon .cp,
+  .mon .figure {
     justify-self: center;
     white-space: nowrap;
   }
 
-  .mon .cp small {
+  .mon .figure {
+    grid-column: 1 / -1;
+    font-size: 0.85em;
+  }
+
+  .mon :is(.cp, .figure) small {
     color: var(--muted);
     font-size: 0.72em;
     font-weight: 400;

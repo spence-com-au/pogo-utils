@@ -20,6 +20,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Lease:** A Claude session's turn on the shared phone, taken and refused by `bin/adb`. Development tooling only.
 - **Phone:** The one Android phone the site or a CLI talks to over ADB. The page _holds_ it through `phoneStore`; a
   Worker borrows it by _lend_.
+- **Phone log:** The entries saying what the site or a CLI sent to the phone, how long it took and how much came back,
+  never what came back. In the browser they go to the console always, at `debug`, and a failure at `warn`; a CLI writes
+  them to stderr under `--debug`.
 - **Phone turn:** Which of the site's browser tabs may hold the phone: one at a time, the rest waiting in line on a Web
   Lock and taking it in turn as the tab with it closes, as one comes into view while the tab with it is out of view and
   has no battle running, or at once on a press. Not a battle's turn, nor the lease.
@@ -111,6 +114,10 @@ _event feed_ and _nearby feed_ rather than _feed_.
   one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query
   allows.
 - **Results group:** The results gathered by **Group by**, one card per group with a count.
+- **Group leader:** The Pokémon that puts a results group in its place among the others, as the one with the highest CP
+  does with CP highest first.
+- **Sort figure:** The number the cards are sorted by, as each shows it: HP, IVs or Level under a Pokémon's CP. A
+  results group's card shows its leader's, CP among them.
 - **Results picture:** The PNG **Save picture** downloads, every card the results list on one image, or on several where
   each is held to so many.
 - **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo,
@@ -123,7 +130,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Search view:** The sort and grouping of the results, carried in the link. Each part is as the view tail says it, or
   else as the first filter the search names that says it, or else as the chosen view has it.
 - **Chosen view:** The sort and grouping the reader picked with the **Group** button and the sort's pills. It stays as
-  one search takes the place of another, and no search filter is saved with it.
+  one search takes the place of another, and a search filter is saved with it only where the reader ticks the box for
+  it.
 - **Sort key:** One order of the search view's sort, such as CP, and which way it runs: the game's way, Highest first,
   or reversed, Lowest first. The sort is a list of them, each ordering only what the keys before it leave level.
 - **View tail:** The `| group by …` and `| sort by …` the Search box's text can end with, which set the search view
@@ -158,8 +166,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Held shell:** One `adb shell` kept open for many commands.
 - **Kept folder:** On Android, the folder the reader picked that PGSharp writes the export to, kept as a folder handle.
   The export in it is found by name and read again whenever it changes, since PGSharp writes each one as a new file.
-- **Origin:** How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …). Search's origin terms
-  name the same things in the game's words: `hatched`, `research`, `rocket`.
+- **Origin:** How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …) or its mark on a stamp
+  rally's reward. Search's origin terms name most of the same things in the game's words: `hatched`, `research`,
+  `rocket`.
 - **Read bar:** The line under the top bar, on every page, while the kept folder waits for a press, as each new visit on
   Android does: a button there reads the export at one tap, as Refresh in the phone panel does.
 - **Settled screen:** A screenshot taken once the screen has stopped moving.
@@ -189,6 +198,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **HUD, banner and band:** The battle screen's names, CP, shields and HP bars; the "X used Y!" line; the strip read by
   OCR.
 - **Lead and bench:** The Pokémon in play, and the two waiting to switch in.
+- **Locked:** Of a party card's second charged move, that it has not been unlocked, so the Pokémon has one charged move.
+  Not a move whose row on the card's panel went unread.
 - **Meta:** PvPoke's rankings, used to narrow the moves an opponent is assumed to have.
 - **Overlay:** PGSharp's star, toolbar and timer drawn over the game, which readers must ignore.
 - **Party card:** One of the three Pokémon on the party screen.

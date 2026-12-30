@@ -32,6 +32,7 @@ import './battle.css';
 import './integrations.css';
 
 import { coinBagReleaseStore } from './coin-bag/release-store.js';
+import { consoleLog, setPhoneLog } from './core/phone-log.mts';
 import { byId } from './dom.js';
 import { KEYS } from './event-prefs.js';
 import { eventStore } from './event-store.js';
@@ -42,6 +43,10 @@ import { Shell } from './shell.js';
 import './translated.js';
 
 const root = byId('root');
+
+// The phone log, to the console for as long as the document lives: what the site sends the phone, at `debug`, which
+// DevTools keeps under Verbose, and a failure at `warn`.
+setPhoneLog(consoleLog());
 
 // For as long as the document lives, the top bar reading the store on every page. Ahead of the first draw, which reads
 // the preferences for the first time, so no save falls between the two.

@@ -562,6 +562,10 @@ would point up with the newest first. Pressing a pill turns its key the other wa
 off, and **+** adds a key after the rest, or in place of the default Recent. Beside the orders the game has, there are
 Shiny, Count, Level and IVs, which goes by the three added up, so that the best of many duplicates come first.
 
+Sorted by HP, IVs or Level, each card shows that number under its CP: the first of them, where the sort has several. A
+group's card shows the number of the Pokémon that puts the group in its place, its CP too, so with CP highest first it
+is the highest in the group. **Save picture** draws only the CP or the count, whatever the sort.
+
 The grouping and the sort go in the link, from [`src/search/view.ts`](src/search/view.ts), so a shared one opens laid
 out as it was left; which group is open does not, and a reload lands on the groups unless a Pokémon's details are open.
 What the search says of them is `g=species,form,costume&o=number,count`, a reversed key with a `-` before it, and what
@@ -601,8 +605,9 @@ those with a `!` when the results heading runs them that way. The box takes the 
 While you are not typing, each part of the tail is a pill after the search's own, and its ✕ takes it off.
 
 The tail is part of the search, so a filter saved from it keeps it. What the **Group** button and the sort's pills pick
-is yours instead: it stays from one search to the next, and no filter saves it. The dialog that saves a filter says so,
-with the tail to type to keep it. Each part of the view is the first of these to say it (`viewIn`):
+is yours instead: it stays from one search to the next, and a filter is saved without it. The dialog that saves a filter
+has a box to tick to save it too, which puts it in the tail as though you had typed it. Each part of the view is the
+first of these to say it (`viewIn`):
 
 1. The tail.
 2. The first filter the search names that says it, by its own tail or by a filter it names in turn. A ruled-out

@@ -99,7 +99,7 @@ const megasOf = (row: Row) =>
 const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
   () => (['male', 'female', 'genderunknown', 'none'] as const).map((gender) => ({ gender })),
   () => (['XXS', 'XS', 'average', 'XL', 'XXL'] as const).map((size) => ({ size })),
-  () => (['none', ...Object.values(ORIGINS)] as const).map((origin) => ({ origin })),
+  () => (['none', ...Object.values(ORIGINS), 'stampcollection'] as const).map((origin) => ({ origin })),
   () => (['none', ...Object.values(BALLS)] as const).map((ball) => ({ ball })),
   () => [
     { background: 'none', backgroundName: null, profileBackground: false },

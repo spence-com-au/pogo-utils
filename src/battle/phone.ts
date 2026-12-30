@@ -32,9 +32,9 @@ export async function battlePhone(
   watch: (connection: Pick<Connection, 'spawn'>, size: Size) => Feed = feed,
 ): Promise<Phone & { close(): void; failed: Promise<Error>; last(): Image | undefined }> {
   // Shell commands through the shell held open, as `pnpm battle` sends them, and the screenshot a process of its own.
+  // The touchscreen's taps and swipes, dozens a second, are only counted in the phone log; the rest are each logged.
   const held = await heldShell(connection);
-  const transport = { ...connection.transport, shell: held.shell };
-  const device = new Device(transport);
+  const device = new Device({ ...connection.transport, shell: held.shell });
   let screen: Screen | undefined;
   let closed = false;
 
@@ -55,7 +55,7 @@ export async function battlePhone(
     const size = streamSize(await device.screenshot());
     const shown = new Screen(() => watch(connection, size));
     screen = shown;
-    const touch = await touchscreen(transport);
+    const touch = await touchscreen({ ...connection.transport, shell: held.unlogged });
     await shown.first();
 
     return {

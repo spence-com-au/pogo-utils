@@ -277,6 +277,34 @@ test('keeps the shield through a prompt whose low frame is read twice', async ()
   ]);
 });
 
+/**
+ * The prompt at 86% as above, its shield taken, and then the screen filled with the pink of our own shield as the
+ * camera flies out through it. Read as a second prompt, Mega Mewtwo Y's `Future Sight+` was counted as thrown twice
+ * live, and its energy as spent twice.
+ */
+test('counts one throw and takes one shield where our own shield then fills the screen', async () => {
+  const prompt = fixture('shield-charizard-high');
+  const foot = prompt.height / prompt.width;
+  const { phone, clock, taps } = scripted(
+    {
+      ...battleAndBack(),
+      ...charizardHit(prompt),
+      prompt: { frame: prompt, tap: { at: [0.5, 0.82], to: 'taken' }, lasts: { ms: 3000, to: 'won' } },
+      taken: { frame: painted(prompt, [94, 128, 66], [0, 1.3, 1, foot]), lasts: { ms: 1000, to: 'filled' } },
+      filled: { frame: painted(prompt, [226, 159, 240], [0, 0, 1, foot]), lasts: { ms: 500, to: 'won' } },
+    },
+    'fight',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect(taps.filter((scene) => scene === 'prompt' || scene === 'filled')).toEqual(['prompt']);
+  expect(report.events.filter((line) => line.includes('threw a charged move'))).toEqual([
+    'opponent: Magmar threw a charged move',
+  ]);
+});
+
 // Charizard against Quaquaval: the banner after the prompt names Quaquaval's move, which is kept for the battle.
 test('learns the move the banner after a shield prompt names', async () => {
   const { phone, clock } = scripted(

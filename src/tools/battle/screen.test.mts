@@ -6,6 +6,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { type Image } from '../../core/png.mts';
+import { phoneEntries } from '../../testing/phone-log.mts';
 import { Screen, type Feed } from './screen.mts';
 
 /** How long each recording runs before the next starts, on the fake clock. */
@@ -160,4 +161,36 @@ test('stops every recording still running when closed, the one yet to take over 
   screen.close();
 
   expect(started.map((feed) => feed.stopped())).toEqual([true, true]);
+});
+
+test('each recording is logged as it ends with how many frames it sent, and the one that failed warned of', async () => {
+  const entries = phoneEntries();
+  const first = scripted();
+  const second = scripted('Unable to get output buffers');
+  const { screen } = watch(first, second);
+
+  first.send(1);
+  first.send(2);
+  await vi.advanceTimersByTimeAsync(SEGMENT_MS);
+  second.send(3);
+  await vi.advanceTimersByTimeAsync(0);
+  first.end();
+  await vi.advanceTimersByTimeAsync(0);
+  second.end();
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(entries).toStrictEqual([
+    {
+      level: 'debug',
+      label: 'phone recording',
+      fields: { event: 'ended', recording: 1, frames: 2, seconds: expect.any(Number) },
+    },
+    {
+      level: 'warn',
+      label: 'phone recording',
+      fields: { event: 'ended', recording: 2, frames: 1, seconds: expect.any(Number) },
+      error: new Error('screen recording ended: Unable to get output buffers'),
+    },
+  ]);
+  expect(() => screen.latest()).toThrow(/Unable to get output buffers/);
 });

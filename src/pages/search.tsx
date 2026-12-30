@@ -74,7 +74,7 @@ import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
 import { unknownNames } from '../search/unknown-names.js';
 import { keepUnread, keptUnread } from '../search/unread.js';
-import { emptyView, isDefaultSort, settled, tailParts, withGroup, writeTail, type View } from '../search/view.js';
+import { firstSaid, isDefaultSort, settled, tailParts, withGroup, type View } from '../search/view.js';
 import { listed, ticked } from '../ticked.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
@@ -287,7 +287,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * what they searched for, so loading a filter leaves them as they are. The searches of the filters it names are not
    * in it either, nor what those say of the view, so that saving one of them again changes this one too.
    */
-  const keeping = toFragment({ ...state, optimise: false, chosen: emptyView() });
+  const keptWith = (said: Partial<View>) => toFragment({ ...emptyState(), tree: state.tree, said });
+  const keeping = keptWith(state.said);
 
   /**
    * Whether there is anything to keep: a search or a view tail. A filter of a tail alone is a way of looking at every
@@ -296,11 +297,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const keepable = keeping !== '';
 
-  /** The view tail a filter saved now would need to be laid out as the results are, or none where it needs no more. */
-  const unkept = writeTail({
+  /** What the reader picked with the buttons that a filter saved now goes without, unless they have it kept too. */
+  const picked: Partial<View> = {
     group: says.group === undefined && view.group.length > 0 ? view.group : undefined,
     sort: says.sort === undefined && !isDefaultSort(view.sort) ? view.sort : undefined,
-  });
+  };
+
+  /** The search with that in its view tail, as a saved filter carries it. */
+  const keepingPicked = keptWith(firstSaid(state.said, picked));
 
   /**
    * The ids of the notes on *Copy*: that what it copies is too long for the game, or why it is off. There are none
@@ -499,14 +503,22 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * The search saved as a filter. Where it named the filter it was saved over, the box goes on with what was saved, as
+   * The search saved as a filter. The box goes on with the grouping and the sort that were kept with it, as though the
+   * reader had typed them. Where it named the filter it was saved over, the box goes on with all that was saved, as
    * pressing that filter puts it in: the name finds the new filter by now, so `!filter(Nundo)` saved as Nundo would
    * leave the box searching for the opposite.
    */
   function onSaved({ label, fragment: kept }: OwnFilter) {
     setSaveLabel('Saved');
 
-    if (kept !== keeping) {
+    if (kept === keeping) {
+      return;
+    }
+
+    if (kept === keepingPicked) {
+      setState((was) => ({ ...was, said: firstSaid(was.said, picked) }));
+      typing.setRaw('');
+    } else {
       const { tree, said } = ownPressed(label, fromFragment(kept));
 
       edit(
@@ -1067,7 +1079,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       </main>
 
       <SearchHelp dialogRef={helpRef} open={helping} onClose={() => setHelping(false)} />
-      <SavingDialog dialogRef={namingRef} filters={filters} fragment={keeping} unkept={unkept} onSaved={onSaved} />
+      <SavingDialog
+        dialogRef={namingRef}
+        filters={filters}
+        fragment={keeping}
+        picked={picked}
+        withPicked={keepingPicked}
+        onSaved={onSaved}
+      />
     </>
   );
 }

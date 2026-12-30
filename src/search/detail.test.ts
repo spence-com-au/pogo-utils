@@ -101,6 +101,7 @@ test('says how it was caught, and the events it was caught under', () => {
 
   expect(history({ origin: 'wild', events: [] })).toEqual(['Caught: 14 Nov 2023', 'Origin: Wild']);
   expect(history({ origin: 'invasion', events: ['gofest2026'] })).toContain('Origin: Team GO Rocket');
+  expect(history({ origin: 'stampcollection', events: [] })).toContain('Origin: Stamp Rally');
   expect(history({ origin: 'none', events: ['safari_city_2026_munich_title'] })).toEqual([
     'Caught: 14 Nov 2023',
     'Event: Safari City 2026 Munich',
@@ -308,6 +309,11 @@ test('tells a screen reader what the card shows, the marks included', () => {
 
   expect(cardLabel(bare(2), ['Shiny', 'Background'])).toBe('Alolan Marowak, CP 1203, Shiny, Background');
   expect(cardLabel(bare(1), [])).toBe('Pikachu, CP 764, Favourite');
+
+  // The figure the cards are sorted by follows the CP, as it does on the card.
+  expect(cardLabel(bare(1), ['Shiny'], { label: 'IVs', text: '41/45' })).toBe(
+    'Pikachu, CP 764, IVs 41/45, Shiny, Favourite',
+  );
 
   // The label replaces the card's text, so it names the costume, and the species a nickname leaves to the picture.
   const costume = ['Gofest 2026 Cap Red'];

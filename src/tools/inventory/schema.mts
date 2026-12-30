@@ -264,6 +264,7 @@ const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
 
     asNumber(detail.originDetailCase, `${path}.originDetailCase`);
   },
+  isStampCollectionReward: asBoolean,
 };
 
 /** Walk a table of `Record<K, Check>` as `[path, check]` pairs, once at module load. */

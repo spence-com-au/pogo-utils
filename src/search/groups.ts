@@ -183,6 +183,9 @@ export interface ResultsGroup {
   key: string;
   rows: [Row, ...Row[]];
   label: Word[];
+
+  /** The Pokémon that puts the group in its place: the first of `rows`, except where Name orders those by nickname. */
+  leader: Row;
 }
 
 /** The key `row` is grouped under. */
@@ -266,7 +269,7 @@ function compareGroups(key: SortKey, fields: readonly GroupField[]): (one: Resul
 
   const rows = compare(key);
 
-  return (one, two) => rows(one.rows[0], two.rows[0]);
+  return (one, two) => rows(one.leader, two.leader);
 }
 
 /**
@@ -321,7 +324,11 @@ export function groupsOf(
     }
   }
 
-  const labelled = [...byKey].map(([key, members]) => ({ key, rows: members, label: labelOf(members[0], fields) }));
+  const labelled = [...byKey].map(([key, members]) => {
+    const [leader] = members;
+
+    return { key, rows: members, label: labelOf(leader, fields), leader };
+  });
   const groups = fields.includes('background') ? toldApart(labelled) : labelled;
 
   // Compared key by key so Count and Name take their places among them. A pair all of it leaves level keeps the order
