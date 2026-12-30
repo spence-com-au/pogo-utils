@@ -8,7 +8,7 @@
  * updated it, on 16 August 2025: 3.5 moons or more is high, 2 to 3 is medium and 1 to 1.5 is low. It is one trader's
  * opinion, and nothing fetches it again, so costumes and backgrounds newer than that have to be added here by hand.
  *
- * To add one, write the search in the Search box, check the Pokémon it finds, and put it here beside the others of its
+ * To add one, write the search in the Search box, check the Pokémon it finds and put it here beside the others of its
  * category, under the reference's name for that. `trade-values.test.ts` fails on a name the game data does not have.
  *
  * - `+caterpie` is the species with all it evolves from and into, since the reference rates a line by the stage that is
@@ -16,7 +16,7 @@
  *   nicknames too.
  * - A line stands under one category where two rate it the same, as a regional form and the ordinary one mostly do.
  * - A costume or a background goes in quotes, so that `costume("Anniversary")` leaves out `Anniversary 2022`.
- * - Shadows, Mythicals, fused Pokémon, Zygarde, Eternatus, and Crowned Zacian and Zamazenta are left out, as the game
+ * - Shadows, Mythicals, fused Pokémon, Crowned Zacian and Zamazenta, Zygarde and Eternatus are left out, as the game
  *   puts none of them up for a Remote Trade. So every search has `!shadow` or `purified`, and one for a species that
  *   can be fused or crowned has its form, since `+kyurem` finds Black Kyurem too.
  */
