@@ -12,7 +12,7 @@
  */
 
 import type { IVs } from '../core/game-master.mts';
-import type { Origin, Row, Slot } from '../tools/inventory/snapshot.mts';
+import type { Origin, Row, Slot, Team } from '../tools/inventory/snapshot.mts';
 import { LOCALE } from '../locale.js';
 import { formWords } from '../pokemon/forms.js';
 import { toHash } from '../router.js';
@@ -189,6 +189,17 @@ function megaOf({ megaEvolved, megaLevel }: Row): Fact[] {
   return flag(label, megaEvolved.length > 0, megaLevel === null ? 'Yes' : `${level} ${megaLevel}`);
 }
 
+/** A battle team by its league and the name it was given: `Great League · Bulky`. */
+const teamTitle = ({ league, name }: Team) => (league === null ? name : `${league} · ${name}`);
+
+/** How far it has walked as the buddy, with the Candy that earned where it earned any. */
+const walkedOf = ({ walkedKm, buddyCandy }: Row) =>
+  `${walkedKm.toLocaleString(LOCALE)} km${buddyCandy > 0 ? `, ${buddyCandy.toLocaleString(LOCALE)} Candy` : ''}`;
+
+/** How many Trainer Battles it has been in, and how many of them were won. */
+const battlesOf = ({ battles: { total, won } }: Row) =>
+  `${total.toLocaleString(LOCALE)}, won ${won.toLocaleString(LOCALE)}`;
+
 /** When it was traded and who it came from, or the day alone where the export does not name them. */
 function tradeOf({ tradedAt, tradedFrom }: Row, dating: Dating): string | null {
   if (tradedAt === null) {
@@ -249,6 +260,10 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...flag('Hatched', row.hatched && row.origin !== 'egg'),
         ...flag('Party Play', row.party, 'Caught in a party'),
         ...flag('Best Buddy', row.bestBuddy),
+        ...flag('Power-ups', row.powerUps > 0, String(row.powerUps)),
+        ...flag('Walked as buddy', row.walkedKm > 0, walkedOf(row)),
+        ...flag('Trainer Battles', row.battles.total > 0, battlesOf(row)),
+        ...text(row.teams.length > 1 ? 'Battle teams' : 'Battle team', row.teams.map(teamTitle).join(', ')),
         ...megaOf(row),
       ],
     },

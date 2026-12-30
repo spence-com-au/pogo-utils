@@ -229,6 +229,12 @@ test('every optional Mon field is held to its type when present', () => {
     ['preBoostedAdditionalCpMultiplier', '0.1', ''],
     ['originalOwnerNickname', 7, ''],
     ['isStampCollectionReward', 1, ''],
+    ['numUpgrades', '40', ''],
+    ['buddyKmWalked', '4.2', ''],
+    ['buddyCandyAwarded', null, ''],
+    ['pvpCombatStats', 9, ''],
+    ['pvpCombatStats', { numTotal: '9', numWon: 4 }, '.numTotal'],
+    ['pvpCombatStats', { numTotal: 9 }, '.numWon'],
   ];
 
   for (const [key, value, suffix] of retyped) {
@@ -252,8 +258,8 @@ test('breadMoves is a list of Max moves, each a kind and a level by number', () 
   expect(pathFor(unlevelled)).toBe('$.pokemons[0].breadMoves[0].moveLevel');
 });
 
-test('originDetail may be null, as the real export has it on some rows, and so may two more', () => {
-  for (const field of ['originDetail', 'originalOwnerNickname', 'capturedS2CellId']) {
+test('originDetail, the Trainer Battles, the trainer it was traded from and where it was caught may each be null', () => {
+  for (const field of ['originDetail', 'pvpCombatStats', 'originalOwnerNickname', 'capturedS2CellId']) {
     const asNull = sample();
     firstMon(asNull)[field] = null;
     expect(pathFor(asNull)).toBeNull();

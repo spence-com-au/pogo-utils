@@ -152,6 +152,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
   the game master's `imageUrl` names, and its _effect_ is the animation its `vfxAddress` names, which the game plays
   over the picture. Its _art_ is what the site draws behind the Pokémon on its card: a still of the effect where the
   site keeps one, and the picture otherwise. `background(…)` finds it by part of its name.
+- **Battle team:** A team saved in the game for a league or for Max Battles, off the export's `battleParties`. The game
+  calls it a battle party, and the site a team since `party` is the search term for Party Play. A Pokémon's details say
+  which it is on.
 - **Bread:** The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
 - **Costume title:** The name Search shows for a costume, such as `GO Fest 2026 Cap Red`, in place of the game master's
   own, `Gofest 2026 Cap Red`, since the game's text names none. Where one Pokémon has two costumes the game master names
