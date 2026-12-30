@@ -3,7 +3,7 @@
  * it, and gains them its energy. The HUD shows neither their energy nor their fast move, so both come from the steps.
  *
  * How many hits a stretch of the fight held is the HP it took ÷ what one hit takes, and what one hit takes is measured
- * rather than modelled where it can be: the median of the clean steps, a drop between two readings too close together
+ * rather than modelled where it can be: the average of the clean steps, a drop between two readings too close together
  * for two hits to fall between them. That needs no IVs and no shadow bonus, which the damage model can only guess.
  * The model says which fast move a step of that size is, among those the opponent's species is allowed for, and so
  * how much energy each one gains; until a clean step has been seen it stands in for the step too, at the smallest hit
@@ -250,9 +250,18 @@ class Steps {
     this.#resting = [];
   }
 
-  /** What one hit takes of the bar, the median clean step, or undefined before any. */
+  /**
+   * What one hit takes of the bar, or undefined before any clean step: the mean of those within a pixel of the median.
+   * A bar read in whole pixels has hits of one size read as either of two steps a pixel apart, and the median is one of
+   * them, where the mean comes to what lies between: a Dragonite's Dragon Breath takes 2.65% of our Dragonite's bar and
+   * reads as 2 or 3 points, and at 3 was taken for its Steel Wing, which takes 3.17% (#3257). A step further off is a
+   * misread, or a hit from before a stat moved.
+   */
   get step(): number | undefined {
-    return this.steps.length > 0 ? median(this.steps) : undefined;
+    const middle = median(this.steps);
+    const near = this.steps.filter((step) => Math.abs(step - middle) < 1.5 * LEAST);
+
+    return near.length > 0 ? near.reduce((sum, step) => sum + step, 0) / near.length : undefined;
   }
 }
 
@@ -615,7 +624,7 @@ export class Energy {
 
   /**
    * Which fast move the steps are: of those its forms are allowed for, the one whose hit the damage model puts nearest
-   * the median step, by ratio, over every stretch that has one. Before any step, PvPoke's recommended one where it
+   * the step measured, by ratio, over every stretch that has one. Before any step, PvPoke's recommended one where it
    * ranks the species, and otherwise the one gaining energy fastest, which counts the most energy.
    */
   #fastOf(opponent: Shown & { species: string }, tally: Tally): string | undefined {
@@ -630,13 +639,14 @@ export class Energy {
 
     // Only stretches the model can check: one read before our CP, or theirs with no cap to take it as, has no build to
     // say what a hit takes, and would rule out every move alike rather than any one.
-    const measured = tally.stretches.filter((stretch) => stretch.steps.length > 0 && this.#modelled(stretch));
+    const measured = tally.stretches.flatMap((stretch) =>
+      stretch.step !== undefined && this.#modelled(stretch) ? [{ matchup: stretch.matchup, step: stretch.step }] : [],
+    );
 
     if (measured.length > 0) {
       const misfit = (fast: string) =>
-        measured.reduce((sum, stretch) => {
-          const fractions = this.#fractions(fast, stretch);
-          const step = median(stretch.steps);
+        measured.reduce((sum, { matchup, step }) => {
+          const fractions = this.#fractions(fast, { matchup });
 
           return sum + Math.min(Infinity, ...fractions.map((f) => Math.abs(Math.log(step / f))));
         }, 0);
@@ -691,7 +701,7 @@ export class Energy {
 }
 
 /**
- * What one of our fast moves takes of the opponent's bar, measured as `Energy` measures theirs on ours: the median
+ * What one of our fast moves takes of the opponent's bar, measured as `Energy` measures theirs on ours: the average
  * clean step off it, per stretch the same two Pokémon face each other, a newcomer on either side hitting or being hit
  * differently. Nothing is measured while the opponent's species is unread, as after a fuller bar says it was replaced.
  */
