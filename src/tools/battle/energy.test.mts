@@ -797,6 +797,7 @@ function xerneasOut() {
 
   return {
     ours,
+    at: () => now,
 
     /** `frames` of the fight at 30 a second, each showing Close Combat's button and Moonblast's `fills` full. */
     show: (fills: readonly (number | 'lit' | undefined)[], frames = 2, slot = 0) => {
@@ -877,6 +878,7 @@ test('waits for a reading no one fast move can have led to to hold still', () =>
   expect(energy(), 'two fast moves’, as one hidden by a flash').toBe(13);
   show(at(39), 2);
   expect(energy()).toBe(39);
+  expect(ours.lights(0, 'Close Combat'), 'when the second landed not being seen').toBe(undefined);
 
   show(at(13), 11);
   expect(energy(), 'a throw we did not see go').toBe(13);
@@ -892,6 +894,25 @@ test('does not take one frame handed over twice to agree with itself', () => {
   expect(ours.estimate(0)?.energy).toBe(0);
   ours.read(0, second, 33, buttons);
   expect(ours.estimate(0)?.energy).toBe(13);
+});
+
+test('tells when the fast move under way lights a button, a fast move on from our energy last rising', () => {
+  const { ours, at, show } = xerneasOut();
+
+  show([26 / 45, 26 / 50], 11);
+  expect(ours.lights(0, 'Close Combat'), 'no rise seen, so none timed').toBe(undefined);
+  show([39 / 45, 39 / 50]);
+
+  const rose = at();
+
+  show([39 / 45, 39 / 50], 20);
+  expect(ours.lights(0, 'Close Combat')).toBe(rose + 1500);
+  expect(ours.lights(0, 'Moonblast')).toBe(rose + 1500);
+  expect(ours.lights(0, 'Hydro Pump'), 'more than one fast move short').toBe(undefined);
+
+  ours.pause();
+  show([39 / 45, 39 / 50]);
+  expect(ours.lights(0, 'Close Combat'), 'the fight having stood still since').toBe(undefined);
 });
 
 /**

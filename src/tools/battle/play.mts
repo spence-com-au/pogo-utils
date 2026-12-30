@@ -80,6 +80,9 @@ export interface Choices {
    */
   best?: number;
 
+  /** Whether the button worth throwing is about to light, and so no fast move is to be begun ahead of its tap. */
+  lighting?: boolean;
+
   /** Whether a shield offered is taken: declined, the prompt is left to run out. */
   shield?: boolean;
 
@@ -480,6 +483,7 @@ export class Player {
     {
       ready = [],
       best,
+      lighting = false,
       shield = true,
       minigame = false,
       card = this.#taps.switch,
@@ -596,6 +600,10 @@ export class Player {
         this.#found !== undefined && this.#found.to - this.#found.from >= BUBBLES_MS && now - this.#found.to >= OVER_MS;
 
       if (this.#minigame && bubbles && (this.#found || begun)) {
+        return { kind: 'wait' };
+      }
+
+      if (lighting && !this.#minigame) {
         return { kind: 'wait' };
       }
 

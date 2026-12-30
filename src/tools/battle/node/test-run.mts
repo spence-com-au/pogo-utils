@@ -419,11 +419,11 @@ export function sneaking(
 export const unnamed = () => painted(xerneas(), [20, 26, 30], [0, 1.85, 1, 802 / 360]);
 
 /**
- * Xerneas, its card read as Geomancy, fights Garchomp for 3s and goes on to `after`'s `next`: the phone's strokes, and
- * every status told, with the screen it was told on and our energy as counted.
+ * Xerneas, its card read as Geomancy, fights Garchomp for 3s and goes on to `after`'s `next`: the phone's strokes and
+ * the scenes it moved on to, and every status told, with the screen it was told on and our energy as read.
  */
 export async function fightThen(after: Record<string, Scene>) {
-  const { phone, clock, strokes } = scripted(
+  const { phone, clock, strokes, visits } = scripted(
     { ...masterParty(), fight: { frame: xerneas(), lasts: { ms: 3000, to: 'next' } }, ...after },
     'party',
   );
@@ -438,7 +438,7 @@ export async function fightThen(after: Record<string, Scene>) {
     },
   });
 
-  return { strokes, told };
+  return { strokes, told, visits };
 }
 
 /**
@@ -566,7 +566,7 @@ export const RED = [230, 106, 96];
  * Xerneas against Garchomp as in `run-baits.test.mts`'s test of a lit move going once our energy fills the move held
  * for too late, our grey Poké Ball painted red.
  */
-const xerneas = () =>
+export const xerneas = () =>
   painted(fixture('battle-pixel8-xerneas-super-effective'), [200, 60, 60], [15 / 360, 69 / 360, 30 / 360, 82 / 360]);
 
 /**

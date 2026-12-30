@@ -353,7 +353,13 @@ gaps safely.
 
 ### Fast moves
 
-It swipes for fast moves continuously, about six a second, so no turn goes unused.
+It swipes for fast moves continuously, about six a second, so no turn goes unused, but for the moment before the button
+of the throw chosen lights. A swipe landing between the light and the tap, 0.25s behind it, starts another fast move,
+and the throw waits that out: 3 of 20 lit buttons waited 1.5s more so in five recorded battles, and one of those throws
+never went, the opponent's coming first. So where [our energy](#our-energy) is one fast move short of the cost, nothing
+is swiped from 0.3s before that fast move should light the button until the tap, or until 0.3s after if it does not
+([`throws.mts`](throws.mts)'s `LIGHTS_MS`). It should light one fast move on from when our energy last rose, so the
+first after the fight has stood still is not foreseen.
 
 ### Our energy
 

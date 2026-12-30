@@ -949,6 +949,10 @@ export class OurEnergy {
   #from: object | undefined;
   #pending: { energy: number; since: number } | undefined;
 
+  // The energy last read since the fight last stood still, and when it rose there as our last fast move landed.
+  #level: number | undefined;
+  #rose: number | undefined;
+
   /** `fast` is each slot's fast move, as its card's panel was read, in party order. */
   constructor(data: GameData, fast: readonly (string | null | undefined)[]) {
     this.#data = data;
@@ -998,11 +1002,18 @@ export class OurEnergy {
     }
 
     this.#held.set(slot, read);
+
+    if (this.#level === undefined || Math.abs(read - this.#level) > READ_WITHIN) {
+      this.#rose = landed && this.#level !== undefined ? at : undefined;
+      this.#level = read;
+    }
   }
 
-  /** Anything the fight stands still for: no reading across it agrees with one before it. */
+  /** Anything the fight stands still for: no fast move lands in it, and none is timed across it. */
   pause(): void {
     this.#pending = undefined;
+    this.#level = undefined;
+    this.#rose = undefined;
   }
 
   /** `slot` threw `move`: what it had, less the move's cost. */
@@ -1018,6 +1029,19 @@ export class OurEnergy {
     return fast && move && move.turns > 0
       ? { energy: Math.round(this.#held.get(slot) ?? 0), fast, gain: move.energy }
       : null;
+  }
+
+  /**
+   * When the fast move under way lights `move`'s button, in milliseconds, or undefined where it will not or cannot be
+   * told: a fast move after our energy last rose, one landing each time one takes while we swipe without a break.
+   */
+  lights(slot: number, move: string): number | undefined {
+    const estimate = this.estimate(slot);
+    const short = estimate ? costOf(this.#data, move) - estimate.energy : 0;
+
+    return estimate && this.#rose !== undefined && short > 0 && short <= estimate.gain + READ_WITHIN
+      ? this.#rose + (this.#data.combat[estimate.fast]?.turns ?? 0) * TURN_MS
+      : undefined;
   }
 }
 

@@ -54,6 +54,14 @@ test('swipes through the fight, clear of the bench and the charged-move buttons'
   }
 });
 
+test('swipes for no fast move while the button worth throwing is about to light, but pops bubbles all the same', () => {
+  const player = new Player(SIZE);
+
+  expect(player.next('battle', 0, { lighting: true })).toEqual({ kind: 'wait' });
+  expect(player.next('battle', 33).kind).toBe('swipe');
+  expect(player.next('playing', 66, { minigame: true, lighting: true }).kind).toBe('swipe');
+});
+
 test('touches nothing through a charged move under way that is not ours, and fights once the buttons are back', () => {
   const actions = play(['battle', ...Array<FrameKind>(30).fill('playing'), 'battle']);
 
