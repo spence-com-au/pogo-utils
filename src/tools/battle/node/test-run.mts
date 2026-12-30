@@ -352,6 +352,16 @@ export function pasted(
   return { ...image, data };
 }
 
+/** `image` with the rows of pixels from `from` to `to`, in widths, cut out and everything below drawn up over them. */
+export function cut(image: Image, from: number, to: number): Image {
+  const data = image.data.slice();
+  const [start, end] = [from, to].map((widths) => Math.round(widths * image.width) * image.width * 4);
+
+  data.copyWithin(start ?? 0, end ?? 0);
+
+  return { ...image, data };
+}
+
 /** Where our first Poké Ball is on the Pixel 4 XL's frames, as a box for `painted`. */
 export const FIRST_BALL = [0.045, 0.19, 0.071, 0.215];
 
@@ -422,8 +432,8 @@ export const unnamed = () => painted(xerneas(), [20, 26, 30], [0, 1.85, 1, 802 /
 
 /**
  * Xerneas, its card read as Geomancy, fights Garchomp for 3s, a Team Leader's unless `options` say otherwise, and goes
- * on to `after`'s `next`: the phone's strokes and the scenes it moved on to, and every status told, with the screen it
- * was told on, our energy as read and the throw chosen.
+ * on to `after`'s `next`: the phone's strokes and the scenes it moved on to, every event told, and every status, with
+ * the screen it was told on, our energy as read and the throw chosen.
  */
 export async function fightThen(after: Record<string, Scene>, options: Partial<Options> = {}) {
   const mode: Mode = { mode: 'training', leader: 'blanche', league: 'master' };
@@ -446,7 +456,7 @@ export async function fightThen(after: Record<string, Scene>, options: Partial<O
     },
   });
 
-  return { strokes, told, visits };
+  return { strokes, told, visits, events: report.events };
 }
 
 /**

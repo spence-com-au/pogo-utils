@@ -8,9 +8,11 @@ import { type Point } from './layout.mts';
 import { type Mode } from './menus.mts';
 import {
   battleAndBack,
+  cut,
   DATA,
   fightThen,
   fixture,
+  masterParty,
   minigameNoneFainted,
   OCR_MS,
   painted,
@@ -19,6 +21,7 @@ import {
   recorder,
   type Scene,
   scripted,
+  SELECTION,
   ULTRA,
   unnamed,
   withSpecies,
@@ -70,15 +73,20 @@ const XERNEAS_LIT = 'charged-pixel8-xerneas-not-very-effective';
  * under them, from a frame that shows Moonblast's too.
  */
 function filled(energy: number) {
-  const disc = (x: number, cost: number) => {
-    const foot = 802 / 360 - 0.2315 + 0.0764;
-
-    return [x - 0.08, foot - (energy / cost) * 0.1528, x + 0.08, foot];
-  };
-
-  const discs = painted(painted(xerneas(), [200, 120, 190], disc(0.31, 50)), [190, 60, 80], disc(0.69, 45));
+  const discs = painted(
+    painted(xerneas(), [200, 120, 190], disc(0.31, energy, 50)),
+    [190, 60, 80],
+    disc(0.69, energy, 45),
+  );
 
   return pasted(discs, fixture(XERNEAS_LIT), [0, 745 / 360, 1, 802 / 360]);
+}
+
+/** What `energy` fills of a Pixel 8 Pro's button at `x`, its move costing `cost`, as a box for `painted`. */
+function disc(x: number, energy: number, cost: number) {
+  const foot = 802 / 360 - 0.2315 + 0.0764;
+
+  return [x - 0.08, foot - (energy / cost) * 0.1528, x + 0.08, foot];
 }
 
 const GBL: Mode = { mode: 'gbl', league: 'master' };
@@ -196,6 +204,49 @@ test('stops swiping for a button about to light that is not the one chosen', asy
   expect(fought.told.findLast(({ screen }) => screen === 'battle')?.throwing).toBe('Moonblast');
   expect(Math.max(...swipesAt('filling', fought))).toBeLessThan(900);
   expect(Math.min(...swipesAt('lit', fought))).toBeLessThan(200);
+});
+
+/**
+ * Xerneas with one button, in the middle, at `energy` of Close Combat's 45, or lit without: Shadow Sneak's off a Pixel
+ * 4 XL's frame, set on the same foot, whose label is no move of Xerneas's and so names none.
+ */
+function alone(energy?: number) {
+  const middle = [0.38, 802 / 360 - 0.34, 0.62, 802 / 360 - 0.14];
+  const sneak = fixture('charged-shadow-sneak');
+  const above = xerneas().data.subarray(0, (802 - sneak.height) * sneak.width * 4);
+  const footed = { ...sneak, height: 802, data: new Uint8Array([...above, ...sneak.data]) };
+  const lit = pasted(xerneas(), footed, [0, 1.85, 1, 802 / 360]);
+
+  return energy === undefined
+    ? lit
+    : painted(painted(lit, [40, 44, 52], middle), [190, 60, 80], disc(0.499, energy, 45));
+}
+
+/**
+ * Our move's label can take seconds to be read once one is sent in, five for Zamazenta in a recorded GBL battle. A card
+ * whose second charged move is locked says which move the one button is until then. Palkia's card, which leads, stands
+ * for Xerneas's.
+ */
+test('goes by the one move on our card until its button’s label is read', async () => {
+  const locked = cut(fixture('menu-pixel8-held-xerneas'), 0.4035, 0.5375);
+  const { select0, found0 } = masterParty();
+  const fought = await fightThen(
+    {
+      select0: { frame: fixture('menu-pixel8-selection'), ...select0, search: [{ text: '716&cp4673', to: 'found0' }] },
+      found0: { frame: fixture('menu-pixel8-search-palkia'), ...found0, hold: { at: SELECTION.first, shows: locked } },
+      fight: { frame: alone(13), lasts: { ms: 3000, to: 'next' } },
+      next: { frame: alone(26), lasts: { ms: 1500, to: 'filling' } },
+      filling: { frame: alone(39), lasts: { ms: 1500, to: 'lit' } },
+      lit: { frame: alone(), tap: { at: [0.499, 0.895], to: 'minigame' } },
+      minigame: minigameNoneFainted(),
+    },
+    { mode: GBL, icons: withSpecies({ Palkia: 'Xerneas' }) },
+  );
+
+  expect(fought.told.map(({ energy }) => energy)).toContain(39);
+  expect(Math.max(...swipesAt('filling', fought))).toBeLessThan(900);
+  expect(swipesAt('lit', fought)).toEqual([]);
+  expect(fought.events).toContainEqual(expect.stringMatching(/^own: threw Close Combat/));
 });
 
 /**

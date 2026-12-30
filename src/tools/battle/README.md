@@ -385,6 +385,10 @@ one is times the cost is our energy ([`recognise.mts`](recognise.mts)'s `buttonF
 - **Settled at each throw** of ours, at what is left after the move's own cost, until the buttons are back.
 - **Kept per card**, across a switch, as a Pokémon keeps its energy on the bench.
 
+The move under a button is the one its label names. Until a label is read, which can take seconds once ours is sent in,
+a card whose second charged move is locked gives its only move for the one button (`outOf` in [`hud.mts`](hud.mts)). A
+card of two moves waits for its labels, the panel not saying which button is whose.
+
 It is shown under our HP bar, as the opponent's is under theirs, as `energy 45 by Geomancy`. A card whose fast move
 wasn't read shows none, what each one gains being unknown, and plays without it.
 

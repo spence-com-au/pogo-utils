@@ -12,7 +12,7 @@ import { type Matchup } from './energy.mts';
 import { type Health } from './health.mts';
 import { type Point } from './layout.mts';
 import { type Card } from './party.mts';
-import { buttonFill, type FrameKind } from './recognise.mts';
+import { buttonFill, type FrameKind, LAYOUTS } from './recognise.mts';
 import { type Reporter } from './reporter.mts';
 import { type Clock, type Reads } from './run.mts';
 import { activeOf, type Shown } from './strategy.mts';
@@ -225,6 +225,15 @@ export interface Out {
   slot: number | undefined;
   ours: Card['moves'];
 
+  /**
+   * Our charged moves by their buttons' x, as the HUD's labels name them. Until a label is read, a card whose second
+   * charged move is locked gives its only one for the button in the middle: labels can take seconds to be read once
+   * ours is sent in, five for Zamazenta in a recorded GBL battle. Not while a switch of ours is still to be judged,
+   * when the one out may yet be the one before. Never put in `Battle.seen`, whose moves tell which slot is out: the
+   * card's own would bear out whichever slot it was taken from.
+   */
+  moves: ReadonlyMap<number, string>;
+
   /** Each side's species and the types its icons show, and with their CPs and the league's cap, the matchup. */
   us: Shown;
   them: Shown;
@@ -239,6 +248,9 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
   const ourCard = slot === undefined ? undefined : party[slot];
   const own = battle.seen.own ?? ourCard?.species ?? null;
   const ours = ourCard && (battle.seen.own === null || battle.seen.own === ourCard.species) ? ourCard.moves : undefined;
+  const only = ours?.locked && ours.charged.length === 1 && !battle.bench.switching ? ours.charged[0] : undefined;
+  const moves =
+    battle.seen.moves.size === 0 && only !== undefined ? new Map([[LAYOUTS[0][0], only]]) : battle.seen.moves;
   const us = { species: own, types: battle.seen.ownTypes };
   const them = { species: battle.seen.opponent, types: battle.seen.opponentTypes };
   const facing: Matchup = {
@@ -247,7 +259,7 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
     cap: cap ?? null,
   };
 
-  return { slot, ours, us, them, facing };
+  return { slot, ours, moves, us, them, facing };
 }
 
 /**
@@ -258,7 +270,7 @@ export function countEnergy(
   battle: Battle,
   frameKind: FrameKind,
   bars: Health | undefined,
-  { slot, ours, facing }: Out,
+  { slot, ours, moves, facing }: Out,
   frame: Image,
   ready: readonly Point[],
   clock: Clock,
@@ -295,8 +307,8 @@ export function countEnergy(
 
     // The buttons are the one out's, whose card's moves are ours.
     if (slot !== undefined && ours) {
-      const xs = [...battle.seen.moves.keys()];
-      const buttons = [...battle.seen.moves].map(([x, move]) => ({
+      const xs = [...moves.keys()];
+      const buttons = [...moves].map(([x, move]) => ({
         move,
         fill: buttonFill(frame, x, xs),
         lit: ready.some(([at]) => at === x),
