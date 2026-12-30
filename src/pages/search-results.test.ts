@@ -395,6 +395,7 @@ test('a search that neither the export nor the game can run says what to take ou
         local,
         canCopy: !local,
         onPast() {},
+        rows: ROWS,
         data: DATA,
         judge: JUDGE,
       }),
@@ -492,6 +493,7 @@ test('a search changed with no export to show an opened Pokémon from takes over
       local: false,
       canCopy: true,
       onPast() {},
+      rows: null,
       data: null,
       judge: null,
     });
@@ -530,6 +532,7 @@ test('with no export open, or none that can be read, Search names the button tha
         local: false,
         canCopy: true,
         onPast() {},
+        rows: null,
         data: null,
         judge: null,
       }),

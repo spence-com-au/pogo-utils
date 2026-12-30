@@ -22,7 +22,7 @@ import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, inLine, ivTotal, quoted, tagged, type Answer } from './atoms.js';
 import { maybeCostumed } from './costumes.js';
-import { remembered, starts, startsAsWritten, startsSpecies } from './kinds.js';
+import { remembered, starts, startsAsWritten, startsWord } from './kinds.js';
 import { dexOf } from './species.js';
 import { IDS_BY_TERM, NO_SECOND_MOVE, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -914,7 +914,7 @@ export function judging({ rows, data, now }: Collection) {
 
   function naming(text: string) {
     const species = reaching(text)?.species;
-    const beginsSpecies = remembered((name) => startsSpecies(name, text));
+    const beginsSpecies = remembered((name) => startsWord(name, text));
 
     // The start of a species' name, of a later word in it or of a nickname, or the whole of a tag's, where `#`
     // completes one. The export names every tag, so a tag only ever adds a yes.

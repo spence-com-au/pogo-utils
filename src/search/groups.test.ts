@@ -339,6 +339,14 @@ test('a background with the name of a costume says it is one, where a group in t
   ]);
 
   expect(names([dressed, shown], ['costume'])).toEqual(['GO Wild Area 2026 ×1', 'No costume ×1']);
+
+  // The country, the one word after a background's, stays as it is.
+  const inJapan = [dressed, shown].map((one): Row => ({ ...one, country: 'Japan' }));
+
+  expect(names(inJapan, ['costume', 'background', 'country'])).toEqual([
+    'GO Wild Area 2026 · Japan ×1',
+    'GO Wild Area 2026 background · Japan ×1',
+  ]);
 });
 
 test('what the export cannot settle is a group of its own rather than a guess', () => {
@@ -542,6 +550,25 @@ test('groups the order leaves level go no form, costume or background first, the
     'Raichu · Barcelona City Safari 2023 ×1',
     'Alolan Raichu ×1',
     'Raichu ×1',
+  ]);
+});
+
+test('Country groups by where it was caught, with those that have no place in one of their own', () => {
+  expect(cards(['country'], 'count')).toEqual([
+    'Unknown country ×8',
+    'Australia ×1',
+    'Spain ×1',
+    'United Kingdom ×1',
+    'United States ×1',
+  ]);
+
+  // The country is on every card, there being no ordinary one, and orders those the sort leaves level.
+  const pikachu = ['Spain', 'Japan', null].map((country, at): Row => ({ ...row(1), index: 20 + at, country }));
+
+  expect(groupsOf(pikachu, ['species', 'country'], 'number').map(card)).toEqual([
+    'Pikachu · Japan ×1',
+    'Pikachu · Spain ×1',
+    'Pikachu · Unknown country ×1',
   ]);
 });
 

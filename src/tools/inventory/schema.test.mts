@@ -210,7 +210,7 @@ test('the last Mega Evolution and when it ends have to be there, each a number',
 
 test('an optional Mon field is checked when present, left alone when absent', () => {
   const absent = sample();
-  (absent.pokemons as Bag[])[0] = drop(firstMon(absent), ['originDetail', 'originEvents']);
+  (absent.pokemons as Bag[])[0] = drop(firstMon(absent), ['originDetail', 'originEvents', 'capturedS2CellId']);
   expect(pathFor(absent)).toBeNull();
 
   const bad = sample();
@@ -222,6 +222,7 @@ test('every optional Mon field is held to its type when present', () => {
   const retyped: [string, unknown, string][] = [
     ['originEvents', ['EVENT', 7], '[1]'],
     ['originEvents', 'EVENT', ''],
+    ['capturedS2CellId', 6848613406590631936, ''],
     ['megaEvolvedForms', [1, 'MEGA'], '[1]'],
     ['megaEvolvedForms', 1, ''],
     ['preBoostedCp', '500', ''],
@@ -257,8 +258,8 @@ test('breadMoves is a list of Max moves, each a kind and a level by number', () 
   expect(pathFor(unlevelled)).toBe('$.pokemons[0].breadMoves[0].moveLevel');
 });
 
-test('originDetail, the Trainer Battles and the trainer it was traded from may each be null', () => {
-  for (const field of ['originDetail', 'pvpCombatStats', 'originalOwnerNickname']) {
+test('originDetail, the Trainer Battles, the trainer it was traded from and where it was caught may each be null', () => {
+  for (const field of ['originDetail', 'pvpCombatStats', 'originalOwnerNickname', 'capturedS2CellId']) {
     const asNull = sample();
     firstMon(asNull)[field] = null;
     expect(pathFor(asNull)).toBeNull();

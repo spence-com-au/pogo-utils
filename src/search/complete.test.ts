@@ -44,7 +44,7 @@ import {
   type Completion,
   type Owned,
 } from './complete.js';
-import { inForm, startsSpecies, text as textNeedle } from './kinds.js';
+import { inForm, startsWord, text as textNeedle } from './kinds.js';
 import { PUNCTUATION, read } from './parse.js';
 import { copiesAs } from './query.js';
 import { SPECIES_NAMES } from './species.js';
@@ -55,6 +55,7 @@ import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys as linkSort, treeOf } from '../testing/search.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
+import { NAMES } from '../tools/inventory/country.mts';
 
 /** The rows a word is offered, as what each writes. */
 const writes = (typed: string) => completions(typed).map((row) => row.writes);
@@ -259,6 +260,13 @@ test('no two rows share a kind and a label, which is what the list tells them ap
 
 test('the rows leading with the word come first, then the species, then the rest', () => {
   expect(writes('dra').slice(0, 6)).toEqual(['dragon', '<dragon', '>dragon', '@dragon', 'dratini', '+dratini']);
+
+  // A term typed whole goes ahead of what else starts with it, as Country Caught does with `count`.
+  expect(writes('count').slice(0, 2)).toEqual(['count', 'country()']);
+
+  // Mega Level is only the start of a term, so it waits behind the two that are whole.
+  expect(writes('mega').slice(0, 3)).toEqual(['megaevolve', 'megaraid', 'mega']);
+  expect(writes('rock').slice(0, 2)).toEqual(['rock', 'rocket']);
 
   // A text that starts with the word goes ahead of one with a later word that does.
   expect(writes('a').slice(0, 2)).toEqual(['adventureeffect', 'background']);
@@ -708,13 +716,14 @@ test('a species atom is offered the species, and taking one closes the atom with
   });
 });
 
-test('the atoms that look for a costume, a form, a nickname, a tag, an event, a ball or a background are offered what the export holds', () => {
+test('the atoms that look for a costume, a form, a nickname, a tag, a country, an event, a ball or a background are offered what the export holds', () => {
   const owned = ownedBy([
     {
       costume: ['Gofest 2026 Cap Red'],
       form: null,
       nickname: 'Great PvP',
       tags: ['Keepers'],
+      country: 'Australia',
       events: ['gofest2026', 'gofest2026_tag'],
       ball: 'Great Ball',
       backgroundName: 'Season 19 2025',
@@ -724,6 +733,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
       form: 'Alola',
       nickname: '',
       tags: ['Trade', 'Keepers'],
+      country: 'United Kingdom',
       events: ['gofest2026'],
       ball: 'Poké Ball',
       backgroundName: 'Barcelona City Safari 2023',
@@ -733,6 +743,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
       form: 'Alola',
       nickname: 'pvp: ultra',
       tags: [],
+      country: 'United Kingdom',
       events: ['community_day_snivy_event_name'],
       ball: 'Poké Ball',
       backgroundName: 'Barcelona City Safari 2023',
@@ -744,11 +755,21 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
       form: 'Origin',
       nickname: null,
       tags: ['PvP:Great'],
+      country: null,
       events: [],
       ball: 'none',
       backgroundName: null,
     },
-    { costume: null, form: null, nickname: null, tags: [], events: [], ball: null, backgroundName: null },
+    {
+      costume: null,
+      form: null,
+      nickname: null,
+      tags: [],
+      country: null,
+      events: [],
+      ball: null,
+      backgroundName: null,
+    },
   ] as unknown as Parameters<typeof ownedBy>[0]);
 
   // The one on the most Pokémon first, and an empty nickname is none, as are no ball and one past the table.
@@ -758,6 +779,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
     shown: new Map([['Origin', new Set(['Origin Forme'])]]),
     nickname: ['Great PvP', 'pvp: ultra'],
     tag: ['Keepers', 'PvP:Great', 'Trade'],
+    country: ['United Kingdom', 'Australia'],
     event: ['GO Fest 2026', 'Community Day Snivy'],
     ball: ['Poké Ball', 'Great Ball'],
     background: ['Barcelona City Safari 2023', 'Season 19 2025'],
@@ -803,6 +825,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
     form: null,
     nickname: null,
     tags: [],
+    country: null,
     events: [],
     ball: null,
     backgroundName: null,
@@ -876,9 +899,10 @@ test('with no export open, the atoms are offered every costume, form, ball and b
   expect(possible(DATA, read('pikachu').tree).background).toEqual(owned.background);
   expect(labels('background(barcelona|)')).toEqual(['Barcelona City Safari 2023']);
 
-  // Only an export names nicknames, tags and events, and the costumes and forms wait for the game master.
+  // Only an export names nicknames, tags, countries and events, and the costumes and forms wait for the game master.
   expect(labels('nickname(|')).toEqual([]);
   expect(labels('tag(|')).toEqual([]);
+  expect(labels('country(|')).toEqual([]);
   expect(labels('event(|')).toEqual([]);
   expect(possible(null)).toEqual({ costume: [], form: [], shown: new Map(), ball: owned.ball, background: [] });
 });
@@ -1329,7 +1353,7 @@ test('a term or a buddy level typed by its name in the list is read as its row',
     // No species would be found by one read as a name, so none is out of reach.
     if (!IDS_BY_TERM.has(label.toLowerCase())) {
       expect(
-        SPECIES_NAMES.filter((name) => startsSpecies(name, label)),
+        SPECIES_NAMES.filter((name) => startsWord(name, label)),
         label,
       ).toEqual([]);
     }
@@ -2280,6 +2304,62 @@ test('a name is offered in quotes too where its atom, comparing as it searches, 
   expect(labels('tag(|', { tag: ['🔥', 'Keep', '🔥🔥'] })).toEqual(['🔥', 'Only "🔥"', 'Keep', '🔥🔥']);
 });
 
+test('a country is offered where its atom finds it, by an everyday name as well', () => {
+  const country = ['United States', 'Australia', 'Ukraine', 'United Kingdom', 'Russia', 'South Korea'];
+  const labels = (text: string, owned: Owned = { country }) => everyAt(text, owned).map((row) => row.label);
+
+  expect(labels('country(|')).toEqual(country);
+  expect(labels('country(u|')).toEqual(['United States', 'Ukraine', 'United Kingdom']);
+  expect(labels('country(us|')).toEqual(['United States']);
+  expect(labels('country(uk|')).toEqual(['United Kingdom']);
+  expect(labels('country(korea|')).toEqual(['South Korea']);
+  expect(labels('country(stral|')).toEqual([]);
+  expect(take('country(uk|)', 'United Kingdom', { country })).toBe('country(United Kingdom)|');
+
+  // One whose name starts a word of another's is offered alone too.
+  const guineas = { country: ['Papua New Guinea', 'Guinea', 'Niger', 'Nigeria'] };
+
+  expect(labels('country(|', guineas)).toEqual([
+    'Papua New Guinea',
+    'Guinea',
+    'Only "Guinea"',
+    'Niger',
+    'Only "Niger"',
+    'Nigeria',
+  ]);
+  expect(labels('country("ni|', guineas)).toEqual(['Only "Niger"', 'Only "Nigeria"']);
+});
+
+test('a country’s rows find the Pokémon they say, whatever is typed of one', () => {
+  const country = [...new Set(NAMES.values())];
+  const [row] = ROWS;
+
+  if (!row) {
+    throw new Error('the fixture has no Pokémon');
+  }
+
+  const found = (value: string) => {
+    const { tree, error } = read(`country(${value}`);
+
+    return error ?? country.filter((name) => tree && JUDGE(tree, { ...row, country: name }) === 'yes');
+  };
+
+  // In quotes each finds itself and no other.
+  for (const { label, writes: value } of everyAt('country("|', { country })) {
+    expect([label, found(value)]).toEqual([label, [label.slice('Only "'.length, -1)]]);
+  }
+
+  // What is offered for a part of a name, or an everyday one, is what the atom finds by it.
+  for (const typed of ['uk', 'us', 'usa', 'america', 'uae', 'turkey', 'korea', 'guinea', 'st', 'island', 'a']) {
+    const offered = everyAt(`country(${typed}|`, { country }).filter(({ label }) => !label.startsWith('Only'));
+
+    expect([typed, offered.map(({ label }) => label).toSorted()]).toEqual([
+      typed,
+      [found(`${typed})`)].flat().toSorted(),
+    ]);
+  }
+});
+
 test('a regional form is offered whichever way its region is typed', () => {
   const owned: Owned = { form: ['N', 'Alola', 'Galarian', 'Paldea Aqua'] };
   const labels = (text: string) => everyAt(text, owned).map((row) => row.label);
@@ -2442,7 +2522,7 @@ test('every row for a name of nothing but signs finds it, and one in quotes find
 });
 
 test('two nicknames that differ only by a quote at their end are one name in an export', () => {
-  const blank = { costume: null, form: null, tags: [], events: [], ball: null, backgroundName: null };
+  const blank = { costume: null, form: null, tags: [], country: null, events: [], ball: null, backgroundName: null };
   const owned = ownedBy(
     ['"Ace', '"Ace"', 'ace', '"Ace" Jr'].map((nickname) => ({ ...blank, nickname })) as unknown as Parameters<
       typeof ownedBy

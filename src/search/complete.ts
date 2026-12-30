@@ -10,8 +10,8 @@
  * row said beside it rather than over a run of them: headings over a list that is a handful of rows long were most of
  * what there was to read. A kind is among them where the word starts one in its name, and opens its rows as well. And a
  * caret between an atom's brackets is offered values for it: the species for `species(…)` and `family(…)`, and the
- * costumes, forms, nicknames, tags, events, balls and backgrounds of the reader's own export for the seven atoms that
- * look for those. Where the rest of the query has to hold as well, those come from the Pokémon it finds, so
+ * costumes, forms, nicknames, tags, countries, events, balls and backgrounds of the reader's own export for the eight
+ * atoms that look for those. Where the rest of the query has to hold as well, those come from the Pokémon it finds, so
  * `species(unown) & form(` is offered Unown's letters and no other form (`restOf`). With no export open, the costumes
  * and forms the game master has are offered in their place, narrowed the same way where it can say which a part of the
  * query rules out, and every ball and background (`possible`).
@@ -26,6 +26,7 @@ import { titleSpellings, wornSpellings, wornTitles } from './costumes.js';
 import {
   among,
   atomValue,
+  countryName,
   folded,
   inForm,
   readings,
@@ -34,7 +35,7 @@ import {
   starts,
   startsAsWritten,
   startsShown,
-  startsSpecies,
+  startsWord,
   text as textNeedle,
 } from './kinds.js';
 import { eventTitle } from './events.js';
@@ -117,9 +118,9 @@ const LIMIT = 8;
 
 /**
  * How many nicknames and species an atom's brackets are offered: typing on narrows both, and an export can hold
- * hundreds of nicknames and the dex holds a thousand species. The costumes, forms, tags, events and balls are offered
- * all, the list being the only place a reader sees which of them their export holds, and the rarest, which they are
- * least able to recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
+ * hundreds of nicknames and the dex holds a thousand species. The costumes, forms, tags, countries, events and balls
+ * are offered all, the list being the only place a reader sees which of them their export holds, and the rarest, which
+ * they are least able to recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
  */
 const MANY = 50;
 
@@ -301,6 +302,7 @@ const ATOM_KINDS: Readonly<Record<string, string>> = {
   defense: RANGES_KIND,
   stamina: RANGES_KIND,
   caught: 'origin',
+  country: 'origin',
   event: 'origin',
   ball: 'origin',
   background: 'background',
@@ -493,26 +495,32 @@ const texts = ({ row, aliases }: Entry) =>
   [row.writes, row.label, ...(aliases ?? [])].map((text) => text.toLowerCase());
 
 /**
- * How near the front an entry goes for what was typed: 0 where a text it answers to starts with it and its label has it
- * too, 1 where only a text does, 2 where the first word of one does, 3 where a later word does and 4 where it is only
- * somewhere inside. A word starts after a space or an operator's mark, so the `<` of `<dragon` does not hide the word
- * behind it. `gen` then offers Gen 1 ahead of Unknown, which writes `genderunknown`, `dra` all four Dragon terms ahead
- * of any later word, and `raid` Remote Raid ahead of a label carrying the letters inside a word.
+ * How near the front an entry goes for what was typed: 0 where it writes exactly that, 1 where it does but still wants
+ * a value, or where a text it answers to starts with it and its label has it too, 2 where only a text does, 3 where the
+ * first word of one does, 4 where a later word does and 5 where it is only somewhere inside. A word starts after a
+ * space or an operator's mark, so the `<` of `<dragon` does not hide the word behind it. `count` then offers Quantity,
+ * which writes it, no later than Country Caught, `mega` Can Mega Evolve no later than Mega Level, which wants a number,
+ * `gen` Gen 1 ahead of Unknown, which writes `genderunknown`, `dra` all four Dragon terms ahead of any later word, and
+ * `raid` Remote Raid ahead of a label carrying the letters inside a word.
  */
 function rank(entry: Entry, sought: string) {
+  if (entry.row.writes === sought) {
+    return entry.wants === undefined ? 0 : 1;
+  }
+
   const all = texts(entry);
 
   if (all.some((text) => text.startsWith(sought))) {
-    return entry.row.label.toLowerCase().includes(sought.replace(/^[<>@+#]/, '')) ? 0 : 1;
+    return entry.row.label.toLowerCase().includes(sought.replace(/^[<>@+#]/, '')) ? 1 : 2;
   }
 
   const worded = all.map((text) => text.split(/[\s<>@+#]+/).filter((word) => word !== ''));
 
   if (worded.some(([first]) => first?.startsWith(sought))) {
-    return 2;
+    return 3;
   }
 
-  return worded.flat().some((word) => word.startsWith(sought)) ? 3 : 4;
+  return worded.flat().some((word) => word.startsWith(sought)) ? 4 : 5;
 }
 
 /**
@@ -540,7 +548,7 @@ export function completions(typed: string, owned: Owned = {}): Completion[] {
   const matched = [...CATALOGUE, ...(sought.length < SHORTEST ? [] : KIND_ENTRIES)]
     .filter(({ row, aliases }) => wanted(sought, { label: row.label, term: row.writes, aliases }))
     .map((entry) => ({ row: entry.row, rank: rank(entry, sought) }))
-    .filter(({ row, rank: at }) => row.opens === undefined || at < 4)
+    .filter(({ row, rank: at }) => row.opens === undefined || at < 5)
     .sort((a, b) => a.rank - b.rank);
 
   const ranked = (from: number, to: number) =>
@@ -568,14 +576,14 @@ export function completions(typed: string, owned: Owned = {}): Completion[] {
   const leading = (leads: boolean) => names.filter((one) => one.leads === leads).map(({ row }) => row);
 
   const rows: Completion[] = [
-    ...ranked(0, 2),
+    ...ranked(0, 3),
     ...namedSpans(sought),
     ...tagRows,
     ...species.filter(({ label }) => starts(label, sought)),
     ...leading(true),
-    ...ranked(3, 3),
-    ...species.filter(({ label }) => !starts(label, sought)),
     ...ranked(4, 4),
+    ...species.filter(({ label }) => !starts(label, sought)),
+    ...ranked(5, 5),
     ...leading(false),
   ];
 
@@ -628,10 +636,10 @@ const called = (sought: string, owned: Owned): { row: Completion; leads: boolean
 
 /**
  * The names an atom's value can be completed from, beyond the species the dex always has: the costumes, forms,
- * nicknames, tags, events, balls and backgrounds in the reader's export, by the atom that looks for each, the ones on
- * the most Pokémon first, and the filters' names under `filter`, which the page adds as it has no export to come from.
- * Where the rest of the query narrows an atom, the species of the Pokémon it finds are under `species`, in place of the
- * dex.
+ * nicknames, tags, countries, events, balls and backgrounds in the reader's export, by the atom that looks for each,
+ * the ones on the most Pokémon first, and the filters' names under `filter`, which the page adds as it has no export to
+ * come from. Where the rest of the query narrows an atom, the species of the Pokémon it finds are under `species`, in
+ * place of the dex.
  */
 export interface Owned {
   readonly species?: readonly string[];
@@ -639,6 +647,7 @@ export interface Owned {
   readonly form?: readonly string[];
   readonly nickname?: readonly string[];
   readonly tag?: readonly string[];
+  readonly country?: readonly string[];
   readonly event?: readonly string[];
   readonly ball?: readonly string[];
   readonly background?: readonly string[];
@@ -713,6 +722,7 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
   shown: shownBy(rows),
   nickname: tally(rows.flatMap((row) => (row.nickname ? [row.nickname] : []))),
   tag: tally(rows.flatMap((row) => row.tags)),
+  country: tally(rows.flatMap((row) => (row.country === null ? [] : [row.country]))),
 
   // Each event by its event title, which finds it as its key does, and two keys titled alike are one name.
   event: tally(rows.flatMap((row) => row.events.map(eventTitle))),
@@ -797,7 +807,7 @@ const MARKED = /^[#@<>]/u;
  * costume, a family or a dex number, and leaves every other part unsure, which rules nothing out: `shiny` narrows
  * nothing, there being no Pokémon to say which are shiny. Parts are joined the way the judge joins them.
  *
- * A name is read as the species it finds (`startsSpecies`), there being no nicknames or tags to read it as:
+ * A name is read as the species it finds (`startsWord`), there being no nicknames or tags to read it as:
  * `pikachu & costume(` is offered Pikachu's costumes. A name that finds no species, such as `pvp`, could only be a
  * nickname or a tag, and narrows nothing.
  */
@@ -818,7 +828,7 @@ function allowing(rest: Node, guises: readonly Guise[]) {
 
   // The species a word finds, none where it finds no species.
   const speciesFound = remembered(
-    (name) => new Set(guises.flatMap(({ species }) => (startsSpecies(species, name) ? [species] : []))),
+    (name) => new Set(guises.flatMap(({ species }) => (startsWord(species, name) ? [species] : []))),
   );
 
   const familiesNamed = new Map<string, ReadonlySet<string>>();
@@ -921,8 +931,8 @@ function allowing(rest: Node, guises: readonly Guise[]) {
  * What an atom's value is offered from while no export is open: the costumes and forms of the guises the rest of the
  * query allows, in alphabetical order, every ball, Poké Ball first, and every background the game master names, which
  * the rest of the query never narrows, as a guise has no background. Where the rest rules a species out, the species
- * it allows as well, in dex order, in place of the whole dex. Nothing for nicknames, tags and events, which only an
- * export can name, nor for costumes, forms and backgrounds until the game master has loaded.
+ * it allows as well, in dex order, in place of the whole dex. Nothing for nicknames, tags, countries and events, which
+ * only an export can name, nor for costumes, forms and backgrounds until the game master has loaded.
  */
 export function possible(data: GameData | null, rest: Node | null = null): Owned {
   const every = data === null ? [] : guisesOf(data);
@@ -969,7 +979,8 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
  *
  * `findsAlone` is whether the value in quotes finds no other, without which an exact row would not find what it says.
  * An exact value is compared as `same` compares one, its signs, spaces and accents folded away, so `"Ace%"` finds
- * `~Ace%` as well. A tag is compared as written, so in quotes it finds itself alone.
+ * `~Ace%` as well. A tag is compared as written, so in quotes it finds itself alone, and so does a country, as no two
+ * share a name.
  *
  * Most species find no other, so `findsMore` walks all thousand of them for each row offered, on every key typed. The
  * names are therefore folded ahead of the checks, and `sameValue`, which is slower still, is asked only of a name the
@@ -980,6 +991,13 @@ function findingAmong(atom: string, names: readonly string[]) {
     return {
       findsMore: (name: string) =>
         names.some((other) => startsAsWritten(other, tagStart(name)) && sameValue(other) !== sameValue(name)),
+      findsAlone: () => true,
+    };
+  }
+
+  if (atom === 'country') {
+    return {
+      findsMore: (name: string) => names.some((other) => other !== name && startsWord(other, name)),
       findsAlone: () => true,
     };
   }
@@ -1039,9 +1057,22 @@ const formNames =
     ...[...(shown?.get(title) ?? [])].filter((name) => startsShown(name, folded(typed))),
   ];
 
-/** What each name of an atom is offered by while `typed` is what there is of one: itself, for most atoms. */
-const spellingsFor = (atom: string, typed: string, owned: Owned) =>
-  atom === 'form' ? formNames(typed, owned) : atom === 'costume' ? titleSpellings : (name: string) => [name];
+/**
+ * What each name of an atom is offered by while `typed` is what there is of one: itself, for most atoms. A country is
+ * offered by nothing where the atom would not find it, as Australia is not found by `us`.
+ */
+function spellingsFor(atom: string, typed: string, owned: Owned): (name: string) => readonly string[] {
+  switch (atom) {
+    case 'form':
+      return formNames(typed, owned);
+    case 'costume':
+      return titleSpellings;
+    case 'country':
+      return (name) => (startsWord(name, typed) ? [name] : []);
+    default:
+      return (name) => [name];
+  }
+}
 
 /**
  * The rows the value of an atom is offered, each closing the atom where it is still open and leaving the caret past
@@ -1058,10 +1089,11 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const kind = ATOMS.get(word.atom)?.label ?? word.atom;
   const typed = word.typed.trim();
   const quoting = /^["“”]/u.test(typed);
+  const sought = word.atom === 'country' ? countryName(atomValue(typed)) : atomValue(typed);
   const names = offeredFor(word.atom, owned);
   const wantsExact = ATOMS.get(word.atom)?.exact === true && word.atom !== 'filter';
   const { findsMore, findsAlone } = findingAmong(word.atom, names);
-  const spellings = spellingsFor(word.atom, typed, owned);
+  const spellings = spellingsFor(word.atom, sought, owned);
 
   const row = (value: string, label: string, help?: string): Completion => ({
     writes: word.closed ? value : `${value})`,
@@ -1074,7 +1106,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   // Two names written alike are offered once, the first met, as `distinct` keeps them in what an export holds.
   const offered = new Set<string>();
 
-  return nearestFirst(names, atomValue(typed), spellings)
+  return nearestFirst(names, sought, spellings)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
       const plain = atomValue(name);

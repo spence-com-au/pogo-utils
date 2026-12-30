@@ -7,6 +7,11 @@ const mocks = vi.hoisted(() => ({ gameData: vi.fn() }));
 
 vi.mock('./core/browser/fetch.js', () => ({ gameData: mocks.gameData }));
 
+// Every page reads the export kept from an earlier visit, so none of what reads one can load what only Search uses.
+vi.mock('@rapideditor/country-coder', () => {
+  throw new Error('reading an export loaded the borders');
+});
+
 const EXPORT = JSON.stringify({ account: { name: 'AshK' }, pokemons: [], tags: [] });
 
 let errors: ReturnType<typeof vi.spyOn>;

@@ -101,6 +101,7 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
   () => (['XXS', 'XS', 'average', 'XL', 'XXL'] as const).map((size) => ({ size })),
   () => (['none', ...Object.values(ORIGINS), 'stampcollection'] as const).map((origin) => ({ origin })),
   () => (['none', ...Object.values(BALLS)] as const).map((ball) => ({ ball })),
+  () => [null, 'Japan', 'United Kingdom'].map((country) => ({ country })),
   () => [
     { background: 'none', backgroundName: null, profileBackground: false },
     { background: 'location', backgroundName: 'Barcelona City Safari 2023', profileBackground: false },

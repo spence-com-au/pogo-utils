@@ -189,6 +189,15 @@ export interface Mon {
   originEvents?: readonly string[];
 
   /**
+   * Where it was caught, by the id of an [S2 cell](https://s2geometry.io/devguide/s2cell_hierarchy), and where its Egg
+   * was picked up for a hatched one: the six Eggs still unhatched in the user's export already have theirs. A traded
+   * Pokémon keeps the cell its first trainer caught it in. The id is a 64-bit number, which the export writes signed,
+   * so some are below 0. The cells are at level 10, about 9 km across, 20 or 30, and a Pokémon with no place, as 20 of
+   * the user's 13,429, has a 0.
+   */
+  capturedS2CellId?: string | null;
+
+  /**
    * The CP and the `additionalCpMultiplier` a Best Buddy has without its boost, filled in on the buddy alone while it
    * is out, and 0 on the rest. Out as the buddy, the user's Best Buddy Dialga at 40 read `cp` 4071 and an
    * `additionalCpMultiplier` that puts it at 41, beside a `preBoostedCp` of 4020 and a
@@ -373,6 +382,9 @@ export interface Raw {
 
   /** The event badges `originEvents` gave, the empty list for a Pokémon caught outside any event. */
   originEvents: readonly string[];
+
+  /** Where it was caught, as `Mon` has it, and null for an export that leaves it out. */
+  capturedS2CellId: string | null;
 
   /** The background's number in the game's `LocationCard` enum, 0 for none. */
   locationCard: number;
@@ -634,6 +646,14 @@ export interface Row {
    * export that leaves `originDetail` out — and null for a case past `ORIGINS`, a kind of catch newer than the table.
    */
   origin: Origin | 'none' | null;
+
+  /**
+   * The country it was caught in, or its Egg was picked up in for a hatched one, and null where the export gives no
+   * place or the place is in no country, as far out at sea. `rowsOf` leaves it null, and `placed` in `country.mts`
+   * fills it in for the Search page, the only one to load the borders. It is all the site shows of the place, which can
+   * be the reader's home.
+   */
+  country: string | null;
 
   /** The event badges it was caught under, by the game's own ids, as `Mon`'s `originEvents` gives them. */
   events: readonly string[];
@@ -1013,6 +1033,7 @@ function rowOf(
     megaEvolved: mon.megaEvolvedForms ?? [],
     ball: named(BALLS, mon.pokeball),
     origin: mon.isStampCollectionReward ? 'stampcollection' : named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
+    country: null,
     events: mon.originEvents ?? [],
     maxMoves: maxMovesOf(mon.breadMoves),
     powerUps: mon.numUpgrades ?? 0,
@@ -1037,6 +1058,7 @@ function rowOf(
       additionalCpMultiplier: mon.additionalCpMultiplier,
       originDetailCase: mon.originDetail?.originDetailCase ?? null,
       originEvents: mon.originEvents ?? [],
+      capturedS2CellId: mon.capturedS2CellId ?? null,
       locationCard: card,
       pokeball: mon.pokeball,
     },
@@ -1075,12 +1097,12 @@ export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
  * The export's text as a `Snapshot`, with its IDs kept as the strings `Mon` and `Tag` declare. A Pokémon's `id` and the
  * IDs it names its tags by are 64-bit, past what a double holds, which `JSON.parse` rounds to the nearest it can —
  * enough to break the match between a Pokémon and its tag. So an `id` and a `pokemonTagIds` entry are read back as
- * strings whatever their length, since a short one looked up in a `Map` of strings would miss its tag just the same,
- * and any other number too long for a double is taken from its exact source text, which the reviver is handed in
- * `context.source` on the pinned runtime. Only a real JSON number is read this way; a digit run inside a string is a
- * string value, never a number, so it is never touched.
+ * strings whatever their length, since a short one looked up in a `Map` of strings would miss its tag just the same.
+ * So is a `capturedS2CellId`, whose 0 for no place is short, and any other number too long for a double is taken from
+ * its exact source text, which the reviver is handed in `context.source` on the pinned runtime. Only a real JSON number
+ * is read this way; a digit run inside a string is a string value, never a number, so it is never touched.
  *
- * On an older runtime that hands the reviver no `context`, an `id` is still returned as a string — a lossy
+ * On an older runtime that hands the reviver no `context`, the same fields are still returned as strings — a lossy
  * `String(value)` of the number `JSON.parse` has rounded. The guarantee is that the schema check `validateSnapshot`
  * sees `id: string` either way, so an older browser without `context.source` reads the export with rounded IDs rather
  * than failing at the validator.
@@ -1099,7 +1121,7 @@ export function parseSnapshot(text: string): Snapshot {
       return value;
     }
 
-    if (key === 'id') {
+    if (key === 'id' || key === 'capturedS2CellId') {
       return context?.source ?? String(value);
     }
 

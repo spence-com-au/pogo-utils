@@ -36,6 +36,7 @@ import { type Row } from '../tools/inventory/snapshot.mts';
 import {
   among,
   asCode,
+  countryName,
   dateRange,
   holds,
   inForm,
@@ -47,6 +48,7 @@ import {
   sameValue,
   starts,
   startsAsWritten,
+  startsWord,
   text,
   type Kind,
   type Stretch,
@@ -513,6 +515,23 @@ const REGISTRY: readonly Atom[] = [
     },
     dateRange,
     ({ from, before }, row) => (from === null || row.caught >= from) && (before === null || row.caught < before),
+  ),
+
+  /*
+   * The country it was caught in, by the start of its name or of a later word in it: `country(korea)` finds both
+   * Koreas, and `country(us)` no Australia. The game's own search has no place in it but the distance to one, so Copy
+   * is off. A Pokémon the export gives no place for, or one far out at sea, is no.
+   */
+  atom(
+    {
+      name: 'country',
+      label: 'Country Caught',
+      description: 'The country it was caught in, by name. For a hatched Pokémon, the one its Egg was picked up in.',
+      example: 'country(japan)',
+    },
+    countryName,
+    (typed, row) => row.country !== null && startsWord(row.country, typed),
+    { exact: (typed, row) => row.country !== null && same(row.country, typed) },
   ),
 
   /*
