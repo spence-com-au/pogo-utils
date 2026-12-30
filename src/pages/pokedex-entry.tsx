@@ -81,10 +81,10 @@ const YesNo = ({ value, yes, no }: { value: boolean; yes: string; no: string }) 
   value ? <Mark kind="yes" glyph="✓" words={yes} /> : <Mark kind="no" glyph="—" words={no} />;
 
 /**
- * The forms table, which only a species that has forms gets. The `Yours` column is drawn only once a read off the
- * phone has landed — `owned` is null until then — so a reader who has not connected one sees the table the page has
- * always shown rather than a column of dashes reading as "you own none of these". A form an owned one could not be told
- * apart from is a `?` for the same reason. The column is beside the names, so it is in view on a phone, where the table
+ * The forms table, which only a species that has forms gets. The `Yours` column is drawn only once a read off the phone
+ * has landed — `owned` is null until then — so a reader who has not connected one sees the table the page has always
+ * shown rather than a column of dashes reading as "you own none of these". A form an owned one could not be told apart
+ * from is a `?` for the same reason. The column is beside the names, so it is in view on a phone, where the table
  * scrolls sideways.
  */
 function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) {

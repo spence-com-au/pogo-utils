@@ -86,8 +86,12 @@ test('the types, genders and picture are those of the form', () => {
 
   // A female Unfezant is another colour, and Hippopotas has each gender as a form of its own.
   expect(look(521).slice(2)).toEqual(['pm521.g2.icon.png', 'pm521.s.icon.png']);
-  expect(look(449, 'Male').slice(1, 3)).toEqual([['male'], 'pm449.g2.icon.png']);
-  expect(look(449, 'Female').slice(1, 3)).toEqual([['female'], 'pm449.g2.icon.png']);
+  expect(look(449, 'Male')[1]).toEqual(['male']);
+  expect(look(449, 'Female')[1]).toEqual(['female']);
+
+  // So each is drawn as its own in the row of forms, whichever is picked.
+  expect(file(formOf(449, 'Male').picture(false, null))).toBe('pm449.icon.png');
+  expect(file(formOf(449, 'Female').picture(false, null))).toBe('pm449.g2.icon.png');
 
   // None of Scatterbug's patterns has a picture but the species'.
   expect(file(formOf(664).picture(false, null))).toBe('pm664.icon.png');

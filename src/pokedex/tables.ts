@@ -20,9 +20,9 @@ export async function loadTable<T extends object>(path: string, patience?: numbe
  * The table at `path`, empty until it arrives.
  *
  * The icons are most of a page visit's wait on anything. A fetch that fails leaves the derived name on every tile —
- * right for most of the dex, and the rest keep their number — and an entry without its types shows none and is
- * not found by them, so neither missing table is worth withholding the grid over. `without` is what is
- * lost, for the console.
+ * right for most of the dex, and the rest keep their number — and an entry without its types shows none and is not
+ * found by them, so neither missing table is worth withholding the grid over. `without` is what is lost, for the
+ * console.
  */
 export function useTable<T extends object>(path: string, without: string): T | Record<string, never> {
   const [table, setTable] = useState<T | Record<string, never>>({});

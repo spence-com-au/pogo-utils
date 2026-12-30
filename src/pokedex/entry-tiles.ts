@@ -34,7 +34,10 @@ interface Look {
   /** Whether the game has a Shadow of it, which the Frustration one is given says. */
   hasShadow: boolean;
 
-  /** Its picture, in the one both genders share unless the female's is her own, and null until there is one to draw. */
+  /**
+   * Its picture, in the one both genders share unless the female's is her own, and null until there is one to draw. A
+   * form with one gender is drawn as that whichever is asked for.
+   */
   picture: (shiny: boolean, gender: Gender | null) => string | null;
 }
 
@@ -91,7 +94,7 @@ function lookOf(entry: Entry, key: string, data: GameData, icons: Icons): Look {
     genders: found.genderless ? [] : only === undefined ? BOTH : [only],
     battleOnly: found.battleOnly ?? false,
     hasShadow: found.moves.some(({ name }) => name === 'Frustration'),
-    picture: (shiny, gender) => pictureFrom(found, { dex, shiny, gender }, data),
+    picture: (shiny, gender) => pictureFrom(found, { dex, shiny, gender: only ?? gender }, data),
   };
 }
 
@@ -261,8 +264,8 @@ export function tilesOf({
 }
 
 /**
- * A tile for each costume the export holds on `form`, oldest catch first: the game lists a costume only
- * once it is registered. `pictureOf` is `sprites` over the game master, or null until that lands.
+ * A tile for each costume the export holds on `form`, oldest catch first: the game lists a costume only once it is
+ * registered. `pictureOf` is `sprites` over the game master, or null until that lands.
  */
 export function costumesOf({
   entry,
