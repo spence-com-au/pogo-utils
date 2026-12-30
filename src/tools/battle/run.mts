@@ -351,7 +351,7 @@ async function tap(
   if (action.what === 'charged' && battle.pending?.x === action.at[0]) {
     log(`tap ${battle.pending.move ?? 'a charged move'} again`, 'own', 'its button still lit', true);
   } else if (action.what === 'charged') {
-    const move = battle.seen.moves.get(action.at[0]);
+    const move = field.moves.get(action.at[0]);
 
     battle.drop(`${move ?? 'another'} tapped instead`);
     battle.sparing = undefined;
@@ -385,7 +385,7 @@ async function tap(
   await phone.tap(action.at);
 
   if (action.what === 'charged') {
-    const move = battle.seen.moves.get(action.at[0]) ?? '';
+    const move = field.moves.get(action.at[0]) ?? '';
     const [thrown, ...others] = thrownBy(data, move, formsOf(data, field.facing.own));
 
     // Known only where the move can be of one type: a Genesect's Techno Blast is of any of five.
@@ -641,8 +641,8 @@ export async function run(
           shields: battle.theirShields,
           left: battle.left.opponent,
         },
-        moves: [...battle.seen.moves.values()],
-        throwing: (best !== undefined && battle.seen.moves.get(best)) || undefined,
+        moves: [...out.moves.values()],
+        throwing: (best !== undefined && out.moves.get(best)) || undefined,
         bait: throwing?.bait ?? battle.theirShields > 0,
         shield,
         ...(estimate && { energy: { energy: estimate.energy, fast: estimate.fast } }),
@@ -669,7 +669,7 @@ export async function run(
         screen: frame,
         slot: out.slot,
         cap,
-        moves: battle.seen.moves,
+        moves: out.moves,
         lit,
         best,
         finish: choice.finish,

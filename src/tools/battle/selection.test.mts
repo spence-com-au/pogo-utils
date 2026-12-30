@@ -12,7 +12,7 @@ import { type Point } from './layout.mts';
 import { isSelection, pinkCell, query, readCard, readPanel, searched, type Hands } from './selection.mts';
 import { DATA } from '../../testing/game-master.mts';
 import { fixture } from './node/test-fixture.mts';
-import { painted } from './node/test-run.mts';
+import { cut, painted } from './node/test-run.mts';
 
 afterAll(useWasmEngine());
 
@@ -177,16 +177,6 @@ test('reads the moves of a proven panel whose types went unread', async () => {
   });
   expect(await readPanel(held, DATA, null, read)).toBeUndefined();
 });
-
-/** `image` with the rows of pixels from `from` to `to`, in widths, cut out and everything below drawn up over them. */
-function cut(image: Image, from: number, to: number): Image {
-  const data = image.data.slice();
-  const [start, end] = [from, to].map((widths) => Math.round(widths * image.width) * image.width * 4);
-
-  data.copyWithin(start ?? 0, end ?? 0);
-
-  return { ...image, data };
-}
 
 // No capture of a one-move panel free of a trainer's name being on hand, a two-move one a move's row shorter:
 // Metagross's without Earthquake's, and Xerneas's without Moonblast's and its caption's, which leaves Close Combat's

@@ -115,7 +115,7 @@ export interface Field {
   /** The league's CP cap, `undefined` while it is unread. */
   cap: number | null | undefined;
 
-  /** Our charged moves as the HUD's labels name them, by their buttons' x, and the buttons lit. */
+  /** Our charged moves by their buttons' x, as `Out` has them, and the buttons lit. */
   moves: ReadonlyMap<number, string>;
   lit: readonly number[];
 

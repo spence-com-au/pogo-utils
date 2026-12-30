@@ -268,7 +268,7 @@ function holdFor(
     lit.includes(pick.x) &&
     !battle.pending &&
     !battle.bench.switching
-      ? battle.seen.moves.get(pick.x)
+      ? out.moves.get(pick.x)
       : undefined;
   const ongoing = deferrable !== undefined && battle.deferring?.move === deferrable ? battle.deferring : undefined;
   const opponent = battle.theirName;
@@ -398,7 +398,7 @@ export function choose(
   log: Reporter['event'],
 ): Choice {
   const { mode, frameKind, ready, out, cap } = turn;
-  const { slot, ours, us, them, facing } = out;
+  const { slot, ours, moves, us, them, facing } = out;
   const health = battle.steady.health;
   const threat = threatOf(battle, data, meta, facing, cap);
   const { estimate, raised, affordable, verdict, shielding, shield, fast, prioritising, losing, lastHit } = threat;
@@ -406,7 +406,7 @@ export function choose(
   const theirTypes = typesOf(data, them);
   const lit = ready.map(([x]) => x);
   const mirror = us.species !== null && us.species === battle.seen.opponent ? us.species : undefined;
-  const pick = bestButton(data, battle.seen.moves, ownForms, theirTypes, {
+  const pick = bestButton(data, moves, ownForms, theirTypes, {
     bait: battle.theirShields > 0,
     lastHit,
     mirror,
@@ -423,7 +423,7 @@ export function choose(
       ? undefined
       : finisher(
           data,
-          battle.seen.moves,
+          moves,
           lit,
           facing.own,
           facing.opponent,
@@ -446,7 +446,7 @@ export function choose(
   // Seen sooner than either, where our energy is read: the move chosen filling only after their fast moves have worn
   // us down.
   const counted = slot !== undefined && ours ? battle.ourEnergy.estimate(slot) : null;
-  const picked = pick && battle.seen.moves.get(pick.x);
+  const picked = pick && moves.get(pick.x);
   const worn =
     fast === undefined && afforded === undefined && picked
       ? wornDown(data, picked, counted, health.own, battle.energy.step, estimate, battle.theirName)
@@ -454,20 +454,20 @@ export function choose(
   const fears = [fast, afforded, worn].filter((fear) => fear !== undefined);
   const now =
     pick && fears.length > 0
-      ? beforeFainting(data, battle.seen.moves, lit, ownForms, theirTypes, pick, fears.join('; '), { lastHit })
+      ? beforeFainting(data, moves, lit, ownForms, theirTypes, pick, fears.join('; '), { lastHit })
       : undefined;
 
   // Won, the throw a lost CMP would have made now, told once: the move it would have thrown as our last hit, as a lost
   // one counts it. Not where a finish or another fear throws anyway.
   const withheld =
     pick && prioritising?.wins && battle.prioritised !== prioritising.key && !finish && fears.length === 0
-      ? beforeFainting(data, battle.seen.moves, lit, ownForms, theirTypes, pick, prioritising.why, {
+      ? beforeFainting(data, moves, lit, ownForms, theirTypes, pick, prioritising.why, {
           lastHit: true,
         })
       : undefined;
 
   if (withheld && prioritising) {
-    log(`not throwing ${battle.seen.moves.get(withheld.x) ?? 'a charged move'} yet`, 'own', prioritising.why);
+    log(`not throwing ${moves.get(withheld.x) ?? 'a charged move'} yet`, 'own', prioritising.why);
     battle.prioritised = prioritising.key;
   }
 
@@ -485,7 +485,7 @@ export function choose(
   const naming =
     (finish ?? now) === undefined &&
     (battle.sighting?.from === battle.seen || battle.bench.switching) &&
-    lit.some((x) => !battle.seen.moves.has(x));
+    lit.some((x) => !moves.has(x));
 
   // Ahead of any throw about to go, finish or not: fast moves that finish an opponent with another to come before it
   // can throw leave the energy lit for the next, as a player held Brave Bird for a Mewtwo while Galarian Moltres's fast
@@ -514,7 +514,7 @@ export function choose(
       : undefined;
 
   if (spared !== undefined && battle.sparing !== battle.seen.opponent) {
-    const names = lit.flatMap((x) => battle.seen.moves.get(x) ?? []);
+    const names = lit.flatMap((x) => moves.get(x) ?? []);
 
     log(`holding ${names.length > 0 ? names.join(' and ') : 'our charged moves'} for the next`, 'own', spared);
     battle.sparing = battle.seen.opponent;
@@ -532,7 +532,7 @@ export function choose(
   // opponent, or where the one chosen would not fill before we faint.
   const lights =
     mode.mode === 'gbl' && !held && slot !== undefined && ours
-      ? [...battle.seen.moves]
+      ? [...moves]
           .filter(([x]) => !lit.includes(x))
           .map(([, move]) => battle.ourEnergy.lights(slot, move))
           .find((light) => light !== undefined)
@@ -549,9 +549,7 @@ export function choose(
   // A bait held in a mirror for the move it stands in for, told as its button lights alone.
   const bait = throwing === pick ? pick?.held : undefined;
   const baiting =
-    bait !== undefined && lit.includes(bait)
-      ? `holding ${battle.seen.moves.get(bait)} for ${picked} to light`
-      : undefined;
+    bait !== undefined && lit.includes(bait) ? `holding ${moves.get(bait)} for ${picked} to light` : undefined;
 
   if (baiting !== undefined && baiting !== battle.mirrored) {
     log(baiting, 'own', pick?.why);
