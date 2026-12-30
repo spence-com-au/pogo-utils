@@ -101,6 +101,7 @@ test('says how it was caught, and the events it was caught under', () => {
 
   expect(history({ origin: 'wild', events: [] })).toEqual(['Caught: 14 Nov 2023', 'Origin: Wild']);
   expect(history({ origin: 'invasion', events: ['gofest2026'] })).toContain('Origin: Team GO Rocket');
+  expect(history({ origin: 'stampcollection', events: [] })).toContain('Origin: Stamp Rally');
   expect(history({ origin: 'none', events: ['safari_city_2026_munich_title'] })).toEqual([
     'Caught: 14 Nov 2023',
     'Event: Safari City 2026 Munich',
