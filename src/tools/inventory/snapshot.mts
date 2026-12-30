@@ -175,8 +175,7 @@ export interface Mon {
 
   /**
    * Whether it was a reward for a stamp rally, `is_stamp_collection_reward` in the protocol package's `PokemonProto`.
-   * The game sets no `originDetail` branch for one, so this is all that says how it was caught: the user's export of
-   * 29 December 2026 has it on 101 Pokémon, every one of them in case 0.
+   * The game sets no `originDetail` branch for one, so this is all that says how it was caught, as `ORIGINS` sets out.
    */
   isStampCollectionReward?: boolean;
 
