@@ -4,12 +4,13 @@
  */
 
 import { ICON_BASE } from '../pokedex/icons.js';
-import { ROWS } from '../testing/export.js';
+import { NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { keys } from '../testing/search.js';
+import { keys, treeOf } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { drawnBy, groupsOf as grouped, hasPicture, labelOf, sampleOf, type ResultsGroup } from './groups.js';
-import { sprites } from './results.js';
+import { judging } from './judge.js';
+import { resultsOf, sprites } from './results.js';
 import type { GroupField } from './view.js';
 import { expect, test } from 'vitest';
 
@@ -202,6 +203,87 @@ test('each field is read off the Pokémon in the words the card can hold', () =>
   const eternatus: Row = { ...row(3), index: 14, species: 'Eternatus', dex: 890, gender: 'none' };
 
   expect(groupsOf([row(3), eternatus], ['gender'], 'recent').map(card)).toEqual(['Genderless ×2']);
+});
+
+/** Each group of `rows` by `field`, as its label and the numbers of its Pokémon, beside what `search` finds for it. */
+function besideSearch(rows: readonly Row[], field: GroupField, search: (label: string) => string) {
+  const judge = judging({ rows, data: DATA, now: NOW });
+
+  return groupsOf(rows, [field], 'recent').map(({ label: [word], rows: held }) => {
+    const results = resultsOf(treeOf(search(word?.text ?? '')), rows, judge);
+
+    return {
+      label: word?.text,
+      held: held.map(({ index }) => index).toSorted((one, two) => one - two),
+      found: 'matches' in results ? results.matches.map(({ index }) => index).toSorted((one, two) => one - two) : null,
+    };
+  });
+}
+
+test('a star rating holds what its search finds, at the bottom and the top of each', () => {
+  // Out of 45: the most and the least each rating takes.
+  const totals = [0, 22, 23, 29, 30, 36, 37, 44, 45];
+  const rows = totals.map((total, at): Row => {
+    const attack = Math.min(total, 15);
+    const defense = Math.min(total - attack, 15);
+
+    return { ...row(1), index: 100 + at, iv: { attack, defense, stamina: total - attack - defense } };
+  });
+  const groups = besideSearch(rows, 'stars', (label) => label.replace(' ★', '*'));
+
+  expect(groups.map(({ label }) => label)).toEqual(['0 ★', '1 ★', '2 ★', '3 ★', '4 ★']);
+  expect(groups.map(({ held }) => held)).toEqual([[100, 101], [102, 103], [104, 105], [106, 107], [108]]);
+  expect(groups.map(({ found }) => found)).toEqual(groups.map(({ held }) => held));
+
+  // The mark is told to a screen reader in words.
+  expect(labelOf({ ...row(1), iv: { attack: 15, defense: 15, stamina: 15 } }, ['stars'])).toEqual([
+    { text: '4 ★', spoken: '4 stars' },
+  ]);
+  expect(labelOf({ ...row(1), iv: { attack: 15, defense: 8, stamina: 0 } }, ['stars'])).toEqual([
+    { text: '1 ★', spoken: '1 star' },
+  ]);
+});
+
+test('a year holds what its search finds, which goes by the year in UTC', () => {
+  const rows = ['2020-12-31T23:59:59Z', '2021-01-01T00:00:00Z', '2020-01-01T00:00:00Z'].map((caught, at): Row => ({
+    ...row(1),
+    index: 100 + at,
+    caught: Date.parse(caught),
+  }));
+  const groups = besideSearch([...rows, ...ROWS], 'year', (label) => `year${label}`);
+
+  expect(groups.find(({ label }) => label === '2020')?.held).toEqual(expect.arrayContaining([100, 102]));
+  expect(groups.find(({ label }) => label === '2021')?.held).toContain(101);
+  expect(groups.map(({ found }) => found)).toEqual(groups.map(({ held }) => held));
+});
+
+test('a regional form is in the region it is named for, and any other Pokémon in its species’', () => {
+  const raichu = { species: 'Raichu', dex: 26 };
+  const inRegion = (over: Partial<Row>) => named(['region'], over);
+
+  expect(inRegion({ ...raichu, form: null })).toBe('Kanto');
+  expect(inRegion({ ...raichu, form: 'Alola' })).toBe('Alola');
+  expect(inRegion({ species: 'Darmanitan', dex: 555, form: 'Galarian Zen' })).toBe('Galar');
+  expect(inRegion({ species: 'Tauros', dex: 128, form: 'Paldea Aqua' })).toBe('Paldea');
+
+  // The game finds this one under Alola as well, where its species is from.
+  expect(inRegion({ species: 'Decidueye', dex: 724, form: 'Hisuian' })).toBe('Hisui');
+  expect(inRegion({ species: 'Decidueye', dex: 724, form: null })).toBe('Alola');
+
+  // A species of Hisui itself, which shares its generation with Galar's.
+  expect(inRegion({ species: 'Kleavor', dex: 900, form: null })).toBe('Hisui');
+
+  // No region's search finds Meltan, so it is in none.
+  expect(inRegion({ species: 'Meltan', dex: 808, form: null })).toBe('No region');
+  expect(named(['species', 'region'], { species: 'Meltan', dex: 808, form: null })).toBe('Meltan');
+
+  // A new form could be a regional one, and a species the game data lacks could be in one.
+  expect(inRegion({ unknownForm: true })).toBe('Unknown region');
+  expect(inRegion({ species: null, dex: null, number: 1026 })).toBe('Unknown region');
+
+  // Beside a species it is a word of its own, whether or not the form is in the name.
+  expect(named(['species', 'region'], { ...raichu, form: 'Alola' })).toBe('Raichu · Alola');
+  expect(named(['species', 'form', 'region'], { ...raichu, form: 'Alola' })).toBe('Alolan Raichu · Alola');
 });
 
 test('each background is a card of its own, even where two share a kind or a name', () => {
@@ -495,6 +577,29 @@ test("a species' forms, costumes and backgrounds go from A to Z where the order 
     'Pikachu · November 2018 ×1',
   ]);
 
+  // The looks of a species come first, and then the regions and the stars, the fewest first.
+  const flawless = { iv: { attack: 15, defense: 15, stamina: 15 } };
+  const rated = held(
+    { ...pikachu, ...flawless },
+    { ...pikachu, ...shown, ...flawless },
+    { ...pikachu, iv: { attack: 0, defense: 0, stamina: 0 } },
+    { ...pikachu, ...shown, iv: { attack: 0, defense: 0, stamina: 0 } },
+  );
+
+  expect(read(rated, 'number', 'stars', 'background')).toEqual([
+    'Pikachu · 0 ★ ×1',
+    'Pikachu · 4 ★ ×1',
+    'Pikachu · 0 ★ · Barcelona City Safari 2023 ×1',
+    'Pikachu · 4 ★ · Barcelona City Safari 2023 ×1',
+  ]);
+
+  const raichu = { species: 'Raichu', dex: 26 };
+
+  expect(read(held({ ...raichu, form: 'Alola' }, raichu), 'number', 'region')).toEqual([
+    'Raichu · Alola ×1',
+    'Raichu · Kanto ×1',
+  ]);
+
   // A shiny stays beside the ordinary one of its look, the newer catch of the two first.
   const colours = held({ form: 'B' }, { form: 'B', shiny: true }, { form: 'A', shiny: true }, { form: 'A' });
 
@@ -580,6 +685,10 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
 
   expect(spriteOf(drawn(1, ['species'], frillish))).toBe(`${ICON_BASE}pm592.icon.png`);
   expect(spriteOf(drawn(1, ['species', 'gender'], frillish))).toBe(`${ICON_BASE}pm592.fFEMALE.icon.png`);
+
+  // One grouped by region is drawn in its regional form, and in no other.
+  expect(spriteOf(drawn(2, ['species', 'region']))).toBe(`${ICON_BASE}pm105.fALOLA.icon.png`);
+  expect(drawn(1, ['species', 'region'], frillish)).toMatchObject({ form: null });
 
   // One whose export leaves the gender out is grouped with others of any form.
   expect(drawn(1, ['species', 'gender'], { ...frillish, gender: null })).toMatchObject({ form: null });

@@ -186,6 +186,8 @@ test('a field or an order is named by its id, its word or its label, in any case
   expect(read('| sort by number').view.sort).toEqual(keys('number'));
   expect(read('| group by shadow or purified, max').view.group).toEqual(['alignment', 'max']);
   expect(read('| group by alignment, Dynamax or Gigantamax').view.group).toEqual(['alignment', 'max']);
+  expect(read('| group by year caught, stars, region').view.group).toEqual(['region', 'stars', 'year']);
+  expect(read('| group by year').view.group).toEqual(['year']);
 });
 
 test('the fields go in the Group list’s order, each once, and an empty one between commas is passed over', () => {

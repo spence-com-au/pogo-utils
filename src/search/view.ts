@@ -149,6 +149,7 @@ export const GROUP_FIELDS = [
   { id: 'family', label: 'Family' },
   { id: 'species', label: 'Species' },
   { id: 'form', label: 'Form' },
+  { id: 'region', label: 'Region' },
   { id: 'costume', label: 'Costume' },
   { id: 'shiny', label: 'Shiny' },
   { id: 'gender', label: 'Gender' },
@@ -156,6 +157,8 @@ export const GROUP_FIELDS = [
   { id: 'alignment', label: 'Shadow or purified' },
   { id: 'max', label: 'Dynamax or Gigantamax' },
   { id: 'lucky', label: 'Lucky' },
+  { id: 'stars', label: 'Stars' },
+  { id: 'year', label: 'Year caught' },
   { id: 'background', label: 'Background' },
 ] as const;
 
