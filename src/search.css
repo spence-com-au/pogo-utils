@@ -1176,10 +1176,17 @@ body[data-page='search'] {
    * runs, each says where it stands. The list scrolls rather than the dialog, so the buttons stay in reach however many
    * filters the reader has. Only a row being picked is a label, and so clickable. A warning that the game may have no
    * room for the ones picked is on a line of its own, above how long they take.
+   *
+   * The dialog's top is held where it is centred at its tallest, so no row moves from under the pointer as what is said
+   * below the list grows.
    */
 
   .sending {
+    --top: max(16px, 50dvh - 334px);
+
     width: min(400px, calc(100vw - 32px));
+    max-height: calc(100dvh - var(--top) - 16px);
+    margin-top: var(--top);
   }
 
   .sending h2 {
@@ -1199,13 +1206,26 @@ body[data-page='search'] {
   .sending .picks {
     display: flex;
     flex-direction: column;
-    max-height: min(50vh, 360px);
     margin: 0 0 10px;
     padding: 4px 0;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: 8px;
     list-style: none;
+  }
+
+  .sending ul {
+    max-height: min(50dvh, 360px);
+  }
+
+  /**
+   * While filters are picked, the list leaves room for the most that is said around it, `340px` with the space outside
+   * the dialog, so that no tick puts the buttons out of reach in a short window. In one under 430px tall it stays at
+   * 90px, and under about 360px the dialog scrolls.
+   */
+
+  .sending fieldset {
+    max-height: clamp(90px, 100dvh - 340px, 360px);
   }
 
   .sending .pick {
