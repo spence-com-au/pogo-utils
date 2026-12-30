@@ -309,6 +309,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Regional variant:** A regional form such as Alolan.
 - **Registered:** In the reader's Pokédex for a Pokédex mode, which the page goes by the Pokédex marks for.
 - **Released:** In Pokémon GO at all.
+- **Trade value:** What a Pokémon is worth in a Remote Trade: high, medium or low, from the searches in
+  `src/organise/trade-values.ts`, or none where no search there finds it.
 
 ## Integrations
 
