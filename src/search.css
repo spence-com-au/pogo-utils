@@ -1653,31 +1653,6 @@ body[data-page='search'] {
     position: absolute;
   }
 
-  /* How far it is worked out, drawn as the detail's IV bars are, in the colour of the pill's focus ring. */
-
-  .offer progress {
-    width: 160px;
-    max-width: 100%;
-    height: 8px;
-    overflow: hidden;
-    border: 0;
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--muted) 22%, var(--panel));
-    appearance: none;
-  }
-
-  .offer progress::-webkit-progress-bar {
-    background: transparent;
-  }
-
-  .offer progress::-webkit-progress-value {
-    background: var(--track);
-  }
-
-  .offer progress::-moz-progress-bar {
-    background: var(--track);
-  }
-
   .stand-in details {
     flex-basis: 100%;
   }

@@ -88,6 +88,34 @@ footer a {
 }
 
 /**
+ * How far something is worked out, as a search or a picture, drawn as the Search detail's IV bars are, in the colour of
+ * a pill's focus ring. Here rather than in a page's sheet as Search and Organise both have one.
+ */
+
+progress {
+  width: 160px;
+  max-width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--muted) 22%, var(--panel));
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress::-webkit-progress-value {
+  background: var(--track);
+}
+
+progress::-moz-progress-bar {
+  background: var(--track);
+}
+
+/**
  * The banner over a page still being built, and what stands in for one whose code did not load. Here rather than in a
  * page's sheet because the shell draws them, on whichever page it is, and 22px in on the Map for the reason above. The
  * second brings a ground of its own to be read on, since the page's can be any colour.
