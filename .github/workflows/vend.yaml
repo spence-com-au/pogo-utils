@@ -158,3 +158,9 @@ jobs:
           commit_author: '${{ steps.committer.outputs.author }}'
           commit_message: '${{ matrix.message }}'
           file_pattern: '${{ matrix.files }}'
+
+      # The vend finds nothing new in a dump nobody updates any more and passes, so this is what notices. After the
+      # commit, so that a stale game master fails the job and holds back nothing the leg did vend.
+      - name: 'Check the game master is not stale'
+        if: "matrix.vend == 'game-master'"
+        run: 'pnpm check:game-master'
