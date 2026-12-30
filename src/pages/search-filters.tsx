@@ -5,7 +5,7 @@
  * They read and write the same two lists, so `useFilters` holds what they share and the page hands it to each.
  */
 
-import type { ComponentChildren, RefObject, TargetedMouseEvent } from 'preact';
+import { Fragment, type ComponentChildren, type RefObject, type TargetedMouseEvent } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { keepFocus, pressOnce } from '../focus.js';
@@ -50,6 +50,7 @@ import { laidOut } from '../search/layout.js';
 import { builtInTree, emptyState, fromFragment, toFragment, type Boxed } from '../search/query.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import type { Node } from '../search/tree.js';
+import { tailParts, type View } from '../search/view.js';
 import { SendToPhone } from './search-send.js';
 
 /**
@@ -1162,35 +1163,44 @@ function RenamingDialog({
  * `onSaved` is called with a filter once it is saved, for the page to say so: the Filters panel it goes in can be
  * folded. Its fragment is `fragment`, but for a reference to the filter it was saved over (`withoutItself`).
  *
- * `unkept` is the view tail that would have the filter keep the grouping and the sort picked with the buttons too,
- * which the reader is told to add for that, or nothing where they picked none the filter leaves out.
+ * `picked` is the grouping and the sort the reader picked with the buttons, where the search does not say them, and
+ * `withPicked` the arrangement with them in its view tail, which is kept in place of `fragment` where they tick the box
+ * for it. It is not ticked as the dialog opens, since what they picked is theirs rather than part of the search.
  */
 export function SavingDialog({
   dialogRef,
   filters,
   fragment,
-  unkept,
+  picked,
+  withPicked,
   onSaved,
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   filters: Filters;
   fragment: string;
-  unkept: string;
+  picked: Partial<View>;
+  withPicked: string;
   onSaved: (filter: OwnFilter) => void;
 }) {
   const [naming, setNaming] = useState('');
   const [describing, setDescribing] = useState<string | null>(null);
+  const [keepsPicked, setKeepsPicked] = useState(false);
   const [looping, setLooping] = useState(false);
   const { own, unsaved, changeOwnFilters } = filters;
   const replaced = own.find(({ label }) => sameName(label, naming.trim()));
   const description = describing ?? replaced?.description ?? '';
+  const offered = tailParts(picked);
 
   /**
    * The pills saved as a filter under the name typed, the dialog staying open on a refusal to say so. A filter that
    * would still refer to itself, directly or through others, is refused before anything is written.
    */
   function saveFilter() {
-    const typed = { label: naming.trim(), fragment, description: description.trim() || undefined };
+    const typed = {
+      label: naming.trim(),
+      fragment: keepsPicked ? withPicked : fragment,
+      description: description.trim() || undefined,
+    };
     const filter = withoutItself(typed, loadOwnFilters());
     const loops = refersToItself(filter, loadOwnFilters());
 
@@ -1216,6 +1226,7 @@ export function SavingDialog({
       onClose={() => {
         setNaming('');
         setDescribing(null);
+        setKeepsPicked(false);
         setLooping(false);
       }}
       refusals={
@@ -1238,9 +1249,25 @@ export function SavingDialog({
         autocomplete="off"
         onInput={(event) => setDescribing(event.currentTarget.value)}
       />
-      <p class="help" hidden={unkept === ''}>
-        This does not save the grouping or sort you picked. To keep them, end the search with <code>{unkept}</code>.
-      </p>
+      {offered.length > 0 && (
+        <label class="toggle">
+          <input
+            type="checkbox"
+            checked={keepsPicked}
+            onChange={(event) => setKeepsPicked(event.currentTarget.checked)}
+          />
+          <span>
+            Also save the {offered.map(({ part }) => (part === 'group' ? 'grouping' : 'sort')).join(' and ')} you
+            picked:{' '}
+            {offered.map(({ part, text }, at) => (
+              <Fragment key={part}>
+                {at > 0 && ' and '}
+                <code>{text}</code>
+              </Fragment>
+            ))}
+          </span>
+        </label>
+      )}
     </NamingDialog>
   );
 }

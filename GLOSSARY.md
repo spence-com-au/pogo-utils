@@ -123,7 +123,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Search view:** The sort and grouping of the results, carried in the link. Each part is as the view tail says it, or
   else as the first filter the search names that says it, or else as the chosen view has it.
 - **Chosen view:** The sort and grouping the reader picked with the **Group** button and the sort's pills. It stays as
-  one search takes the place of another, and no search filter is saved with it.
+  one search takes the place of another, and a search filter is saved with it only where the reader ticks the box for
+  it.
 - **Sort key:** One order of the search view's sort, such as CP, and which way it runs: the game's way, Highest first,
   or reversed, Lowest first. The sort is a list of them, each ordering only what the keys before it leave level.
 - **View tail:** The `| group by …` and `| sort by …` the Search box's text can end with, which set the search view
