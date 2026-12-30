@@ -33,6 +33,16 @@ vi.mock('leaflet', () => {
     const layer = fake({
       addTo: () => (onMap.set(layer, kind), layer),
       remove: () => (onMap.delete(layer), layer),
+      bringToBack: () => {
+        const others = [...onMap].filter(([other]) => other !== layer);
+
+        if (others.length < onMap.size) {
+          onMap.clear();
+          [[layer, kind] as const, ...others].forEach(([one, its]) => onMap.set(one, its));
+        }
+
+        return layer;
+      },
       getElement: () => null,
     });
 
@@ -316,4 +326,20 @@ test('a route selected where its line is too small to see has its Start and End 
   const page = await opened(`route=${encodeURIComponent(PIER)}`);
 
   expect(page.onMap()).toEqual(['end', 'route', 'start', 'waypoint', 'waypoint']);
+});
+
+test('every route mark is over every line and under every waypoint', async () => {
+  const pier = /<trk>.*<\/trk>/s.exec(GPX)?.[0] ?? '';
+  const two = GPX.replace(pier, pier + pier.replace('Pier', 'Museum'));
+
+  vi.stubGlobal('fetch', async (url: string) => (url.endsWith('.gpx') ? new Response(two) : Response.json([])));
+  view.zoom = 2;
+  await opened();
+
+  const order = ['route', 'route', 'mark', 'mark', 'waypoint', 'waypoint'];
+
+  expect([...onMap.values()]).toEqual(order);
+
+  view.ended.forEach((act) => act());
+  expect([...onMap.values()]).toEqual(order);
 });

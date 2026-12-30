@@ -756,6 +756,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
             line.openPopup(latlng);
             press(entry, 'routes', line, latlng);
           });
+
           routes.push(entry);
         }
 
@@ -896,18 +897,24 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
 
     /**
-     * Mark each route whose line is too small to see at the map's zoom, over the line and under every waypoint, so that
-     * a press on a spot the two share is still the waypoint's. Not one selected, whose Start dot is on the same spot.
+     * Mark each route whose line is too small to see at the map's zoom, over every line and under every waypoint, so
+     * that a press on a spot a mark shares with a waypoint is still the waypoint's. Not a route selected, whose Start
+     * dot is on the same spot and whose line stays over the rest.
      */
     const markRoutes = () => {
+      const unselected = loaded.routes.filter((route) => isDrawn('routes', route) && !chosen.has(route.id));
+      const marked = new Set(unselected.filter(({ reach }) => reach * 2 ** map.getZoom() < SEEN));
+
       for (const route of loaded.routes) {
-        if (isDrawn('routes', route) && !chosen.has(route.id) && route.reach * 2 ** map.getZoom() < SEEN) {
+        if (marked.has(route)) {
           route.mark.addTo(map).bringToBack();
-          route.line.bringToBack();
         } else {
           route.mark.remove();
         }
       }
+
+      // After every mark, since the last sent to the back is under the rest.
+      unselected.forEach(({ line }) => line.bringToBack());
     };
 
     markRoutes();
