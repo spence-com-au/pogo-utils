@@ -10,6 +10,8 @@ application and reached from a shared top tab bar:
   of yours a search finds, read from PGSharp's export.
 - **Pokédex** (`#/pokedex`) — every species and its forms: what is in the game, which have a shiny and which shinies,
   XXLs, XXSs and 100%s you have marked as registered.
+- **Organise** (`#/organise`) — the tags, favourites and nicknames that would put your storage in order, worked out from
+  PGSharp's export for you to change in the game.
 - **Battle** (`#/battle`) — Team Leader training or GO Battle League battles played on a phone connected with 📱 in the
   top bar, as [`pnpm battle run`](#trainer-battles) plays them, with its panel and the phone's screen beside it.
 - **Integrations** (`#/integrations`) — a PGSharp backup builder that loads those routes in as favourites, with feed
@@ -853,17 +855,17 @@ light theme's dark colour every time, rather than whenever the person rendering 
 
 ## Pokémon inventory
 
-The Search page and the [Pokédex](#pokédex) know your Pokémon from PGSharp's export, `PGSStats.json`. PGSharp writes the
-whole account, decoded, to that file on the phone once its inventory export is switched on in its settings, and the site
-reads it off a connected phone or as a file you open. [`snapshot.mts`](src/tools/inventory/snapshot.mts) turns it into
-rows, one per Pokémon. The export states the exact IVs, the form, the level from the CP multiplier (a best buddy's boost
-added in), shadow and purified, Dynamax and Gigantamax outright, so every field is read rather than inferred. A
-`costume` the export names only by a number the game master has no name for is kept as the costumes the dex could be
-wearing rather than guessed, or as `null` where those are fewer than two. The country a Pokémon was caught in is worked
-out from the S2 cell the export gives for the place, by the borders in
-[`@rapideditor/country-coder`](https://github.com/rapideditor/country-coder) (ISC), so one caught beside a border can be
-put in the country across it. The country is all the site says of the place, which can be somebody's home. Reading the
-game's data out of PGSharp breaks Niantic's terms of service; the risk to the account is yours to weigh.
+The Search and [Organise](#organise) pages and the [Pokédex](#pokédex) know your Pokémon from PGSharp's export,
+`PGSStats.json`. PGSharp writes the whole account, decoded, to that file on the phone once its inventory export is
+switched on in its settings, and the site reads it off a connected phone or as a file you open.
+[`snapshot.mts`](src/tools/inventory/snapshot.mts) turns it into rows, one per Pokémon. The export states the exact IVs,
+the form, the level from the CP multiplier (a best buddy's boost added in), shadow and purified, Dynamax and Gigantamax
+outright, so every field is read rather than inferred. A `costume` the export names only by a number the game master has
+no name for is kept as the costumes the dex could be wearing rather than guessed, or as `null` where those are fewer
+than two. The country a Pokémon was caught in is worked out from the S2 cell the export gives for the place, by the
+borders in [`@rapideditor/country-coder`](https://github.com/rapideditor/country-coder) (ISC), so one caught beside a
+border can be put in the country across it. The country is all the site says of the place, which can be somebody's home.
+Reading the game's data out of PGSharp breaks Niantic's terms of service; the risk to the account is yours to weigh.
 
 The phone is reached over WebUSB with [Tango](https://tangoadb.dev/) (`@yume-chan/adb`, MIT), picked through the
 browser's own device chooser, and has to be authorised on the phone the first time as it does for `adb`. It is a
@@ -876,14 +878,14 @@ The phone is connected with 📱 in the top bar rather than from any one page, a
 made on: [`src/phone-store.ts`](src/phone-store.ts) holds it for the document until it is disconnected there or
 unplugged, so `adb` cannot reach the phone until then or until the site is closed. The Battle tab plays through it,
 [`src/inventory-store.ts`](src/inventory-store.ts) reads PGSharp's export off each phone it comes to hold, which the
-Pokédex marks and the Search page judges a search against, and the Search page's **Send to phone** walks the game's
-storage search to read its favourite searches and add to them. The export lists those too, in the game's own encoding,
-which [`protobuf.mts`](src/core/protobuf.mts) reads, so the list to send from can say what the game has before the walk,
-but only the walk knows what it has now. The walk taps the screen and reads it with the OCR below, finding each
-favourite's full text in the input bar the game raises over the keyboard, which `uiautomator dump` can see. It types a
-search into that bar with `input text`, or, for one with a character that cannot type, such as the é in Flabébé, has
-[`Views.java`](src/tools/adb/views/Views.java) set the bar's text. The demo phone starts with the favourites its made-up
-export lists and keeps what it is sent in memory instead.
+Pokédex marks, the Search page judges a search against and the Organise page makes its plan from, and the Search page's
+**Send to phone** walks the game's storage search to read its favourite searches and add to them. The export lists those
+too, in the game's own encoding, which [`protobuf.mts`](src/core/protobuf.mts) reads, so the list to send from can say
+what the game has before the walk, but only the walk knows what it has now. The walk taps the screen and reads it with
+the OCR below, finding each favourite's full text in the input bar the game raises over the keyboard, which
+`uiautomator dump` can see. It types a search into that bar with `input text`, or, for one with a character that cannot
+type, such as the é in Flabébé, has [`Views.java`](src/tools/adb/views/Views.java) set the bar's text. The demo phone
+starts with the favourites its made-up export lists and keeps what it is sent in memory instead.
 
 With no phone to hand, **Try the demo phone** beside **Connect** in 📱's panel holds a demo phone instead, which answers
 from recorded screens rather than an account, so each tab can be tried without one; **Disconnect** puts it away, and
@@ -907,11 +909,51 @@ The suite reads the captures with tesseract.js too. It takes the model from an i
 network, and checks that it is the same file the page fetches: `brew install tesseract` and `apt install tesseract-ocr`
 both install it.
 
+## Organise
+
+The Organise page compares PGSharp's export with a set of rules, the Default strategy, and lists what to change for your
+storage to follow them. It changes nothing itself: you make each change by hand in the game and tick it off.
+
+Each rule has a tag, and most can favourite the Pokémon too. These are the tags the settings start with. Change one to a
+tag you already have, or clear it to turn its rule off.
+
+| Tag               | Goes on                                              | Favourite | A reason to keep |
+| ----------------- | ---------------------------------------------------- | --------- | ---------------- |
+| Hundo             | Every Pokémon with perfect IVs                       | Yes       | Yes              |
+| Living Shiny      | The best shiny of each form                          | Yes       | Yes              |
+| Living Costume    | The best of each form in each costume                | Yes       | Yes              |
+| Living Background | The best of each form with each background           | Yes       | Yes              |
+| Max Level         | Every Pokémon at level 50 or above                   | Yes       | Yes              |
+| Best Buddy        | Every Best Buddy                                     | Yes       | Yes              |
+| Reserved          | What you promise to a trainer, which you tag by hand | No        | Yes              |
+| Remote Trade      | What is worth trading, up to a number of each        | No        | Only for trade   |
+| Shadow            | Every Shadow Pokémon                                 | No        | No               |
+| Purified          | Every Purified Pokémon                               | No        | No               |
+| Dynamax           | Every Dynamax Pokémon                                | No        | No               |
+| Gigantamax        | Every Gigantamax Pokémon                             | No        | No               |
+
+A tag comes off a Pokémon that no longer fits its rule, but for Reserved, and every other tag is left alone. A tag of
+your own keeps a Pokémon too, as does a favourite of your own, and so does having three stars or more where it is
+[meta-relevant](#meta-relevant-pokémon). Whatever is left over is listed last as what could be transferred. That can
+hold the only one you have of a form, Lucky Pokémon and ones with a legacy move.
+
+[`default-strategy.ts`](src/organise/default-strategy.ts) works out the plan, and settles: an export written once every
+change is made asks for no more. What a Pokémon is worth in trade comes from
+[`trade-values.ts`](src/organise/trade-values.ts), kept by hand.
+
+**Copy search** copies a search that finds a group in the game, which [`searches.ts`](src/organise/searches.ts) works
+out. It goes by no tag or favourite that another group changes, so the groups can be done in any order. A group too much
+for one search is split by region and then further, and a Pokémon that no search finds alone is listed to look for by
+hand.
+
+The settings and the ticks are kept in the browser and go in the site backup. The ticks are of one export: opening the
+same one again keeps them, and opening one written after a change clears them.
+
 ### Meta-relevant Pokémon
 
-[`src/organise/meta.ts`](src/organise/meta.ts) says whether a Pokémon in the export is worth keeping for GO Battle
-League or for raids, for the Organise page [#3233](https://github.com/spence-com-au/pogo-utils/issues/3233) asks for. It
-goes by two lists, and also counts a Pokémon that can still evolve into a listed one or be fused or crowned into one.
+[`src/organise/meta.ts`](src/organise/meta.ts) says whether a Pokémon in the export is worth keeping several of for GO
+Battle League or for raids. It goes by two lists, and also counts a Pokémon that can still evolve into a listed one or
+be fused or crowned into one.
 
 [`src/organise/pvp-meta.json`](src/organise/pvp-meta.json) is the top 50 of Great, Ultra and Master League by
 [PvPoke](https://pvpoke.com)'s rankings, which [`scripts/vend-meta.mts`](scripts/vend-meta.mts) writes in the game

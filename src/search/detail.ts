@@ -45,6 +45,24 @@ export interface Section {
   facts: Fact[];
 }
 
+/**
+ * The status marks a card carries, each with the words a screen reader is given for its corner icon. Lucky is not among
+ * them: it stays as the sprite's gold ring, so it is not drawn in the overlays beside it.
+ */
+export function badgesOf(row: Row): { kind: string; label: string }[] {
+  return [
+    row.shiny && { kind: 'shiny', label: 'Shiny' },
+    row.shadow && { kind: 'shadow', label: 'Shadow' },
+    row.purified && { kind: 'purified', label: 'Purified' },
+    row.max === 'dynamax' && { kind: 'dynamax', label: 'Dynamax' },
+    row.max === 'gigantamax' && { kind: 'gigantamax', label: 'Gigantamax' },
+    row.background !== 'none' && {
+      kind: 'background',
+      label: row.backgroundName === null ? 'Background' : `Background: ${row.backgroundName}`,
+    },
+  ].filter((badge) => badge !== false);
+}
+
 /** Two decimal places, as the game shows a weight and a height. */
 const measured = (value: number, unit: string) => `${value.toFixed(2)} ${unit}`;
 

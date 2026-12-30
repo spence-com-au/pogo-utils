@@ -9,7 +9,7 @@
  * Every page, with what the tab bar calls it and what the document is titled while it is open, in tab order. What the
  * reader has open on the page goes ahead of that title (`writeTitle`).
  *
- * `satisfies` rather than an annotation so `PAGES[n].name` stays the union of the six literals rather than widening
+ * `satisfies` rather than an annotation so `PAGES[n].name` stays the union of the seven literals rather than widening
  * to `string`: that union is `Page`, and it is what makes a misspelt page a type error at every use below.
  */
 export const PAGES = [
@@ -17,6 +17,7 @@ export const PAGES = [
   { name: 'map', label: 'Map', icon: '🌏', title: 'Map' },
   { name: 'search', label: 'Search', icon: '🔎', title: 'Search Strings' },
   { name: 'pokedex', label: 'Pokédex', icon: '📖', title: 'Pokédex' },
+  { name: 'organise', label: 'Organise', icon: '🗂️', title: 'Organise' },
   { name: 'battle', label: 'Battle', icon: '⚔️', title: 'Battle' },
   { name: 'integrations', label: 'Integrations', icon: '🔌', title: 'Integrations' },
 ] as const satisfies readonly { name: string; label: string; icon: string; title: string }[];

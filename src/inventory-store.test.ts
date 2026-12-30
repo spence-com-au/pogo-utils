@@ -39,6 +39,9 @@ vi.mock('./tools/inventory/snapshot.mts', async (actual) => ({
   ...(await actual<typeof import('./tools/inventory/snapshot.mts')>()),
   parseSnapshot: mocks.parseSnapshot,
   rowsOf: mocks.rowsOf,
+
+  // Most of the snapshots here have no tags.
+  tagNamesOf: ({ tags = [] }: { tags?: { name: string }[] }) => tags.map(({ name }) => name),
 }));
 
 const { InventoryStore, inventoryStore } = await import('./inventory-store.js');
@@ -1178,6 +1181,19 @@ test('the day the export was written lands with its rows, comes back next visit 
   expect(store.exportedOn).toBeNull();
 });
 
+test('the names of the tags land with their rows, come back next visit and go with a clear', async () => {
+  mocks.parseSnapshot.mockReturnValue({ tags: [{ name: 'Keep' }, { name: 'On no Pokémon' }] });
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+
+  expect(store.tagNames).toEqual(['Keep', 'On no Pokémon']);
+  expect((await kept([{ dex: 25 }])).tagNames).toEqual(['Keep', 'On no Pokémon']);
+
+  await store.clear();
+  expect(store.tagNames).toEqual([]);
+});
+
 /** A parsed export whose one saved search is `xxl`, named `Big`: field 2, a search, holding fields 1 and 2. */
 const SAVED = { account: { playerPreferences: { searchFilterPreferenceBase64: btoa('\x12\n\n\x03Big\x12\x03xxl') } } };
 
@@ -1618,7 +1634,13 @@ test('a kept export is parsed in a Worker, and the rows it answers with land', a
   const next = new InventoryStore(new PhoneStore());
   await next.restore();
 
-  const shown = { rows: [{ dex: 25 }], trainer: { name: 'Alice' }, exportedOn: new Date(2026, 10, 23) };
+  const shown = {
+    rows: [{ dex: 25 }],
+    tagNames: [],
+    trainer: { name: 'Alice' },
+    exportedOn: new Date(2026, 10, 23),
+  };
+
   expect(answered).toHaveBeenCalledExactlyOnceWith({ ...shown, gameFavourites: [{ name: 'Big', query: 'xxl' }] });
   expect(mocks.parseSnapshot, 'once, in the Worker').toHaveBeenCalledExactlyOnceWith('the export');
 

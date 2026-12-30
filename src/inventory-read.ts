@@ -17,6 +17,7 @@ import {
   gameFavouritesOf,
   parseSnapshot,
   rowsOf,
+  tagNamesOf,
   trainerOf,
   type GameFavourite,
   type Row,
@@ -24,15 +25,16 @@ import {
 } from './tools/inventory/snapshot.mts';
 
 /**
- * The rows an export holds, the trainer it belongs to, the day PGSharp wrote it, the searches saved in the game then
- * and the export itself kept to parse again on the next visit; or why there are none, `corrupt` where the export does
- * not parse, which reading it again would not change. The trainer is null for an export older than the `account` block
- * or one whose block names no trainer, the day for one whose `time` is missing or not a date, and the searches for one
- * that has none of them.
+ * The rows an export holds, the name of every tag in it, the trainer it belongs to, the day PGSharp wrote it, the
+ * searches saved in the game then and the export itself kept to parse again on the next visit; or why there are none,
+ * `corrupt` where the export does not parse, which reading it again would not change. The trainer is null for an export
+ * older than the `account` block or one whose block names no trainer, the day for one whose `time` is missing or not a
+ * date, and the searches for one that has none of them.
  */
 export type Result =
   | {
       rows: readonly Row[];
+      tagNames: readonly string[];
       trainer: Trainer | null;
       exportedOn: Date | null;
       gameFavourites: readonly GameFavourite[] | null;
@@ -46,6 +48,7 @@ function parse(text: string, data: GameData) {
 
   return {
     rows: rowsOf(snapshot, data),
+    tagNames: tagNamesOf(snapshot),
     trainer: trainerOf(snapshot),
     exportedOn: exportedOn(snapshot),
     gameFavourites: gameFavouritesOf(snapshot),

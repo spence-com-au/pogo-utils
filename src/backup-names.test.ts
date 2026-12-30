@@ -9,6 +9,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { restoreBackup, writeBackup } from './backup.js';
 import { KEYS } from './event-prefs.js';
 import { replaceDatabase } from './indexed-db.js';
+import { loadFolded } from './organise/saved.js';
 import { saveFilter } from './pgsharp/own-filters.js';
 import { changeMarks, toggleMark } from './pokedex/marks.js';
 import { storeOwnFilters } from './search/filters.js';
@@ -32,11 +33,12 @@ async function elsewhere() {
   return { names: await restoreBackup(text, () => {}), stored: localStorage.length };
 }
 
-/** What the site keeps on a first visit: the events there are and the releases there have been. */
+/** What the site keeps on a first visit: the events and releases there are, and that Organise was opened. */
 function visit() {
   storeChoice(KEYS.seen, { 'a-raid-hour': 1 });
   storeChoice('coin-bag:acknowledged', 'r9');
   storeChoice('pgsharp:acknowledged', '1.200.0');
+  loadFolded();
 }
 
 const NONE = { shiny: [], xxl: [], xxs: [], perfect: [] };

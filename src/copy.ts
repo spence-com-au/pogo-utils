@@ -8,9 +8,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { copyText } from './dom.js';
 import { copyHint } from './platform.js';
 
-/** A button's label, which goes back to `rest` a moment after it is set to say how a press went. */
-export function useBrieflySaid(rest: string) {
-  const [label, setLabel] = useState(rest);
+/** A button's label, `first` as it is drawn, which goes back to `rest` a moment after it says how a press went. */
+export function useBrieflySaid(rest: string, first = rest) {
+  const [label, setLabel] = useState(first);
 
   useEffect(() => {
     if (label === rest) {
@@ -30,10 +30,13 @@ export function useBrieflySaid(rest: string) {
  *
  * Where nothing could be copied, `refused` is set for as long as `text` stays as it is, and the reader is left to copy
  * by hand what `ref` is on, which is selected: `text` where the page shows it anyway, or a text box drawn for it.
+ *
+ * `already` is how it went where `text` was copied as it was worked out, so that a button drawn for it after says so.
  */
-export function useCopy<Shown extends HTMLElement>(text: string) {
-  const [label, setLabel] = useBrieflySaid('Copy');
-  const [refusal, setRefusal] = useState<{ text: string } | null>(null);
+export function useCopy<Shown extends HTMLElement>(text: string, already?: boolean) {
+  const said = (copied: boolean) => (copied ? 'Copied' : copyHint(navigator));
+  const [label, setLabel] = useBrieflySaid('Copy', already === undefined ? 'Copy' : said(already));
+  const [refusal, setRefusal] = useState<{ text: string } | null>(already === false ? { text } : null);
   const ref = useRef<Shown>(null);
 
   useLayoutEffect(() => {
@@ -54,11 +57,13 @@ export function useCopy<Shown extends HTMLElement>(text: string) {
     }
   }, [refusal]);
 
-  async function copy() {
+  async function copy(): Promise<boolean> {
     const copied = await copyText(text);
 
     setRefusal(copied ? null : { text });
-    setLabel(copied ? 'Copied' : copyHint(navigator));
+    setLabel(said(copied));
+
+    return copied;
   }
 
   return { label, refused: refusal?.text === text, ref, copy };

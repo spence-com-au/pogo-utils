@@ -635,7 +635,14 @@ describe('what the game already has', () => {
 
       /** Starts reading an export off the phone, which is `name`'s and lists these favourites. */
       const read = (name: string, gameFavourites: readonly GameFavourite[] | null) => {
-        const landed = { rows: [], text: name, trainer: { name }, exportedOn: new Date(2099, 10, 23), gameFavourites };
+        const landed = {
+          rows: [],
+          tagNames: [],
+          text: name,
+          trainer: { name },
+          exportedOn: new Date(2099, 10, 23),
+          gameFavourites,
+        };
 
         vi.mocked(phoneRows).mockResolvedValue(landed);
 
