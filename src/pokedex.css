@@ -1028,9 +1028,6 @@ body[data-page='pokedex'] {
   .regioncard {
     position: relative;
     display: flex;
-
-    /* Keeps the words over the card's own starters, and not over the button that floats above the list. */
-    isolation: isolate;
     align-items: stretch;
     width: 100%;
     min-height: 118px;
@@ -1044,6 +1041,9 @@ body[data-page='pokedex'] {
     text-align: left;
     box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
     cursor: pointer;
+
+    /* Keeps the words over the card's own starters, and not over the button that floats above the list. */
+    isolation: isolate;
   }
 
   .regioncard[aria-current='true'] {
