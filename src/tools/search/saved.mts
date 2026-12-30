@@ -25,10 +25,12 @@ import { fitName } from './fit-name.mts';
 import { MOST_FAVOURITES } from './most-favourites.mts';
 import { menuLabel, toFront, towardsMenu } from './screen.mts';
 import { settled } from './settled.mts';
+import { Unnamed } from './unnamed.mts';
 
 /**
  * The game's favourite searches: every one's full string, and saving one more under a name. A read takes seconds a
- * favourite on a phone, so it looks at `signal` between them and throws once it is aborted.
+ * favourite on a phone, so it looks at `signal` between them and throws once it is aborted. A save that got the search
+ * into the game but could not name it throws `Unnamed`.
  */
 export interface Favourites {
   read(signal?: AbortSignal): Promise<string[]>;
@@ -741,7 +743,7 @@ export function phoneFavourites(
 
       await rename(saved, fitted).catch((error: unknown) => {
         // Saved by now, and a send skips a search the game holds, so sending again would not name it.
-        throw new Error(
+        throw new Unnamed(
           `${query} was saved but not named ${name}: ${(error as Error).message}. Sending again will not name it, ` +
             'so rename it in the game.',
           { cause: error },

@@ -17,6 +17,7 @@ import type { GameFavourite } from '../tools/inventory/snapshot.mts';
 import { fitName } from '../tools/search/fit-name.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import type { Favourites } from '../tools/search/saved.mts';
+import { Unnamed } from '../tools/search/unnamed.mts';
 import { loadPicked, storePicked, type OwnFilter } from '../search/filters.js';
 import {
   heldAs,
@@ -124,9 +125,12 @@ interface Run {
   said: string | null;
 }
 
-/** What the page knows a phone's game to hold: its favourites, and the day it held them, null where that is unknown. */
+/**
+ * What the page knows a phone's game to hold: its favourites, each `sent` where a send added it, and the day it held
+ * them, null where that is unknown.
+ */
 interface Known {
-  held: readonly GameFavourite[];
+  held: readonly (GameFavourite & { sent?: boolean })[];
   on: Date | null;
 }
 
@@ -142,13 +146,38 @@ const exportedBy = (serial: string, { readFrom, gameFavourites, exportedOn }: In
 
 /**
  * Whether an export that lists `held`, of the day `on`, says more of the game than what a send `left` there. One from a
- * later day does. One from the same day, or with no day, does only where it lists other favourites than the one known
- * by the send: that one may only have been read again, and with none known this one can be from before the send.
+ * later day does. One from the same day, or with no day, can be from before the send, so it does only where it lists the
+ * last search a send added and is not just the one known by the send, read again. It need not list the ones added before
+ * that, as the page itself says to remove an older search of the same name.
  */
-const isSince = ({ held, on }: Known, left: Left) =>
-  on === null || on.getTime() === left.on.getTime()
-    ? left.exported !== null && JSON.stringify(held) !== JSON.stringify(left.exported)
-    : on > left.on;
+function isSince({ held, on }: Known, left: Left): boolean {
+  if (on !== null && on.getTime() !== left.on.getTime()) {
+    return on > left.on;
+  }
+
+  const last = left.held.findLast((one) => one.sent);
+
+  return (
+    JSON.stringify(held) !== JSON.stringify(left.exported) &&
+    (last === undefined || held.some(({ query }) => same(query) === same(last.query)))
+  );
+}
+
+/**
+ * `held` with what `known` says of the same searches: that a send added one, and the name of one with none. Each of
+ * `known` is used once, since the game can hold a search under two names.
+ */
+function filledIn(held: Known['held'], known: Known['held']): Known['held'] {
+  const rest = known.map((one) => ({ one, query: same(one.query) }));
+
+  return held.map((one) => {
+    const query = same(one.query);
+    const at = rest.findIndex((other) => other.query === query);
+    const was = at < 0 ? undefined : rest.splice(at, 1)[0]?.one;
+
+    return { ...was, ...one, name: one.name || (was?.name ?? '') };
+  });
+}
 
 /**
  * The send under way, or the last one, for the document rather than the panel: a send outlives the Search page it was
@@ -180,6 +209,9 @@ class SendStore extends Store {
 
       if (left && exported && isSince(exported, left)) {
         this.#left.delete(serial);
+      } else if (left && exported) {
+        // One from before the send still has the names, which the walk does not read.
+        this.#left.set(serial, { ...left, held: filledIn(left.held, exported.held) });
       }
     });
   }
@@ -194,13 +226,13 @@ class SendStore extends Store {
 
   /** `favourites`, those on the phone with this `serial`, with what a send reads and saves there kept for `known`. */
   noted(serial: string, favourites: Favourites): Favourites {
-    let held: readonly GameFavourite[] = [];
+    let held: Known['held'] = [];
 
-    const note = (now: readonly GameFavourite[]) => {
+    const note = (now: Known['held']) => {
       const exported = exportedBy(serial, inventoryStore);
       const today = startOfDay(new Date());
 
-      held = now;
+      held = filledIn(now, this.known(serial, inventoryStore)?.held ?? []);
 
       // A phone in a time zone ahead of this browser's can already be on the next day, as its export then says.
       const on = exported?.on && exported.on > today ? exported.on : today;
@@ -213,15 +245,22 @@ class SendStore extends Store {
         const queries = await favourites.read(signal);
 
         // The walk reads no names, so each search keeps the one it was known by.
-        const names = new Map(this.known(serial, inventoryStore)?.held.map(({ name, query }) => [same(query), name]));
-
-        note(queries.map((query) => ({ name: names.get(same(query)) ?? '', query })));
+        note(queries.map((query) => ({ name: '', query })));
 
         return queries;
       },
       save: async (query, name) => {
-        await favourites.save(query, name);
-        note([...held, { name: fitName(name), query }]);
+        const add = (as: string) => note([...held, { name: as, query, sent: true }]);
+
+        await favourites.save(query, name).catch((error: unknown) => {
+          if (error instanceof Unnamed) {
+            add('');
+          }
+
+          throw error;
+        });
+
+        add(fitName(name));
       },
     };
   }
