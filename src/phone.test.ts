@@ -117,6 +117,41 @@ test('Forget is offered for the reader’s own Pokémon with the demo phone held
   expect(offered()).toContain('Forget');
 });
 
+test.each([
+  ['the demo phone', 'is', DEMO_SERIAL, 'MADEUPSERIAL'],
+  ['a real phone', 'is not', 'MADEUPSERIAL', undefined],
+])('once %s is disconnected, a real one %s held by itself', async (name, _, serial, held) => {
+  /** A phone held with `serial`, as far as the panel asks of one. */
+  const phone = { name, serial, close: () => Promise.resolve(), disconnected: new Promise(() => {}) };
+  const reconnect = (wanted: string) => Promise.resolve({ ...phone, serial: wanted });
+
+  vi.stubGlobal('navigator', { usb: { getDevices: () => Promise.resolve([{ serialNumber: 'MADEUPSERIAL' }]) } });
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  mocks.loadChunk.mockResolvedValue({ reconnect, phoneRows: () => new Promise(() => {}) });
+  vi.resetModules();
+
+  const { phoneStore: store } = await import('./phone-store.js');
+
+  Object.assign(store, { phone });
+
+  const bar = drawn(h((await import('./phone.js')).Phone, null));
+  const labelled = (tag: string, label: string) =>
+    [...bar.getElementsByTagName(tag)].find(({ textContent }) => textContent.includes(label)) as Element;
+
+  press(labelled('button', '📱'));
+  press(labelled('button', 'Disconnect'));
+  expect(store.phone).toBeNull();
+
+  // Ticked, it has auto-hold try at once, as a phone plugged in does.
+  const tick = labelled('label', 'Connect automatically').getElementsByTagName('input')[0] as Element;
+
+  send(tick, { type: 'change', currentTarget: { checked: true } });
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(store.phone?.serial).toBe(held);
+});
+
 /** The panel, opened, with what presses a button in it and what waits for it to say `line` and no other. */
 function openPanel() {
   const bar = drawn(h(Phone, null));
