@@ -232,6 +232,15 @@ test('a hit read short as it lands is measured to where the bar comes to rest, a
   expect(energy.step).toBeCloseTo(COUNTER);
 });
 
+const DRAGONITES: Matchup = {
+  own: { species: 'Dragonite', cp: 4287 },
+  opponent: { species: 'Dragonite', cp: 4200 },
+  cap: null,
+};
+
+/** How many pixels long our bar's fill is when full, at 360 wide. */
+const FILL = 100.08;
+
 /**
  * Our Dragonite against another whose Dragon Tail takes ~8% of our bar and Steel Wing ~3%, 12 energy to 5: at 92% after
  * a hit, drawn 2 points low for the first frames of a stretch, as it was in replays of a battle's video (#3213), then
@@ -240,16 +249,11 @@ test('a hit read short as it lands is measured to where the bar comes to rest, a
  */
 test('a hit is measured from where the bar rests, not from a low it was drawn at as the last landed', () => {
   const energy = new Watched(DATA);
-  const matchup: Matchup = {
-    own: { species: 'Dragonite', cp: 4287 },
-    opponent: { species: 'Dragonite', cp: 4200 },
-    cap: null,
-  };
 
-  // Each a pixel of the bar's fill, 100.08 of them long when full at 360 wide.
+  // Each a pixel of the bar's fill.
   const frames = (from: number, to: number, ...points: number[]) => {
     for (let frame = 0; from + frame * 33 < to; frame++) {
-      energy.read(from + frame * 33, (points[frame % points.length] ?? NaN) / 100.08, matchup);
+      energy.read(from + frame * 33, (points[frame % points.length] ?? NaN) / FILL, DRAGONITES);
     }
   };
 
@@ -258,7 +262,7 @@ test('a hit is measured from where the bar rests, not from a low it was drawn at
   frames(1500, 3000, 85, 84);
 
   expect(energy.step).toBeCloseTo(0.06);
-  expect(energy.estimate(matchup)).toStrictEqual({ energy: 12, fast: 'Dragon Tail', gain: 12 });
+  expect(energy.estimate(DRAGONITES)).toStrictEqual({ energy: 12, fast: 'Dragon Tail', gain: 12 });
 });
 
 test('nor is a hit left measured to a low it was drawn at for long enough to be counted', () => {
@@ -288,6 +292,38 @@ test('a misread taken back takes back what it corrected of the hit before it, wh
 
   expect(energy.step).toBeCloseTo(COUNTER);
   expect(energy.estimate(MATCHUP)?.energy).toBe(12);
+});
+
+/**
+ * Dragon Breath takes 2.65% of our bar and Steel Wing 3.17%, 4 energy to 5: in whole pixels, Dragon Breath's hits read
+ * as 2 or 3 of them and Steel Wing's as 3 or 4. At the median, 3, both were taken for Steel Wing, and the count was 25
+ * of 44 (#3257).
+ */
+test.each([
+  ['Dragon Breath', 0.0265, 500, 4],
+  ['Steel Wing', 0.0317, 1000, 5],
+])('hits less than a pixel of our bar from another fast move’s are told as %s', (fast, step, every, gain) => {
+  const energy = new Watched(DATA);
+
+  for (let hits = 0, at = 0; hits <= 11; hits++) {
+    for (; at < (hits + 1) * every; at += 33) {
+      energy.read(at, Math.round((1 - hits * step) * FILL) / FILL, DRAGONITES);
+    }
+
+    // One hit alone reads as 3 either way.
+    if (hits > 1) {
+      expect(energy.estimate(DRAGONITES), `after ${hits}`).toStrictEqual({ energy: hits * gain, fast, gain });
+    }
+  }
+});
+
+test('a hit is measured by those of its own size, one far off being no part of it', () => {
+  const energy = new Watched(DATA);
+  const hp = fight(energy, { step: COUNTER, hits: 3 });
+
+  fight(energy, { from: hp, step: 2 * COUNTER, hits: 1, start: 3300 });
+
+  expect(energy.step).toBeCloseTo(COUNTER, 6);
 });
 
 test('a hit yet to rest as the fight pauses is counted all the same', () => {

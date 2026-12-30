@@ -532,8 +532,8 @@ energy then lands on the next the moment it is out: a player held Brave Bird and
 finished a Giratina at 15%, and threw Brave Bird as the Mewtwo after it landed, which won the game. Only with the
 opponent's shields spent and more than one of its Poké Balls red, and only on what was measured:
 
-- **Our hits.** What one of our fast moves takes of its bar is measured as [its on ours](#the-opponents-energy) is, the
-  median clean step. No more than **4** of them may be left to finish it, with the bar's 2 points of wander: about what
+- **Our hits.** What one of our fast moves takes of its bar is measured as [its on ours](#the-opponents-energy) is, off
+  the clean steps. No more than **4** of them may be left to finish it, with the bar's 2 points of wander: about what
   Sucker Punch needed for that Giratina.
 - **Its throw.** Its counted energy must afford none of its charged moves after the fast moves of its that land
   meanwhile, plus one for a hit the count missed. Meanwhile is our hits at our fast move where its card was read, and
@@ -612,9 +612,11 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
 ([`energy.mts`](energy.mts)):
 
 - **Hits.** Each of their fast moves that lands takes a step off our bar. A _clean_ step is a drop coming to rest less
-  than 500ms after the bar was last read above it, too close for two hits. The median clean step is what one hit takes,
-  so the HP lost ÷ that is the number of hits. That needs no guess at IVs or a shadow bonus, and missed frames don't
-  matter, because only the total lost counts.
+  than 500ms after the bar was last read above it, too close for two hits. The mean of the clean steps within a pixel of
+  the median one is what one hit takes, so the HP lost ÷ that is the number of hits. The mean, because the bar reads in
+  whole pixels, about 100 of them when full: a Dragonite's Dragon Breath takes 2.65% and reads as 2 or 3 points, and at
+  the median, 3, it was taken for its Steel Wing, which takes 3.17%. That needs no guess at IVs or a shadow bonus, and
+  missed frames don't matter, because only the total lost counts.
 - **Which fast move.** The damage model says which of the species' allowed fast moves a step that size is, and so how
   much energy each hit gains. Before any clean step, the count uses PvPoke's recommended fast move (or, in Training, the
   one gaining energy fastest), at the smallest hit any build would land. That counts the most hits, erring towards more
