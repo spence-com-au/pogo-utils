@@ -154,7 +154,7 @@ test('makes the touchscreen through the held shell, taps through it, and answers
     expect(phone.commands).toEqual([
       write(report(true, [0.3, 0.4])),
       write(report(false, [0.3, 0.4])),
-      `input keyevent 123 ${Array<string>(300).fill('67').join(' ')}`,
+      `input keyevent ${Array<string>(300).fill('67').join(' ')}`,
       "input text 'pikachu'",
       'input keyevent 66',
     ]);

@@ -363,8 +363,9 @@ export function blank(image: Image): boolean {
 /**
  * The game drawn darker than it should be, all of it, under a status bar Android still draws white: twice now a Pixel 8
  * Pro has drawn every colour of the game at 0.88 of itself, the map's Poké Ball 224/50/61 above and 224 all three below
- * for 255/57/69 and 255, until the game, or failing that the phone, was restarted (#974). Nothing the readers hold to
- * full brightness is found through it. Below the status bar, its screenshot and frame of the party screen,
+ * for 255/57/69 and 255, until the game, or failing that the phone, was restarted (#974). It is the shade of the
+ * highlight Android lays over a view given focus out of touch mode, as `replaceSearch` says. Nothing the readers hold
+ * to full brightness is found through it. Below the status bar, its screenshot and frame of the party screen,
  * `menu-pixel8-party-dimmed` and `-frame`, are white at 224 and 234 at most, where every other still is white at 255
  * somewhere but the black and `menu-result-fading`, fading to it, at 200. The bar's clock and icons are thin, so the
  * bar, `bar` widths down, is looked at whole; the game below it as `blank` looks.

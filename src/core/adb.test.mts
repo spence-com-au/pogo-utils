@@ -3,7 +3,7 @@
  * every tool goes through.
  */
 
-import { Device, type Transport } from './adb.mts';
+import { Device, replaceSearch, type Transport } from './adb.mts';
 import { expect, test } from 'vitest';
 
 /** A phone in `state` that records every shell command and answers each with `answer`, or what `answer` makes of it. */
@@ -47,6 +47,18 @@ test('typed text has its spaces sent as `%s` inside single quotes, which is how 
   await device.type('+burmy & cp196');
 
   expect(sent).toStrictEqual([['input', 'text', "'+burmy%s&%scp196'"]]);
+});
+
+test('a search is replaced by backspaces, its text and Enter, with no key that takes the phone out of touch mode', async () => {
+  const { sent, device } = phone();
+
+  await replaceSearch(device, '150&cp7267');
+
+  expect(sent).toStrictEqual([
+    ['input', 'keyevent', ...Array<string>(300).fill('67')],
+    ['input', 'text', "'150&cp7267'"],
+    ['input', 'keyevent', '66'],
+  ]);
 });
 
 test('text the shell would read as anything but itself is refused before it is sent', async () => {
