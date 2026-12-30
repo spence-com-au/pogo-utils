@@ -3,7 +3,7 @@
  * the file without loading the parser in `snapshot.mts` on every page.
  */
 
-import type { Device } from '../../core/adb.mts';
+import type { Device, LastFound } from '../../core/adb.mts';
 import { said } from '../../errors.ts';
 
 /** What PGSharp names the export, in whichever folder of shared storage its settings point it at. */
@@ -11,11 +11,11 @@ export const PGSTATS = 'PGSStats.json';
 
 /**
  * The export off the phone as text, found wherever PGSharp was told to write it. PGSharp keeps which folder that is in
- * its own storage, where `adb` cannot read it, so the file is looked for by name instead. Throws where there is none,
- * or it cannot be read.
+ * its own storage, where `adb` cannot read it, so the file is looked for by name instead, first where `last` says a
+ * search found it. Throws where there is none, or it cannot be read.
  */
-export async function readExport(device: Pick<Device, 'locate' | 'read'>): Promise<string> {
-  const path = await device.locate(PGSTATS);
+export async function readExport(device: Pick<Device, 'locate' | 'read'>, last?: LastFound): Promise<string> {
+  const path = await device.locate(PGSTATS, last);
 
   if (path === null) {
     throw new Error(`found no ${PGSTATS} on the phone`);

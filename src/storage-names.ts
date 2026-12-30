@@ -12,7 +12,7 @@ export const INVENTORY = 'inventory';
 /**
  * The databases a site backup carries, and the only ones an import writes. Listed, where every key in `localStorage` is
  * carried, because IndexedDB is not the site's alone: Tango keeps there the private key that a phone trusts this
- * browser by, which has no place in a file a reader may hand on, and tesseract.js its model. The site's own `battle`
- * and `export-file` are not listed either, since what they hold means nothing in another browser.
+ * browser by, which has no place in a file a reader may hand on, and tesseract.js its model. The site's own `battle`,
+ * `export-file` and `export-path` are not listed either, since what they hold means nothing in another browser.
  */
 export const BACKED_UP: readonly string[] = [INVENTORY];

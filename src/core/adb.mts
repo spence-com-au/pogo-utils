@@ -82,6 +82,12 @@ export interface About {
   battery?: number;
 }
 
+/** Where a search of a phone's storage last found a file, which whoever asks `Device.locate` for it can keep. */
+export interface LastFound {
+  get(): Promise<string | undefined>;
+  set(path: string | undefined): Promise<void>;
+}
+
 export class Device {
   readonly #transport: Transport;
 
@@ -227,8 +233,12 @@ export class Device {
    * `stat`, the newest winning: MediaStore keeps a row for a deleted file until its next scan on Android 10 and older,
    * leaves a fresh file's `date_modified` empty until it scans it, and an old copy left in a folder the user moved away
    * from is the likely second.
+   *
+   * What `find` finds is kept in `last`, and answered from then on with neither asked, for as long as a file is there.
+   * So on such a phone an old copy left where the file last was hides a newer one elsewhere. What MediaStore lists is
+   * not kept: it is quick to ask again, and finds the newer one.
    */
-  async locate(name: string): Promise<string | null> {
+  async locate(name: string, last?: LastFound): Promise<string | null> {
     const text = async (...args: string[]) => new TextDecoder().decode(await this.#shell(...args));
 
     // `|| true` on `stat` and `find` both, which fail for a file that is gone and a folder they may not read,
@@ -244,6 +254,12 @@ export class Device {
       return found?.[2] ?? null;
     };
 
+    const before = await last?.get();
+
+    if (before !== undefined && (await newest([before])) !== null) {
+      return before;
+    }
+
     const indexed = await text(
       'content',
       'query',
@@ -257,14 +273,34 @@ export class Device {
       .then((rows) => [...rows.matchAll(/^Row: \d+ _data=(.*)$/gm)].map(([, path]) => path as string))
       .catch((): string[] => []);
 
-    return (
-      (await newest(indexed)) ??
-      newest(
-        (await text('find', '/sdcard/', '-type', 'f', '-name', quoted(literally(name)), '2>/dev/null', '||', 'true'))
-          .split('\n')
-          .filter(Boolean),
-      )
-    );
+    const listed = await newest(indexed);
+
+    const searched =
+      listed === null
+        ? await newest(
+            (
+              await text(
+                'find',
+                '/sdcard/',
+                '-type',
+                'f',
+                '-name',
+                quoted(literally(name)),
+                '2>/dev/null',
+                '||',
+                'true',
+              )
+            )
+              .split('\n')
+              .filter(Boolean),
+          )
+        : null;
+
+    if (searched !== (before ?? null)) {
+      await last?.set(searched ?? undefined);
+    }
+
+    return listed ?? searched;
   }
 
   /**
