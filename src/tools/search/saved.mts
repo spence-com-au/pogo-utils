@@ -285,6 +285,22 @@ const CLEAR_MARGIN = 50;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
+ * A walk stopped for `reason`, whose message goes on to `advice`, how to send again. The reason is kept by itself for a
+ * search already saved, which sending again would not name.
+ */
+class Stopped extends Error {
+  readonly reason: string;
+
+  constructor(reason: string, advice: string) {
+    super(`${reason}. ${advice}`);
+    this.reason = reason;
+  }
+}
+
+/** `text` as a sentence for another to follow, closed already where it asks `is it still plugged in?`. */
+const sentence = (text: string) => (/[.?!]$/.test(text) ? text : `${text}.`);
+
+/**
  * The game's favourites, read and added to by walking Pokémon storage: from the map through the main menu to the
  * search box, its panel and the tiles in it. Every tap first checks that the game is still in front, so a notification
  * or another app coming forward stops the walk instead of taking its taps.
@@ -338,7 +354,7 @@ export function phoneFavourites(
 
   const inFront = async () => {
     if ((await device.focused())?.package !== GAME_PACKAGE) {
-      throw new Error('Pokémon GO is no longer in front, so nothing more was sent. Bring it back and send again.');
+      throw new Stopped('Pokémon GO is no longer in front, so nothing more was sent', 'Bring it back and send again.');
     }
   };
 
@@ -379,9 +395,10 @@ export function phoneFavourites(
     const image = settle ? await settled(device) : await device.screenshot();
 
     if (image.height / image.width < SQUATTEST) {
-      throw new Error(
+      throw new Stopped(
         `Send to phone needs a taller screen than ${image.width}x${image.height} to see every favourite, so ` +
-          'nothing more was sent. Hold it upright, folded if it folds, and send again.',
+          'nothing more was sent',
+        'Hold it upright, folded if it folds, and send again.',
       );
     }
 
@@ -428,7 +445,7 @@ export function phoneFavourites(
       }
 
       if (Date.now() >= deadline) {
-        throw new Error(refusal);
+        throw new Stopped(refusal, 'Leave Pokémon GO on the map and send again.');
       }
 
       await sleep(KEYBOARD_POLL_MS);
@@ -447,14 +464,16 @@ export function phoneFavourites(
    * it says. Opened elsewhere, the cursor leaves text behind it that reads back wrong, and `write` replaces it all.
    */
   const enter = async (text: string) => {
-    const before = await raisedBar('the game raised no keyboard for its search box');
+    const before = await raisedBar('the game raised no keyboard for its text box');
     let held = '';
 
-    if (write === undefined || typeable(text)) {
+    if (typeable(text)) {
       await inFront();
       await device.key(...Array<number>(before.text.length + CLEAR_MARGIN).fill(KEY.DEL));
       await device.type(text);
       held = (await bar())?.text ?? '';
+    } else if (write === undefined) {
+      throw new Stopped("the phone's keyboard can't type it", 'Leave it out and send again.');
     }
 
     if (write !== undefined && held !== text) {
@@ -480,11 +499,11 @@ export function phoneFavourites(
   /** Fails unless `got`, what the input bar was read to hold, is `text`. */
   const mistyped = (got: string, text: string) => {
     if (got !== text) {
-      throw new Error(
-        typeable(text)
-          ? `the phone's keyboard typed ${JSON.stringify(got)} for ${JSON.stringify(text)}; turn off its autocorrect`
-          : `the game's text box took ${JSON.stringify(got)} for ${JSON.stringify(text)}`,
-      );
+      const instead = `${JSON.stringify(got)} for ${JSON.stringify(text)}`;
+
+      throw typeable(text)
+        ? new Stopped(`the phone's keyboard typed ${instead}`, 'Turn off its autocorrect and send again.')
+        : new Stopped(`the game's text box took ${instead}`, 'Leave it out and send again.');
     }
   };
 
@@ -700,9 +719,11 @@ export function phoneFavourites(
 
         // What the box ran is what Recent keeps, so it is read back once more before it is saved.
         await tap(inRow(SEARCH_ROW.box), 0);
-        mistyped((await raisedBar('the game raised no keyboard for its search box')).text, query);
+        mistyped((await raisedBar('the game raised no keyboard for its text box')).text, query);
       } catch (error) {
-        throw new Error(`${query} was not saved: ${(error as Error).message}, and send again`, { cause: error });
+        const why = error instanceof Stopped ? error.message : `${sentence(said(error))} Send again.`;
+
+        throw new Error(`${query} was not saved: ${why}`, { cause: error });
       }
 
       const [recent] = (await panel('expanded')).tiles;
@@ -728,10 +749,11 @@ export function phoneFavourites(
       }
 
       await rename(saved, fitted).catch((error: unknown) => {
+        const why = sentence(error instanceof Stopped ? error.reason : said(error));
+
         // Saved by now, and a send skips a search the game holds, so sending again would not name it.
         throw new Unnamed(
-          `${query} was saved but not named ${name}: ${(error as Error).message}. Sending again will not name it, ` +
-            'so rename it in the game.',
+          `${query} was saved but not named ${name}: ${why} Sending again will not name it, so rename it in the game.`,
           { cause: error },
         );
       });

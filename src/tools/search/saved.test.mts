@@ -3,10 +3,11 @@
  * the panel on a Pixel 4 XL, the `xl-` ones.
  */
 
-import { Device } from '../../core/adb.mts';
+import { CLOSED, Device } from '../../core/adb.mts';
 import { crop, decodePng, encodePng, type Image } from '../../core/png.mts';
 import { ocr } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
+import { said } from '../../errors.ts';
 import { barOf, panelOf, phoneFavourites } from './saved.mts';
 import { Unnamed } from './unnamed.mts';
 import { readFileSync } from 'node:fs';
@@ -330,9 +331,10 @@ function dialogDown(cancel: boolean): Uint8Array {
  * The search panel on a Pixel 8 Pro holding one favourite, which a send saves a second to and names, answering taps on
  * the controls its captures show, and on the way back to the map. Its `views` and `write` stand in for `Views.dex`, and
  * `typed` is what `input text` was sent. `cancel` is whether the dialog's Cancel can be read, and `sheet` whether the
- * Manage sheet is open behind it, neither being known of the game. `corrects` is what the keyboard makes of a text.
+ * Manage sheet is open behind it, neither being known of the game. `corrects` is what the keyboard makes of a text, and
+ * `front` the app in front.
  */
-function saving({ cancel = true, sheet = false, corrects = (text: string) => text } = {}) {
+function saving({ cancel = true, sheet = false, corrects = (text: string) => text, front = (): string => GAME } = {}) {
   const files = {
     compact: 'compact-1.png',
     expanded: 'expanded.png',
@@ -423,7 +425,7 @@ function saving({ cancel = true, sheet = false, corrects = (text: string) => tex
 
       return Promise.resolve(
         new TextEncoder().encode(
-          what === 'input_method' ? `mInputShown=${bar !== null}` : `mCurrentFocus=Window{81ff99a u0 ${GAME}/.Main}`,
+          what === 'input_method' ? `mInputShown=${bar !== null}` : `mCurrentFocus=Window{81ff99a u0 ${front()}/.Main}`,
         ),
       );
     },
@@ -491,7 +493,7 @@ test.concurrent.each([
   const { device, views, favourites } = saving({ corrects: gboard });
 
   await expect(phoneFavourites(device, { views, write }).save('ho-oh', 'Birds')).rejects.toThrow(
-    'ho-oh was not saved: the phone\'s keyboard typed "no-one" for "ho-oh"; turn off its autocorrect, and send again',
+    'ho-oh was not saved: the phone\'s keyboard typed "no-one" for "ho-oh". Turn off its autocorrect and send again.',
   );
   expect(favourites).toEqual([]);
 });
@@ -503,7 +505,7 @@ test.concurrent(
     const { device, views, favourites } = saving();
 
     await expect(phoneFavourites(device, { views }).save('Zog%', 'Percent')).rejects.toThrow(
-      /^Zog% was not saved: refusing to type "Zog%": /,
+      "Zog% was not saved: the phone's keyboard can't type it. Leave it out and send again.",
     );
     expect(favourites).toEqual([]);
   },
@@ -525,9 +527,81 @@ test.concurrent('a bar that keeps other text than was written stops the save', {
   const folded = (text: string) => write(text.normalize('NFD').replaceAll('\u0301', ''));
 
   await expect(phoneFavourites(device, { views, write: folded }).save('flabébé', 'Fairy')).rejects.toThrow(
-    'flabébé was not saved: the game\'s text box took "flabebe" for "flabébé"',
+    'flabébé was not saved: the game\'s text box took "flabebe" for "flabébé". Leave it out and send again.',
   );
   expect(favourites).toEqual([]);
+});
+
+/** A phone that `stop` happens to as its keyboard is typing `at`, with `front` the app in front from then on. */
+function stoppedAt(at: string, stop: () => void, front = GAME) {
+  let app = GAME;
+
+  return saving({
+    front: () => app,
+    corrects: (text) => {
+      if (text === at) {
+        app = front;
+        stop();
+      }
+
+      return text;
+    },
+  });
+}
+
+const DIALLER = 'com.android.dialer';
+
+const unplugged = () => {
+  throw new Error(CLOSED);
+};
+
+test.concurrent.each([
+  [
+    'another app comes in front',
+    () => stoppedAt('shiny', () => {}, DIALLER),
+    'Pokémon GO is no longer in front, so nothing more was sent. Bring it back and send again.',
+  ],
+  [
+    'the phone is unplugged',
+    () => stoppedAt('shiny', unplugged),
+    'the connection to the phone closed; is it still plugged in? Send again.',
+  ],
+  [
+    'no keyboard comes up',
+    () => ({ ...saving(), views: () => Promise.resolve(fixture('unfocused.xml').toString()) }),
+    'the game raised no keyboard for its text box. Leave Pokémon GO on the map and send again.',
+  ],
+])('a send stopped before it saves, as %s, says why and what to do once', { timeout: 60_000 }, async (_, on, why) => {
+  const { device, views, write, favourites } = on();
+  const thrown = await phoneFavourites(device, { views, write })
+    .save('shiny', 'Fairy')
+    .catch((error: unknown) => error);
+
+  expect(said(thrown)).toBe(`shiny was not saved: ${why}`);
+  expect(favourites).toEqual([]);
+});
+
+test.concurrent.each([
+  [
+    'another app comes in front',
+    () => stoppedAt('Fairy', () => {}, DIALLER),
+    'Pokémon GO is no longer in front, so nothing more was sent.',
+  ],
+  [
+    'the phone is unplugged',
+    () => stoppedAt('Fairy', unplugged),
+    'the connection to the phone closed; is it still plugged in?',
+  ],
+])('a send stopped before it names, as %s, says to name it by hand', { timeout: 60_000 }, async (_, on, why) => {
+  const { device, views, write } = on();
+  const thrown = await phoneFavourites(device, { views, write })
+    .save('shiny', 'Fairy')
+    .catch((error: unknown) => error);
+
+  expect(thrown).toBeInstanceOf(Unnamed);
+  expect(said(thrown)).toBe(
+    `shiny was saved but not named Fairy: ${why} Sending again will not name it, so rename it in the game.`,
+  );
 });
 
 /**
