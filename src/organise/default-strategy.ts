@@ -20,6 +20,7 @@ import { wornTitles } from '../search/costumes.js';
 import { starsOf } from '../search/judge.js';
 import { NEVER_TRADED } from '../search/terms.js';
 import { REMOTE_TRADE, type Row } from '../tools/inventory/snapshot.mts';
+import { MADE_FORMS } from './made-forms.js';
 import { RULE_IDS, RULES, type FavouriteRuleId, type RuleId, type Settings } from './settings.js';
 
 export interface Inputs {
@@ -90,14 +91,6 @@ const REMOTE_TRADE_AFTER = 30 * 24 * 60 * 60 * 1000;
 
 const RARE: readonly Flag[] = ['legendary', 'mythical', 'ultraBeast'];
 
-/** The forms that are fused or crowned, by species, which no trade takes. */
-const UNTRADED_FORMS: Readonly<Record<string, readonly string[]>> = {
-  Kyurem: ['Black', 'White'],
-  Necrozma: ['Dusk Mane', 'Dawn Wings', 'Ultra'],
-  Zacian: ['Crowned Sword'],
-  Zamazenta: ['Crowned Shield'],
-};
-
 /**
  * Whether the game data does not know what a Pokémon is. Search sets one aside for an unknown move as well, which no
  * rule here asks about: doing the same would hand its places to the next best until the move is known.
@@ -125,7 +118,7 @@ const isTradeable = (row: Row) =>
   row.tradedAt === null &&
   !categoriesOf(row).includes('mythical') &&
   !NEVER_TRADED.includes(row.species?.toLowerCase() ?? '') &&
-  !UNTRADED_FORMS[row.species ?? '']?.includes(row.form ?? '');
+  !MADE_FORMS[row.species ?? '']?.includes(row.form ?? '');
 
 const keyOf = (...parts: readonly unknown[]) => parts.join('\n');
 

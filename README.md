@@ -911,7 +911,7 @@ both install it.
 
 [`src/organise/meta.ts`](src/organise/meta.ts) says whether a Pokémon in the export is worth keeping for GO Battle
 League or for raids, for the Organise page [#3233](https://github.com/spence-com-au/pogo-utils/issues/3233) asks for. It
-goes by two lists, and counts a Pokémon that can still evolve into a listed one as well.
+goes by two lists, and also counts a Pokémon that can still evolve into a listed one or be fused or crowned into one.
 
 [`src/organise/pvp-meta.json`](src/organise/pvp-meta.json) is the top 50 of Great, Ultra and Master League by
 [PvPoke](https://pvpoke.com)'s rankings, which [`scripts/vend-meta.mts`](scripts/vend-meta.mts) writes in the game

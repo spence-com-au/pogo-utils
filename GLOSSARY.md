@@ -296,8 +296,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
   and a built-in feed filter.
 - **In the wild:** Spawns in the wild.
 - **Meta-relevant:** Worth keeping for GO Battle League or for raids: in PvPoke's top 50 for Great, Ultra or Master
-  League, or a raid attacker. So is a Pokémon that can still evolve into one of those, or Mega Evolve into one. It says
-  nothing of a Pokémon's IVs. Not the _meta_ of a battle, PvPoke's rankings read for the moves an opponent may have.
+  League, or a raid attacker. So is a Pokémon that can still evolve into one of those, or be fused or crowned into one.
+  It says nothing of a Pokémon's IVs. Not the _meta_ of a battle, PvPoke's rankings read for the moves an opponent may
+  have.
 - **Missing:** A Pokédex slot with no Pokédex mark, which the built-in feed filters and the display filter watch for
   where it spawns.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
@@ -310,7 +311,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
   what is in the game is one.
 - **Raid attacker:** A Pokémon worth having several of for raids, by the list kept by hand in
-  `src/organise/raid-attackers.ts`. A Mega and a Shadow are each listed as such.
+  `src/organise/raid-attackers.ts`. A Shadow is listed as such, and a Mega not at all.
 - **Region:** A generation's region (Kanto, Johto, …).
 - **Regional variant:** A regional form such as Alolan.
 - **Registered:** In the reader's Pokédex for a Pokédex mode, which the page goes by the Pokédex marks for.

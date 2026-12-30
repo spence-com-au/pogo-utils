@@ -2,23 +2,26 @@
  * The raid attackers: the Pokémon worth having several of for raids, a handful for each type a raid boss can be weak
  * to. `meta.ts` counts them as meta-relevant beside PvPoke's top 50 of each league. No boss is weak to Normal.
  *
- * Kept by hand, and there to be corrected: nothing vends it, and a new Mega, a move rebalance or a better idea of what
- * is worth keeping changes it here. The first draft was worked out on 2026-12-30 from the raw game master, over every
- * Pokémon PvPoke lists as released. Each was given its best fast move and charged move of the type, Elite TM moves and
- * mega moves included, at level 50 with perfect IVs. It was ranked by the damage those do a second against a boss weak
- * to the type, by their raid power, duration and energy, with the same-type bonus and a Shadow's 1.2, and to a lesser
- * degree by the damage done before fainting. The best few Megas, Shadows and others of each type were kept, less
- * Deoxys, which does more damage a second than any but faints too soon for it.
+ * Megas and Primals are left out: a player has one Pokémon Mega Evolved at a time, so more of what can Mega Evolve adds
+ * little, and each would count all that evolves into it, every Weedle for Mega Beedrill.
+ *
+ * Kept by hand, and there to be corrected: nothing vends it, and a new Pokémon, a move rebalance or a better idea of
+ * what is worth keeping changes it here. The first draft was worked out on 2026-12-30 from the raw game master, over
+ * every Pokémon PvPoke lists as released. Each was given its best fast move and charged move of the type, Elite TM
+ * moves included, at level 50 with perfect IVs. It was ranked by the damage those do a second against a boss weak to
+ * the type, by their raid power, duration and energy, with the same-type bonus and a Shadow's 1.2, and to a lesser
+ * degree by the damage done before fainting. The best few Shadows and others of each type were kept, less Deoxys, which
+ * does more damage a second than any but faints too soon for it.
  *
  * To add one, put it under a type it is best at, named as `data/game-master.json` spells its species and form. One
  * entry is enough for a Pokémon that is good at several types, since the type only keeps the list in order. A listed
- * Pokémon covers what evolves into it and a Mega covers the form it Mega Evolves from, so neither needs an entry of its
- * own, but a Shadow does. `meta.test.ts` fails on a name the game master does not have.
+ * Pokémon covers what evolves into it and what it is fused or crowned from, so neither needs an entry of its own, but a
+ * Shadow does. `meta.test.ts` fails on a name the game master does not have.
  */
 
 /** One Pokémon worth having several of. */
 export interface RaidAttacker {
-  /** As `Form.species` has it. A Mega or a Primal goes by its own name: `Mega Rayquaza`, `Primal Kyogre`. */
+  /** As `Form.species` has it. */
   species: string;
 
   /** As `Form.form` has it, left out for the ordinary form. */
@@ -27,13 +30,9 @@ export interface RaidAttacker {
   shadow?: true;
 }
 
-/** Every raid attacker, by type: the Megas and Primals first, then the Shadows, then the rest. */
+/** Every raid attacker, by type: the Shadows first, then the rest. */
 export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> = {
   Bug: [
-    { species: 'Mega Beedrill' },
-    { species: 'Mega Heracross' },
-    { species: 'Mega Pinsir' },
-    { species: 'Mega Scizor' },
     { species: 'Pinsir', shadow: true },
     { species: 'Scizor', shadow: true },
     { species: 'Vikavolt', shadow: true },
@@ -41,9 +40,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Volcarona' },
   ],
   Dark: [
-    { species: 'Mega Absol' },
-    { species: 'Mega Houndoom' },
-    { species: 'Mega Tyranitar' },
     { species: 'Darkrai', shadow: true },
     { species: 'Hydreigon', shadow: true },
     { species: 'Tyranitar', shadow: true },
@@ -52,10 +48,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Kingambit' },
   ],
   Dragon: [
-    { species: 'Mega Dragonite' },
-    { species: 'Mega Garchomp' },
-    { species: 'Mega Rayquaza' },
-    { species: 'Mega Salamence' },
     { species: 'Dragonite', shadow: true },
     { species: 'Garchomp', shadow: true },
     { species: 'Haxorus', shadow: true },
@@ -66,8 +58,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Palkia', form: 'Origin' },
   ],
   Electric: [
-    { species: 'Mega Manectric' },
-    { species: 'Mega Raichu Y' },
     { species: 'Electivire', shadow: true },
     { species: 'Raikou', shadow: true },
     { species: 'Zekrom', shadow: true },
@@ -78,8 +68,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Zeraora' },
   ],
   Fairy: [
-    { species: 'Mega Clefable' },
-    { species: 'Mega Gardevoir' },
     { species: 'Gardevoir', shadow: true },
     { species: 'Granbull', shadow: true },
     { species: 'Enamorus', form: 'Incarnate' },
@@ -88,10 +76,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Xerneas' },
   ],
   Fighting: [
-    { species: 'Mega Blaziken' },
-    { species: 'Mega Gallade' },
-    { species: 'Mega Lucario' },
-    { species: 'Mega Mewtwo X' },
     { species: 'Blaziken', shadow: true },
     { species: 'Conkeldurr', shadow: true },
     { species: 'Gallade', shadow: true },
@@ -100,8 +84,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Terrakion' },
   ],
   Fire: [
-    { species: 'Mega Charizard Y' },
-    { species: 'Mega Delphox' },
     { species: 'Darmanitan', form: 'Standard', shadow: true },
     { species: 'Heatran', shadow: true },
     { species: 'Reshiram', shadow: true },
@@ -110,7 +92,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Reshiram' },
   ],
   Flying: [
-    { species: 'Mega Staraptor' },
     { species: 'Moltres', shadow: true },
     { species: 'Staraptor', shadow: true },
     { species: 'Toucannon', shadow: true },
@@ -119,9 +100,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Yveltal' },
   ],
   Ghost: [
-    { species: 'Mega Banette' },
-    { species: 'Mega Chandelure' },
-    { species: 'Mega Gengar' },
     { species: 'Chandelure', shadow: true },
     { species: 'Gengar', shadow: true },
     { species: 'Dragapult' },
@@ -130,9 +108,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Necrozma', form: 'Dawn Wings' },
   ],
   Grass: [
-    { species: 'Mega Chesnaught' },
-    { species: 'Mega Sceptile' },
-    { species: 'Mega Venusaur' },
     { species: 'Chesnaught', shadow: true },
     { species: 'Sceptile', shadow: true },
     { species: 'Tangrowth', shadow: true },
@@ -142,7 +117,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Zarude' },
   ],
   Ground: [
-    { species: 'Primal Groudon' },
     { species: 'Excadrill', shadow: true },
     { species: 'Groudon', shadow: true },
     { species: 'Landorus', form: 'Incarnate', shadow: true },
@@ -150,8 +124,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Landorus', form: 'Therian' },
   ],
   Ice: [
-    { species: 'Mega Froslass' },
-    { species: 'Mega Glalie' },
     { species: 'Mamoswine', shadow: true },
     { species: 'Weavile', shadow: true },
     { species: 'Baxcalibur' },
@@ -161,7 +133,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Mamoswine' },
   ],
   Poison: [
-    { species: 'Mega Victreebel' },
     { species: 'Muk', form: 'Alola', shadow: true },
     { species: 'Toxicroak', shadow: true },
     { species: 'Naganadel' },
@@ -169,9 +140,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Roserade' },
   ],
   Psychic: [
-    { species: 'Mega Alakazam' },
-    { species: 'Mega Latios' },
-    { species: 'Mega Mewtwo Y' },
     { species: 'Alakazam', shadow: true },
     { species: 'Latios', shadow: true },
     { species: 'Mewtwo', shadow: true },
@@ -179,8 +147,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Mewtwo' },
   ],
   Rock: [
-    { species: 'Mega Aerodactyl' },
-    { species: 'Mega Diancie' },
     { species: 'Gigalith', shadow: true },
     { species: 'Rampardos', shadow: true },
     { species: 'Rhyperior', shadow: true },
@@ -191,7 +157,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Rhyperior' },
   ],
   Steel: [
-    { species: 'Mega Metagross' },
     { species: 'Dialga', shadow: true },
     { species: 'Metagross', shadow: true },
     { species: 'Metagross' },
@@ -201,10 +166,6 @@ export const RAID_ATTACKERS: Readonly<Record<string, readonly RaidAttacker[]>> =
     { species: 'Zamazenta', form: 'Crowned Shield' },
   ],
   Water: [
-    { species: 'Mega Greninja' },
-    { species: 'Mega Starmie' },
-    { species: 'Mega Swampert' },
-    { species: 'Primal Kyogre' },
     { species: 'Greninja', shadow: true },
     { species: 'Kingler', shadow: true },
     { species: 'Kyogre', shadow: true },

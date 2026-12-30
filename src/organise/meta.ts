@@ -7,16 +7,16 @@
  *
  * - Everything that can still evolve into it, form by form. Galarian Corsola is ranked and the ordinary one is not. A
  *   Pokémon whose costume cannot evolve is not covered that way.
- * - For a Mega or a Primal, the form that takes it, and what evolves into that. A Shadow cannot Mega Evolve.
+ * - For a fused or crowned form, the form it is made from: ordinary Kyurem for White Kyurem.
  * - Its Shadows where the Shadow is listed, and no Shadow where it is not. A purified Pokémon is no Shadow.
  *
- * It says nothing of a Pokémon's IVs. A fusion and a change of form are not evolutions, so White Kyurem covers no
- * ordinary one.
+ * It says nothing of a Pokémon's IVs.
  */
 
-import { takersOf, type Evolution, type Form, type GameData } from '../core/game-master.mts';
+import type { Evolution, Form, GameData } from '../core/game-master.mts';
 import { regionOf } from '../pokemon/regions.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { MADE_FORMS } from './made-forms.js';
 import PVP_META from './pvp-meta.json' with { type: 'json' };
 import type { Listing } from './pvp-meta.mts';
 import { RAID_ATTACKERS, type RaidAttacker } from './raid-attackers.js';
@@ -29,14 +29,9 @@ interface Lists {
 
 const LISTS: Lists = { pvp: PVP_META, raids: Object.values(RAID_ATTACKERS).flat() };
 
-/** The forms a raid attacker is, or that take the Mega for a Mega, and none for a name the game data does not have. */
-export function formsOf(data: GameData, { species, form }: RaidAttacker): Form[] {
-  const mega = data.megas.find((one) => one.species === species);
-
-  return mega === undefined
-    ? data.forms.filter((one) => one.species === species && one.form === (form ?? null) && !one.costume)
-    : takersOf(data, mega);
-}
+/** The form a raid attacker is, and undefined for a name the game data does not have. */
+export const formOf = (data: GameData, { species, form }: RaidAttacker): Form | undefined =>
+  data.forms.find((one) => one.species === species && one.form === (form ?? null) && !one.costume);
 
 const keyOf = (dex: number, form: string | null) => `${dex}|${form ?? ''}`;
 
@@ -50,12 +45,15 @@ export const metaOf = (data: GameData, { pvp, raids }: Lists = LISTS): ((row: Ro
   }
 
   for (const attacker of raids) {
-    for (const { dex, form } of formsOf(data, attacker)) {
-      (attacker.shadow ? shadows : others).add(keyOf(dex, form));
+    const form = formOf(data, attacker);
+
+    if (form !== undefined) {
+      (attacker.shadow ? shadows : others).add(keyOf(form.dex, form.form));
     }
   }
 
-  const isListed = ({ dex, form }: Form, { shadow }: Row) => (shadow ? shadows : others).has(keyOf(dex, form));
+  const isListed = ({ dex, form }: Pick<Form, 'dex' | 'form'>, { shadow }: Row) =>
+    (shadow ? shadows : others).has(keyOf(dex, form));
   const byKey = new Map(data.forms.map((form) => [keyOf(form.dex, form.form), form]));
   const bySpecies = new Map<string, Form[]>();
 
@@ -114,6 +112,16 @@ export const metaOf = (data: GameData, { pvp, raids }: Lists = LISTS): ((row: Ro
   return (row) => {
     const form = row.dex === null || row.unknownForm ? undefined : byKey.get(keyOf(row.dex, row.form));
 
-    return form !== undefined && (isListed(form, row) || becomes(row, form, branchesOf(row, form)));
+    if (form === undefined) {
+      return false;
+    }
+
+    const made = MADE_FORMS[form.species] ?? [];
+
+    return (
+      isListed(form, row) ||
+      becomes(row, form, branchesOf(row, form)) ||
+      (!made.includes(form.form ?? '') && made.some((into) => isListed({ dex: form.dex, form: into }, row)))
+    );
   };
 };

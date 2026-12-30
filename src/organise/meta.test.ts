@@ -7,7 +7,8 @@
 import { SNAPSHOT } from '../testing/export.js';
 import { DATA, siteGameMaster } from '../testing/game-master.mts';
 import { rowsOf, type Display, type Row } from '../tools/inventory/snapshot.mts';
-import { formsOf, metaOf } from './meta.js';
+import { MADE_FORMS } from './made-forms.js';
+import { formOf, metaOf } from './meta.js';
 import type { Listing } from './pvp-meta.mts';
 import { RAID_ATTACKERS, type RaidAttacker } from './raid-attackers.js';
 import { expect, test } from 'vitest';
@@ -105,14 +106,44 @@ test('a costume counts as the form under it, and one that cannot evolve covers n
   expect(covered(held(4, 'CharmanderFall2019'), charmander)).toBe(true);
 });
 
-test('a Mega covers the form that takes it and what evolves into that, less the Shadows', () => {
-  const mega = { raids: [{ species: 'Mega Slowbro' }] };
+test('a fused or crowned form covers the one it is made from, less its Shadows, and not the other way round', () => {
+  const white = { raids: [{ species: 'Kyurem', form: 'White' }] };
 
-  expect(covered(held(80, 'SlowbroNormal'), mega)).toBe(true);
-  expect(covered(held(79, 'SlowpokeNormal'), mega)).toBe(true);
-  expect(covered(held(80, 'SlowbroGalarian'), mega)).toBe(false);
-  expect(covered(held(80, 'SlowbroNormal', SHADOW), mega)).toBe(false);
-  expect(covered(held(382, 'KyogreNormal'), { raids: [{ species: 'Primal Kyogre' }] })).toBe(true);
+  expect(covered(held(646, 'KyuremWhite'), white)).toBe(true);
+  expect(covered(held(646, 'KyuremNormal'), white)).toBe(true);
+  expect(covered(held(646, 'KyuremNormal', SHADOW), white)).toBe(false);
+  expect(covered(held(646, 'KyuremBlack'), white)).toBe(false);
+  expect(covered(held(646, 'KyuremWhite'), { raids: [{ species: 'Kyurem' }] })).toBe(false);
+
+  const crowned = { pvp: [{ dex: 888, form: 'Crowned Sword', shadow: false }] };
+
+  expect(covered(held(888, 'ZacianHero'), crowned)).toBe(true);
+  expect(covered(held(889, 'ZamazentaHero'), crowned)).toBe(false);
+});
+
+test('each species with a fused or crowned form has one other, which the site’s own lists cover', () => {
+  const data = siteGameMaster();
+
+  for (const [species, made] of Object.entries(MADE_FORMS)) {
+    const forms = data.forms.filter((form) => form.species === species && !form.costume).map(({ form }) => form);
+
+    expect(forms, species).toEqual(expect.arrayContaining([...made]));
+    expect(forms.length - made.length, species).toBe(1);
+  }
+
+  for (const [dex, name] of [
+    [646, 'KyuremNormal'],
+    [800, 'NecrozmaNormal'],
+    [888, 'ZacianHero'],
+    [889, 'ZamazentaHero'],
+  ] as const) {
+    expect(metaOf(DATA)(held(dex, name)), name).toBe(true);
+  }
+});
+
+test('what a Mega Evolves from is not meta-relevant for that alone', () => {
+  expect(formOf(siteGameMaster(), { species: 'Mega Beedrill' }), 'a Mega is no entry').toBeUndefined();
+  expect(metaOf(DATA, { pvp: [], raids: Object.values(RAID_ATTACKERS).flat() })(held(13, 'WeedleNormal'))).toBe(false);
 });
 
 test('a Shadow covers Shadows alone, and any other Pokémon only what is not one', () => {
@@ -138,8 +169,8 @@ test('every raid attacker is a form the site’s game master has, listed once', 
     [shadow && 'Shadow', form, species].filter(Boolean).join(' '),
   );
 
-  expect(attackers.filter((attacker) => formsOf(data, attacker).length === 0)).toStrictEqual([]);
-  expect(formsOf(data, { species: 'Mewtwo', form: 'A' }), 'a costume, which no Pokémon’s form is').toStrictEqual([]);
+  expect(attackers.filter((attacker) => formOf(data, attacker) === undefined)).toStrictEqual([]);
+  expect(formOf(data, { species: 'Mewtwo', form: 'A' }), 'a costume, which no Pokémon’s form is').toBeUndefined();
   expect(names.filter((name, index) => names.indexOf(name) !== index)).toStrictEqual([]);
   expect(Object.keys(RAID_ATTACKERS).filter((type) => !data.types.includes(type))).toStrictEqual([]);
 });
