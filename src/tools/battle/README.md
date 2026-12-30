@@ -510,9 +510,11 @@ would fill only after the opponent's fast moves have fainted us ([`energy.mts`](
 after the fast moves of ours that make up what our energy is short of its cost, and we faint after those of theirs that
 take what is left of our bar at the hit measured, less its 2 points of wander, each side's timed in turns of its own
 fast move, theirs the one their count goes by. Filling on the turn we would faint is too late. Thrown now, what's lit
-lands while we stand and what is left over goes on towards another throw; held, all of it goes with the faint. PvPoke's
-battle AI has no such rule, throwing only once not one more of its fast moves fits. Anything unread or unmeasured holds
-as before. It is logged as
+lands while we stand and what is left over goes on towards another throw; held, all of it goes with the faint. Once
+tapped for this, the throw is stuck to until it plays, a tap the game drops made again a second later: each fast move of
+ours that lands brings the fill closer all at once, which would otherwise have the bot change its mind and swipe on.
+Only the move held for lighting takes its place. PvPoke's battle AI has no such rule, throwing only once not one more of
+its fast moves fits. Anything unread or unmeasured holds as before. It is logged as
 `threw Close Combat: Moonblast fills in 6 turns, 5 energy short; 2 of Garchomp's fast moves faint us in 4, one taking ~2% with 5% left; not holding for Moonblast`.
 
 **Finishing.** Ahead of both, a ready move that would finish the opponent once its shields are gone is thrown at once,

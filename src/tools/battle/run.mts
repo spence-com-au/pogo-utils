@@ -345,7 +345,7 @@ async function tap(
   battle: Battle,
   action: Extract<Action, { kind: 'tap' }>,
   field: Field,
-  { best, throwing, shielding }: Choice,
+  { best, throwing, worn, shielding }: Choice,
   data: GameData,
   bubbleColours: Readonly<Record<string, Colour>>,
   phone: Phone,
@@ -368,6 +368,7 @@ async function tap(
       move,
       x: action.at[0],
       why: action.at[0] === best ? throwing?.why : undefined,
+      worn: action.at[0] === best ? worn : undefined,
       ready: false,
     };
   } else if (action.what === 'shield') {

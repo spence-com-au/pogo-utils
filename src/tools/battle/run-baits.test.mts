@@ -6,6 +6,7 @@ import { type Meta } from './meta.mts';
 import {
   battleAndBack,
   DATA,
+  disc,
   FIRST_BALL,
   fixture,
   masterParty,
@@ -20,6 +21,7 @@ import {
   sneaking,
   ULTRA,
   withSpecies,
+  xerneas,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
@@ -394,6 +396,24 @@ const SLOW_GEOMANCY: GameData = {
   combat: { ...DATA.combat, Geomancy: { ...DATA.combat.Geomancy, energy: 2 } } as GameData['combat'],
 };
 
+const MASTER = { mode: 'training', leader: 'blanche', league: 'master' } as const;
+
+const WORN_DOWN =
+  "own: threw Close Combat: Moonblast fills in 6 turns, 5 energy short; 2 of Garchomp's fast moves faint us in 4, one taking ~2% with 5% left; not holding for Moonblast";
+
+/**
+ * Xerneas against Garchomp with Close Combat lit, both moves' names under them, our bar at `px` of its 100 and, where
+ * given, Moonblast's button filled to `energy` of its 50.
+ */
+function worn(px: number, energy?: number) {
+  const widths = (...sides: number[]) => sides.map((side) => side / 360);
+  const donor = fixture('charged-pixel8-xerneas-not-very-effective');
+  const filled = energy === undefined ? xerneas() : painted(xerneas(), [200, 120, 190], disc(0.31, energy, 50));
+  const lit = pasted(pasted(filled, donor, widths(205, 670, 292, 755)), donor, widths(40, 755, 180, 779));
+
+  return painted(painted(lit, RED, widths(22, 242, 122, 248)), [22, 31, 36], widths(22 + px, 242, 122, 248));
+}
+
 /**
  * Xerneas, its card read as Geomancy, against Garchomp with its shields spent, Moonblast held for as worth more per
  * energy into a Dragon. Close Combat's button and Moonblast's label are copied from a frame where the one is lit and
@@ -404,42 +424,52 @@ const SLOW_GEOMANCY: GameData = {
  * Moonblast fills, and Close Combat goes now; left at 15%, seven more, and Moonblast is held for.
  */
 test.each([
-  [
-    '5%',
-    7,
-    [
-      "own: threw Close Combat: Moonblast fills in 6 turns, 5 energy short; 2 of Garchomp's fast moves faint us in 4, one taking ~2% with 5% left; not holding for Moonblast",
-    ],
-  ],
+  ['5%', 7, [WORN_DOWN]],
   ['15%', 17, []],
 ])('with %s left, a lit move goes once our energy fills the move held for too late', async (_, from, said) => {
-  const widths = (...px: number[]) => px.map((x) => x / 360);
-  const balls = painted(fixture('battle-pixel8-xerneas-super-effective'), [200, 60, 60], widths(15, 69, 30, 82));
-  const donor = fixture('charged-pixel8-xerneas-not-very-effective');
-  const lit = pasted(pasted(balls, donor, widths(205, 670, 292, 755)), donor, widths(40, 755, 180, 779));
-  const ours = (px: number) =>
-    painted(painted(lit, RED, widths(22, 242, 122, 248)), [22, 31, 36], widths(22 + px, 242, 122, 248));
   const { phone, clock } = scripted(
     {
       ...masterParty(),
       minigame: minigameNoneFainted(),
-      fight: { frame: ours(from), lasts: { ms: 400, to: 'hit' } },
-      hit: { frame: ours(from - 2), tap: { at: [0.69, 0.895], to: 'minigame' }, lasts: { ms: 3000, to: 'won' } },
+      fight: { frame: worn(from), lasts: { ms: 400, to: 'hit' } },
+      hit: { frame: worn(from - 2), tap: { at: [0.69, 0.895], to: 'minigame' }, lasts: { ms: 3000, to: 'won' } },
     },
     'party',
   );
   const report = recorder();
 
-  await play(
-    phone,
-    { mode: { mode: 'training', leader: 'blanche', league: 'master' }, data: SLOW_GEOMANCY, count: 1 },
-    clock,
-    report,
-  );
+  await play(phone, { mode: MASTER, data: SLOW_GEOMANCY, count: 1 }, clock, report);
 
   expect(report.events.filter((line) => line.startsWith('own: threw'))).toEqual(said);
   expect(report.fights.find((fight) => fight.ourEnergy?.fast === 'Geomancy')?.ourEnergy).toEqual({
     energy: 45,
     fast: 'Geomancy',
   });
+});
+
+/**
+ * The same at 5%, the game dropping the tap: Close Combat stays lit, and a Geomancy landing meanwhile leaves Moonblast
+ * one more off, 3 turns, before the 4 we faint in. Close Combat is tapped again all the same, with nothing swiped
+ * between that could cost it again, and told once, as it goes. Live, Kyogre went back to its fast moves each time its
+ * energy rose, and Avalanche, lit at 24%, went at 5% on its third tap (#3229).
+ */
+test('a throw tapped before we are worn down is stuck to as our energy rises, its tap lost', async () => {
+  const { phone, clock, taps, strokes } = scripted(
+    {
+      ...masterParty(),
+      minigame: minigameNoneFainted(),
+      fight: { frame: worn(7), lasts: { ms: 400, to: 'hit' } },
+      hit: { frame: worn(5), tap: { at: [0.69, 0.895], to: 'dropped' }, lasts: { ms: 3000, to: 'won' } },
+      dropped: { frame: worn(5, 47), tap: { at: [0.69, 0.895], to: 'minigame' }, lasts: { ms: 5000, to: 'won' } },
+    },
+    'party',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: MASTER, data: SLOW_GEOMANCY, count: 1 }, clock, report);
+
+  expect(report.fights.map((fight) => fight.ourEnergy?.energy)).toContain(47);
+  expect(taps.filter((scene) => scene === 'hit' || scene === 'dropped')).toEqual(['hit', 'dropped']);
+  expect(strokes.filter(({ scene }) => scene === 'dropped')).toEqual([]);
+  expect(report.events.filter((line) => /thrown|threw/.test(line))).toEqual([WORN_DOWN]);
 });
