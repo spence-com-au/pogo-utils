@@ -937,6 +937,14 @@ const READ_WITHIN = 2;
 const SETTLED_MS = 300;
 
 /**
+ * How long the fight must be hidden to have stood still, in milliseconds. A fast move's artwork hides it for less while
+ * it goes on: Snarl's rings run down the screen, and a ring painted on a frame reads as `other` across the HUD and as
+ * `playing` across our buttons' names. In five recorded battles Snarl's stretches of `playing` were each under 0.2s,
+ * and the loop sees the fight come back up to 50ms late. A charged move hides it for seconds.
+ */
+const HIDDEN_MS = 250;
+
+/**
  * Our own energy, per party slot, read off the charged moves' buttons: each fills from the foot as our energy climbs to
  * its move's cost, and lights there. Kept per slot, a Pokémon keeping its energy on the bench.
  *
@@ -960,6 +968,9 @@ export class OurEnergy {
   #level: number | undefined;
   #begun: number | undefined;
 
+  // Since when the fight has been hidden, while it is.
+  #hidden: number | undefined;
+
   /** `fast` is each slot's fast move, as its card's panel was read, in party order. */
   constructor(data: GameData, fast: readonly (string | null | undefined)[]) {
     this.#data = data;
@@ -968,6 +979,8 @@ export class OurEnergy {
 
   /** `buttons` as `frame` of the fight shows them at `at` milliseconds, `slot` being out. */
   read(slot: number, frame: object, at: number, buttons: readonly Button[]): void {
+    this.#hidden = undefined;
+
     if (this.#from === frame) {
       return;
     }
@@ -1021,6 +1034,15 @@ export class OurEnergy {
     }
 
     this.#level ??= read;
+  }
+
+  /** The fight hidden at `at` milliseconds by what may be a fast move's artwork: it stands still past `HIDDEN_MS`. */
+  hidden(at: number): void {
+    this.#hidden ??= at;
+
+    if (at - this.#hidden >= HIDDEN_MS) {
+      this.pause();
+    }
   }
 
   /** Anything the fight stands still for: no fast move lands in it, and none is timed across it. */

@@ -736,7 +736,7 @@ export async function run(
     battle.energy.pause();
     battle.energy.stood();
     battle.hits.pause();
-    battle.ourEnergy.pause();
+    battle.ourEnergy.hidden(clock.now());
 
     const done = menus.poll(battling, battles);
     screen = menus.screen;
