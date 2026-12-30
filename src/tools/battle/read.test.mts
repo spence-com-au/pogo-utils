@@ -8,12 +8,12 @@ import { type Line } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { merge, readBanner, readBattle, readGetReady, unseen } from './read.mts';
 import { DATA } from '../../testing/game-master.mts';
-import { fixture } from './node/test-fixture.mts';
+import { fixture, lowered } from './node/test-fixture.mts';
 
 afterAll(useWasmEngine());
 
-const read = async (name: string) => {
-  const sighting = await readBattle(fixture(name), DATA);
+const read = async (name: string, rows = 0) => {
+  const sighting = await readBattle(lowered(fixture(name), rows), DATA);
 
   return { ...sighting, moves: Object.fromEntries(sighting.moves) };
 };
@@ -59,8 +59,8 @@ test.each([
 
 // Both sides' Mega Mewtwo Y, its name run into its CP in one line, `Mega Mewtwo ¥ CP 7267` and `CP 7267 Mega Mewtwo ¥`,
 // the Y read as `¥`.
-test('reads a Mega by the name the HUD gives it, beside its CP', async () => {
-  const { own, ownCp, opponent, opponentCp } = await read('battle-pixel8-mega-mewtwo-y');
+test.each([0, 8])('reads a Mega by the name the HUD gives it, beside its CP, %i rows lower', async (rows) => {
+  const { own, ownCp, opponent, opponentCp } = await read('battle-pixel8-mega-mewtwo-y', rows);
 
   expect({ own, ownCp, opponent, opponentCp }).toEqual({
     own: 'Mega Mewtwo Y',

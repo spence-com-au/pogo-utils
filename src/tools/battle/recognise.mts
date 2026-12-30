@@ -10,7 +10,18 @@
  */
 
 import { chroma, luminance, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
-import { around, BOTTOM, down, spanning, TOP, type AnchoredBox, type Area, type Size } from './layout.mts';
+import {
+  around,
+  BOTTOM,
+  down,
+  spanning,
+  tall,
+  TOP,
+  type AnchoredBox,
+  type Area,
+  type Box,
+  type Size,
+} from './layout.mts';
 
 /**
  * - `battle`: the fight, with no charged move ready.
@@ -112,13 +123,64 @@ const HUD_NAMES: readonly AnchoredBox[] = [
 const HUD_GAP: AnchoredBox = [0.44, 0.1794, 0.56, 0.2006];
 const TEXT = { dark: 180, grey: 120, least: 0.08, most: 0.3 } as const;
 
+/**
+ * How far down the game draws what it pins to the top of a battle, which is not the same everywhere: a Pixel 8 Pro on
+ * Pokémon GO 0.441.2 drew all of it, from the types to the button to flee, 8 rows of 360 lower on 2026-12-30 than every
+ * capture before has it. Each position from the top is written as those captures have it, and measured from `hudTop`.
+ *
+ * Told by the names, the one line of grey text there: the drop at which `letters` holds the most of it over the bare
+ * rows of the panel either side. That is 8 on all 1,000 frames of the fight recorded that day, and none on every
+ * committed capture and on all but 2 of 54,920 frames sampled from 31 runs recorded before, those 2 as the HUD faded
+ * in. `most` stops short of 17, where a row of fainted Poké Balls and spent shields passes for the names.
+ */
+const DROP = { letters: [56, 64], beside: [50, 54, 65, 69], most: 12 } as const;
+
+/** The anchor of what a battle pins to the top, as `layout.mts` has them: `TOP`, or below it by how far it is drawn. */
+export function hudTop(image: Image): number {
+  const unit = image.width / 360;
+  const [first, , , end] = DROP.beside;
+
+  // How much of each row is grey text, a side at a time, from the first row looked at. Every other pixel along it does.
+  const sides = HUD_NAMES.map(([left, , right]) =>
+    Array.from({ length: end + DROP.most - first }, (_, row) => {
+      let grey = 0;
+
+      for (let x = Math.round(left * 360); x < right * 360; x += 2) {
+        const colour = rgb(image, x * unit, (first + row) * unit);
+        grey += luminance(...colour) < TEXT.dark && chroma(...colour) <= TEXT.grey ? 1 : 0;
+      }
+
+      return grey;
+    }),
+  );
+
+  const average = (side: readonly number[], from: number, to: number) =>
+    side.slice(from - first, to - first).reduce((sum, grey) => sum + grey, 0) / (to - from);
+
+  let best = { drop: 0, text: 0 };
+
+  for (let drop = 0; drop <= DROP.most; drop++) {
+    const [above, over, below, under] = DROP.beside.map((row) => row + drop) as [number, number, number, number];
+    const [from, to] = DROP.letters.map((row) => row + drop) as [number, number];
+    const text = Math.min(
+      ...sides.map((side) => average(side, from, to) - average(side, above, over) - average(side, below, under)),
+    );
+
+    if (text > best.text) {
+      best = { drop, text };
+    }
+  }
+
+  return TOP + tall(best.drop / 360, image);
+}
+
 const panel = (colour: Colour) => Math.min(...colour) >= 195 && chroma(...colour) <= 52;
 
 /** The shares of a box darker than `TEXT.dark`: of any colour, and of no more colour than `TEXT.grey`. */
-function darkIn(image: Image, box: AnchoredBox): { dark: number; grey: number } {
+function darkIn(image: Image, box: AnchoredBox, anchor: number): { dark: number; grey: number } {
   let [dark, grey, n] = [0, 0, 0];
 
-  for (const colour of pixels(image, box, TOP)) {
+  for (const colour of pixels(image, box, anchor)) {
     if (luminance(...colour) < TEXT.dark) {
       dark++;
       grey += chroma(...colour) <= TEXT.grey ? 1 : 0;
@@ -133,13 +195,14 @@ function darkIn(image: Image, box: AnchoredBox): { dark: number; grey: number } 
 }
 
 function showsHud(image: Image): boolean {
-  const [red, green, blue] = mean(image, HUD_GAP, TOP);
+  const top = hudTop(image);
+  const [red, green, blue] = mean(image, HUD_GAP, top);
 
   return (
     green <= Math.max(red, blue) &&
-    HUD.every((box) => panel(medianColour(image, box, TOP))) &&
+    HUD.every((box) => panel(medianColour(image, box, top))) &&
     HUD_NAMES.every((box) => {
-      const { dark, grey } = darkIn(image, box);
+      const { dark, grey } = darkIn(image, box, top);
       return grey >= TEXT.least && dark <= TEXT.most;
     })
   );
@@ -230,16 +293,25 @@ const DIMMED = { by: 0.75, share: 0.75 } as const;
 const NUMERAL_WHITE = { least: 0.1, most: 0.45 } as const;
 
 /**
+ * How far down the countdown is looked for, in 360ths of the width. It drops with the rest of what is pinned to the
+ * top, but the names `hudTop` finds that by are hidden under it. Read at one height it passes a few rows either side.
+ */
+const COUNTDOWN_DROPS = [0, 4, 8, 12] as const;
+
+/**
  * Whether the opponent's charged-move countdown is up. Only meaningful on a frame `recognise` reads as `other`, the
  * prompts carrying it too.
  */
-export function countdown(image: Image): boolean {
+export const countdown = (image: Image) =>
+  COUNTDOWN_DROPS.some((drop) => countdownAt(image, TOP + tall(drop / 360, image)));
+
+function countdownAt(image: Image, top: number): boolean {
   const at = (radius: number, angle: number) =>
     luminance(
       ...rgb(
         image,
         (COUNTDOWN.x + radius * Math.cos(angle)) * image.width,
-        (COUNTDOWN.y + radius * Math.sin(angle)) * image.width,
+        down(COUNTDOWN.y + radius * Math.sin(angle), top, image) * image.height,
       ),
     );
 
@@ -253,7 +325,7 @@ export function countdown(image: Image): boolean {
     }
   }
 
-  const numeral = whiteIn(image, COUNTDOWN_NUMERAL, TOP);
+  const numeral = whiteIn(image, COUNTDOWN_NUMERAL, top);
 
   return dimmed / COUNTDOWN.points >= DIMMED.share && numeral >= NUMERAL_WHITE.least && numeral <= NUMERAL_WHITE.most;
 }
@@ -569,7 +641,9 @@ const SPENT: Colour = [111, 81, 118];
  * the strongest move into a shield.
  */
 export function opponentShields(image: Image): number {
-  return OPPONENT_SHIELDS.filter((box) => !near(mean(image, box, TOP), SPENT, 25)).length;
+  const top = hudTop(image);
+
+  return OPPONENT_SHIELDS.filter((box) => !near(mean(image, box, top), SPENT, 25)).length;
 }
 
 /**
@@ -585,7 +659,8 @@ const HELD: Colour = [224, 161, 238];
  * the opponent's: what this answers is whether a shield prompt can be taken at all.
  */
 export function ownShields(image: Image): number | null {
-  const colours = OWN_SHIELDS.map((box) => mean(image, box, TOP));
+  const top = hudTop(image);
+  const colours = OWN_SHIELDS.map((box) => mean(image, box, top));
 
   if (!colours.every((colour) => near(colour, HELD, 20) || near(colour, SPENT, 25))) {
     return null;
@@ -614,8 +689,10 @@ const greyBall = ([r, g, b]: Colour) => r < 130 && Math.abs(r - g) < 45 && Math.
  * where the shield prompt hides the HUD.
  */
 export function pokemonLeft(image: Image): { own: number | null; opponent: number | null } {
+  const top = hudTop(image);
+
   const left = (xs: readonly number[]) => {
-    const colours = xs.map((x) => mean(image, ball(x), TOP));
+    const colours = xs.map((x) => mean(image, ball(x), top));
 
     return colours.every((colour) => redBall(colour) || greyBall(colour)) ? colours.filter(redBall).length : null;
   };
@@ -662,8 +739,14 @@ const FADING = { least: 0.06, spread: 0.1, lift: 6, outliers: 2 } as const;
 
 /** Whether the button to flee the battle is drawn, from the first frame it fades back in. */
 export function fleeButton(image: Image): boolean {
+  const top = hudTop(image);
+
   const at = (radius: number, angle: number) =>
-    rgb(image, (FLEE.x + radius * Math.cos(angle)) * image.width, (FLEE.y + radius * Math.sin(angle)) * image.width);
+    rgb(
+      image,
+      (FLEE.x + radius * Math.cos(angle)) * image.width,
+      down(FLEE.y + radius * Math.sin(angle), top, image) * image.height,
+    );
 
   let whites = 0;
   let rimmed = 0;
@@ -830,6 +913,20 @@ export function recognise(image: Image): FrameKind {
   return named(image) ? 'battle' : 'playing';
 }
 
+/** Every row `hudTop` looks for the names on, which whatever is measured from it needs clear, for `overlay.mts`. */
+export const namesLine = (screen: Size): Box[] =>
+  HUD_NAMES.map(([left, , right]) =>
+    spanning([left, DROP.beside[0] / 360, right, (DROP.beside[3] + DROP.most) / 360], TOP, screen),
+  );
+
+/** `box`, as `spanning` gives one from `TOP`, down to the lowest it can be drawn, for `overlay.mts`. */
+export const dropping = ([left, top, right, bottom]: Box, screen: Size): Box => [
+  left,
+  top,
+  right,
+  bottom + tall(DROP.most / 360, screen),
+];
+
 /**
  * What a frame of the battle is told by, for `overlay.mts`: every box above, where it is sampled. Each of them is
  * needed, the HUD's strips and names together saying it is up, and each button, shield and Poké Ball read on its own; a
@@ -838,14 +935,15 @@ export function recognise(image: Image): FrameKind {
  */
 export function areas(screen: Size): Area[] {
   const at = (boxes: readonly AnchoredBox[], anchor: number) => boxes.map((box) => spanning(box, anchor, screen));
+  const hud = (boxes: readonly Box[]) => boxes.map((box) => dropping(box, screen));
 
   return [
-    { name: "the battle's names and CPs", boxes: at([...HUD, ...HUD_NAMES, HUD_GAP], TOP) },
+    { name: "the battle's names and CPs", boxes: [...namesLine(screen), ...hud(at([...HUD, HUD_GAP], TOP))] },
     { name: 'the Protect Shield prompt', boxes: at([SHIELD, ...SHIELD_BESIDE], BOTTOM) },
     { name: 'the switch prompt', boxes: at([...SWITCH_PANEL, SWITCH_TITLE], BOTTOM) },
     {
       name: "the shield prompt's countdown",
-      boxes: [around([COUNTDOWN.x, COUNTDOWN.y], COUNTDOWN.outside, TOP, screen), ...at([COUNTDOWN_NUMERAL], TOP)],
+      boxes: hud([around([COUNTDOWN.x, COUNTDOWN.y], COUNTDOWN.outside, TOP, screen), ...at([COUNTDOWN_NUMERAL], TOP)]),
     },
     {
       name: "the charged moves' buttons",
@@ -858,9 +956,9 @@ export function areas(screen: Size): Area[] {
         BOTTOM,
       ),
     },
-    { name: "each side's shields", boxes: at([...OWN_SHIELDS, ...OPPONENT_SHIELDS], TOP) },
-    { name: "each side's Poké Balls", boxes: at([...BALLS.own, ...BALLS.opponent].map(ball), TOP) },
-    { name: 'the button to flee the battle', boxes: [around([FLEE.x, FLEE.y], FLEE.beyond, TOP, screen)] },
+    { name: "each side's shields", boxes: hud(at([...OWN_SHIELDS, ...OPPONENT_SHIELDS], TOP)) },
+    { name: "each side's Poké Balls", boxes: hud(at([...BALLS.own, ...BALLS.opponent].map(ball), TOP)) },
+    { name: 'the button to flee the battle', boxes: hud([around([FLEE.x, FLEE.y], FLEE.beyond, TOP, screen)]) },
     {
       name: "a charged move's banner",
       boxes: at([[BANNER.left, BANNER.top, BANNER.right, BANNER.bottom]], BANNER_ANCHOR),
