@@ -70,6 +70,14 @@ export const BLACK_MS = 60_000;
 const FLASH_MS = 600;
 
 /**
+ * How long after the shield prompt's last frame one recognised as nothing is still that prompt, in milliseconds. A tap
+ * on the prompt's shield dims it while it is pressed, for 64ms in a recorded GBL battle, and the shield was pink again
+ * for 0.2s before the prompt went: taken for two prompts, it had one charged move counted as thrown twice. That was the
+ * only gap in 55 recorded prompts, no two of which came within 10s of each other.
+ */
+const PRESSED_MS = 200;
+
+/**
  * How long after one of the opponent's Poké Balls goes grey no charged move of ours is thrown, in milliseconds: its
  * faint hides our buttons while it picks its next, and a button tapped as it fades out is a throw that never plays.
  * Live, Metagross's went grey on a frame with Outrage still lit, the next 51ms later showing none, and Outrage tapped
@@ -485,6 +493,9 @@ export async function run(
   // taken to go on, unless anything else came between.
   let foughtAt = -Infinity;
 
+  // When it last read the shield prompt, still up on a frame of nothing within `PRESSED_MS` of it.
+  let shieldAt = -Infinity;
+
   // What the screen was last recognised as, and the battle as last read, for `report.status`.
   let screen = 'other';
   let fight: Fight | undefined;
@@ -534,7 +545,14 @@ export async function run(
     }
 
     const flash = recognised === 'playing' && clock.now() - foughtAt < FLASH_MS && !battle.player.minigame;
-    const frameKind = recognised === 'switch' && !owed ? 'other' : flash ? 'battle' : recognised;
+
+    if (recognised === 'shield') {
+      shieldAt = clock.now();
+    }
+
+    const pressed = recognised === 'other' && clock.now() - shieldAt < PRESSED_MS;
+    const unowed = recognised === 'switch' && !owed;
+    const frameKind = unowed ? 'other' : flash ? 'battle' : pressed ? 'shield' : recognised;
 
     // A battle begins afresh on its first frame, before anything that frame shows is counted to it.
     if (frameKind !== 'other' && !battling) {
