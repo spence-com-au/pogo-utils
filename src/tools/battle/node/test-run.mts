@@ -587,6 +587,13 @@ export const RED = [230, 106, 96];
 export const xerneas = () =>
   painted(fixture('battle-pixel8-xerneas-super-effective'), [200, 60, 60], [15 / 360, 69 / 360, 30 / 360, 82 / 360]);
 
+/** What `energy` fills of a Pixel 8 Pro's button at `x`, its move costing `cost`, as a box for `painted`. */
+export function disc(x: number, energy: number, cost: number) {
+  const foot = 802 / 360 - 0.2315 + 0.0764;
+
+  return [x - 0.08, foot - (energy / cost) * 0.1528, x + 0.08, foot];
+}
+
 /**
  * A Pixel 8 Pro's Master League party, each card opening the selection screen: its search field, CANCEL, the ⊗ that
  * clears a search, the cards on the party screen and the pink cell of a search's first result, as the reader places

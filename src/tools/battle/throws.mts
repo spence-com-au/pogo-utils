@@ -344,6 +344,9 @@ export interface Choice {
   throwing: Pick | undefined;
   best: number | undefined;
 
+  /** Why the move chosen would fill too late, where the throw goes for that. */
+  worn: string | undefined;
+
   /** Whether a lit move finishes the opponent, and whether a throw of ours tapped is taken to be playing. */
   finish: boolean;
   playing: boolean;
@@ -444,12 +447,15 @@ export function choose(
       : losing;
 
   // Seen sooner than either, where our energy is read: the move chosen filling only after their fast moves have worn
-  // us down.
+  // us down. Once a throw is tapped for it, it stands until the throw plays or is lost: our energy rises a fast move at
+  // a time, and the fear comes on shortly before one lands and goes as it does. Live, Kyogre so went back to swiping
+  // after each of its first two taps of Avalanche, and lost both, its HP falling from 24% to 5% meanwhile (#3229).
   const counted = slot !== undefined && ours ? battle.ourEnergy.estimate(slot) : null;
   const picked = pick && moves.get(pick.x);
   const worn =
     fast === undefined && afforded === undefined && picked
-      ? wornDown(data, picked, counted, health.own, battle.energy.step, estimate, battle.theirName)
+      ? (wornDown(data, picked, counted, health.own, battle.energy.step, estimate, battle.theirName) ??
+        battle.pending?.worn)
       : undefined;
   const fears = [fast, afforded, worn].filter((fear) => fear !== undefined);
   const now =
@@ -570,6 +576,7 @@ export function choose(
     lit,
     throwing,
     best,
+    worn: throwing === now ? worn : undefined,
     finish: finish !== undefined,
     playing,
     held,

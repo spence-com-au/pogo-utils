@@ -137,10 +137,13 @@ export class Battle {
   // Our charged move tapped and not yet seen to play, by its button's x, and why it was tapped: told as thrown, and its
   // stats moved, only once it plays. The opponent's move on the same turn can drop the tap, its button lighting again
   // with the energy kept, or hold the throw back until after theirs, its minigame coming with no tap of its own; and a
-  // faint of either side's before it plays loses it. Whether its `Get Ready!` has been read, its minigame begun. Since
-  // when the HUD has shown none of our buttons lit, unbroken, as a minigame does throughout, and since when the button
-  // tapped has shown lit again, untapped.
-  pending: { move: string | undefined; x: number; why: string | undefined; ready: boolean } | undefined;
+  // faint of either side's before it plays loses it. Why the move held for would have filled too late, where it was
+  // tapped for that. Whether its `Get Ready!` has been read, its minigame begun. Since when the HUD has shown none of
+  // our buttons lit, unbroken, as a minigame does throughout, and since when the button tapped has shown lit again,
+  // untapped.
+  pending:
+    | { move: string | undefined; x: number; why: string | undefined; worn: string | undefined; ready: boolean }
+    | undefined;
   unlit: number | undefined;
   relit: number | undefined;
 

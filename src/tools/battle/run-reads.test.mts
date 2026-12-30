@@ -10,6 +10,7 @@ import {
   battleAndBack,
   cut,
   DATA,
+  disc,
   fightThen,
   fixture,
   masterParty,
@@ -80,13 +81,6 @@ function filled(energy: number) {
   );
 
   return pasted(discs, fixture(XERNEAS_LIT), [0, 745 / 360, 1, 802 / 360]);
-}
-
-/** What `energy` fills of a Pixel 8 Pro's button at `x`, its move costing `cost`, as a box for `painted`. */
-function disc(x: number, energy: number, cost: number) {
-  const foot = 802 / 360 - 0.2315 + 0.0764;
-
-  return [x - 0.08, foot - (energy / cost) * 0.1528, x + 0.08, foot];
 }
 
 const GBL: Mode = { mode: 'gbl', league: 'master' };
