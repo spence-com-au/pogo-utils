@@ -86,7 +86,7 @@
   since the in-game location is spoofed.
 - **Make up any value that stands in for an export's.** The repository is public and what merges stays in its history,
   so a test, a fixture, a comment or a doc never copies one from a real export: no Pokémon or tag ID, no catch or export
-  time, no trainer name or nickname, no name of a tag, a saved search or a battle team, and nothing of where a Pokémon
+  time, no trainer name or nickname, no name of a tag, a game favourite or a battle team, and nothing of where a Pokémon
   was caught. The same goes for a commit message, an issue and a pull request. Keep only the shape the test needs:
   `3000000000000000001` is an ID past what a double holds, and a catch time can fall on the hour. What a real export
   shows goes in as a count or the shape of a field, and the export itself stays out of the checkout. Read the diff for
