@@ -4,10 +4,10 @@
  *
  * Kept by hand, and there to be corrected: nothing vends it, and a new Mega, a move rebalance or a better idea of what
  * is worth keeping changes it here. The first draft was worked out on 2026-12-30 from the raw game master, over every
- * Pokémon PvPoke's lists as released. Each was given its best fast move and charged move of the type, Elite TM moves
- * and mega moves included, at level 50 with perfect IVs. It was ranked by the damage those do a second against a boss
- * weak to the type, by their raid power, duration and energy, with the same-type bonus and a Shadow's 1.2, and to a
- * lesser degree by the damage done before fainting. The best few Megas, Shadows and others of each type were kept, less
+ * Pokémon PvPoke lists as released. Each was given its best fast move and charged move of the type, Elite TM moves and
+ * mega moves included, at level 50 with perfect IVs. It was ranked by the damage those do a second against a boss weak
+ * to the type, by their raid power, duration and energy, with the same-type bonus and a Shadow's 1.2, and to a lesser
+ * degree by the damage done before fainting. The best few Megas, Shadows and others of each type were kept, less
  * Deoxys, which does more damage a second than any but faints too soon for it.
  *
  * To add one, put it under a type it is best at, named as `data/game-master.json` spells its species and form. One
