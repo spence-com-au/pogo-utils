@@ -4,6 +4,7 @@
  */
 
 import { type GameData } from '../../core/game-master.mts';
+import { type Image } from '../../core/png.mts';
 import { type Point } from './layout.mts';
 import { type Mode } from './menus.mts';
 import {
@@ -198,6 +199,25 @@ test('stops swiping for a button about to light that is not the one chosen', asy
   expect(fought.told.findLast(({ screen }) => screen === 'battle')?.throwing).toBe('Moonblast');
   expect(Math.max(...swipesAt('filling', fought))).toBeLessThan(900);
   expect(Math.min(...swipesAt('lit', fought))).toBeLessThan(200);
+});
+
+/**
+ * Close Combat's label painted out throughout, as Psystrike's went unread on Mega Mewtwo Y in a recorded GBL set: its
+ * button is known for it by the card, whose other move Moonblast's label names, and is waited on as if read.
+ */
+test('goes by the card for the one button whose label is not read', async () => {
+  const unread = (image: Image) => painted(image, [20, 26, 30], [0.52, 750 / 360, 1, 780 / 360]);
+  const fought = await fightThen(
+    {
+      fight: { frame: unread(filled(7)), lasts: { ms: 3000, to: 'next' } },
+      next: { frame: unread(filled(20)), lasts: { ms: 1500, to: 'filling' } },
+      filling: { frame: unread(filled(33)), lasts: { ms: 1500, to: 'won' } },
+    },
+    { mode: GBL },
+  );
+
+  expect(fought.told.map(({ energy }) => energy)).toContain(33);
+  expect(Math.max(...swipesAt('filling', fought).filter((at) => at < 1400))).toBeLessThan(900);
 });
 
 /**

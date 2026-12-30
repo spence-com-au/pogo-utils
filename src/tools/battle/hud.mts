@@ -15,7 +15,7 @@ import { type Card } from './party.mts';
 import { buttonFill, type FrameKind, LAYOUTS } from './recognise.mts';
 import { type Reporter } from './reporter.mts';
 import { type Clock, type Reads } from './run.mts';
-import { activeOf, type Shown } from './strategy.mts';
+import { activeOf, ownMoves, type Shown } from './strategy.mts';
 
 /**
  * How much fuller than before the opponent's bar must read to be a newcomer's, as a fraction of it: ten times the pixel
@@ -226,11 +226,11 @@ export interface Out {
   ours: Card['moves'];
 
   /**
-   * Our charged moves by their buttons' x, as the HUD's labels name them. Until a label is read, a card whose second
-   * charged move is locked gives its only one for the button in the middle: labels can take seconds to be read once
-   * ours is sent in, five for Zamazenta in a recorded GBL battle. Not while a switch of ours is still to be judged,
-   * when the one out may yet be the one before. Never put in `Battle.seen`, whose moves tell which slot is out: the
-   * card's own would bear out whichever slot it was taken from.
+   * Our charged moves by their buttons' x, as the HUD's labels name them, with the last one unread named by the card,
+   * as `lastNamed` says: labels can take seconds to be read once ours is sent in, five for Zamazenta in a recorded GBL
+   * battle, and Mega Mewtwo Y's Psystrike went unread until it was lit in two fights of another set. Not while a switch
+   * of ours is still to be judged, when the one out may yet be the one before. Never put in `Battle.seen`, whose moves
+   * tell which slot is out: the card's own would bear out whichever slot it was taken from.
    */
   moves: ReadonlyMap<number, string>;
 
@@ -238,6 +238,19 @@ export interface Out {
   us: Shown;
   them: Shown;
   facing: Matchup;
+}
+
+/**
+ * `read`, our charged moves by their buttons' x, with the one button of the layout still without a name given the one
+ * move of `all`, every one the card has, that no other button took. As read where more than one is without.
+ */
+function lastNamed(read: ReadonlyMap<number, string>, all: readonly string[]): ReadonlyMap<number, string> {
+  const named = [...read.values()];
+  const [x, ...otherXs] = LAYOUTS[all.length - 1]?.filter((button) => !read.has(button)) ?? [];
+  const [move, ...otherMoves] = all.filter((name) => !named.includes(name));
+  const last = read.size === all.length - 1 && otherXs.length === 0 && otherMoves.length === 0;
+
+  return last && x !== undefined && move !== undefined ? new Map([...read, [x, move]]) : read;
 }
 
 /** Who is out on each side, with `cap` the league's CP cap, `undefined` while it is unread. */
@@ -248,9 +261,8 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
   const ourCard = slot === undefined ? undefined : party[slot];
   const own = battle.seen.own ?? ourCard?.species ?? null;
   const ours = ourCard && (battle.seen.own === null || battle.seen.own === ourCard.species) ? ourCard.moves : undefined;
-  const only = ours?.locked && ours.charged.length === 1 && !battle.bench.switching ? ours.charged[0] : undefined;
-  const moves =
-    battle.seen.moves.size === 0 && only !== undefined ? new Map([[LAYOUTS[0][0], only]]) : battle.seen.moves;
+  const all = ours && ourCard && !battle.bench.switching ? ownMoves(data, ourCard) : undefined;
+  const moves = all ? lastNamed(battle.seen.moves, all) : battle.seen.moves;
   const us = { species: own, types: battle.seen.ownTypes };
   const them = { species: battle.seen.opponent, types: battle.seen.opponentTypes };
   const facing: Matchup = {
