@@ -19,6 +19,7 @@
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { LOCALE } from '../locale.js';
 import { formTitle } from '../pokemon/forms.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { unnamed, withoutHiddenPower, type Verdict } from './judge.js';
@@ -231,6 +232,10 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: Judge): Resul
 
 /** The pill as it is written where nothing rules it out. */
 const plainly = (leaf: Leaf) => leafText({ ...leaf, negated: false });
+
+/** How many of the export's `rows` a search finds, as the page says it over the cards and beside the box. */
+export const matchCount = (matches: readonly Row[], rows: readonly Row[]) =>
+  `${matches.length.toLocaleString(LOCALE)} of ${rows.length.toLocaleString(LOCALE)} match`;
 
 /**
  * Why the export cannot answer each of the `unchecked` pills, by the `leftToGame` of its term or range. One that is

@@ -9,8 +9,8 @@ import { judging } from '../search/judge.js';
 import { drawn } from '../testing/drawn.js';
 import { NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { Results } from '../testing/results.js';
 import { all } from '../testing/search.js';
-import { Results } from './search-results.js';
 
 // The rest of them measure the page, which wants a browser. The one that listens for the printing runs once.
 vi.mock('preact/hooks', async (original) => {

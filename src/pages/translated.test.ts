@@ -12,11 +12,11 @@ import type { Node as Search } from '../search/tree.js';
 import { drawn, press } from '../testing/drawn.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { Results } from '../testing/results.js';
 import { all, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import '../translated.js';
 import PokedexPage from './pokedex.js';
-import { Results } from './search-results.js';
 import SearchPage from './search.js';
 
 // What they do wants a browser.

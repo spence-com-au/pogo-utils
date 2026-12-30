@@ -10,7 +10,12 @@ import type { GameData } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { useInventory } from '../inventory-store.js';
 import { ownedBy, possible } from '../search/complete.js';
+import { expanded, type Lookup } from '../search/filters.js';
 import { judging } from '../search/judge.js';
+import { resultsOf } from '../search/results.js';
+import type { Judge } from '../search/stand-in.js';
+import type { Node } from '../search/tree.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 
 /**
  * How old the judge may grow before another takes its place, in milliseconds. `age` counts whole days, so an hour is
@@ -91,6 +96,21 @@ export function useExport(editing: boolean) {
       return judging({ rows, data, now: madeRef.current });
     }, [rows, data, renewals]),
   };
+}
+
+/**
+ * What `tree` finds among the export's Pokémon, worked out once for the results and for the count beside the box.
+ *
+ * `searched` is the search with each `filter(…)` in it replaced by what the filter holds, so the cards are what Copy
+ * finds. It is worked out on every render, as the page reads the filters afresh and a save changes what one holds, and
+ * is another object only where it comes out different, so the results are worked out again only then.
+ */
+export function useFound(tree: Node, filters: Lookup, rows: readonly Row[] | null, judge: Judge | null) {
+  const asked = JSON.stringify(expanded(tree, filters));
+  const searched = useMemo(() => JSON.parse(asked) as Node, [asked]);
+  const found = useMemo(() => (rows && judge ? resultsOf(searched, rows, judge) : null), [searched, rows, judge]);
+
+  return { searched, found };
 }
 
 /** `value`, kept as it last was for as long as it is to hold `still`. */

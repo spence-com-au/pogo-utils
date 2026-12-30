@@ -18,6 +18,7 @@ import { drawn, press, send } from '../testing/drawn.js';
 import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
+import { Results } from '../testing/results.js';
 import { all, keys, treeOf } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import {
@@ -28,7 +29,6 @@ import {
   hasNeighbours,
   linesInView,
   nextLines,
-  Results,
   shapeOf,
   Sorting,
   StandInCopy,

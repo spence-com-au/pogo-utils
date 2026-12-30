@@ -16,11 +16,11 @@ import type { GroupField } from '../search/view.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
 import { byForm, NOW } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { Results } from '../testing/results.js';
 import { all } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { COLUMNS_KEY } from './search-picture.js';
-import { Results } from './search-results.js';
 
 // They measure the page, which wants a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useLayoutEffect() {} }));

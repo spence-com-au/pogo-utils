@@ -8,8 +8,8 @@ import type { GroupField } from '../search/view.js';
 import { drawn } from '../testing/drawn.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { Results } from '../testing/results.js';
 import { all } from '../testing/search.js';
-import { Results } from './search-results.js';
 
 // They measure the page, which wants a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useLayoutEffect() {} }));

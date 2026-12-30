@@ -69,7 +69,7 @@ import {
   type Boxed,
   type State,
 } from '../search/query.js';
-import { forgetStoredSort } from '../search/results.js';
+import { forgetStoredSort, matchCount } from '../search/results.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
 import { unknownNames } from '../search/unknown-names.js';
@@ -80,7 +80,7 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
 import { FiltersPanel, pressAgain, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
-import { useExport, useHeld } from './search-hooks.js';
+import { useExport, useFound, useHeld } from './search-hooks.js';
 import { Results } from './search-results.js';
 import { useTypeahead } from './search-typeahead.js';
 
@@ -186,6 +186,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const read = current(state, known);
   const { query, unshortened } = read;
   const root = layoutOf(state.tree, known);
+  const { searched, found } = useFound(state.tree, known, rows, judge);
 
   const typing = useTypeahead({
     editing,
@@ -903,6 +904,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               />
               Compact
             </label>
+            {/* Here too, as the open Filters put the heading below a phone's screen. The heading reads it out. */}
+            {rows !== null && found !== null && 'matches' in found && (
+              <span class="matching" aria-hidden="true">
+                {matchCount(found.matches, rows)}
+              </span>
+            )}
             {backToResults !== null && (
               <button
                 type="button"
@@ -1059,6 +1066,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           query={mine}
           tree={state.tree}
           filters={known}
+          searched={searched}
+          found={found}
           view={view}
           onGroup={(group, kept) => setState((was) => relaid(was, withGroup(group, kept), laidOutBy))}
           onSort={(change) =>

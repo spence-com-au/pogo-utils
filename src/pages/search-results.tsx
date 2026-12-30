@@ -45,7 +45,7 @@ import { useCanConnect } from '../phone-turn.js';
 import { atomsIn } from '../search/atoms.js';
 import { clausesOf } from '../search/clauses.js';
 import { wornTitles } from '../search/costumes.js';
-import { expanded, type Lookup } from '../search/filters.js';
+import type { Lookup } from '../search/filters.js';
 import { fromFragment, lengthNote } from '../search/query.js';
 import { drawnBy, groupsOf, hasPicture, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import {
@@ -59,7 +59,16 @@ import {
   type Fact,
   type OpenMon,
 } from '../search/detail.js';
-import { resultsOf, shownName, sorted, sortedBy, tellsApart, whyUnchecked, type Figure } from '../search/results.js';
+import {
+  matchCount,
+  shownName,
+  sorted,
+  sortedBy,
+  tellsApart,
+  whyUnchecked,
+  type Figure,
+  type Results as Found,
+} from '../search/results.js';
 import type { PictureCard } from '../search/picture.js';
 import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import {
@@ -1359,6 +1368,8 @@ export function Results({
   query,
   tree,
   filters,
+  searched,
+  found,
   view,
   onGroup,
   onSort,
@@ -1375,6 +1386,10 @@ export function Results({
   tree: Node;
   filters: Lookup;
   view: View;
+
+  /** The search with its filters written out and what it finds, as `useFound` has them. */
+  searched: Node;
+  found: Found | null;
 
   /** The game data the export was read against, and the judge over its Pokémon, which the page's box asks too. */
   data: GameData | null;
@@ -1436,14 +1451,6 @@ export function Results({
 
   const spriteOf = useMemo(() => (data ? sprites(data, icons) : null), [data, icons]);
 
-  /*
-   * The search with each `filter(…)` in it replaced by what the filter holds, so the cards are what Copy finds. It is
-   * worked out on every render, as the page reads the filters afresh and a save changes what one holds, and the
-   * results only again where it comes out different.
-   */
-  const asked = JSON.stringify(expanded(tree, filters));
-  const searched = useMemo(() => JSON.parse(asked) as Node, [asked]);
-  const found = useMemo(() => (rows && judge ? resultsOf(searched, rows, judge) : null), [searched, rows, judge]);
   const matches = useMemo(() => (found && 'matches' in found ? found.matches : null), [found]);
   const groups = useMemo(() => (matches && grouped ? groupsOf(matches, group, sort) : null), [matches, group, sort]);
   const looks = useMemo(() => drawnBy(matches ?? [], group), [matches, group]);
@@ -1616,14 +1623,14 @@ export function Results({
 
   // A new search opens at its first result. By the search and not what it finds, which the export being read again can
   // change under a reader part-way down.
-  const lastAsked = useRef(asked);
+  const lastSearched = useRef(searched);
 
   useLayoutEffect(() => {
-    if (asked !== lastAsked.current) {
-      lastAsked.current = asked;
+    if (searched !== lastSearched.current) {
+      lastSearched.current = searched;
       toStart();
     }
-  }, [asked]);
+  }, [searched]);
 
   /*
    * Opening a group brings the top of the panel into view, the group's few cards sitting where the first groups did,
@@ -1914,8 +1921,7 @@ export function Results({
     );
   }
 
-  const matching = `${found.matches.length.toLocaleString(LOCALE)} of ${rows.length.toLocaleString(LOCALE)} match`;
-  const total = `${matching}${madeUp ? ', from the demo' : asOf(exportedOn)}`;
+  const total = `${matchCount(found.matches, rows)}${madeUp ? ', from the demo' : asOf(exportedOn)}`;
 
   // A stand-in is offered for the Pokémon of an open group, which no search Copy writes finds alone, and for those of a
   // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.

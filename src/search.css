@@ -610,9 +610,9 @@ body[data-page='search'] {
   }
 
   /**
-   * The row beneath the string: *Compact* and *Clear*, and between them the way back to the start of the results while
-   * that is out of sight. Flowed and gapped rather than justified, since there is only one group of things on it and
-   * nothing to hold on the opposite side.
+   * The row beneath the string: *Compact*, how many Pokémon match and *Clear*, and before *Clear* the way back to the
+   * start of the results while that is out of sight. Flowed and gapped rather than justified, since *Clear* keeps itself
+   * to the far end.
    */
 
   .output .meta {
@@ -622,6 +622,19 @@ body[data-page='search'] {
     gap: 10px;
     font-size: 11px;
     color: var(--muted);
+  }
+
+  /**
+   * Given only the room the buttons leave, so it never puts the row on two lines: the card is over what the reader is
+   * looking at, and the heading of the results has the whole of it.
+   */
+
+  .output .matching {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* *Compact* here, and the toggle under the Filters that shows the hidden ones. */
