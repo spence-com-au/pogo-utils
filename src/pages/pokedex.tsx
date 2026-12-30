@@ -47,6 +47,7 @@ import { GENERATIONS, regionsOf } from '../pokemon/generations.js';
 import { toHash, writeQuery, writeTitle } from '../router.js';
 import { useInventory } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
+import { MayDelete } from '../may-delete.js';
 import { openPhonePanel } from '../phone.js';
 import { closeOnBackdrop, isRepeated } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
@@ -357,6 +358,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             {narrowedTo}
           </p>
         )}
+        <MayDelete what="your marks" button="Export in Settings" class="kept" />
         <ul class="stats" aria-label="Registered in each mode">
           {MODES.filter(({ id }) => id !== 'pokemon').map(({ id, label }) => (
             <li key={id}>

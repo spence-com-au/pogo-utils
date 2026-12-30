@@ -14,6 +14,7 @@ import { said, storageRefusal } from './errors.js';
 import { eventStore } from './event-store.js';
 import { inventoryStore } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
+import { MayDelete } from './may-delete.js';
 import { behindPanel, useDismiss } from './popover.js';
 import { announceImport } from './saved-elsewhere.js';
 
@@ -120,6 +121,7 @@ export function Settings() {
         <section class="menu-section" aria-labelledby="settings-backup">
           <h2 id="settings-backup">Backup</h2>
           <p class="menu-note">Save this site’s data as a file, or restore one.</p>
+          <MayDelete what="what the site saved" button="Export" class="menu-note" />
 
           <div class="menu-actions">
             <button type="button" title="Download everything saved as a file" onClick={() => void exportPrefs()}>

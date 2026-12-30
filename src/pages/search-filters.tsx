@@ -10,6 +10,7 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 
 import { keepFocus, pressOnce } from '../focus.js';
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
+import { MayDelete } from '../may-delete.js';
 import { Grip, movedTo, standing, useMoving } from '../moving.js';
 import { closeOnBackdrop } from '../popover.js';
 import { passOverSecond } from '../press.js';
@@ -875,6 +876,7 @@ export function SavingDialog({
           </span>
         </label>
       )}
+      <MayDelete what="your filters" button="Export in Settings" class="help" />
     </NamingDialog>
   );
 }
