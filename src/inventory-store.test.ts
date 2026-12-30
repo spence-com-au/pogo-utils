@@ -1236,6 +1236,21 @@ test('a read another tab kept says nothing of the phone read here before it, whi
   expect(first.onPhone).toBeNull();
 });
 
+test('what an export says of its phone stays where another tab restored a site backup with no export in it', async () => {
+  const { first, second, told } = tabs();
+
+  await first.read(phone(async () => bytes('the export'), 'A').phone);
+  await vi.waitFor(() => expect(second.rows).not.toBeNull());
+
+  const restore = vi.spyOn(first, 'restore');
+
+  await second.restored(false);
+  await vi.waitFor(() => expect(told).toContainEqual({ type: 'kept', file: false }));
+  await vi.waitFor(() => expect(restore).toHaveBeenCalled());
+  await Promise.all(restore.mock.results.map(({ value }) => value as Promise<void>));
+  expect(first.onPhone?.serial).toBe('A');
+});
+
 test('an opened export is kept the same way', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the opened export']));
@@ -1917,6 +1932,22 @@ test('a read for a different trainer prompts, and declined keeps the old rows an
   await next.restore();
   expect(next.trainer).toEqual({ name: 'Alice' });
   expect(next.rows).toStrictEqual([{ dex: 1 }]);
+});
+
+test('an export asked about while a site backup is restored still says what it does of its phone', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+
+  const store = new InventoryStore(phones);
+  await store.read(phone(async () => bytes('alice'), 'A').phone);
+
+  const reading = store.read(phone(async () => bytes('bob'), 'A').phone);
+  await prompted(store);
+  await store.restored(true);
+  store.answerReplace(true);
+  await reading;
+
+  expect(store.trainer).toEqual({ name: 'Bob' });
+  expect(store.onPhone).toMatchObject({ serial: 'A', trainer: { name: 'Bob' } });
 });
 
 test('a read for a different trainer prompts, and accepted replaces the rows and the kept copy', async () => {

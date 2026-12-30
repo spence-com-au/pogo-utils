@@ -429,7 +429,8 @@ export class InventoryStore extends Store {
 
     // As `#land` does for a file, or the tab the phone goes to next would read it over the backup's Pokémon.
     if (replaced) {
-      this.onPhone = null;
+      // An export the reader is still being asked about was read off the phone all the same.
+      this.onPhone = this.pendingReplace && this.onPhone;
       this.#phones.leaveUnread();
     }
 
@@ -511,7 +512,7 @@ export class InventoryStore extends Store {
       this.exportedOn = landed.exportedOn;
 
       // Another tab's can be a newer read of the same phone, which the kept copy does not say.
-      this.onPhone = this.#behind ? null : this.onPhone;
+      this.onPhone = this.#behind && kept.at !== this.readAt ? null : this.onPhone;
       this.readAt = kept.at;
       this.unread = null;
       this.unkept = kept === this.#unsaved;
