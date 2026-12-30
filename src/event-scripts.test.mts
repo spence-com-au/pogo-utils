@@ -24,6 +24,7 @@ import prettier from 'prettier';
 import { afterEach, expect, test } from 'vitest';
 
 import type { StampedEvent } from './event-feed.ts';
+import { calendarEvents } from './ics.mts';
 
 const PRUNE = fileURLToPath(new URL('../scripts/prune-events.mts', import.meta.url));
 const VEND = fileURLToPath(new URL('../scripts/vend-feed.mts', import.meta.url));
@@ -366,6 +367,53 @@ test('vend carries a renamed event’s stamp and points its references at the ne
   expect(await prettier.check(read(directory, VENDED), { ...options, filepath: VENDED })).toBe(true);
   expect(stdout).toContain('placeholder renamed revealed');
   expect(stdout).toContain('data/one.gpx: pointed 1 reference(s) at a renamed event');
+});
+
+test('vend moves our override of a renamed event to its new ID, so that it goes on overriding it', async () => {
+  // Ours changes the name and end and copies the rest, so those two stay and the link it copied follows the reveal.
+  // `ours-only` has the placeholder's type and dates but overrides nothing, so it is left alone.
+  const placeholder = event('placeholder', { added: '2026-01-01T00:00:00.000Z' });
+  const oursOnly = event('ours-only', { added: '2026-02-02T00:00:00.000Z' });
+  const last = event('last', { start: '2027-01-01T00:00:00.000Z', added: '2026-03-03T00:00:00.000Z' });
+  const revealed = event('revealed', { link: 'https://example.com/revealed' });
+  const changes = { name: 'A name of ours', end: '2998-01-01T00:00:00.000Z' };
+  const { directory, stdout } = await vend(
+    {
+      'data/events-feed.json': json([placeholder]),
+      'data/events.json': json([oursOnly, { ...placeholder, ...changes }, last]),
+      'data/one.gpx': waypoint('placeholder', 'ours-only'),
+    },
+    [revealed],
+  );
+
+  const options = await prettier.resolveConfig(LOCAL);
+  const moved = { ...revealed, ...changes, added: '2026-01-01T00:00:00.000Z', renamedFrom: ['placeholder'] };
+
+  expect(read(directory, LOCAL)).toBe(
+    await prettier.format(json([oursOnly, moved, last]), { ...options, filepath: LOCAL }),
+  );
+  expect(read(directory, 'data/one.gpx')).toBe(waypoint('revealed', 'ours-only'));
+  expect(stdout).toContain('data/events.json: moved the override of placeholder to revealed');
+
+  // As the page and the calendar merge the two lists: the event once, with our end.
+  expect(calendarEvents(events(directory, VENDED), events(directory, LOCAL)).map(({ eventID }) => eventID)).toEqual([
+    'ours-only',
+    'revealed',
+    'last',
+  ]);
+});
+
+test('vend leaves our override of a renamed event where we have an entry for its new ID, and says so', async () => {
+  // Two entries of one ID are what `validate-gpx.mts` refuses, which would hold back this vend and every later one.
+  const placeholder = event('placeholder', { added: '2026-01-01T00:00:00.000Z' });
+  const local = json([placeholder, event('revealed', { added: '2026-02-02T00:00:00.000Z' })]);
+  const { directory, stdout } = await vend(
+    { 'data/events-feed.json': json([placeholder]), 'data/events.json': local },
+    [event('revealed')],
+  );
+
+  expect(read(directory, LOCAL)).toBe(local);
+  expect(stdout).toContain('data/events.json: placeholder overrides nothing now, revealed having its own entry');
 });
 
 test('vend keeps a renamed event’s earlier IDs on every later run', async () => {

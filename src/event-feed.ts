@@ -236,6 +236,28 @@ export function withRenames<T extends Pick<StampedEvent, 'eventID'>>(
   });
 }
 
+/**
+ * Our override of `old` as one of `renamed`, the feed entry that replaced it. A field we changed stays as it is, while
+ * one that only repeats the old entry's takes the new one's. A rename is usually a reveal, and our copy of the old name
+ * would hide the one announced, or another event altogether where `renames` paired two that were not the same. The type
+ * and dates need no such care, both entries having the same. `renamedFrom` is written out for when the feed drops the
+ * event and ours is the only entry left.
+ */
+export function moveOverride(ours: StampedEvent, old: FeedEvent, renamed: StampedEvent): StampedEvent {
+  const follow = (field: 'heading' | 'image' | 'link' | 'name') =>
+    ours[field] === old[field] ? renamed[field] : ours[field];
+
+  return {
+    ...ours,
+    eventID: renamed.eventID,
+    name: follow('name'),
+    heading: follow('heading'),
+    link: follow('link'),
+    image: follow('image'),
+    renamedFrom: renamed.renamedFrom,
+  };
+}
+
 /** Each dated event in `events` by its type and dates, leaving out a slot two of them share. */
 function bySlot<T extends Pick<FeedEvent, 'eventType' | 'start' | 'end'>>(events: readonly T[]) {
   const slots = new Map<string, T | null>();
