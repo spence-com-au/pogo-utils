@@ -12,6 +12,7 @@ import { type Point } from './layout.mts';
 import { isSelection, pinkCell, query, readCard, readPanel, searched, type Hands } from './selection.mts';
 import { DATA } from '../../testing/game-master.mts';
 import { fixture } from './node/test-fixture.mts';
+import { painted } from './node/test-run.mts';
 
 afterAll(useWasmEngine());
 
@@ -225,6 +226,18 @@ test('takes no move for locked where the panel found stops short of its foot', a
     species: 'Metagross',
     fast: 'Shadow Claw',
     charged: ['Meteor Mash'],
+  });
+});
+
+// A long energy bar beside Earthquake's name leaves its row under 40% white, as the 80 energy of a Mega Mewtwo Y's
+// `Future Sight+` and its `130+39` did live, where the panel cut off through that row left its mega move unread.
+test('reads the last move beside an energy bar that leaves its row little white', async () => {
+  const held = painted(fixture('menu-pixel8-held-metagross'), [251, 137, 137], [0.34, 0.623, 0.88, 0.653]);
+
+  expect(await readPanel(held, DATA, 'Metagross')).toEqual({
+    species: 'Metagross',
+    fast: 'Shadow Claw',
+    charged: ['Meteor Mash', 'Earthquake'],
   });
 });
 

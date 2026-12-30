@@ -160,13 +160,11 @@ const MARGIN_X = 0.982;
 const DIMMED = 220;
 
 /**
- * How many moves the panel at `band` lists, whether or not OCR read them. Its height is taken down its margin rather
- * than from `band`, which a row under `PANEL` white, as a long energy bar's is on a frame off the video, cuts short at
- * about the height of a panel a move shorter.
+ * The top and foot of the panel at `band`, down its margin: a row under `PANEL` white cuts `band` short at about the
+ * height of a panel a move shorter, as a long energy bar's does, `Future Sight+`'s on a Mega Mewtwo Y's.
  */
-function movesListed(image: Image, band: { top: number; height: number }): number {
-  const { width } = image;
-  const onPanel = (y: number) => rgb(image, MARGIN_X * width, y).every((c) => c >= DIMMED);
+function marginOf(image: Image, band: { top: number; height: number }): { top: number; foot: number } {
+  const onPanel = (y: number) => rgb(image, MARGIN_X * image.width, y).every((c) => c >= DIMMED);
   const middle = band.top + Math.floor(band.height / 2);
   let [top, foot] = [middle, middle];
 
@@ -178,6 +176,12 @@ function movesListed(image: Image, band: { top: number; height: number }): numbe
     foot++;
   }
 
+  return { top, foot };
+}
+
+/** How many moves the panel whose margin runs from `top` to `foot` lists, whether or not OCR read them. */
+function movesListed(image: Image, { top, foot }: { top: number; foot: number }): number {
+  const { width } = image;
   const rows = Math.max(0, Math.round(((foot - top) / width - TYPES_TALL) / MOVE_ROW));
   const centres = Array.from({ length: rows }, (_, row) => foot - (LAST_ROW + row * MOVE_ROW) * width);
 
@@ -215,7 +219,8 @@ export async function readPanel(
     return undefined;
   }
 
-  const panel = crop(image, 0, band.top, image.width, band.height);
+  const margin = marginOf(image, band);
+  const panel = crop(image, 0, band.top, image.width, Math.max(band.height, margin.foot - band.top));
   const lines = [...(await read(panel))].sort((a, b) => a.top - b.top);
   const [first] = lines;
 
@@ -276,7 +281,7 @@ export async function readPanel(
 
   // The one charged move read is all it has where the panel lists only that, a Mega's mega move where it has one, and
   // the fast move every panel does.
-  const locked = taught(moves) === 1 && movesListed(image, band) === moves.charged.length + 1;
+  const locked = taught(moves) === 1 && movesListed(image, margin) === moves.charged.length + 1;
 
   return (species === null && types.size === 0) || (moves.fast === null && moves.charged.length === 0)
     ? undefined
