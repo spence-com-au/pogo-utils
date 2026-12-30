@@ -17,7 +17,7 @@ body[data-page='organise'] {
     gap: 20px;
     max-width: var(--content-w);
     margin: 0 auto;
-    padding: 0 16px 40px;
+    padding: 0 22px 40px;
     font-size: 13px;
     overflow-wrap: anywhere;
   }
@@ -294,7 +294,7 @@ body[data-page='organise'] {
 
   @media (width <= 560px) {
     tbody th {
-      width: 90px;
+      width: 86px;
     }
   }
 
@@ -349,9 +349,13 @@ body[data-page='organise'] {
     width: 72px;
   }
 
-  /* A phone at 200% page zoom, where the boxes of each tag go under what it is for. */
+  /* A phone at 200% page zoom, where each tag's boxes go under what it is for, and the margins are the banner's. */
 
   @media (width <= 280px) {
+    .organise {
+      padding-inline: 10px;
+    }
+
     thead {
       display: none;
     }
