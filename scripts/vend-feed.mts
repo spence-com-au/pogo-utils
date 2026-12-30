@@ -11,7 +11,8 @@
  * carrying each `added` forward is what keeps it true of the stamps.
  *
  * A rename, as `renames` reads one, takes the old entry's stamp and `renamedFrom`, and every `<pgr:event>` naming the
- * old ID is rewritten to name the new one.
+ * old ID is rewritten to name the new one. An entry in `data/events.json` that overrides the old one moves to the new
+ * ID, as `moveOverride` has it, since under the old one it would be listed beside the event instead of over it.
  *
  * It stamps `data/events.json` too, whose entries are written by hand and land without one. That is the vend's job
  * rather than the author's for the reason `stamp` gives, and why the Vend workflow runs on a push to that file.
@@ -31,6 +32,7 @@
 import {
   datesOf,
   LOCAL_EVENTS,
+  moveOverride,
   renames,
   stamp,
   stampsOf,
@@ -128,12 +130,35 @@ const adopted = previous
   )
   .map((ev): StampedEvent => ({ ...ev, adopted: true }));
 
-// An override takes the stamp of the feed entry it replaces, for the same reason. Written only when something was
-// unstamped, adopted or released, so a run that does none of them leaves a hand-kept file exactly as it was.
-const unstamped = kept.filter((ev) => !ev.added).map((ev) => ev.eventID);
+const overrides = events.flatMap((ev) => {
+  const old = renamed.get(ev.eventID);
+  const ours = kept.find(({ eventID }) => eventID === old?.eventID);
 
-if (unstamped.length > 0 || adopted.length > 0 || released.length > 0) {
-  await writeEvents(LOCAL_EVENTS, [...stamp(kept, stampsOf(events), now), ...adopted]);
+  return old && ours ? [{ ours, moved: moveOverride(ours, old, ev) }] : [];
+});
+
+// An override is left under its old ID where we have an entry for the new one, since `validate-gpx.mts` refuses two
+// entries of one ID, and that would hold back this vend and every later one.
+const moves = new Map(
+  overrides.filter(({ moved }) => !localIds.has(moved.eventID)).map(({ ours, moved }) => [ours, moved]),
+);
+const current = kept.map((ev) => moves.get(ev) ?? ev);
+
+// An override takes the stamp of the feed entry it replaces, for the same reason. Written only when something was
+// unstamped, adopted, released or moved, so a run that does none of them leaves a hand-kept file exactly as it was.
+const unstamped = current.filter((ev) => !ev.added).map((ev) => ev.eventID);
+
+if (unstamped.length > 0 || adopted.length > 0 || released.length > 0 || moves.size > 0) {
+  await writeEvents(LOCAL_EVENTS, [...stamp(current, stampsOf(events), now), ...adopted]);
+}
+
+for (const { ours, moved } of overrides) {
+  console.log(
+    `${LOCAL_EVENTS}: ` +
+      (moves.has(ours)
+        ? `moved the override of ${ours.eventID} to ${moved.eventID}`
+        : `${ours.eventID} overrides nothing now, ${moved.eventID} having its own entry`),
+  );
 }
 
 if (unstamped.length > 0) {
