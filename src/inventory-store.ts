@@ -27,7 +27,7 @@ import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { INVENTORY } from './storage-names.js';
 import { Store, useStore } from './store.js';
 import { PGSTATS } from './tools/inventory/pgstats.mts';
-import type { Row, Trainer } from './tools/inventory/snapshot.mts';
+import type { GameFavourite, Row, Trainer } from './tools/inventory/snapshot.mts';
 
 /** Whether a read is under way, or why the last one failed. */
 export type Status = { state: 'idle' } | { state: 'reading' } | { state: 'failed'; reason: string };
@@ -135,6 +135,19 @@ export class InventoryStore extends Store {
    * Parsed from the kept export again each visit, as `trainer` is.
    */
   exportedOn: Date | null = null;
+
+  /**
+   * The searches saved in the game when PGSharp wrote the export the rows came from, or null where the export has none
+   * of them or there are no rows. Parsed from the kept export again each visit, as `trainer` is.
+   */
+  gameFavourites: readonly GameFavourite[] | null = null;
+
+  /**
+   * The serial of the phone the rows were read off, which alone says that `gameFavourites` are that phone's: null for
+   * those from a file or from what an earlier visit or another tab kept, any of which may be of another account, and
+   * with no rows. Not `#serial`, which a read that fails sets too, over rows that came from elsewhere.
+   */
+  readFrom: string | null = null;
 
   /** When the read the rows came from was made, in milliseconds since the epoch, or null with no rows. */
   readAt: number | null = null;
@@ -490,6 +503,10 @@ export class InventoryStore extends Store {
       this.rows = landed.rows;
       this.trainer = landed.trainer;
       this.exportedOn = landed.exportedOn;
+      this.gameFavourites = landed.gameFavourites;
+
+      // Put back over itself, as once another trainer's export is turned down, it is still the phone's own.
+      this.readFrom = kept.at === this.readAt ? this.readFrom : null;
       this.readAt = kept.at;
       this.unread = null;
       this.unkept = kept === this.#unsaved;
@@ -838,6 +855,8 @@ export class InventoryStore extends Store {
       this.rows = landed.rows;
       this.trainer = landed.trainer;
       this.exportedOn = landed.exportedOn;
+      this.gameFavourites = landed.gameFavourites;
+      this.readFrom = source === 'file' ? null : source.serial;
       this.readAt = kept.at;
       this.unread = null;
       this.unkept = false;
@@ -1004,11 +1023,16 @@ export class InventoryStore extends Store {
     this.folder = null;
   }
 
-  /** Empties what is shown of a read: the rows, their trainer, when they were exported and read, and if not kept. */
+  /**
+   * Empties what is shown of a read: the rows, their trainer, when they were exported, what the game had saved then,
+   * which phone they were read off, when and if not kept.
+   */
   #blank(): void {
     this.rows = null;
     this.trainer = null;
     this.exportedOn = null;
+    this.gameFavourites = null;
+    this.readFrom = null;
     this.readAt = null;
     this.unkept = false;
     this.#ownWaiting = false;

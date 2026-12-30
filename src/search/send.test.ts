@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { howLong, offers, picked, same, sendSearches, tooMany } from './send.js';
+import { heldAs, howLong, offers, picked, roomBeside, same, sendSearches, tooMany } from './send.js';
 import type { Favourites } from '../tools/search/saved.mts';
 import { toFragment, emptyState } from './query.js';
 import { read } from './parse.js';
@@ -124,6 +124,63 @@ test('a search the game holds is compared as Copy would write it', () => {
 
   // A view tail is the Search box's alone: in the game it is a name search, so the two are different searches.
   expect(same('pikachu | sort by cp')).not.toBe(same('pikachu'));
+});
+
+test('a filter the game has is told by its search, however it is named or spelt there', () => {
+  const offered = offers([own('Big ones', 'xxl&shiny'), own('Small ones', 'xxs')], []);
+
+  const held = [
+    { name: 'My favourite', query: 'lugia,ho-oh&shadow,purified&research' },
+    { name: '', query: 'xxl & shiny' },
+    { name: 'Again', query: 'xxl&shiny' },
+    { name: 'Empty', query: '' },
+    { name: 'By hand', query: 'not a (search' },
+  ];
+
+  expect(heldAs(offered, held)).toEqual(
+    new Map([
+      ['builtin:apex', 'search'],
+      [ownKey('Big ones'), 'search'],
+    ]),
+  );
+  expect(heldAs(offered, []).size).toBe(0);
+});
+
+test('a filter the game has another search under the name of is told by the name the game would cut its own to', () => {
+  const named = (label: string, name: string) =>
+    heldAs(offers([own(label, 'xxl')], EVERY_BUILT_IN), [{ name, query: 'xxs' }]).get(ownKey(label));
+
+  expect(named('Big', 'Big')).toBe('name');
+  expect(named('Biggest of them', 'Biggest of')).toBe('name');
+  expect(named('Biggest of them', 'Biggest of them')).toBeUndefined();
+  expect(named('Fire 🔥 types', 'Fire types')).toBe('name');
+  expect(named('★ flabébé éé', '★ flabébé éé')).toBe('name');
+  expect(named('Small', 'Big')).toBeUndefined();
+
+  // Neither has a name in the game, which shows the search in its place.
+  expect(named('🎉', '')).toBeUndefined();
+
+  // The filter's own search counts first, as where the reader sent the new one and has yet to remove the old.
+  const both = [
+    { name: 'Big', query: 'xxs' },
+    { name: 'Big', query: 'xxl' },
+  ];
+
+  expect(heldAs(offers([own('Big', 'xxl')], EVERY_BUILT_IN), both).get(ownKey('Big'))).toBe('search');
+});
+
+test('a name the game has on another of the filters offered is not told as taken', () => {
+  const offered = offers([own('Big', 'xxl'), own('Small', 'xxs')], EVERY_BUILT_IN);
+
+  // As where the reader swapped the names over, or gave a filter the name an earlier one was sent under.
+  expect(heldAs(offered, [{ name: 'Big', query: 'xxs' }])).toEqual(new Map([[ownKey('Small'), 'search']]));
+
+  // One the panel does not show is no reason for the name to be on it.
+  expect(heldAs(offered.slice(0, 1), [{ name: 'Big', query: 'xxs' }])).toEqual(new Map([[ownKey('Big'), 'name']]));
+});
+
+test('one the game cannot take is told as neither, whatever name it has', () => {
+  expect(heldAs(offers([own('Local', 'iv(44-)')], EVERY_BUILT_IN), [{ name: 'Local', query: '4*' }]).size).toBe(0);
 });
 
 /** A game holding `held`, which records what it is asked to save. */
@@ -264,6 +321,11 @@ test('a send says how long it takes at most, longer the more it sends', () => {
   expect(howLong(0)).toBe('about 2 minutes');
   expect(howLong(10)).toMatch(/^about \d+ minutes$/);
   expect(minutes(20)).toBeGreaterThan(minutes(10));
+
+  // With how many the game holds known, only those are counted: 30s to walk, 4s to read each and 90s to save each.
+  expect(howLong(1, 0)).toBe('about 2 minutes');
+  expect(howLong(1, 12)).toBe(howLong(1));
+  expect(howLong(1, 7)).toBe('about 3 minutes');
 });
 
 test('more searches than the game keeps are too many, two written alike counting once', () => {
@@ -273,4 +335,9 @@ test('more searches than the game keeps are too many, two written alike counting
   expect(tooMany(searches.slice(1))).toBe(0);
   expect(tooMany(searches)).toBe(1);
   expect(tooMany([...searches.slice(1), { query: 'cp1001-&shiny', name: 'Again' }])).toBe(0);
+
+  // Beside what the game is known to hold, which can be more than the page takes it to keep.
+  expect(tooMany(searches.slice(0, 5), roomBeside(8))).toBe(1);
+  expect(tooMany(searches.slice(0, 4), roomBeside(8))).toBe(0);
+  expect(tooMany(searches.slice(0, 4), roomBeside(13))).toBe(4);
 });
