@@ -159,7 +159,8 @@ for text and done every few seconds.
   - **Finding it:** the selection screen lists the whole storage by CP and opens at the top, so the Pokémon tapped is in
     view only where its CP is near the top. It is searched for instead, `376&cp3986`, by the dex number of the species
     its silhouette read and its card's CP, and then by the CP alone where that shows nothing, as a misread silhouette's
-    species would. The Pokémon being swapped is the cell tinted pink; the rest of the party is green.
+    species would. A Mega is searched for by its dex number alone, `150`, the game finding none by the CP it draws it
+    with. The Pokémon being swapped is the cell tinted pink; the rest of the party is green.
   - **Reading it:** the panel is screenshot mid-hold, found as the pure white over the screen dimmed behind it, and its
     rows matched by `readMoves` ([`../../core/moves.mts`](../../core/moves.mts)), among the species' own moves first.
     One its dex number found is that species, its moves matched among its own whatever types the panel reads, a type OCR
