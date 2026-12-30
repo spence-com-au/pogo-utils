@@ -4,18 +4,17 @@
  */
 
 import { ICON_BASE } from '../pokedex/icons.js';
+import { cloudsOver, sprites } from '../pokedex/pictures.js';
 import { byForm, holding, JUDGE as judge, ROWS, SNAPSHOT } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import { rowsOf, type Display, type Mon, type Row } from '../tools/inventory/snapshot.mts';
 import {
-  cloudsOver,
   forgetStoredSort,
   resultsOf,
   shownName,
   sorted,
-  sprites,
   STORED_SORT_KEY,
   tellsApart,
   whyUnchecked,

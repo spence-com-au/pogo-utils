@@ -638,20 +638,32 @@ the card and in the Regions sheet alike, so a region with nothing left to find s
 filter is on, its words are under the region's name. A grid of the missing with nothing on it says that nothing is
 missing, not that nothing matched.
 
-Picking a tile opens the species on a band of its type colour: its normal and shiny picture, its types, what is true of
-it, switches for what the reader has registered, each of its forms and regional variants with the same answers, and a
-link into the **Search** page for it or its family. The arrows step through the species the filters left, and the
-address carries the mode, the filters and the open species. A tile is a link to that address, so it opens in a new tab
-as any link does, except while a press on it marks it.
+Picking a tile opens the species' **Pokédex entry** ([`src/pages/pokedex-entry.tsx`](src/pages/pokedex-entry.tsx)),
+which is laid out as the game's: the picture on the sky, the number and the name, a row of the species' forms, its
+genders and types, and a switch saying **Registered** or **Missing**. Under **Caught** is a tile for each thing there is
+to register: the plain one, Shiny, 100%, Lucky, XXL, XXS, each Mega, G-Max, Shadow and Purified, then a tile for each
+costume the reader has. One not registered is a silhouette. Picking a tile draws it large and has the switch be about
+it, and picking the shiny turns the entry gold. A form after the first has its plain and shiny tiles alone, as in the
+game. An entry opens on the tile of the mode it was opened from. Under **Info** is what the game does not say: whether
+the species is in the game, has a shiny and spawns in the wild, and the same for each of its forms. Both end in a link
+into the **Search** page, for the species or its family.
 
-A **Pokédex mark** says the reader has a species registered, and is made with those switches or, for many at once, with
+[`src/pokedex/entry-tiles.ts`](src/pokedex/entry-tiles.ts) works the tiles out from the dex, the bundled game data and
+the Pokédex marks. Lucky, Mega, G-Max, Shadow, Purified and costume tiles have no mark to make, so they fill in from the
+export alone and empty again once the Pokémon is gone.
+
+The arrows step through the species the filters left, and the address carries the mode, the filters and the open
+species. A tile on the grid is a link to that address, so it opens in a new tab as any link does, except while a press
+on it marks it.
+
+A **Pokédex mark** says the reader has a species registered, and is made with that switch or, for many at once, with
 **Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it and another take the
 mark off. A tile marked on a grid of the missing ones keeps its place until **Done** or a change to what the grid shows,
 so the next press lands on the tile it was meant for. A shiny is marked a form at a time, so in the Shiny dex a species
-with several opens on its switches rather than guess at one, and its tile says how many of them are marked, as `1/2`,
-while marking or with **Missing shiny** on. The other three are marked for the species whole, as the game registers
-them: Alolan Meowth's entry has a SHINY tile and no other. What is not in the game, a shiny that is not out included,
-cannot be marked and is never missing.
+with several opens on its entry rather than guess at one, and its tile says how many of them are marked, as `1/2`, while
+marking or with **Missing shiny** on. The other three are marked for the species whole, as the game registers them:
+Alolan Meowth's entry has a SHINY tile and no other. What is not in the game, a shiny that is not out included, cannot
+be marked and is never missing.
 
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
 [`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS and 100% in it. It takes no mark off, since a
@@ -709,7 +721,7 @@ The pictures are the game's own, hotlinked from [PokeMiners' `pogo_assets`](http
 the same 256×256 renders [`src/core/game-master.mts`](src/core/game-master.mts) matches a screenshot against, so the two
 cannot disagree about what a species looks like. Most of the dex is `pm{dex}.icon.png`, which the number alone derives;
 `build:sprites` ([`scripts/build-sprites.mts`](scripts/build-sprites.mts)) writes the ones it does not — and beside
-them, in `data/pokemon-types.json`, each species' types off the same form, which colour its entry and which a search for
+them, in `data/pokemon-types.json`, each species' types off the same form, which its entry shows and which a search for
 a type goes by — read out of the committed game master so the build reaches no network, and prints how many species that
 leaves drawing a render. Scatterbug and Spewpa draw the species' render though none of their patterns has one. The rest
 have no artwork in the game at all, being species it has not released, and fall back to

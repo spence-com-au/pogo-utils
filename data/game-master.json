@@ -1197,7 +1197,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 25,
@@ -1249,7 +1250,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 25,
@@ -1273,7 +1275,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 25,
@@ -1300,7 +1303,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 25,
@@ -1509,7 +1513,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 25,
@@ -2386,7 +2391,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 25,
@@ -2413,7 +2419,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 25,
@@ -2464,7 +2471,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 25,
@@ -2491,7 +2499,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 25,
@@ -2515,7 +2524,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 25,
@@ -2773,7 +2783,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 25,
@@ -2908,7 +2919,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 25,
@@ -3136,7 +3148,8 @@
       ],
       "family": "FAMILY_NIDORAN_FEMALE",
       "evolutions": [{ "species": "Nidorina", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 30,
@@ -3163,7 +3176,8 @@
       ],
       "family": "FAMILY_NIDORAN_FEMALE",
       "evolutions": [{ "species": "Nidoqueen", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 31,
@@ -3193,7 +3207,8 @@
       ],
       "family": "FAMILY_NIDORAN_FEMALE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 32,
@@ -3219,7 +3234,8 @@
       ],
       "family": "FAMILY_NIDORAN_MALE",
       "evolutions": [{ "species": "Nidorino", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 33,
@@ -3246,7 +3262,8 @@
       ],
       "family": "FAMILY_NIDORAN_MALE",
       "evolutions": [{ "species": "Nidoking", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 34,
@@ -3278,7 +3295,8 @@
       ],
       "family": "FAMILY_NIDORAN_MALE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 35,
@@ -6147,7 +6165,8 @@
       ],
       "family": "FAMILY_TYROGUE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 107,
@@ -6177,7 +6196,8 @@
       ],
       "family": "FAMILY_TYROGUE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 108,
@@ -6363,7 +6383,8 @@
       ],
       "family": "FAMILY_CHANSEY",
       "evolutions": [{ "species": "Blissey", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 114,
@@ -6447,6 +6468,7 @@
       "family": "FAMILY_KANGASKHAN",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "female",
       "tempEvolutions": [1]
     },
     {
@@ -6725,7 +6747,8 @@
       ],
       "family": "FAMILY_JYNX",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 125,
@@ -6836,7 +6859,8 @@
       ],
       "family": "FAMILY_TAUROS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 128,
@@ -6862,7 +6886,8 @@
       ],
       "family": "FAMILY_TAUROS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 128,
@@ -6888,7 +6913,8 @@
       ],
       "family": "FAMILY_TAUROS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 128,
@@ -6914,7 +6940,8 @@
       ],
       "family": "FAMILY_TAUROS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 129,
@@ -11183,7 +11210,8 @@
         { "species": "Hitmonchan", "item": false, "trade": false, "quest": false },
         { "species": "Hitmontop", "item": false, "trade": false, "quest": false }
       ],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 237,
@@ -11210,7 +11238,8 @@
       ],
       "family": "FAMILY_TYROGUE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 238,
@@ -11235,7 +11264,8 @@
       ],
       "family": "FAMILY_JYNX",
       "evolutions": [{ "species": "Jynx", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 239,
@@ -11313,7 +11343,8 @@
       ],
       "family": "FAMILY_MILTANK",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 242,
@@ -11338,7 +11369,8 @@
       ],
       "family": "FAMILY_CHANSEY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 243,
@@ -13484,7 +13516,8 @@
       ],
       "family": "FAMILY_VOLBEAT",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 314,
@@ -13510,7 +13543,8 @@
       ],
       "family": "FAMILY_ILLUMISE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 315,
@@ -15832,6 +15866,7 @@
       "family": "FAMILY_LATIAS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "female",
       "pokemonClass": "legendary",
       "tempEvolutions": [1]
     },
@@ -15863,6 +15898,7 @@
       "family": "FAMILY_LATIAS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "female",
       "pokemonClass": "legendary",
       "tempEvolutions": [1]
     },
@@ -15893,6 +15929,7 @@
       "family": "FAMILY_LATIOS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary",
       "tempEvolutions": [1]
     },
@@ -15923,6 +15960,7 @@
       "family": "FAMILY_LATIOS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary",
       "tempEvolutions": [1]
     },
@@ -16916,7 +16954,8 @@
       ],
       "family": "FAMILY_BURMY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 413,
@@ -16941,7 +16980,8 @@
       ],
       "family": "FAMILY_BURMY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 413,
@@ -16967,7 +17007,8 @@
       ],
       "family": "FAMILY_BURMY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 414,
@@ -16991,7 +17032,8 @@
       ],
       "family": "FAMILY_BURMY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 415,
@@ -17040,7 +17082,8 @@
       ],
       "family": "FAMILY_COMBEE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 417,
@@ -17732,7 +17775,8 @@
       ],
       "family": "FAMILY_CHANSEY",
       "evolutions": [{ "species": "Chansey", "item": false, "trade": false, "quest": true }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 441,
@@ -18727,6 +18771,7 @@
       "family": "FAMILY_RALTS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "tempEvolutions": [1]
     },
     {
@@ -18812,6 +18857,7 @@
       "family": "FAMILY_SNORUNT",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "female",
       "tempEvolutions": [1]
     },
     {
@@ -19302,6 +19348,7 @@
       "family": "FAMILY_CRESSELIA",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "female",
       "pokemonClass": "legendary"
     },
     {
@@ -21102,7 +21149,8 @@
       ],
       "family": "FAMILY_THROH",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 539,
@@ -21129,7 +21177,8 @@
       ],
       "family": "FAMILY_SAWK",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 540,
@@ -21357,7 +21406,8 @@
       ],
       "family": "FAMILY_PETILIL",
       "evolutions": [{ "species": "Lilligant", "item": true, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 549,
@@ -21382,7 +21432,8 @@
       ],
       "family": "FAMILY_PETILIL",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 549,
@@ -21407,7 +21458,8 @@
       ],
       "family": "FAMILY_PETILIL",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 550,
@@ -22900,7 +22952,8 @@
       ],
       "family": "FAMILY_FRILLISH",
       "evolutions": [{ "species": "Jellicent", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 592,
@@ -22924,7 +22977,8 @@
       ],
       "family": "FAMILY_FRILLISH",
       "evolutions": [{ "species": "Jellicent", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 593,
@@ -22949,7 +23003,8 @@
       ],
       "family": "FAMILY_FRILLISH",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 593,
@@ -22974,7 +23029,8 @@
       ],
       "family": "FAMILY_FRILLISH",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 594,
@@ -23943,7 +23999,8 @@
       ],
       "family": "FAMILY_RUFFLET",
       "evolutions": [{ "species": "Braviary", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 628,
@@ -23969,7 +24026,8 @@
       ],
       "family": "FAMILY_RUFFLET",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 628,
@@ -23995,7 +24053,8 @@
       ],
       "family": "FAMILY_RUFFLET",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 629,
@@ -24019,7 +24078,8 @@
       ],
       "family": "FAMILY_VULLABY",
       "evolutions": [{ "species": "Mandibuzz", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 630,
@@ -24044,7 +24104,8 @@
       ],
       "family": "FAMILY_VULLABY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 631,
@@ -24333,6 +24394,7 @@
       "family": "FAMILY_TORNADUS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary"
     },
     {
@@ -24362,6 +24424,7 @@
       "family": "FAMILY_TORNADUS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary"
     },
     {
@@ -24390,6 +24453,7 @@
       "family": "FAMILY_THUNDURUS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary"
     },
     {
@@ -24419,6 +24483,7 @@
       "family": "FAMILY_THUNDURUS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary"
     },
     {
@@ -24507,6 +24572,7 @@
       "family": "FAMILY_LANDORUS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary"
     },
     {
@@ -24536,6 +24602,7 @@
       "family": "FAMILY_LANDORUS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary"
     },
     {
@@ -26678,7 +26745,8 @@
       ],
       "family": "FAMILY_LITLEO",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 668,
@@ -26706,7 +26774,8 @@
       ],
       "family": "FAMILY_LITLEO",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 669,
@@ -26730,7 +26799,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [{ "species": "Floette", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 669,
@@ -26754,7 +26824,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [{ "species": "Floette", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 669,
@@ -26778,7 +26849,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [{ "species": "Floette", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 669,
@@ -26802,7 +26874,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [{ "species": "Floette", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 669,
@@ -26826,7 +26899,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [{ "species": "Floette", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 670,
@@ -26850,7 +26924,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [{ "species": "Florges", "item": false, "trade": false, "quest": true }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 670,
@@ -26874,7 +26949,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [{ "species": "Florges", "item": false, "trade": false, "quest": true }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 670,
@@ -26898,7 +26974,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [{ "species": "Florges", "item": false, "trade": false, "quest": true }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 670,
@@ -26922,7 +26999,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [{ "species": "Florges", "item": false, "trade": false, "quest": true }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 670,
@@ -26946,7 +27024,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [{ "species": "Florges", "item": false, "trade": false, "quest": true }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 671,
@@ -26975,7 +27054,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 671,
@@ -27004,7 +27084,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 671,
@@ -27033,7 +27114,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 671,
@@ -27062,7 +27144,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 671,
@@ -27091,7 +27174,8 @@
       ],
       "family": "FAMILY_FLABEBE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 672,
@@ -27507,7 +27591,8 @@
       ],
       "family": "FAMILY_ESPURR",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 678,
@@ -27531,7 +27616,8 @@
       ],
       "family": "FAMILY_ESPURR",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 679,
@@ -30264,7 +30350,8 @@
       ],
       "family": "FAMILY_SALANDIT",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 759,
@@ -30369,7 +30456,8 @@
       ],
       "family": "FAMILY_BOUNSWEET",
       "evolutions": [{ "species": "Steenee", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 762,
@@ -30394,7 +30482,8 @@
       ],
       "family": "FAMILY_BOUNSWEET",
       "evolutions": [{ "species": "Tsareena", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 763,
@@ -30422,7 +30511,8 @@
       ],
       "family": "FAMILY_BOUNSWEET",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 764,
@@ -34293,7 +34383,8 @@
       ],
       "family": "FAMILY_HATENNA",
       "evolutions": [{ "species": "Hattrem", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 857,
@@ -34317,7 +34408,8 @@
       ],
       "family": "FAMILY_HATENNA",
       "evolutions": [{ "species": "Hatterene", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 858,
@@ -34343,7 +34435,8 @@
       ],
       "family": "FAMILY_HATENNA",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 859,
@@ -34367,7 +34460,8 @@
       ],
       "family": "FAMILY_IMPIDIMP",
       "evolutions": [{ "species": "Morgrem", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 860,
@@ -34391,7 +34485,8 @@
       ],
       "family": "FAMILY_IMPIDIMP",
       "evolutions": [{ "species": "Grimmsnarl", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 861,
@@ -34418,7 +34513,8 @@
       ],
       "family": "FAMILY_IMPIDIMP",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 862,
@@ -34604,7 +34700,8 @@
       ],
       "family": "FAMILY_MILCERY",
       "evolutions": [{ "species": "Alcremie", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 869,
@@ -34628,7 +34725,8 @@
       ],
       "family": "FAMILY_MILCERY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 870,
@@ -34845,7 +34943,8 @@
       ],
       "family": "FAMILY_INDEEDEE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 876,
@@ -34868,7 +34967,8 @@
       ],
       "family": "FAMILY_INDEEDEE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 877,
@@ -35794,6 +35894,7 @@
       "family": "FAMILY_ENAMORUS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "female",
       "pokemonClass": "legendary"
     },
     {
@@ -35821,6 +35922,7 @@
       "family": "FAMILY_ENAMORUS",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "female",
       "pokemonClass": "legendary"
     },
     {
@@ -36100,7 +36202,8 @@
       ],
       "family": "FAMILY_LECHONK",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 916,
@@ -36125,7 +36228,8 @@
       ],
       "family": "FAMILY_LECHONK",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "male"
     },
     {
       "dex": 917,
@@ -37244,7 +37348,8 @@
       ],
       "family": "FAMILY_TINKATINK",
       "evolutions": [{ "species": "Tinkatuff", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 958,
@@ -37267,7 +37372,8 @@
       ],
       "family": "FAMILY_TINKATINK",
       "evolutions": [{ "species": "Tinkaton", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 959,
@@ -37293,7 +37399,8 @@
       ],
       "family": "FAMILY_TINKATINK",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "onlyGender": "female"
     },
     {
       "dex": 960,
@@ -38869,6 +38976,7 @@
       "family": "FAMILY_OKIDOGI",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary"
     },
     {
@@ -38894,6 +39002,7 @@
       "family": "FAMILY_MUNKIDORI",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary"
     },
     {
@@ -38919,6 +39028,7 @@
       "family": "FAMILY_FEZANDIPITI",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "male",
       "pokemonClass": "legendary"
     },
     {
@@ -38945,6 +39055,7 @@
       "family": "FAMILY_OGERPON",
       "evolutions": [],
       "shadowOnly": false,
+      "onlyGender": "female",
       "pokemonClass": "legendary"
     },
     {

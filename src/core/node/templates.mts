@@ -540,6 +540,17 @@ export const genderlessOf = (templates: Template[]) =>
     ),
   );
 
+/** The one gender of each form whose spawns are all male or all female, read as `genderlessOf` reads its forms. */
+export const onlyGendersOf = (templates: Template[]) =>
+  new Map(
+    templates.flatMap(({ templateId, data }) => {
+      const { malePercent, femalePercent } = data.genderSettings?.gender ?? {};
+      const only = malePercent === 1 ? 'male' : femalePercent === 1 ? 'female' : undefined;
+
+      return only === undefined ? [] : [[templateId.replace(/^SPAWN_/, ''), only] as const];
+    }),
+  );
+
 /** The forms a species takes only in battle, which are named by the change into them, on its bare template. */
 export const battleOnlyOf = (templates: Template[]) =>
   new Set(
@@ -580,6 +591,7 @@ interface FormTables {
   granted: ReadonlyMap<string, string[]>;
   heights: ReadonlyMap<string, Form['heights']>;
   genderless: ReadonlySet<string>;
+  onlyGenders: ReadonlyMap<string, 'male' | 'female'>;
   battleOnly: ReadonlySet<string>;
   speciesName: ReadonlyMap<string, string>;
 }
@@ -661,7 +673,19 @@ function megaOf(
 
 /** Each form of each species, and each Mega its ordinary form has. */
 export function formsOf(templates: Template[], tables: FormTables): { forms: Form[]; megas: Form[] } {
-  const { index, strings, typeName, costumes, byId, granted, heights, genderless, battleOnly, speciesName } = tables;
+  const {
+    index,
+    strings,
+    typeName,
+    costumes,
+    byId,
+    granted,
+    heights,
+    genderless,
+    onlyGenders,
+    battleOnly,
+    speciesName,
+  } = tables;
   const forms: Form[] = [];
   const megas: Form[] = [];
   const bare = new Map<number, Form>();
@@ -682,6 +706,7 @@ export function formsOf(templates: Template[], tables: FormTables): { forms: For
     const prefix = `${settings.pokemonId}_`;
     const suffix = name?.startsWith(prefix) ? name.slice(prefix.length) : (name ?? '');
     const icon = iconName(index, dex, suffix, name);
+    const onlyGender = onlyGenders.get(templateId);
     const shiny = icon === null ? null : shinyIcon(icon);
 
     // What a TM teaches the form, which is every move the game's `@special` leaves out.
@@ -752,6 +777,7 @@ export function formsOf(templates: Template[], tables: FormTables): { forms: For
       // A fused form carries the change that splits it as surely as the unfused one carries the change that fuses it.
       ...(settings.formChange?.some((change) => change.componentPokemonSettings !== undefined) && { fusion: true }),
       ...(genderless.has(templateId) && { genderless: true }),
+      ...(onlyGender !== undefined && { onlyGender }),
       ...(settings.pokemonClass !== undefined &&
         settings.pokemonClass in CLASSES && { pokemonClass: CLASSES[settings.pokemonClass] }),
       ...(tempEvolutions.length > 0 && { tempEvolutions }),

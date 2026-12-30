@@ -36,6 +36,7 @@ import {
   grantedMovesOf,
   megaMovesOf,
   movesOf,
+  onlyGendersOf,
   sizeBandsOf,
   speciesIconsOf,
   speciesNamesOf,
@@ -184,6 +185,7 @@ export async function loadGameData(cacheDir: string): Promise<GameData> {
     granted: grantedMovesOf(templates),
     heights: sizeBandsOf(templates),
     genderless: genderlessOf(templates),
+    onlyGenders: onlyGendersOf(templates),
     battleOnly: battleOnlyOf(templates),
     speciesName: speciesNamesOf(templates, strings),
   });

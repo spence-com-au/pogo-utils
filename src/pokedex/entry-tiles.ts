@@ -1,0 +1,326 @@
+/**
+ * What a species' Pokédex entry is made of: the forms in the row under its name, how each one looks, and the entry
+ * tiles of the one picked, laid out as the game's own entry has them. Kept out of the page so that what an entry holds
+ * is readable without a DOM around it.
+ *
+ * The forms and the hunts come from `entries.ts`, so they are there at once. Everything else is the game master's,
+ * which the page fetches when an entry opens: until it lands an entry has the species' own picture and types, and no
+ * tile for what only the game master knows of.
+ */
+
+import type { Form, GameData } from '../core/game-master.mts';
+import { wornTitles } from '../search/costumes.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
+import { declaredAsForms, HUNTS, type Entry, type HuntId } from './entries.js';
+import { ICON_BASE, spriteOf, type Icons } from './icons.js';
+import type { Marks } from './marks.js';
+import { placeOf } from './owned.js';
+import { sprites } from './pictures.js';
+
+export type Gender = 'male' | 'female';
+
+/** How one form looks. */
+interface Look {
+  /** Its types, or none where the game master is not here or does not say, which leaves the page the species'. */
+  types: readonly string[];
+
+  /** The genders it comes in, empty for one with none, and null until the game master says. */
+  genders: readonly Gender[] | null;
+
+  /** Whether the species takes it only in battle, which the game draws apart from the rest. */
+  battleOnly: boolean;
+
+  /** Whether the game has a Shadow of it, which the Frustration one is given says. */
+  hasShadow: boolean;
+
+  /** Its picture, in the one both genders share unless the female's is her own, and null until there is one to draw. */
+  picture: (shiny: boolean, gender: Gender | null) => string | null;
+}
+
+/** A form in the row under a species' name. */
+export interface EntryForm extends Look {
+  /** A `Slot.key`, whether or not the form has a shiny to be a Pokédex slot for. */
+  key: string;
+
+  /** What sets it apart from the species: `Alolan`, or nothing for the species itself. */
+  label: string;
+
+  /** Whether that is a region's name alone, which the game writes in capitals where it writes a form's `Heart Trim`. */
+  regional: boolean;
+
+  /**
+   * Whether it is the one an entry opens on, which has every tile the species does: the first that is not battle-only.
+   */
+  main: boolean;
+}
+
+/** A form nothing is known of but that it is there. */
+const UNKNOWN: Look = { types: [], genders: null, battleOnly: false, hasShadow: false, picture: () => null };
+
+const BOTH: readonly Gender[] = ['male', 'female'];
+
+/** The gender a form is, for a species whose genders are its forms: Meowstic's `678/FEMALE`. */
+const genderIn = (key: string) => BOTH.find((gender) => key.endsWith(`/${gender.toUpperCase()}`));
+
+/**
+ * How the form at `key` looks, from the game master's own form for it.
+ *
+ * The dex names a few that the game master does not: the male of a species whose genders are its forms, which is its
+ * ordinary form there, and Minior's Core Form, which is seven colours. Those take the first form that no other claims.
+ * One the game has no artwork of its own for is drawn as `sprites` draws it, in its species' render or a pixel sprite.
+ */
+function lookOf(entry: Entry, key: string, data: GameData, icons: Icons): Look {
+  const { dex } = entry;
+  const plain = data.forms.filter((form) => form.dex === dex && !form.costume);
+  const placed = plain.filter(({ form }) => placeOf(entry, form) === key);
+
+  const found: Form | undefined =
+    placed.find((one) => one.form === null) ??
+    placed[0] ??
+    plain.find((one) => one.icon !== null && placeOf(entry, one.form) === null);
+
+  if (found === undefined) {
+    return { ...UNKNOWN, picture: (shiny) => spriteOf(dex, shiny, icons) };
+  }
+
+  const only = genderIn(key) ?? found.onlyGender;
+  const { icon, shiny: ownShiny } = found;
+
+  return {
+    types: found.types,
+    genders: found.genderless ? [] : only === undefined ? BOTH : [only],
+    battleOnly: found.battleOnly ?? false,
+    hasShadow: found.moves.some(({ name }) => name === 'Frustration'),
+    picture: (shiny, gender) => {
+      if (icon === null) {
+        return spriteOf(dex, shiny, { [dex]: data.speciesIcons[dex] ?? null });
+      }
+
+      const art = (gender === 'female' ? data.femaleIcons[icon] : undefined) ?? { icon, shiny: ownShiny };
+
+      return ICON_BASE + (shiny && art.shiny !== null ? art.shiny : art.icon);
+    },
+  };
+}
+
+/**
+ * The released forms of a species, in the order of the forms table: one declared as forms is those, and any other is
+ * itself and its regional variants, as `slotsOf` divides them. A species not in the game is drawn as its first.
+ *
+ * Until the game master lands, the first is drawn as the species is on the grid and the rest have no picture.
+ */
+export function formsOf(entry: Entry, data: GameData | null, icons: Icons): readonly EntryForm[] {
+  const { dex, name, species, variants } = entry;
+  const parts = [{ key: String(dex), name, region: null, pokemon: species }, ...variants].filter(
+    ({ pokemon }) => !declaredAsForms(pokemon),
+  );
+  const released = parts.filter(({ pokemon }) => pokemon.released);
+
+  const forms = (released.length > 0 ? released : parts.slice(0, 1)).map((part, at) => ({
+    key: part.key,
+    label: part.name.replace(name, '').replace(/[()]/g, '').trim().replace(/ {2,}/g, ' '),
+    regional: part.region !== null,
+    ...(data !== null
+      ? lookOf(entry, part.key, data, icons)
+      : { ...UNKNOWN, ...(at === 0 && { picture: (shiny: boolean) => spriteOf(dex, shiny, icons) }) }),
+  }));
+
+  const main = forms.find(({ battleOnly }) => !battleOnly) ?? forms[0];
+
+  return forms.map((form) => ({ ...form, main: form === main }));
+}
+
+/** The icon in a tile's corner, which `entry-icons.tsx` draws. The plain tile and a costume's have none. */
+export type TileIcon = HuntId | 'lucky' | 'mega' | 'gigantamax' | 'shadow' | 'purified';
+
+/**
+ * One entry tile. `slot` is the Pokédex slot it stands for, which the reader can mark. The rest have none: the plain
+ * tile is registered for any species in the game, and the others only where the export holds one.
+ */
+export interface EntryTile {
+  id: string;
+  label: string;
+  icon: TileIcon | null;
+  slot: { hunt: HuntId; key: string } | null;
+  registered: boolean;
+  picture: string | null;
+
+  /** Whether it is of the shiny, which turns the entry gold. */
+  shiny: boolean;
+}
+
+/** The plain tile, which the game gives no name, called as the game master calls an ordinary form. */
+export const PLAIN = 'normal';
+
+/** What the game calls each Mega's tile, by its `Form.tempEvolution`. */
+const MEGA_LABELS: Readonly<Record<number, string>> = { 1: 'Mega', 2: 'Mega X', 3: 'Mega Y', 4: 'Primal' };
+
+/**
+ * Whether the game never trades a species, so none can be Lucky: every Mythical but Meltan and Melmetal, and Zygarde
+ * and Eternatus. `tradeable` in `search/terms.ts` says where the list is from.
+ */
+const isUntradeable = ({ constant, categories }: Entry) =>
+  categories.includes('mythical')
+    ? !['MELTAN', 'MELMETAL'].includes(constant)
+    : ['ZYGARDE', 'ETERNATUS'].includes(constant);
+
+const huntLabel = (hunt: HuntId) => HUNTS.find(({ id }) => id === hunt)?.label ?? hunt;
+
+/**
+ * The tiles of `form`, in the game's order. The species' main form has them all and every other its plain and shiny
+ * ones alone, as Alolan Meowth has. A shiny that is not out has no tile, nor has a Mega with no artwork, which
+ * `pogo_assets` gets as the Mega comes out.
+ */
+export function tilesOf({
+  entry,
+  form,
+  gender,
+  data,
+  marks,
+  rows,
+}: {
+  entry: Entry;
+  form: EntryForm;
+  gender: Gender | null;
+  data: GameData | null;
+  marks: Marks;
+  rows: readonly Row[] | null;
+}): readonly EntryTile[] {
+  if (!entry.released) {
+    return [];
+  }
+
+  const mine = rows?.filter(({ dex }) => dex === entry.dex) ?? [];
+  const ordinary = form.picture(false, gender);
+
+  const plain: EntryTile = {
+    id: PLAIN,
+    label: '',
+    icon: null,
+    slot: null,
+    registered: true,
+    picture: ordinary,
+    shiny: false,
+  };
+
+  const hunted = (hunt: HuntId): EntryTile[] => {
+    const slot = entry.slots[hunt].find(({ key }) => hunt !== 'shiny' || key === form.key);
+    const shiny = hunt === 'shiny';
+
+    return slot === undefined
+      ? []
+      : [
+          {
+            id: hunt,
+            label: huntLabel(hunt),
+            icon: hunt,
+            slot: { hunt, key: slot.key },
+            registered: marks[hunt].has(slot.key),
+            picture: form.picture(shiny, gender),
+            shiny,
+          },
+        ];
+  };
+
+  if (!form.main) {
+    return [plain, ...hunted('shiny')];
+  }
+
+  const held = (
+    icon: TileIcon,
+    label: string,
+    fits: (row: Row) => boolean,
+    { id = icon, picture = ordinary }: { id?: string; picture?: string | null } = {},
+  ): EntryTile => ({ id, label, icon, slot: null, registered: mine.some(fits), picture, shiny: false });
+
+  const megas = data?.megas.filter(({ dex }) => dex === entry.dex) ?? [];
+  const gigantamax = data?.gigantamaxIcons[entry.dex];
+
+  return [
+    plain,
+    ...hunted('shiny'),
+    ...hunted('perfect'),
+    ...(isUntradeable(entry) ? [] : [held('lucky', 'Lucky', ({ lucky }) => lucky)]),
+    ...hunted('xxl'),
+    ...hunted('xxs'),
+    ...megas.flatMap(({ tempEvolution = 1, icon }) =>
+      icon === null
+        ? []
+        : [
+            held(
+              'mega',
+              MEGA_LABELS[tempEvolution] ?? 'Mega',
+              ({ megaEvolved }) => megaEvolved.includes(tempEvolution),
+              {
+                id: `mega-${tempEvolution}`,
+                picture: ICON_BASE + icon,
+              },
+            ),
+          ],
+    ),
+    ...(gigantamax === undefined
+      ? []
+      : [held('gigantamax', 'G-Max', ({ max }) => max === 'gigantamax', { picture: ICON_BASE + gigantamax.icon })]),
+    ...(form.hasShadow
+      ? [
+          // A purified one was a Shadow first, and stays registered as one.
+          held('shadow', 'Shadow', ({ shadow, purified }) => shadow || purified),
+          held('purified', 'Purified', ({ purified }) => purified),
+        ]
+      : []),
+  ];
+}
+
+/**
+ * A tile for each costume the export holds on `form`, oldest catch first: the game lists a costume only
+ * once it is registered. `pictureOf` is `sprites` over the game master, or null until that lands.
+ */
+export function costumesOf({
+  entry,
+  form,
+  gender,
+  rows,
+  pictureOf,
+}: {
+  entry: Entry;
+  form: EntryForm;
+  gender: Gender | null;
+  rows: readonly Row[] | null;
+  pictureOf: ReturnType<typeof sprites> | null;
+}): readonly EntryTile[] {
+  if (rows === null || pictureOf === null) {
+    return [];
+  }
+
+  const tiles = new Map<string, EntryTile>();
+  const wearing = rows
+    .filter((row) => {
+      if (row.dex !== entry.dex || row.costume?.length !== 1) {
+        return false;
+      }
+
+      const place = placeOf(entry, row.form);
+
+      return place === null ? form.main : place === form.key;
+    })
+    .sort((a, b) => a.caught - b.caught);
+
+  for (const row of wearing) {
+    const [label = ''] = wornTitles(row);
+    const id = `costume-${label}`;
+
+    if (!tiles.has(id)) {
+      tiles.set(id, {
+        id,
+        label,
+        icon: null,
+        slot: null,
+        registered: true,
+        picture: pictureOf({ ...row, shiny: false, max: null, gender }),
+        shiny: false,
+      });
+    }
+  }
+
+  return [...tiles.values()];
+}

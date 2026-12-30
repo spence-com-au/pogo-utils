@@ -1514,6 +1514,36 @@ test.each(DEXES)('the small words on the sky and on a tile read at 4.5:1 on the 
   }
 });
 
+test.each(DEXES)('the words of an entry read on its sky, its tiles and its counts, in $dex and $theme', (shown) => {
+  const palette = dexPalette(shown);
+  const declared = declaredIn('pokedex');
+  const drawn = (value: string | undefined, behind?: string) => colourOf(value ?? 'missing', palette, behind);
+  const words = drawn(declared.get('.detail color'));
+
+  // The sky deepens to `--sky-row` by the foot of the name, which is large enough for 3:1.
+  expect(contrast(words, drawn('var(--sky-name)'))).toBeGreaterThanOrEqual(3);
+
+  for (const stop of ['--sky-row', '--sky-tabs', '--sky-foot']) {
+    const sky = drawn(`var(${stop})`);
+    const tile = drawn(declared.get('.case background'), sky);
+
+    expect(contrast(words, sky), stop).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(drawn(declared.get('.case color')), tile), `a tile on ${stop}`).toBeGreaterThanOrEqual(4.5);
+
+    // The counts are under the row of types, so below where the sky is at `--sky-row`.
+    if (stop !== '--sky-row') {
+      const box = drawn(declared.get('.counts background'), sky);
+
+      expect(contrast(words, box), `the counts on ${stop}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+
+  // The arrows are halfway down the paler half, where 3:1 is what an icon needs.
+  const halfway = drawn('color-mix(in srgb, var(--sky-top) 50%, var(--sky-name))');
+
+  expect(contrast(drawn(declared.get('.step color')), halfway)).toBeGreaterThanOrEqual(3);
+});
+
 test('every button and box on the Pokédex has an edge in a contrast theme', () => {
   /*
    * A fill and a shadow are all that mark most of them, and such a theme takes both away. So one with no border of its
@@ -1533,13 +1563,13 @@ test('every button and box on the Pokédex has an edge in a contrast theme', () 
   expect([...bare]).toEqual(['.dexhead .stats button']);
 });
 
-test('which switches of a Pokédex entry are on is drawn by more than their colour', () => {
-  // A ring on each, whose edge is wide enough to fill it on one that is on.
+test('whether the switch of a Pokédex entry is on is drawn by more than its colour', () => {
+  // By which end of its track the knob is at.
   const declared = declaredIn('pokedex');
+  const off = parseFloat(declared.get('.switch .knob margin-left') ?? '');
+  const on = parseFloat(declared.get(".switch[aria-checked='true'] .knob margin-left") ?? '');
 
-  expect(declared.get('.facts .chip::before border')).toBe('2px solid');
-  expect(declared.get('.facts .chip::before width')).toBe('10px');
-  expect(declared.get(".facts .chip[aria-pressed='true']::before border-width")).toBe('5px');
+  expect(on - off).toBeGreaterThanOrEqual(20);
 });
 
 test('the dot on the phone button says that a phone is connected by more than its colour', () => {

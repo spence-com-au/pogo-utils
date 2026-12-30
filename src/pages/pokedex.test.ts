@@ -31,46 +31,137 @@ function entry(query: string) {
   return dialogs.find((dialog) => dialog.getAttribute('class') === 'detail') as Element;
 }
 
-/** What an entry says beside each name in its table, a switch as its own name in brackets with a star if it is on. */
-function facts(query: string) {
-  const [table] = entry(query).getElementsByTagName('dl');
-  const names = [...(table?.getElementsByTagName('dt') ?? [])].map((name) => name.textContent);
+/** The words on every button drawn, in their order. */
+const buttons = (page: Element) => [...page.getElementsByTagName('button')].map((one) => one.textContent);
 
-  const values = [...(table?.getElementsByTagName('dd') ?? [])].map((value) => {
-    const said = [...value.getElementsByTagName('p')].map((line) => line.textContent);
-    const switches = [...value.getElementsByTagName('button')].map(
-      (one) => `[${one.textContent}${one.getAttribute('aria-pressed') === 'true' ? '*' : ''}]`,
-    );
+/** The buttons of an entry that have this class, as their words with a star after the picked one. */
+const picks = (dialog: Element, name: string) =>
+  [...dialog.getElementsByTagName('button')]
+    .filter((one) => one.getAttribute('class')?.split(' ')[0] === name)
+    .map((one) => `${one.textContent}${one.getAttribute('aria-pressed') === 'true' ? '*' : ''}`);
 
-    return [...said, ...switches].join(' ');
-  });
+/** An entry's switch, as what it says and whether it is on. */
+function switchOf(dialog: Element) {
+  const [one] = [...dialog.getElementsByTagName('button')].filter((button) => button.getAttribute('role') === 'switch');
 
-  return new Map(names.map((name, at) => [name, values[at]]));
+  return { one: one as Element, says: one?.textContent.trim(), on: one?.getAttribute('aria-checked') === 'true' };
 }
 
-test('an entry with nothing registered says so beside its switches', () => {
-  expect(facts('n=25').get('Registered')).toBe('None yet [Shiny] [XXL] [XXS] [100%]');
-  expect(facts('n=52').get('Shiny forms')).toBe('None yet [Meowth] [Alolan Meowth] [Galarian Meowth]');
-});
+/** What an entry counts beside its types, or says in its Info tab: each name, then its answer. */
+const answers = (dialog: Element) =>
+  [...dialog.getElementsByTagName('dt')].map((name) => `${name.textContent}: ${name.nextSibling?.textContent}`);
 
-test('an entry says how many of each row are registered, and marks which', () => {
+test('an entry has a tile for each thing there is to register, and says which are not', () => {
   localStorage.setItem(MARK_KEYS.xxl, JSON.stringify(['25', '52']));
-  localStorage.setItem(MARK_KEYS.shiny, JSON.stringify(['52']));
 
-  expect(facts('n=25').get('Registered')).toBe('1 of 4 [Shiny] [XXL*] [XXS] [100%]');
-  expect(facts('n=52').get('Registered')).toBe('1 of 3 [XXL*] [XXS] [100%]');
-  expect(facts('n=52').get('Shiny forms')).toBe('1 of 3 [Meowth*] [Alolan Meowth] [Galarian Meowth]');
+  expect(picks(entry('n=25'), 'case')).toEqual([
+    'Normal*',
+    'Shiny, not registered',
+    '★ 100%, not registered',
+    'Lucky, not registered',
+    'XXL',
+    'XXS, not registered',
+  ]);
+  expect(answers(entry('n=25'))).toEqual(['Registered: 1 / 4']);
+
+  // A shiny is one for each form.
+  expect(answers(entry('n=52'))).toEqual(['Registered: 1 / 6']);
+
+  // Terapagos, which is not in the game.
+  expect(picks(entry('n=1024'), 'case')).toEqual([]);
+  expect(switchOf(entry('n=1024')).one).toBeUndefined();
 });
 
-/** What each button in `box` is called, by its label where it has one and by its words otherwise. */
-const buttons = (box: Element) =>
-  [...box.getElementsByTagName('button')].map((button) => button.getAttribute('aria-label') ?? button.textContent);
+test('an entry opens on the tile of the tab it was opened from, and in gold on a shiny one', () => {
+  const opensOn = (query: string) => {
+    const dialog = entry(query);
+    const golden = [...dialog.getElementsByTagName('div')].some((one) => one.getAttribute('class') === 'entry shiny');
 
-test('only the mark in an entry is called Shiny, and the button on the picture is named for what it does', () => {
-  const names = buttons(entry('m=shiny&n=6'));
+    return [picks(dialog, 'case').find((words) => words.endsWith('*')), switchOf(dialog).says, golden];
+  };
 
-  expect(names.filter((name) => name === 'Shiny')).toHaveLength(1);
-  expect(names).toContain('Show the shiny picture');
+  expect(opensOn('n=6')).toEqual(['Normal*', 'Registered', false]);
+  expect(opensOn('m=shiny&n=6')).toEqual(['Shiny, not registered*', 'Shiny Missing', true]);
+  expect(opensOn('m=perfect&n=6')).toEqual(['★ 100%, not registered*', '100% Missing', false]);
+
+  // Volcanion's shiny is not out, so there is no tile to open on.
+  expect(opensOn('m=shiny&n=721')).toEqual(['Normal*', 'Registered', false]);
+});
+
+test('the switch of an entry marks the tile picked, of the form picked', () => {
+  const dialog = entry('n=52');
+  const [, , galarian] = [...dialog.getElementsByTagName('button')].filter(
+    (one) => one.getAttribute('class') === 'form',
+  );
+  const pressTile = (words: string) =>
+    press([...dialog.getElementsByTagName('button')].find((one) => one.textContent.startsWith(words)) as Element);
+
+  expect(picks(dialog, 'form')).toEqual(['Meowth*', 'Alolan', 'Galarian']);
+
+  // Which has a shiny of its own and nothing else.
+  press(galarian as Element);
+  expect(picks(dialog, 'case')).toEqual(['Normal*', 'Shiny, not registered']);
+
+  pressTile('Shiny');
+  expect(picks(dialog, 'form')).toEqual([
+    'Meowth, not registered',
+    'Alolan, not registered',
+    'Galarian, not registered*',
+  ]);
+
+  press(switchOf(dialog).one);
+  expect(switchOf(dialog)).toMatchObject({ says: 'Shiny Registered', on: true });
+  expect(picks(dialog, 'form')).toEqual(['Meowth, not registered', 'Alolan, not registered', 'Galarian*']);
+  expect(localStorage.getItem(MARK_KEYS.shiny)).toBe(JSON.stringify(['52/Galarian']));
+
+  press(switchOf(dialog).one);
+  expect(switchOf(dialog)).toMatchObject({ says: 'Shiny Missing', on: false });
+});
+
+test('the switch of a tile that is not marked by hand says why, until another is picked', () => {
+  const dialog = entry('n=6');
+  const pick = (words: string) =>
+    press([...dialog.getElementsByTagName('button')].find((one) => one.textContent.startsWith(words)) as Element);
+
+  expect(switchOf(dialog).one.getAttribute('aria-disabled')).toBe('true');
+  press(switchOf(dialog).one);
+  expect(textOf(dialog, 'refusal')).toBe('Every species in Pokémon GO counts as registered.');
+
+  pick('Lucky');
+  expect(textOf(dialog, 'refusal')).toBe('');
+  expect(switchOf(dialog).one.getAttribute('aria-disabled')).toBe('true');
+  press(switchOf(dialog).one);
+  expect(textOf(dialog, 'refusal')).toBe('This tile fills in by itself once PGSStats.json has one.');
+
+  pick('XXS');
+  expect(textOf(dialog, 'refusal')).toBe('');
+  expect(switchOf(dialog).one.getAttribute('aria-disabled')).toBe('false');
+});
+
+test('the Info tab of an entry has what is true of the species, and says what the nearby feed cannot find', () => {
+  const infoOf = (query: string) => {
+    const dialog = entry(query);
+
+    press([...dialog.getElementsByTagName('button')].find((one) => one.textContent === 'Info') as Element);
+
+    return answers(dialog).slice(1);
+  };
+
+  expect(infoOf('n=25')).toEqual([
+    'Region: Kanto — generation 1',
+    'In Pokémon GO: Yes',
+    'Shiny: Available',
+    'In the wild: Spawns',
+  ]);
+
+  // Mewtwo, which only a raid gives.
+  expect(infoOf('n=150')).toEqual([
+    'Region: Kanto — generation 1',
+    'In Pokémon GO: Yes',
+    'Shiny: Available',
+    'In the wild: NoPGSharp’s nearby feed cannot alert you to this one.',
+    'Category: Legendary',
+  ]);
 });
 
 /** The text of the one paragraph with this class, or undefined where the page draws none. */
@@ -325,7 +416,7 @@ test('an entry that closes gives the focus to its tile, or to a neighbour once a
     ['0001', 'search'],
   ] as const) {
     press(tile(opened));
-    press([...dialog.getElementsByTagName('button')].find((one) => one.textContent === 'XXL') as Element);
+    press(switchOf(dialog).one);
     expect(close()).toBe(next);
   }
 });
@@ -426,14 +517,14 @@ test('a species with several shiny forms says how many are marked, while marking
   expect(grid('m=shiny&f=hunt-shiny').tile('0001').textContent).toBe('0001');
 });
 
-test('Enter held is one press, on the marking and search buttons, a tile and an entry’s switches and Close', () => {
+test('Enter held is one press, on the marking and search buttons, a tile and an entry’s switch and Close', () => {
   const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
 
   for (const [attribute, value] of [
     ['class', 'marking'],
     ['class', 'round search'],
     ['class', 'grid'],
-    ['aria-labelledby', 'registeredLabel'],
+    ['class', 'register'],
     ['class', 'close'],
   ] as const) {
     const box = everything.find((one) => one.getAttribute(attribute) === value) as Element;
@@ -493,16 +584,14 @@ test('a mark the export made stays on when its tile or switch is pressed, and th
   const dialog = [...page.getElementsByTagName('dialog')].find(
     (one) => one.getAttribute('class') === 'detail',
   ) as Element;
-  const switchFor = (label: string) =>
-    [...dialog.getElementsByTagName('button')].find((one) => one.textContent === label) as Element;
-  const [xxl, xxs] = [switchFor('XXL'), switchFor('XXS')];
 
-  press(xxl);
-  expect(xxl.getAttribute('aria-pressed')).toBe('true');
+  press(switchOf(dialog).one);
+  expect(switchOf(dialog)).toMatchObject({ says: 'XXL Registered', on: true });
   expect(textOf(dialog, 'refusal')).toBe(why);
 
-  press(xxs);
-  expect(xxs.getAttribute('aria-pressed')).toBe('true');
+  press([...dialog.getElementsByTagName('button')].find((one) => one.textContent.startsWith('XXS')) as Element);
+  press(switchOf(dialog).one);
+  expect(switchOf(dialog)).toMatchObject({ says: 'XXS Registered', on: true });
   expect(textOf(dialog, 'refusal')).toBe('');
 });
 

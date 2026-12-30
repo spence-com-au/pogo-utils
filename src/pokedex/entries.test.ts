@@ -6,7 +6,7 @@
 
 import { expect, test } from 'vitest';
 
-import { CATEGORIES, ENTRIES, GENERATION_NUMBERS, entryOf, generationOf, numbered } from './entries.js';
+import { CATEGORIES, ENTRIES, GENERATION_NUMBERS, entryOf, generationOf, tileNumber } from './entries.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import Pokemon from '../pokemon/pokemon.js';
 
@@ -187,7 +187,7 @@ test('the rows are the whole dex in strictly ascending order', () => {
 });
 
 test('a dex number is printed four wide', () => {
-  // The games print `#0001`, and the padding is what makes a column of numbers line up. `padStart` does not truncate,
+  // The games print `0001`, and the padding is what makes a column of numbers line up. `padStart` does not truncate,
   // which is why the four-digit end of the dex is worth asserting beside the one-digit start.
-  expect([numbered(1), numbered(151), numbered(1025)]).toEqual(['#0001', '#0151', '#1025']);
+  expect([tileNumber(1), tileNumber(151), tileNumber(1025)]).toEqual(['0001', '0151', '1025']);
 });
