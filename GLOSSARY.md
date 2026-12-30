@@ -109,7 +109,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Detail dialog:** Everything the export holds for one Pokémon, opened from its result card.
 - **Grip:** The dots at the start of a filter's card in the Filters panel, dragged (held first, with a finger) or
   pressed with the arrow keys to move the filter. The order the reader leaves them in is kept; until they move one, the
-  filters are in order by name.
+  filters are in order by name. A sort key's pill has one too, where the sort has another key to move it past.
 - **Guise:** One way the game has for a Pokémon to look, as the game master lists them: a species in one form, wearing
   one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query
   allows.

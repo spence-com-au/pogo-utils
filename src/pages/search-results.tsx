@@ -29,6 +29,7 @@ import { addDays } from '../event-schedule.js';
 import { isFocusLost, keepFocus } from '../focus.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
+import { Grip, movedTo, standing, useMoving } from '../moving.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
@@ -809,7 +810,7 @@ function Adding({
   function add(by: Sort) {
     const next = orders.length > 1 ? rootRef.current : rootRef.current?.previousElementSibling;
 
-    next?.querySelector('button')?.focus();
+    next?.querySelector<HTMLElement>('.turn, .add-key')?.focus();
     setOpen(false);
     onAdd(by);
   }
@@ -847,6 +848,9 @@ function Adding({
  * **+** adds a key from the orders not in use, `withKey` saying where, but for one that `orders` says would leave the
  * cards as they are.
  *
+ * With two keys or more to put in order, each has a grip to move it by, as a filter does. Recent has none, and nothing
+ * lands after it: it is always the last key, since nothing after it would order anything.
+ *
  * Each press is handed up as a change to the sort there is by then: one straight after typing in the Search box has the
  * box read first, and is not to undo a sort typed there.
  */
@@ -861,9 +865,26 @@ export function Sorting({
 }) {
   const unused = SORTS.filter(({ id }) => orders(id) && !sort.some(({ by }) => by === id));
   const fresh = isDefaultSort(sort);
+  const movable: readonly Sort[] = sort.map(({ by }) => by).filter((by) => by !== 'recent');
+
+  const moving = useMoving(
+    movable,
+    (key, spot) => {
+      onSort((was) => movedTo(was, ({ by }) => by, key, spot));
+
+      return true;
+    },
+    sort.length,
+  );
 
   return (
-    <div class="sorting" role="group" aria-labelledby="sortLabel">
+    <div
+      ref={moving.grid}
+      class={moving.lift === null ? 'sorting' : 'sorting moving'}
+      role="group"
+      aria-labelledby="sortLabel"
+      onTouchMove={moving.still}
+    >
       <span id="sortLabel" class="sort-label">
         Sort
       </span>
@@ -872,9 +893,18 @@ export function Sorting({
         const { label, ways } = order;
         const way = ways[Number(key.reversed)];
         const other = ways[Number(!key.reversed)];
+        const { classes, transform } = standing(moving, key.by);
 
         return (
-          <span key={key.by} class="sort-key">
+          <span
+            key={key.by}
+            data-key={key.by}
+            class={['sort-key', ...classes].join(' ')}
+            style={transform === undefined ? undefined : { transform }}
+          >
+            {movable.length > 1 && movable.includes(key.by) && (
+              <Grip moving={moving} of={key.by} label={label} describedBy="sortMoving" />
+            )}
             <button
               type="button"
               class="turn"
@@ -921,6 +951,12 @@ export function Sorting({
           onAdd={(by) => onSort((was) => withKey(was, by))}
         />
       )}
+      <p id="sortMoving" class="sr">
+        Drag it, or use the arrow keys.
+      </p>
+      <p class="sr" aria-live="polite">
+        {moving.said}
+      </p>
     </div>
   );
 }

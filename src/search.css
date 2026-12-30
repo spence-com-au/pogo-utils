@@ -988,8 +988,9 @@ body[data-page='search'] {
   }
 
   /**
-   * The grip a filter is moved by, ahead of its name, which gives up some of its padding so the two read as one. A
-   * finger holds it before it drags the card, so a swipe that starts on it scrolls the page as one anywhere else does.
+   * The grip a filter or a sort key is moved by, ahead of its name, which gives up some of its padding so the two read
+   * as one. A finger holds it before it drags the card, so a swipe that starts on it scrolls the page as one anywhere
+   * else does.
    */
 
   .filters .saved .grip {
@@ -1004,13 +1005,15 @@ body[data-page='search'] {
     padding-left: 4px;
   }
 
-  .filters .saved .grip svg {
+  .filters .saved .grip svg,
+  .sort-key .grip svg {
     width: 15px;
     height: 15px;
     stroke-width: 3.5;
   }
 
-  .filters .saved .grip:hover {
+  .filters .saved .grip:hover,
+  .sort-key .grip:hover {
     color: var(--accent);
   }
 
@@ -1018,33 +1021,39 @@ body[data-page='search'] {
    * A drag under way: the card lifted follows the pointer over the rest. In a column of cards, as on a phone, the rest
    * slide apart to open a gap where it would land. Elsewhere they stand still, and a bar in the gap beside one of them
    * marks the spot, drawn over the lifted card where that card covers the gap. Nothing on the page takes a text
-   * selection meanwhile.
+   * selection meanwhile. The sort's keys are drawn so too.
    */
 
-  .filters.moving {
+  .filters.moving,
+  .sorting.moving {
     cursor: grabbing;
     user-select: none;
   }
 
   .filters.moving .saved,
-  .filters.moving .saved .grip {
+  .filters.moving .saved .grip,
+  .sorting.moving .sort-key .grip {
     cursor: grabbing;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .filters.moving .saved:not(.lifted) {
+    .filters.moving .saved:not(.lifted),
+    .sorting.moving .sort-key:not(.lifted) {
       transition: transform 0.15s ease;
     }
   }
 
-  .filters .saved.lifted {
+  .filters .saved.lifted,
+  .sort-key.lifted {
     z-index: 1;
     border-color: var(--accent);
     box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
   }
 
   .filters .saved.before::before,
-  .filters .saved.after::after {
+  .filters .saved.after::after,
+  .sort-key.before::before,
+  .sort-key.after::after {
     position: absolute;
     z-index: 2;
     top: 0;
@@ -1756,6 +1765,7 @@ body[data-page='search'] {
    */
 
   .sort-key {
+    position: relative;
     display: inline-flex;
     min-height: 44px;
     align-items: stretch;
@@ -1782,6 +1792,26 @@ body[data-page='search'] {
 
   .sort-key .turn:not(:last-child) {
     padding-right: 4px;
+  }
+
+  .sort-key .grip {
+    padding: 0 3px 0 9px;
+    color: var(--muted);
+    cursor: grab;
+  }
+
+  .sort-key .grip + .turn {
+    padding-left: 3px;
+  }
+
+  /* In the middle of the 6px between two keys. */
+
+  .sort-key.before::before {
+    left: -5px;
+  }
+
+  .sort-key.after::after {
+    right: -5px;
   }
 
   .sort-key .arrow {

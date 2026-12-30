@@ -6,10 +6,11 @@
  */
 
 import { Fragment, type ComponentChildren, type RefObject, type TargetedMouseEvent } from 'preact';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 
 import { keepFocus, pressOnce } from '../focus.js';
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
+import { Grip, movedTo, standing, useMoving } from '../moving.js';
 import { closeOnBackdrop } from '../popover.js';
 import { passOverSecond } from '../press.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
@@ -22,7 +23,6 @@ import {
   loadOrder,
   loadOwnFilters,
   loadPicked,
-  moved,
   ORDER_KEY,
   OWN_FILTERS_KEY,
   ownKey,
@@ -299,386 +299,8 @@ export function inUse(
   return pressed !== null && holding.includes(pressed) ? [pressed] : holding;
 }
 
-/** Six dots, the grip a filter is moved by. Only the Filters panel draws it, so it stays here, not in `icons.tsx`. */
-const GRIP_ICON = 'M9 5h0M15 5h0M9 12h0M15 12h0M9 19h0M15 19h0';
-
 /** A pencil, for renaming one of the reader's filters. */
 const RENAME_ICON = 'M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5';
-
-/** Where a filter being moved would land: just before the filter under `key`, or just after it. */
-export interface Spot {
-  key: string;
-  after: boolean;
-}
-
-/** A filter's card where it stood as a drag began, in the page's coordinates, which a scroll meanwhile leaves be. */
-export interface Place {
-  key: string;
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
-
-/** Where each card in `grid` stands now. */
-const placesIn = (grid: HTMLElement): Place[] =>
-  [...grid.querySelectorAll<HTMLElement>('[data-key]')].map((card) => {
-    const { left, right, top, bottom } = card.getBoundingClientRect();
-
-    return {
-      key: card.dataset['key'] ?? '',
-      left: left + scrollX,
-      right: right + scrollX,
-      top: top + scrollY,
-      bottom: bottom + scrollY,
-    };
-  });
-
-/** Whether the cards are in one column, as on a phone, each with its row to itself. */
-const inColumn = (places: readonly Place[]) =>
-  places.every((place) =>
-    places.every((other) => other === place || other.bottom <= place.top || other.top >= place.bottom),
-  );
-
-/**
- * Where the filter under `key` would land with the pointer at a point on the page. In a column, that is the place of
- * the card whose middle is nearest the point, as the rest slide along to make room: the finger on a grip is at the left
- * of every card, so which side of a card's middle it is on would say nothing. Its own card counts as nearest wherever
- * the point is over it, as near its top a shorter card's middle can be nearer than its own. Elsewhere it is beside
- * whichever card the point is over or nearest, on the side of its middle the point is on.
- *
- * The cards are where they stood as the drag began, which none leaves while it lasts, so the spot cannot flicker
- * between two as the cards make room. Over or nearest its own card it would land where it was, which is no spot at all,
- * so a press let go without a drag moves nothing.
- */
-export function spotAt(places: readonly Place[], key: string, x: number, y: number): Spot | null {
-  const column = inColumn(places);
-  const own = places.findIndex((place) => place.key === key);
-  let nearest: Place | undefined;
-  let distance = Infinity;
-
-  if (column && places[own] !== undefined && places[own].top <= y && y <= places[own].bottom) {
-    return null;
-  }
-
-  for (const place of places) {
-    const away = column
-      ? Math.abs(y - (place.top + place.bottom) / 2)
-      : Math.hypot(Math.max(place.left - x, 0, x - place.right), Math.max(place.top - y, 0, y - place.bottom));
-
-    if (away < distance) {
-      distance = away;
-      nearest = place;
-    }
-  }
-
-  if (nearest === undefined || nearest.key === key) {
-    return null;
-  }
-
-  const after = column ? places.indexOf(nearest) > own : x > (nearest.left + nearest.right) / 2;
-
-  return { key: nearest.key, after };
-}
-
-/**
- * How far the rest of a column slide to make room for the card under `key`: its height and the gap after it. Nothing
- * where the cards are not in one column, since one slid along a row could have to wrap onto another, so a bar marks
- * where the card would land instead.
- */
-export function slideFor(places: readonly Place[], key: string): number {
-  const lifted = places.find((place) => place.key === key);
-  const [first, second] = places;
-
-  if (lifted === undefined || first === undefined || second === undefined || !inColumn(places)) {
-    return 0;
-  }
-
-  return lifted.bottom - lifted.top + second.top - first.bottom;
-}
-
-/** The filter dragged by its grip: how far it has come from where it was lifted, and where it would land if new. */
-interface Lift {
-  key: string;
-  x: number;
-  y: number;
-  to: Spot | null;
-}
-
-/**
- * How long in milliseconds a finger or a pen holds a grip before its card lifts, and how many pixels it may stray
- * meanwhile. Until then it is a touch like any other, so a swipe that happens to start on a grip scrolls the page.
- */
-const HOLD = 400;
-const STRAY = 10;
-
-/**
- * A grip pressed: the card, the pointer and where it went down, the cards' places and how far the others slide to make
- * room for it, and whether the card has lifted.
- */
-interface Held {
-  key: string;
-  pointer: number;
-  x: number;
-  y: number;
-  places: Place[];
-  slide: number;
-  lifted: boolean;
-  timer?: ReturnType<typeof setTimeout>;
-}
-
-/**
- * Moving filters by their grips, dragged with a mouse, a finger or a pen, or stepped with the keys. `every` is every
- * filter in the order drawn, hidden ones too, and `shown` the ones drawn, which are what a move is measured among: a
- * move that would draw them as they are does nothing, and the hidden ones keep their places among the rest. `place`
- * keeps a new order of every filter's key.
- *
- * A mouse lifts a card as soon as it presses the grip, and a finger or a pen once it has held the grip for `HOLD`. A
- * drag moves nothing until it is let go. The lifted card follows the pointer, and Escape puts it back. Meanwhile the
- * rest of a column slide apart where it would land, and the rest of a grid stand still with a bar there. The keys move
- * it at once, a step at a time, and the grip it was moved by keeps the focus wherever the card lands, with a screen
- * reader told where that is.
- */
-function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (keys: string[]) => boolean) {
-  const grid = useRef<HTMLDivElement>(null);
-  const held = useRef<Held | null>(null);
-  const refocus = useRef<string | null>(null);
-  const [lift, setLift] = useState<Lift | null>(null);
-  const [said, setSaid] = useState('');
-  const keys = shown.map(filterKey);
-
-  /** The order with `key` moved to `spot`, or null where it would draw the shown filters as they are now. */
-  function landing(key: string, spot: Spot | null): string[] | null {
-    if (spot === null) {
-      return null;
-    }
-
-    const drawn = moved(shown, key, spot.key, spot.after);
-
-    return drawn.every((one, index) => one === keys[index]) ? null : moved(every, key, spot.key, spot.after);
-  }
-
-  /** Where the filter held would land with the pointer at a point on the page, if anywhere new. */
-  function landingAt(x: number, y: number): { spot: Spot; order: string[] } | null {
-    const from = held.current;
-    const spot = from === null ? null : spotAt(from.places, from.key, x, y);
-    const order = from === null ? null : landing(from.key, spot);
-
-    return spot === null || order === null ? null : { spot, order };
-  }
-
-  function letGo() {
-    clearTimeout(held.current?.timer);
-    held.current = null;
-    setLift(null);
-  }
-
-  function liftUp(from: Held) {
-    from.lifted = true;
-    setLift({ key: from.key, x: 0, y: 0, to: null });
-  }
-
-  // Escape puts a lifted card back wherever the focus is, which a press of the grip leaves where it was rather than
-  // ringing the grip as if the keyboard had moved it there.
-  const lifting = lift !== null;
-
-  useEffect(() => {
-    if (!lifting) {
-      return;
-    }
-
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        letGo();
-      }
-    };
-
-    document.addEventListener('keydown', escape);
-
-    return () => document.removeEventListener('keydown', escape);
-  }, [lifting]);
-
-  // Moving a card in the DOM takes the focus off whatever was focused in it, so the grip it was moved by is focused
-  // again once it is drawn where it landed.
-  useLayoutEffect(() => {
-    const key = refocus.current;
-
-    refocus.current = null;
-
-    const card = [...(grid.current?.children ?? [])].find(
-      (one) => one instanceof HTMLElement && one.dataset['key'] === key,
-    );
-    const grip = card?.querySelector<HTMLElement>('.grip');
-
-    if (grip && grip !== document.activeElement) {
-      grip.focus();
-    }
-  });
-
-  return {
-    grid,
-    lift,
-    said,
-
-    /**
-     * A grip pressed: the card is lifted, at once by a mouse or after `HOLD` by anything else, and the grip holds the
-     * pointer until it is let go wherever it goes.
-     */
-    press(key: string, event: PointerEvent & { currentTarget: HTMLElement }) {
-      if (!event.isPrimary || event.button !== 0) {
-        return;
-      }
-
-      if (grid.current === null) {
-        return;
-      }
-
-      const places = placesIn(grid.current);
-      const from: Held = {
-        key,
-        pointer: event.pointerId,
-        x: event.pageX,
-        y: event.pageY,
-        places,
-        slide: slideFor(places, key),
-        lifted: false,
-      };
-
-      event.currentTarget.setPointerCapture(event.pointerId);
-      held.current = from;
-
-      if (event.pointerType === 'mouse') {
-        // Not the press's own default, which would start selecting the page's text in place of the drag.
-        event.preventDefault();
-        liftUp(from);
-      } else {
-        from.timer = setTimeout(() => liftUp(from), HOLD);
-      }
-    },
-
-    /** The pointer moved: the lifted card with it, or a press that strays before it lifts given up to the scroll. */
-    drag(event: PointerEvent) {
-      const from = held.current;
-
-      if (from?.pointer !== event.pointerId) {
-        return;
-      }
-
-      const x = event.pageX - from.x;
-      const y = event.pageY - from.y;
-
-      if (from.lifted) {
-        setLift({ key: from.key, x, y, to: landingAt(event.pageX, event.pageY)?.spot ?? null });
-      } else if (Math.hypot(x, y) > STRAY) {
-        letGo();
-      }
-    },
-
-    /**
-     * The pointer let go, landing the card where it would land, if anywhere. A card that never lifted lands nowhere, as
-     * a finger let go before `HOLD` may have strayed off its own card.
-     */
-    drop(event: PointerEvent) {
-      const from = held.current;
-
-      if (from?.pointer === event.pointerId) {
-        const to = from.lifted ? landingAt(event.pageX, event.pageY) : null;
-
-        letGo();
-
-        if (to !== null) {
-          place(to.order);
-        }
-      }
-    },
-
-    /**
-     * Where the card under `key` stands aside for the lifted one: how far it has slid along a column to open the gap
-     * the lifted card would land in, and the side the bar is on where it would land beside it in a grid.
-     */
-    aside(key: string): { slid: number; bar: string | null } {
-      const from = held.current;
-      const to = lift?.to ?? null;
-
-      if (from === null || to === null) {
-        return { slid: 0, bar: null };
-      }
-
-      if (from.slide === 0) {
-        return { slid: 0, bar: to.key !== key ? null : to.after ? 'after' : 'before' };
-      }
-
-      const now = moved(shown, from.key, to.key, to.after).indexOf(key);
-
-      return { slid: Math.sign(now - keys.indexOf(key)) * from.slide, bar: null };
-    },
-
-    /** The drag given up by the browser, which has taken the pointer for something else, as a scroll. */
-    cancel: letGo,
-
-    /**
-     * A finger moving a lifted card, kept from scrolling the page as well. The grip leaves a finger free to scroll
-     * until it lifts its card, so this is how the page is held still after that.
-     */
-    still(event: TouchEvent) {
-      if (held.current?.lifted === true) {
-        event.preventDefault();
-      }
-    },
-
-    /** A long press on the grip, which would otherwise open the browser's own menu or select text under the drag. */
-    menu(event: Event) {
-      if (held.current !== null) {
-        event.preventDefault();
-      }
-    },
-
-    /**
-     * A key on a grip: an arrow a step earlier or later, and Home and End to the first and the last, as the panel
-     * reads, left to right and then down.
-     */
-    step(key: string, label: string, event: KeyboardEvent) {
-      if (held.current !== null) {
-        return;
-      }
-
-      const at = keys.indexOf(key);
-      const steps: Record<string, number> = {
-        ArrowLeft: at - 1,
-        ArrowUp: at - 1,
-        ArrowRight: at + 1,
-        ArrowDown: at + 1,
-        Home: 0,
-        End: keys.length - 1,
-      };
-      const to = steps[event.key];
-
-      if (to === undefined) {
-        return;
-      }
-
-      event.preventDefault();
-
-      const target = keys[to];
-      const order = target === undefined ? null : landing(key, { key: target, after: to > at });
-
-      if (order === null) {
-        return;
-      }
-
-      // Set before the move redraws the panel, and only for a move that will: one left set by a key that moved
-      // nothing would pull the focus onto this grip at whatever redraws the panel next, typing in the box included.
-      refocus.current = key;
-
-      if (place(order)) {
-        setSaid(`${label} moved to ${to + 1} of ${keys.length}.`);
-      } else {
-        refocus.current = null;
-      }
-    },
-  };
-}
 
 /**
  * The built-in filters and the reader's own, each a button that lays its search out in the box through `onArrange`
@@ -724,8 +346,11 @@ export function FiltersPanel({
   const every = allFilters(BUILT_IN_FILTERS, own, order);
   const shown = every.filter((entry) => showHidden || !isHidden(entry));
   const arranged = !inNameOrder(BUILT_IN_FILTERS, own, order);
-  const moving = useMoving(every, shown, rearrange);
-  const { lift } = moving;
+
+  // Measured among the filters shown, the hidden ones keeping their places among the rest.
+  const moving = useMoving(shown.map(filterKey), (key, spot) =>
+    rearrange(movedTo(every, filterKey, key, spot).map(filterKey)),
+  );
 
   /** The key of the filter last pressed, which tells it from another with the same search. */
   const [pressed, setPressed] = useState<string | null>(null);
@@ -746,34 +371,16 @@ export function FiltersPanel({
   /** The card a filter is drawn on, with the grip it is moved by ahead of whatever else it holds. */
   function card(entry: Filter, buttons: ComponentChildren) {
     const key = filterKey(entry);
-    const lifted = lift?.key === key;
-    const { slid, bar } = moving.aside(key);
-    const classes = ['saved', isHidden(entry) && 'hidden', lifted && 'lifted', bar];
-    const transform = lifted ? `translate(${lift.x}px, ${lift.y}px)` : slid !== 0 && `translateY(${slid}px)`;
+    const { classes, transform } = standing(moving, key);
 
     return (
       <span
         key={key}
         data-key={key}
-        class={classes.filter(Boolean).join(' ')}
-        style={transform === false ? undefined : { transform }}
+        class={['saved', isHidden(entry) && 'hidden', ...classes].filter(Boolean).join(' ')}
+        style={transform === undefined ? undefined : { transform }}
       >
-        <button
-          type="button"
-          class="grip"
-          title="Move"
-          aria-label={`Move ${entry.label}`}
-          aria-describedby="filtersMoving"
-          onPointerDown={(event) => moving.press(key, event)}
-          onPointerMove={(event) => moving.drag(event)}
-          onPointerUp={(event) => moving.drop(event)}
-          onPointerCancel={moving.cancel}
-          onLostPointerCapture={moving.cancel}
-          onContextMenu={moving.menu}
-          onKeyDown={(event) => moving.step(key, entry.label, event)}
-        >
-          {icon(GRIP_ICON)}
-        </button>
+        <Grip moving={moving} of={key} label={entry.label} describedBy="filtersMoving" />
         {buttons}
       </span>
     );
@@ -796,7 +403,7 @@ export function FiltersPanel({
       </h2>
       <div id="filtersBody" hidden={folded}>
         <SendToPhone folded={folded} own={own} hidden={hidden} order={order} />
-        <div ref={moving.grid} class={lift === null ? 'filters' : 'filters moving'} onTouchMove={moving.still}>
+        <div ref={moving.grid} class={moving.lift === null ? 'filters' : 'filters moving'} onTouchMove={moving.still}>
           {shown.map((entry) => {
             const key = filterKey(entry);
             const search = pressing(entry, own);

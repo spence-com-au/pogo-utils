@@ -9,6 +9,7 @@
 
 import { beforeEach, expect, test } from 'vitest';
 
+import { movedTo } from '../moving.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { keys as linkSort, treeOf } from '../testing/search.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
@@ -29,7 +30,6 @@ import {
   loadOwnFilters,
   loadPicked,
   lookup,
-  moved,
   opened,
   ORDER_KEY,
   ownKey,
@@ -408,37 +408,6 @@ test('a filter the order holds twice is where it was first put', () => {
   ]);
 });
 
-test('a filter moves just before another or just after it, and the order keeps every filter’s key', () => {
-  const drawn = allFilters(ordering, mine);
-
-  expect(moved(drawn, 'builtin:apex', 'own:tradebait', false)).toEqual([
-    'own:bigones',
-    'builtin:nundo',
-    'builtin:apex',
-    'own:tradebait',
-    'builtin:tradeable',
-  ]);
-  expect(moved(drawn, 'builtin:tradeable', 'builtin:apex', true)).toEqual([
-    'builtin:apex',
-    'builtin:tradeable',
-    'own:bigones',
-    'builtin:nundo',
-    'own:tradebait',
-  ]);
-
-  // To the end, past the last, and to the start, before the first.
-  expect(moved(drawn, 'builtin:apex', 'builtin:tradeable', true).at(-1)).toBe('builtin:apex');
-  expect(moved(drawn, 'builtin:tradeable', 'builtin:apex', false)[0]).toBe('builtin:tradeable');
-});
-
-test('a filter moved beside itself or beside one not there leaves the order as it is', () => {
-  const drawn = allFilters(ordering, mine);
-  const keys = drawn.map(filterKey);
-
-  expect(moved(drawn, 'builtin:nundo', 'builtin:nundo', true)).toEqual(keys);
-  expect(moved(drawn, 'builtin:nundo', 'own:gone', true)).toEqual(keys);
-});
-
 test('an order that lays the filters out by name says nothing, so it is stored as none', () => {
   expect(inNameOrder(ordering, mine, [])).toBe(true);
   expect(inNameOrder(ordering, mine, ['builtin:apex', 'own:bigones', 'builtin:nundo'])).toBe(true);
@@ -459,7 +428,10 @@ test('an order that lays the filters out by name says nothing, so it is stored a
 });
 
 test('a move stored draws the filters in the order it moved them to, and one saved after goes on the end', () => {
-  const order = moved(allFilters(ordering, mine), 'own:bigones', 'builtin:tradeable', true);
+  const order = movedTo(allFilters(ordering, mine), filterKey, 'own:bigones', {
+    key: 'builtin:tradeable',
+    after: true,
+  }).map(filterKey);
 
   expect(ordered(order)).toEqual(['Apex', 'Nundo', 'Trade bait', 'Tradeable', 'Big ones']);
 

@@ -564,8 +564,11 @@ the background's reads `GO Wild Area 2026 background`.
 species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
 keys before it leave level. A pill's arrow is the way its key runs, but Recent says `newest` or `oldest`, as its arrow
 would point up with the newest first. Pressing a pill turns its key the other way, as CP lowest first, its ✕ takes it
-off, and **+** adds a key after the rest, or in place of the default Recent. Beside the orders the game has, there are
-Shiny, Count, Level and IVs, which goes by the three added up, so that the best of many duplicates come first.
+off, and **+** adds a key after the rest, or in place of the default Recent. With two keys or more, each has a grip that
+moves it ahead of another or after it, as [the filters' grips](#search-strings) do, and it goes on running the way it
+did. Recent has none and stays last, since it leaves nothing level for a key after it to order. Beside the orders the
+game has, there are Shiny, Count, Level and IVs, which goes by the three added up, so that the best of many duplicates
+come first.
 
 Sorted by HP, IVs or Level, each card shows that number under its CP: the first of them, where the sort has several. A
 group's card shows the number of the Pokémon that puts the group in its place, its CP too, so with CP highest first it
