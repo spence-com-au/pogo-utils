@@ -6,6 +6,7 @@ import { expect, test, vi } from 'vitest';
 
 import type { Phone } from './core/browser/webusb.js';
 import { PhoneStore } from './phone-store.js';
+import { phoneEntries } from './testing/phone-log.mts';
 
 /** A phone whose connection ends when the test says, and whose `close` does what it is told. */
 function fake(name: string, close: () => Promise<void> = () => Promise.resolve()) {
@@ -182,4 +183,52 @@ test('work the phone is busy with is counted until it ends however it ends, and 
   expect(store.busy).toBe(0);
   expect(heard, 'busy, then free').toHaveBeenCalledTimes(2);
   expect(store.lend()).toBe(phone);
+});
+
+test('the phone log is told each phone held, replaced, ended, lent and returned, and how busy it is, by name', async () => {
+  const entries = phoneEntries();
+  const store = new PhoneStore();
+  const first = fake('Pixel 4 XL');
+  const second = fake('Pixel 8 Pro');
+
+  await store.hold(first.phone);
+  await store.hold(second.phone);
+  await store.using(() => Promise.resolve());
+  expect(store.lend()).toBe(second.phone);
+  store.returned();
+  await store.hold(first.phone);
+  expect(store.release()).toBe(first.phone);
+  await store.hold(second.phone);
+  second.end(true);
+  await settle();
+
+  expect(entries.map(({ level, label, fields }) => ({ level, label, fields }))).toStrictEqual(
+    [
+      { phone: 'Pixel 4 XL', event: 'held' },
+      { phone: 'Pixel 8 Pro', event: 'held', replacing: 'Pixel 4 XL' },
+      { event: 'busy', busy: 1 },
+      { event: 'busy', busy: 0 },
+      { phone: 'Pixel 8 Pro', event: 'lent' },
+      { phone: 'Pixel 8 Pro', event: 'returned' },
+      { phone: 'Pixel 4 XL', event: 'held' },
+      { phone: 'Pixel 4 XL', event: 'released' },
+      { phone: 'Pixel 8 Pro', event: 'held' },
+      { phone: 'Pixel 8 Pro', event: 'ended' },
+    ].map((fields) => ({ level: 'debug', label: 'phone hold', fields })),
+  );
+});
+
+test('a battle refused the phone while it is busy is told to the phone log as news, not a failure', async () => {
+  const entries = phoneEntries();
+  const store = new PhoneStore();
+
+  await store.hold(fake('pixel').phone);
+  void store.using(() => new Promise(() => {}));
+  expect(() => store.lend()).toThrow(/busy/);
+
+  expect(entries.at(-1)).toStrictEqual({
+    level: 'debug',
+    label: 'phone hold',
+    fields: { event: 'lend refused', busy: 1 },
+  });
 });

@@ -4,6 +4,8 @@
  */
 
 import type { Phone } from './core/browser/webusb.js';
+import { phoneDebug, phoneWarn } from './core/phone-log.mts';
+import { said } from './errors.js';
 import { DEMO_SERIAL, type PhoneStore } from './phone-store.js';
 import { loadChoice, storeChoice } from './stored-choice.js';
 
@@ -112,6 +114,7 @@ export class AutoHold {
     const { usb } = this.#options;
 
     if (this.#stopped || !usb) {
+      phoneDebug('auto-hold', { event: 'not tried', why: usb ? (this.#hindrance ?? '') : 'no WebUSB' });
       return;
     }
 
@@ -138,10 +141,26 @@ export class AutoHold {
    * Asked again after each await, since any of them can land during one.
    */
   get #stopped(): boolean {
-    const { store, mine = () => true } = this.#options;
-    const lent = store.lent !== null && store.lent.serial !== DEMO_SERIAL;
+    return this.#hindrance !== null;
+  }
 
-    return this.released || (!this.enabled && !this.asked) || store.phone !== null || lent || !mine();
+  /** What leaves an attempt nothing to do, in the phone log's words, or null where nothing does. */
+  get #hindrance(): string | null {
+    const { store, mine = () => true } = this.#options;
+
+    if (this.released) {
+      return 'disconnected in this tab';
+    } else if (!this.enabled && !this.asked) {
+      return 'turned off';
+    } else if (store.phone !== null) {
+      return 'a phone is held';
+    } else if (store.lent !== null && store.lent.serial !== DEMO_SERIAL) {
+      return 'the phone is in a battle';
+    } else if (!mine()) {
+      return 'another tab has the turn';
+    }
+
+    return null;
   }
 
   /** The body of one attempt: split out so `run` can hand its promise to `connectPhone` through `inFlight`. */
@@ -151,13 +170,15 @@ export class AutoHold {
 
     try {
       devices = await usb.getDevices();
-    } catch {
+    } catch (error) {
+      phoneWarn('auto-hold', { event: 'listing failed' }, error);
       return;
     }
 
     const [only] = devices;
 
     if (!only || devices.length !== 1 || this.#stopped) {
+      phoneDebug('auto-hold', { event: 'nothing to hold', allowed: devices.length, why: this.#hindrance ?? '' });
       return;
     }
 
@@ -165,15 +186,22 @@ export class AutoHold {
     const serial = only.serialNumber;
 
     if (!serial) {
+      phoneDebug('auto-hold', { event: 'no serial' });
       return;
     }
 
+    // Silent to the reader, but not to the phone log: what failed to open has been warned of there already, where it
+    // failed, so it is told here only as the attempt's end.
+    const gaveUp = (error: unknown) => phoneDebug('auto-hold', { event: 'gave up', why: said(error) });
+
     try {
+      phoneDebug('auto-hold', { event: 'opening', phone: only.productName ?? '' });
       const picked = await take(serial);
 
       // A battle may have lent the phone, the reader disconnected or turned auto-hold off, or another tab taken the
       // turn, during the authenticate wait: let `picked` go.
       if (this.#stopped) {
+        phoneDebug('auto-hold', { event: 'let go once opened', phone: picked.name, why: this.#hindrance ?? '' });
         await picked.close().catch(() => undefined);
         return;
       }
@@ -181,9 +209,9 @@ export class AutoHold {
       await store.hold(picked);
 
       // A failure is swallowed like the rest, the dot being all this path says.
-      await held(picked).catch(() => undefined);
-    } catch {
-      // Silent.
+      await held(picked).catch(gaveUp);
+    } catch (error) {
+      gaveUp(error);
     }
   }
 }

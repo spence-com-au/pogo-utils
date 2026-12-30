@@ -12,6 +12,12 @@
  * `--no-graphics` leaves it out. `--verbose` writes the same as lines where stderr is not a terminal, each after how
  * long the run has gone on.
  *
+ * `--debug` writes the phone log to stderr: each command sent to the phone and each process started on it, how long it
+ * took and how much came back, though never what came back, a line apiece after how long the command has gone on. The
+ * touchscreen's taps and swipes are only counted, and each recording's frames. On a terminal the lines take the
+ * table's place, which they would tear, and `--verbose` adds the run's own; `phone battle { event: 'run started' }`
+ * says when the time `--verbose` and the kept frames count from began.
+ *
  * `--keep-frames DIR` is given the frames from a second before each faint, ours or theirs, and each shield prompt to a
  * second after it, named by when they were seen and for what, as `0012.437s-shield.png`, and the last frames before a
  * run stops for nothing recognised. `--keep-video FILE` is given the whole of the screen the run watched, battles and
@@ -31,6 +37,7 @@
  *
  *     --seconds N        how long to record, from 1 to 180 (30 when not given)
  *     --serial SERIAL    the phone to drive, where more than one is plugged in
+ *     --debug            write the phone log to stderr
  *
  *   pnpm battle run [OPTIONS]
  *     Play Team Leader or GO Battle League battles one after another, from the map or anywhere between one battle's
@@ -47,7 +54,8 @@
  *     --keep-frames DIR  save the frames around each faint and shield prompt, and before a stop, to DIR
  *     --keep-video FILE  save everything the run watched to FILE as MPEG-TS video, about 15 MB a minute at most
  *     --no-graphics      leave the phone's screen out of the terminal's table
- *     --verbose          write the table as timed lines where stderr is not a terminal
+ *     --verbose          write the table as timed lines where stderr is not a terminal, or with --debug
+ *     --debug            write the phone log to stderr, in the table's place on a terminal
  *     --serial SERIAL    the phone to drive, where more than one is plugged in
  *
  * Kept frames and video show the account's trainer names, so neither is to be committed as it is.
@@ -74,6 +82,8 @@ import { Screen } from '../src/tools/battle/screen.mts';
 import { putStayOn, readStayOn, stayOnUsb } from '../src/tools/battle/stay-on.mts';
 import { feed, ffmpegReady, screenrecord } from '../src/tools/battle/node/stream.mts';
 import { adbCli, adbHeld, usbOnly } from '../src/core/node/adb-cli.mts';
+import { stderrLog } from '../src/core/node/debug-log.mts';
+import { phoneDebug, setPhoneLog } from '../src/core/phone-log.mts';
 import { Device } from '../src/core/adb.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
 import { CACHE, cachedAs, loadGameData } from '../src/core/node/download.mts';
@@ -122,6 +132,7 @@ const { values: options, positionals } = parsed({
     'keep-video': { type: 'string' },
     'no-graphics': { type: 'boolean', default: false },
     'verbose': { type: 'boolean', default: false },
+    'debug': { type: 'boolean', default: false },
     'seconds': { type: 'string', default: '30' },
     'serial': { type: 'string' },
     'help': { type: 'boolean', short: 'h', default: false },
@@ -134,8 +145,20 @@ const [command = 'help', ...rest] = options.help ? [] : positionals;
 
 /** Which flags each command acts on, so that one it does not is refused rather than quietly ignored. */
 const HONOURED: Record<string, readonly string[]> = {
-  run: ['mode', 'leader', 'league', 'party', 'count', 'serial', 'keep-frames', 'keep-video', 'no-graphics', 'verbose'],
-  record: ['seconds', 'serial'],
+  run: [
+    'mode',
+    'leader',
+    'league',
+    'party',
+    'count',
+    'serial',
+    'keep-frames',
+    'keep-video',
+    'no-graphics',
+    'verbose',
+    'debug',
+  ],
+  record: ['seconds', 'serial', 'debug'],
 };
 
 const passed = process.argv.slice(2).flatMap((arg) => /^--([a-z-]+)/.exec(arg)?.[1] ?? []);
@@ -148,6 +171,10 @@ if (ignored.length > 0) {
 
 if (honoured) {
   refuseBlankSerial(USAGE, options.serial);
+}
+
+if (options.debug) {
+  setPhoneLog(stderrLog());
 }
 
 /** What `meta.mts` fetches, kept for a week as the game master is. */
@@ -279,11 +306,13 @@ if (command === 'run') {
     );
   let screen: Screen | undefined;
 
-  // A terminal is drawn the panel whether or not `--verbose` asks; anything else is written lines, and only if it does.
-  // The phone goes beside it where the terminal can draw it, asked over stdin, the terminal's own answers coming there;
-  // with `--no-graphics` the terminal is not asked, and is left as one that cannot.
+  // A terminal is drawn the panel whether or not `--verbose` asks, unless `--debug` writes the phone log there, which
+  // would tear it; anything else is written lines, and only if `--verbose` asks. The phone goes beside the panel where
+  // the terminal can draw it, asked over stdin, the terminal's own answers coming there; with `--no-graphics` the
+  // terminal is not asked, and is left as one that cannot.
+  const panelled = process.stderr.isTTY && !options.debug;
   const drawn =
-    process.stderr.isTTY && process.stdin.isTTY && !options['no-graphics']
+    panelled && process.stdin.isTTY && !options['no-graphics']
       ? await ready(pictures(process.stdin, process.stderr))
       : undefined;
 
@@ -301,7 +330,9 @@ if (command === 'run') {
   const clock: Clock = { now: () => performance.now(), sleep };
   const started = clock.now();
 
-  const panel = process.stderr.isTTY ? live(process.stderr, drawn && { pictures: drawn, frame }) : undefined;
+  phoneDebug('battle', { event: 'run started' });
+
+  const panel = panelled ? live(process.stderr, drawn && { pictures: drawn, frame }) : undefined;
   const drawing: Reporter | undefined =
     panel ??
     (options.verbose
@@ -392,7 +423,7 @@ if (command === 'run') {
       return feed(kept ? kept.watch(recorded) : recorded, size);
     });
     screen = recording;
-    const touch = await touchscreen(held);
+    const touch = await touchscreen({ ...held, shell: held.unlogged });
 
     const phone = phoneOf(recording, device, touch);
 

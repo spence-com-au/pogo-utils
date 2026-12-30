@@ -12,6 +12,7 @@
  */
 
 import type { Phone } from './core/browser/webusb.js';
+import { phoneDebug } from './core/phone-log.mts';
 import { Store, useStore } from './store.js';
 
 export { DEMO_SERIAL } from './demo-serial.js';
@@ -43,12 +44,14 @@ export class PhoneStore extends Store {
   /** `work` run with the phone counted busy, the count dropped and told however it ends. */
   async using<T>(work: () => Promise<T>): Promise<T> {
     this.busy++;
+    phoneDebug('hold', { event: 'busy', busy: this.busy });
     this.emit();
 
     try {
       return await work();
     } finally {
       this.busy--;
+      phoneDebug('hold', { event: 'busy', busy: this.busy });
       this.emit();
     }
   }
@@ -75,12 +78,14 @@ export class PhoneStore extends Store {
 
     const gone = () => {
       if (this.phone === next) {
+        phoneDebug('hold', { phone: next.name, event: 'ended' });
         this.phone = null;
         this.unread = null;
         this.emit();
       }
     };
 
+    phoneDebug('hold', { phone: next.name, event: 'held', ...(was && { replacing: was.name }) });
     this.phone = next;
     this.lent = null;
     this.emit();
@@ -97,6 +102,7 @@ export class PhoneStore extends Store {
     const was = this.phone;
 
     if (was) {
+      phoneDebug('hold', { phone: was.name, event: 'released' });
       this.phone = null;
       this.unread = null;
       this.emit();
@@ -111,12 +117,14 @@ export class PhoneStore extends Store {
    */
   lend(): Phone | null {
     if (this.busy > 0) {
+      phoneDebug('hold', { event: 'lend refused', busy: this.busy });
       throw new Error('the phone is busy sending filters to the game; wait for that to finish');
     }
 
     const was = this.phone;
 
     if (was) {
+      phoneDebug('hold', { phone: was.name, event: 'lent' });
       this.phone = null;
       this.lent = was;
       this.emit();
@@ -128,6 +136,7 @@ export class PhoneStore extends Store {
   /** The run that borrowed the phone is over, whether or not the phone came back to be held. */
   returned(): void {
     if (this.lent !== null) {
+      phoneDebug('hold', { phone: this.lent.name, event: 'returned' });
       this.lent = null;
       this.unread = null;
       this.emit();

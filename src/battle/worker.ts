@@ -8,6 +8,7 @@
 import { fetchBytes } from '../core/browser/fetch.js';
 import { wasmEngine } from '../core/browser/ocr.js';
 import { reconnect } from '../core/browser/webusb.js';
+import { consoleLog, setPhoneLog } from '../core/phone-log.mts';
 import { DEMO_BATTLE } from '../generated.js';
 import { DEMO_SERIAL } from '../demo-serial.js';
 import { said } from '../errors.js';
@@ -24,6 +25,9 @@ const recording = (base: string) =>
     console.error(said(error));
     throw new Error('the demo phone’s recorded battle did not load', { cause: error });
   });
+
+// The phone log, as on the page, each entry marked as this Worker's.
+setPhoneLog(consoleLog('battle worker'));
 
 host(
   self,

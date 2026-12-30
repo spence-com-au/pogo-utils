@@ -20,6 +20,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Lease:** A Claude session's turn on the shared phone, taken and refused by `bin/adb`. Development tooling only.
 - **Phone:** The one Android phone the site or a CLI talks to over ADB. The page _holds_ it through `phoneStore`; a
   Worker borrows it by _lend_.
+- **Phone log:** The entries saying what the site or a CLI sent to the phone, how long it took and how much came back,
+  never what came back. In the browser they go to the console always, at `debug`, and a failure at `warn`; a CLI writes
+  them to stderr under `--debug`.
 - **Phone turn:** Which of the site's browser tabs may hold the phone: one at a time, the rest waiting in line on a Web
   Lock and taking it in turn as the tab with it closes, as one comes into view while the tab with it is out of view and
   has no battle running, or at once on a press. Not a battle's turn, nor the lease.

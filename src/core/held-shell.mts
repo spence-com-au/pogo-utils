@@ -13,6 +13,7 @@
 
 import { said } from '../errors.ts';
 import { NO_ANSWER, TIMEOUT_MS } from './adb.mts';
+import { loggedAs, loggedShell, phoneDebug, phoneWarn, secondsSince } from './phone-log.mts';
 
 /** How the shell's stdin is reached: written to, ended once nothing more is to be sent, and stopped outright. */
 export interface Pipe {
@@ -22,8 +23,17 @@ export interface Pipe {
 }
 
 export interface HeldShell {
-  /** A command's output, its arguments joined with spaces for the shell to read as `adb shell` joins them. */
+  /**
+   * A command's output, its arguments joined with spaces for the shell to read as `adb shell` joins them, the command
+   * written to the phone log.
+   */
   shell(args: readonly string[]): Promise<Uint8Array>;
+
+  /**
+   * As `shell`, but only counted in the phone log, which says how many there were as the shell ends: for a
+   * touchscreen's taps and swipes, dozens a second through a battle.
+   */
+  unlogged(args: readonly string[]): Promise<Uint8Array>;
   close(): void;
 
   /** Whether it still takes commands: false once it has failed, ended or been closed, and from that moment on. */
@@ -37,6 +47,16 @@ export interface HeldShell {
 
   /** The shell having ended, with what its carrier wrote of why, where it wrote anything. */
   exited(detail: string): void;
+}
+
+/** A command that exited other than 0, its message what it printed: its stderr too, which `exec 2>&1` sends there. */
+class Exited extends Error {
+  readonly status: number;
+
+  constructor(printed: string, status: number) {
+    super(printed || `exited ${status}`);
+    this.status = status;
+  }
 }
 
 /** Where `needle` first occurs in `bytes`, or -1: its first byte found natively, and the rest compared there. */
@@ -59,12 +79,34 @@ export function holdShell(pipe: Pipe, name: string): HeldShell {
   let dead: Error | undefined;
   let closing = false;
   let queue: Promise<unknown> = Promise.resolve();
+  const started = performance.now();
+  let commands = 0;
+  let unlogged = 0;
+  let told = false;
+
+  /**
+   * The phone log told the shell has ended, once: how many commands it ran, how many of those unlogged and for how
+   * long. Closed is the end it was meant to have; anything else is a failure, warned of with why.
+   */
+  const ended = (error?: Error) => {
+    if (!told) {
+      told = true;
+      const fields = { event: 'ended', commands, unlogged, seconds: secondsSince(started) };
+
+      if (error) {
+        phoneWarn('held shell', fields, error);
+      } else {
+        phoneDebug('held shell', fields);
+      }
+    }
+  };
 
   let current:
     | { resolve: (out: Uint8Array) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
     | undefined;
 
   const fail = (error: Error) => {
+    ended(closing ? undefined : error);
     dead ??= error;
     current?.reject(dead);
     clearTimeout(current?.timer);
@@ -93,12 +135,14 @@ export function holdShell(pipe: Pipe, name: string): HeldShell {
       if (status === 0) {
         resolve(out);
       } else {
-        reject(new Error(new TextDecoder().decode(out).trim() || `exited ${status}`));
+        reject(new Exited(new TextDecoder().decode(out).trim(), status));
       }
     }
   };
 
-  const shell = (args: readonly string[]): Promise<Uint8Array> => {
+  const send = (args: readonly string[]): Promise<Uint8Array> => {
+    commands++;
+
     const run = queue.then(
       () =>
         new Promise<Uint8Array>((resolve, reject) => {
@@ -128,18 +172,28 @@ export function holdShell(pipe: Pipe, name: string): HeldShell {
     const command = args.join(' ');
     const shown = command.length > 60 ? `${command.slice(0, 60)}…` : command;
 
+    // What a command that failed printed is told the reader, and only how it exited the phone log.
     return run.catch((error: unknown) => {
-      throw new Error(`${name} ${shown}: ${said(error)}`);
+      const failure = new Error(`${name} ${shown}: ${said(error)}`);
+
+      throw error instanceof Exited
+        ? loggedAs(failure, new Error(`${name} ${shown}: exited ${error.status}`))
+        : failure;
     });
   };
 
   pipe.write('exec 2>&1\n');
 
   return {
-    shell,
+    shell: loggedShell({ shell: send }, 'held shell').shell,
+    unlogged: (args) => {
+      unlogged++;
+      return send(args);
+    },
     open: () => dead === undefined && !closing,
     close: () => {
       closing = true;
+      ended();
       pipe.end();
     },
     output: heard,

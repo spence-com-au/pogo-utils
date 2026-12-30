@@ -14,6 +14,7 @@ import { DEMO_SERIAL } from '../demo-serial.js';
 import { GAME_ALONE } from '../tools/battle/overlay.mts';
 import { Pictures, type Picture } from '../tools/battle/pictures.mts';
 import { type Clock } from '../tools/battle/run.mts';
+import { logged } from '../core/phone-log.mts';
 import { encodePng, type Image } from '../core/png.mts';
 
 /** A stream that sends what `send` is handed, until `end`, and nothing after: a process gone answers nothing. */
@@ -171,7 +172,7 @@ export function demoConnection(
   return {
     name: 'Demo phone',
     serial: DEMO_SERIAL,
-    transport: {
+    transport: logged({
       state: () => Promise.resolve('device'),
       shell: settingsShell(new Map([['stay_on_while_plugged_in', '0']])),
       screencap: async () => {
@@ -195,7 +196,7 @@ export function demoConnection(
 
         return encodePng(last);
       },
-    },
+    }),
     spawn: (command) =>
       command[0] === 'sh'
         ? Promise.resolve(answeringShell())

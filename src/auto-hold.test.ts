@@ -8,6 +8,7 @@ import { expect, test, vi } from 'vitest';
 import { AUTO_HOLD_KEY, AutoHold, loadAutoHold, storeAutoHold } from './auto-hold.js';
 import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
+import { phoneEntries } from './testing/phone-log.mts';
 import { installFakeStorage } from './testing/storage.js';
 
 /** A phone that stays held until something else replaces it. */
@@ -338,4 +339,32 @@ test('auto-hold is on until turned off, and stays as last turned', () => {
   storage.throws = true;
   expect(storeAutoHold(false)).toBe(false);
   expect(loadAutoHold()).toBe(true);
+});
+
+test('the phone log has each attempt, why one found nothing to do and why one gave up', async () => {
+  const entries = phoneEntries();
+  const listing = new Error('the browser would not list them');
+  const getDevices = vi
+    .fn<() => Promise<{ serialNumber?: string }[]>>()
+    .mockRejectedValueOnce(listing)
+    .mockResolvedValueOnce(devices(2))
+    .mockResolvedValue([{ productName: 'Pixel 8 Pro', serialNumber: 'serial0' } as { serialNumber?: string }]);
+  const { auto, taken } = setup(getDevices);
+
+  taken.mockRejectedValueOnce(new Error('the phone is in use'));
+
+  await auto.run();
+  await auto.run();
+  await auto.run();
+  await auto.run();
+  await auto.run();
+
+  expect(entries.filter(({ label }) => label === 'phone auto-hold')).toStrictEqual([
+    { level: 'warn', label: 'phone auto-hold', fields: { event: 'listing failed' }, error: listing },
+    { level: 'debug', label: 'phone auto-hold', fields: { event: 'nothing to hold', allowed: 2, why: '' } },
+    { level: 'debug', label: 'phone auto-hold', fields: { event: 'opening', phone: 'Pixel 8 Pro' } },
+    { level: 'debug', label: 'phone auto-hold', fields: { event: 'gave up', why: 'the phone is in use' } },
+    { level: 'debug', label: 'phone auto-hold', fields: { event: 'opening', phone: 'Pixel 8 Pro' } },
+    { level: 'debug', label: 'phone auto-hold', fields: { event: 'not tried', why: 'a phone is held' } },
+  ]);
 });
