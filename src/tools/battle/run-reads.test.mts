@@ -5,6 +5,7 @@
 
 import { type GameData } from '../../core/game-master.mts';
 import { type Point } from './layout.mts';
+import { type Mode } from './menus.mts';
 import {
   battleAndBack,
   DATA,
@@ -61,43 +62,109 @@ test('fights on through a flash that hides our buttons’ names for a moment', a
   expect(Math.max(...flash) - Math.min(...flash)).toBeLessThan(600);
 });
 
+const XERNEAS_LIT = 'charged-pixel8-xerneas-not-very-effective';
+
 /**
- * Geomancy lands every 1.5s and gains 13 energy, Moonblast costing 50 and Close Combat 45, so from 39 the next lights
- * both buttons. The fight is swiped at until just before, and then not until the throw is tapped: a fast move begun
- * between the two is waited out by the throw, as 3 of 20 were in the recorded runs `2026-12-30-master-mega-1` and `-2`.
+ * Xerneas with `energy` on its buttons, Moonblast's, costing 50, and Close Combat's, costing 45, and both their names
+ * under them, from a frame that shows Moonblast's too.
  */
-test('swipes for no fast move as the one under way is about to light a button', async () => {
-  const filled = (energy: number) => {
-    const disc = (x: number, cost: number) => {
-      const foot = 802 / 360 - 0.2315 + 0.0764;
+function filled(energy: number) {
+  const disc = (x: number, cost: number) => {
+    const foot = 802 / 360 - 0.2315 + 0.0764;
 
-      return [x - 0.08, foot - (energy / cost) * 0.1528, x + 0.08, foot];
-    };
-
-    return painted(painted(xerneas(), [200, 120, 190], disc(0.31, 50)), [190, 60, 80], disc(0.69, 45));
+    return [x - 0.08, foot - (energy / cost) * 0.1528, x + 0.08, foot];
   };
 
-  const lit = pasted(xerneas(), fixture('charged-pixel8-xerneas-not-very-effective'), [0.1, 1.86, 0.9, 2.16]);
-  const { strokes, told, visits } = await fightThen({
-    next: { frame: filled(26), lasts: { ms: 1500, to: 'filling' } },
-    filling: { frame: filled(39), lasts: { ms: 1500, to: 'lit' } },
-    lit: {
-      frame: lit,
-      tap: [
-        { at: [0.31, 0.895], to: 'minigame' },
-        { at: [0.69, 0.895], to: 'minigame' },
-      ],
-    },
-    minigame: minigameNoneFainted(),
-  });
-  const from = visits.find(({ scene }) => scene === 'filling')?.at ?? NaN;
-  const during = strokes.filter(({ scene }) => scene === 'filling').map(({ at }) => at - from);
+  const discs = painted(painted(xerneas(), [200, 120, 190], disc(0.31, 50)), [190, 60, 80], disc(0.69, 45));
 
-  expect(told.map(({ energy }) => energy)).toEqual(expect.arrayContaining([26, 39]));
-  expect(Math.max(...during)).toBeGreaterThan(1000);
-  expect(Math.max(...during)).toBeLessThan(1300);
-  expect(strokes.filter(({ scene }) => scene === 'lit')).toEqual([]);
-  expect(visits.map(({ scene }) => scene)).toContain('minigame');
+  return pasted(discs, fixture(XERNEAS_LIT), [0, 745 / 360, 1, 802 / 360]);
+}
+
+const GBL: Mode = { mode: 'gbl', league: 'master' };
+
+/** How long each swipe at `scene` came after it was first shown, in milliseconds. */
+function swipesAt(scene: string, { strokes, visits }: Awaited<ReturnType<typeof fightThen>>) {
+  const from = visits.find((visit) => visit.scene === scene)?.at ?? NaN;
+
+  return strokes.filter((stroke) => stroke.scene === scene).map(({ at }) => at - from);
+}
+
+/**
+ * Geomancy lands every 1.5s and gains 13 energy, so from 39 the next lights both buttons. The fight is swiped at until
+ * that fast move is surely under way, and then not until the throw is tapped: another begun before the tap is waited
+ * out by the throw, as 17 of 39 were in two recorded sets that swiped to within 0.39s of the light.
+ */
+test.each<[string, Record<string, Scene>]>([
+  ['as our energy rises', { next: { frame: filled(26), lasts: { ms: 1500, to: 'filling' } } }],
+  [
+    'as the fight comes back',
+    {
+      next: { frame: filled(39), lasts: { ms: 1500, to: 'shield' } },
+      shield: {
+        frame: fixture('shield-pixel8'),
+        tap: { at: [0.5, 0.83], to: 'filling' },
+        lasts: { ms: 1500, to: 'filling' },
+      },
+    },
+  ],
+])('swipes for no fast move past the one about to light a button, begun %s', async (_, before) => {
+  const lit = pasted(xerneas(), fixture(XERNEAS_LIT), [0.1, 1.86, 0.9, 2.16]);
+  const fought = await fightThen(
+    {
+      ...before,
+      filling: { frame: filled(39), lasts: { ms: 1500, to: 'lit' } },
+      lit: {
+        frame: lit,
+        tap: [
+          { at: [0.31, 0.895], to: 'minigame' },
+          { at: [0.69, 0.895], to: 'minigame' },
+        ],
+      },
+      minigame: minigameNoneFainted(),
+    },
+    GBL,
+  );
+
+  expect(fought.told.map(({ energy }) => energy)).toContain(39);
+  expect(Math.max(...swipesAt('filling', fought)), 'until it is under way').toBeGreaterThan(600);
+  expect(Math.max(...swipesAt('filling', fought)), 'and no longer').toBeLessThan(900);
+  expect(swipesAt('lit', fought)).toEqual([]);
+  expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
+});
+
+/**
+ * From 33 the next Geomancy lights Close Combat, costing 45, and not Moonblast, costing 50 and chosen: it is swiped for
+ * no more either, a move not chosen being thrown as it lights to finish the opponent or before we faint. Lit and not
+ * thrown, it is swiped past at once.
+ */
+test('stops swiping for a button about to light that is not the one chosen', async () => {
+  const closeCombat = [205 / 360, 670 / 360, 292 / 360, 755 / 360] as const;
+  const lit = pasted(filled(46), fixture(XERNEAS_LIT), closeCombat);
+  const fought = await fightThen(
+    {
+      next: { frame: filled(20), lasts: { ms: 1500, to: 'filling' } },
+      filling: { frame: filled(33), lasts: { ms: 1500, to: 'lit' } },
+      lit: { frame: lit, lasts: { ms: 1500, to: 'won' } },
+    },
+    GBL,
+  );
+
+  expect(fought.told.findLast(({ screen }) => screen === 'battle')?.throwing).toBe('Moonblast');
+  expect(Math.max(...swipesAt('filling', fought))).toBeLessThan(900);
+  expect(Math.min(...swipesAt('lit', fought))).toBeLessThan(200);
+});
+
+/**
+ * Against a Team Leader no throw waits a fast move out, and a pause can keep the one that lights the button from
+ * beginning.
+ */
+test('swipes on until a button lights against a Team Leader', async () => {
+  const fought = await fightThen({
+    next: { frame: filled(26), lasts: { ms: 1500, to: 'filling' } },
+    filling: { frame: filled(39), lasts: { ms: 1500, to: 'won' } },
+  });
+
+  expect(Math.max(...swipesAt('filling', fought))).toBeGreaterThan(1300);
 });
 
 /**
