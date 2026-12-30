@@ -101,7 +101,7 @@ class Steps {
   lost = 0;
 
   /** Every clean step seen, which outlive a throw: they say what one hit takes. */
-  readonly steps: number[] = [];
+  steps: readonly number[] = [];
 
   /** The bar at its lowest yet, which the next drop goes below, and when it was last read without one. */
   #low: number | null = null;
@@ -115,9 +115,9 @@ class Steps {
 
   /**
    * For each drop counted since the last pause, the reading it was measured from and what had been counted before it,
-   * with how many clean steps: what taking it back restores.
+   * the clean steps as they were: what taking it back restores.
    */
-  #before: { low: number; at: number; lost: number; steps: number }[] = [];
+  #before: { low: number; at: number; lost: number; steps: readonly number[] }[] = [];
 
   /** Whether the bar is yet to hold for `SETTLE_MS` since a pause, its drops until then no fast move's. */
   #settling = false;
@@ -152,7 +152,7 @@ class Steps {
         this.#low = before.low;
         this.#at = before.at;
         this.lost = before.lost;
-        this.steps.length = before.steps;
+        this.steps = before.steps;
       }
     }
 
@@ -195,15 +195,15 @@ class Steps {
       const last = this.#before.at(-1);
       const low = last ? this.#low : from;
 
-      if (last && this.steps.length > last.steps) {
-        this.steps.push((this.steps.pop() ?? 0) - (from - low));
-      }
-
-      this.#before.push({ low, at: this.#at, lost: this.lost, steps: this.steps.length });
+      this.#before.push({ low, at: this.#at, lost: this.lost, steps: this.steps });
       this.lost += low - landing.high;
 
+      if (last && this.steps.length > last.steps.length) {
+        this.steps = this.steps.with(-1, (this.steps.at(-1) ?? 0) - (from - low));
+      }
+
       if (landing.since - this.#at < CLEAN_MS) {
-        this.steps.push(from - landing.high);
+        this.steps = [...this.steps, from - landing.high];
       }
 
       this.#low = landing.high;

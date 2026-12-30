@@ -273,6 +273,23 @@ test('nor is a hit left measured to a low it was drawn at for long enough to be 
   expect(energy.estimate(MATCHUP)?.energy).toBe(12);
 });
 
+test('a misread taken back takes back what it corrected of the hit before it, which is corrected once', () => {
+  const energy = new Watched(DATA);
+  const hp = 1 - COUNTER;
+
+  // The hit drawn 2 points low and then resting, a misread held for long enough to be counted, and the rest again. The
+  // next hit lands with the bar unread for a second, no clean step, which leaves the first hit's alone.
+  fight(energy, { step: 0, hits: 1 });
+  rest(energy, 1300, hp - 0.02);
+  rest(energy, 1600, hp);
+  rest(energy, 1900, 0.22);
+  rest(energy, 2200, hp);
+  rest(energy, 3400, hp - COUNTER);
+
+  expect(energy.step).toBeCloseTo(COUNTER);
+  expect(energy.estimate(MATCHUP)?.energy).toBe(12);
+});
+
 test('a hit yet to rest as the fight pauses is counted all the same', () => {
   const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 2 });
