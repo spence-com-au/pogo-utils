@@ -191,6 +191,25 @@ test('every round button in the bar has an icon, and no words outside its tag', 
   expect(round.flatMap(outside)).toEqual([]);
 });
 
+test('the region list has a button that closes it and leaves the region alone, after the regions', () => {
+  const { page } = grid('g=2');
+  const sheet = [...page.getElementsByTagName('dialog')].find((one) =>
+    one.getAttribute('class')?.includes('regionlist'),
+  ) as Element;
+  const inSheet = [...sheet.getElementsByTagName('button')];
+  const close = vi.fn();
+
+  Object.assign(sheet, { close });
+  expect(inSheet.map((one) => one.getAttribute('aria-label'))).toEqual([
+    ...[null, ...GENERATIONS].map(() => null),
+    'Close',
+  ]);
+
+  press(inSheet.at(-1) as Element);
+  expect(close).toHaveBeenCalledOnce();
+  expect(inSheet.findIndex((one) => one.getAttribute('aria-current') === 'true')).toBe(2);
+});
+
 test('the foot of the page says that a link does not hold what the reader has marked', () => {
   const [foot] = drawn(h(PokedexPage, { query: 'm=shiny&f=hunt-shiny' })).getElementsByTagName('footer');
 
@@ -517,24 +536,30 @@ test('a species with several shiny forms says how many are marked, while marking
   expect(grid('m=shiny&f=hunt-shiny').tile('0001').textContent).toBe('0001');
 });
 
-test('Enter held is one press, on the marking and search buttons, a tile and an entry’s switch and Close', () => {
+test('Enter held is one press, on the marking, search and region buttons, a tile, each Close and an entry’s switch', () => {
   const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
 
   for (const [attribute, value] of [
     ['class', 'marking'],
     ['class', 'round search'],
+    ['class', 'round regions'],
     ['class', 'grid'],
     ['class', 'register'],
     ['class', 'close'],
   ] as const) {
-    const box = everything.find((one) => one.getAttribute(attribute) === value) as Element;
-    const preventDefault = vi.fn();
+    const boxes = everything.filter((one) => one.getAttribute(attribute) === value);
 
-    send(box, { type: 'keydown', key: 'Enter', repeat: false, preventDefault });
-    expect(preventDefault, value).not.toHaveBeenCalled();
+    expect(boxes, value).toHaveLength(value === 'close' ? 2 : 1);
 
-    send(box, { type: 'keydown', key: 'Enter', repeat: true, preventDefault });
-    expect(preventDefault, value).toHaveBeenCalledOnce();
+    for (const box of boxes) {
+      const preventDefault = vi.fn();
+
+      send(box, { type: 'keydown', key: 'Enter', repeat: false, preventDefault });
+      expect(preventDefault, value).not.toHaveBeenCalled();
+
+      send(box, { type: 'keydown', key: 'Enter', repeat: true, preventDefault });
+      expect(preventDefault, value).toHaveBeenCalledOnce();
+    }
   }
 });
 

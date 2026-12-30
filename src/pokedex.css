@@ -1028,6 +1028,9 @@ body[data-page='pokedex'] {
   .regioncard {
     position: relative;
     display: flex;
+
+    /* Keeps the words over the card's own starters, and not over the button that floats above the list. */
+    isolation: isolate;
     align-items: stretch;
     width: 100%;
     min-height: 118px;
@@ -1872,10 +1875,11 @@ body[data-page='pokedex'] {
 
   /**
    * The game's close button: a pale disc in a ring, floating over the foot of the screen. Sticky, so it stays where a
-   * thumb expects it however far down the entry has been scrolled, and only the button itself is in the way of a press.
+   * thumb expects it however far down the entry or the regions have been scrolled, and only the button itself is in the
+   * way of a press.
    */
 
-  .detail .foot {
+  .foot {
     position: sticky;
     bottom: 0;
     display: flex;
@@ -1884,7 +1888,7 @@ body[data-page='pokedex'] {
     pointer-events: none;
   }
 
-  .detail .close {
+  .close {
     width: 46px;
     height: 46px;
     border: 0;
@@ -1902,9 +1906,15 @@ body[data-page='pokedex'] {
     pointer-events: auto;
   }
 
-  .detail .close:focus-visible {
+  .close:focus-visible {
     outline: 3px solid var(--on-sky);
     outline-offset: 7px;
+  }
+
+  /** The whole outline, as `--on-sky` is the entry's alone and the one above comes to nothing without it. */
+
+  .regionlist .close:focus-visible {
+    outline: 3px solid var(--go-deep);
   }
 
   /**
@@ -1922,7 +1932,7 @@ body[data-page='pokedex'] {
     .controls .row input,
     .controls select,
     .entry :where(button, a),
-    .detail .close {
+    .close {
       border: 1px solid ButtonBorder;
     }
 

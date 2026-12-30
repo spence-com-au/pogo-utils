@@ -491,7 +491,12 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
               </svg>
             </button>
           )}
-          <button type="button" class="round regions" onClick={() => regionsRef.current?.showModal()}>
+          <button
+            type="button"
+            class="round regions"
+            onKeyDown={pressOnce}
+            onClick={() => regionsRef.current?.showModal()}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="6" y="3" width="12" height="6" rx="3" />
               <rect x="3" y="10" width="18" height="4" rx="2" />
@@ -787,6 +792,19 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             );
           })}
         </ul>
+
+        {/* As an entry has at its foot. After the list, which leaves the focus opening on the first card. */}
+        <div class="foot">
+          <button
+            type="button"
+            class="close"
+            aria-label="Close"
+            onKeyDown={pressOnce}
+            onClick={() => regionsRef.current?.close()}
+          >
+            ✕
+          </button>
+        </div>
       </dialog>
 
       {/*
