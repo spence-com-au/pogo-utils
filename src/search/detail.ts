@@ -11,11 +11,10 @@
  */
 
 import type { IVs } from '../core/game-master.mts';
-import type { Origin, Row, Slot } from '../tools/inventory/snapshot.mts';
+import type { Origin, Row, Slot, Team } from '../tools/inventory/snapshot.mts';
 import { LOCALE } from '../locale.js';
 import { formWords } from '../pokemon/forms.js';
 import { toHash } from '../router.js';
-import { teamTitle } from './atoms.js';
 import { wornTitles } from './costumes.js';
 import { eventTitle } from './events.js';
 import { labelOf } from './groups.js';
@@ -188,6 +187,9 @@ function megaOf({ megaEvolved, megaLevel }: Row): Fact[] {
 
   return flag(label, megaEvolved.length > 0, megaLevel === null ? 'Yes' : `${level} ${megaLevel}`);
 }
+
+/** A battle team by its league and the name it was given: `Great League · Bulky`. */
+const teamTitle = ({ league, name }: Team) => (league === null ? name : `${league} · ${name}`);
 
 /** How far it has walked as the buddy, with the Candy that earned where it earned any. */
 const walkedOf = ({ walkedKm, buddyCandy }: Row) =>

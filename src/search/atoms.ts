@@ -32,17 +32,15 @@ import { contains } from '../pokemon/names.js';
 import { regionOf } from '../pokemon/regions.js';
 import { wornSpellings } from './costumes.js';
 import { eventTitle } from './events.js';
-import { type Row, type Team } from '../tools/inventory/snapshot.mts';
+import { type Row } from '../tools/inventory/snapshot.mts';
 import {
   among,
   asCode,
   dateRange,
   holds,
   inForm,
-  kilometreRange,
   LEVEL_SPAN,
   levelRange,
-  numberRange,
   numberRangeUpTo,
   prefix,
   same,
@@ -297,15 +295,6 @@ const backgroundsOf = ({ background, backgroundName }: Row) =>
 /** The three IVs added up, which the stars, the `iv(…)` atom and the IVs sort all go by. */
 export const ivTotal = ({ iv }: Pick<Row, 'iv'>): number => iv.attack + iv.defense + iv.stamina;
 
-/** A battle team as the site names it, by its league and the name it was given: `Great League · Bulky`. */
-export const teamTitle = ({ league, name }: Team): string => (league === null ? name : `${league} · ${name}`);
-
-/**
- * The names `team(…)` looks in: of every team a Pokémon is on, its title and the name it was given. They go to `among`
- * as the spellings of one name, since any of the teams is enough.
- */
-const teamsOf = ({ teams }: Row) => [teams.flatMap((team) => [teamTitle(team), team.name])];
-
 const REGISTRY: readonly Atom[] = [
   /*
    * Anywhere in the species' English name and nowhere else: not its form, costume, dex number or family, which have
@@ -504,73 +493,6 @@ const REGISTRY: readonly Atom[] = [
     },
     IV,
     (span, row) => holds(span, row.iv.stamina),
-  ),
-
-  /*
-   * What the reader has put into it, which in-game search has no term for: a Pokémon worth keeping that was never made
-   * a favourite or tagged. Each is a count off the export, and `rowOf` reads a missing one as 0, so all of them always
-   * answer. `Mon` in `snapshot.mts` says what each one counts, and what is not known of it.
-   */
-  atom(
-    {
-      name: 'powerups',
-      label: 'Power-ups',
-      aliases: ['power up', 'powered up'],
-      description:
-        'How many times it has been powered up, half a level each time. Purifying counts as the power-ups to level 25.',
-      example: 'powerups(20-)',
-    },
-    numberRange,
-    (span, row) => holds(span, row.powerUps),
-  ),
-  atom(
-    {
-      name: 'walked',
-      label: 'Walked as Buddy',
-      aliases: ['distance walked', 'km walked'],
-      description: 'How far it has walked as your buddy, in whole kilometres.',
-      example: 'walked(100-)',
-    },
-    kilometreRange,
-    (span, row) => holds(span, row.walkedKm),
-  ),
-  atom(
-    {
-      name: 'battles',
-      label: 'Trainer Battles',
-      aliases: ['pvp'],
-      description: 'How many Trainer Battles it has been in. Training with a Team Leader does not count.',
-      example: 'battles(50-)',
-    },
-    numberRange,
-    (span, row) => holds(span, row.battles.total),
-  ),
-
-  /*
-   * A battle team saved in the game, by part of its league or its name: `team(great)`, `team(bulky)`. In quotes it is
-   * either the name alone or the title the Search box offers. It is not `party`, the game's word for one, since that is
-   * the term for Party Play.
-   *
-   * An empty atom is any team at all, so `!team()` is the Pokémon on none.
-   */
-  atom(
-    {
-      name: 'team',
-      label: 'Battle Team',
-      aliases: ['battle party'],
-      description:
-        'A battle team you saved in the game, by part of its league or name. Leave the brackets empty for any team, so `!team()` finds Pokémon on none.',
-      example: 'team(great)',
-    },
-    text,
-    (needle, row) => among(needle, teamsOf(row)),
-    {
-      empty: {
-        help: 'Type part of a league or a name between the brackets, or leave them empty for any team. `!team()` finds Pokémon on none.',
-        judge: (row) => row.teams.length > 0,
-      },
-      exact: (needle, row) => among(needle, teamsOf(row), true),
-    },
   ),
 
   /*

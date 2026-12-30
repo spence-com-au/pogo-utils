@@ -656,8 +656,6 @@ test('an atom’s row carries its own label, sits with what it reads with, and s
   expect(kindOf('costume')).toBe('Status');
   expect(kindOf('iv')).toBe('Ranges');
   expect(kindOf('level')).toBe('Ranges');
-  expect(kindOf('powerups')).toBe('Ranges');
-  expect(kindOf('team')).toBe('Favourites and Tags');
   expect(kindOf('ball')).toBe('Origin');
   expect(kindOf('background')).toBe('Background');
   expect(browse('Ranges').map((row) => row.writes)).toContain('stamina()');
@@ -670,8 +668,6 @@ test('an atom’s row carries its own label, sits with what it reads with, and s
   expect(help('tag')).toMatch(/start of one/);
   expect(help('iv')).toMatch(/0 to 45/);
   expect(help('attack')).toMatch(/0 to 15/);
-  expect(help('battles')).toMatch(/whole number/);
-  expect(help('walked')).toMatch(/whole kilometres/);
   expect(help('level')).toMatch(/1 to 51/);
   expect(help('caught')).toMatch(/\.\./);
 });
@@ -712,30 +708,13 @@ test('a species atom is offered the species, and taking one closes the atom with
   });
 });
 
-test('a typed word finds the counts and the battle teams by the words a reader would use for them', () => {
-  expect(writes('power')).toEqual(['powerups()']);
-  expect(writes('powered up')).toEqual(['powerups()']);
-  expect(writes('walk')).toEqual(['walked()']);
-  expect(writes('distance walked')).toEqual(['walked()']);
-  expect(writes('pvp')).toEqual(['battles()']);
-  expect(writes('battle')).toEqual(expect.arrayContaining(['battles()', 'team()', 'gbl']));
-  expect(writes('team')[0]).toBe('team()');
-
-  // The term the game has goes first, and the eight rows `buddy` had are the eight it has.
-  expect(writes('party')).toEqual(['party', 'team()']);
-  expect(writes('buddy')).toEqual(['buddy', 'candykm', 'buddy0', 'buddy1', 'buddy2', 'buddy3', 'buddy4', 'buddy5']);
-});
-
-test('the atoms that look for a costume, a form, a nickname, a tag, a team, an event, a ball or a background are offered what the export holds', () => {
-  const bubbles = { league: 'Great League', name: 'Bubbles' };
-
+test('the atoms that look for a costume, a form, a nickname, a tag, an event, a ball or a background are offered what the export holds', () => {
   const owned = ownedBy([
     {
       costume: ['Gofest 2026 Cap Red'],
       form: null,
       nickname: 'Great PvP',
       tags: ['Keepers'],
-      teams: [bubbles],
       events: ['gofest2026', 'gofest2026_tag'],
       ball: 'Great Ball',
       backgroundName: 'Season 19 2025',
@@ -745,7 +724,6 @@ test('the atoms that look for a costume, a form, a nickname, a tag, a team, an e
       form: 'Alola',
       nickname: '',
       tags: ['Trade', 'Keepers'],
-      teams: [{ league: 'Ultra League', name: 'Bubbles' }, bubbles],
       events: ['gofest2026'],
       ball: 'Poké Ball',
       backgroundName: 'Barcelona City Safari 2023',
@@ -755,10 +733,6 @@ test('the atoms that look for a costume, a form, a nickname, a tag, a team, an e
       form: 'Alola',
       nickname: 'pvp: ultra',
       tags: [],
-      teams: [
-        { league: null, name: 'Unnamed' },
-        { league: 'Great League', name: '🔥' },
-      ],
       events: ['community_day_snivy_event_name'],
       ball: 'Poké Ball',
       backgroundName: 'Barcelona City Safari 2023',
@@ -770,12 +744,11 @@ test('the atoms that look for a costume, a form, a nickname, a tag, a team, an e
       form: 'Origin',
       nickname: null,
       tags: ['PvP:Great'],
-      teams: [],
       events: [],
       ball: 'none',
       backgroundName: null,
     },
-    { costume: null, form: null, nickname: null, tags: [], teams: [], events: [], ball: null, backgroundName: null },
+    { costume: null, form: null, nickname: null, tags: [], events: [], ball: null, backgroundName: null },
   ] as unknown as Parameters<typeof ownedBy>[0]);
 
   // The one on the most Pokémon first, and an empty nickname is none, as are no ball and one past the table.
@@ -785,7 +758,6 @@ test('the atoms that look for a costume, a form, a nickname, a tag, a team, an e
     shown: new Map([['Origin', new Set(['Origin Forme'])]]),
     nickname: ['Great PvP', 'pvp: ultra'],
     tag: ['Keepers', 'PvP:Great', 'Trade'],
-    team: ['Great League · Bubbles', '🔥', 'Ultra League · Bubbles', 'Unnamed'],
     event: ['GO Fest 2026', 'Community Day Snivy'],
     ball: ['Poké Ball', 'Great Ball'],
     background: ['Barcelona City Safari 2023', 'Season 19 2025'],
@@ -813,23 +785,6 @@ test('the atoms that look for a costume, a form, a nickname, a tag, a team, an e
   expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);
   expect(take('tag(pv|)', 'PvP', owned)).toBe('tag(PvP)|');
 
-  // A team is offered with its league, which tells two of one name apart, and written as it is shown.
-  expect(offeredAt('team(bub|', owned).map((row) => row.label)).toEqual([
-    'Great League · Bubbles',
-    'Ultra League · Bubbles',
-  ]);
-  expect(take('team(great|)', 'Great League · Bubbles', owned)).toBe('team(Great League · Bubbles)|');
-  expect(read('team(Great League · Bubbles)').error).toBeNull();
-
-  // One named in emoji alone is offered without its league, which is all the atom would read of its title.
-  expect(take('team(|)', '🔥', owned)).toBe('team(🔥)|');
-
-  // In quotes a team is found by its name alone as well, so one in no known league does not find itself alone.
-  expect(everyAt('team(bub|', { team: ['Bubbles', 'Great League · Bubbles'] }).map((row) => row.label)).toEqual([
-    'Bubbles',
-    'Great League · Bubbles',
-  ]);
-
   // All of them before anything is typed; then those starting with what was, ahead of those that hold it.
   expect(offeredAt('costume(|', owned).map((row) => row.label)).toEqual(['Holiday 2022', 'GO Fest 2026 Cap Red']);
   expect(offeredAt('costume(2026|', owned).map((row) => row.label)).toEqual(['GO Fest 2026 Cap Red']);
@@ -848,7 +803,6 @@ test('the atoms that look for a costume, a form, a nickname, a tag, a team, an e
     form: null,
     nickname: null,
     tags: [],
-    teams: [],
     events: [],
     ball: null,
     backgroundName: null,
@@ -922,10 +876,9 @@ test('with no export open, the atoms are offered every costume, form, ball and b
   expect(possible(DATA, read('pikachu').tree).background).toEqual(owned.background);
   expect(labels('background(barcelona|)')).toEqual(['Barcelona City Safari 2023']);
 
-  // Only an export names nicknames, tags, teams and events, and the costumes and forms wait for the game master.
+  // Only an export names nicknames, tags and events, and the costumes and forms wait for the game master.
   expect(labels('nickname(|')).toEqual([]);
   expect(labels('tag(|')).toEqual([]);
-  expect(labels('team(|')).toEqual([]);
   expect(labels('event(|')).toEqual([]);
   expect(possible(null)).toEqual({ costume: [], form: [], shown: new Map(), ball: owned.ball, background: [] });
 });
@@ -2489,7 +2442,7 @@ test('every row for a name of nothing but signs finds it, and one in quotes find
 });
 
 test('two nicknames that differ only by a quote at their end are one name in an export', () => {
-  const blank = { costume: null, form: null, tags: [], teams: [], events: [], ball: null, backgroundName: null };
+  const blank = { costume: null, form: null, tags: [], events: [], ball: null, backgroundName: null };
   const owned = ownedBy(
     ['"Ace', '"Ace"', 'ace', '"Ace" Jr'].map((nickname) => ({ ...blank, nickname })) as unknown as Parameters<
       typeof ownedBy

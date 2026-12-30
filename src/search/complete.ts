@@ -10,18 +10,18 @@
  * row said beside it rather than over a run of them: headings over a list that is a handful of rows long were most of
  * what there was to read. A kind is among them where the word starts one in its name, and opens its rows as well. And a
  * caret between an atom's brackets is offered values for it: the species for `species(…)` and `family(…)`, and the
- * costumes, forms, nicknames, tags, battle teams, events, balls and backgrounds of the reader's own export for the
- * eight atoms that look for those. Where the rest of the query has to hold as well, those come from the Pokémon it
- * finds, so `species(unown) & form(` is offered Unown's letters and no other form (`restOf`). With no export open, the
- * costumes and forms the game master has are offered in their place, narrowed the same way where it can say which a
- * part of the query rules out, and every ball and background (`possible`).
+ * costumes, forms, nicknames, tags, events, balls and backgrounds of the reader's own export for the seven atoms that
+ * look for those. Where the rest of the query has to hold as well, those come from the Pokémon it finds, so
+ * `species(unown) & form(` is offered Unown's letters and no other form (`restOf`). With no export open, the costumes
+ * and forms the game master has are offered in their place, narrowed the same way where it can say which a part of the
+ * query rules out, and every ball and background (`possible`).
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
  * an empty atom, every named level by its own word and the move slots — with the species list and the filters, costumes
  * and forms by name behind them, or the open export's tags where the word starts with a `#`.
  */
 
-import { ATOMS, inLine, isAtomName, NATIVE, quoted, teamTitle, type Answer } from './atoms.js';
+import { ATOMS, inLine, isAtomName, NATIVE, quoted, type Answer } from './atoms.js';
 import { titleSpellings, wornSpellings, wornTitles } from './costumes.js';
 import {
   among,
@@ -117,9 +117,9 @@ const LIMIT = 8;
 
 /**
  * How many nicknames and species an atom's brackets are offered: typing on narrows both, and an export can hold
- * hundreds of nicknames and the dex holds a thousand species. The costumes, forms, tags, teams, events and balls are
- * offered all, the list being the only place a reader sees which of them their export holds, and the rarest, which they
- * are least able to recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
+ * hundreds of nicknames and the dex holds a thousand species. The costumes, forms, tags, events and balls are offered
+ * all, the list being the only place a reader sees which of them their export holds, and the rarest, which they are
+ * least able to recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
  */
 const MANY = 50;
 
@@ -285,8 +285,8 @@ const UNFINISHED: ReadonlyMap<string, string> = new Map([
  * Where each atom's row is filed: under the id of the category in `terms.js` it reads with, or a kind of its own. An
  * atom sits with what a reader looking for it would open, whether the game can take it or not: `family(…)` and
  * `species(…)` with Evolution, `costume(…)` beside the game's `costume` in Status, the IVs and the level with the
- * ranges the game has for the same numbers, and the counts it has none for beside them, and what the export says of a
- * catch under Origin. `filter(…)` is no search of its own, so it is a kind apart.
+ * ranges the game has for the same numbers, and what the export says of a catch under Origin. `filter(…)` is no search
+ * of its own, so it is a kind apart.
  */
 const ATOM_KINDS: Readonly<Record<string, string>> = {
   species: 'evolution',
@@ -300,10 +300,6 @@ const ATOM_KINDS: Readonly<Record<string, string>> = {
   attack: RANGES_KIND,
   defense: RANGES_KIND,
   stamina: RANGES_KIND,
-  powerups: RANGES_KIND,
-  walked: RANGES_KIND,
-  battles: RANGES_KIND,
-  team: 'kept',
   caught: 'origin',
   event: 'origin',
   ball: 'origin',
@@ -632,10 +628,10 @@ const called = (sought: string, owned: Owned): { row: Completion; leads: boolean
 
 /**
  * The names an atom's value can be completed from, beyond the species the dex always has: the costumes, forms,
- * nicknames, tags, battle teams, events, balls and backgrounds in the reader's export, by the atom that looks for each,
- * the ones on the most Pokémon first, and the filters' names under `filter`, which the page adds as it has no export to
- * come from. Where the rest of the query narrows an atom, the species of the Pokémon it finds are under `species`, in
- * place of the dex.
+ * nicknames, tags, events, balls and backgrounds in the reader's export, by the atom that looks for each, the ones on
+ * the most Pokémon first, and the filters' names under `filter`, which the page adds as it has no export to come from.
+ * Where the rest of the query narrows an atom, the species of the Pokémon it finds are under `species`, in place of the
+ * dex.
  */
 export interface Owned {
   readonly species?: readonly string[];
@@ -643,7 +639,6 @@ export interface Owned {
   readonly form?: readonly string[];
   readonly nickname?: readonly string[];
   readonly tag?: readonly string[];
-  readonly team?: readonly string[];
   readonly event?: readonly string[];
   readonly ball?: readonly string[];
   readonly background?: readonly string[];
@@ -718,10 +713,6 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
   shown: shownBy(rows),
   nickname: tally(rows.flatMap((row) => (row.nickname ? [row.nickname] : []))),
   tag: tally(rows.flatMap((row) => row.tags)),
-
-  // Each team by its title, but one named in signs alone by its name, since its title folds to the league, so
-  // `Great League · 🔥` would find every Great League team.
-  team: tally(rows.flatMap((row) => row.teams.map((team) => (fold(team.name) === '' ? team.name : teamTitle(team))))),
 
   // Each event by its event title, which finds it as its key does, and two keys titled alike are one name.
   event: tally(rows.flatMap((row) => row.events.map(eventTitle))),
@@ -930,8 +921,8 @@ function allowing(rest: Node, guises: readonly Guise[]) {
  * What an atom's value is offered from while no export is open: the costumes and forms of the guises the rest of the
  * query allows, in alphabetical order, every ball, Poké Ball first, and every background the game master names, which
  * the rest of the query never narrows, as a guise has no background. Where the rest rules a species out, the species
- * it allows as well, in dex order, in place of the whole dex. Nothing for nicknames, tags, teams and events, which only
- * an export can name, nor for costumes, forms and backgrounds until the game master has loaded.
+ * it allows as well, in dex order, in place of the whole dex. Nothing for nicknames, tags and events, which only an
+ * export can name, nor for costumes, forms and backgrounds until the game master has loaded.
  */
 export function possible(data: GameData | null, rest: Node | null = null): Owned {
   const every = data === null ? [] : guisesOf(data);
@@ -978,8 +969,7 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
  *
  * `findsAlone` is whether the value in quotes finds no other, without which an exact row would not find what it says.
  * An exact value is compared as `same` compares one, its signs, spaces and accents folded away, so `"Ace%"` finds
- * `~Ace%` as well. A tag is compared as written, so in quotes it finds itself alone. A team is found by its name
- * without its league too, so a `Bulky` in no known league does not find itself alone beside `Great League · Bulky`.
+ * `~Ace%` as well. A tag is compared as written, so in quotes it finds itself alone.
  *
  * Most species find no other, so `findsMore` walks all thousand of them for each row offered, on every key typed. The
  * names are therefore folded ahead of the checks, and `sameValue`, which is slower still, is asked only of a name the
@@ -1002,9 +992,7 @@ function findingAmong(atom: string, names: readonly string[]) {
       ? [...spellingsOf(name), ...otherNamesOf(name)]
       : atom === 'costume'
         ? titleSpellings(name)
-        : atom === 'team'
-          ? [name, name.replace(/^.*? · /u, '')]
-          : [name];
+        : [name];
   const all = names.map((name) => ({ name, texts: spellings(name).flatMap(reads) }));
 
   // What two names or more fold to. Not nothing, as names of signs alone are compared as typed.

@@ -276,16 +276,9 @@ function spanOf(pattern: RegExp, value: string, what: string): Span {
   return { from, to };
 }
 
-/** A number range with no top, as a count of battles is. */
+/** A number range. */
 export const numberRange = (value: string): Span =>
-  spanOf(NUMBERS, value, 'a whole number or a range of them, such as `40-45` or `40..`');
-
-numberRange.help = 'Type a whole number between the brackets, or a span such as `10-20`. `1-` is 1 or more.';
-
-/** A number range in kilometres, which its help says and a reader would otherwise have to guess. */
-export const kilometreRange: Kind<Span> = Object.assign((value: string) => numberRange(value), {
-  help: 'Type whole kilometres between the brackets, or a span such as `10-20`. `100-` is 100 km or more.',
-});
+  spanOf(NUMBERS, value, 'a number or a range of them, such as `40-45` or `40..`');
 
 /**
  * A number range whose ends go no higher than `most`, as one IV's 15 or a total's 45, which `what` names in the

@@ -1,10 +1,10 @@
 /**
- * Function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, `family(…)`, the IVs, `level(…)`, the counts of
- * what was put into a Pokémon, `team(…)`, `caught(…)`, `event(…)`, `ball(…)`, `background(…)` and whatever `atoms.ts`
- * grows to carry. The three things worth pinning are that the parser reads the atom exactly where it is meant to (and
- * leaves `(` grouping everywhere else), that the judge answers the row against the registered judge function, and that
- * `clauses.js` lists the atom in its `localOnly` field so the page knows to disable Copy — three ends of the same wire,
- * which is why they sit in one file rather than threaded through three.
+ * Function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, `family(…)`, the IVs, `level(…)`, `caught(…)`,
+ * `event(…)`, `ball(…)`, `background(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are
+ * that the parser reads the atom exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge
+ * answers the row against the registered judge function, and that `clauses.js` lists the atom in its `localOnly` field
+ * so the page knows to disable Copy — three ends of the same wire, which is why they sit in one file rather than
+ * threaded through three.
  */
 
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -950,7 +950,7 @@ test('an IV value past what the stat can hold is refused with the range it has',
 });
 
 test('an IV value that is no number range is refused as one', () => {
-  expect(refusedFor('iv(high)')).toBe('`high` is not a whole number or a range of them, such as `40-45` or `40..`');
+  expect(refusedFor('iv(high)')).toBe('`high` is not a number or a range of them, such as `40-45` or `40..`');
   expect(refusedFor('attack(1-0)')).toBe('`1-0` runs backwards. Try `0-1`');
   expect(refusedFor('iv(44,45)')).toBe('`iv(…)` takes one value. Try `iv(44),iv(45)`');
 });
@@ -1030,92 +1030,6 @@ test('`level(…)` turns Copy off and comes back through a link and the box as t
 
   // Not `candyxl`, which leaves out a Best Buddy at 40 that this reads at 41 while it is out.
   expect(clausesOf(treeOf('level(40.5-)')).localOnly).toEqual(['level(40.5-)']);
-});
-
-test('`powerups(…)`, `walked(…)` and `battles(…)` each hold their own count, with no top', () => {
-  // Each count different, so an atom reading the wrong one fails.
-  const row: Row = {
-    ...byForm('CharmanderNormal'),
-    powerUps: 40,
-    walkedKm: 240,
-    buddyCandy: 47,
-    battles: { total: 2750, won: 1480 },
-  };
-
-  for (const [name, count] of [
-    ['powerups', 40],
-    ['walked', 240],
-    ['battles', 2750],
-  ] as const) {
-    expect(judged(name, `${count}`, row)).toBe(true);
-    expect(judged(name, `${count}-`, row)).toBe(true);
-    expect(judged(name, `1..${count}`, row)).toBe(true);
-    expect(judged(name, `${count + 1}-`, row)).toBe(false);
-    expect(judged(name, `-${count - 1}`, row)).toBe(false);
-
-    // The export gives the plain Charmander none of the three, and nothing of zero is lost to a falsy check.
-    expect(judged(name, '1-', byForm('CharmanderNormal'))).toBe(false);
-    expect(judged(name, '0', byForm('CharmanderNormal'))).toBe(true);
-  }
-
-  // The fixture's Alolan Marowak has walked 4.2 km.
-  expect(judged('walked', '4', byForm('MarowakAlola'))).toBe(true);
-  expect(judged('walked', '5-', byForm('MarowakAlola'))).toBe(false);
-});
-
-test('`powerups(…)`, `walked(…)` and `battles(…)` refuse a value that is no span of whole numbers', () => {
-  expect(refusedFor('walked(4.2)')).toBe('`4.2` is not a whole number or a range of them, such as `40-45` or `40..`');
-  expect(refusedFor('battles(50-20)')).toBe('`50-20` runs backwards. Try `20-50`');
-  expect(refusedFor('powerups()')).toBe('`powerups(…)` needs a value between its brackets');
-  expect(refusedFor('powerups(1,2)')).toBe('`powerups(…)` takes one value. Try `powerups(1),powerups(2)`');
-});
-
-/** The plain Charmander on the battle teams given. */
-const onTeams = (...teams: Row['teams']): Row => ({ ...byForm('CharmanderNormal'), teams });
-
-test('`team(…)` finds any of the teams a Pokémon is on, by part of its league or its name', () => {
-  const row = onTeams({ league: 'Great League', name: 'Bubble: Squad' }, { league: null, name: 'Unnamed' });
-
-  for (const value of ['great', 'BUBBLE', 'great league · bubble', 'squad', 'unnamed', '"bubble squad"', '"unnamed"']) {
-    expect(judged('team', value, row), value).toBe(true);
-  }
-
-  // The title the Search box offers is a whole name too, and a league alone is not.
-  expect(judged('team', '"Great League · Bubble Squad"', row)).toBe(true);
-  expect(judged('team', '"great league"', row)).toBe(false);
-  expect(judged('team', '"bubble"', row)).toBe(false);
-
-  // Signs alone are looked for as they are, and are not read as in every name.
-  expect(judged('team', '🔥', onTeams({ league: 'Great League', name: '🔥' }))).toBe(true);
-  expect(judged('team', '🔥', row)).toBe(false);
-
-  expect(judged('team', 'ultra', row)).toBe(false);
-  expect(judged('team', 'great', onTeams())).toBe(false);
-});
-
-test('`team()` finds a Pokémon on any team and `!team()` one on none', () => {
-  const on = onTeams({ league: 'Great League', name: 'Bubbles' });
-
-  expect(JUDGE(treeOf('team()'), on)).toBe('yes');
-  expect(JUDGE(treeOf('team()'), onTeams())).toBe('no');
-  expect(JUDGE(treeOf('!team()'), on)).toBe('no');
-  expect(JUDGE(treeOf('!team()'), onTeams())).toBe('yes');
-});
-
-test('what was put into a Pokémon turns Copy off and comes back through a link and the box as typed', () => {
-  const tree = treeOf('(powerups(20-),walked(1..99),battles(-5),team(),team(great league))&!team(bubbles)&!#');
-  const { clauses, localOnly } = clausesOf(tree);
-
-  expect(localOnly).toEqual([
-    'powerups(20-)',
-    'walked(1..99)',
-    'battles(-5)',
-    'team()',
-    'team(great league)',
-    'team(bubbles)',
-  ]);
-  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
-  expect(read(clauses.join('&')).tree).toEqual(tree);
 });
 
 /**
