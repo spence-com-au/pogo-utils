@@ -538,19 +538,24 @@ Pokémon that agrees on each field picked — with how many it holds in a badge 
 and costume counts how many of each variant a search found. Pressing a card opens its group as ordinary cards, and **←
 All groups** or the browser's Back returns to the groups.
 
-The fields are the ones a Pokémon has exactly one value of — family, species, form, costume, shiny, gender, size, shadow
-or purified, Dynamax or Gigantamax, lucky and background — which is what keeps a Pokémon out of two groups at once, and
-why tags and types are not among them. [`src/search/groups.ts`](src/search/groups.ts) builds the groups and says what
-each card reads: an ordinary value says nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless
-nothing else would be said; a family reads `Pikachu family`, and nothing beside the species, which already says it; a
-costume the export gives by a number newer than the game data's is grouped as every name it could be, apart from each of
-them, and reads `Unknown costume` where those are more than four or fewer than two; a form the game data does not know,
-which is most often a new costume, reads `Unknown form` and `Unknown costume`; and the picture is drawn from the grouped
-fields alone, so a group not split by shiny is drawn in its ordinary colours, and one not split by form as its species,
-in the picture the Pokédex draws it in. A card never shows a species its group does not hold: a family is drawn as the
-species it is named after where it holds one, or else as the first in the Pokédex that it does, and any other group of
-more than one species draws none. Where every Pokémon the search finds is shiny, lucky, shadow, purified, Dynamax or
-Gigantamax, or has the same background, the groups are drawn so all the same.
+The fields are the ones a Pokémon has exactly one value of — family, species, form, region, costume, shiny, gender,
+size, shadow or purified, Dynamax or Gigantamax, lucky, stars, year caught and background — which is what keeps a
+Pokémon out of two groups at once, and why tags and types are not among them. Stars and year caught go by the game's
+search, so a group holds what `0*` or `year2020` finds. A regional form is in the region it is named for and any other
+Pokémon in the one its species is from, so Hisuian Decidueye is in Hisui alone, though the game finds it under `alola`
+too. Meltan and Melmetal, which no region's search finds, are in none.
+
+[`src/search/groups.ts`](src/search/groups.ts) builds the groups and says what each card reads: an ordinary value says
+nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless nothing else would be said; a family reads
+`Pikachu family`, and nothing beside the species, which already says it; a costume the export gives by a number newer
+than the game data's is grouped as every name it could be, apart from each of them, and reads `Unknown costume` where
+those are more than four or fewer than two; a form the game data does not know, which is most often a new costume, reads
+`Unknown form`, `Unknown costume` and `Unknown region`; and the picture is drawn from the grouped fields alone, so a
+group not split by shiny is drawn in its ordinary colours, and one not split by form or region as its species, in the
+picture the Pokédex draws it in. A card never shows a species its group does not hold: a family is drawn as the species
+it is named after where it holds one, or else as the first in the Pokédex that it does, and any other group of more than
+one species draws none. Where every Pokémon the search finds is shiny, lucky, shadow, purified, Dynamax or Gigantamax,
+or has the same background, the groups are drawn so all the same.
 
 The game gives some costumes and backgrounds one name, as GO Wild Area 2026. Where a group of each would read the same,
 the background's reads `GO Wild Area 2026 background`.
@@ -576,10 +581,10 @@ Count puts each species' most common variant first. An open group shows only the
 by, so never **Count**, nor **Pokédex** where they are all one species, and Recent where that leaves none. The others
 keep their places in the sort for when the reader goes back to the groups. A group of one Pokémon has no sort to show.
 **Count** goes once no field is ticked, and is back if another is ticked before the Group list shuts. Groups the sort
-leaves level, as **Pokédex** leaves Raichu and Alolan Raichu, go by form, costume and background in turn, none first and
-then A to Z. A built-in filter can name a grouping and a sort of its own. All Pokémon is only that: every Pokémon
-grouped by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order.
-The sort used to be kept in storage under `search:sort`, and the page clears that key.
+leaves level, as **Pokédex** leaves Raichu and Alolan Raichu, go by form, costume, background, region and stars in turn,
+none first and then A to Z. A built-in filter can name a grouping and a sort of its own. All Pokémon is only that: every
+Pokémon grouped by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex
+order. The sort used to be kept in storage under `search:sort`, and the page clears that key.
 
 **Save picture** downloads the cards as one PNG, to send to someone the list is for: `#remote trade` shows them every
 Pokémon you have marked for a Remote Trade. It holds what the page lists, in the same order: the Pokémon, an open

@@ -10,13 +10,18 @@
  * names them, as `No costume` does when the costume is the one field picked. A value the export cannot settle is a
  * group of its own rather than a guess: a costume numbered past the vended `costumes` table, which could be any the
  * species has had, is grouped under all of them and reads them out as one choice, or as `Unknown costume` where they
- * are too many. A form the game data does not know is an `Unknown form` and, as it may be a costume, an `Unknown
- * costume` too. Where the game gives a costume and a background one name, the background's group says it is one.
+ * are too many. A form the game data does not know is an `Unknown form` and, as it may be a costume or a regional form,
+ * an `Unknown costume` and in an `Unknown region` too. Where the game gives a costume and a background one name, the
+ * background's group says it is one.
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { formTitle, formWords } from '../pokemon/forms.js';
+import { regionIn, UNIDENTIFIED } from '../pokemon/generations.js';
+import { titleise } from '../pokemon/names.js';
+import { regionOf } from '../pokemon/regions.js';
 import { maybeCostumed, wornTitles } from './costumes.js';
+import { starsOf, yearOf } from './judge.js';
 import { compare, sorted, withForm } from './results.js';
 import type { GroupField, SortKey } from './view.js';
 
@@ -78,6 +83,24 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
     const words = formWords(row.species, row.form);
 
     return { key: words, word: said(formTitle(row.species, row.form), words) };
+  },
+
+  /*
+   * The region a regional form is named for, or else the one its species is from. So Hisuian Decidueye is in Hisui
+   * alone, where searches for `alola` and `hisui` both find it. Meltan and Melmetal are in none, as no region's search
+   * finds them.
+   */
+  region: ({ dex, form, unknownForm }) => {
+    const region = dex === null || unknownForm ? null : (regionOf(form) ?? regionIn(dex));
+
+    switch (region) {
+      case null:
+        return unknown('region');
+      case UNIDENTIFIED.region:
+        return ordinary('No region');
+      default:
+        return { key: region.toLowerCase(), word: said(titleise(region)) };
+    }
   },
 
   /*
@@ -152,6 +175,19 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
   },
 
   lucky: (row) => flag(row.lucky, 'Lucky', 'Not lucky'),
+
+  stars: (row) => {
+    const stars = starsOf(row);
+
+    return { key: String(stars), word: said(`${stars} ★`, stars === 1 ? '1 star' : `${stars} stars`) };
+  },
+
+  // The search's year, which is UTC's, so each group holds what a search for its year finds.
+  year: (row) => {
+    const year = String(yearOf(row));
+
+    return { key: year, word: said(year) };
+  },
 
   /*
    * By which background it shows, each its own group under its name, which the game data gives one card alone, so a
@@ -233,17 +269,18 @@ const nameOf = ({ rows: [row], label }: ResultsGroup, fields: readonly GroupFiel
 const fromAToZ = (one: string, two: string) => one.localeCompare(two, undefined, { numeric: true });
 
 /**
- * The fields that order the groups the sort leaves level, as Pokédex leaves the 28 letters of Unown. Shiny is not among
- * them, as it would part a shiny from the ordinary one of its look.
+ * The fields that order the groups the sort leaves level, as Pokédex leaves the 28 letters of Unown, the first first.
+ * Shiny is not among them, as it would part a shiny from the ordinary one of its look, and nor is the year, which goes
+ * newest first as the groups do anyway.
  */
-const VARIANTS: readonly GroupField[] = ['form', 'costume', 'background'];
+const VARIANTS: readonly GroupField[] = ['form', 'costume', 'background', 'region', 'stars'];
 
 /**
- * Puts two groups in order by what each of `fields` that `VARIANTS` names says on their cards, in turn: the ordinary
- * value, which says nothing, first and then from A to Z.
+ * Puts two groups in order by what each of `VARIANTS` that is in `fields` says on their cards, in turn: the ordinary
+ * value, which says nothing, first and then from A to Z, or from no stars to four.
  */
 function compareVariants(fields: readonly GroupField[]) {
-  const picked = fields.filter((field) => VARIANTS.includes(field));
+  const picked = VARIANTS.filter((field) => fields.includes(field));
   const wordOf = ({ rows: [row] }: ResultsGroup, field: GroupField) => VALUES[field](row).word?.text ?? '';
 
   return (one: ResultsGroup, two: ResultsGroup) =>
@@ -299,9 +336,10 @@ function toldApart(groups: readonly ResultsGroup[]): ResultsGroup[] {
  * `rows` in groups by `fields`, in the order `sort` puts them. A group stands where its first Pokémon would under that
  * order, so Pokédex puts them in dex order and Recent puts the newest catch's group first; Name goes by what each group
  * is called, never by a nickname; Count puts the biggest group first, in its place among the keys, so Pokédex then
- * Count puts each species' most common variant first. Groups the sort leaves level go by form, costume and background,
- * the ordinary one first and then from A to Z, whichever way the sort runs, and after that newest catch first. Inside a
- * group the Pokémon keep the order, by nickname under Name, and Count leaves them to the keys after it.
+ * Count puts each species' most common variant first. Groups the sort leaves level go by form, costume, background,
+ * region and stars, the ordinary one first and then from A to Z, whichever way the sort runs, and after that newest
+ * catch first. Inside a group the Pokémon keep the order, by nickname under Name, and Count leaves them to the keys
+ * after it.
  */
 export function groupsOf(
   rows: readonly Row[],
@@ -374,19 +412,20 @@ const kinOf = (rows: ResultsGroup['rows']) =>
  * share taken off, so the picture shows what the group has in common. A group of Pikachu not drawn by shiny is in its
  * ordinary colours even when a shiny one sorts first, one not grouped by costume wears none, and one not grouped by
  * gender is drawn as the male where the female looks different. One grouped by gender keeps a form that is the gender,
- * as the female's of Frillish is, since the whole group has it. One in a costume keeps the form wearing it, since some
- * costumes are only drawn on a form, as Ponyta's of 2021 is on the Galarian one. So Pumpkaboo of several sizes are
- * drawn in the first's.
+ * as the female's of Frillish is, since the whole group has it, and one grouped by region keeps a regional form. One in
+ * a costume keeps the form wearing it, since some costumes are only drawn on a form, as Ponyta's of 2021 is on the
+ * Galarian one. So Pumpkaboo of several sizes are drawn in the first's.
  */
 export function sampleOf({ rows }: ResultsGroup, fields: readonly GroupField[]): Row {
   const has = (field: GroupField) => fields.includes(field);
   const first = has('family') ? kinOf(rows) : rows[0];
   const dressed = has('costume') && first.costume?.length === 1;
   const gendered = has('gender') && first.form?.toLowerCase() === first.gender;
+  const regional = has('region') && regionOf(first.form) !== null;
 
   return {
     ...first,
-    form: has('form') || dressed || gendered ? first.form : null,
+    form: has('form') || dressed || gendered || regional ? first.form : null,
     costume: has('costume') ? first.costume : [],
     shiny: has('shiny') && first.shiny,
     gender: has('gender') ? first.gender : null,
