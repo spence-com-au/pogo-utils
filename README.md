@@ -437,19 +437,19 @@ rest — each opening its own rows, which is how a reader who does not know what
 kind's name offers it as well.
 
 Between an atom's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
-and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one
-on the most Pokémon first. With no export open, `costume(…)` and `form(…)` are offered the names in the game master,
-fetched once the box opens, and `ball(…)` every ball; nicknames, tags and events wait for an export. The rest of the
-query narrows them where it asks for a species, a form, a costume, a family or a dex number, so `pikachu & costume(` is
-offered Pikachu's costumes; a part the game master cannot answer, such as `shiny`, narrows nothing. A costume is offered
-by its title from [`src/search/costumes.ts`](src/search/costumes.ts), as `Clone` for the game master's `Copy 2019`,
-which is what the results show too, and `costume(…)` finds it by either name. A form is offered by its title from
-[`src/pokemon/forms.ts`](src/pokemon/forms.ts) in the same way, as `Hero of Many Battles` for Zacian's `Hero`, and
-`form(…)` also finds it by its name on the Pokédex page, as `plant cloak` finds Burmy's `Plant`. An event is offered by
-the game's own key for it with its underscores as spaces, as in `community day snivy event name`, since the game's
-English names cover only the older events. An atom with nothing to offer, such as `iv(…)`, says what goes there instead.
-An empty atom is not refused while the caret is still between its brackets, so taking an atom's row leaves time to type
-its value.
+and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `team(…)`, `event(…)` and `ball(…)` the names in the open
+export, the one on the most Pokémon first. With no export open, `costume(…)` and `form(…)` are offered the names in the
+game master, fetched once the box opens, and `ball(…)` every ball; nicknames, tags, battle teams and events wait for an
+export. The rest of the query narrows them where it asks for a species, a form, a costume, a family or a dex number, so
+`pikachu & costume(` is offered Pikachu's costumes; a part the game master cannot answer, such as `shiny`, narrows
+nothing. A costume is offered by its title from [`src/search/costumes.ts`](src/search/costumes.ts), as `Clone` for the
+game master's `Copy 2019`, which is what the results show too, and `costume(…)` finds it by either name. A form is
+offered by its title from [`src/pokemon/forms.ts`](src/pokemon/forms.ts) in the same way, as `Hero of Many Battles` for
+Zacian's `Hero`, and `form(…)` also finds it by its name on the Pokédex page, as `plant cloak` finds Burmy's `Plant`. An
+event is offered by the game's own key for it with its underscores as spaces, as in `community day snivy event name`,
+since the game's English names cover only the older events. An atom with nothing to offer, such as `iv(…)`, says what
+goes there instead. An empty atom is not refused while the caret is still between its brackets, so taking an atom's row
+leaves time to type its value.
 
 The `?` beside Copy and Save opens **How to write a search**, [`src/pages/search-help.tsx`](src/pages/search-help.tsx):
 the operators, the spans, the `+ @ # < >` marks and what a bare word matches, then every atom in `ATOMS` with its
@@ -489,8 +489,8 @@ function from [`src/search/atoms.ts`](src/search/atoms.ts) written `name(value)`
 `costume(go fest 2026)`, `form(alola)` — and asks the export what in-game search cannot spell; a `(` anywhere else still
 groups. An atom holds one value, so `, & | ! ; :` inside one is refused with the outside form suggested, as in
 `costume(a),costume(b)`, and _and_, _or_ and _not_ stay outside the brackets. An empty atom is refused, but for
-`nickname()`, which is any nickname, so `!nickname()` finds the Pokémon never given one. A span is no atom, so
-`cp(1500-2500)` is refused with `cp1500-2500` suggested. Each atom reads its value as a kind from
+`nickname()`, which is any nickname, so `!nickname()` finds the Pokémon never given one, and `team()`, any battle team.
+A span is no atom, so `cp(1500-2500)` is refused with `cp1500-2500` suggested. Each atom reads its value as a kind from
 [`src/search/kinds.ts`](src/search/kinds.ts) — part of a name, the start of one, a number range, a level range taking
 halves such as `level(20.5-)` or a date range — so a malformed value is refused as the query is read rather than judged
 unsure. Where the game has a term that finds exactly the same Pokémon, Copy writes that term instead — `iv(45)` is `4*`

@@ -153,6 +153,16 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
     ].map(({ slots, slotTypes }) => ({ slots, slotTypes })),
   () => [{ iv: { attack: 15, defense: 15, stamina: 15 } }, { iv: { attack: 0, defense: 0, stamina: 0 } }],
   () => [{ caught: NOW - HOUR }],
+  () => [
+    { powerUps: 40, walkedKm: 240, buddyCandy: 47, battles: { total: 9, won: 4 } },
+    { teams: [{ league: 'Great League', name: 'Bubbles' }] },
+    {
+      teams: [
+        { league: 'Great League', name: 'Bubbles' },
+        { league: null, name: 'Unnamed' },
+      ],
+    },
+  ],
 ];
 
 /** A Pokémon asked, and what was changed to make it, for a failure to name. */

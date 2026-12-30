@@ -100,6 +100,9 @@ test('a number range is read in every spelling it takes', () => {
   expect(numberRange('..40')).toEqual({ from: null, to: 40 });
   expect(numberRange('0')).toEqual({ from: 0, to: 0 });
   expect(numberRange('15-15')).toEqual({ from: 15, to: 15 });
+
+  // No top, unlike an IV's.
+  expect(numberRange('2750-')).toEqual({ from: 2750, to: null });
 });
 
 test('a number range that runs backwards or holds no number is refused', () => {
@@ -110,7 +113,7 @@ test('a number range that runs backwards or holds no number is refused', () => {
 
   for (const value of ['abc', '-', '..', '4.5', '40...45', '40--45', '40-45-', '40 - 45', '+40', '40-..45']) {
     expect(refusal(numberRange, value)).toBe(
-      `\`${value}\` is not a number or a range of them, such as \`40-45\` or \`40..\``,
+      `\`${value}\` is not a whole number or a range of them, such as \`40-45\` or \`40..\``,
     );
   }
 });
@@ -129,7 +132,7 @@ test('a number range with a top refuses an end past it, giving the range', () =>
   }
 
   // A value that is no range at all, or one backwards, is refused for that before its ends are looked at.
-  expect(refusal(iv, 'abc')).toMatch(/is not a number or a range/);
+  expect(refusal(iv, 'abc')).toMatch(/is not a whole number or a range/);
   expect(refusal(iv, '20-16')).toBe('`20-16` runs backwards. Try `16-20`');
 });
 

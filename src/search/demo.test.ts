@@ -50,3 +50,16 @@ test('every search the page offers and can answer finds one of them', () => {
 test('the game data knows all of every one, so none looks broken to a reader trying the site', () => {
   expect(ROWS.filter(isUnknown).map((row) => shownName(row))).toEqual([]);
 });
+
+test('the power-ups of every one neither traded nor purified are the half levels it has gained', () => {
+  // With nothing added to its multiplier, each is at the level it was caught at.
+  const pokemons = EXPORT.pokemons.map((mon) => ({ ...mon, additionalCpMultiplier: 0, preBoostedCp: 0 }));
+  const caughtAt = new Map(rowsOf({ ...EXPORT, pokemons }, DATA).map(({ id, level }) => [id, level]));
+
+  const wrong = ROWS.filter(
+    ({ id, tradedAt, purified, powerUps, unboostedLevel }) =>
+      tradedAt === null && !purified && powerUps !== (unboostedLevel - (caughtAt.get(id) ?? 0)) * 2,
+  );
+
+  expect(wrong.map(({ id }) => id)).toEqual([]);
+});
