@@ -103,18 +103,22 @@ async function serve(): Promise<string> {
   });
 }
 
-/** Hold the demo phone through the phone button, and wait for its Pokémon to be read before closing the panel. */
+/**
+ * Hold the demo phone through the phone button, and wait for its Pokémon to be read before closing the panel. Each
+ * press is dispatched rather than made with the pointer, which cannot reach the top bar behind a dialog the address
+ * opened, as a species' does on the Pokédex.
+ */
 async function holdDemo(page: Page) {
   const toggle = page.locator('.menu.phone .menu-toggle');
 
-  await toggle.click();
-  await page.getByRole('button', { name: 'Try the demo phone' }).click();
+  await toggle.dispatchEvent('click');
+  await page.getByRole('button', { name: 'Try the demo phone' }).dispatchEvent('click');
   await page.getByRole('button', { name: 'Using the demo phone' }).waitFor({ timeout: WAIT });
   await page
     .locator('.menu.phone .menu-note')
     .filter({ hasText: /Pokémon, read/ })
     .waitFor({ timeout: WAIT });
-  await toggle.click();
+  await toggle.dispatchEvent('click');
 }
 
 /** Type `text` into the Search box and leave it, which reads it into pills as a reader's leaving it does. */
