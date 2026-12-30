@@ -660,8 +660,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       <header class="page">
         <h1 class="sr">Search Strings</h1>
         <p class="sub">
-          Build a search string for Pokémon GO's storage screen. Type a term or a Pokémon into the box and pick it from
-          the list.
+          Build a search string for Pokémon GO's storage screen, with the game set to English. Type a term or a Pokémon
+          into the box and pick it from the list.
         </p>
       </header>
 
