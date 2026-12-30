@@ -8,6 +8,7 @@ import { crop, decodePng, encodePng, type Image } from '../../core/png.mts';
 import { ocr } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { barOf, panelOf, phoneFavourites, pieces } from './saved.mts';
+import { Unnamed } from './unnamed.mts';
 import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
 
@@ -512,7 +513,10 @@ test.concurrent.each([
   const folded = (text: string) => write(text.normalize('NFD').replaceAll('\u0301', ''));
   const walk = phoneFavourites(device, { views, write: folded });
 
-  await expect(walk.save('shiny', 'Fée')).rejects.toThrow('shiny was saved but not named Fée');
+  const thrown = await walk.save('shiny', 'Fée').catch((error: unknown) => error);
+
+  expect(thrown).toBeInstanceOf(Unnamed);
+  expect(String(thrown)).toContain('shiny was saved but not named Fée');
   expect(showing()).toBe('rename');
 
   await walk.close();

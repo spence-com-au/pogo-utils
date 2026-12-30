@@ -16,6 +16,7 @@ import { treeOf } from '../testing/search.js';
 import { FakeStorage, installFakeStorage } from '../testing/storage.js';
 import type { GameFavourite } from '../tools/inventory/snapshot.mjs';
 import { phoneFavourites } from '../tools/search/saved.mjs';
+import { Unnamed } from '../tools/search/unnamed.mjs';
 import { SendToPhone } from './search-send.js';
 
 const mocks = vi.hoisted(() => ({
@@ -508,7 +509,10 @@ describe('what the game already has', () => {
     expect(dialog('sent').help).toMatch(/ The game had 4 favourite searches 2 days ago and keeps up to 12\.$/);
   });
 
-  /** Whether an export of a day `ago` days before the send, or after it below 0, says more than a send `to` a phone. */
+  /**
+   * Whether an export of a day `ago` days before a send of Apex `to` a phone, or after it below 0, says more than the
+   * send. It lists two favourites, where the send left Apex alone.
+   */
   async function takesOver(to: string, before: [GameFavourite[], number?] | null, after: [GameFavourite[], number?]) {
     if (before === null) {
       exported(null, null);
@@ -516,39 +520,84 @@ describe('what the game already has', () => {
       exported(to, ...before);
     }
 
-    await sent(to, [], [SPECIAL_KEY]);
+    await sent(to, [], [APEX_KEY]);
     exported(to, ...after);
 
-    const { help, rows } = dialog(to);
-    const by = rows['Special moves'] === HAS ? 'send' : 'export';
+    const count = / (\d) favourite search/.exec(dialog(to).help ?? '')?.[1];
 
-    expect(help).toMatch(by === 'send' ? /1 favourite search / : / 2 favourite searches /);
+    expect(count).toMatch(/^[12]$/);
 
-    return by === 'export';
+    return count === '2';
   }
 
-  test('an export of a later day than a send, or another of the same day, says more than the send', async () => {
-    const [then, since] = [others(1), others(2)];
+  test('an export of a later day than a send, or a new one listing what was sent, says more than the send', async () => {
+    const [then, since] = [others(1), [...others(1), APEX]];
 
-    expect(await takesOver('later', [then, 0], [since, -1])).toBe(true);
-    expect(await takesOver('later unseen', null, [since, -1])).toBe(true);
+    expect(await takesOver('later', [then, 0], [others(2), -1])).toBe(true);
+    expect(await takesOver('later unseen', null, [others(2), -1])).toBe(true);
     expect(await takesOver('later alike', [since, 0], [since, -1])).toBe(true);
     expect(await takesOver('same day', [then, 0], [since, 0])).toBe(true);
     expect(await takesOver('no day', [then], [since])).toBe(true);
+    expect(await takesOver('unseen', null, [since, 0])).toBe(true);
   });
 
   test('an export that can be from before a send does not take its place', async () => {
-    const [then, since] = [others(1), others(2)];
+    const [then, since] = [others(1), [...others(1), APEX]];
 
     expect(await takesOver('again', [since, 0], [structuredClone(since), 0])).toBe(false);
     expect(await takesOver('again with no day', [since], [structuredClone(since)])).toBe(false);
     expect(await takesOver('earlier', [then, 2], [since, 1])).toBe(false);
-    expect(await takesOver('unseen', null, [since, 0])).toBe(false);
-    expect(await takesOver('unseen with no day', null, [since])).toBe(false);
+    expect(await takesOver('without', [then, 0], [others(2), 0])).toBe(false);
+    expect(await takesOver('without with no day', [then], [others(2)])).toBe(false);
+    expect(await takesOver('unseen without', null, [others(2), 0])).toBe(false);
     expect(await takesOver('unseen earlier', null, [since, 1])).toBe(false);
 
     // The phone's calendar can be a day ahead of the browser's, which gets to that day with the same export to read.
     expect(await takesOver('ahead', [since, -1], [since, -1])).toBe(false);
+  });
+
+  test('an export from between two sends does not take the place of either', async () => {
+    exported('between', [NUNDO], 0);
+    await sent('between', [NUNDO.query], [APEX_KEY]);
+    await sent('between', [NUNDO.query, APEX.query], [SPECIAL_KEY]);
+    exported('between', [NUNDO, APEX], 0);
+
+    expect(dialog('between')).toMatchObject({
+      help: expect.stringMatching(/ The game has 3 favourite searches /),
+      rows: { 'Apex': HAS, 'Special moves': HAS },
+    });
+
+    // Nor does one from before the first, where the second only found there what the first added.
+    exported('before', [NUNDO], 0);
+    await sent('before', [], [APEX_KEY]);
+    await sent('before', [APEX.query], [APEX_KEY]);
+    exported('before', others(2), 0);
+    expect(dialog('before').rows.Apex).toBe(HAS);
+  });
+
+  test('a new export need not list what the last send only found in the game, or what had gone by then', async () => {
+    exported('found', [NUNDO], 0);
+    await sent('found', [NUNDO.query], [APEX_KEY]);
+    exported('found', [APEX], 0);
+    expect(dialog('found').help).toMatch(/ The game has 1 favourite search /);
+
+    await sent('gone', [], [SPECIAL_KEY]);
+    await sent('gone', [], [APEX_KEY]);
+    exported('gone', [APEX, ...others(2)], 0);
+    expect(dialog('gone').help).toMatch(/ The game has 3 favourite searches /);
+
+    // An older search of the same name, sent earlier and removed since, as the page says to.
+    exported('older', [NUNDO], 0);
+    await sent('older', [NUNDO.query], [ownKey('Big ones')], [mine('Big ones', 'xxl')]);
+    await sent('older', [NUNDO.query, 'xxl'], [ownKey('Big ones')], [mine('Big ones', 'xxl&shiny')]);
+    exported('older', [NUNDO, { name: 'Big ones', query: 'xxl&shiny' }], 0);
+    expect(dialog('older').help).toMatch(/ The game has 2 favourite searches /);
+  });
+
+  test('where a send added nothing, any new export says more', async () => {
+    await sent('nothing', [APEX.query, 'xxl'], [APEX_KEY]);
+    exported('nothing', [APEX], 0);
+    expect(dialog('nothing').help).toMatch(/ The game has 1 favourite search /);
   });
 
   test('what a send left does not come back once an export has taken its place', async () => {
@@ -587,6 +636,53 @@ describe('what the game already has', () => {
     expect(dialog('stopped')).toMatchObject({
       help: expect.stringMatching(/ The game has 1 favourite search and keeps up to 12\.$/),
       rows: { Apex: HAS, Nundo: undefined },
+    });
+  });
+
+  test('a send that could not name what it saved keeps it all the same', async () => {
+    vi.mocked(phoneFavourites).mockReturnValue({
+      read: async () => others(11).map(({ query }) => query),
+      save: () => Promise.reject(new Unnamed('saved but not named')),
+      close: async () => {},
+    });
+    exported('unnamed', others(11), 0);
+    send(dialog('unnamed', [NUNDO_KEY]).form, { type: 'submit', preventDefault() {} });
+    await vi.waitFor(() => expect(phoneStore.busy).toBe(0));
+
+    expect(dialog('unnamed', [TRADEABLE_KEY])).toMatchObject({
+      help: expect.stringMatching(/ The game has 12 favourite searches /),
+      note: expect.stringMatching(/^The game had no room for more\. Remove 1 /),
+      rows: { Nundo: HAS },
+    });
+
+    // It counts as added, so an export without it is from before it.
+    exported('unnamed', others(10), 0);
+    expect(dialog('unnamed').rows.Nundo).toBe(HAS);
+  });
+
+  test.each([
+    ['Nundo', 'Big'],
+    ['Big', 'Nundo'],
+  ])('a search the game has as both %s and %s keeps both names over a send', async (...names) => {
+    const phone = names.join();
+
+    exported(
+      phone,
+      names.map((name) => ({ name, query: 'xl' })),
+      0,
+    );
+    await sent(phone, ['xl', 'xl'], [APEX_KEY]);
+    expect(dialog(phone).rows.Nundo).toBe(NAMED);
+  });
+
+  test('an export read after a send gives the names to what the send found, even one from before it', async () => {
+    await sent('named', ['xl'], [APEX_KEY]);
+    expect(dialog('named').rows.Nundo).toBeUndefined();
+
+    exported('named', [{ name: 'Nundo', query: 'xl' }], 0);
+    expect(dialog('named')).toMatchObject({
+      help: expect.stringMatching(/ The game has 2 favourite searches /),
+      rows: { Apex: HAS, Nundo: NAMED },
     });
   });
 
