@@ -1749,7 +1749,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
            * stale legend.
            *
            * The reveals are the same chip, and buttons for the same reason: `aria-pressed` is what carries on or off to
-           * a reader who cannot see the dimming. Last in the row and so last in the tab order, the type chips being the
+           * a reader who cannot see the chip. Last in the row and so last in the tab order, the type chips being the
            * legend for all three views where these only widen a window.
            */}
           <div class="type-filters" role="group" aria-label="Filter events">
