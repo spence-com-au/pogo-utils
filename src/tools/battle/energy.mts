@@ -716,7 +716,7 @@ export interface Standing {
    */
   steps: { ours: number | undefined; theirs: number | undefined };
 
-  /** The opponent's energy, as `Energy` counts it, raised to `Energy.most` where that is more. */
+  /** The opponent's energy as `Energy` counts it, raised to `Energy.most` wherever that is known. */
   estimate: Estimate | null;
 
   /** The charged moves the opponent has been seen to use. */
