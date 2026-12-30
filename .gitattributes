@@ -1,9 +1,6 @@
+/data/*.json linguist-vendored
 /data/backgrounds/index.json linguist-generated
-/data/coin-bag-release.json linguist-vendored
-/data/events-feed.json linguist-vendored
-/data/game-master-version.json linguist-vendored
-/data/game-master.json linguist-vendored
-/data/pgsharp-release.json linguist-vendored
+/data/events.json -linguist-vendored
 /data/silhouettes.json linguist-generated
 /pnpm-lock.yaml linguist-generated
 /resources/gpx.xsd linguist-vendored
