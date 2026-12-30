@@ -158,8 +158,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Held shell:** One `adb shell` kept open for many commands.
 - **Kept folder:** On Android, the folder the reader picked that PGSharp writes the export to, kept as a folder handle.
   The export in it is found by name and read again whenever it changes, since PGSharp writes each one as a new file.
-- **Origin:** How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …). Search's origin terms
-  name the same things in the game's words: `hatched`, `research`, `rocket`.
+- **Origin:** How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …) or its mark on a stamp
+  rally's reward. Search's origin terms name most of the same things in the game's words: `hatched`, `research`,
+  `rocket`.
 - **Read bar:** The line under the top bar, on every page, while the kept folder waits for a press, as each new visit on
   Android does: a button there reads the export at one tap, as Refresh in the phone panel does.
 - **Settled screen:** A screenshot taken once the screen has stopped moving.

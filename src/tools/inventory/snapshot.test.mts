@@ -600,8 +600,8 @@ test('how it was caught is named off its case, `none` where no origin was record
     throw new Error('the fixture has no Pikachu');
   }
 
-  const caught = (originDetail: Mon['originDetail']) =>
-    rowsOf({ ...SNAPSHOT, pokemons: [{ ...pikachu, originDetail }] }, DATA)[0]?.origin;
+  const caught = (originDetail: Mon['originDetail'], isStampCollectionReward?: boolean) =>
+    rowsOf({ ...SNAPSHOT, pokemons: [{ ...pikachu, originDetail, isStampCollectionReward }] }, DATA)[0]?.origin;
 
   expect(caught({ originDetailCase: 2 })).toBe('egg');
   expect(caught({ originDetailCase: 13 })).toBe('breadbattle');
@@ -610,6 +610,10 @@ test('how it was caught is named off its case, `none` where no origin was record
   expect(caught({ originDetailCase: 0 })).toBe('none');
   expect(caught(null)).toBe('none');
   expect(caught(undefined)).toBe('none');
+  expect(caught({ originDetailCase: 0 }, false)).toBe('none');
+
+  // Nor does a stamp rally's reward, which a flag of its own marks.
+  expect(caught({ originDetailCase: 0 }, true)).toBe('stampcollection');
 
   expect(caught({ originDetailCase: 14 })).toBeNull();
 });

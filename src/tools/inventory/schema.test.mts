@@ -227,6 +227,7 @@ test('every optional Mon field is held to its type when present', () => {
     ['preBoostedCp', '500', ''],
     ['preBoostedAdditionalCpMultiplier', '0.1', ''],
     ['originalOwnerNickname', 7, ''],
+    ['isStampCollectionReward', 1, ''],
   ];
 
   for (const [key, value, suffix] of retyped) {

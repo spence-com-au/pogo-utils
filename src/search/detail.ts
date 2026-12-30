@@ -85,6 +85,7 @@ const ORIGIN_NAMES: Record<Origin, string> = {
   incense: 'Incense',
   disk: 'Lure Module',
   breadbattle: 'Max Battle',
+  stampcollection: 'Stamp Rally',
 };
 
 const originOf = (row: Row): string | null =>

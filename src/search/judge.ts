@@ -51,13 +51,13 @@ type OriginTerm = 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 
 
 /**
  * Each origin mapped to the Search page's origin term that answers `yes` on it, or to `null` where no Search pill names
- * it: no origin recorded, the tutorial starter, a Power Spot, an Incense or Lure encounter, a Max Battle. `ORIGINS` in
- * `snapshot.mts` says what each is.
+ * it: no origin recorded, the tutorial starter, a Power Spot, an Incense or Lure encounter, a Max Battle, a stamp
+ * rally's reward. `ORIGINS` in `snapshot.mts` says what each is.
  *
  * No origin recorded is `no` because in-game search says so. A shiny Lugia caught in March 2018, when Lugia
  * came only from raids, has no `originDetail`, and `lugia&cp2089&raid,research,rocket,gbl,snapshot` finds nothing
- * in the game. The same query finds nothing for an Altaria and a Squirtle in case 0, while a 2020 Lugia in case 3
- * still turns up under `raid`.
+ * in the game. The same query finds nothing for an Altaria in case 0 or for a Squirtle that is a stamp rally's reward,
+ * while a 2020 Lugia in case 3 still turns up under `raid`.
  */
 const ORIGIN_TERMS: Record<Origin | 'none', OriginTerm | null> = {
   none: null,
@@ -74,6 +74,7 @@ const ORIGIN_TERMS: Record<Origin | 'none', OriginTerm | null> = {
   incense: null,
   disk: null,
   breadbattle: null,
+  stampcollection: null,
 };
 
 /**

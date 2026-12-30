@@ -174,6 +174,13 @@ export interface Mon {
   originDetail?: { originDetailCase: number; originDetail?: unknown } | null;
 
   /**
+   * Whether it was a reward for a stamp rally, `is_stamp_collection_reward` in the protocol package's `PokemonProto`.
+   * The game sets no `originDetail` branch for one, so this is all that says how it was caught: the user's export of
+   * 29 December 2026 has it on 101 Pokémon, every one of them in case 0.
+   */
+  isStampCollectionReward?: boolean;
+
+  /**
    * The event badges a Pokémon was caught during, named by the game's own id — `community_day_snivy_event_name`,
    * `gofest2026`, `safari_city_2026_brisbane_title`. Empty for a Pokémon caught outside any event, and sits beside
    * `originDetailCase` rather than inside it: 2217 of the user's 13337 Pokémon carry an event here on top of whichever
@@ -345,10 +352,11 @@ export type Ball = (typeof BALLS)[keyof typeof BALLS];
  * |   12 | `disk`        |     0 | Lure Module encounter                        |
  * |   13 | `breadbattle` |   341 | Max Battle catch (Dynamax or Gigantamax)     |
  *
- * Case 0 and a missing `originDetail` both mean no origin was recorded. The export's 195 case-0 Pokémon run from 2018
- * to 2026, and the 97 from before 2021 are all evolved species. Its 2684 rows with no `originDetail` were caught
- * between 2016 and 2020, before the game wrote one. The game's own origin search finds neither, so the Search page's
- * origin pills answer `no` on both, as `judge.ts` sets out.
+ * Case 0 and a missing `originDetail` both mean no origin was recorded here. The export's 195 case-0 Pokémon are 97
+ * from before 2021, all evolved species, and 98 from 2026, all stamp rally rewards, which `isStampCollectionReward`
+ * marks instead. Its 2684 rows with no `originDetail` were caught between 2016 and 2020, before the game wrote one. The
+ * game's own origin search finds none of these, so the Search page's origin pills answer `no` on them, as `judge.ts`
+ * sets out.
  */
 export const ORIGINS = {
   1: 'wild',
@@ -366,7 +374,8 @@ export const ORIGINS = {
   13: 'breadbattle',
 } as const satisfies Record<number, string>;
 
-export type Origin = (typeof ORIGINS)[keyof typeof ORIGINS];
+/** How a Pokémon was caught: a case of `ORIGINS`, or a stamp rally's reward, which has no case of its own. */
+export type Origin = (typeof ORIGINS)[keyof typeof ORIGINS] | 'stampcollection';
 
 /**
  * The move in one slot: its name, the game's number for a move the game master does not name — one Niantic added since
@@ -538,8 +547,8 @@ export interface Row {
   ball: Ball | 'none' | null;
 
   /**
-   * How it was caught, `none` where the game recorded no origin — case 0, or an export that leaves `originDetail` out —
-   * and null for a case past `ORIGINS`, a kind of catch newer than the table.
+   * How it was caught, `none` where the game recorded no origin — case 0 on one that is no stamp rally's reward, or an
+   * export that leaves `originDetail` out — and null for a case past `ORIGINS`, a kind of catch newer than the table.
    */
   origin: Origin | 'none' | null;
 
@@ -873,7 +882,7 @@ function rowOf(
     tempEvolution: temporary === 0 ? null : { kind: temporary, until: display.temporaryEvolutionFinishMs },
     megaEvolved: mon.megaEvolvedForms ?? [],
     ball: named(BALLS, mon.pokeball),
-    origin: named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
+    origin: mon.isStampCollectionReward ? 'stampcollection' : named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
     events: mon.originEvents ?? [],
     maxMoves: maxMovesOf(mon.breadMoves),
     raw: {
