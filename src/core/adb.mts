@@ -315,8 +315,8 @@ const CLEAR_KEYS = 300;
  * Replaces what the focused search box holds with `term`: cleared by `CLEAR_KEYS`, typed unless empty, and entered.
  *
  * The box opens with its cursor at the end, so no `MOVE_END` goes first. It is a navigation key, which the keyboard
- * leaves to the window, and which takes the phone out of touch mode: where nothing in the game's window holds focus,
- * as after a page of PGSharp's has closed, Android then gives it to the view the game is drawn on and lays its focus
+ * leaves to the window, and which takes the phone out of touch mode: where nothing in the game's window holds focus, as
+ * after a page of PGSharp's has closed, Android then gives it to the view the game is drawn on and lays its focus
  * highlight, `#1f000000`, over the whole game, which stays until the game is restarted (#974). Backspaces, text and
  * Enter go to the keyboard and leave touch mode alone.
  */
