@@ -90,7 +90,8 @@ for text and done every few seconds.
 - **[`read.mts`](read.mts)** reads text with Tesseract:
   - **The HUD:** both names along the top and the CP beside each. Our name is the species unless the Pokémon has a
     nickname. A name as long as a Mega's runs into its CP in one line, which is left out of what the name is matched
-    against, and a read as near two species, `Mega Mewtwo` without its Y, names neither.
+    against, and two as long can run both sides into one line, which its two CPs split: ours before the first, theirs
+    after the second. A read as near two species, `Mega Mewtwo` without its Y, names neither.
   - **The buttons:** the charged move printed under each one, matched to the moves our species can hold, and a Mega's
     mega move, above its raised button, to that alone.
   - **The banner:** the line a charged move puts up as it lands, `Tyranitar used Crunch!`. This is the only direct view

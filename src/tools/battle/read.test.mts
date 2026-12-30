@@ -83,6 +83,24 @@ test.each<[string, string, string | null, string | null, string]>([
   expect([sighting.own, sighting.opponent]).toEqual([ownName, opponentName]);
 });
 
+// Two names as long as Mega Mewtwo Y leave so little sky between the panels that OCR can run both into one line: all
+// but the third are lines it read in GO Battle League runs. What is read between the CPs is no part of either name:
+// with it, Lugia is no longer near enough to be Lugia. Nor does where a CP starts in such a line say whose it is: in
+// the last two, both start left of the middle.
+test.each([
+  ['B Mega MewtwoY CP 7267 A CP 7267 Mega Mewtwo ¥', ['Mega Mewtwo Y', 7267], ['Mega Mewtwo Y', 7267]],
+  ['S MegaMewtwo¥ CP 7267 [A CP7267 MegaMewtwo¥ [fy', ['Mega Mewtwo Y', 7267], ['Mega Mewtwo Y', 7267]],
+  ['Lugia CP 4136 [A CP 7267 Mega Mewtwo ¥', ['Lugia', 4136], ['Mega Mewtwo Y', 7267]],
+  ['CP 5627 CP 3647 Mega Swampert', [null, 5627], ['Mega Swampert', 3647]],
+])('reads both sides off %j', async (text, own, opponent) => {
+  const image = fixture('battle-pixel8-mega-mewtwo-y');
+  const line: Line = { text, left: 0, top: 0, width: 2 * image.width, height: 20 };
+  const sighting = await readBattle(image, DATA, () => Promise.resolve([line]));
+
+  expect([sighting.own, sighting.ownCp]).toEqual(own);
+  expect([sighting.opponent, sighting.opponentCp]).toEqual(opponent);
+});
+
 // Mega Mewtwo Y's three buttons, off a Pixel 8 Pro in a GO Battle League run: Focus Blast and Psystrike under the outer
 // two, further out than a pair's, and its mega move under the raised one between them. Against Kingambit, Future Sight+
 // is matched to the mega move alone, where among every move of Mewtwo's it would be Armored Mewtwo's Future Sight, one
