@@ -1745,6 +1745,13 @@ export function speltOut(node: Node, rows: readonly Row[], named: readonly strin
   return isOwn(leaf.text, rows) ? leaf : { ...leaf, text: asSpelt(leaf.text) };
 }
 
+/** Where the `!`s in front of `at` start, spaces allowed after each, or `at` where there are none. */
+function notsBefore(text: string, at: number): number {
+  const not = beside(text, at - 1, -1);
+
+  return text[not] === '!' ? notsBefore(text, not) : at;
+}
+
 /** `finished` for the search alone, the text in front of any view tail, and what it took out. */
 function finishedSearch(text: string) {
   const leftOut = new Set<string>();
@@ -1764,15 +1771,15 @@ function finishedSearch(text: string) {
 
     leftOut.add(kept.slice(start, end).toLowerCase());
 
-    let from = kept[start - 1] === '!' ? start - 1 : start;
+    let from = notsBefore(kept, start);
     let to = end;
 
-    // Alone in brackets, it takes them with it, and their `!`, as `()` on its own is a query the box refuses.
+    // Alone in brackets, it takes them with it, and their `!`s, as `()` on its own is a query the box refuses.
     for (
       let open = beside(kept, from - 1, -1), close = beside(kept, to, 1);
       kept[open] === '(' && kept[close] === ')';
     ) {
-      from = kept[open - 1] === '!' ? open - 1 : open;
+      from = notsBefore(kept, open);
       to = close + 1;
       open = beside(kept, from - 1, -1);
       close = beside(kept, to, 1);
@@ -1794,7 +1801,7 @@ function finishedSearch(text: string) {
       to += 1;
     }
 
-    kept = kept.slice(0, before === -1 ? from : before) + kept.slice(to);
+    kept = kept.slice(0, before === -1 ? from : beside(kept, before - 1, -1) + 1) + kept.slice(to);
   }
 
   let last = kept.length;

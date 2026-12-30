@@ -1240,6 +1240,20 @@ test('a range phrase or a move slot with nothing after it is dropped, with its `
   expect(finished('4attack & @1fire')).toBe('4attack & @1fire');
 });
 
+test('a phrase dropped takes every `!` in front of it, spaced or doubled, and leaves those of a finished term', () => {
+  expect(finished('shiny & ! cp & lucky')).toBe('shiny & lucky');
+  expect(finished('!!cp & lucky')).toBe('lucky');
+  expect(finished('! (cp) & lucky')).toBe('lucky');
+  expect(finished('shiny & ! cp')).toBe('shiny');
+  expect(finished('! ! cp, lucky')).toBe('lucky');
+  expect(finished('shiny & !! ( ! (! !@1) ) & lucky')).toBe('shiny & lucky');
+  expect(finished('! (shiny & ! cp) & lucky')).toBe('! (shiny) & lucky');
+
+  expect(finished('! cp & ! lucky')).toBe('! lucky');
+  expect(finished('! lucky & ! cp')).toBe('! lucky');
+  expect(finished('shiny & !! ( ! cp1500-) & ! mega')).toBe('shiny & !! ( ! cp1500-) & ! mega');
+});
+
 test('what is left out of a search for want of a number or a move is said, and what goes after it', () => {
   const said = (text: string) => readBox(text).leftOut.map(whyLeftOut);
 
