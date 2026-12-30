@@ -14,11 +14,11 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { inventoryStore } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
 import type { SortKey } from '../search/view.js';
-import { drawn, press } from '../testing/drawn.js';
+import { drawn, press, send } from '../testing/drawn.js';
 import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
-import { all, treeOf } from '../testing/search.js';
+import { all, keys, treeOf } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import {
   anchorAt,
@@ -282,6 +282,65 @@ test.each([
   press(behind());
   expect(list.hasAttribute('hidden')).toBe(true);
   expect(behind()).toBe(opens);
+});
+
+test('a sort key is moved by the arrow keys on its grip and runs as it did, and none goes after Recent', () => {
+  // No card is one here, so the grip's focus, which the page puts back after a move, is not here to test.
+  vi.stubGlobal('HTMLElement', EventTarget);
+
+  let sort = keys('number,-cp,shiny,recent');
+
+  const Sorted = () => {
+    const [now, setSort] = useState<readonly SortKey[]>(sort);
+
+    sort = [...now];
+
+    return h(Sorting, { sort: now, orders: () => true, onSort: setSort });
+  };
+
+  const page = drawn(h(Sorted, null));
+  const grips = () => [...page.getElementsByTagName('button')].filter((one) => one.getAttribute('class') === 'grip');
+  const said = () => [...page.getElementsByTagName('p')].at(-1)?.textContent;
+
+  /** Presses `key` on the grip of the sort key called `label`, answering whether the browser is left to scroll. */
+  function step(label: string, key: string) {
+    let left = true;
+
+    send(grips().find((one) => one.getAttribute('aria-label') === `Move ${label}`) as Element, {
+      type: 'keydown',
+      key,
+      preventDefault() {
+        left = false;
+      },
+    });
+
+    return left;
+  }
+
+  // Recent stays last, so it has no grip.
+  expect(grips().map((one) => one.getAttribute('aria-label'))).toEqual(['Move Pokédex', 'Move CP', 'Move Shiny']);
+
+  expect(step('CP', 'ArrowLeft')).toBe(false);
+  expect(sort).toEqual(keys('-cp,number,shiny,recent'));
+  expect(said()).toBe('CP moved to 1 of 4.');
+
+  step('CP', 'End');
+  expect(sort).toEqual(keys('number,shiny,-cp,recent'));
+  expect(said()).toBe('CP moved to 3 of 4.');
+
+  // There is nowhere further to go, before Recent or before the first.
+  step('CP', 'ArrowRight');
+  step('Pokédex', 'ArrowUp');
+  expect(sort).toEqual(keys('number,shiny,-cp,recent'));
+
+  // Any other key is the browser's.
+  expect(step('CP', 'Tab')).toBe(true);
+});
+
+test.each(['recent', '-recent', 'cp', 'cp,recent'])('a sort of %s has nothing to move, so it has no grip', (sort) => {
+  const page = drawn(h(Sorting, { sort: keys(sort), orders: () => true, onSort() {} }));
+
+  expect([...page.getElementsByTagName('button')].map((one) => one.getAttribute('class'))).not.toContain('grip');
 });
 
 test('a ✕ on a sort pressed again in the same place takes out the next, and turns none round after the last', () => {

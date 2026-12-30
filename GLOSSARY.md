@@ -107,9 +107,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Category:** A heading of related terms in the catalogue, such as Status or Rarity, with its own hue.
 - **Completion row:** One entry the box offers as the reader types, headed by its kind ("Status", "Type", "Ranges").
 - **Detail dialog:** Everything the export holds for one Pokémon, opened from its result card.
-- **Grip:** The dots at the start of a filter's card in the Filters panel, dragged (held first, with a finger) or
-  pressed with the arrow keys to move the filter. The order the reader leaves them in is kept; until they move one, the
-  filters are in order by name.
+- **Grip:** The dots at the start of a filter's card in the Filters panel, and of a sort key where the sort has another
+  to move it past. Dragged (held first, with a finger) or pressed with the arrow keys, it moves the filter or the key.
+  The order the reader leaves the filters in is kept; until they move one, they are in order by name.
 - **Guise:** One way the game has for a Pokémon to look, as the game master lists them: a species in one form, wearing
   one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query
   allows.

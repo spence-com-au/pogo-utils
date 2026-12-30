@@ -7,6 +7,7 @@
 
 import { expect, test } from 'vitest';
 
+import { movedTo } from '../moving.js';
 import { keys } from '../testing/search.js';
 import {
   changedInGroup,
@@ -76,6 +77,12 @@ test('a change to the sort in an open group leaves the keys that do not order it
   );
 
   expect(changed('cp', (was) => turned(was, 'cp'))).toEqual(keys('-cp'));
+
+  // One moved goes ahead of the keys the group shows, and each it does not show stays as many keys along.
+  const byNameFirst = (was: readonly SortKey[]) => movedTo(was, ({ by }) => by, 'name', { key: 'cp', after: false });
+
+  expect(changed('number,-cp,-name', byNameFirst)).toEqual(keys('number,-name,-cp'));
+  expect(changed('cp,number,-name,count,recent', byNameFirst)).toEqual(keys('-name,number,cp,count,recent'));
 });
 
 test('one field ticked in place of another keeps Count, and none ticked as the Group list shuts drops it', () => {

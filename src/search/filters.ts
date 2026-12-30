@@ -306,19 +306,6 @@ export function inNameOrder(
 }
 
 /**
- * The order with the filter under `key` taken out of `filters`, every filter in the order the panel draws them, and put
- * back just before the one under `target`, or just after it. What `storeOrder` keeps once the reader moves one, every
- * filter's key, so one saved later goes after them all rather than among them.
- */
-export function moved(filters: readonly Filter[], key: string, target: string, after: boolean): string[] {
-  const keys = filters.map(filterKey);
-  const rest = keys.filter((one) => one !== key);
-  const at = rest.indexOf(target);
-
-  return key === target || at < 0 ? keys : rest.toSpliced(after ? at + 1 : at, 0, key);
-}
-
-/**
  * What `ofBuiltIn` or `ofOwn` makes of every filter, by its name as `keyOf` reads it, as `filter(…)` finds one:
  * `filter(apex)` is Apex. The reader's own are entered before the built-ins, so one of theirs sharing a built-in's name
  * wins, and the first of theirs wins over a later one folding alike. A hidden filter is here as much as a shown one,
