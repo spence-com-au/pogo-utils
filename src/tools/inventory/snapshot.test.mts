@@ -9,6 +9,7 @@
  * does not know, and the egg, which is left out.
  */
 
+import { countryOf, placed } from './country.mts';
 import {
   BALLS,
   baseForm,
@@ -408,6 +409,83 @@ test('a traded Pokémon keeps the trainer it came from, and one never traded or 
   expect(from(0, 'MadeUpFriend')).toBeNull();
 });
 
+test('what was put into a Pokémon is counted as the export has it, and is none where it says nothing', () => {
+  const put = (fields: Partial<Mon>) => {
+    const pokemons = SNAPSHOT.pokemons.slice(0, 1).map((mon) => ({ ...mon, ...fields }));
+    const { powerUps, walkedKm, buddyCandy, battles } =
+      rowsOf(parseSnapshot(JSON.stringify({ ...SNAPSHOT, pokemons })), DATA)[0] ?? {};
+
+    return { powerUps, walkedKm, buddyCandy, battles };
+  };
+
+  expect(
+    put({ numUpgrades: 40, buddyKmWalked: 240.96, buddyCandyAwarded: 47, pvpCombatStats: { numTotal: 9, numWon: 4 } }),
+  ).toEqual({ powerUps: 40, walkedKm: 240, buddyCandy: 47, battles: { total: 9, won: 4 } });
+
+  const none = { powerUps: 0, walkedKm: 0, buddyCandy: 0, battles: { total: 0, won: 0 } };
+
+  expect(put({ buddyKmWalked: 0.99, pvpCombatStats: null })).toEqual(none);
+
+  // `JSON.stringify` drops a field left undefined, as an export older than it lacks one.
+  expect(put({ buddyKmWalked: undefined })).toEqual(none);
+});
+
+/** The fixture as text, its first two Pokémon under these ids and with these battle parties, each written as it is. */
+const partied = (parties: string) =>
+  JSON.stringify({ ...SNAPSHOT, pokemons: SNAPSHOT.pokemons.slice(0, 2), account: { playerPreferences: 'PARTIES' } })
+    .replace('"1000000000000000001"', '13000000000000000001')
+    .replace('"1000000000000000002"', '13000000000000000002')
+    .replace('"PARTIES"', parties);
+
+const teamsIn = (parties: string) => rowsOf(parseSnapshot(partied(parties)), DATA).map(({ teams }) => teams);
+
+test('a Pokémon is on each battle team that lists its id, though the ids are too long for a number', () => {
+  const party = (name: string, league: string, ids: string) =>
+    `{"name":"${name}","teamNumber":0,"combatLeagueId":"${league}","ids":[${ids}]}`;
+
+  // The two ids are one number once rounded.
+  expect(
+    teamsIn(
+      `{"battleParties":{"battleParties":[${[
+        party('Bubbles', 'COMBAT_LEAGUE_DEFAULT_GREAT', '13000000000000000001'),
+        party('Big', 'COMBAT_LEAGUE_DEFAULT_MASTER', '13000000000000000001,13000000000000000002'),
+        party('Moon', 'COMBAT_LEAGUE_DEFAULT_ULTRA', '13000000000000000002'),
+        party('Big', 'BREAD_LEAGUE_DEFAULT_MASTER', '13000000000000000002'),
+        party('', 'COMBAT_LEAGUE_NEW', '13000000000000000002'),
+      ].join()}]}}`,
+    ),
+  ).toEqual([
+    [
+      { league: 'Great League', name: 'Bubbles' },
+      { league: 'Master League', name: 'Big' },
+    ],
+    [
+      { league: 'Master League', name: 'Big' },
+      { league: 'Ultra League', name: 'Moon' },
+      { league: 'Max Battle', name: 'Big' },
+      { league: null, name: 'Unnamed' },
+    ],
+  ]);
+});
+
+test('battle teams missing or in a shape this does not know leave every Pokémon on none', () => {
+  expect(rows.every(({ teams }) => teams.length === 0)).toBe(true);
+
+  for (const parties of [
+    'null',
+    '7',
+    '{}',
+    '{"battleParties":null}',
+    '{"battleParties":[]}',
+    '{"battleParties":{"battleParties":{}}}',
+    '{"battleParties":{"battleParties":[null,7,"team",{},{"ids":null},{"ids":{}},{"ids":[null,0,{}]}]}}',
+  ]) {
+    expect(teamsIn(parties), parties).toEqual([[], []]);
+  }
+
+  expect(rowsOf(parseSnapshot(JSON.stringify({ ...SNAPSHOT, account: null })), DATA)).toHaveLength(rows.length);
+});
+
 test('the last Mega Evolution is kept with when it ends, whether or not it has ended, and none is null', () => {
   // The fixture's Venusaur was last a Mega Venusaur until 1 June 2026, which the export keeps naming after it ends.
   expect(byDex(3)?.tempEvolution).toEqual({ kind: 1, until: 1780300800000 });
@@ -503,6 +581,7 @@ test('the raw game IDs are kept beside the row', () => {
     additionalCpMultiplier: 0,
     originDetailCase: 3,
     originEvents: [],
+    capturedS2CellId: '1343377822152916992',
     locationCard: 7,
     pokeball: 5,
   });
@@ -592,6 +671,18 @@ test('origin fields read off the export, null and empty where an older export le
   expect(byDex(25)).toMatchObject({ origin: 'wild', events: ['gofest2026'] });
   expect(byDex(105)).toMatchObject({ origin: 'raid', events: [] });
   expect(byDex(201)).toMatchObject({ origin: 'none', events: [] });
+});
+
+test('the country is the one its place is in, and null where the export has no place', () => {
+  const inCountries = placed(rows);
+  const countryIn = (dex: number) => inCountries.findLast((row) => row.raw.pokemonId === dex)?.country;
+
+  // Barcelona, where a hatched Pokémon's Egg came from in London, Brisbane and New York, whose id is below 0.
+  expect([105, 3, 25, 854].map(countryIn)).toEqual(['Spain', 'United Kingdom', 'Australia', 'United States']);
+
+  // Unown's place is the 0 the export has for none, and an export without the field leaves out the first Pikachu's.
+  expect(countryIn(201)).toBeNull();
+  expect(inCountries.find((row) => row.raw.pokemonId === 25)?.country).toBeNull();
 });
 
 test('how it was caught is named off its case, `none` where no origin was recorded and unknown past the table', () => {
@@ -796,7 +887,7 @@ test('parseSnapshot keeps the ids as strings whatever their length and leaves ot
     '{"pokemons":[{' +
     '"id":3533574831663761643,"isEgg":false,"cp":764,"creationTimeMs":1607999501342,' +
     '"pokemonTagIds":[5651286867452610075,123],"pokemonDisplay":null' +
-    '}],' +
+    ',"capturedS2CellId":-8520150126091560319},{"id":2,"isEgg":true,"capturedS2CellId":0}],' +
     '"tags":[{"id":"5651286867452610075","name":"Perfect"},{"id":"123","name":"Short"}]}';
 
   const snapshot = parseSnapshot(text);
@@ -809,15 +900,18 @@ test('parseSnapshot keeps the ids as strings whatever their length and leaves ot
   // Both the long tag id and the short one meet their tag through the string-keyed map.
   expect(mon?.pokemonTagIds.map((id) => byId.get(id))).toEqual(['Perfect', 'Short']);
 
+  // A cell's sign is kept, and the 0 for none is a string as well.
+  expect(snapshot.pokemons.map(({ capturedS2CellId }) => capturedS2CellId)).toEqual(['-8520150126091560319', '0']);
+
   // CP and a 13-digit timestamp are not id fields, so they stay numbers.
   expect(mon?.cp).toBe(764);
   expect((mon as unknown as { creationTimeMs: number }).creationTimeMs).toBe(1_607_999_501_342);
 });
 
-test('parseSnapshot still returns string ids, and tags that meet their Pokémon, when the reviver gets no context', () => {
+test('parseSnapshot still returns string ids, and tags and teams that meet their Pokémon, when the reviver gets no context', () => {
   // A browser without JSON source-text access calls the reviver with two arguments. Dropping the third from the pinned
   // runtime's call stands in for one: the id and the tag id are strings all the same, so the validator and the tag
-  // lookup behave as they do with the source text to hand.
+  // lookup behave as they do with the source text to hand. A battle team's ids stay numbers, which `rowsOf` looks up.
   const parse = JSON.parse.bind(JSON);
   const spy = vi
     .spyOn(JSON, 'parse')
@@ -828,7 +922,7 @@ test('parseSnapshot still returns string ids, and tags that meet their Pokémon,
   try {
     const snapshot = parseSnapshot(
       '{"pokemons":[{"id":123,"isEgg":false,"cp":764,"creationTimeMs":1607999501342,' +
-        '"pokemonTagIds":[456],"pokemonDisplay":null}],' +
+        '"pokemonTagIds":[456],"pokemonDisplay":null,"capturedS2CellId":-8520150126091560319}],' +
         '"tags":[{"id":"456","name":"Short"}]}',
     );
     const mon = snapshot.pokemons[0];
@@ -836,6 +930,19 @@ test('parseSnapshot still returns string ids, and tags that meet their Pokémon,
 
     expect(mon?.id).toBe('123');
     expect(mon?.pokemonTagIds.map((id) => byId.get(id))).toEqual(['Short']);
+
+    // Rounded, and near enough to still be in New York.
+    expect(mon?.capturedS2CellId).toBe('-8520150126091560000');
+    expect(countryOf(mon?.capturedS2CellId)).toBe('United States');
+
+    const party = { name: 'Bubbles', combatLeagueId: 'COMBAT_LEAGUE_DEFAULT_GREAT', ids: [123] };
+    const text = JSON.stringify({
+      ...SNAPSHOT,
+      pokemons: SNAPSHOT.pokemons.slice(0, 1).map((one) => ({ ...one, id: 123 })),
+      account: { playerPreferences: { battleParties: { battleParties: [party] } } },
+    });
+
+    expect(rowsOf(parseSnapshot(text), DATA)[0]?.teams).toEqual([{ league: 'Great League', name: 'Bubbles' }]);
   } finally {
     spy.mockRestore();
   }

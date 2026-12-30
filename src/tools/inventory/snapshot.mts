@@ -163,8 +163,8 @@ export interface Mon {
   markedRemoteTradable: boolean;
 
   /**
-   * The fields below are optional, and a row says null or empty for each one missing rather than guessing. The made-up
-   * exports the tests and the demo phone read leave them out on some Pokémon.
+   * The fields below are optional, and a row says null or empty for each one missing, or 0 for a count, rather than
+   * guessing. The made-up exports the tests and the demo phone read leave them out on some Pokémon.
    */
 
   /**
@@ -189,6 +189,15 @@ export interface Mon {
   originEvents?: readonly string[];
 
   /**
+   * Where it was caught, by the id of an [S2 cell](https://s2geometry.io/devguide/s2cell_hierarchy), and where its Egg
+   * was picked up for a hatched one: the six Eggs still unhatched in the user's export already have theirs. A traded
+   * Pokémon keeps the cell its first trainer caught it in. The id is a 64-bit number, which the export writes signed,
+   * so some are below 0. The cells are at level 10, about 9 km across, 20 or 30, and a Pokémon with no place, as 20 of
+   * the user's 13,429, has a 0.
+   */
+  capturedS2CellId?: string | null;
+
+  /**
    * The CP and the `additionalCpMultiplier` a Best Buddy has without its boost, filled in on the buddy alone while it
    * is out, and 0 on the rest. Out as the buddy, the user's Best Buddy Dialga at 40 read `cp` 4071 and an
    * `additionalCpMultiplier` that puts it at 41, beside a `preBoostedCp` of 4020 and a
@@ -205,6 +214,27 @@ export interface Mon {
    * `ownerName` too, which is empty.
    */
   originalOwnerNickname?: string | null;
+
+  /**
+   * How many half levels it has been raised by, one for each power-up. That is more than the reader's own power-ups: in
+   * the user's export of 29 December 2026 it is exactly the half levels `additionalCpMultiplier` adds on 410 of the 413
+   * Pokémon with any, among them all 19 purified ones, which purifying raises to level 25. The other three were traded,
+   * and count a few more, from before the trade.
+   */
+  numUpgrades?: number;
+
+  /** How far it has walked as the buddy, in kilometres, and how many Candy that has earned. */
+  buddyKmWalked?: number;
+  buddyCandyAwarded?: number;
+
+  /**
+   * The Trainer Battles it has been in, null for none. The protocol package's `PokemonProto` names the field
+   * `pvp_combat_stats`, beside an `npc_combat_stats` for the ones against the game's own trainers, which 63 Pokémon in
+   * the user's export have without this, and says no more. Over all the Pokémon there, the totals come to about three
+   * for each battle the league medals count, so a battle seems to count for the whole team, a Pokémon that stayed on
+   * the bench too. Whether one against a friend does is not known.
+   */
+  pvpCombatStats?: { numTotal: number; numWon: number } | null;
 }
 
 /**
@@ -230,11 +260,26 @@ export interface Tag {
 export interface Account {
   name?: string;
 
-  /**
-   * The settings the game keeps for the account. The one read is its `SearchFilterPreferenceProto`, still encoded: the
-   * searches saved in Pokémon storage, and the recent ones, which are not read.
-   */
-  playerPreferences?: { searchFilterPreferenceBase64?: string };
+  /** The settings the game keeps for the account, of which two are read. */
+  playerPreferences?: {
+    /** The battle teams, the name twice over being how the export nests the list of them. */
+    battleParties?: { battleParties?: unknown };
+
+    /**
+     * A `SearchFilterPreferenceProto`, still encoded: the searches saved in Pokémon storage, and the recent ones, which
+     * are not read.
+     */
+    searchFilterPreferenceBase64?: string;
+  };
+}
+
+/**
+ * A team of the reader's saved in the game, which calls it a battle party. `league` is null for one saved under no
+ * league in `LEAGUES`, such as one the game has added since.
+ */
+export interface Team {
+  league: string | null;
+  name: string;
 }
 
 /** A search saved in the game, under the name the reader gave it, empty for one never named. */
@@ -338,6 +383,9 @@ export interface Raw {
   /** The event badges `originEvents` gave, the empty list for a Pokémon caught outside any event. */
   originEvents: readonly string[];
 
+  /** Where it was caught, as `Mon` has it, and null for an export that leaves it out. */
+  capturedS2CellId: string | null;
+
   /** The background's number in the game's `LocationCard` enum, 0 for none. */
   locationCard: number;
 
@@ -438,6 +486,12 @@ export interface MaxMoves {
   attack: number;
   guard: number;
   spirit: number;
+}
+
+/** How many battles a Pokémon has been in, and how many of them were won. */
+export interface Battles {
+  total: number;
+  won: number;
 }
 
 /**
@@ -593,11 +647,34 @@ export interface Row {
    */
   origin: Origin | 'none' | null;
 
+  /**
+   * The country it was caught in, or its Egg was picked up in for a hatched one, and null where the export gives no
+   * place or the place is in no country, as far out at sea. `rowsOf` leaves it null, and `placed` in `country.mts`
+   * fills it in for the Search page, the only one to load the borders. It is all the site shows of the place, which can
+   * be the reader's home.
+   */
+  country: string | null;
+
   /** The event badges it was caught under, by the game's own ids, as `Mon`'s `originEvents` gives them. */
   events: readonly string[];
 
   /** Its Max move levels, all 0 for a Pokémon with none. */
   maxMoves: MaxMoves;
+
+  /** How many times it has been powered up, purifying and an earlier trainer's included, as `numUpgrades` says. */
+  powerUps: number;
+
+  /** How far it has walked as the buddy, in whole kilometres, a part of one left off. */
+  walkedKm: number;
+
+  /** The Candy that walking has earned. */
+  buddyCandy: number;
+
+  /** The Trainer Battles it has been in. */
+  battles: Battles;
+
+  /** The battle teams it is on, empty for none. */
+  teams: readonly Team[];
 
   raw: Raw;
 }
@@ -806,6 +883,37 @@ function enumCostumes(data: GameData, dex: number | null): string[] | null {
   return names.length > 1 ? names : null;
 }
 
+/**
+ * What each `combatLeagueId` a battle team is saved under is called, in the game's words. Bread is Niantic's name for
+ * Max.
+ */
+const LEAGUES: ReadonlyMap<unknown, string> = new Map([
+  ['COMBAT_LEAGUE_DEFAULT_GREAT', 'Great League'],
+  ['COMBAT_LEAGUE_DEFAULT_ULTRA', 'Ultra League'],
+  ['COMBAT_LEAGUE_DEFAULT_MASTER', 'Master League'],
+  ['BREAD_LEAGUE_DEFAULT_MASTER', 'Max Battle'],
+]);
+
+/**
+ * The battle teams each Pokémon is on, by its id. `account` is not pinned by the schema check, so nothing in it is
+ * taken for granted: teams missing or in another shape put no Pokémon on one, and a team with no name is `Unnamed`.
+ */
+function teamsById({ account }: Snapshot): ReadonlyMap<string, readonly Team[]> {
+  const parties = account?.playerPreferences?.battleParties?.battleParties;
+  const teams = new Map<string, Team[]>();
+
+  for (const party of (Array.isArray(parties) ? parties : []) as (Record<string, unknown> | null)[]) {
+    const name = typeof party?.name === 'string' && party.name !== '' ? party.name : 'Unnamed';
+    const team = { league: LEAGUES.get(party?.combatLeagueId) ?? null, name };
+
+    for (const id of (Array.isArray(party?.ids) ? party.ids : []).map(String)) {
+      teams.set(id, [...(teams.get(id) ?? []), team]);
+    }
+  }
+
+  return teams;
+}
+
 /** What a background card shows, by its number: 0 is the enum's unset, and a number the game master lacks is null. */
 function backgroundOf(data: GameData, card: number): Row['background'] {
   return card === 0 ? 'none' : (data.backgrounds[card] ?? null);
@@ -824,6 +932,7 @@ function rowOf(
   data: GameData,
   tags: ReadonlyMap<string, string>,
   families: ReadonlyMap<string, FamilyName>,
+  teams: readonly Team[],
 ): Row {
   const { form, costume: worn, note } = resolveForm(data, mon, display);
   const card = display.locationCard?.locationCard ?? 0;
@@ -924,8 +1033,14 @@ function rowOf(
     megaEvolved: mon.megaEvolvedForms ?? [],
     ball: named(BALLS, mon.pokeball),
     origin: mon.isStampCollectionReward ? 'stampcollection' : named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
+    country: null,
     events: mon.originEvents ?? [],
     maxMoves: maxMovesOf(mon.breadMoves),
+    powerUps: mon.numUpgrades ?? 0,
+    walkedKm: Math.floor(mon.buddyKmWalked ?? 0),
+    buddyCandy: mon.buddyCandyAwarded ?? 0,
+    battles: { total: mon.pvpCombatStats?.numTotal ?? 0, won: mon.pvpCombatStats?.numWon ?? 0 },
+    teams,
     raw: {
       id: mon.id,
       pokemonId: mon.pokemonId,
@@ -943,6 +1058,7 @@ function rowOf(
       additionalCpMultiplier: mon.additionalCpMultiplier,
       originDetailCase: mon.originDetail?.originDetailCase ?? null,
       originEvents: mon.originEvents ?? [],
+      capturedS2CellId: mon.capturedS2CellId ?? null,
       locationCard: card,
       pokeball: mon.pokeball,
     },
@@ -961,6 +1077,7 @@ function rowOf(
 export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
   const tags = new Map(snapshot.tags.map((tag) => [tag.id, tag.name]));
   const families = familyNames(data.forms);
+  const teams = teamsById(snapshot);
   const rows: Row[] = [];
 
   for (const mon of snapshot.pokemons) {
@@ -970,7 +1087,7 @@ export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
       continue;
     }
 
-    rows.push(rowOf(mon, display, rows.length + 1, data, tags, families));
+    rows.push(rowOf(mon, display, rows.length + 1, data, tags, families, teams.get(mon.id) ?? []));
   }
 
   return rows;
@@ -980,12 +1097,12 @@ export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
  * The export's text as a `Snapshot`, with its IDs kept as the strings `Mon` and `Tag` declare. A Pokémon's `id` and the
  * IDs it names its tags by are 64-bit, past what a double holds, which `JSON.parse` rounds to the nearest it can —
  * enough to break the match between a Pokémon and its tag. So an `id` and a `pokemonTagIds` entry are read back as
- * strings whatever their length, since a short one looked up in a `Map` of strings would miss its tag just the same,
- * and any other number too long for a double is taken from its exact source text, which the reviver is handed in
- * `context.source` on the pinned runtime. Only a real JSON number is read this way; a digit run inside a string is a
- * string value, never a number, so it is never touched.
+ * strings whatever their length, since a short one looked up in a `Map` of strings would miss its tag just the same.
+ * So is a `capturedS2CellId`, whose 0 for no place is short, and any other number too long for a double is taken from
+ * its exact source text, which the reviver is handed in `context.source` on the pinned runtime. Only a real JSON number
+ * is read this way; a digit run inside a string is a string value, never a number, so it is never touched.
  *
- * On an older runtime that hands the reviver no `context`, an `id` is still returned as a string — a lossy
+ * On an older runtime that hands the reviver no `context`, the same fields are still returned as strings — a lossy
  * `String(value)` of the number `JSON.parse` has rounded. The guarantee is that the schema check `validateSnapshot`
  * sees `id: string` either way, so an older browser without `context.source` reads the export with rounded IDs rather
  * than failing at the validator.
@@ -1004,7 +1121,7 @@ export function parseSnapshot(text: string): Snapshot {
       return value;
     }
 
-    if (key === 'id') {
+    if (key === 'id' || key === 'capturedS2CellId') {
       return context?.source ?? String(value);
     }
 

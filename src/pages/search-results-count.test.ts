@@ -36,6 +36,7 @@ function heading(now: string, group: GroupField[] = []) {
     local: false,
     canCopy: true,
     onPast() {},
+    rows: ROWS,
     data: DATA,
     judge: JUDGE,
   });

@@ -4,14 +4,15 @@
  * out of the page so the wording and the stepping are tested without a DOM.
  *
  * Only what the export holds is shown. A figure worked out from the game master — a CP at another level, a league
- * rank — is a different promise, that the working is right, and nothing here makes it.
+ * rank — is a different promise, that the working is right, and nothing here makes it. The country it was caught in is
+ * the exception: `country.mts` works it out from the export's S2 cell, so beside a border it can be the one across it.
  *
  * A row or a section with nothing to say is left out rather than drawn empty: a Pokémon with no tags shows no Tags
  * row, and one with no moves recorded shows no Moves section.
  */
 
 import type { IVs } from '../core/game-master.mts';
-import type { Origin, Row, Slot } from '../tools/inventory/snapshot.mts';
+import type { Origin, Row, Slot, Team } from '../tools/inventory/snapshot.mts';
 import { LOCALE } from '../locale.js';
 import { formWords } from '../pokemon/forms.js';
 import { toHash } from '../router.js';
@@ -188,6 +189,17 @@ function megaOf({ megaEvolved, megaLevel }: Row): Fact[] {
   return flag(label, megaEvolved.length > 0, megaLevel === null ? 'Yes' : `${level} ${megaLevel}`);
 }
 
+/** A battle team by its league and the name it was given: `Great League · Bulky`. */
+const teamTitle = ({ league, name }: Team) => (league === null ? name : `${league} · ${name}`);
+
+/** How far it has walked as the buddy, with the Candy that earned where it earned any. */
+const walkedOf = ({ walkedKm, buddyCandy }: Row) =>
+  `${walkedKm.toLocaleString(LOCALE)} km${buddyCandy > 0 ? `, ${buddyCandy.toLocaleString(LOCALE)} Candy` : ''}`;
+
+/** How many Trainer Battles it has been in, and how many of them were won. */
+const battlesOf = ({ battles: { total, won } }: Row) =>
+  `${total.toLocaleString(LOCALE)}, won ${won.toLocaleString(LOCALE)}`;
+
 /** When it was traded and who it came from, or the day alone where the export does not name them. */
 function tradeOf({ tradedAt, tradedFrom }: Row, dating: Dating): string | null {
   if (tradedAt === null) {
@@ -234,6 +246,10 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
       title: 'History',
       facts: [
         ...text('Caught', dayOf(row.caught, dating)),
+
+        // The export has where a hatched Pokémon's Egg was picked up, and not where it hatched.
+        ...text(row.hatched ? 'Egg from' : 'Caught in', row.country),
+
         ...text('Origin', originOf(row)),
         ...text('Ball', ballOf(row)),
         ...text(row.events.length > 1 ? 'Events' : 'Event', row.events.map(eventTitle).join(', ')),
@@ -244,6 +260,10 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...flag('Hatched', row.hatched && row.origin !== 'egg'),
         ...flag('Party Play', row.party, 'Caught in a party'),
         ...flag('Best Buddy', row.bestBuddy),
+        ...flag('Power-ups', row.powerUps > 0, String(row.powerUps)),
+        ...flag('Walked as buddy', row.walkedKm > 0, walkedOf(row)),
+        ...flag('Trainer Battles', row.battles.total > 0, battlesOf(row)),
+        ...text(row.teams.length > 1 ? 'Battle teams' : 'Battle team', row.teams.map(teamTitle).join(', ')),
         ...megaOf(row),
       ],
     },

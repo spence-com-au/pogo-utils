@@ -256,20 +256,14 @@ body[data-page='events'] {
     justify-content: center;
   }
 
-  /**
-   * The chevron is a block so the button's height is the icon's and the padding's, with no line box around it to
-   * leave space under the ink the way a glyph's descender would.
-   */
-
   .controls .disclose {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     padding: 6px 18px;
     border-color: var(--border);
     background: transparent;
     color: var(--muted);
-  }
-
-  .controls .disclose svg {
-    display: block;
   }
 
   /**
@@ -348,13 +342,25 @@ body[data-page='events'] {
   }
 
   /**
-   * An off chip is dimmed rather than dropped from the row, so the reader can see what they have hidden and put it
-   * back. Dimming is the whole of the visible state, which is why the `aria-pressed` beside it is not decoration: it is
-   * the only form the state takes for anyone who is not reading the colour.
+   * An off chip is an outline rather than dropped from the row, so the reader can see what they have hidden and put it
+   * back: no fill, a dashed border and muted words. Never faded, as a chip that cannot be pressed would be. The outline
+   * is the whole of the visible state, which is why the `aria-pressed` beside it is not decoration: it is the only form
+   * the state takes for anyone who cannot see it.
    */
 
   .chip.off {
-    opacity: 0.45;
+    border-style: dashed;
+    background: none;
+    color: var(--muted);
+  }
+
+  /**
+   * No fill under the mouse either. A touch screen keeps a chip hovered after a press, so one just turned off would
+   * look on.
+   */
+
+  .chip.off:hover {
+    color: var(--text);
   }
 
   .chip:focus-visible {

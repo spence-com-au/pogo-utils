@@ -376,6 +376,36 @@ describe('what the game already has', () => {
     );
   });
 
+  test('two filters ticked with one search count once, as the first of them, which is all a send saves', async () => {
+    const own = [mine('My nundo', 'filter(Nundo)')];
+    const twins = [ownKey('My nundo'), NUNDO_KEY];
+
+    exported('twins', [NUNDO, ...others(10)], 0);
+
+    // My nundo is the one saved, so no new Nundo joins the one in the game.
+    expect(dialog('twins', twins, own).note).toBe(
+      'Sends 1 filter, which takes about 3 minutes. Leave the phone alone until it is done.',
+    );
+    expect(dialog('twins', [NUNDO_KEY], own).note).toMatch(/^Sends 1 filter, .* older searches called Nundo, /);
+
+    // The one to untick is out of the two it says it sends.
+    expect(dialog('twins', [...twins, TRADEABLE_KEY], own).note).toMatch(
+      /^The game had room for 1 more\. Untick 1 new one, .*\.Sends 2 filters, /,
+    );
+
+    expect(await sent('twins', [], twins, own)).toBe(1);
+  });
+
+  test('one search ticked twice takes one of the places the game has', () => {
+    const own = [...others(12).map(({ name, query }) => mine(name, query)), mine('Again', 'filter(Mine 0)')];
+    const ticked = own.map(({ label }) => ownKey(label));
+
+    expect(dialog('many', ticked, own).note).toMatch(/^Sends 12 filters, /);
+    expect(dialog('many', [...ticked, NUNDO_KEY], own).note).toBe(
+      'The game keeps at most 12 favourite searches. Untick 1 to send.',
+    );
+  });
+
   test('with nothing known of the phone held, the dialog says nothing of what the game has', () => {
     const plain = dialog('unknown', [APEX_KEY, NUNDO_KEY]);
     const said = ({ help, note, rows }: typeof plain) => ({ help, note, rows });

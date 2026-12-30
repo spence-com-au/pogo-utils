@@ -5,12 +5,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
+import { loadChunk } from '../chunks.js';
 import { gameData } from '../core/browser/fetch.js';
 import type { GameData } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { useInventory } from '../inventory-store.js';
 import { ownedBy, possible } from '../search/complete.js';
 import { judging } from '../search/judge.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 
 /**
  * How old the judge may grow before another takes its place, in milliseconds. `age` counts whole days, so an hour is
@@ -22,6 +24,9 @@ const STALE = 60 * 60 * 1000;
 /**
  * The export's Pokémon, the game data it was read against and the judge over them.
  *
+ * The store's Pokémon have no country, since the borders that say it load on this page alone, so each is given its own
+ * here. The judge waits for that as it does for the game data, or a search for a country would find none at first.
+ *
  * The game data is fetched once by the read and so answered from memory here, and the judge is what the results are
  * found by: inside an atom's brackets the box offers the names on the Pokémon the rest of the query finds. With no
  * export open it is fetched once the box is opened instead, for the costumes and forms the box offers in place of the
@@ -31,8 +36,10 @@ const STALE = 60 * 60 * 1000;
  * `STALE`: as the page comes back into view, or on a timer where it never left it.
  */
 export function useExport(editing: boolean) {
-  const { rows, restoring } = useInventory();
+  const { rows: read, restoring } = useInventory();
   const [data, setData] = useState<GameData | null>(null);
+  const [place, setPlace] = useState<((rows: readonly Row[]) => readonly Row[]) | null>(null);
+  const rows = useMemo(() => (read && place ? place(read) : read), [read, place]);
   const held = rows !== null;
 
   /**
@@ -67,6 +74,22 @@ export function useExport(editing: boolean) {
     }
   }, [held, editing]);
 
+  useEffect(() => {
+    if (held) {
+      // Never reloaded for, since the export can be one that is nowhere but in this document.
+      loadChunk(
+        () => import('../tools/inventory/country.mts'),
+        () => Promise.resolve(false),
+      ).then(
+        ({ placed }) => setPlace(() => placed),
+        (cause: unknown) => {
+          console.error(`the borders: ${said(cause)} — no countries to show`);
+          setPlace(() => (unplaced: readonly Row[]) => unplaced);
+        },
+      );
+    }
+  }, [held]);
+
   return {
     rows,
     data,
@@ -75,21 +98,21 @@ export function useExport(editing: boolean) {
     restoring,
 
     /**
-     * The costumes, forms, nicknames, tags, events, balls and backgrounds the export holds, which the values of the
-     * seven atoms that look for a name are offered from. While no export is open, every costume, form, ball and
+     * The costumes, forms, nicknames, tags, countries, events, balls and backgrounds the export holds, which the values
+     * of the eight atoms that look for a name are offered from. While no export is open, every costume, form, ball and
      * background the game has.
      */
     owned: useMemo(() => (rows === null ? possible(data) : ownedBy(rows)), [rows, data]),
 
     judge: useMemo(() => {
-      if (rows === null || data === null) {
+      if (rows === null || data === null || place === null) {
         return null;
       }
 
       madeRef.current = Date.now();
 
       return judging({ rows, data, now: madeRef.current });
-    }, [rows, data, renewals]),
+    }, [rows, data, place, renewals]),
   };
 }
 

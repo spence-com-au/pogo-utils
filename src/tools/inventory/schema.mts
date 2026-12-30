@@ -8,12 +8,12 @@
  * ## What the export carries
  *
  * Ten top-level sections, of which four are read: `pokemons` and `tags` by `rowsOf`, `account` by `trainerOf` for its
- * `name` and by `gameFavouritesOf` for the searches saved in the game, and `time` by `exportedOn` for its day. The
- * middle column states whether the check pins the section:
+ * `name`, by `rowsOf` for its battle teams and by `gameFavouritesOf` for the searches saved in the game, and `time` by
+ * `exportedOn` for its day. The middle column states whether the check pins the section:
  *
  * | Section    | Pinned?            | Notes                                                               |
  * | ---------- | ------------------ | ------------------------------------------------------------------- |
- * | `account`  | no                 | Trainer `name`, searches, buddy stats, souvenirs, map progress, IDs |
+ * | `account`  | no                 | Trainer `name`, battle teams, searches, buddy stats, map progress   |
  * | `friends`  | no                 | Null on every export seen so far                                    |
  * | `gifting`  | no                 | Null on every export seen so far                                    |
  * | `items`    | no                 | Bag contents, item by item                                          |
@@ -28,19 +28,19 @@
  *
  * The check pins what the rows depend on, not what the export happens to carry. A PGSharp release that adds a field
  * under `account` or reshapes a `pokedex` entry passes silently; a rename like `pokemonDisplay.alignment` → `.align`
- * fails at the first Pokémon that hits it. `account` stays unpinned although `trainerOf` and `gameFavouritesOf` read
- * it: a missing or non-string name only leaves the trainer unnamed, as an export older than the block does anyway, and
- * Send to phone does without saved searches that are missing or do not decode. `time` stays unpinned too, since the
- * phone panel leaves its day out where it is missing or not a date. Pinning the six sections nothing reads would make
- * the check fire on every cosmetic release — today's two-sample diff (v1 → v2) shows no field-level drift in the
- * sections we read, only new data filling previously empty maps in `account` and a handful of consumables used — and
- * would add maintenance cost for a signal we do not need.
+ * fails at the first Pokémon that hits it. `account` stays unpinned although three of its fields are read: a missing or
+ * non-string `name` only leaves the trainer unnamed, battle teams missing or in another shape leave every Pokémon on
+ * none, as an export older than the block does anyway, and Send to phone does without saved searches that are missing
+ * or do not decode. `time` stays unpinned too, since the phone panel leaves its day out where it is missing or not a
+ * date. Pinning the six sections nothing reads would make the check fire on every cosmetic release — today's two-sample
+ * diff (v1 → v2) shows no field-level drift in the sections we read, only new data filling previously empty maps in
+ * `account` and a handful of consumables used — and would add maintenance cost for a signal we do not need.
  *
  * ## After the reviver
  *
- * `parseSnapshot`'s reviver converts a 64-bit `id` from a JSON number to its exact source digits, and `pokemonTagIds`
- * from a list of such numbers to a list of strings. So the validator sees Pokémon and tag IDs as `string`s and IV/CP
- * fields as `number`s, which is what the `Mon` and `Tag` types in `snapshot.mts` declare.
+ * `parseSnapshot`'s reviver converts a 64-bit `id` or `capturedS2CellId` from a JSON number to its exact source digits,
+ * and `pokemonTagIds` from a list of such numbers to a list of strings. So the validator sees Pokémon, tag and cell IDs
+ * as `string`s and IV/CP fields as `number`s, which is what the `Mon` and `Tag` types in `snapshot.mts` declare.
  *
  * ## Tied to the types
  *
@@ -109,6 +109,12 @@ function asString(value: unknown, path: string): void {
   }
 }
 
+function asStringOrNull(value: unknown, path: string): void {
+  if (value !== null) {
+    asString(value, path);
+  }
+}
+
 function asNumber(value: unknown, path: string): void {
   if (typeof value !== 'number') {
     fail(path, 'number', value);
@@ -153,6 +159,18 @@ function asMegaLevel(value: unknown, path: string): void {
   const mega = asObject(value, path);
 
   asNumber(mega.level, `${path}.level`);
+}
+
+/** The Trainer Battles a Pokémon has been in: null for none, or how many and how many of them were won. */
+function asCombatStats(value: unknown, path: string): void {
+  if (value === null) {
+    return;
+  }
+
+  const stats = asObject(value, path);
+
+  asNumber(stats.numTotal, `${path}.numTotal`);
+  asNumber(stats.numWon, `${path}.numWon`);
 }
 
 /** The Max moves a Pokémon has unlocked, each a kind and a level by number. */
@@ -244,19 +262,17 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
 
 /**
  * The optional fields of a Mon. Each may be absent for an older export; when present, the type is pinned the same as
- * a required field's is. `originDetail` may also be null on a row the game left blank, and `originalOwnerNickname` is
- * let be null too, since a field that fails its check refuses the whole export — the types say so and the checks match.
+ * a required field's is. `originDetail` may also be null on a row the game left blank, as `pvpCombatStats` is on a
+ * Pokémon never in a Trainer Battle, and `originalOwnerNickname` and `capturedS2CellId` are let be null too, since a
+ * field that fails its check refuses the whole export — the types say so and the checks match.
  */
 const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
   originEvents: asStringArray,
+  capturedS2CellId: asStringOrNull,
   preBoostedCp: asNumber,
   preBoostedAdditionalCpMultiplier: asNumber,
   megaEvolvedForms: asNumberArray,
-  originalOwnerNickname: (value, path) => {
-    if (value !== null) {
-      asString(value, path);
-    }
-  },
+  originalOwnerNickname: asStringOrNull,
   originDetail: (value, path) => {
     if (value === null) {
       return;
@@ -267,6 +283,10 @@ const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
     asNumber(detail.originDetailCase, `${path}.originDetailCase`);
   },
   isStampCollectionReward: asBoolean,
+  numUpgrades: asNumber,
+  buddyKmWalked: asNumber,
+  buddyCandyAwarded: asNumber,
+  pvpCombatStats: asCombatStats,
 };
 
 /** Walk a table of `Record<K, Check>` as `[path, check]` pairs, once at module load. */
@@ -332,8 +352,8 @@ function validateTag(value: unknown, path: string): void {
  * The parsed export's shape matches `Snapshot`, or a `SchemaError` naming the first field that failed. Called from
  * `parseSnapshot` after the reviver has run, so the IDs the reviver converts to strings arrive as the strings `Mon`
  * and `Tag` declare. The other eight top-level sections — `account`, `friends`, `gifting`, `items`, `player`,
- * `pokedex`, `time`, `trading` — are not inspected, `account` and `time` although `trainerOf`, `gameFavouritesOf` and
- * `exportedOn` read them: see the module doc for why.
+ * `pokedex`, `time`, `trading` — are not inspected, `account` and `time` although each is read in part: see the module
+ * doc for why.
  */
 export function validateSnapshot(value: unknown): asserts value is Snapshot {
   const root = asObject(value, '$');

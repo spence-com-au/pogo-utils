@@ -76,6 +76,7 @@ test('the count on Search follows the search', () => {
       local: false,
       canCopy: true,
       onPast() {},
+      rows: ROWS,
       data: DATA,
       judge: JUDGE,
     });

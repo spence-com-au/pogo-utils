@@ -50,8 +50,13 @@ export const searched = (lines: readonly Line[]) =>
  * alone where the species was not read. A dex number finds the species alone, where its name would find nicknames too,
  * and is a term for every species, Ho-Oh's and Mr. Mime's as much as Metagross's. The CP alone can find a crowd, a
  * Great League storage holding many at CP 1500, the species alone more.
+ *
+ * A Mega is searched for by its dex number alone, the game finding none by the CP it draws it with: in a GO Battle
+ * League run on 2026-12-30, `150&cp7267` and `cp7267` each found nothing of a Mega Mewtwo Y at CP 7267 in the grid. It
+ * is in view all the same, the grid being by CP and a Mega's above the rest of its species'.
  */
-export const query = (dex: number | undefined, cp: number) => (dex === undefined ? `cp${cp}` : `${dex}&cp${cp}`);
+export const query = (dex: number | undefined, cp?: number) =>
+  [...(dex === undefined ? [] : [dex]), ...(cp === undefined ? [] : [`cp${cp}`])].join('&');
 
 /**
  * The grid: three columns centred across the screen, rows of cells from 0.715 widths down from the top, a row every
@@ -303,16 +308,16 @@ const CLEARED_MS = 1_000;
 
 /**
  * Reads the party card at `card` by its panel: tap it, search for it, hold the pink cell, then clear the search and
- * CANCEL. `species` is the card's as its silhouette was read, which it is searched for by with `cp`, and which a search
- * by both finding it proves, as its panel's species; otherwise the panel names it, and where the panel names nobody,
- * the silhouette's species stands unless that search ruled it out. A silhouette misread names a species the search
- * finds nothing of, so a search by both that shows no pink cell is followed by one by the CP alone. Answers the panel,
- * or why it went unread, and whether the party screen is showing again for certain. A tap meant for the party screen
- * that lands on the selection screen swaps a Pokémon in, so the screen is read after the card's tap, after each search
- * and after CANCEL; the taps between those reads, on the search field, its ⊗ and CANCEL, land above or below the grid,
- * where no tap swaps anything. A selection screen not showing after the card's tap is looked for once more, a phone at
- * work being slower to draw it, and may yet be on its way after that, so the party screen still showing then is not
- * taken for certain.
+ * CANCEL. `species` is the card's as its silhouette was read, which it is searched for by, with `cp` unless it is a
+ * Mega, and which that search finding it proves, as its panel's species; otherwise the panel names it, and where the
+ * panel names nobody, the silhouette's species stands unless that search ruled it out. A silhouette misread names a
+ * species the search finds nothing of, so a search by it that shows no pink cell is followed by one by the CP alone.
+ * Answers the panel, or why it went unread, and whether the party screen is showing again for certain. A tap meant for
+ * the party screen that lands on the selection screen swaps a Pokémon in, so the screen is read after the card's tap,
+ * after each search and after CANCEL; the taps between those reads, on the search field, its ⊗ and CANCEL, land above
+ * or below the grid, where no tap swaps anything. A selection screen not showing after the card's tap is looked for
+ * once more, a phone at work being slower to draw it, and may yet be on its way after that, so the party screen still
+ * showing then is not taken for certain.
  */
 export async function readCard(
   hands: Hands,
@@ -327,8 +332,9 @@ export async function readCard(
 
   const opened = await hands.screenshot();
   const at = (point: Point, anchor: number) => place(point, anchor, opened);
-  const dex = formsOf(data, { species })[0]?.dex;
-  const terms = [...new Set([query(dex, cp), query(undefined, cp)])];
+  const [form] = formsOf(data, { species });
+  const bySpecies = form && query(form.dex, data.megas.includes(form) ? undefined : cp);
+  const terms = [...(bySpecies === undefined ? [] : [bySpecies]), query(undefined, cp)];
   let lines = await read(opened);
   let cell: Point | undefined;
   let found: string | undefined;
@@ -354,7 +360,7 @@ export async function readCard(
     lines = await read(results);
     cell = isSelection(lines) ? pinkCell(results) : undefined;
     took ||= searched(lines);
-    refuted ||= isSelection(lines) && !cell && searched(lines) && dex !== undefined && term === query(dex, cp);
+    refuted ||= isSelection(lines) && !cell && searched(lines) && term === bySpecies;
 
     if (cell || !searched(lines)) {
       found = cell && searched(lines) ? term : undefined;
@@ -363,7 +369,7 @@ export async function readCard(
   }
 
   // Found by the dex number only where that search was seen to take: unsearched, the party's own cells are in view.
-  const proven = dex !== undefined && found === query(dex, cp);
+  const proven = found !== undefined && found === bySpecies;
   const held = cell && (await readPanel(await hands.hold(cell), data, proven ? species : null, read));
 
   // Named by nothing on the panel, the card keeps its silhouette's species unless the search by its dex number ruled it

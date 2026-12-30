@@ -212,6 +212,8 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
         return unknown('background');
     }
   },
+
+  country: (row) => (row.country === null ? unknown('country') : { key: row.country, word: said(row.country) }),
 };
 
 /** One results group: the key every one of its Pokémon has, the Pokémon in the sort's order, and what its card says. */
@@ -273,7 +275,7 @@ const fromAToZ = (one: string, two: string) => one.localeCompare(two, undefined,
  * Shiny is not among them, as it would part a shiny from the ordinary one of its look, and nor is the year, which goes
  * newest first as the groups do anyway.
  */
-const VARIANTS: readonly GroupField[] = ['form', 'costume', 'background', 'region', 'stars'];
+const VARIANTS: readonly GroupField[] = ['form', 'costume', 'background', 'region', 'stars', 'country'];
 
 /**
  * Puts two groups in order by what each of `VARIANTS` that is in `fields` says on their cards, in turn: the ordinary
@@ -311,10 +313,11 @@ function compareGroups(key: SortKey, fields: readonly GroupField[]): (one: Resul
 
 /**
  * `groups` with the word background after the name of each one's background where another group is called the same: the
- * game has a costume and a background both called GO Wild Area 2026. The background is the last word of a label, as it
- * is the last of the fields.
+ * game has a costume and a background both called GO Wild Area 2026. The background is the last word of a label, but
+ * for a country's, which is there for every Pokémon grouped by it.
  */
-function toldApart(groups: readonly ResultsGroup[]): ResultsGroup[] {
+function toldApart(groups: readonly ResultsGroup[], fields: readonly GroupField[]): ResultsGroup[] {
+  const last = fields.includes('country') ? -2 : -1;
   const called = ({ label }: ResultsGroup) => label.map(({ text }) => text).join('\n');
   const once = new Set<string>();
   const again = new Set<string>();
@@ -327,7 +330,7 @@ function toldApart(groups: readonly ResultsGroup[]): ResultsGroup[] {
     const { backgroundName } = group.rows[0];
 
     return backgroundName !== null && again.has(called(group))
-      ? { ...group, label: [...group.label.slice(0, -1), said(`${backgroundName} background`)] }
+      ? { ...group, label: group.label.with(last, said(`${backgroundName} background`)) }
       : group;
   });
 }
@@ -337,9 +340,9 @@ function toldApart(groups: readonly ResultsGroup[]): ResultsGroup[] {
  * order, so Pokédex puts them in dex order and Recent puts the newest catch's group first; Name goes by what each group
  * is called, never by a nickname; Count puts the biggest group first, in its place among the keys, so Pokédex then
  * Count puts each species' most common variant first. Groups the sort leaves level go by form, costume, background,
- * region and stars, the ordinary one first and then from A to Z, whichever way the sort runs, and after that newest
- * catch first. Inside a group the Pokémon keep the order, by nickname under Name, and Count leaves them to the keys
- * after it.
+ * region, stars and country, the ordinary one first and then from A to Z, whichever way the sort runs, and after that
+ * newest catch first. Inside a group the Pokémon keep the order, by nickname under Name, and Count leaves them to the
+ * keys after it.
  */
 export function groupsOf(
   rows: readonly Row[],
@@ -367,7 +370,7 @@ export function groupsOf(
 
     return { key, rows: members, label: labelOf(leader, fields), leader };
   });
-  const groups = fields.includes('background') ? toldApart(labelled) : labelled;
+  const groups = fields.includes('background') ? toldApart(labelled, fields) : labelled;
 
   // Compared key by key so Count and Name take their places among them. A pair all of it leaves level keeps the order
   // the groups were met in, which is the order without either.

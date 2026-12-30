@@ -106,6 +106,7 @@
       "buddyKmWalked": 4.2,
       "originDetail": { "originDetailCase": 3 },
       "originEvents": [],
+      "capturedS2CellId": "1343377822152916992",
       "breadMoves": []
     },
     {
@@ -151,6 +152,7 @@
       "deployedFortId": "",
       "isActivelyTraining": false,
       "markedRemoteTradable": false,
+      "capturedS2CellId": "0",
       "breadMoves": []
     },
     {
@@ -298,6 +300,7 @@
       "buddyKmWalked": 0.0,
       "originDetail": { "originDetailCase": 2 },
       "originEvents": [],
+      "capturedS2CellId": "5221366101753987072",
       "megaEvolvedForms": [1],
       "breadMoves": [{ "moveLevel": 1, "moveType": 1 }]
     },
@@ -393,6 +396,7 @@
       "markedRemoteTradable": false,
       "originDetail": { "originDetailCase": 7 },
       "originEvents": ["safari_city_2026_brisbane_title"],
+      "capturedS2CellId": "7751075456172581823",
       "breadMoves": []
     },
     {
@@ -440,6 +444,7 @@
       "markedRemoteTradable": false,
       "originDetail": { "originDetailCase": 4 },
       "originEvents": ["community_day_snivy_event_name"],
+      "capturedS2CellId": "-8520150126091567104",
       "breadMoves": []
     },
     {

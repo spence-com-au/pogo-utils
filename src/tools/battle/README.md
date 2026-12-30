@@ -159,7 +159,8 @@ for text and done every few seconds.
   - **Finding it:** the selection screen lists the whole storage by CP and opens at the top, so the Pokémon tapped is in
     view only where its CP is near the top. It is searched for instead, `376&cp3986`, by the dex number of the species
     its silhouette read and its card's CP, and then by the CP alone where that shows nothing, as a misread silhouette's
-    species would. The Pokémon being swapped is the cell tinted pink; the rest of the party is green.
+    species would. A Mega is searched for by its dex number alone, `150`, the game finding none by the CP it draws it
+    with. The Pokémon being swapped is the cell tinted pink; the rest of the party is green.
   - **Reading it:** the panel is screenshot mid-hold, found as the pure white over the screen dimmed behind it, and its
     rows matched by `readMoves` ([`../../core/moves.mts`](../../core/moves.mts)), among the species' own moves first.
     One its dex number found is that species, its moves matched among its own whatever types the panel reads, a type OCR
@@ -616,6 +617,9 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
   - If the banner names a move dearer than what was counted, the count was short, and the opponent is left with nothing.
 - **Bookkeeping.**
   - Energy is kept per opponent Pokémon, including while it's switched out, and capped at 100.
+  - Nor does the count go above the most the fight's time allows: one fast move for each that fits in the time since the
+    last throw. Hits harder than the one they are priced by, as a shadow's are before any clean step, would each count
+    as more than one: a Mewtwo's once ran to 63 where the time allowed 27.
   - HP lost across a prompt, the minigame, a switch or a banner isn't counted as a fast move.
   - Nor is what the bar goes on losing after one: a charged move's hit drains it for about 2s once the fight is back, a
     drop every frame. Counting starts again only once the bar has held for 300ms, which a fast move's hit, landing in
