@@ -9,6 +9,7 @@ import { gameData } from './core/browser/fetch.js';
 import type { Phone } from './core/browser/webusb.js';
 import { type GameData } from './core/game-master.mts';
 import { said } from './errors.js';
+import { lastFound } from './export-path.js';
 import { otherFile } from './site-files.js';
 import { PGSTATS, readExport, unreadExport } from './tools/inventory/pgstats.mts';
 import { SchemaError } from './tools/inventory/schema.mts';
@@ -132,7 +133,7 @@ export async function phoneRows(phone: Phone): Promise<Result> {
   let text: string;
 
   try {
-    text = await readExport(new Device(phone.transport));
+    text = await readExport(new Device(phone.transport), lastFound(phone.serial));
   } catch (error) {
     return { reason: unreadExport(error) };
   }

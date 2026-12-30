@@ -3,7 +3,7 @@
  * every tool goes through.
  */
 
-import { Device, replaceSearch, type Transport } from './adb.mts';
+import { Device, replaceSearch, type LastFound, type Transport } from './adb.mts';
 import { expect, test } from 'vitest';
 
 /** A phone in `state` that records every shell command and answers each with `answer`, or what `answer` makes of it. */
@@ -11,10 +11,10 @@ function phone(state = 'device', answer: string | ((args: readonly string[]) => 
   const sent: string[][] = [];
   const transport: Transport = {
     state: () => Promise.resolve(state),
-    shell: (args) => {
+    shell: async (args) => {
       sent.push([...args]);
 
-      return Promise.resolve(new TextEncoder().encode(typeof answer === 'string' ? answer : answer(args)));
+      return new TextEncoder().encode(typeof answer === 'string' ? answer : answer(args));
     },
     screencap: () => Promise.reject(new Error('no screenshot is taken here')),
   };
@@ -241,6 +241,77 @@ test('of several, the newest by `stat` is found, a folder name the shell would s
     '||',
     'true',
   ]);
+});
+
+/** What `locate` keeps, starting from `path`, and everything it has been set to since. */
+function lastFound(path?: string) {
+  const kept: (string | undefined)[] = [];
+
+  return {
+    kept,
+    get: () => Promise.resolve(kept.length > 0 ? kept.at(-1) : path),
+    set: async (now?: string) => void kept.push(now),
+  };
+}
+
+/** A phone with these files, each since 1795785573, whose MediaStore lists them all or cannot be asked. */
+function holding(paths: readonly string[], mediaStore = false) {
+  const { sent, device } = phone('device', ([command, ...args]) => {
+    const lines = {
+      content: () => paths.map((path, at) => `Row: ${at} _data=${path}`),
+      find: () => paths,
+      stat: () => paths.filter((path) => args.includes(`'${path}'`)).map((path) => `1795785573 ${path}`),
+    }[command as 'content' | 'find' | 'stat']();
+
+    if (command === 'content' && !mediaStore) {
+      throw new Error('content: inaccessible or not found');
+    }
+
+    return lines.map((line) => `${line}\n`).join('');
+  });
+
+  /** What `locate` finds, and the commands it took. */
+  const locate = async (last: LastFound) => {
+    sent.length = 0;
+
+    return [await device.locate('PGSStats.json', last), ...sent.map(([command]) => command)];
+  };
+
+  return { sent, locate };
+}
+
+const HERE = '/sdcard/Documents/exports/PGSStats.json';
+const THERE = '/sdcard/Download/PGSStats.json';
+
+test('where `find` found a file is kept, and only `stat` asked for as long as it is there', async () => {
+  const { sent, locate } = holding([HERE]);
+  const last = lastFound();
+
+  expect(await locate(last)).toStrictEqual([HERE, 'content', 'find', 'stat']);
+  expect(await locate(last)).toStrictEqual([HERE, 'stat']);
+  expect(sent).toStrictEqual([['stat', '-c', "'%Y %n'", `'${HERE}'`, '2>/dev/null', '||', 'true']]);
+  expect(last.kept).toStrictEqual([HERE]);
+});
+
+test('a kept file that is gone is looked for again, and where it is now kept in its place', async () => {
+  const last = lastFound(HERE);
+
+  expect(await holding([THERE]).locate(last)).toStrictEqual([THERE, 'stat', 'content', 'find', 'stat']);
+  expect(last.kept).toStrictEqual([THERE]);
+
+  // With none left anywhere, nothing is kept.
+  expect(await holding([]).locate(last)).toStrictEqual([null, 'stat', 'content', 'find']);
+  expect(last.kept).toStrictEqual([THERE, undefined]);
+});
+
+test('what MediaStore lists is not kept, and a kept file it finds elsewhere is let go', async () => {
+  const [fresh, last] = [lastFound(), lastFound(HERE)];
+
+  expect(await holding([THERE], true).locate(fresh)).toStrictEqual([THERE, 'content', 'stat']);
+  expect(fresh.kept).toStrictEqual([]);
+
+  expect(await holding([THERE], true).locate(last)).toStrictEqual([THERE, 'stat', 'content', 'stat']);
+  expect(last.kept).toStrictEqual([undefined]);
 });
 
 test('a name found nowhere is null', async () => {
