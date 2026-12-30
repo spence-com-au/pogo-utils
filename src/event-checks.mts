@@ -23,7 +23,8 @@ import type { FeedEvent } from './types.js';
  * zoned or not, which the page reads as a real instant on the next day or month. A reversed pair — `start` after
  * `end` — is refused too, since the calendar drops the VEVENT and the page draws a negative span, and so is a pair that
  * mixes a zoned and a floating datetime, whose end the calendar leaves out. And `name` is held to a non-empty string,
- * which `escape(ev.name)` in `build-ics` and `ev.name.toLowerCase()` in the page's search both take for granted.
+ * which `escape(ev.name)` in `build-ics` and `ev.name.toLowerCase()` in the page's search both take for granted. That
+ * search takes `eventType` and `heading` for strings too, and one entry without them would stop it for every event.
  */
 export function eventProblems(events: readonly FeedEvent[]): string[] {
   const problems: string[] = [];
@@ -45,6 +46,12 @@ export function eventProblems(events: readonly FeedEvent[]): string[] {
 
     if (typeof event.name !== 'string' || !event.name) {
       problems.push(`${eventID}: no name — the calendar's SUMMARY and the page's search both read one`);
+    }
+
+    for (const field of ['eventType', 'heading'] as const) {
+      if (typeof event[field] !== 'string') {
+        problems.push(`${eventID}: no ${field} — the page's search reads one`);
+      }
     }
 
     for (const field of ['start', 'end'] as const) {

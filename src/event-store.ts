@@ -250,10 +250,10 @@ export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[]) {
 
 /**
  * One feed, checked to be a list. `Array.isArray` narrows no further than `any[]`, so the element type is a claim
- * rather than something the throw enforces. What makes it a safe one is `normalise`: every field is either handed to
- * `parseDate`, which answers null for anything that is not a date, handed to `webLink`, which answers undefined for
- * anything that is not a web URL, or rendered as text — so a feed that changed shape draws `undefined` rather than
- * doing something with it.
+ * rather than something the throw enforces. What makes it a safe one is `normalise` and what writes the two files:
+ * `normalise` hands the dates to `parseDate`, which answers null for anything that is not one, and the link to
+ * `webLink`, which answers undefined for anything that is not a web URL. The name, type and heading are strings by the
+ * time they are written, by `vendable` in the feed and `eventProblems` in this repository's own list.
  */
 export async function fetchEvents(url: string): Promise<readonly FeedEvent[]> {
   const res = await fetchOk(url, { cache: 'default', signal: AbortSignal.timeout(PATIENCE_MS) });
