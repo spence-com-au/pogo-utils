@@ -137,9 +137,12 @@ test('tries a dropped tap once more, then nothing more for `REFUSED_MS`', () => 
   const field = fieldOf(party, 0, { moves: new Map([[0.31, 'Stone Edge']]), lit: [0.31] });
   const tyranitar = hud('Tyranitar');
 
+  // No label read yet, Stone Edge being what its card says is under the button.
+  const read = new Map<number, string>();
+
   bench.newcomer(0, true);
   bench.decide({ ...field, now: 3_000 });
-  bench.tapped({ ...field, now: 3_000 });
+  bench.tapped({ ...field, now: 3_000 }, read);
 
   expect(bench.switching).toBe(true);
   expect(bench.judge(tyranitar, 4_000, field.party, 4_000), 'read too soon').toEqual({ kind: 'early', due: 5_000 });
@@ -147,14 +150,14 @@ test('tries a dropped tap once more, then nothing more for `REFUSED_MS`', () => 
     kind: 'refused',
     from: 0,
     stages: NO_STAGES,
-    moves: field.moves,
+    moves: read,
   });
 
   // Answered afresh, as though never tapped.
   bench.decide({ ...field, now: 6_000 });
   expect(bench.chosen?.slot).toBe(1);
 
-  bench.tapped({ ...field, now: 6_000 });
+  bench.tapped({ ...field, now: 6_000 }, field.moves);
   expect(bench.judge(tyranitar, 8_000, field.party, 8_000)?.kind).toBe('refused');
 
   // Not answered a third time, nor Stone Edge banked by a refuge, until 10s on.
@@ -181,7 +184,7 @@ test('takes a tap refused within `TIMER_MS` of a switch that went through as the
 
   bench.newcomer(0, true);
   bench.decide({ ...field, now: 3_000 });
-  bench.tapped({ ...field, now: 3_000 });
+  bench.tapped({ ...field, now: 3_000 }, field.moves);
   expect(bench.judge(hud('Kyogre'), 5_000, field.party, 5_000)).toEqual({ kind: 'took' });
 
   bench.sentIn(0);
@@ -192,7 +195,7 @@ test('takes a tap refused within `TIMER_MS` of a switch that went through as the
   bench.decide(after);
   expect(bench.chosen?.slot).toBe(2);
 
-  bench.tapped(after);
+  bench.tapped(after, after.moves);
   expect(bench.judge(hud('Tyranitar'), 14_000, field.party, 14_000)?.kind).toBe('refused');
   expect(events.at(-1)).toBe('own: Kyogre not sent in: the switch timer is running');
 });
@@ -206,7 +209,7 @@ test('records a tap made while ours out is unread against the slot the switch wa
   bench.decide({ ...field, now: 3_000 });
   expect(bench.chosen).toMatchObject({ slot: 1, from: 0 });
 
-  bench.tapped({ ...field, slot: undefined, now: 3_000 });
+  bench.tapped({ ...field, slot: undefined, now: 3_000 }, field.moves);
 
   expect(bench.chosen).toBe(undefined);
   expect(bench.switching).toBe(true);
@@ -229,7 +232,7 @@ function nicknamed(cps: readonly number[], tappedAt: number | null) {
 
   bench.newcomer(0, true);
   bench.decide({ ...tapped, now: 3_000 });
-  bench.tapped({ ...tapped, now: 3_000 });
+  bench.tapped({ ...tapped, now: 3_000 }, tapped.moves);
 
   return { bench, events, party };
 }
@@ -293,7 +296,7 @@ function giratinaBanked() {
   bench.newcomer(0, true);
   bench.decide({ ...field, now: 3_000 });
   expect(bench.chosen?.slot).toBe(1);
-  bench.tapped({ ...field, now: 3_000 });
+  bench.tapped({ ...field, now: 3_000 }, field.moves);
 
   return { bench, events, party };
 }

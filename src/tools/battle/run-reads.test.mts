@@ -194,9 +194,9 @@ function alone(energy?: number) {
 }
 
 /**
- * Our move's label can take seconds to be read once one is sent in: five for Zamazenta in a recorded GBL battle, whose
- * Close Combat then waited out a fast move and never went. A card whose second charged move is locked says which move
- * the one button is until then. Palkia's card, which leads, stands for Xerneas's.
+ * Our move's label can take seconds to be read once one is sent in, five for Zamazenta in a recorded GBL battle. A card
+ * whose second charged move is locked says which move the one button is until then. Palkia's card, which leads, stands
+ * for Xerneas's.
  */
 test('goes by the one move on our card until its button’s label is read', async () => {
   const locked = cut(fixture('menu-pixel8-held-xerneas'), 0.4035, 0.5375);

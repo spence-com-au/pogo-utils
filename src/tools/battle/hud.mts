@@ -229,7 +229,8 @@ export interface Out {
    * Our charged moves by their buttons' x, as the HUD's labels name them. Until a label is read, a card whose second
    * charged move is locked gives its only one for the button in the middle: labels can take seconds to be read once
    * ours is sent in, five for Zamazenta in a recorded GBL battle. Not while a switch of ours is still to be judged,
-   * when the one out may yet be the one before.
+   * when the one out may yet be the one before. Never put in `Battle.seen`, whose moves tell which slot is out: the
+   * card's own would bear out whichever slot it was taken from.
    */
   moves: ReadonlyMap<number, string>;
 

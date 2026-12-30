@@ -564,9 +564,10 @@ export class Bench {
   /**
    * The bench card of the switch decided on tapped, on the frame of `field`: taken to have gone in until the HUD says
    * otherwise, banking what is lit for the one switched away from, and starting our switch timer. The switch is no
-   * longer to be made, but judged.
+   * longer to be made, but judged. `read` is our charged moves as read off the screen alone, to be given back if it is
+   * refused.
    */
-  tapped(field: Field): void {
+  tapped(field: Field, read: ReadonlyMap<number, string>): void {
     const chosen = this.#chosen;
 
     if (!chosen) {
@@ -593,7 +594,7 @@ export class Bench {
       cp: field.facing.own.cp,
       at: field.now,
       stages: field.stages.own,
-      moves: field.moves,
+      moves: read,
       bank: this.#banked.get(chosen.slot),
       stripping: this.#stripping,
       calm: this.#calmAt,

@@ -374,7 +374,7 @@ async function tap(
     const to = battle.bench.chosen.slot;
 
     battle.drop(`switched to ${party[to]?.species ?? '?'} first`);
-    battle.bench.tapped(field);
+    battle.bench.tapped(field, battle.seen.moves);
     battle.sent = to;
     battle.forgetOwn();
     battle.readAt = clock.now() - READ_MS + SWITCHED_MS;
