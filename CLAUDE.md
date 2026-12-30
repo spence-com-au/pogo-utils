@@ -84,6 +84,13 @@
   and a pushed LFS object outlives a force-push. Rewrite an edited capture with `encodePng` from `src/core/png.mts`,
   because other tools drop the `Viewport` `tEXt` chunk a stitched capture carries. The map's location needs nothing,
   since the in-game location is spoofed.
+- **Make up any value that stands in for an export's.** The repository is public and what merges stays in its history,
+  so a test, a fixture, a comment or a doc never copies one from a real export: no Pokémon or tag ID, no catch or export
+  time, no trainer name or nickname, no name of a tag, a saved search or a battle team, and nothing of where a Pokémon
+  was caught. The same goes for a commit message, an issue and a pull request. Keep only the shape the test needs:
+  `3000000000000000001` is an ID past what a double holds, and a catch time can fall on the hour. What a real export
+  shows goes in as a count or the shape of a field, and the export itself stays out of the checkout. Read the diff for
+  copied values before the first push, since a pushed commit outlives a force-push.
 - **Keep media in Git LFS by its extension.** `.gitattributes` sends every PNG, WebP and H.264 clip to LFS wherever it
   lands, so a picture or clip in a format it does not name yet, such as a `.jpg` or an `.mp4`, adds its rule in the
   change that brings the first one. Without it the file goes in as a plain blob, and since `master`'s history is not
