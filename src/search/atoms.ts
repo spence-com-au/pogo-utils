@@ -556,7 +556,7 @@ const REGISTRY: readonly Atom[] = [
   ),
 
   /*
-   * The ball it was caught in, by its name as `BALLS` in `names.mts` gives it: `ball(master)`, `ball(safari)`. A
+   * The ball it was caught in, by its name as `BALLS` in `snapshot.mts` gives it: `ball(master)`, `ball(safari)`. A
    * Pokémon the export records no ball for is no, and one in a ball newer than that table cannot say.
    */
   atom(

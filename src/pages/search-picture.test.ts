@@ -109,6 +109,7 @@ function results(
       local: false,
       canCopy: true,
       onPast() {},
+      rows,
       data: DATA,
       judge: judging({ rows, data: DATA, now: NOW }),
     }),

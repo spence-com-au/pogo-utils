@@ -17,11 +17,12 @@ import { NOW } from '../testing/export.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf, yes } from '../testing/search.js';
+import { placed } from '../tools/inventory/country.mts';
 import { gameFavouritesOf, parseSnapshot, rowsOf } from '../tools/inventory/snapshot.mts';
 import { expect, test } from 'vitest';
 
 const EXPORT = parseSnapshot(new TextDecoder().decode(fixture(new URL(`../../${DEMO_STATS}`, import.meta.url))));
-const ROWS = rowsOf(EXPORT, DATA);
+const ROWS = placed(rowsOf(EXPORT, DATA));
 const judge = judging({ rows: ROWS, data: DATA, now: NOW });
 
 /** The most values a range has for each to want a Pokémon of its own: the appraisal bars and Max levels, not CP. */

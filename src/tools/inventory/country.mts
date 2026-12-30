@@ -2,8 +2,8 @@
  * The country a Pokémon was caught in, from the [S2 cell](https://s2geometry.io/devguide/s2cell_hierarchy) the export
  * gives it: the one `@rapideditor/country-coder` has the middle of the cell in.
  *
- * Only `snapshot.mts` imports this, so that Search and the Pokédex load the borders, 225 KB compressed, only once there
- * is an export to read.
+ * The borders are 225 KB compressed, so only the Search page loads this, once there is an export open. `rowsOf`, which
+ * reads an export on every page, leaves the country to `placed`.
  *
  * It can be wrong beside a border. A cell at level 10 is about 9 km across, so its middle can be over one, and the
  * borders are simplified. They reach out over the sea as well, so one caught off a coast is in the country it is off.
@@ -11,6 +11,8 @@
  */
 
 import { borders, featuresContaining } from '@rapideditor/country-coder';
+
+import type { Row } from './snapshot.mts';
 
 /**
  * The names that are not the borders' own, by the id each country has there. Most are the everyday name for a formal
@@ -148,4 +150,16 @@ export function countryOf(cell?: string | null): string | null {
   const middle = cell && /^-?[1-9]\d*$/.test(cell) ? middleOf(cell) : null;
 
   return middle && countryAt(...middle);
+}
+
+/** What `placed` has made of each read of an export, for the reader who leaves the Search page and comes back to it. */
+const PLACED = new WeakMap<readonly Row[], readonly Row[]>();
+
+/** An export's rows with the country of each filled in. */
+export function placed(rows: readonly Row[]): readonly Row[] {
+  const known = PLACED.get(rows) ?? rows.map((row) => ({ ...row, country: countryOf(row.raw.capturedS2CellId) }));
+
+  PLACED.set(rows, known);
+
+  return known;
 }

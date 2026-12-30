@@ -15,8 +15,7 @@ import type { Leaf, Node } from './tree.js';
 import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf, yes } from '../testing/search.js';
-import { BALLS } from '../tools/inventory/names.mts';
-import { ORIGINS, type Row } from '../tools/inventory/snapshot.mts';
+import { BALLS, ORIGINS, type Row } from '../tools/inventory/snapshot.mts';
 import { expect, test } from 'vitest';
 
 /** One pill as a failure names it, whether `terms.ts` leaves it to the game, and the trees it is asked as. */

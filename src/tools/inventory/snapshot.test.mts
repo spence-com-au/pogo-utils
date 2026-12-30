@@ -9,9 +9,10 @@
  * does not know, and the egg, which is left out.
  */
 
-import { countryOf } from './country.mts';
-import { BALLS, baseForm } from './names.mts';
+import { countryOf, placed } from './country.mts';
 import {
+  BALLS,
+  baseForm,
   ORIGINS,
   exportedOn,
   gameFavouritesOf,
@@ -580,6 +581,7 @@ test('the raw game IDs are kept beside the row', () => {
     additionalCpMultiplier: 0,
     originDetailCase: 3,
     originEvents: [],
+    capturedS2CellId: '1343377822152916992',
     locationCard: 7,
     pokeball: 5,
   });
@@ -672,16 +674,15 @@ test('origin fields read off the export, null and empty where an older export le
 });
 
 test('the country is the one its place is in, and null where the export has no place', () => {
+  const inCountries = placed(rows);
+  const countryIn = (dex: number) => inCountries.findLast((row) => row.raw.pokemonId === dex)?.country;
+
   // Barcelona, where a hatched Pokémon's Egg came from in London, Brisbane and New York, whose id is below 0.
-  expect([105, 3, 25, 854].map((dex) => rows.findLast((row) => row.raw.pokemonId === dex)?.country)).toEqual([
-    'Spain',
-    'United Kingdom',
-    'Australia',
-    'United States',
-  ]);
+  expect([105, 3, 25, 854].map(countryIn)).toEqual(['Spain', 'United Kingdom', 'Australia', 'United States']);
 
   // Unown's place is the 0 the export has for none, and an export without the field leaves out the first Pikachu's.
-  expect([byDex(201)?.country, byDex(25)?.country]).toEqual([null, null]);
+  expect(countryIn(201)).toBeNull();
+  expect(inCountries.find((row) => row.raw.pokemonId === 25)?.country).toBeNull();
 });
 
 test('how it was caught is named off its case, `none` where no origin was recorded and unknown past the table', () => {

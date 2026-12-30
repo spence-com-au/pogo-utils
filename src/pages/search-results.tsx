@@ -1367,6 +1367,7 @@ export function Results({
   local,
   canCopy,
   onPast,
+  rows,
   data,
   judge,
 }: {
@@ -1376,7 +1377,11 @@ export function Results({
   filters: Lookup;
   view: View;
 
-  /** The game data the export was read against, and the judge over its Pokémon, which the page's box asks too. */
+  /**
+   * The export's Pokémon, each with its country, which the store's lack, the game data the export was read against and
+   * the judge over them, which the page's box asks too.
+   */
+  rows: readonly Row[] | null;
   data: GameData | null;
   judge: Judge | null;
 
@@ -1399,7 +1404,7 @@ export function Results({
    */
   onPast: (back: (() => void) | null) => void;
 }) {
-  const { rows, exportedOn, madeUp, status, restoring, unread } = useInventory();
+  const { exportedOn, madeUp, status, restoring, unread } = useInventory();
   const button = useReadButton();
   const canConnect = useCanConnect();
   const [icons, setIcons] = useState<Icons>({});

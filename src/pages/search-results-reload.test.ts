@@ -35,6 +35,7 @@ function reloaded(state: object | null) {
       local: false,
       canCopy: true,
       onPast() {},
+      rows: ROWS,
       data: DATA,
       judge: JUDGE,
     }),

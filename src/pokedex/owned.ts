@@ -9,8 +9,7 @@
 import { formConstant } from '../pokemon/forms.js';
 import { formNameOf } from '../pokemon/names.js';
 import { PALDEA } from '../pokemon/regions.js';
-import { squash } from '../tools/inventory/names.mts';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import { squash, type Row } from '../tools/inventory/snapshot.mts';
 import { declaredAsForms, ENTRY_BY_DEX, type Entry } from './entries.js';
 import { type Mode } from './state.js';
 
