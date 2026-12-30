@@ -955,9 +955,10 @@ export class OurEnergy {
   #from: object | undefined;
   #pending: { energy: number; since: number } | undefined;
 
-  // The energy last read since the fight last stood still, and when it rose there as our last fast move landed.
+  // The energy last read since the fight last stood still, and when the fast move under way began: as our energy rose,
+  // the one before it landing, or as the fight came back.
   #level: number | undefined;
-  #rose: number | undefined;
+  #begun: number | undefined;
 
   /** `fast` is each slot's fast move, as its card's panel was read, in party order. */
   constructor(data: GameData, fast: readonly (string | null | undefined)[]) {
@@ -972,6 +973,11 @@ export class OurEnergy {
     }
 
     this.#from = frame;
+
+    if (this.#level === undefined) {
+      this.#begun ??= at;
+    }
+
     const costed = buttons
       .map((button) => ({ ...button, cost: costOf(this.#data, button.move) }))
       .filter(({ cost }) => cost > 0);
@@ -1009,17 +1015,19 @@ export class OurEnergy {
 
     this.#held.set(slot, read);
 
-    if (this.#level === undefined || Math.abs(read - this.#level) > READ_WITHIN) {
-      this.#rose = landed && this.#level !== undefined ? at : undefined;
+    if (Math.abs(read - (this.#level ?? read)) > READ_WITHIN) {
+      this.#begun = landed ? at : undefined;
       this.#level = read;
     }
+
+    this.#level ??= read;
   }
 
   /** Anything the fight stands still for: no fast move lands in it, and none is timed across it. */
   pause(): void {
     this.#pending = undefined;
     this.#level = undefined;
-    this.#rose = undefined;
+    this.#begun = undefined;
   }
 
   /** `slot` threw `move`: what it had, less the move's cost. */
@@ -1038,15 +1046,17 @@ export class OurEnergy {
   }
 
   /**
-   * When the fast move under way lights `move`'s button, in milliseconds, or undefined where it will not or cannot be
-   * told: a fast move after our energy last rose, one landing each time one takes while we swipe without a break.
+   * When the fast move under way began and when it lights `move`'s button, not lit yet, in milliseconds, or undefined
+   * where it will not or cannot be told: one lands each time one takes while we swipe without a break. Our energy can
+   * read as the cost, or past it, by `READ_WITHIN` before the button lights.
    */
-  lights(slot: number, move: string): number | undefined {
+  lights(slot: number, move: string): { begun: number; at: number } | undefined {
     const estimate = this.estimate(slot);
-    const short = estimate ? costOf(this.#data, move) - estimate.energy : 0;
 
-    return estimate && this.#rose !== undefined && short > 0 && short <= estimate.gain + READ_WITHIN
-      ? this.#rose + (this.#data.combat[estimate.fast]?.turns ?? 0) * TURN_MS
+    return estimate &&
+      this.#begun !== undefined &&
+      costOf(this.#data, move) - estimate.energy <= estimate.gain + READ_WITHIN
+      ? { begun: this.#begun, at: this.#begun + (this.#data.combat[estimate.fast]?.turns ?? 0) * TURN_MS }
       : undefined;
   }
 }

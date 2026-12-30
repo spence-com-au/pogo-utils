@@ -14,6 +14,7 @@ import { wasmEngine } from '../../../core/node/test-wasm.mts';
 import { setImmediate } from 'node:timers/promises';
 import { afterAll } from 'vitest';
 import { type Point } from '../layout.mts';
+import { type Mode } from '../menus.mts';
 import { type Fight, type Reporter } from '../reporter.mts';
 import { type Phone } from '../phone.mts';
 import { GAME_ALONE } from '../overlay.mts';
@@ -420,22 +421,28 @@ export function sneaking(
 export const unnamed = () => painted(xerneas(), [20, 26, 30], [0, 1.85, 1, 802 / 360]);
 
 /**
- * Xerneas, its card read as Geomancy, fights Garchomp for 3s and goes on to `after`'s `next`: the phone's strokes and
- * the scenes it moved on to, and every status told, with the screen it was told on and our energy as read.
+ * Xerneas, its card read as Geomancy, fights Garchomp for 3s, a Team Leader's unless `options` say otherwise, and goes
+ * on to `after`'s `next`: the phone's strokes and the scenes it moved on to, and every status told, with the screen it
+ * was told on, our energy as read and the throw chosen.
  */
-export async function fightThen(after: Record<string, Scene>) {
+export async function fightThen(after: Record<string, Scene>, options: Partial<Options> = {}) {
+  const mode: Mode = { mode: 'training', leader: 'blanche', league: 'master' };
   const { phone, clock, strokes, visits } = scripted(
     { ...masterParty(), fight: { frame: xerneas(), lasts: { ms: 3000, to: 'next' } }, ...after },
     'party',
   );
   const report = recorder();
-  const told: { screen: string; energy: number | undefined }[] = [];
+  const told: { screen: string; energy: number | undefined; throwing: string | undefined }[] = [];
 
-  await play(phone, { mode: { mode: 'training', leader: 'blanche', league: 'master' }, count: 1 }, clock, {
+  await play(phone, { mode, count: 1, ...options }, clock, {
     ...report,
     status: (status) => {
       report.status(status);
-      told.push({ screen: status.screen, energy: status.fight?.ourEnergy?.energy });
+      told.push({
+        screen: status.screen,
+        energy: status.fight?.ourEnergy?.energy,
+        throwing: status.fight?.throwing,
+      });
     },
   });
 

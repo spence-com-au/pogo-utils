@@ -615,7 +615,14 @@ export async function run(
       battle.matchup = out.facing;
       const ready = frameKind === 'charged' ? reads.readyButtons(frame) : [];
       const fighting = countEnergy(battle, frameKind, bars, out, frame, ready, clock);
-      const choice = choose(battle, data, menus.meta, { frameKind, out, ready, cap, fighting, frames }, clock, log);
+      const choice = choose(
+        battle,
+        data,
+        menus.meta,
+        { mode, frameKind, out, ready, cap, fighting, frames },
+        clock,
+        log,
+      );
       const { lit, best, throwing, shield, playing, held, naming, lighting, estimate, counted } = choice;
       const health = battle.steady.health;
 

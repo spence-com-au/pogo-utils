@@ -99,8 +99,8 @@ export class Battle {
   // The hold of a bait in a mirror as last told: told once, as the bait lights alone, until a throw ends it.
   mirrored: string | undefined;
 
-  // Our own energy, read per party slot off the buttons, and by when the fast move under way will have lit the one of
-  // the throw chosen, from `LIGHTS_MS` before it should.
+  // Our own energy, read per party slot off the buttons, and by when the fast move under way will have lit one, from
+  // `UNDERWAY_MS` after it began.
   readonly ourEnergy: OurEnergy;
   lightsBy: number | undefined;
 

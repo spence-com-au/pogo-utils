@@ -18,6 +18,7 @@ import {
 import { holding, spare, untilTheirsLands, wornDown, type Estimate, type Hold, type Matchup } from './energy.mts';
 import { type Out } from './hud.mts';
 import { type Point } from './layout.mts';
+import { type Mode } from './menus.mts';
 import { type Meta } from './meta.mts';
 import { type FrameKind } from './recognise.mts';
 import { type Reporter } from './reporter.mts';
@@ -46,6 +47,7 @@ const RELIT_MS = 1_000;
 
 /** What a frame of the battle under way hands the decision, besides the battle itself. */
 export interface Turn {
+  mode: Mode;
   frameKind: FrameKind;
   out: Out;
 
@@ -353,18 +355,35 @@ export interface Choice {
   held: boolean;
   naming: boolean;
 
-  /** Whether the fast move under way is about to light the button of the throw chosen, as `LIGHTS_MS` says. */
+  /** Whether the fast move under way is to light a button, as `UNDERWAY_MS` says. */
   lighting: boolean;
 }
 
 /**
- * How long either side of when the button of the throw chosen should light no fast move is swiped for, in milliseconds.
- * One landing between the light and our tap, 0.25s behind it, starts another fast move, which the throw then waits
- * out: 3 of 20 buttons lit in five recorded battles waited 1.5s more so, and one of those throws never went, the
- * opponent's coming first. Of the 15 whose last rise was seen, each lit from 0.26s before to 0.19s after a fast move on
- * from it, and a swipe takes up to 0.2s to land.
+ * How long after the fast move that lights a button begins no more are swiped for in GBL, in milliseconds. A swipe too
+ * near the light starts another fast move, which the throw then waits out: in two recorded GBL sets 17 of 39 throws did
+ * where the last swipe ended less than 0.39s before the light, and none of 7 where it ended sooner. Stopped too soon,
+ * the fast move never begins, which it did in all 6 of one set's whose swipes ended 0.71s or more after our energy rose
+ * or the fight came back.
+ *
+ * Not in training, where none of 53 throws waited one out: one goes ~0.65s after its button lights there, to GBL's
+ * ~0.2s, so the next fast move begins that much later, and swipes ending 0.63s and 0.75s after our energy rose began
+ * none.
  */
-const LIGHTS_MS = 300;
+const UNDERWAY_MS = 700;
+
+/**
+ * How long before the button lights the swipes stop at the latest, in milliseconds. A fast move of one turn, 0.5s, as
+ * Dragon Breath, lights it before `UNDERWAY_MS` is up. Ours were all of two or three in the recorded sets, so whether
+ * one of a single turn is under way by then is not known.
+ */
+const LEAST_MS = 300;
+
+/**
+ * How long past when that button should light the swipes still wait for it, in milliseconds. Of 15 lit in five recorded
+ * battles, each lit from 0.26s before to 0.19s after a fast move on from our energy last rising.
+ */
+const LATE_MS = 300;
 
 /**
  * Whether to take a shield and which of our charged moves to throw on this frame, telling as they begin and end the
@@ -378,7 +397,7 @@ export function choose(
   clock: Clock,
   log: Reporter['event'],
 ): Choice {
-  const { frameKind, ready, out, cap } = turn;
+  const { mode, frameKind, ready, out, cap } = turn;
   const { slot, ours, us, them, facing } = out;
   const health = battle.steady.health;
   const threat = threatOf(battle, data, meta, facing, cap);
@@ -509,18 +528,23 @@ export function choose(
   const held = spared !== undefined || hold?.held === true;
   const best = held ? undefined : throwing?.x;
 
-  // With none chosen, whichever lights first is thrown.
-  const awaited = [...battle.seen.moves].filter(([x]) => !held && (best === undefined || x === best));
+  // Whichever button lights next, chosen or not: a move not chosen is thrown as it lights where it would finish the
+  // opponent, or where the one chosen would not fill before we faint.
   const lights =
-    slot !== undefined && ours
-      ? Math.min(...awaited.map(([, move]) => battle.ourEnergy.lights(slot, move) ?? Infinity))
-      : Infinity;
+    mode.mode === 'gbl' && !held && slot !== undefined && ours
+      ? [...battle.seen.moves]
+          .filter(([x]) => !lit.includes(x))
+          .map(([, move]) => battle.ourEnergy.lights(slot, move))
+          .find((light) => light !== undefined)
+      : undefined;
 
-  if (clock.now() >= lights - LIGHTS_MS) {
-    battle.lightsBy = lights + LIGHTS_MS;
+  if (lights && clock.now() >= Math.min(lights.begun + UNDERWAY_MS, lights.at - LEAST_MS)) {
+    battle.lightsBy = lights.at + LATE_MS;
   }
 
-  const lighting = !held && battle.lightsBy !== undefined && clock.now() < battle.lightsBy;
+  // Until it lights and is thrown, or, lit and not to be, until then alone.
+  const lighting =
+    !held && (lights !== undefined || going) && battle.lightsBy !== undefined && clock.now() < battle.lightsBy;
 
   // A bait held in a mirror for the move it stands in for, told as its button lights alone.
   const bait = throwing === pick ? pick?.held : undefined;

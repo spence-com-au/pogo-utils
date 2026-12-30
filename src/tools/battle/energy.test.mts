@@ -937,23 +937,29 @@ test('does not take one frame handed over twice to agree with itself', () => {
   expect(ours.estimate(0)?.energy).toBe(13);
 });
 
-test('tells when the fast move under way lights a button, a fast move on from our energy last rising', () => {
+test('tells when the fast move under way began, and when it lights a button', () => {
   const { ours, at, show } = xerneasOut();
 
   show([26 / 45, 26 / 50], 11);
-  expect(ours.lights(0, 'Close Combat'), 'no rise seen, so none timed').toBe(undefined);
   show([39 / 45, 39 / 50]);
 
   const rose = at();
 
   show([39 / 45, 39 / 50], 20);
-  expect(ours.lights(0, 'Close Combat')).toBe(rose + 1500);
-  expect(ours.lights(0, 'Moonblast')).toBe(rose + 1500);
+  expect(ours.lights(0, 'Close Combat'), 'from our energy last rising').toEqual({ begun: rose, at: rose + 1500 });
+  expect(ours.lights(0, 'Moonblast')).toEqual({ begun: rose, at: rose + 1500 });
   expect(ours.lights(0, 'Hydro Pump'), 'more than one fast move short').toBe(undefined);
 
   ours.pause();
-  show([39 / 45, 39 / 50]);
-  expect(ours.lights(0, 'Close Combat'), 'the fight having stood still since').toBe(undefined);
+  show([undefined, undefined], 1);
+
+  const back = at();
+
+  show([39 / 45, 39 / 50], 20);
+  expect(ours.lights(0, 'Close Combat'), 'from the fight coming back').toEqual({ begun: back, at: back + 1500 });
+
+  show([undefined, 1]);
+  expect(ours.lights(0, 'Moonblast'), 'read as full and yet unlit').toEqual({ begun: at(), at: at() + 1500 });
 });
 
 /**
