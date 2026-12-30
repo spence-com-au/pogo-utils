@@ -601,8 +601,9 @@ those with a `!` when the results heading runs them that way. The box takes the 
 While you are not typing, each part of the tail is a pill after the search's own, and its ✕ takes it off.
 
 The tail is part of the search, so a filter saved from it keeps it. What the **Group** button and the sort's pills pick
-is yours instead: it stays from one search to the next, and no filter saves it. The dialog that saves a filter says so,
-with the tail to type to keep it. Each part of the view is the first of these to say it (`viewIn`):
+is yours instead: it stays from one search to the next, and a filter is saved without it. The dialog that saves a filter
+has a box to tick to save it too, which puts it in the tail as though you had typed it. Each part of the view is the
+first of these to say it (`viewIn`):
 
 1. The tail.
 2. The first filter the search names that says it, by its own tail or by a filter it names in turn. A ruled-out

@@ -868,6 +868,7 @@ body[data-page='search'] {
   }
 
   .help code,
+  .naming .toggle code,
   .syntax code {
     padding: 1px 4px;
     border-radius: 3px;
@@ -1122,6 +1123,17 @@ body[data-page='search'] {
 
   .naming .toggle {
     margin-top: 10px;
+  }
+
+  /* The grouping and the sort to keep can take several lines, with the box in the middle of the first. */
+
+  .naming .toggle:has(code) {
+    align-items: baseline;
+    line-height: 1.6;
+  }
+
+  .naming .toggle:has(code) input {
+    translate: 0 2px;
   }
 
   .naming .field {
