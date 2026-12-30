@@ -165,14 +165,12 @@ export function howLong(count: number, held = SCREEN_FAVOURITES): string {
 export const roomBeside = (held: number) => Math.max(0, MOST_FAVOURITES - held);
 
 /**
- * How many of `searches` are more than the game has `room` for, so the dialog can say so before a send walks to the
- * game's storage only to be refused. The room is all it can ever keep unless given, and then what the game holds
- * already makes no difference, since it takes up places too. Two that `same` writes alike are one, as `sendSearches`
- * saves them once. At 0 a send can still not fit, which only the read of the game's favourites can tell.
+ * How many of `count` searches, no two that `same` writes alike, are more than the game has `room` for, so the dialog
+ * can say so before a send walks to the game's storage only to be refused. The room is all it can ever keep unless
+ * given, and then what the game holds already makes no difference, since it takes up places too. At 0 a send can still
+ * not fit, which only the read of the game's favourites can tell.
  */
-export function tooMany(searches: readonly Outgoing[], room = MOST_FAVOURITES): number {
-  return Math.max(0, new Set(searches.map(({ query }) => same(query))).size - room);
-}
+export const tooMany = (count: number, room = MOST_FAVOURITES) => Math.max(0, count - room);
 
 /**
  * A search as Copy would write it, which is how one already in the game is told: `a&b` there is `a & b` here. One the

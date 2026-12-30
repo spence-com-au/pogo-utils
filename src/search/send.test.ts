@@ -328,16 +328,13 @@ test('a send says how long it takes at most, longer the more it sends', () => {
   expect(howLong(1, 7)).toBe('about 3 minutes');
 });
 
-test('more searches than the game keeps are too many, two written alike counting once', () => {
-  const searches = Array.from({ length: 13 }, (_, at) => ({ query: `cp${1000 + at}- & shiny`, name: `${at}` }));
-
-  expect(tooMany([])).toBe(0);
-  expect(tooMany(searches.slice(1))).toBe(0);
-  expect(tooMany(searches)).toBe(1);
-  expect(tooMany([...searches.slice(1), { query: 'cp1001-&shiny', name: 'Again' }])).toBe(0);
+test('more searches than the game keeps are too many', () => {
+  expect(tooMany(0)).toBe(0);
+  expect(tooMany(12)).toBe(0);
+  expect(tooMany(13)).toBe(1);
 
   // Beside what the game is known to hold, which can be more than the page takes it to keep.
-  expect(tooMany(searches.slice(0, 5), roomBeside(8))).toBe(1);
-  expect(tooMany(searches.slice(0, 4), roomBeside(8))).toBe(0);
-  expect(tooMany(searches.slice(0, 4), roomBeside(13))).toBe(4);
+  expect(tooMany(5, roomBeside(8))).toBe(1);
+  expect(tooMany(4, roomBeside(8))).toBe(0);
+  expect(tooMany(4, roomBeside(13))).toBe(4);
 });
