@@ -647,9 +647,12 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
               onInput={(event) => setState((was) => ({ ...was, q: event.currentTarget.value }))}
 
               // Escape would empty the box and leave the sheet open, as a browser does with a search box. Either key
-              // may be the one that ends a word being composed.
+              // may be the one that ends a word being composed, and Enter may be still held from the button that put
+              // the focus here, as the one that opens the sheet does.
               onKeyDown={(event) => {
-                if ((event.key === 'Enter' || event.key === 'Escape') && !isComposingKey(event)) {
+                const closes = event.key === 'Escape' || (event.key === 'Enter' && !event.repeat);
+
+                if (closes && !isComposingKey(event)) {
                   event.preventDefault();
                   searchRef.current?.close();
                 }

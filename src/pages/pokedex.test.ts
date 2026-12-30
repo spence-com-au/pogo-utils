@@ -554,6 +554,29 @@ test('Enter held is one press, on the marking, search and region buttons, a tile
   }
 });
 
+test('Enter and Escape in the search box close its sheet, but not Enter held since before it had the focus', () => {
+  const page = drawn(h(PokedexPage, { query: '' }));
+  const sheet = [...page.getElementsByTagName('dialog')].find(
+    (one) => one.getAttribute('class') === 'sheet',
+  ) as Element;
+  const [box] = [...sheet.getElementsByTagName('input')];
+  const close = vi.fn();
+
+  const closes = (key: string, repeat: boolean) => {
+    close.mockClear();
+    send(box as Element, { type: 'keydown', key, repeat, preventDefault() {} });
+
+    return close.mock.calls.length > 0;
+  };
+
+  Object.assign(sheet, { close });
+
+  expect(closes('Enter', true)).toBe(false);
+  expect(closes('Enter', false)).toBe(true);
+  expect(closes('Escape', false)).toBe(true);
+  expect(closes('a', false)).toBe(false);
+});
+
 test('a mark that could not be saved is said until the reader moves on from it', () => {
   const { tile, button, status } = grid('m=xxl&q=saur');
 
