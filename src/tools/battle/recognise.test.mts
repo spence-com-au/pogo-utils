@@ -51,6 +51,36 @@ test.each(menus)('%s is other', (name) => {
   expect(recognise(fixture(name))).toBe('other');
 });
 
+/**
+ * Our own Protect Shield filling the screen, its pink where the prompt's shield is and either side of it, as the camera
+ * flies out through it with the HUD still fading in.
+ */
+test.each([
+  [360, 760],
+  [360, 802],
+])('a %i×%i screen all of our own shield’s pink is no shield prompt', (width, height) => {
+  const pink = [226, 159, 240, 255];
+  const data = Uint8Array.from({ length: width * height * 4 }, (_, i) => pink[i % 4] ?? 0);
+
+  expect(recognise({ width, height, data })).toBe('other');
+});
+
+/** A stat change's white glow, which shows through the prompt's panel, over all of it to one side of the shield. */
+test.each([
+  ['left', 0, 0.38],
+  ['right', 0.62, 1],
+])('the shield prompt is told with a white glow over the %s of its panel', (_, left, right) => {
+  const prompt = fixture('shield-pixel8');
+  const { width, height } = prompt;
+  const data = prompt.data.slice();
+
+  for (let y = height - Math.round(0.6 * width); y < height; y++) {
+    data.fill(255, (y * width + Math.round(left * width)) * 4, (y * width + Math.round(right * width)) * 4);
+  }
+
+  expect(recognise({ width, height, data })).toBe('shield');
+});
+
 test('covers every frame kind', () => {
   const frameKinds: FrameKind[] = ['battle', 'charged', 'playing', 'shield', 'switch', 'other'];
 

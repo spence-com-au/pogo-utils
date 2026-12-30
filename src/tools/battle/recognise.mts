@@ -144,13 +144,30 @@ function showsHud(image: Image): boolean {
 }
 
 /**
- * The Protect Shield itself, centred under the prompt: 226/159/240 in every frame of it. The shield going up once it
- * is taken is the same pink, and what tells the two apart is the HUD, which the prompt hides and the shield does not.
- * The prompt's own panel would not do: it is translucent, and measured 77 by luminance over a bright field against 95
- * for the shield going up.
+ * The Protect Shield itself, centred under the prompt: 226/159/240 in every frame of it. The shield going up once it is
+ * taken is the same pink, and the HUD, which the prompt hides and the shield does not, tells the two apart until the
+ * camera flies out through the shield as the opponent's move plays. For a frame or two then, the HUD still fading in,
+ * its pink fills the screen: read as a prompt, one counted a Mega Mewtwo Y's `Future Sight+` as thrown twice.
+ *
+ * `SHIELD_BESIDE`, the panel either side of the prompt's shield, tells those. The panel is translucent black, and our
+ * own shield runs on across both places in pink or sky blue, all but full in blue either way. Over 27 recorded runs off
+ * a Pixel 4 XL and a Pixel 8 Pro, the less blue of the two reads no more than 77 on the 9,661 frames of 168 prompts,
+ * and no less than 250 on the 18 frames of the 9 times the camera flew through. One place dark is enough: a white glow
+ * under `DEFENSE HARSHLY FELL!` read up to 254 elsewhere on the panel, and a prompt missed costs far more than one read
+ * where there is none. The panel's luminance would not do, at 77 over a bright field against 95 for the shield going
+ * up.
  */
 const SHIELD: AnchoredBox = [0.46, -0.4222, 0.54, -0.3378];
 const SHIELD_PINK: Colour = [226, 159, 240];
+const SHIELD_BESIDE: readonly AnchoredBox[] = [
+  [0.22, -0.4222, 0.3, -0.3378],
+  [0.7, -0.4222, 0.78, -0.3378],
+];
+const PANEL_BLUE = 200;
+
+const showsShieldPrompt = (image: Image) =>
+  near(mean(image, SHIELD, BOTTOM), SHIELD_PINK, 25) &&
+  SHIELD_BESIDE.some((box) => mean(image, box, BOTTOM)[2] <= PANEL_BLUE);
 
 /**
  * Three places on the switch prompt's panel, which is one flat slate — 35/44/58 at each, to within a level — where
@@ -739,7 +756,7 @@ export function recognise(image: Image): FrameKind {
 
   const hud = showsHud(image);
 
-  if (!hud && near(mean(image, SHIELD, BOTTOM), SHIELD_PINK, 25)) {
+  if (!hud && showsShieldPrompt(image)) {
     return 'shield';
   }
 
@@ -765,7 +782,7 @@ export function areas(screen: Size): Area[] {
 
   return [
     { name: "the battle's names and CPs", boxes: at([...HUD, ...HUD_NAMES, HUD_GAP], TOP) },
-    { name: 'the Protect Shield prompt', boxes: at([SHIELD], BOTTOM) },
+    { name: 'the Protect Shield prompt', boxes: at([SHIELD, ...SHIELD_BESIDE], BOTTOM) },
     { name: 'the switch prompt', boxes: at([...SWITCH_PANEL, SWITCH_TITLE], BOTTOM) },
     {
       name: "the shield prompt's countdown",
