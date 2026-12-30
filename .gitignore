@@ -20,6 +20,12 @@
 inventory*.jsonl
 pokedex.jsonl
 
+# PGSharp's export and backups, which `pnpm phone pull` and `pnpm pgsdata` write to the directory they are run from: a
+# player's own account. A second download of one is `PGSStats (1).json`.
+PGSBackup*.dat
+PGSStats*.json
+backup.json
+
 # Generated files
 /data/entries-by-event.json
 /data/gpx-paths.json
