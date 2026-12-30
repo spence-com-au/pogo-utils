@@ -920,6 +920,10 @@ export function Phone() {
       .release()
       ?.close()
       .catch(() => undefined);
+
+    // A real phone plugged in while the demo phone was held was passed over then, and sends no second event. Letting a
+    // real one go sets `released`, which has this do nothing.
+    void autoHold.run();
   }
 
   /** Whether this is a phone or a tablet, where the panel is for the reader's Pokémon and the demo phone alone. */

@@ -144,6 +144,10 @@ test.each([
   press(labelled('button', 'Disconnect'));
   expect(store.phone).toBeNull();
 
+  // The real one has been plugged in all along, so nothing but the press says to look for it.
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(store.phone?.serial).toBe(held);
+
   // Ticked, it has auto-hold try at once, as a phone plugged in does.
   const tick = labelled('label', 'Connect automatically').getElementsByTagName('input')[0] as Element;
 
