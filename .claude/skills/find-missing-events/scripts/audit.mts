@@ -187,13 +187,17 @@ export async function mapPooled<T, R>(items: T[], limit: number, fn: (item: T) =
 }
 
 /**
- * What a local article link is still worth revisiting for: the entries behind it, the last date they hold, and whether
- * its prose runs past that. `undefined` once both the entries and the prose are over, so there is nothing to revisit.
+ * What a local article link is still worth revisiting for: the last date the entries behind it hold, and whether its
+ * prose names a date after that which is still to come. `undefined` once both the entries and the prose are over, so
+ * there is nothing to revisit. An entry with no end is never over, whether its article says there is none or only gives
+ * none.
  */
 export function revisitOf(entries: Pick<FeedEvent, 'end'>[], runsTo: string | undefined, today: string) {
   const heldTo = entries.map((entry) => entry.end?.slice(0, 10) ?? '').reduce((a, b) => (a > b ? a : b));
+  const running = heldTo >= today || entries.some((entry) => !entry.end);
+  const ahead = (runsTo ?? '') >= today;
 
-  return heldTo >= today || (runsTo ?? '') >= today ? { heldTo, past: (runsTo ?? '') > heldTo } : undefined;
+  return running || ahead ? { heldTo, past: ahead && (runsTo ?? '') > heldTo } : undefined;
 }
 
 /**

@@ -311,8 +311,17 @@ describe('revisitOf', () => {
     expect(revisitOf([{ end: '2026-11-01' }], undefined, today)).toBeUndefined();
   });
 
-  test('an entry with no end holds to nothing, and a prose date past it is flagged', () => {
+  test('an entry with no end holds to nothing, and a prose date still ahead is flagged', () => {
     expect(revisitOf([{ end: null }], '2027-03-28', today)).toEqual({ heldTo: '', past: true });
+  });
+
+  test('an entry with no end is still running once every date in its prose is past, or where it names none', () => {
+    expect(revisitOf([{ end: null }], '2026-11-01', today)).toEqual({ heldTo: '', past: false });
+    expect(revisitOf([{ end: null }], undefined, today)).toEqual({ heldTo: '', past: false });
+    expect(revisitOf([{ end: '2026-11-01' }, { end: null }], '2026-11-02', today)).toEqual({
+      heldTo: '2026-11-01',
+      past: false,
+    });
   });
 });
 

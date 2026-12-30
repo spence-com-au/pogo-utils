@@ -94,7 +94,8 @@ it gains afterwards reaches none of the other lists. Each row prints the entries
 the article names against them. `! runs past ours` marks an article whose prose names a date after the last entry's end,
 which is how an extension or a stop added at the end shows, so read those first — though that is the same crude date the
 discovery list is filtered on, so the prose decides. A stop added between two we hold moves no date, so an article
-announcing several events needs reading even unmarked.
+announcing several events needs reading even unmarked. An entry whose `end` is `null` keeps its article here for as long
+as we hold it, whatever dates the article names, so read that one for whether the event is still on as well.
 
 What reaches you in the discovery list divides two ways, and only the second is worth adding.
 
