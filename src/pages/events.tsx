@@ -53,7 +53,7 @@ import {
   type Reveals,
 } from '../event-store.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
-import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
+import { keepFocus, showTabbedTo, usePinned, useUndoExpiry } from '../focus.js';
 import { ENTRIES_BY_EVENT } from '../generated.js';
 import { useKept } from '../kept.js';
 import { dateFormat } from '../locale.js';
@@ -379,21 +379,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const [undoable, setUndoable] = useState<ReadonlySet<string>>(new Set());
 
-  // They go together, timed from the last dismissal, so that none goes while the reader is still dismissing others. An
-  // interval, so that cards held for a reader who is on an **Undo** go once they have left it.
-  useEffect(() => {
-    if (undoable.size === 0) {
-      return;
-    }
-
-    const clear = setInterval(() => {
-      if (document.querySelector('.undo:is(:hover, :focus-visible)') === null) {
-        setUndoable(new Set());
-      }
-    }, UNDO_MS);
-
-    return () => clearInterval(clear);
-  }, [undoable]);
+  // They go together, timed from the last dismissal, so that none goes while the reader is still dismissing others.
+  useUndoExpiry(undoable, undoable.size === 0 ? null : UNDO_MS, () => setUndoable(new Set()));
 
   /**
    * The month the calendar view is showing, or the current one until the reader steps off it. `showMonth` keeps it with
