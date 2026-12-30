@@ -93,8 +93,8 @@ export interface Matchup {
 
 /**
  * One bar's drops as read, outside anything that pauses the fight: how much of it they have taken, and among them the
- * clean steps, each a drop coming to rest less than `CLEAN_MS` after the bar was last read where it fell from, and so
- * one hit.
+ * clean steps, each a drop from where the bar rested, coming to rest less than `CLEAN_MS` after it was last read there,
+ * and so one hit.
  */
 class Steps {
   /** How much of the bar fast moves have taken since this was last settled: of ours, by the opponent's throw. */
@@ -103,9 +103,15 @@ class Steps {
   /** Every clean step seen, which outlive a throw: they say what one hit takes. */
   readonly steps: number[] = [];
 
-  /** The bar at its lowest yet, and when it was read: the reading the next drop is measured from. */
+  /** The bar at its lowest yet, which the next drop goes below, and when it was last read without one. */
   #low: number | null = null;
   #at = 0;
+
+  /**
+   * The readings since the bar last read as a drop, back to the latest that is `REST_MS` older than the last: where the
+   * bar rests, once they run that long.
+   */
+  #resting: { hp: number; at: number }[] = [];
 
   /**
    * For each drop counted since the last pause, the reading it was measured from and what had been counted before it,
@@ -137,6 +143,7 @@ class Steps {
     while (hp - this.#low > JUMP) {
       const before = this.#before.pop();
       this.#landing = undefined;
+      this.#resting = [];
 
       if (before === undefined) {
         this.#low = hp;
@@ -178,28 +185,49 @@ class Steps {
         return;
       }
 
-      const step = this.#low - landing.high;
-      this.#before.push({ low: this.#low, at: this.#at, lost: this.lost, steps: this.steps.length });
-      this.lost += step;
+      // A low drawn short by a hit as it landed is short of where the bar has rested since, by no more than `JUMP`:
+      // this hit is measured from the lowest it read there, and the last, where it was a clean step, to it. From the
+      // low, a Dragonite's Dragon Tail measured 5% of our bar rather than 8%, and was taken for its Steel Wing (#3213).
+      // What the bar lost still runs from the low, the drop to it having counted the rest, unless none has been counted
+      // since the bar was first read.
+      const held = (this.#resting.at(-1)?.at ?? 0) - (this.#resting[0]?.at ?? 0) >= REST_MS;
+      const from = held ? Math.max(this.#low, Math.min(...this.#resting.map((rested) => rested.hp))) : this.#low;
+      const last = this.#before.at(-1);
+      const low = last ? this.#low : from;
+
+      if (last && this.steps.length > last.steps) {
+        this.steps.push((this.steps.pop() ?? 0) - (from - low));
+      }
+
+      this.#before.push({ low, at: this.#at, lost: this.lost, steps: this.steps.length });
+      this.lost += low - landing.high;
 
       if (landing.since - this.#at < CLEAN_MS) {
-        this.steps.push(step);
+        this.steps.push(from - landing.high);
       }
 
       this.#low = landing.high;
       this.#at = at;
+      this.#resting = [];
       drop = this.#low - hp;
     }
 
     if (drop >= LEAST) {
       this.#landing = { hp, since: at, high: hp };
     } else {
-      this.#landing = undefined;
+      // Back up from a drop that never came to rest, the bar rests from here at the earliest.
+      if (this.#landing) {
+        this.#landing = undefined;
+        this.#resting = [];
+      }
 
       // Read again without a drop, the next one is measured from this reading's time: a bar read every frame has a step
       // land between two readings a frame apart.
-      if (drop > -LEAST) {
-        this.#at = at;
+      this.#at = at;
+      this.#resting.push({ hp, at });
+
+      while (at - (this.#resting[1]?.at ?? at) >= REST_MS) {
+        this.#resting.shift();
       }
     }
   }
@@ -219,6 +247,7 @@ class Steps {
     this.#before = [];
     this.#settling = true;
     this.#landing = undefined;
+    this.#resting = [];
   }
 
   /** What one hit takes of the bar, the median clean step, or undefined before any. */

@@ -232,6 +232,47 @@ test('a hit read short as it lands is measured to where the bar comes to rest, a
   expect(energy.step).toBeCloseTo(COUNTER);
 });
 
+/**
+ * Our Dragonite against another whose Dragon Tail takes ~8% of our bar and Steel Wing ~3%, 12 energy to 5: at 92% after
+ * a hit, drawn 2 points low for the first frames of a stretch, as it was in replays of a battle's video (#3213), then
+ * read in whole points, one short now and again, and the next hit landing 1.5s after the last. Measured from the low,
+ * it took 5%, nearer Steel Wing's.
+ */
+test('a hit is measured from where the bar rests, not from a low it was drawn at as the last landed', () => {
+  const energy = new Watched(DATA);
+  const matchup: Matchup = {
+    own: { species: 'Dragonite', cp: 4287 },
+    opponent: { species: 'Dragonite', cp: 4200 },
+    cap: null,
+  };
+
+  // Each a pixel of the bar's fill, 100.08 of them long when full at 360 wide.
+  const frames = (from: number, to: number, ...points: number[]) => {
+    for (let frame = 0; from + frame * 33 < to; frame++) {
+      energy.read(from + frame * 33, (points[frame % points.length] ?? NaN) / 100.08, matchup);
+    }
+  };
+
+  frames(0, 200, 90);
+  frames(200, 1500, 92, 92, 91);
+  frames(1500, 3000, 85, 84);
+
+  expect(energy.step).toBeCloseTo(0.06);
+  expect(energy.estimate(matchup)).toStrictEqual({ energy: 12, fast: 'Dragon Tail', gain: 12 });
+});
+
+test('nor is a hit left measured to a low it was drawn at for long enough to be counted', () => {
+  const energy = new Watched(DATA);
+  const hp = 1 - COUNTER;
+
+  fight(energy, { step: 0, hits: 1 });
+  rest(energy, 1300, hp - 0.02);
+  fight(energy, { from: hp, step: COUNTER, hits: 1, start: 1600 });
+
+  expect(energy.step).toBeCloseTo(COUNTER);
+  expect(energy.estimate(MATCHUP)?.energy).toBe(12);
+});
+
 test('a hit yet to rest as the fight pauses is counted all the same', () => {
   const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 2 });
