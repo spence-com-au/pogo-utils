@@ -25,7 +25,7 @@ import { squash, type Row } from '../tools/inventory/snapshot.mts';
  *
  * Where the forms are the male and the female, the gender says which.
  */
-function formOf(entry: Entry, { form, gender, costume, notes, raw }: Row): string | null {
+export function formOf(entry: Entry, { form, gender, costume, notes, raw }: Row): string | null {
   const costumed = raw.costume === 0 && costume?.length !== 0;
   const named = costumed
     ? costume?.[0]?.startsWith(`${form?.charAt(0)} `)

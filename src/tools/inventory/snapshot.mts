@@ -690,6 +690,12 @@ export const squash = (text: string): string => fold(text).replace(/[^a-z0-9]/g,
 /** A suffix the export spells for the ordinary form, which the game master gives a null `form`. */
 const ORDINARY = new Set(['', 'normal', 'unset']);
 
+/**
+ * What a row calls the tag the game makes itself, as `#remote trade` finds it. The export marks it apart from the
+ * reader's own tags, as `Mon` says of `markedRemoteTradable`.
+ */
+export const REMOTE_TRADE = 'Remote Trade';
+
 /** `POKEMON_BADGE_BEST_BUDDY` in the game's `PokemonBadge` enum. */
 const BEST_BUDDY = 1;
 
@@ -991,7 +997,7 @@ function rowOf(
 
         return name === undefined ? [] : [name];
       }),
-      ...(mon.markedRemoteTradable ? ['Remote Trade'] : []),
+      ...(mon.markedRemoteTradable ? [REMOTE_TRADE] : []),
     ],
 
     costume,
