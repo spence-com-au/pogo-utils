@@ -408,22 +408,24 @@ test('a throw settles the most it kept by the cheapest move it could be, and the
   expect(energy.estimate(MATCHUP)?.energy, 'the count on its own reckoning').toBe(0);
 });
 
-test('an opponent CP unread is counted as the cap', () => {
-  const unread: Matchup = { ...MATCHUP, opponent: { species: 'Medicham', cp: null } };
-  const atCap: Matchup = { ...MATCHUP, opponent: { species: 'Medicham', cp: 1500 } };
+test('an opponent CP unread is counted as the cap until it is read', () => {
+  const at = (cp: number | null): Matchup => ({ ...MATCHUP, opponent: { species: 'Medicham', cp } });
 
-  const estimate = (matchup: Matchup) => {
+  const estimate = (matchup: Matchup, then = matchup) => {
     const energy = new Energy(DATA);
 
-    // Read 2.5s apart, so no clean step: what a hit takes is the model's, built at the cap.
+    // Read 2.5s apart, so no clean step: what a hit takes is the model's.
     energy.read(0, 1, matchup);
-    energy.read(2500, 0.9, matchup);
+    rest(energy, 2500, 0.96, matchup);
+    energy.read(2800, 0.96, then);
 
-    return energy.estimate(matchup);
+    return energy.estimate(then);
   };
 
-  expect(estimate(unread)).not.toBe(null);
-  expect(estimate(unread)).toStrictEqual(estimate(atCap));
+  expect(estimate(at(null))?.energy, 'at the cap, three Psycho Cuts of 2 HP').toBe(27);
+  expect(estimate(at(null))).toStrictEqual(estimate(at(1500)));
+  expect(estimate(at(null), at(400))?.energy, 'at the CP read, five of 1 HP').toBe(45);
+  expect(estimate(at(null), at(400))).toStrictEqual(estimate(at(400)));
 });
 
 test('steps measured before a CP was read do not stop later ones from telling the fast move', () => {
