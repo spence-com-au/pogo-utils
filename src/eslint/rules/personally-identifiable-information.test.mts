@@ -1,9 +1,20 @@
 /** The rule as `pnpm lint` runs it, through the repository's own `eslint.config.ts`. */
 
+import { createHash } from 'node:crypto';
 import { ESLint } from 'eslint';
 import { expect, test } from 'vitest';
 
-const eslint = new ESLint();
+// The names to look for are real, so the tests swap them for one that is not.
+const eslint = new ESLint({
+  overrideConfig: {
+    rules: {
+      'local/personally-identifiable-information': [
+        'error',
+        { names: [createHash('sha256').update('sparky42').digest('hex').slice(0, 6)] },
+      ],
+    },
+  },
+});
 
 /** What the rule says of a file holding the text, by the message and the text it points at. */
 async function reported(text: string, filePath = 'src/tools/inventory/snapshot.test.mts') {
@@ -81,4 +92,19 @@ test('a value that is plainly made up is let be, and so is one of another shape'
     ];`;
 
   expect(await reported(text)).toEqual([]);
+});
+
+test('a name listed by its hash is reported in any case, wherever it is', async () => {
+  const text = `
+    // Sparky42's own.
+    export const text = ['sparky42', '{"name":"SPARKY42"}', 'name\\nSparky42'];`;
+
+  expect(await reported(text)).toEqual(['Sparky42', 'sparky42', 'SPARKY42', 'Sparky42'].map((name) => ['name', name]));
+  expect(await reported('{ "name": "Sparky42" }', 'src/tools/inventory/fixtures/snapshot.json')).toEqual([
+    ['name', 'Sparky42'],
+  ]);
+});
+
+test('a longer word that holds the name is let be, and so is any other name', async () => {
+  expect(await reported("export const names = ['Sparky421', 'aSparky42', 'Sparky', 'Alice'];")).toEqual([]);
 });

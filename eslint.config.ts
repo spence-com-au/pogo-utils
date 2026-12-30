@@ -147,7 +147,10 @@ export default defineConfig([
   },
   {
     plugins: { local: { rules: { 'personally-identifiable-information': personallyIdentifiableInformation } } },
-    rules: { 'local/personally-identifiable-information': 'error' },
+    rules: {
+      // To add a name, put it in lower case for NAME in `printf %s NAME | sha256sum | cut -c1-6`.
+      'local/personally-identifiable-information': ['error', { names: ['897176'] }],
+    },
   },
 ]);
 
