@@ -409,7 +409,8 @@ test('a search that neither the export nor the game can run says what to take ou
 });
 
 test('a step to the last Pokémon hands the focus to the arrow back, before the browser takes it off the other', () => {
-  const detail = (place: number) => h(Detail, { row: byForm('UnownR'), sprite: null, step() {}, place, of: 12 });
+  const detail = (place: number) =>
+    h(Detail, { row: byForm('UnownR'), data: DATA, sprite: null, step() {}, place, of: 12 });
   const page = drawn(detail(11));
   const [back, on] = [...page.getElementsByTagName('button')];
 
@@ -431,7 +432,7 @@ test('a step to the last Pokémon hands the focus to the arrow back, before the 
 
 /** What the detail dialog has a screen reader say once a step comes to this Pokémon, its card `place` of `of`. */
 function saidAt(place: number, of: number) {
-  const detail = drawn(h(Detail, { row: byForm('UnownR'), sprite: null, step() {}, place, of }));
+  const detail = drawn(h(Detail, { row: byForm('UnownR'), data: DATA, sprite: null, step() {}, place, of }));
 
   return [...detail.getElementsByTagName('*')]
     .filter((element) => element.hasAttribute('aria-live'))
@@ -452,7 +453,7 @@ test('a step to another Pokémon with the same name and CP says its place', () =
 
 test('a step to a Pokémon with another picture takes the last picture off at once', () => {
   const detail = (sprite: string) =>
-    h(Detail, { row: byForm('UnownR'), sprite: `${sprite}.png`, step() {}, place: 3, of: 12 });
+    h(Detail, { row: byForm('UnownR'), data: DATA, sprite: `${sprite}.png`, step() {}, place: 3, of: 12 });
 
   const page = drawn(detail('unown'));
   const picture = () => page.getElementsByTagName('img')[0];

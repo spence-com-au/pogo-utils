@@ -108,13 +108,17 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Catalogue:** Every term, range, atom, named level and move slot the box offers.
 - **Category:** A heading of related terms in the catalogue, such as Status or Rarity, with its own hue.
 - **Completion row:** One entry the box offers as the reader types, headed by its kind ("Status", "Type", "Ranges").
-- **Detail dialog:** Everything the export holds for one Pokémon, opened from its result card.
+- **Detail dialog:** Everything the export holds for one Pokémon, opened from its result card, and the figures worked
+  out from it.
 - **Grip:** The dots at the start of a filter's card in the Filters panel, and of a sort key where the sort has another
   to move it past. Dragged (held first, with a finger) or pressed with the arrow keys, it moves the filter or the key.
   The order the reader leaves the filters in is kept; until they move one, they are in order by name.
 - **Guise:** One way the game has for a Pokémon to look, as the game master lists them: a species in one form, wearing
   one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query
   allows.
+- **IV spread:** One set of the three IVs, such as 0/15/15, attack first. A form has 4,096 of them.
+- **League rank:** Where a Pokémon's IV spread comes among every one its form can have, by attack × defence × HP at the
+  highest level that a league's CP cap allows. Rank 1 is the best. The detail dialog works it out.
 - **Results group:** The results gathered by **Group by**, one card per group with a count.
 - **Group leader:** The Pokémon that puts a results group in its place among the others, as the one with the highest CP
   does with CP highest first.

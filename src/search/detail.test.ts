@@ -3,7 +3,9 @@
  * Pokémon it stays on.
  */
 
+import type { GameData } from '../core/game-master.mts';
 import { holding, ROWS } from '../testing/export.js';
+import { DATA } from '../testing/game-master.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { cardLabel, dayOf, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
 import { expect, test } from 'vitest';
@@ -38,7 +40,7 @@ function said(fact: Fact): string {
 const AU = { locale: 'en-AU', timeZone: 'UTC' };
 
 const dialog = (one: Row) =>
-  Object.fromEntries(sectionsOf(one, AU).map(({ title, facts }) => [title, facts.map(said)]));
+  Object.fromEntries(sectionsOf(one, null, AU).map(({ title, facts }) => [title, facts.map(said)]));
 
 test('lays out what the export holds of a Pokémon, section by section', () => {
   expect(dialog(row(2))).toEqual({
@@ -64,7 +66,10 @@ test('lays out what the export holds of a Pokémon, section by section', () => {
 });
 
 test('puts who it is first, then its stats', () => {
-  expect(sectionsOf(row(2), AU).map(({ title }) => title)).toEqual(['Identity', 'Stats', 'Moves', 'History', 'Status']);
+  const titles = (data: GameData | null) => sectionsOf(row(2), data, AU).map(({ title }) => title);
+
+  expect(titles(DATA)).toEqual(['Identity', 'Stats', 'Worked out', 'Moves', 'History', 'Status']);
+  expect(titles(null), 'before the game data has come').toEqual(['Identity', 'Stats', 'Moves', 'History', 'Status']);
 });
 
 test('leaves out a row with nothing to say, and a section with no rows left', () => {

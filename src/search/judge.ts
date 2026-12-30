@@ -333,6 +333,27 @@ function unlocked(row: Row): Value {
   return [count, count];
 }
 
+/** The game data's forms, each by its dex number and its name, for `formIn` to find a Pokémon's in. */
+export const formsByKey = ({ forms }: Pick<GameData, 'forms'>): ReadonlyMap<string, Form> =>
+  new Map(forms.map((form) => [`${form.dex}|${form.form ?? ''}`, form]));
+
+/**
+ * The form of `row` as the game master has it, or null for a species it lacks.
+ *
+ * A known costume names its own form there, which carries the costume's own evolutions and, on an Armored Mewtwo, its
+ * own stats, so that is preferred over the row's `form`. A costume with more than one candidate, as one numbered past
+ * the vended `costumes` table has, or with a name the game master has no form for falls back to the base form.
+ */
+export function formIn(byKey: ReadonlyMap<string, Form>, { dex, form, costume }: Row): Form | null {
+  if (dex === null) {
+    return null;
+  }
+
+  const worn = costume?.length === 1 ? byKey.get(`${dex}|${costume[0]}`) : undefined;
+
+  return worn ?? byKey.get(`${dex}|${form ?? ''}`) ?? null;
+}
+
 /** Every Pokémon judged against one collection. */
 export function judging({ rows, data, now }: Collection) {
   const counts = new Map<number, number>();
@@ -370,31 +391,10 @@ export function judging({ rows, data, now }: Collection) {
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
   // live on each form, since the costumed and regional forms carry their own — mostly empty, as a costumed Pikachu
   // evolves nowhere.
-  const formByKey = new Map<string, Form>();
+  const formByKey = formsByKey(data);
 
-  for (const form of data.forms) {
-    formByKey.set(`${form.dex}|${form.form ?? ''}`, form);
-  }
-
-  // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
-  // the row's `form`. A costume with more than one candidate, as one numbered past the vended `costumes` table has, or
-  // with a name the game master has no form for falls back to the base form, which `evolvesBy` then weighs against the
-  // non-form costume variants it could be wearing.
-  const formOf = (row: Row): Form | null => {
-    if (row.dex === null) {
-      return null;
-    }
-
-    if (row.costume !== null && row.costume.length === 1) {
-      const byCostume = formByKey.get(`${row.dex}|${row.costume[0]}`);
-
-      if (byCostume !== undefined) {
-        return byCostume;
-      }
-    }
-
-    return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? null;
-  };
+  // Where a costume leaves it at the base form, `evolvesBy` weighs that against the non-form costumes it could be.
+  const formOf = (row: Row): Form | null => formIn(formByKey, row);
 
   /*
    * The Megas a Pokémon can take, by `tempEvolution` number: those its form's game master entry names, none on a

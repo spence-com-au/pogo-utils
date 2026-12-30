@@ -617,6 +617,18 @@ also hold each picture to fewer cards, from 18 in three columns to 112 in eight,
 Pixel's screen, and keeps that limit for the next visit. [`src/search/picture.ts`](src/search/picture.ts) lays it out
 and [`src/pages/search-picture.tsx`](src/pages/search-picture.tsx) draws it.
 
+### A Pokémon's details
+
+Pressing a Pokémon's card opens everything the export holds of it, and a **Worked out** section with what follows from
+its form, IVs and level: its CP at level 40 and 50, and 51 for a Best Buddy, the Stardust, Candy and Candy XL to power
+it up that far, and where its IVs rank in the Great, Ultra and Master League among all 4,096 its form can have. The
+section says that none of it is read from the game, and is left out for a form the vended game master lacks.
+
+[`src/core/build.mts`](src/core/build.mts) does the sums. A rank goes by attack × defence × HP at the highest level that
+fits the league's CP, up to 50, as [PvPoke](https://pvpoke.com) ranks them, and its tests hold it to PvPoke's own
+figures. PvPoke leaves out the low IVs a legendary is hardly ever found with, so it can rank one higher among fewer. The
+costs are the game master's, with a shadow, purified or lucky Pokémon's own prices, and Eternatus's.
+
 ### The view tail
 
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:

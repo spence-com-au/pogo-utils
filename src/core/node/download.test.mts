@@ -12,9 +12,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { STILL_DIR, STILLS } from '../../pokedex/icons.ts';
+import type { PowerUpCosts } from '../game-master.mts';
 import { DATA, siteGameMaster } from '../../testing/game-master.mts';
 import { BACKGROUND_CACHE, backgroundBlobs, cachedAs, gameMasterVersion, loadGameData } from './download.mts';
 import { backgroundsOf, costumesOf, UNNUMBERED_CARDS } from './protocol.mts';
+import { powerUpsOf } from './templates.mts';
 import { seedCache, type Seed } from './test-cache.mts';
 
 afterEach(() => {
@@ -739,6 +741,62 @@ test('a level without a multiplier is refused', async () => {
   await expect(
     load([{ templateId: 'PLAYER_LEVEL_SETTINGS', data: { playerLevel: { cpMultiplier: [0.1, 0.2] } } }]),
   ).rejects.toThrow('no CP multiplier for level 3');
+});
+
+test('what powering up costs is read by the level each is made at, and by species where one has its own', async () => {
+  const upgrades = (stardust: number) => ({
+    pokemonUpgrades: {
+      stardustCost: Array.from({ length: 49 }, (_, index) => stardust + index),
+      candyCost: [...Array.from({ length: 39 }, (_, index) => 1 + index), ...Array.from({ length: 11 }, () => 0)],
+      xlCandyCost: Array.from({ length: 10 }, (_, index) => 101 + index),
+      xlCandyMinPokemonLevel: 40,
+      shadowStardustMultiplier: 1.25,
+      shadowCandyMultiplier: 1.5,
+      purifiedStardustMultiplier: 0.75,
+      purifiedCandyMultiplier: 0.5,
+    },
+  });
+
+  const { powerUps } = await load([
+    PLAYER_LEVEL,
+    { templateId: 'POKEMON_UPGRADE_SETTINGS', data: upgrades(1000) },
+    { templateId: 'POKEMON_UPGRADE_OVERRIDE_SETTINGS_V0890_POKEMON_ETERNATUS', data: upgrades(5000) },
+  ]);
+
+  const at = (level: number, { stardust, candy, candyXl }: PowerUpCosts) =>
+    [stardust, candy, candyXl].map((costs) => costs[level - 1]);
+
+  expect([1, 39, 40, 49, 50].map((level) => at(level, powerUps))).toStrictEqual([
+    [1000, 1, 0],
+    [1038, 39, 0],
+    [1039, 0, 101],
+    [1048, 0, 110],
+    [undefined, undefined, undefined],
+  ]);
+  expect(Object.entries(powerUps.species).map(([dex, own]) => [dex, at(1, own)])).toStrictEqual([
+    ['890', [5000, 1, 0]],
+  ]);
+  expect(powerUps.shadow).toStrictEqual({ stardust: 1.25, candy: 1.5 });
+  expect(powerUps.purified).toStrictEqual({ stardust: 0.75, candy: 0.5 });
+  expect(powerUps.lucky).toBe(0.5);
+});
+
+test('a game master without what powering up costs, or with a level missing from it, is refused', async () => {
+  const short = {
+    stardustCost: [200, 200],
+    candyCost: [],
+    xlCandyCost: [],
+    xlCandyMinPokemonLevel: 40,
+    shadowStardustMultiplier: 1.2,
+    shadowCandyMultiplier: 1.2,
+    purifiedStardustMultiplier: 0.9,
+    purifiedCandyMultiplier: 0.9,
+  };
+
+  expect(() => powerUpsOf([])).toThrow('does not say what powering up costs');
+  await expect(
+    load([PLAYER_LEVEL, { templateId: 'POKEMON_UPGRADE_SETTINGS', data: { pokemonUpgrades: short } }]),
+  ).rejects.toThrow('no Stardust cost for level 3');
 });
 
 test("the type chart reads the scalars in the order of the game's type enum", async () => {

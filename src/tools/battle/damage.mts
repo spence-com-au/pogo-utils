@@ -12,7 +12,8 @@
  * prompt, and so the stat stages those move: their attack and our defense, as they stand, go into the hit.
  */
 
-import { cpOf, effectiveness, type CombatMove, type Form, type GameData, type IVs } from '../../core/game-master.mts';
+import { buildUnder, statProduct, type Build } from '../../core/build.mts';
+import { effectiveness, type CombatMove, type Form, type GameData } from '../../core/game-master.mts';
 import { type Meta } from './meta.mts';
 import { chargedOf, formsOf, heldOf, STAB, stage, thrownBy, type Pick, type Shown } from './strategy.mts';
 
@@ -27,15 +28,6 @@ const PVP_BONUS = 1.3;
  * bar and the opponent's build is a guess, and a shield spent a hit early costs less than a Pokémon lost.
  */
 const FAINTS = 0.9;
-
-/** A form at one level with one IV spread, and the stats that follow: attack and defense unrounded, HP as shown. */
-export interface Build {
-  iv: IVs;
-  level: number;
-  attack: number;
-  defense: number;
-  hp: number;
-}
 
 /** One form of a species as it is assumed to be built. */
 export interface Battler {
@@ -119,23 +111,14 @@ export function rankOne(data: GameData, form: Form, cp: number): Build | null {
   for (let attack = 0; attack <= 15; attack++) {
     for (let defense = 0; defense <= 15; defense++) {
       for (let stamina = 0; stamina <= 15; stamina++) {
-        const iv = { attack, defense, stamina };
-        const fit = data.cpm.findLast(([, multiplier]) => cpOf(form, iv, multiplier) <= cp);
+        const build = buildUnder(data, form, { attack, defense, stamina }, cp);
 
-        if (!fit) {
+        if (!build) {
           continue;
         }
 
-        const [level, m] = fit;
-        const build = {
-          iv,
-          level,
-          attack: (form.attack + attack) * m,
-          defense: (form.defense + defense) * m,
-          hp: Math.max(10, Math.floor((form.stamina + stamina) * m)),
-        };
-        const exact = cpOf(form, iv, m) === cp;
-        const product = build.attack * build.defense * build.hp;
+        const exact = build.cp === cp;
+        const product = statProduct(build);
 
         if (!best || (exact && !best.exact) || (exact === best.exact && product > best.product)) {
           best = { build, exact, product };

@@ -264,6 +264,27 @@ export interface Buffs {
 /** Level 51 is a best buddy's; nothing is ever higher. */
 export const MAX_LEVEL = 51;
 
+/** The highest level a power-up reaches, since the one above it is only a best buddy's boost. */
+export const MAX_POWERED = MAX_LEVEL - 1;
+
+/**
+ * What one power-up costs, by the whole level it is made at or half a level above, from 1 to 49. Up to 39 it takes
+ * Candy and no Candy XL, and from 40 the other way round.
+ */
+export interface PowerUpCosts {
+  stardust: number[];
+  candy: number[];
+  candyXl: number[];
+}
+
+/** What a kind of Pokémon pays for a power-up, as a multiple of the usual cost: 1.2 of each for a shadow. */
+export interface CostMultiple {
+  stardust: number;
+
+  /** Of Candy XL too. */
+  candy: number;
+}
+
 /** What a background shows: a place, on a location card, or an event's art, on a special background. */
 export type Background = 'location' | 'special';
 
@@ -367,6 +388,17 @@ export interface GameData {
 
   /** Every level from 1 to `MAX_LEVEL` in half steps, against its CP multiplier. */
   cpm: [number, number][];
+
+  /**
+   * What powering a Pokémon up costs, `species` holding the ones with costs of their own by dex number, as Eternatus
+   * has. `lucky` is of the Stardust alone, on top of `purified` for a Pokémon that is both.
+   */
+  powerUps: PowerUpCosts & {
+    species: Record<number, PowerUpCosts>;
+    shadow: CostMultiple;
+    purified: CostMultiple;
+    lucky: number;
+  };
 
   /**
    * Every move's trainer-battle numbers, by its name. A table of its own rather than fields on `Move`, which the form

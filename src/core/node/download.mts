@@ -36,6 +36,7 @@ import {
   grantedMovesOf,
   megaMovesOf,
   movesOf,
+  powerUpsOf,
   sizeBandsOf,
   speciesIconsOf,
   speciesNamesOf,
@@ -222,6 +223,7 @@ export async function loadGameData(cacheDir: string): Promise<GameData> {
   const gigantamaxIcons = gigantamaxIconsOf(index);
   const femaleIcons = femaleIconsOf(index);
   const cpm = cpmOf(templates);
+  const powerUps = powerUpsOf(templates);
 
   const protocol = fromProtocol((typings) => ({
     costumes: costumesOf(typings),
@@ -251,6 +253,7 @@ export async function loadGameData(cacheDir: string): Promise<GameData> {
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),
     cpm,
+    powerUps,
     combat,
     adventure: [...adventureMovesOf(templates, moveNumbers, megaMoves)],
     effectiveness: effectivenessOf(templates, typeName),
