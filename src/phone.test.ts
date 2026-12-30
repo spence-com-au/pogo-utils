@@ -267,7 +267,14 @@ test('a phone that refuses the connection says why', async () => {
   await says('Could not connect: the phone is in use');
 });
 
-test('a chooser closed with nothing picked says what to check, until a phone is held', async () => {
+test.each([
+  ['a chooser closed with nothing picked', () => null, 'Phone not listed? Check that USB debugging is on.'],
+  [
+    'a phone that refuses the connection',
+    () => Promise.reject(new Error('it is in use')),
+    'Could not connect: it is in use',
+  ],
+])('%s has its say until a phone is held', async (_, connect, said) => {
   mocks.useEffect.mockReset();
 
   const { bar, pressed, says } = openPanel();
@@ -279,9 +286,9 @@ test('a chooser closed with nothing picked says what to check, until a phone is 
 
   expect(links).toEqual([['USB debugging', 'https://developer.android.com/studio/debug/dev-options']]);
 
-  mocks.loadChunk.mockResolvedValue({ connect: () => Promise.resolve(null) });
+  mocks.loadChunk.mockResolvedValue({ connect });
   pressed('Connect');
-  await says('Phone not listed? Check that USB debugging is on.');
+  await says(said);
 
   // One the site was allowed before is held by itself once its switch is on. Left unread, there being nothing to read.
   const phone = { serial: '1', name: 'Pixel 8' };

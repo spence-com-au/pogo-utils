@@ -110,11 +110,20 @@ const PRESSED = 'phone:pressed';
 /** The press this page was reloaded for: it goes on with the demo phone's, and asks for Connect to be pressed again. */
 const pressed = leftAt(PRESSED);
 
+/** What the last press in the panel has to say. */
+interface Status {
+  message: string;
+  failed?: boolean;
+
+  /** Whether it is about no phone being held, and so goes once one is. */
+  unheld?: boolean;
+}
+
 /** Said after a reload for a press of Connect, since only a press has the browser show its chooser. */
-const ONCE_MORE = { message: 'The page had to load again first. Press Connect once more.' };
+const ONCE_MORE: Status = { message: 'The page had to load again first. Press Connect once more.', unheld: true };
 
 /** Said once the browser's chooser is closed with nothing picked, as it is where it listed no phone. */
-const NOT_LISTED = { message: 'Phone not listed? Check that USB debugging is on.' };
+const NOT_LISTED: Status = { message: 'Phone not listed? Check that USB debugging is on.', unheld: true };
 
 /**
  * A chunk the panel, a press in it or Send to phone waits on, through `loadChunk`, with its `carry`. Why one did not
@@ -583,10 +592,8 @@ export function Phone() {
 
   const [open, setOpen] = useState(pressed !== null);
 
-  /** What the last press of Connect has to say, and whether it failed, or null with nothing to add. */
-  const [status, setStatus] = useState<{ message: string; failed?: boolean } | null>(
-    pressed === 'connect' ? ONCE_MORE : null,
-  );
+  /** What the last press has to say, or null with nothing to add. */
+  const [status, setStatus] = useState<Status | null>(pressed === 'connect' ? ONCE_MORE : null);
 
   const [connecting, setConnecting] = useState(false);
   const plugged = usePluggedIn(open, connecting);
@@ -659,7 +666,7 @@ export function Phone() {
   // A phone can be held by itself or by another tab before Connect is pressed again, which takes Connect away.
   useEffect(() => {
     if (phone !== null || elsewhere !== null) {
-      setStatus((was) => (was === ONCE_MORE || was === NOT_LISTED ? null : was));
+      setStatus((was) => (was?.unheld ? null : was));
     }
   }, [phone, elsewhere]);
 
@@ -748,10 +755,10 @@ export function Phone() {
   /**
    * Says in the panel that something failed, opening it again where it was closed meanwhile: the page is live again
    * once the chooser has gone, while the phone waits for USB debugging to be allowed, and why it did not connect is
-   * worth reading.
+   * worth reading. What is said with no phone held goes once one is.
    */
   function tell(message: string) {
-    setStatus({ message, failed: true });
+    setStatus({ message, failed: true, unheld: phoneStore.phone === null });
     setOpen(true);
   }
 
