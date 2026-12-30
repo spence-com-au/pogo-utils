@@ -4,10 +4,10 @@
  * the two files upstream, which are 22 MB for the 0.85 MB anything here consults.
  *
  * Nothing reads the clock, so the output is a pure function of the four things `loadGameData` downloads, the version
- * beside the first and the protocol package the lockfile pins, and `git diff --quiet` after a run answers exactly "has
- * the game master moved?". That holds only if all four downloads are upstream's as of now, so they go into an empty
- * directory rather than `CACHE`, and a failed one throws: in `loadGameData` for the game master and the string table,
- * and below for the two listings it does without.
+ * beside the first and the protocol package the lockfile pins, and `git diff --quiet data/game-master.json` after a run
+ * answers exactly "has the game master moved?". That holds only if all four downloads are upstream's as of now, so they
+ * go into an empty directory rather than `CACHE`, and a failed one throws: in `loadGameData` for the game master and
+ * the string table, and below for the two listings it does without.
  *
  * Written unpruned. Dropping the per-form move pools would take it from 0.85 MB to 0.35 MB and is the one cut worth
  * refusing: a move read off the screen is matched against its form's pool.

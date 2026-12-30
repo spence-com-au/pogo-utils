@@ -17,8 +17,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   `Arrival` and `route.query` are this, so its query string is the page's own state, not a Search query. Not a GPX
   route, which is on the Map.
 - **Game master:** The game's data file of every species, form, move and costume.
-- **Game master version:** Which game master it is: the _batch_ the game's servers number it by, and when the _dump_ of
-  it the site is vended from was uploaded.
+- **Game master version:** Which game master it is, in two halves: `batchId`, the number the game's servers give it, and
+  `uploadTime`, when the copy the site's is vended from was uploaded.
 - **Lease:** A Claude session's turn on the shared phone, taken and refused by `bin/adb`. Development tooling only.
 - **Phone:** The one Android phone the site or a CLI talks to over ADB. The page _holds_ it through `phoneStore`; a
   Worker borrows it by _lend_.
