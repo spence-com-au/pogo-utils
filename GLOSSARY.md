@@ -297,6 +297,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 ## Tooling
 
 - **Assemble:** `build:assemble`, copying the built site into the deploy folder, limited to the `PUBLISHED` allowlist.
+- **Barred word:** One the repository must not hold, kept as part of its hash and refused by `pnpm lint:words`.
 - **Build step:** One of the `build:*` scripts `pnpm build` runs in order, from `build:clean` to `build:assemble`.
 - **Fixture:** A recorded capture or export a test reads from disk.
 - **Namespace:** The `pogo-utils` every site backup says it is of, so an import can refuse another site's.

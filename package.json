@@ -31,6 +31,7 @@
     "lint:prettier": "prettier --check .",
     "lint:prettier:fix": "prettier --write .",
     "lint:types": "pnpm build",
+    "lint:words": "node scripts/check-words.mts",
     "lint:xml": "node scripts/validate-gpx.mts",
     "prune:events": "node scripts/prune-events.mts",
     "serve": "node scripts/serve.mts",

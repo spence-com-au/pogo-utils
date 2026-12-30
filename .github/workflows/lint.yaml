@@ -32,6 +32,7 @@ jobs:
           - 'js'
           - 'prettier'
           - 'types'
+          - 'words'
           - 'xml'
     steps:
       - uses: 'actions/checkout@v7.0.1'
