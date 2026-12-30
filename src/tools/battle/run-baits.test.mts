@@ -385,11 +385,12 @@ test('in a mirror, a bait lit alone goes at once on a faint feared', async () =>
 });
 
 /**
- * The game master with Geomancy gaining 4 energy rather than 13, which leaves Moonblast two of them past Close Combat.
+ * The game master with Geomancy gaining 2 energy rather than 13, which leaves Moonblast two of them past Close Combat,
+ * allowing for how far our energy as read may lie from what it is.
  */
 const SLOW_GEOMANCY: GameData = {
   ...DATA,
-  combat: { ...DATA.combat, Geomancy: { ...DATA.combat.Geomancy, energy: 4 } } as GameData['combat'],
+  combat: { ...DATA.combat, Geomancy: { ...DATA.combat.Geomancy, energy: 2 } } as GameData['combat'],
 };
 
 /**

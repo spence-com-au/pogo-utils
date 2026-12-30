@@ -38,10 +38,10 @@ function* pixels(image: Image, [left, top, right, bottom]: AnchoredBox, anchor: 
   }
 }
 
-function mean(image: Image, box: AnchoredBox, anchor: number): Colour {
+function meanOf(colours: Iterable<Colour>): Colour {
   let [r, g, b, n] = [0, 0, 0, 0];
 
-  for (const [red, green, blue] of pixels(image, box, anchor)) {
+  for (const [red, green, blue] of colours) {
     r += red;
     g += green;
     b += blue;
@@ -52,6 +52,8 @@ function mean(image: Image, box: AnchoredBox, anchor: number): Colour {
 
   return [r / n, g / n, b / n];
 }
+
+const mean = (image: Image, box: AnchoredBox, anchor: number) => meanOf(pixels(image, box, anchor));
 
 /** Each channel's median over a box: the colour of whatever covers most of it, deaf to what covers the rest. */
 const medianColour = (image: Image, box: AnchoredBox, anchor: number) => medianRgb(pixels(image, box, anchor));
@@ -406,6 +408,63 @@ export function readyButtons(image: Image): [x: number, y: number][] {
   }
 
   return lit;
+}
+
+/**
+ * An unlit button's disc, which its move's colour fills from the foot as our energy climbs to the move's cost: 27.5 in
+ * radius of 360, a pixel below the rim's centre, its icon drawn within 14 of the middle and its edge a darker line.
+ */
+const DISC = { radius: 27.5 / 360, below: 1 / 360, icon: 14 / 360, edge: 2.5 / 360 } as const;
+
+/**
+ * How many rows either side of the fill's top are compared, and by how much the brightest-changing channel of those
+ * below it must lead. Over the fights of five recorded battles, all but 3 of some 3,200 steady fills led by 45 or more,
+ * those 3 by 39 or more, and an empty disc's edge, steady too, by 33 at most.
+ */
+const FILL = { rows: 4, by: 35 } as const;
+
+/**
+ * How full the unlit button at `x`, of those drawn at `xs`, is, as a fraction of its height: our energy over its move's
+ * cost. `undefined` where no fill is seen, as on one empty or a frame a flash washes out. A Dark move's grey fill can
+ * go unseen over a bright field, as on `battle-crunch-salamence`. Not for a lit button, which fills again in a deeper
+ * shade.
+ *
+ * The fill's top is the row the disc brightens most below, off its icon and clear of its edge.
+ */
+export function buttonFill(image: Image, x: number, xs: Iterable<number>): number | undefined {
+  const raised = x === LAYOUTS[0][0] && [...xs].length > 1;
+  const unit = image.width / 360;
+  const cx = x * image.width;
+  const cy = down((raised ? BUTTON.raised : BUTTON.y) + DISC.below, BOTTOM, image) * image.height;
+  const [reach, icon] = [(DISC.radius - DISC.edge) * 360, DISC.icon * 360];
+  const seen: Colour[] = [];
+
+  for (let dy = -Math.floor(reach); dy <= reach; dy++) {
+    const half = Math.floor(Math.sqrt(reach ** 2 - dy ** 2));
+    const row: Colour[] = [];
+
+    for (let dx = -half; dx <= half; dx++) {
+      if (Math.hypot(dx, dy) >= icon) {
+        row.push(rgb(image, cx + dx * unit, cy + dy * unit));
+      }
+    }
+
+    seen.push(meanOf(row));
+  }
+
+  let top: { row: number; by: number } | undefined;
+
+  for (let row = 1; row < seen.length; row++) {
+    const above = meanOf(seen.slice(Math.max(0, row - FILL.rows), row));
+    const below = meanOf(seen.slice(row, row + FILL.rows));
+    const by = Math.max(...below.map((channel, i) => channel - (above[i] ?? 0)));
+
+    if (by >= FILL.by && by > (top?.by ?? 0)) {
+      top = { row, by };
+    }
+  }
+
+  return top && (DISC.radius * 360 + Math.floor(reach) + 0.5 - top.row) / (2 * DISC.radius * 360);
 }
 
 /**

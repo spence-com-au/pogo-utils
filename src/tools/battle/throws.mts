@@ -330,7 +330,7 @@ export interface Choice {
   shield: boolean;
   shielding: Shielding;
 
-  /** The opponent's energy as counted and what it can afford, and ours as counted, where our fast move was read. */
+  /** The opponent's energy as counted and what it can afford, and ours as read, where our fast move was. */
   estimate: Estimate | null;
   affordable: number | undefined;
   counted: Estimate | null;
@@ -352,7 +352,19 @@ export interface Choice {
    */
   held: boolean;
   naming: boolean;
+
+  /** Whether the fast move under way is about to light the button of the throw chosen, as `LIGHTS_MS` says. */
+  lighting: boolean;
 }
+
+/**
+ * How long either side of when the button of the throw chosen should light no fast move is swiped for, in milliseconds.
+ * One landing between the light and our tap, 0.25s behind it, starts another fast move, which the throw then waits
+ * out: 3 of 20 buttons lit in five recorded battles waited 1.5s more so, and one of those throws never went, the
+ * opponent's coming first. Of the 15 whose last rise was seen, each lit from 0.26s before to 0.19s after a fast move on
+ * from it, and a swipe takes up to 0.2s to land.
+ */
+const LIGHTS_MS = 300;
 
 /**
  * Whether to take a shield and which of our charged moves to throw on this frame, telling as they begin and end the
@@ -381,13 +393,6 @@ export function choose(
     mirror,
     lit,
   });
-
-  // A lit button proves at least its move's cost, which a count run short is raised to.
-  if (slot !== undefined && ours) {
-    for (const move of lit.flatMap((x) => battle.seen.moves.get(x) ?? [])) {
-      battle.ourEnergy.lit(slot, move);
-    }
-  }
 
   const playing = settleThrow(battle, data, lit, slot, clock, log);
 
@@ -419,7 +424,7 @@ export function choose(
       ? `${verdict.afforded} would faint us, ${affordable} energy affords it`
       : losing;
 
-  // Seen sooner than either, where our energy is counted: the move chosen filling only after their fast moves have worn
+  // Seen sooner than either, where our energy is read: the move chosen filling only after their fast moves have worn
   // us down.
   const counted = slot !== undefined && ours ? battle.ourEnergy.estimate(slot) : null;
   const picked = pick && battle.seen.moves.get(pick.x);
@@ -504,6 +509,19 @@ export function choose(
   const held = spared !== undefined || hold?.held === true;
   const best = held ? undefined : throwing?.x;
 
+  // With none chosen, whichever lights first is thrown.
+  const awaited = [...battle.seen.moves].filter(([x]) => !held && (best === undefined || x === best));
+  const lights =
+    slot !== undefined && ours
+      ? Math.min(...awaited.map(([, move]) => battle.ourEnergy.lights(slot, move) ?? Infinity))
+      : Infinity;
+
+  if (clock.now() >= lights - LIGHTS_MS) {
+    battle.lightsBy = lights + LIGHTS_MS;
+  }
+
+  const lighting = !held && battle.lightsBy !== undefined && clock.now() < battle.lightsBy;
+
   // A bait held in a mirror for the move it stands in for, told as its button lights alone.
   const bait = throwing === pick ? pick?.held : undefined;
   const baiting =
@@ -534,5 +552,6 @@ export function choose(
     playing,
     held,
     naming,
+    lighting,
   };
 }
