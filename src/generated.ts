@@ -30,8 +30,8 @@ export const TESSERACT_VENDOR = 'vendor/tesseract/';
 /**
  * Which of the game's game masters the one above was made from, as `gameMasterVersion` in `src/core/node/download.mts`
  * reads it from upstream, for telling whether the vended one is behind. `scripts/vend-game-master.mts` writes the two
- * together. A file of its own because it moves with every dump, where the game master moves only when something the
- * site keeps of it has, and a page would otherwise fetch 1.5 MB again for a new version of the same thing.
+ * together. A file of its own because it moves with every dump, so that the game master's own history holds only the
+ * dumps that changed something the site keeps of it.
  */
 export const GAME_MASTER_VERSION = 'data/game-master-version.json';
 
