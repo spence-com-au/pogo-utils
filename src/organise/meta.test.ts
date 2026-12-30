@@ -106,6 +106,16 @@ test('a costume counts as the form under it, and one that cannot evolve covers n
   expect(covered(held(4, 'CharmanderFall2019'), charmander)).toBe(true);
 });
 
+test('a costume with stats of its own counts as itself, and not as the form under it', () => {
+  const [ordinary, armored] = [held(150, 'MewtwoNormal'), held(150, 'MewtwoA')];
+  const listed = (form: string | null) => ({ pvp: [{ dex: 150, form, shadow: false }] });
+
+  expect(covered(armored, listed('A'))).toBe(true);
+  expect(covered(ordinary, listed('A'))).toBe(false);
+  expect(covered(armored, listed(null))).toBe(false);
+  expect(covered(ordinary, listed(null))).toBe(true);
+});
+
 test('a fused or crowned form covers the one it is made from, less its Shadows, and not the other way round', () => {
   const white = { raids: [{ species: 'Kyurem', form: 'White' }] };
 

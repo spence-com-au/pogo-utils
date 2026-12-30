@@ -953,7 +953,7 @@ same one again keeps them, and opening one written after a change clears them.
 
 [`src/organise/meta.ts`](src/organise/meta.ts) says whether a Pokémon in the export is worth keeping several of for GO
 Battle League or for raids. It goes by two lists, and also counts a Pokémon that can still evolve into a listed one or
-be fused or crowned into one.
+be fused or crowned into one. A costume counts as the Pokémon under it, except Armored Mewtwo, whose stats are its own.
 
 [`src/organise/pvp-meta.json`](src/organise/pvp-meta.json) is the top 50 of Great, Ultra and Master League by
 [PvPoke](https://pvpoke.com)'s rankings, which [`scripts/vend-meta.mts`](scripts/vend-meta.mts) writes in the game
