@@ -373,6 +373,13 @@ export interface Choice {
 const UNDERWAY_MS = 700;
 
 /**
+ * How long before the button lights the swipes stop at the latest, in milliseconds. A fast move of one turn, 0.5s, as
+ * Dragon Breath, lights it before `UNDERWAY_MS` is up. Ours were all of two or three in the recorded sets, so whether
+ * one of a single turn is under way by then is not known.
+ */
+const LEAST_MS = 300;
+
+/**
  * How long past when that button should light the swipes still wait for it, in milliseconds. Of 15 lit in five recorded
  * battles, each lit from 0.26s before to 0.19s after a fast move on from our energy last rising.
  */
@@ -531,7 +538,7 @@ export function choose(
           .find((light) => light !== undefined)
       : undefined;
 
-  if (lights && clock.now() >= lights.begun + UNDERWAY_MS) {
+  if (lights && clock.now() >= Math.min(lights.begun + UNDERWAY_MS, lights.at - LEAST_MS)) {
     battle.lightsBy = lights.at + LATE_MS;
   }
 

@@ -89,6 +89,19 @@ function swipesAt(scene: string, { strokes, visits }: Awaited<ReturnType<typeof 
   return strokes.filter((stroke) => stroke.scene === scene).map(({ at }) => at - from);
 }
 
+/** Xerneas at 39 energy for `ms`, then with both buttons lit until one is tapped. */
+const lightsIn = (ms: number): Record<string, Scene> => ({
+  filling: { frame: filled(39), lasts: { ms, to: 'lit' } },
+  lit: {
+    frame: pasted(xerneas(), fixture(XERNEAS_LIT), [0.1, 1.86, 0.9, 2.16]),
+    tap: [
+      { at: [0.31, 0.895], to: 'minigame' },
+      { at: [0.69, 0.895], to: 'minigame' },
+    ],
+  },
+  minigame: minigameNoneFainted(),
+});
+
 /**
  * Geomancy lands every 1.5s and gains 13 energy, so from 39 the next lights both buttons. The fight is swiped at until
  * that fast move is surely under way, and then not until the throw is tapped: another begun before the tap is waited
@@ -108,26 +121,28 @@ test.each<[string, Record<string, Scene>]>([
     },
   ],
 ])('swipes for no fast move past the one about to light a button, begun %s', async (_, before) => {
-  const lit = pasted(xerneas(), fixture(XERNEAS_LIT), [0.1, 1.86, 0.9, 2.16]);
-  const fought = await fightThen(
-    {
-      ...before,
-      filling: { frame: filled(39), lasts: { ms: 1500, to: 'lit' } },
-      lit: {
-        frame: lit,
-        tap: [
-          { at: [0.31, 0.895], to: 'minigame' },
-          { at: [0.69, 0.895], to: 'minigame' },
-        ],
-      },
-      minigame: minigameNoneFainted(),
-    },
-    GBL,
-  );
+  const fought = await fightThen({ ...before, ...lightsIn(1500) }, { mode: GBL });
 
   expect(fought.told.map(({ energy }) => energy)).toContain(39);
   expect(Math.max(...swipesAt('filling', fought)), 'until it is under way').toBeGreaterThan(600);
   expect(Math.max(...swipesAt('filling', fought)), 'and no longer').toBeLessThan(900);
+  expect(swipesAt('lit', fought)).toEqual([]);
+  expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
+});
+
+/** The game master with Geomancy a fast move of one turn, 0.5s, as Dragon Breath and Water Gun are. */
+const QUICK_GEOMANCY: GameData = {
+  ...DATA,
+  combat: { ...DATA.combat, Geomancy: { ...DATA.combat.Geomancy, turns: 1 } } as GameData['combat'],
+};
+
+test('stops swiping before a fast move of one turn lights a button', async () => {
+  const fought = await fightThen(
+    { next: { frame: filled(26), lasts: { ms: 1500, to: 'filling' } }, ...lightsIn(500) },
+    { mode: GBL, data: QUICK_GEOMANCY },
+  );
+
+  expect(Math.max(...swipesAt('filling', fought))).toBeLessThan(400);
   expect(swipesAt('lit', fought)).toEqual([]);
   expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
 });
@@ -146,7 +161,7 @@ test('stops swiping for a button about to light that is not the one chosen', asy
       filling: { frame: filled(33), lasts: { ms: 1500, to: 'lit' } },
       lit: { frame: lit, lasts: { ms: 1500, to: 'won' } },
     },
-    GBL,
+    { mode: GBL },
   );
 
   expect(fought.told.findLast(({ screen }) => screen === 'battle')?.throwing).toBe('Moonblast');

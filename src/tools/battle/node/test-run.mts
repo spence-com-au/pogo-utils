@@ -421,14 +421,12 @@ export function sneaking(
 export const unnamed = () => painted(xerneas(), [20, 26, 30], [0, 1.85, 1, 802 / 360]);
 
 /**
- * Xerneas, its card read as Geomancy, fights Garchomp for 3s, a Team Leader's unless `mode` says otherwise, and goes on
- * to `after`'s `next`: the phone's strokes and the scenes it moved on to, and every status told, with the screen it was
- * told on, our energy as read and the throw chosen.
+ * Xerneas, its card read as Geomancy, fights Garchomp for 3s, a Team Leader's unless `options` say otherwise, and goes
+ * on to `after`'s `next`: the phone's strokes and the scenes it moved on to, and every status told, with the screen it
+ * was told on, our energy as read and the throw chosen.
  */
-export async function fightThen(
-  after: Record<string, Scene>,
-  mode: Mode = { mode: 'training', leader: 'blanche', league: 'master' },
-) {
+export async function fightThen(after: Record<string, Scene>, options: Partial<Options> = {}) {
+  const mode: Mode = { mode: 'training', leader: 'blanche', league: 'master' };
   const { phone, clock, strokes, visits } = scripted(
     { ...masterParty(), fight: { frame: xerneas(), lasts: { ms: 3000, to: 'next' } }, ...after },
     'party',
@@ -436,7 +434,7 @@ export async function fightThen(
   const report = recorder();
   const told: { screen: string; energy: number | undefined; throwing: string | undefined }[] = [];
 
-  await play(phone, { mode, count: 1 }, clock, {
+  await play(phone, { mode, count: 1, ...options }, clock, {
     ...report,
     status: (status) => {
       report.status(status);
