@@ -74,12 +74,12 @@ for text and done every few seconds.
 - **[`recognise.mts`](recognise.mts)** says which part of a battle a frame shows: `battle`, `charged` (a charged-move
   button is lit), `playing` (the HUD up but none of our charged moves' names drawn beneath their buttons: a charged move
   under way, from its tap or the opponent's throw through its banner, `Get Ready!` and minigame, or a faint and the next
-  Pokémon flying in), `shield` (the Protect Shield prompt), `switch` (the prompt after a faint) or `other` (the HUD
-  hidden by a charged move, the result, a menu). It also reads which charged-move buttons are lit — one, two or a Mega's
-  three, its mega move's raised between the others — each side's shields from the hexagons in the HUD, each side's
-  Pokémon left from the three Poké Balls beside them, the countdown the opponent's charged move puts up at the top of
-  the screen while its minigame plays, and the round button to flee the battle under our panel, which our minigame hides
-  from its first bubble to its last.
+  Pokémon flying in), `shield` (the Protect Shield prompt, told by its pink shield and the dark panel beside it),
+  `switch` (the prompt after a faint) or `other` (the HUD hidden by a charged move, the result, a menu). It also reads
+  which charged-move buttons are lit — one, two or a Mega's three, its mega move's raised between the others — each
+  side's shields from the hexagons in the HUD, each side's Pokémon left from the three Poké Balls beside them, the
+  countdown the opponent's charged move puts up at the top of the screen while its minigame plays, and the round button
+  to flee the battle under our panel, which our minigame hides from its first bubble to its last.
 - **[`health.mts`](health.mts)** finds each side's HP bar. The camera moves both bars around the screen, so they are
   searched for: a strip of the fill's green, yellow or red with the bar's outline around it. Where a strip starts across
   the screen says whose it is.
