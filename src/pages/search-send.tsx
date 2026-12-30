@@ -374,8 +374,9 @@ type View = 'shut' | 'picking' | 'again' | 'progress';
  * One the game cannot take is dimmed, cannot be ticked and says why. `picking` is every key ticked, and `again` says
  * that Send has to be pressed once more.
  *
- * Where `known` says what the game holds, a row it has something of says so, and the time counts only the ones it does
- * not have. None of that stops a tick or a send, as the game may have changed since.
+ * Ones ticked with the same search count as one. Where `known` says what the game holds, a row it has something of says
+ * so, and the time counts only the ones it does not have. None of that stops a tick or a send, as the game may have
+ * changed since.
  */
 function Picking({
   again,
@@ -406,15 +407,20 @@ function Picking({
   const { keys } = chosen;
   const all = takeable.length > 0 && keys.length === takeable.length;
   const count = keys.length;
-  const over = tooMany(chosen.searches);
+
+  // The ones ticked but for any whose search an earlier one has, since a send saves that once.
+  const written = chosen.searches.map(({ query }) => same(query));
+  const distinct = keys.filter((_, at) => written.indexOf(written[at] ?? '') === at);
+
+  const over = tooMany(distinct.length);
 
   // The ones a send would add, how many of them the game has no room for, and the names it would then have twice.
   const fresh = picked(
     offered,
-    keys.filter((key) => had.get(key) !== 'search'),
+    distinct.filter((key) => had.get(key) !== 'search'),
   );
   const room = held && roomBeside(held.length);
-  const unfit = tooMany(fresh.searches, room);
+  const unfit = tooMany(fresh.keys.length, room);
   const twice = new Set(fresh.labels.filter((_, at) => had.get(fresh.keys[at] ?? '') === 'name').map(fitName));
 
   /** Why these cannot be sent, or nothing where they can. */
