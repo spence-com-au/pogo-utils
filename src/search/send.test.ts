@@ -37,7 +37,10 @@ test('every shown filter is offered with its search as Copy writes it, named as 
 });
 
 test('a filter that searches for nothing is offered with no search, since the game’s empty search finds everything', () => {
-  const layout: OwnFilter = { label: 'By species', fragment: toFragment({ ...emptyState(), group: ['species'] }) };
+  const layout: OwnFilter = {
+    label: 'By species',
+    fragment: toFragment({ ...emptyState(), said: { group: ['species'] } }),
+  };
   const others = EVERY_BUILT_IN.filter((id) => id !== 'allpokemon');
 
   // So is one whose search expands to nothing, as a reference to All Pokémon does.

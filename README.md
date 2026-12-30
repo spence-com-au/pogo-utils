@@ -267,11 +267,13 @@ The string is written live, with a link that carries the whole arrangement so on
 Every entry in the **Filters** panel is a filter. The site's own are built-in filters, which can be hidden but not
 removed. Your own are searches you saved with the save button, each the same link, stored under `search:favourites` by
 [`src/search/filters.ts`](src/search/filters.ts); the key keeps the name it had when filters were called favourites, so
-those still load. They are in order by name until you move one by its grip, with the mouse, a finger held on it first or
-the arrow keys; your order is kept under `search:order`, a filter saved after it goes on the end, and **Sort by name**
-puts them back. The pencil on one of yours renames it. It keeps its description and its place in your order, and each of
-your filters that names it, and the search in the box, goes on finding it under the new name. A name another of yours
-has is asked about before that one is replaced.
+those still load. A filter keeps a grouping or a sort only where its search says one, as [the view tail](#the-view-tail)
+below does, and pressing one that says neither leaves the results grouped and sorted as you had them. They are in order
+by name until you move one by its grip, with the mouse, a finger held on it first or the arrow keys; your order is kept
+under `search:order`, a filter saved after it goes on the end, and **Sort by name** puts them back. The pencil on one of
+yours renames it. It keeps its description and its place in your order, and each of your filters that names it, and the
+search in the box, goes on finding it under the new name. A name another of yours has is asked about before that one is
+replaced.
 
 **Send to phone** in the Filters panel, while a phone is connected with 📱, opens a list of the filters the panel shows,
 and saves each one you tick as one of the game's favourite searches, named as the panel names it, cut to the 12
@@ -299,9 +301,9 @@ saved as Tradeable is saved with what Tradeable held in place of its name, which
 search naming a filter you do not have cannot be saved under that name. Names are matched ignoring case, spaces and
 punctuation, so saving one as mr mime asks before it replaces your Mr. Mime. Symbols and emoji count, so Nidoran♂ and
 Nidoran♀ are two filters; `filter(Nidoran)` finds the one saved first where none has just that name. Where one of yours
-shares a built-in's name, yours wins, which the dialog says as you name it, and a hidden filter still works. Typed in
-the box, a reference lays the results out as its filter does as well, where the view tail below does not say otherwise.
-A name this browser holds no filter under, such as one you have removed, is a dashed pill that turns Copy off.
+shares a built-in's name, yours wins, which the dialog says as you name it, and a hidden filter still works. A reference
+lays the results out as its filter does as well, where the view tail below does not say otherwise. A name this browser
+holds no filter under, such as one you have removed, is a dashed pill that turns Copy off.
 
 **A link has the search of each of your own filters it names**, at its end, as `f=transfer.A2_O2_Tstar0_Tstar1_T!shiny`,
 with that of any other of yours inside it put in. A built-in goes by its name alone, since every browser has it. So the
@@ -560,20 +562,20 @@ would point up with the newest first. Pressing a pill turns its key the other wa
 off, and **+** adds a key after the rest, or in place of the default Recent. Beside the orders the game has, there are
 Shiny, Count, Level and IVs, which goes by the three added up, so that the best of many duplicates come first.
 
-The grouping and the sort go in the link, `g=species,form,costume&o=number,count`, a reversed key with a `-` before it,
-from [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
-group is open does not, and a reload lands on the groups unless a Pokémon's details are open. A group stands where its
-first Pokémon would under the sort picked, except that **Name** goes by the species or, without it, the words on the
-card, never by a nickname. **Count**, offered only while the cards are grouped, puts the biggest first in its place
-among the keys, so Pokédex then Count puts each species' most common variant first. An open group shows only the keys
-that some of its Pokémon differ by, so never **Count**, nor **Pokédex** where they are all one species, and Recent where
-that leaves none. The others keep their places in the sort for when the reader goes back to the groups. A group of one
-Pokémon has no sort to show. **Count** goes once no field is ticked, and is back if another is ticked before the Group
-list shuts. Groups the sort leaves level, as **Pokédex** leaves Raichu and Alolan Raichu, go by form, costume and
-background in turn, none first and then A to Z. A built-in filter can name a grouping and a sort of its own, and one
-that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped by species, form, costume,
-shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used to be kept in storage
-under `search:sort`, and the page clears that key.
+The grouping and the sort go in the link, from [`src/search/view.ts`](src/search/view.ts), so a shared one opens laid
+out as it was left; which group is open does not, and a reload lands on the groups unless a Pokémon's details are open.
+What the search says of them is `g=species,form,costume&o=number,count`, a reversed key with a `-` before it, and what
+you picked with the buttons is `vg` and `vo`, written the same. A group stands where its first Pokémon would under the
+sort picked, except that **Name** goes by the species or, without it, the words on the card, never by a nickname.
+**Count**, offered only while the cards are grouped, puts the biggest first in its place among the keys, so Pokédex then
+Count puts each species' most common variant first. An open group shows only the keys that some of its Pokémon differ
+by, so never **Count**, nor **Pokédex** where they are all one species, and Recent where that leaves none. The others
+keep their places in the sort for when the reader goes back to the groups. A group of one Pokémon has no sort to show.
+**Count** goes once no field is ticked, and is back if another is ticked before the Group list shuts. Groups the sort
+leaves level, as **Pokédex** leaves Raichu and Alolan Raichu, go by form, costume and background in turn, none first and
+then A to Z. A built-in filter can name a grouping and a sort of its own. All Pokémon is only that: every Pokémon
+grouped by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order.
+The sort used to be kept in storage under `search:sort`, and the page clears that key.
 
 **Save picture** downloads the cards as one PNG, to send to someone the list is for: `#remote trade` shows them every
 Pokémon you have marked for a Remote Trade. It holds what the page lists, in the same order: the Pokémon, an open
@@ -586,6 +588,8 @@ also hold each picture to fewer cards, from 18 in three columns to 112 in eight,
 Pixel's screen, and keeps that limit for the next visit. [`src/search/picture.ts`](src/search/picture.ts) lays it out
 and [`src/pages/search-picture.tsx`](src/pages/search-picture.tsx) draws it.
 
+### The view tail
+
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:
 `shiny | group by species, form | sort by pokedex, !cp`. A `|` is the game's AND everywhere else, so only a part that is
 `group by` naming fields the Group list holds or `sort by` naming sort keys counts, read from the end back (`tailOf`),
@@ -594,16 +598,26 @@ caught so that it puts the newest first, and a `!` in front of one sorts it from
 first. That is the game's way round for CP, HP, Favourite and the page's IVs, Level, Shiny and Count, so the tail writes
 those with a `!` when the results heading runs them that way. The box takes the tail off before it reads the search
 (`readBox`), so Copy never writes it, and the parser, which also reads the searches the game holds, never sees one.
+While you are not typing, each part of the tail is a pill after the search's own, and its ✕ takes it off.
 
-A part the tail leaves unsaid comes from the first filter the search names that has one, a ruled-out `!filter(…)` aside
-(`referredViews`), and otherwise is ungrouped, or Recent. So `filter(All Pokémon)` lays the results out as pressing All
-Pokémon does, `filter(All Pokémon) | sort by cp` keeps its grouping and `| group by nothing` takes it off. Typing in the
-box starts from a tail saying the view there is where it differs from the one the search brings (`writeTail`), so
-`filter(All Pokémon)` comes back as it was typed, and the grouping and the sort change only where the reader changes the
-tail. Only the box reads a filter's view this way. A link carries its view whole, and the page writes `g` and `o`
-whenever there is a grouping or an order to write, so one naming a filter without them opens ungrouped in Recent, as it
-was left: reading the filter's view there would undo a reader taking the grouping off, and would open a sender's link
-differently in a browser holding a filter of the same name.
+The tail is part of the search, so a filter saved from it keeps it. What the **Group** button and the sort's pills pick
+is yours instead: it stays from one search to the next, and no filter saves it. The dialog that saves a filter says so,
+with the tail to type to keep it. Each part of the view is the first of these to say it (`viewIn`):
+
+1. The tail.
+2. The first filter the search names that says it, by its own tail or by a filter it names in turn. A ruled-out
+   `!filter(…)` says nothing.
+3. What you picked with the buttons, which starts as ungrouped, and Recent.
+
+So `filter(All Pokémon)` is grouped by its seven fields, `filter(All Pokémon) | sort by cp` keeps that grouping and
+`| group by nothing` takes it off, and the next search goes back to your own. The buttons change a part where it is said
+(`relaid`): sorting `shiny | sort by cp` by HP makes it `shiny | sort by !hp`, and sorting `filter(All Pokémon)` gives
+it a tail, since nothing else would override the filter.
+
+A link is to open as it was sent, whatever filters the browser it opens in has. So its `g` and `o` hold what the filters
+the search names say as well as what its tail does, and a part that a filter of the same name says otherwise there goes
+in the tail (`saidInLink`). A link from before `vg` and `vo` has all its view in `g` and `o`, and so does a filter saved
+then, which still opens as it was saved: take the pills off and save it again to have it leave yours alone.
 
 ## Pokédex
 

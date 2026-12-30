@@ -17,6 +17,7 @@ import { layoutOf } from './layout.js';
 import { clausesOf } from './clauses.js';
 import {
   allFilters,
+  allOpened,
   COLLAPSED_KEY,
   expanded,
   filterKey,
@@ -38,7 +39,9 @@ import {
   referable,
   referenceTo,
   refersToItself,
+  relaid,
   sameName,
+  saidOpened,
   storeCollapsed,
   storeHidden,
   storeOrder,
@@ -50,22 +53,24 @@ import {
   withRenamedOwnFilter,
   withToggledOwnFilter,
   withoutItself,
+  viewIn,
   views,
   type OwnFilter,
 } from './filters.js';
 import {
   builtInTree,
-  builtInView,
   compose,
   copiesAs,
   copyable,
   emptyState,
   fromFragment,
   toFragment,
+  type Boxed,
+  type State,
 } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
-import { emptyTree, type Node } from './tree.js';
-import { emptyView, type View } from './view.js';
+import { emptyTree, update, type Node } from './tree.js';
+import { emptyView, writeTail, type View } from './view.js';
 
 let storage: FakeStorage;
 
@@ -761,7 +766,7 @@ test('a filter renamed keeps its place and all it had, and each that names it fi
   // The view and the description of one that names it are left as they are, and so is anything else so called.
   const naming = (name: string) => [
     own('Nested', `(lucky, (4* & !filter(${name}))) & filter(${name}) & nickname(kanto shinys) & filter(Apex)`),
-    { ...viewed('Laid out', `filter(${name})`, FORMS_BY_CP), description: 'Kanto shinys' },
+    { ...viewed('Laid out', `filter(${name}) | group by species, form | sort by cp`), description: 'Kanto shinys' },
   ];
 
   // This one does not name it, so not even the part of it that is no longer a term goes.
@@ -811,14 +816,22 @@ test('a filter holding a function the game has no search for turns Copy off as t
   expect(copyable(composed)).toBe(false);
 });
 
-/** The view a search typed in the box lays its results out in, with `theirs` as the reader's filters. */
-const laidOut = (typed: string, theirs: readonly OwnFilter[] = []) => readBox(typed, views(theirs)).view;
+/** The page once `typed` is in the box, over a view the reader picked with the buttons. */
+const page = (typed: string, chosen: View = emptyView()): State => {
+  const { tree, said } = readBox(typed);
 
-/** One of the reader's filters, saved laid out as `view`, which its link carries. */
-const viewed = (label: string, typed: string, view: View): OwnFilter => ({
-  label,
-  fragment: toFragment({ ...emptyState(), tree: treeOf(typed), ...view }),
-});
+  return { ...emptyState(), tree: tree ?? emptyTree(), said, chosen };
+};
+
+/** The view a search typed in the box lays its results out in, with `theirs` as the reader's filters. */
+const laidOut = (typed: string, theirs: readonly OwnFilter[] = [], chosen?: View) =>
+  viewIn(page(typed, chosen), views(theirs));
+
+/** What the box says of a page, its view tail with it. */
+const boxed = ({ tree, said }: Boxed) => [toTyped(tree), writeTail(said)].filter((part) => part !== '').join(' ');
+
+/** One of the reader's filters, saved from a search as it is typed, its view tail with it. */
+const viewed = (label: string, typed: string): OwnFilter => ({ label, fragment: toFragment(page(typed)) });
 
 const ALL_POKEMON: View = {
   group: ['species', 'form', 'costume', 'shiny', 'alignment', 'max', 'background'],
@@ -826,20 +839,18 @@ const ALL_POKEMON: View = {
 };
 
 const FORMS_BY_CP: View = { group: ['species', 'form'], sort: linkSort('-cp') };
-const mineByCp = viewed('Mine', 'shiny', FORMS_BY_CP);
+const mineByCp = viewed('Mine', 'shiny | group by species, form | sort by cp');
 
 test('a reference lays the results out as pressing its filter does, where the search says nothing of its own', () => {
-  const every = BUILT_IN_FILTERS.find(({ id }) => id === 'allpokemon');
-
-  expect(every && builtInView(emptyView(), every)).toEqual(ALL_POKEMON);
   expect(laidOut('filter(All Pokémon)')).toEqual(ALL_POKEMON);
   expect(laidOut('shiny & filter(all pokemon)')).toEqual(ALL_POKEMON);
   expect(laidOut('filter(Mine) & lucky', [mineByCp])).toEqual(FORMS_BY_CP);
 
-  // A filter with neither, as Apex is and one of the reader's saved ungrouped in Recent is, leaves the default.
-  expect(laidOut('filter(Apex)')).toEqual(emptyView());
-  expect(laidOut('filter(Shinies)', [shiny])).toEqual(emptyView());
-  expect(laidOut('filter(Gone)')).toEqual(emptyView());
+  // One that says neither, as Apex does and one of the reader's saved with no view tail does, leaves the reader's own.
+  for (const typed of ['shiny', 'filter(Apex)', 'filter(Shinies)', 'filter(Gone)']) {
+    expect(laidOut(typed, [shiny]), typed).toEqual(emptyView());
+    expect(laidOut(typed, [shiny], FORMS_BY_CP), typed).toEqual(FORMS_BY_CP);
+  }
 
   // The search is the filter's all the same.
   expect(lookup().get('apex')).toEqual(treeOf('lugia,ho-oh & shadow,purified & research'));
@@ -852,6 +863,22 @@ test('a view tail says each part it names over what a reference says', () => {
   expect(laidOut('filter(Mine) | group by costume', [mineByCp])).toEqual({ ...FORMS_BY_CP, group: ['costume'] });
 });
 
+test('a filter that names another is laid out as that one is, but for what its own view tail says', () => {
+  const theirs = [
+    mineByCp,
+    viewed('Outer', 'filter(Mine) & lucky'),
+    viewed('By name', 'filter(Outer) | sort by name'),
+    viewed('Round', 'filter(About)'),
+    viewed('About', 'filter(Round) | sort by hp'),
+  ];
+
+  expect(laidOut('filter(Outer)', theirs)).toEqual(FORMS_BY_CP);
+  expect(laidOut('filter(By name)', theirs)).toEqual({ ...FORMS_BY_CP, sort: linkSort('name') });
+
+  // A list restored from elsewhere can have two name each other.
+  expect(laidOut('filter(Round)', theirs)).toEqual({ group: [], sort: linkSort('-hp') });
+});
+
 test('a reference ruled out says nothing of the view', () => {
   expect(laidOut('!filter(All Pokémon)')).toEqual(emptyView());
   expect(laidOut('!filter(Mine) & filter(All Pokémon)', [mineByCp])).toEqual(ALL_POKEMON);
@@ -861,7 +888,7 @@ test('each part comes from the first filter the search names that has one', () =
   expect(laidOut('filter(Mine) & filter(All Pokémon)', [mineByCp])).toEqual(FORMS_BY_CP);
   expect(laidOut('filter(All Pokémon), filter(Mine)', [mineByCp])).toEqual(ALL_POKEMON);
 
-  const costumes = viewed('Costumes', 'lucky', { group: ['costume'], sort: linkSort('recent') });
+  const costumes = viewed('Costumes', 'lucky | group by costume');
 
   expect(laidOut('filter(Apex) & filter(Costumes) & filter(All Pokémon)', [costumes])).toEqual({
     group: ['costume'],
@@ -869,9 +896,87 @@ test('each part comes from the first filter the search names that has one', () =
   });
 });
 
-test('a refused search is laid out as its tail says, having no references to read', () => {
-  expect(laidOut('filter(All Pokémon) & (pika')).toEqual(emptyView());
-  expect(laidOut('filter(All Pokémon) & (pika | sort by cp')).toEqual({ group: [], sort: linkSort('-cp') });
+test('Count from a filter or the reader sorts nothing until something is grouped', () => {
+  const counted = viewed('Counted', 'shiny | sort by !count');
+
+  expect(laidOut('filter(Counted)', [counted])).toEqual(emptyView());
+  expect(laidOut('filter(Counted) | group by form', [counted])).toEqual({ group: ['form'], sort: linkSort('count') });
+});
+
+test('the buttons change the reader’s own view, or the view tail where the search says that part', () => {
+  const filters = views([]);
+  const view: View = { group: ['form'], sort: linkSort('cp') };
+
+  /** What the box says and what the reader has picked, once the buttons ask for `view`. */
+  const pressed = (typed: string) => {
+    const state = relaid(page(typed), view, filters);
+
+    expect(viewIn(state, filters), typed).toEqual(view);
+
+    return [boxed(state), writeTail(state.chosen)];
+  };
+
+  expect(pressed('shiny')).toEqual(['shiny', '| group by form | sort by !cp']);
+  expect(pressed('shiny | sort by hp')).toEqual(['shiny | sort by !cp', '| group by form | sort by recent']);
+
+  // The part the search has as it is wanted is left alone, and what a filter says is only overridden by the tail.
+  expect(pressed('shiny | sort by !cp')).toEqual(['shiny | sort by !cp', '| group by form | sort by recent']);
+  expect(pressed('filter(All Pokémon)')).toEqual([
+    'filter(All Pokémon) | group by form | sort by !cp',
+    '| group by nothing | sort by recent',
+  ]);
+
+  const regrouped = relaid(page('filter(All Pokémon)'), { ...ALL_POKEMON, group: ['form'] }, filters);
+
+  expect(boxed(regrouped)).toBe('filter(All Pokémon) | group by form');
+});
+
+test('a filter opened up leaves its view in the tail, but for what a filter still named says', () => {
+  const theirs = [mineByCp, viewed('Outer', 'filter(Mine) & lucky')];
+  const known = lookup(theirs);
+
+  const open = (typed: string) => {
+    const was = page(typed);
+    const tree = allOpened(was.tree, known);
+
+    return boxed({ tree, said: saidOpened(was, tree, views(theirs)) });
+  };
+
+  expect(open('filter(Mine) & 4*')).toBe('shiny & 4* | group by species, form | sort by cp');
+  expect(open('filter(Mine) | sort by name')).toBe('shiny | group by species, form | sort by name');
+  expect(open('filter(Outer) | sort by name')).toBe('filter(Mine) & lucky | sort by name');
+  expect(open('filter(Apex) | sort by name')).toMatch(/ \| sort by name$/);
+});
+
+test('a filter opened up keeps its view over what a filter still named says instead', () => {
+  const inner = viewed('Inner', 'shiny | group by form | sort by name');
+  const outer = viewed('Outer', 'filter(Inner) & lucky | group by species | sort by !cp');
+  const filters = views([inner, outer]);
+  const known = lookup([inner, outer]);
+
+  /** The search with the filter its first pill names opened up, and whether its finds are laid out as they were. */
+  const open = (typed: string) => {
+    const was = page(typed);
+    const tree = update(was.tree, [0], (node) => opened(node, known) ?? node);
+    const now = { ...was, tree, said: saidOpened(was, tree, filters) };
+
+    expect(viewIn(now, filters), typed).toEqual(viewIn(was, filters));
+
+    return boxed(now);
+  };
+
+  // One it names itself, and one beside it.
+  expect(open('filter(Outer)')).toBe('filter(Inner) & lucky | group by species | sort by !cp');
+  expect(open('filter(Inner) & filter(Outer)')).toBe('shiny & filter(Outer) | group by form | sort by name');
+
+  // Each part on its own.
+  expect(open('filter(Outer) | sort by hp')).toBe('filter(Inner) & lucky | group by species | sort by hp');
+});
+
+test('a filter saved over itself keeps the view of the one whose search takes the place of its name', () => {
+  const saved = withoutItself(viewed('Mine', 'filter(Mine) & 4* | sort by name'), [mineByCp]);
+
+  expect(boxed(fromFragment(saved.fragment))).toBe('shiny & 4* | group by species, form | sort by name');
 });
 
 const legacy = BUILT_IN_FILTERS.find(({ label }) => label === 'Legacy moves');
@@ -896,10 +1001,8 @@ test('a built-in that searches for nothing is pressed as its pill all the same, 
 });
 
 test('one of the reader’s pressed is its search, or its pill where it only lays the finds out', () => {
-  const byFamily = fromFragment(toFragment({ ...emptyState(), group: ['family'] }));
-
-  expect(ownPressed('Shiny', treeOf('shiny'))).toEqual(treeOf('shiny'));
-  expect(ownPressed('By family', byFamily.tree)).toEqual(treeOf('filter(By family)'));
+  expect(boxed(ownPressed('Shiny', page('shiny | sort by cp')))).toBe('shiny | sort by cp');
+  expect(boxed(ownPressed('By family', page('| group by family')))).toBe('filter(By family)');
 });
 
 test('a built-in that shares a name with one of the reader’s is pressed as its search, which the pill would not find', () => {

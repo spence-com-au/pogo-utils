@@ -169,7 +169,7 @@ test('a filter removed goes from the pick to send, for no filter with a symbol b
 });
 
 /** The saving dialog with the reader's filters `own`, for a name to be typed in and saved. */
-function saving(own: OwnFilter[]) {
+function saving(own: OwnFilter[], unkept = '') {
   let kept = own;
 
   const changeOwnFilters = (change: (list: readonly OwnFilter[]) => OwnFilter[]) => {
@@ -180,7 +180,7 @@ function saving(own: OwnFilter[]) {
 
   const filters = { own, unsaved: false, changeOwnFilters } as Filters;
   const dialogRef = { current: null as HTMLDialogElement | null };
-  const page = drawn(h(SavingDialog, { dialogRef, filters, fragment: 'q=A1_Tlucky', onSaved() {} }));
+  const page = drawn(h(SavingDialog, { dialogRef, filters, fragment: 'q=A1_Tlucky', unkept, onSaved() {} }));
   const [name] = page.getElementsByTagName('input');
   const save = page.getElementsByTagName('button')[1] as Element;
 
@@ -225,6 +225,13 @@ test('a filter whose name differs only in its punctuation is named and asked abo
   expect(dialog.kept()).toEqual(['mr mime q=A1_Tlucky']);
 });
 
+test('the saving dialog says how to keep a grouping or a sort that the search does not say', () => {
+  const [told] = saving([], '| sort by !cp').says();
+
+  expect(told).toMatch(/not save .* end the search with \| sort by !cp\.$/);
+  expect(saving([]).says()).toEqual(['Save']);
+});
+
 test('a filter whose name differs by a symbol is saved beside the other without a question', () => {
   const dialog = saving([{ label: 'Nidoran♀', fragment: 'q=A1_Tshiny' }]);
 
@@ -264,7 +271,7 @@ test('a press soon after one that closes the saving dialog, in the same place, d
 test('a press soon after one on a filter is left alone in another place, or from the keyboard', () => {
   const pressed = windowHeld();
   const filters = { own: OWN, hidden: [], order: [], hiddenCount: 0, showHidden: false, removed: null, unsaved: false };
-  const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
+  const props = { filters: filters as unknown as Filters, tree: emptyState().tree, folded: false, onFold() {} };
   const onArrange = vi.fn();
 
   // Asked of each card as the panel is drawn.
@@ -302,7 +309,7 @@ test('a press soon after one on the ✕ of a filter, in the same place, leaves t
     removed: null,
     removeOwnFilter,
   };
-  const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
+  const props = { filters: filters as unknown as Filters, tree: emptyState().tree, folded: false, onFold() {} };
   const panel = drawn(h(FiltersPanel, { ...props, onArrange() {}, onRenamed() {} }));
   const cross = crossesOf(() => panel)().find((one) => one.getAttribute('aria-label')?.startsWith('Remove'));
 
@@ -331,7 +338,7 @@ test('a press soon after one on an eye is passed over, except where it shows a f
       toggleHidden: vi.fn(),
       changeOwnFilters: vi.fn(),
     };
-    const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
+    const props = { filters: filters as unknown as Filters, tree: emptyState().tree, folded: false, onFold() {} };
     const panel = drawn(h(FiltersPanel, { ...props, onArrange() {}, onRenamed() {} }));
     const eyes = crossesOf(() => panel)();
     const hides = ['Hide Nundo', 'Hide Shiny by CP'];
@@ -356,7 +363,7 @@ test('Enter held on an eye presses it once', () => {
   onTestFinished(() => void vi.unstubAllGlobals());
 
   const filters = { own: [], hidden: ['apex'], order: [], hiddenCount: 1, showHidden: true, removed: null };
-  const props = { filters: filters as unknown as Filters, state: emptyState(), folded: false, onFold() {} };
+  const props = { filters: filters as unknown as Filters, tree: emptyState().tree, folded: false, onFold() {} };
   const panel = drawn(h(FiltersPanel, { ...props, onArrange() {}, onRenamed() {} }));
   const eye = [...panel.getElementsByTagName('button')].find((one) => one.getAttribute('title') === 'Unhide');
   const preventDefault = vi.fn();
@@ -370,7 +377,9 @@ test('Enter held on an eye presses it once', () => {
 
 test('the saving dialog tells a screen reader that a name is taken, in a line it follows from the start', () => {
   const filters = { own: OWN, unsaved: false } as Filters;
-  const dialog = drawn(h(SavingDialog, { dialogRef: { current: null }, filters, fragment: '', onSaved() {} }));
+  const dialog = drawn(
+    h(SavingDialog, { dialogRef: { current: null }, filters, fragment: '', unkept: '', onSaved() {} }),
+  );
   const [name] = dialog.getElementsByTagName('input');
   const line = [...dialog.getElementsByTagName('p')].find((one) => one.getAttribute('role') === 'status');
 

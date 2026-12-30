@@ -47,11 +47,10 @@ import {
   type Renames,
 } from '../search/filters.js';
 import { laidOut } from '../search/layout.js';
-import { builtInTree, builtInView, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
+import { builtInTree, emptyState, fromFragment, toFragment, type Boxed } from '../search/query.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import type { Node } from '../search/tree.js';
 import { SendToPhone } from './search-send.js';
-import type { View } from '../search/view.js';
 
 /**
  * How many filters are hidden. Counted over the built-ins rather than the stored ids, as the Events page counts its
@@ -267,11 +266,19 @@ function HideToggle({
   );
 }
 
-/** The search pressing a filter puts in the box: a built-in's as `filter(Name)`, unless that would not find it. */
-const searchOf = (filter: Filter, own: readonly OwnFilter[]): Node =>
-  'builtIn' in filter
-    ? (referenceTo(filter.builtIn, own) ?? builtInTree(filter.builtIn))
-    : ownPressed(filter.label, fromFragment(filter.own.fragment).tree);
+/** What pressing a filter puts in the box: a built-in as `filter(Name)`, unless that would not find it. */
+function pressing(filter: Filter, own: readonly OwnFilter[]): Boxed {
+  if (!('builtIn' in filter)) {
+    return ownPressed(filter.label, fromFragment(filter.own.fragment));
+  }
+
+  const { builtIn } = filter;
+  const reference = referenceTo(builtIn, own);
+
+  return reference === null
+    ? { tree: builtInTree(builtIn), said: { group: builtIn.group, sort: builtIn.sort } }
+    : { tree: reference, said: {} };
+}
 
 /**
  * The keys of the filters whose search the box holds, `tree`, however it got there: the one last `pressed` where it is
@@ -286,7 +293,7 @@ export function inUse(
 ): string[] {
   const linked = (search: Node) => toFragment({ ...emptyState(), tree: laidOut(search) });
   const held = linked(tree);
-  const holding = filters.filter((filter) => held !== '' && linked(searchOf(filter, own)) === held).map(filterKey);
+  const holding = filters.filter((filter) => held !== '' && linked(pressing(filter, own).tree) === held).map(filterKey);
 
   return pressed !== null && holding.includes(pressed) ? [pressed] : holding;
 }
@@ -674,22 +681,21 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
 
 /**
  * The built-in filters and the reader's own, each a button that lays its search out in the box through `onArrange`
- * and a grip to move it by. `state` is what a built-in's view is worked out against, being the grouping and order the
- * reader has now, and holds the search that says which filter is in use.
+ * and a grip to move it by. `tree` is the search in the box, which says which filter is in use.
  */
 export function FiltersPanel({
   filters,
-  state,
+  tree,
   folded,
   onFold,
   onArrange,
   onRenamed,
 }: {
   filters: Filters;
-  state: State;
+  tree: Node;
   folded: boolean;
   onFold: () => void;
-  onArrange: (tree: Node, view?: View, text?: string) => void;
+  onArrange: (search: Boxed, text?: string) => void;
 
   /** Called once a filter is renamed, for the search in the box to go on naming it. */
   onRenamed: (names: Renames) => void;
@@ -722,7 +728,7 @@ export function FiltersPanel({
 
   /** The key of the filter last pressed, which tells it from another with the same search. */
   const [pressed, setPressed] = useState<string | null>(null);
-  const used = inUse(state.tree, shown, own, pressed);
+  const used = inUse(tree, shown, own, pressed);
 
   /** The name of the reader's filter being renamed, and what a screen reader is told once one has been. */
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -792,12 +798,12 @@ export function FiltersPanel({
         <div ref={moving.grid} class={lift === null ? 'filters' : 'filters moving'} onTouchMove={moving.still}>
           {shown.map((entry) => {
             const key = filterKey(entry);
-            const search = searchOf(entry, own);
+            const search = pressing(entry, own);
 
-            function press(event: MouseEvent, view: View, text?: string) {
+            function press(event: MouseEvent, text?: string) {
               passOverSecond(event);
               setPressed(key);
-              onArrange(search, view, text);
+              onArrange(search, text);
             }
 
             if ('builtIn' in entry) {
@@ -815,7 +821,7 @@ export function FiltersPanel({
                   <button
                     type="button"
                     aria-current={used.includes(key) || undefined}
-                    onClick={(event) => press(event, builtInView(state, builtIn), text)}
+                    onClick={(event) => press(event, text)}
                   >
                     <span>{builtIn.label}</span>
                     <span class="note">{builtIn.note}</span>
@@ -831,19 +837,12 @@ export function FiltersPanel({
             }
 
             // One of the reader's notes what they wrote about it, if anything, where a built-in notes what it finds.
-            // It is a link, so it carries how its results were laid out as well, and one saved before links carried
-            // that opens ungrouped in Recent.
-            const { label, fragment: saved, description } = entry.own;
-            const { group, sort } = fromFragment(saved);
+            const { label, description } = entry.own;
 
             return card(
               entry,
               <>
-                <button
-                  type="button"
-                  aria-current={used.includes(key) || undefined}
-                  onClick={(event) => press(event, { group, sort })}
-                >
+                <button type="button" aria-current={used.includes(key) || undefined} onClick={(event) => press(event)}>
                   <span>{label}</span>
                   {description !== undefined && <span class="note">{description}</span>}
                 </button>
@@ -1162,16 +1161,21 @@ function RenamingDialog({
  *
  * `onSaved` is called with a filter once it is saved, for the page to say so: the Filters panel it goes in can be
  * folded. Its fragment is `fragment`, but for a reference to the filter it was saved over (`withoutItself`).
+ *
+ * `unkept` is the view tail that would have the filter keep the grouping and the sort picked with the buttons too,
+ * which the reader is told to add for that, or nothing where they picked none the filter leaves out.
  */
 export function SavingDialog({
   dialogRef,
   filters,
   fragment,
+  unkept,
   onSaved,
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   filters: Filters;
   fragment: string;
+  unkept: string;
   onSaved: (filter: OwnFilter) => void;
 }) {
   const [naming, setNaming] = useState('');
@@ -1234,6 +1238,9 @@ export function SavingDialog({
         autocomplete="off"
         onInput={(event) => setDescribing(event.currentTarget.value)}
       />
+      <p class="help" hidden={unkept === ''}>
+        This does not save the grouping or sort you picked. To keep them, end the search with <code>{unkept}</code>.
+      </p>
     </NamingDialog>
   );
 }

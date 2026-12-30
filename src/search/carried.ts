@@ -21,6 +21,9 @@ import {
   lookup,
   ownSearches,
   renamedIn,
+  saidInLink,
+  sayingOf,
+  views,
   type Lookup,
   type OwnFilter,
   type Renames,
@@ -89,16 +92,27 @@ export function arrived(fragment: string, own: readonly OwnFilter[] = loadOwnFil
   const opened = holding(others.filter(([name]) => !theirs.has(name)));
   const searches = new Map(others.filter(([name]) => theirs.has(name)));
 
-  return { ...state, tree: opened, carried: { tree: opened, searches } };
+  return {
+    ...state,
+    tree: opened,
+    said: saidInLink({ ...state, tree: opened }, views(own)),
+    carried: { tree: opened, searches },
+  };
 }
 
 /**
  * The fragment a state is linked as, with the search of each of the reader's own filters it names. Where the link it
  * came in had another, that one stays until the search changes, for the page to offer again after a reload. A search
  * that is the built-in's of that name is left out, which is what the name alone means.
+ *
+ * What the filters it names say of the view is written as if the search said it, so that the link opens laid out the
+ * same in a browser without them.
  */
 export const linkOf = (state: LinkedState, own: readonly OwnFilter[]): string =>
-  toFragment(state, new Map(unlike(new Map([...ownSearches(state.tree, own), ...carriedWith(state)]), BUILT_INS)));
+  toFragment(
+    { ...state, said: sayingOf(state, views(own)) },
+    new Map(unlike(new Map([...ownSearches(state.tree, own), ...carriedWith(state)]), BUILT_INS)),
+  );
 
 /**
  * The state once the reader has renamed a filter, each pill for it under its new name. What the link has under the old

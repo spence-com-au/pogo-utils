@@ -1,7 +1,7 @@
 /**
  * What the Search page says under its box of a search opened from a link, read off the page as it is drawn, what a
  * second press on a pill's ✕ does, what the box holds once a search is saved as a filter it names or has a filter's
- * search from its link put in and whose folds of its panels it goes by.
+ * search from its link put in, what of the view a filter is saved with and whose folds of its panels it goes by.
  */
 
 import { h, render } from 'preact';
@@ -149,6 +149,41 @@ test('a search saved over a filter it names goes on as what was saved, since the
     'Remove Defence IV Bars',
     'Remove HP IV Bars',
   ]);
+});
+
+test('a search is saved with the view its tail says, and not with what the buttons picked', () => {
+  windowHeld();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+    },
+  );
+
+  // Sorted by its own tail, and grouped with the Group button.
+  const page = drawn(h(SearchPage, { query: 'q=A1_Tshiny&o=cp&vg=species' }));
+  const crosses = crossesOf(() => page);
+  const saving = [...page.getElementsByTagName('dialog')].at(-1) as Element;
+
+  Object.assign(saving, { close() {} });
+
+  /** What is kept of the search saved as Mine, and the view the dialog says is not. */
+  const saved = () => {
+    fill(saving.getElementsByTagName('input')[0] as Element, 'Mine');
+
+    const [unkept] = saving.getElementsByTagName('code');
+
+    send(saving.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
+
+    return [loadOwnFilters()[0]?.fragment, unkept?.textContent];
+  };
+
+  expect(saved()).toEqual(['q=A1_Tshiny&o=cp', '| group by species']);
+
+  expect(crosses().map((cross) => cross.getAttribute('aria-label'))).toEqual(['Remove Shiny', 'Remove sort by !cp']);
+  pressCross(crosses()[1] as Element, 100, 200);
+  expect(crosses().map((cross) => cross.getAttribute('aria-label'))).toEqual(['Remove Shiny']);
+  expect(saved()).toEqual(['q=A1_Tshiny', '| group by species']);
 });
 
 test('a filter that is another search in the link is said to be, with a button to put that one in the box', () => {

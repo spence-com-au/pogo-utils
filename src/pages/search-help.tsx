@@ -102,8 +102,8 @@ export function SearchHelp({
 
         <h3>Grouping and sorting</h3>
         <p>
-          These go at the end of a search. Copy leaves them out. Without them, a search with a filter in it is grouped
-          and sorted as the filter is.
+          These go at the end of a search. A filter you save keeps them, and Copy leaves them out. Without them, a
+          search with a filter in it is grouped and sorted as the filter is.
         </p>
         <dl>
           <dt>

@@ -1274,7 +1274,11 @@ interface OpenGroup {
 }
 
 /** The fields an address of Search groups its results by, as one string. */
-const groupingAt = (hash: string) => fromFragment(fromHash(hash).query).group.join(',');
+const groupingAt = (hash: string) => {
+  const state = fromFragment(fromHash(hash).query);
+
+  return (state.said.group ?? state.chosen.group).join(',');
+};
 
 /** What the current history entry has open: a Pokémon's detail, by the id the entry holds, and a group. */
 function openInEntry() {

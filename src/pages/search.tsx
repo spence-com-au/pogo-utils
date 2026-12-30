@@ -45,8 +45,13 @@ import {
   opened,
   ownPressed,
   referable,
+  relaid,
+  saidOpened,
+  sayingOf,
   storeCollapsed,
   toggled,
+  unrepeated,
+  viewIn,
   views,
   type OwnFilter,
   type Renames,
@@ -61,6 +66,7 @@ import {
   lengthNote,
   toFragment,
   tooLong,
+  type Boxed,
   type State,
 } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
@@ -68,7 +74,7 @@ import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
 import { unknownNames } from '../search/unknown-names.js';
 import { keepUnread, keptUnread } from '../search/unread.js';
-import { settled, withGroup, type View } from '../search/view.js';
+import { emptyView, isDefaultSort, settled, tailParts, withGroup, writeTail, type View } from '../search/view.js';
 import { listed, ticked } from '../ticked.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
@@ -135,8 +141,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** What each filter's name holds, read once a render, for every part of the page that writes out a `filter(…)`. */
   const known = lookup(filters.own);
 
-  /** The grouping and the order each filter's name has, which a typed search naming it lays its results out in. */
-  const laidOutBy = views(filters.own);
+  /** What each filter says of the view, which a search naming it lays its results out in. */
+  const laidOutBy = views(filters.own, known);
+
+  const says = sayingOf(state, laidOutBy);
+  const view = viewIn(state, laidOutBy);
 
   /** Each filter's name a search can hold, hidden ones too: what the box offers inside the brackets of `filter(…)`. */
   const named = allFilters(BUILT_IN_FILTERS, filters.own)
@@ -181,15 +190,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const typing = useTypeahead({
     editing,
     setEditing,
-    setTree: (tree, view, changes) => {
-      setState((was) => settled({ ...was, ...view, tree }));
+    setTree: (tree, said, changes) => {
+      setState((was) => ({ ...was, tree, said }));
       setTypedAs({ tree, changes });
     },
-    setView: (view) => setState((was) => settled({ ...was, ...view })),
-    view: { group: state.group, sort: state.sort },
+    setSaid: (said) => setState((was) => ({ ...was, said })),
+    said: state.said,
     dropTyped: bounds.dropTyped,
     known,
-    views: laidOutBy,
     named,
     unshortened,
     rows,
@@ -274,20 +282,25 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const mine = linkOf(state, filters.own);
 
   /**
-   * The arrangement as a saved filter carries it, which is the link without the Compact toggle: that is how this reader
-   * likes their strings rather than part of what they searched for, so loading a filter leaves it as it is. The
-   * grouping and the sort go with it, being how this search's finds were being looked at. The searches of the filters
-   * it names do not, so that saving one of those again changes this one too.
+   * The search as a saved filter carries it, its view tail with it. That is the link without the Compact toggle and the
+   * view picked with the buttons: those are how this reader likes their strings and their results rather than part of
+   * what they searched for, so loading a filter leaves them as they are. The searches of the filters it names are not
+   * in it either, nor what those say of the view, so that saving one of them again changes this one too.
    */
-  const keeping = toFragment({ ...state, optimise: false });
+  const keeping = toFragment({ ...state, optimise: false, chosen: emptyView() });
 
   /**
-   * Whether there is anything to keep: a search, a grouping or an order. A filter of a grouping or an order alone is a
-   * way of looking at every Pokémon: `filter(Name)`, which pressing it in the Filters panel puts in the box, asks
-   * nothing but lays the finds out its way. With none of the three, a filter would only put the grouping and the order
-   * back as they start, so Save stays off.
+   * Whether there is anything to keep: a search or a view tail. A filter of a tail alone is a way of looking at every
+   * Pokémon: `filter(Name)`, which pressing it in the Filters panel puts in the box, asks nothing but lays the finds
+   * out its way.
    */
   const keepable = keeping !== '';
+
+  /** The view tail a filter saved now would need to be laid out as the results are, or none where it needs no more. */
+  const unkept = writeTail({
+    group: says.group === undefined && view.group.length > 0 ? view.group : undefined,
+    sort: says.sort === undefined && !isDefaultSort(view.sort) ? view.sort : undefined,
+  });
 
   /**
    * The ids of the notes on *Copy*: that what it copies is too long for the game, or why it is off. There are none
@@ -317,7 +330,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const kept = keptUnread(linkOf(next, filters.own));
 
     if (kept !== null) {
-      typing.restore(kept, { group: next.group, sort: next.sort });
+      typing.restore(kept, next.said);
     }
   }, [fragment]);
 
@@ -372,8 +385,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * `raw` becomes `text`, the arrangement as written where it came as text, since the reader's typed form no longer
    * describes this tree. The refusal under the box goes too — it was about text that no longer sits there.
    *
-   * `view` is the grouping and sort to lay the results out in, which one of the reader's filters always carries and a
-   * built-in only sometimes does (`builtInView`); without one, the reader's own stays.
+   * `said` is what its view tail says, which takes the place of what the last one said. The view the reader picked with
+   * the buttons stays, for what neither that nor a filter the search names says.
    *
    * A filter spreading past what a search box takes, as one in a list restored from elsewhere can, is laid out all the
    * same, as `arrived` lays out a link, so the refusal says why the box is empty.
@@ -381,11 +394,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * The search replaced is left for Back to return to. Not one that is only the last filter pressed, which can be
    * pressed again: a reader trying one filter after another goes back past them all at once.
    */
-  function arrange(tree: Node, view?: View, text = '') {
-    const arranged = settled({ ...state, ...view, tree: laidOut(tree) });
+  function arrange({ tree, said }: Boxed, text = '') {
+    const arranged = { ...state, tree: laidOut(tree), said: unrepeated({ tree, said }, laidOutBy) };
     const next = linkOf(arranged, filters.own);
 
-    if (root.parts.length > 0 && mine !== pressedRef.current && mine !== next) {
+    if (keepable && mine !== pressedRef.current && mine !== next) {
       pushQuery('search', next);
     }
 
@@ -427,8 +440,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * An edit can take the button that made it off the page. The focus then goes to the pill now in that place, or to
    * *Type to add* after the last, rather than to the page: to its ✕ after a removal, so a reader can go on removing,
    * and to its face where a `filter(…)` was opened up.
+   *
+   * `saying` is what the view tail says of the tree edited, which is what it said before but for a `filter(…)` opened
+   * up or saved over.
    */
-  const edit = (change: (tree: Group) => Node) => {
+  const edit = (
+    change: (tree: Group) => Node,
+    saying: (was: State, tree: Node) => Partial<View> = ({ said }) => said,
+  ) => {
     const pressed = document.activeElement;
     const place = [...document.querySelectorAll('.pills .pill')].findIndex((pill) => pill.contains(pressed));
     const next = `.pills ${pressed?.matches('.open') ? '.face' : '.drop'}, .pills .add`;
@@ -439,7 +458,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       }
     });
 
-    setState((was) => ({ ...was, tree: asLayout(change(layoutOf(was.tree, known)), known) ?? was.tree }));
+    setState((was) => {
+      const tree = asLayout(change(layoutOf(was.tree, known)), known);
+
+      return tree === null ? was : { ...was, tree, said: saying(was, tree) };
+    });
     typing.setRaw('');
 
     const tried = change(layoutOf(state.tree, known));
@@ -451,14 +474,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * Back to the blank page, which is the box's text as well as the pills: a typed query left behind would come back
    * full over a search that says nothing.
    *
-   * The Compact toggle is not cleared, and nor are the grouping and the sort. Each is a setting for whatever the
-   * reader does next rather than a leftover of what they did last, and each says on screen which way it is set.
+   * The Compact toggle is not cleared, and nor are the grouping and the sort picked with the buttons. Each is a setting
+   * for whatever the reader does next rather than a leftover of what they did last, and each says on screen which way
+   * it is set. What the search said of them goes with it.
    *
    * The search cleared is left for Back to return to, the button being easy to hit by mistake. A box with no search in
    * it is written the same cleared, and leaves nothing.
    */
   function clear() {
-    const cleared = { ...emptyState(), optimise: state.optimise, group: state.group, sort: state.sort };
+    const cleared = { ...emptyState(), optimise: state.optimise, chosen: state.chosen };
     const next = toFragment(cleared);
 
     if (next !== mine) {
@@ -483,7 +507,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     setSaveLabel('Saved');
 
     if (kept !== keeping) {
-      edit(() => ownPressed(label, fromFragment(kept).tree));
+      const { tree, said } = ownPressed(label, fromFragment(kept));
+
+      edit(
+        () => tree,
+        () => said,
+      );
     }
   }
 
@@ -561,7 +590,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               title="Show what this filter holds"
               onClick={() => {
                 bounds.dropHeld();
-                edit((tree) => update(tree, path, (node) => opened(node, known) ?? node));
+                edit(
+                  (tree) => update(tree, path, (node) => opened(node, known) ?? node),
+                  (was, tree) => saidOpened(was, tree, laidOutBy),
+                );
               }}
             >
               …
@@ -755,6 +787,29 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   </Fragment>
                 ))}
 
+                {/* What the search says of the view, as it is typed: a filter saved from it keeps this and no more. */}
+                {tailParts(state.said).map(({ part, text }) => (
+                  <span key={part} class="pill" data-kind="view" translate={false}>
+                    <button type="button" class="face" aria-label={`Change ${text}`} onClick={typing.startTyping}>
+                      {text}
+                    </button>
+                    <span class="tail">
+                      <button
+                        type="button"
+                        class="drop"
+                        aria-label={`Remove ${text}`}
+                        onClick={(event) => {
+                          pressAgain(event, '.pills .drop');
+                          keepFocus('.pills .drop, .pills .add');
+                          setState((was) => ({ ...was, said: { ...was.said, [part]: undefined } }));
+                        }}
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  </span>
+                ))}
+
                 <button ref={typing.addRef} type="button" class="add" onClick={typing.startTyping}>
                   Type to add…
                 </button>
@@ -924,7 +979,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 onClick={(event) => {
                   passOverSecond(event);
                   keepFocus('.pills .add');
-                  arrange(allOpened(state.tree, searches));
+
+                  const tree = allOpened(state.tree, searches);
+
+                  arrange({ tree, said: saidOpened(state, tree, laidOutBy) });
                 }}
               >
                 Use the link's
@@ -978,7 +1036,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
         <FiltersPanel
           filters={filters}
-          state={state}
+          tree={state.tree}
           folded={collapsed.includes('filters')}
           onFold={() => toggleCollapsed('filters')}
           onArrange={arrange}
@@ -989,9 +1047,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           query={mine}
           tree={state.tree}
           filters={known}
-          view={{ group: state.group, sort: state.sort }}
-          onGroup={(group, kept) => setState((was) => withGroup(was, group, kept))}
-          onSort={(change) => setState((was) => settled({ ...was, sort: change(was.sort) }))}
+          view={view}
+          onGroup={(group, kept) => setState((was) => relaid(was, withGroup(group, kept), laidOutBy))}
+          onSort={(change) =>
+            setState((was) => {
+              const { group, sort } = viewIn(was, laidOutBy);
+
+              return relaid(was, settled({ group, sort: change(sort) }), laidOutBy);
+            })
+          }
           folded={collapsed.includes('results')}
           onFold={() => toggleCollapsed('results')}
           onPast={(back) => setBackToResults(() => back)}
@@ -1003,7 +1067,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       </main>
 
       <SearchHelp dialogRef={helpRef} open={helping} onClose={() => setHelping(false)} />
-      <SavingDialog dialogRef={namingRef} filters={filters} fragment={keeping} onSaved={onSaved} />
+      <SavingDialog dialogRef={namingRef} filters={filters} fragment={keeping} unkept={unkept} onSaved={onSaved} />
     </>
   );
 }

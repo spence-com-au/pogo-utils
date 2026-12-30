@@ -13,12 +13,12 @@ import {
   DEFAULT_SORT,
   emptyView,
   falling,
+  firstSaid,
   GROUP_FIELDS,
   settled,
   SORTS,
   tailOf,
   turned,
-  viewOf,
   withGroup,
   withKey,
   writeTail,
@@ -30,7 +30,7 @@ import {
 const read = (text: string, unsaid: View = emptyView()) => {
   const tail = tailOf(text);
 
-  return { search: text.slice(0, tail.start), view: viewOf(tail.said, unsaid) };
+  return { search: text.slice(0, tail.start), view: settled({ ...unsaid, ...firstSaid(tail.said, unsaid) }) };
 };
 
 /** A view grouped by `group`, in the sort a link writes as `sort`. */
@@ -80,20 +80,20 @@ test('a change to the sort in an open group leaves the keys that do not order it
 
 test('one field ticked in place of another keeps Count, and none ticked as the Group list shuts drops it', () => {
   const was = view(['species'], 'number,count,recent');
-  const unticked = withGroup(was, [], was.sort);
+  const unticked = withGroup([], was.sort);
 
   // The link and the box go by the view as it is, so it never holds a Count with nothing to count.
   expect(unticked).toEqual(view([], 'number,recent'));
-  expect(withGroup(unticked, ['family'], was.sort)).toEqual(view(['family'], 'number,count,recent'));
+  expect(withGroup(['family'], was.sort)).toEqual(view(['family'], 'number,count,recent'));
 
   // The list opened again starts from the sort without it.
-  expect(withGroup(unticked, ['family'], unticked.sort)).toEqual(view(['family'], 'number,recent'));
+  expect(withGroup(['family'], unticked.sort)).toEqual(view(['family'], 'number,recent'));
 
   const counted = view(['species'], '-count');
-  const alone = withGroup(counted, [], counted.sort);
+  const alone = withGroup([], counted.sort);
 
   expect(alone).toEqual(emptyView());
-  expect(withGroup(alone, ['form', 'family'], counted.sort)).toEqual(view(['family', 'form'], '-count'));
+  expect(withGroup(['form', 'family'], counted.sort)).toEqual(view(['family', 'form'], '-count'));
 });
 
 test('a tail groups and sorts the results, the search in front of it left as it was', () => {
@@ -200,6 +200,9 @@ test('a part written twice counts as the later one, and Count with nothing group
   expect(read('| group by species | group by form').view.group).toEqual(['form']);
   expect(read('shiny | sort by count')).toEqual({ search: 'shiny ', view: emptyView() });
   expect(read('| group by species | sort by !count').view).toEqual(view(['species'], 'count'));
+
+  // The tail says it all the same, for a filter in front of it to bring the grouping.
+  expect(tailOf('shiny | sort by !count').said).toEqual({ sort: keys('count') });
 });
 
 test('a tail says only the parts it names, a part it leaves unsaid going as something else says it', () => {
@@ -222,12 +225,10 @@ test('`nothing` alone groups by nothing, which says no groups where something el
   expect(read('| group by nothing | sort by recent', every).view).toEqual(emptyView());
 });
 
-test('the first view to say each part says it, and Count goes where nothing is grouped', () => {
-  expect(viewOf()).toEqual(emptyView());
-  expect(viewOf({}, { sort: keys('cp') }, { group: ['form', 'species'], sort: keys('hp') })).toEqual(
-    view(['species', 'form'], 'cp'),
-  );
-  expect(viewOf({ group: [] }, { group: ['species'], sort: keys('count') })).toEqual(emptyView());
+test('the first view to say each part says it, no groups being something to say', () => {
+  expect(firstSaid()).toEqual({});
+  expect(firstSaid({}, { sort: keys('cp') }, { group: ['form'], sort: keys('hp') })).toEqual(view(['form'], 'cp'));
+  expect(firstSaid({ group: [] }, { group: ['species'] })).toEqual({ group: [] });
 });
 
 test('each part is found where its text runs, after its `|`', () => {
@@ -239,16 +240,15 @@ test('each part is found where its text runs, after its `|`', () => {
   ]);
 });
 
-test('every view is written as a tail that reads back as it, and an ungrouped Recent as none', () => {
-  expect(writeTail(emptyView())).toBe('');
+test('every view is written as a tail that reads back as it', () => {
   expect(writeTail(view(['form', 'species'], 'number'))).toBe('| group by species, form | sort by pokedex');
-  expect(writeTail(view(['alignment', 'max'], 'recent'))).toBe('| group by alignment, max');
-  expect(writeTail(view([], 'number,-shiny,-cp,favourite,-recent'))).toBe(
-    '| sort by pokedex, shiny, cp, !favourite, !recent',
+  expect(writeTail(view(['alignment', 'max'], 'number,-shiny,-cp,favourite,-recent'))).toBe(
+    '| group by alignment, max | sort by pokedex, shiny, cp, !favourite, !recent',
   );
 
   const all = GROUP_FIELDS.map((field) => field.id);
   const views: View[] = [
+    emptyView(),
     ...GROUP_FIELDS.map(({ id }) => view([id], 'count')),
     ...SORTS.flatMap(({ id }) => [
       view(all, id),
@@ -262,25 +262,9 @@ test('every view is written as a tail that reads back as it, and an ungrouped Re
   }
 });
 
-test('a tail says only the parts that differ from the view the search lays the results out in without one', () => {
-  const every = view(['species', 'form'], 'number');
-
-  expect(writeTail(every, every)).toBe('');
-  expect(writeTail(emptyView(), every)).toBe('| group by nothing | sort by recent');
-  expect(writeTail(view(['form', 'species'], 'cp'), every)).toBe('| sort by !cp');
-  expect(writeTail(view(['costume'], 'number'), every)).toBe('| group by costume');
-
-  for (const unsaid of [
-    emptyView(),
-    every,
-    view([], '-cp'),
-    view(
-      GROUP_FIELDS.map(({ id }) => id),
-      'count',
-    ),
-  ]) {
-    for (const one of [emptyView(), every, view([], '-cp'), view(['shiny'], 'count,name'), view([], 'recent')]) {
-      expect(read(`shiny ${writeTail(one, unsaid)}`, unsaid).view, JSON.stringify({ one, unsaid })).toEqual(one);
-    }
-  }
+test('a tail says only the parts it is given, no groups and Recent among them', () => {
+  expect(writeTail({})).toBe('');
+  expect(writeTail({ group: ['costume'] })).toBe('| group by costume');
+  expect(writeTail({ sort: keys('cp') })).toBe('| sort by !cp');
+  expect(writeTail(emptyView())).toBe('| group by nothing | sort by recent');
 });

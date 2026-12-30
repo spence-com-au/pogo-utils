@@ -6,11 +6,11 @@
 
 import { expect, test } from 'vitest';
 
-import { shape, treeOf } from '../testing/search.js';
+import { keys, shape, treeOf } from '../testing/search.js';
 import { arrived, differing, linkOf, withRenames } from './carried.js';
-import { lookup, renames, type OwnFilter } from './filters.js';
+import { lookup, renames, viewIn, views, type OwnFilter } from './filters.js';
 import { laidOut } from './layout.js';
-import { emptyState, isPartial, toFragment } from './query.js';
+import { emptyState, isPartial, toFragment, type State } from './query.js';
 import { group, NESTING, type Node } from './tree.js';
 
 const holding = (tree: Node) => ({ ...emptyState(), tree });
@@ -47,10 +47,46 @@ test('a link carries the search of each of the reader’s own filters it names, 
   expect(link).toBe('q=A2_Xfilter.Transfer_T!traded&f=transfer.A2_O2_Tstar0_Tstar1_T!shiny');
 
   // After the grouping and the order, so that a link cut short still opens as one without them does.
-  const state = { ...holding(treeOf('filter(a), (!filter("A") & lucky), filter(b)')), group: ['species'] as const };
+  const state: State = {
+    ...holding(treeOf('filter(a), (!filter("A") & lucky), filter(b)')),
+    said: { group: ['species'] },
+    chosen: { group: [], sort: keys('cp') },
+  };
   const lists = [own('A', 'shiny'), own('B', '4*'), own('C', 'lucky')];
 
-  expect(linkOf({ ...state, group: [...state.group] }, lists)).toMatch(/&g=species&f=a\.A1_Tshiny&f=b\.A1_Tstar4$/);
+  expect(linkOf(state, lists)).toMatch(/&g=species&vo=cp&f=a\.A1_Tshiny&f=b\.A1_Tstar4$/);
+});
+
+test('a link opens laid out as it was sent, whatever the filters it names say in that browser', () => {
+  const grouped = (label: string, field: string): OwnFilter => ({ label, fragment: `q=A1_Tshiny&g=${field}` });
+  const mine = grouped('Mine', 'form');
+  const sent = linkOf({ ...holding(treeOf('filter(Mine)')), chosen: { group: ['max'], sort: keys('cp') } }, [mine]);
+
+  /** What the search says of the view in a browser with `theirs`, and the view it is laid out in there. */
+  const seen = (fragment: string, ...theirs: OwnFilter[]) => {
+    const state = arrived(fragment, theirs);
+
+    return [state.said, viewIn(state, views(theirs))];
+  };
+
+  const asSent = { group: ['form'], sort: keys('cp') };
+
+  // The filter says it where the reader has the same one, and otherwise the search's own tail does.
+  expect(sent).toBe('q=A1_Xfilter.Mine&g=form&vg=max&vo=cp&f=mine.A1_Tshiny');
+  expect(seen(sent, mine)).toEqual([{}, asSent]);
+  expect(seen(sent)).toEqual([{ group: ['form'] }, asSent]);
+  expect(seen(sent, grouped('Mine', 'species'))).toEqual([{ group: ['form'] }, asSent]);
+
+  // The sender's Mine had no grouping, and the one here is not to add one.
+  const plain = linkTo('filter(Mine)', own('Mine', 'shiny'));
+
+  expect(seen(plain, mine)).toEqual([{ group: [] }, { group: [], sort: keys('recent') }]);
+  expect(seen(plain)).toEqual([{}, { group: [], sort: keys('recent') }]);
+
+  // A reload leaves the link as it is.
+  for (const fragment of [sent, linkTo('filter(All Pokémon)')]) {
+    expect(linkOf(arrived(fragment, [mine]), [mine])).toBe(fragment);
+  }
 });
 
 test('a filter that names another is carried with that one’s search in it, and a built-in stays a name', () => {
@@ -103,7 +139,7 @@ test('a filter the reader has another of is theirs, and the link keeps the other
   const state = arrived(link, [later]);
 
   // Grouped, it is the same search.
-  expect(differing({ ...state, group: ['species'] }, [later]).names).toEqual(['Transfer']);
+  expect(differing({ ...state, said: { group: ['species'] } }, [later]).names).toEqual(['Transfer']);
 
   // Saved again as what the link has.
   expect(differing(state, [transfer]).names).toEqual([]);
