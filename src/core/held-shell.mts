@@ -85,7 +85,7 @@ export function holdShell(pipe: Pipe, name: string): HeldShell {
   let told = false;
 
   /**
-   * The phone log told the shell has ended, once: how many commands it ran, how many of those unlogged, and for how
+   * The phone log told the shell has ended, once: how many commands it ran, how many of those unlogged and for how
    * long. Closed is the end it was meant to have; anything else is a failure, warned of with why.
    */
   const ended = (error?: Error) => {

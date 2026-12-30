@@ -89,8 +89,8 @@ export const msSince = (since: number): number => Math.round(performance.now() -
 export const secondsSince = (since: number): number => Math.round((performance.now() - since) / 100) / 10;
 
 /**
- * What `work` answers, with an entry for `layer` as it does: `fields`, how long it took, and whatever `measured` says
- * of the answer. A failure is warned of, with how long it took to fail, and thrown on as it came.
+ * What `work` answers, with an entry for `layer` as it does: `fields`, how long it took and whatever `measured` says of
+ * the answer. A failure is warned of, with how long it took to fail, and thrown on as it came.
  */
 export async function timed<T>(
   layer: string,

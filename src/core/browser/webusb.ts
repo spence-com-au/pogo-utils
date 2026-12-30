@@ -224,8 +224,8 @@ export async function reconnect(serial: string): Promise<Phone> {
 const nameOf = (device: AdbDaemonWebUsbDevice): string => device.name || 'Android phone';
 
 /**
- * `connected`, told to the phone log: as it starts, as it waits on the phone to allow this browser, and as it ends,
- * how long it took. A failure is warned of, the phone's in use and its going unanswered among them.
+ * `connected`, told to the phone log: as it starts, as it waits on the phone to allow this browser and as it ends, how
+ * long it took. A failure is warned of, the phone's in use and its going unanswered among them.
  */
 async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
   const phone = nameOf(device);

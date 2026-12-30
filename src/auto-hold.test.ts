@@ -341,7 +341,7 @@ test('auto-hold is on until turned off, and stays as last turned', () => {
   expect(loadAutoHold()).toBe(true);
 });
 
-test('the phone log has each attempt, why one found nothing to do, and why one gave up', async () => {
+test('the phone log has each attempt, why one found nothing to do and why one gave up', async () => {
   const entries = phoneEntries();
   const listing = new Error('the browser would not list them');
   const getDevices = vi

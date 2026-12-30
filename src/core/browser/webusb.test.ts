@@ -367,7 +367,7 @@ test('a spawned process hands over its streams, and killing it swallows a failur
 const plain = (entries: ReturnType<typeof phoneEntries>) =>
   entries.map(({ level, label, fields }) => ({ level, label, fields }));
 
-test('a connect is logged as it starts, as it waits on the phone and once connected, and each command after', async () => {
+test('a connect is logged as it starts, as it waits on the phone and once connected, then each command after', async () => {
   const entries = phoneEntries();
   const spawnWait = vi.fn(() => Promise.resolve({ stdout: bytes('TrainerName'), stderr: bytes(''), exitCode: 0 }));
   const { transport } = await phone({
