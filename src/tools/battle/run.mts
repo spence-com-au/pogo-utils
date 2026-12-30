@@ -552,7 +552,12 @@ export async function run(
 
     const pressed = recognised === 'other' && clock.now() - shieldAt < PRESSED_MS;
     const unowed = recognised === 'switch' && !owed;
-    const frameKind = unowed ? 'other' : flash ? 'battle' : pressed ? 'shield' : recognised;
+
+    // The HUD with no button drawn begins no battle, the countdown to one drawing them before it can be fought: a
+    // phone's notification sliding down over GO Battle League's menu read as it for 8 frames in a row, and was counted
+    // as a battle played (#3250).
+    const unbegun = recognised === 'playing' && !battling;
+    const frameKind = unowed || unbegun ? 'other' : flash ? 'battle' : pressed ? 'shield' : recognised;
 
     // A battle begins afresh on its first frame, before anything that frame shows is counted to it.
     if (frameKind !== 'other' && !battling) {
