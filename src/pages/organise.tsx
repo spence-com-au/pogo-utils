@@ -32,7 +32,7 @@ import {
   storeSettings,
   type Done,
 } from '../organise/saved.js';
-import { searchesFor, type Found, type Searches } from '../organise/searches.js';
+import { searchesFor, stillFind, type Found, type Searches } from '../organise/searches.js';
 import { RULE_IDS, type FavouriteRuleId, type RuleId, type Settings } from '../organise/settings.js';
 import { tradeValueOf } from '../organise/trade-values.js';
 import { copyHint } from '../platform.js';
@@ -163,7 +163,8 @@ function SearchCopy({ found, already }: { found: Found; already: boolean | undef
 
 /**
  * The button that works out the searches for a group and copies the one there is, or a button for each where the group
- * takes several. Worked out once it is pressed, since each takes the judging of a good many terms over every Pokémon.
+ * takes several. Worked out once it is pressed, since each takes the judging of a good many terms over every Pokémon,
+ * and kept for as long as it finds the group.
  */
 function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } & Context) {
   const [busy, setBusy] = useState(false);
@@ -176,7 +177,18 @@ function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } 
   // How far it has got, once it has taken longer than a slice.
   const [share, setShare] = useState<number | null>(null);
 
+  const besides = others.filter((other) => other !== group);
+
   useEffect(() => () => working.current?.abort(), []);
+
+  // Asked of the search rather than taken from the judge being another, as the page makes one about once an hour, which
+  // can be while the reader is in the game with a search still to come back for.
+  useLayoutEffect(() => {
+    if (searches !== null && !stillFind(searches, rows, group, besides, judge)) {
+      keepFocus(`#${id} .copy`);
+      setSearches(null);
+    }
+  }, [searches, rows, group.rows, others, judge]);
 
   async function find() {
     if (working.current !== null) {
@@ -189,15 +201,7 @@ function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } 
     working.current = controller;
     setBusy(true);
 
-    const finding = bySlices(
-      searchesFor(
-        rows,
-        group,
-        others.filter((other) => other !== group),
-        judge,
-      ),
-      { onShare: setShare, signal },
-    );
+    const finding = bySlices(searchesFor(rows, group, besides, judge), { onShare: setShare, signal });
 
     // The clipboard is asked at once, while the press is fresh, and given the search when it lands.
     const landed = await copyWhenReady(
@@ -305,7 +309,8 @@ function GroupCard({ group, ...context }: { group: Group } & Context) {
 
 /**
  * The changes the reader is to make, from their export and `settings`, which the page draws afresh for a change of
- * either. A judge made since for its age is no such change: the searches found by the one before still hold.
+ * either. A judge made since for its age is no such change: it has the plan worked out again, and each group keeps the
+ * searches found by the one before while they still find it.
  */
 function Changes({
   rows,
@@ -335,13 +340,14 @@ function Changes({
   );
 
   const sections = useMemo(() => sectionsOf(plan), [plan]);
+  const others = useMemo(() => sections.flatMap(({ groups }) => groups), [sections]);
   const transfer = useMemo(() => transferOf(plan), [plan]);
 
   const context: Context = {
     rows,
     judge,
     pictures,
-    others: sections.flatMap(({ groups }) => groups),
+    others,
     ticked: (group) => prints[group.key] === printOf(group),
     onTick: (group, on) => {
       const kept = Object.entries(prints).filter(([key]) => key !== group.key);
