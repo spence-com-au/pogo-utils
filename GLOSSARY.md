@@ -227,7 +227,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Lead and bench:** The Pokémon in play, and the two waiting to switch in.
 - **Locked:** Of a party card's second charged move, that it has not been unlocked, so the Pokémon has one charged move.
   Not a move whose row on the card's panel went unread.
-- **Meta:** PvPoke's rankings, used to narrow the moves an opponent is assumed to have.
+- **Meta:** PvPoke's rankings, used to narrow the moves an opponent is assumed to have. Not what makes a Pokémon
+  _meta-relevant_.
 - **Overlay:** PGSharp's star, toolbar and timer drawn over the game, which readers must ignore.
 - **Party card:** One of the three Pokémon on the party screen.
 - **Run:** One invocation of the battle bot, playing battle after battle until stopped.
@@ -294,6 +295,10 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Hunt:** Shiny, XXL, XXS or 100%: what a species can be registered as beyond being caught. Each has a Pokédex mode
   and a built-in feed filter.
 - **In the wild:** Spawns in the wild.
+- **Meta-relevant:** Worth keeping for GO Battle League or for raids: in PvPoke's top 50 for Great, Ultra or Master
+  League, or a raid attacker. So is a Pokémon that can still evolve into one of those, or be fused or crowned into one.
+  It says nothing of a Pokémon's IVs. Not the _meta_ of a battle, PvPoke's rankings read for the moves an opponent may
+  have.
 - **Missing:** A Pokédex slot with no Pokédex mark, which the built-in feed filters and the display filter watch for
   where it spawns.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
@@ -305,6 +310,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
 - **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
   what is in the game is one.
+- **Raid attacker:** A Pokémon worth having several of for raids, by the list kept by hand in
+  `src/organise/raid-attackers.ts`. A Shadow is listed as such, and a Mega not at all.
 - **Region:** A generation's region (Kanto, Johto, …).
 - **Regional variant:** A regional form such as Alolan.
 - **Registered:** In the reader's Pokédex for a Pokédex mode, which the page goes by the Pokédex marks for.

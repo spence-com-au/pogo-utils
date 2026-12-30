@@ -407,6 +407,13 @@ export function effectiveness(data: Pick<GameData, 'effectiveness'>, type: strin
 }
 
 /**
+ * The forms that can Mega Evolve into a Mega, or revert to a Primal, less the ones in a costume: the ordinary Charizard
+ * for Mega Charizard X, and not Alolan Raichu for Mega Raichu X.
+ */
+export const takersOf = ({ forms }: Pick<GameData, 'forms'>, { dex, tempEvolution = 0 }: Form): Form[] =>
+  forms.filter((form) => form.dex === dex && !form.costume && form.tempEvolutions?.includes(tempEvolution));
+
+/**
  * Every family the forms fall into, as the dex numbers of its species in order, each family placed by its first:
  * `[4, 5, 6]` is Charmander's and `[25, 26, 172]` Pikachu's. Every form of a species shares one family, so a species
  * is listed once however many forms it has.
