@@ -21,7 +21,7 @@
  * | `pokedex`  | no                 | Per-species caught/seen counts; the Pokédex page has its own feed   |
  * | `pokemons` | **yes**, each Mon  | Every stored Pokémon, as `Mon` — every field `rowsOf` touches       |
  * | `tags`     | **yes**, each tag  | Each custom tag's `{id, name}`, as `Tag`                            |
- * | `time`     | no                 | When PGSharp wrote the export, e.g. `2026-12-04 09:53:26 AEDT`      |
+ * | `time`     | no                 | When PGSharp wrote the export, e.g. `2026-12-04 10:15:00 AEDT`      |
  * | `trading`  | no                 | Trade-history counters                                              |
  *
  * ## Why only two are pinned

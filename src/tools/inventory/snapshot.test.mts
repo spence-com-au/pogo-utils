@@ -865,17 +865,17 @@ test('the saved searches are numbered as the protocol package numbers them', () 
 
 test('the day of the export comes off the front of its time, and is null where that is missing or not a date', () => {
   // `Date` does not know the zone name, and in UTC this is still the 3rd.
-  expect(exportedOn({ ...SNAPSHOT, time: '2026-12-04 09:53:26 AEDT' })).toEqual(new Date(2026, 11, 4));
+  expect(exportedOn({ ...SNAPSHOT, time: '2026-12-04 10:15:00 AEDT' })).toEqual(new Date(2026, 11, 4));
   expect(exportedOn({ ...SNAPSHOT, time: '2026-12-04' })).toEqual(new Date(2026, 11, 4));
 
   expect(exportedOn(SNAPSHOT)).toBeNull();
 
-  for (const time of ['', 'yesterday', '4 December 2026', '2026-13-04 09:53:26', '2026-02-30 09:53:26', '0001-01-01']) {
+  for (const time of ['', 'yesterday', '4 December 2026', '2026-13-04 10:15:00', '2026-02-30 10:15:00', '0001-01-01']) {
     expect(exportedOn({ ...SNAPSHOT, time }), time).toBeNull();
   }
 
   // Unpinned by the schema, so a release that retypes it still reaches here.
-  expect(exportedOn({ ...SNAPSHOT, time: 1_796_338_406 as unknown as string })).toBeNull();
+  expect(exportedOn({ ...SNAPSHOT, time: 1_796_339_700 as unknown as string })).toBeNull();
 });
 
 test('parseSnapshot keeps the ids as strings whatever their length and leaves other numbers alone', () => {
@@ -885,27 +885,27 @@ test('parseSnapshot keeps the ids as strings whatever their length and leaves ot
   // null-display entry (matching `rowsOf`'s own skip), leaving the reviver as what this test pins.
   const text =
     '{"pokemons":[{' +
-    '"id":3533574831663761643,"isEgg":false,"cp":764,"creationTimeMs":1607999501342,' +
-    '"pokemonTagIds":[5651286867452610075,123],"pokemonDisplay":null' +
+    '"id":3000000000000000001,"isEgg":false,"cp":1234,"creationTimeMs":1600000000123,' +
+    '"pokemonTagIds":[5000000000000000003,123],"pokemonDisplay":null' +
     ',"capturedS2CellId":-8520150126091560319},{"id":2,"isEgg":true,"capturedS2CellId":0}],' +
-    '"tags":[{"id":"5651286867452610075","name":"Perfect"},{"id":"123","name":"Short"}]}';
+    '"tags":[{"id":"5000000000000000003","name":"Keepers"},{"id":"123","name":"Short"}]}';
 
   const snapshot = parseSnapshot(text);
   const mon = snapshot.pokemons[0];
   const byId = new Map(snapshot.tags.map((tag) => [tag.id, tag.name]));
 
-  expect(mon?.id).toBe('3533574831663761643');
-  expect(mon?.pokemonTagIds).toEqual(['5651286867452610075', '123']);
+  expect(mon?.id).toBe('3000000000000000001');
+  expect(mon?.pokemonTagIds).toEqual(['5000000000000000003', '123']);
 
   // Both the long tag id and the short one meet their tag through the string-keyed map.
-  expect(mon?.pokemonTagIds.map((id) => byId.get(id))).toEqual(['Perfect', 'Short']);
+  expect(mon?.pokemonTagIds.map((id) => byId.get(id))).toEqual(['Keepers', 'Short']);
 
   // A cell's sign is kept, and the 0 for none is a string as well.
   expect(snapshot.pokemons.map(({ capturedS2CellId }) => capturedS2CellId)).toEqual(['-8520150126091560319', '0']);
 
   // CP and a 13-digit timestamp are not id fields, so they stay numbers.
-  expect(mon?.cp).toBe(764);
-  expect((mon as unknown as { creationTimeMs: number }).creationTimeMs).toBe(1_607_999_501_342);
+  expect(mon?.cp).toBe(1234);
+  expect((mon as unknown as { creationTimeMs: number }).creationTimeMs).toBe(1_600_000_000_123);
 });
 
 test('parseSnapshot still returns string ids, and tags and teams that meet their Pokémon, when the reviver gets no context', () => {
@@ -921,7 +921,7 @@ test('parseSnapshot still returns string ids, and tags and teams that meet their
 
   try {
     const snapshot = parseSnapshot(
-      '{"pokemons":[{"id":123,"isEgg":false,"cp":764,"creationTimeMs":1607999501342,' +
+      '{"pokemons":[{"id":123,"isEgg":false,"cp":1234,"creationTimeMs":1600000000123,' +
         '"pokemonTagIds":[456],"pokemonDisplay":null,"capturedS2CellId":-8520150126091560319}],' +
         '"tags":[{"id":"456","name":"Short"}]}',
     );

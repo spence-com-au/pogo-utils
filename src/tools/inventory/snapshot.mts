@@ -294,7 +294,7 @@ export interface Snapshot {
   tags: Tag[];
   account?: Account;
 
-  /** When PGSharp wrote the export, on the phone's clock, as `2026-12-04 09:53:26 AEDT`. */
+  /** When PGSharp wrote the export, on the phone's clock, as `2026-12-04 10:15:00 AEDT`. */
   time?: string;
 }
 
@@ -346,7 +346,7 @@ export function gameFavouritesOf(snapshot: Snapshot): GameFavourite[] | null {
 /**
  * The day PGSharp wrote the export, as midnight in the reader's own time zone, or null where `time` is missing or does
  * not start with a date. The day is taken off the front rather than the whole handed to `Date`, which in Chromium knows
- * only the US zones by name and so answers an Invalid Date for `2026-12-04 09:53:26 AEDT`.
+ * only the US zones by name and so answers an Invalid Date for `2026-12-04 10:15:00 AEDT`.
  */
 export function exportedOn({ time }: Snapshot): Date | null {
   if (typeof time !== 'string' || !/^\d{4}-\d{2}-\d{2}\b/.test(time)) {
