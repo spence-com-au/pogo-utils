@@ -26,14 +26,14 @@ export interface Shown {
   fast?: string | undefined;
 }
 
-/** When a button lit, how long into the fight, which began or came back then, and our fast move that lit it. */
+/** When a button lit, how long that was after the fight began or came back and our fast move that lit it. */
 interface Light {
   at: number;
   fought: number;
   fast: string | undefined;
 }
 
-/** A throw tapped: its taps, the button having gone dark since, and which second tap it was given once it came due. */
+/** A throw tapped: its taps, when its button went dark since and which second tap it was given once one came due. */
 interface Throw {
   x: number;
   move: string | undefined;

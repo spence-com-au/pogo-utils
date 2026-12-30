@@ -82,7 +82,7 @@ test('says where the opponent threw first, and hurries no throw waiting behind t
 
 const XERNEAS_LIT = 'charged-pixel8-xerneas-not-very-effective';
 
-/** Xerneas filling for 1.5s, then with both buttons lit, still so for 1.3s after a tap, and then the minigame. */
+/** Xerneas filling for 1.5s, then with both buttons lit until 1.3s after a tap, when the minigame begins. */
 const waiting = () => {
   const lit = pasted(xerneas(), fixture(XERNEAS_LIT), [0.1, 1.86, 0.9, 2.16]);
   const discs = painted(painted(xerneas(), [200, 120, 190], disc(0.31, 39, 50)), [190, 60, 80], disc(0.69, 39, 45));
