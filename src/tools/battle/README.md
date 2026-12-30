@@ -354,13 +354,19 @@ gaps safely.
 
 ### Fast moves
 
-It swipes for fast moves continuously, about six a second, so no turn goes unused, but for the moment before the button
-of the throw chosen lights. A swipe landing between the light and the tap, 0.25s behind it, starts another fast move,
-and the throw waits that out: 3 of 20 lit buttons waited 1.5s more so in five recorded battles, and one of those throws
-never went, the opponent's coming first. So where [our energy](#our-energy) is one fast move short of the cost, nothing
-is swiped from 0.3s before that fast move should light the button until the tap, or until 0.3s after if it does not
-([`throws.mts`](throws.mts)'s `LIGHTS_MS`). It should light one fast move on from when our energy last rose, so the
-first after the fight has stood still is not foreseen.
+It swipes for fast moves continuously, about six a second, so no turn goes unused, but in GO Battle League stops for the
+moment before a charged button lights. A swipe too near the light starts another fast move, and the throw waits that
+out: 17 of the 39 throws whose last swipe ended less than 0.39s before the light went a whole fast move late in two
+recorded sets, and none of the 7 with a longer gap.
+
+So where [our energy](#our-energy) is no more than one fast move short of a button's cost, nothing is swiped from 0.7s
+after that fast move began ([`throws.mts`](throws.mts)'s `UNDERWAY_MS`), by when it is surely under way, until the
+button lights, or until 0.3s after it should have (`LATE_MS`). It begins as our energy rises, or as the fight comes
+back. Any unlit button counts, not only that of the throw chosen, as a smaller move is thrown as it lights to finish the
+opponent or before we faint.
+
+Against a Team Leader it swipes on: none of 53 throws there went late, and the pause can keep the fast move that lights
+the button from beginning.
 
 ### Our energy
 
