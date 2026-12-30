@@ -16,6 +16,15 @@ import { ocrLine } from '../../core/ocr.mts';
 import { crop, medianRgb, rgb, type Image } from '../../core/png.mts';
 import { around, down, place, tall, type Area, type Size } from './layout.mts';
 
+/** The moves a card's panel was read to list. */
+export interface CardMoves extends Moves {
+  /**
+   * Its second charged move is locked, the panel listing none but the one in `charged`. Left out where both were read,
+   * and where one was with a row beside it that OCR missed.
+   */
+  locked?: true;
+}
+
 /**
  * What is known of a party card: its species, null where its silhouette named none and its panel none either, or the
  * search by the silhouette's dex number ruled it out and the panel named none; the CP it shows, null where unread; and
@@ -24,7 +33,7 @@ import { around, down, place, tall, type Area, type Size } from './layout.mts';
 export interface Card {
   species: string | null;
   cp: number | null;
-  moves?: Moves;
+  moves?: CardMoves;
 }
 
 /** A form's outline as a card draws it, cell by cell across the card: 1 where the Pokémon is. */

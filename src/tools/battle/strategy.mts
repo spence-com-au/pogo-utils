@@ -198,16 +198,18 @@ export function chargedOf(form: Form, moveset?: Moveset): string[] {
 }
 
 /**
- * A card's two charged moves, where the panel the selection screen shows for it held read both, and a Mega's mega move
- * beside them where that was read too, which is neither of the two. One read alone is no surer than its species: a
- * Pokémon whose second move is locked has one, but so does a panel whose other row OCR missed.
+ * Every charged move a card has, where the panel the selection screen shows for it held read them all: its two, or its
+ * one where the panel shows the second locked, and a Mega's mega move beside them where that was read too, which is
+ * neither of the two. One read alone of a card not `locked` is no surer than its species, OCR having missed the other.
  */
 const ownMoves = (data: GameData, { moves }: Card) =>
-  moves && moves.charged.filter((move) => !isMegaMove(data, move)).length >= MOVES_HELD ? moves.charged : undefined;
+  moves && (moves.locked || moves.charged.filter((move) => !isMegaMove(data, move)).length >= MOVES_HELD)
+    ? moves.charged
+    : undefined;
 
 /**
- * Every charged move a party card can hold, by name: its own two, where read, and otherwise every one any form of its
- * species can hold, with any one read among them.
+ * Every charged move a party card can hold, by name: its own, where all were read, and otherwise every one any form of
+ * its species can hold, with any one read among them.
  */
 function chargedMoves(data: GameData, card: Card): Set<string> {
   const own = ownMoves(data, card);
@@ -223,9 +225,9 @@ function chargedMoves(data: GameData, card: Card): Set<string> {
 }
 
 /**
- * The charged moves a benched card is judged by: its own two where both were read, Frustration or Return among them if
- * it has one; otherwise every one its species can hold and the one read, bar Frustration and Return unless read, whose
- * 130 power for Return would tie every species with a shadow form, few of ours being purified.
+ * The charged moves a benched card is judged by: its own where all were read, Frustration or Return among them if it
+ * has one; otherwise every one its species can hold and the one read, bar Frustration and Return unless read, whose 130
+ * power for Return would tie every species with a shadow form, few of ours being purified.
  */
 const judgedBy = (data: GameData, card: Card): string[] =>
   [...(ownMoves(data, card) ?? chargedMoves(data, card))].filter(
@@ -233,7 +235,7 @@ const judgedBy = (data: GameData, card: Card): string[] =>
   );
 
 /**
- * Whether too little was read of a card to judge it by: no species, and not both its charged moves, which alone would
+ * Whether too little was read of a card to judge it by: no species, and not all its charged moves, which alone would
  * leave it judged by the one move read where a species would add the rest it can hold.
  */
 const unread = (data: GameData, card: Card) => card.species === null && !ownMoves(data, card);
@@ -241,7 +243,7 @@ const unread = (data: GameData, card: Card) => card.species === null && !ownMove
 /**
  * Which slot of the party is out: `sent`, the slot last sent in, or before any faint the lead, a battle opening with
  * it. Passed over for the next not fainted, in party order, where its card cannot hold every charged move read under
- * the buttons, which a misread card would show; a card with no species read and not both its charged moves cannot be
+ * the buttons, which a misread card would show; a card with no species read and not all its charged moves cannot be
  * checked, and stands. Undefined where no slot is left that fits.
  */
 export function activeOf(
@@ -272,8 +274,8 @@ export function activeOf(
  * cannot hit super effectively, then the one with the hardest hit on it, then the first. A banked finish comes before
  * safety, the opponent gone before it can land what we would be unsafe from: live, a Galarian Moltres at a tenth of its
  * HP went back in with Fly banked and finished a Buzzwole before it could fast-move again. Hardest out of the moves
- * `judgedBy` gives it. A card whose species was not read is never safe, its types unknown, and hits for what its two
- * charged moves land without STAB where both were read. Short of both it is not known to hit either, so it goes in only
+ * `judgedBy` gives it. A card whose species was not read is never safe, its types unknown, and hits for what its
+ * charged moves land without STAB where all were read. Otherwise it is not known to hit either, so it goes in only
  * where its banked energy finishes, where nothing named is left, or where it is first and nothing named is safe or hits
  * at all.
  */
@@ -321,7 +323,7 @@ export function nextOut(
 
 /**
  * The hardest hit any charged move a card is judged by lands on `opponent`, as `nextOut` ranks by; nothing for a card
- * with no species and not both its charged moves read.
+ * with no species and not all its charged moves read.
  */
 function hardestHit(data: GameData, card: Card, opponent: Shown): { hardest: number; move: string | undefined } {
   const own = formsOf(data, { species: card.species });
@@ -383,8 +385,8 @@ function benched(
  * equals the first card. Undefined where ours is not `threatened`, or where either species is not known: a switch
  * spends the switch timer, so it is made only where it is clearly better.
  *
- * Super effective out of the moves `judgedBy` gives it, as `nextOut` judges: its own two where both were read, and
- * otherwise every one its species can hold bar Frustration and Return, unless one of those was read.
+ * Super effective out of the moves `judgedBy` gives it, as `nextOut` judges: its own where all were read, and otherwise
+ * every one its species can hold bar Frustration and Return, unless one of those was read.
  */
 export function counterOf(
   data: GameData,
