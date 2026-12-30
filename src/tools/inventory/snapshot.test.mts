@@ -581,7 +581,7 @@ test('the raw game IDs are kept beside the row', () => {
     additionalCpMultiplier: 0,
     originDetailCase: 3,
     originEvents: [],
-    capturedS2CellId: '1343377822152916992',
+    capturedS2CellId: '1343000000000000001',
     locationCard: 7,
     pokeball: 5,
   });
@@ -677,7 +677,7 @@ test('the country is the one its place is in, and null where the export has no p
   const inCountries = placed(rows);
   const countryIn = (dex: number) => inCountries.findLast((row) => row.raw.pokemonId === dex)?.country;
 
-  // Barcelona, where a hatched Pokémon's Egg came from in London, Brisbane and New York, whose id is below 0.
+  // The first is where a hatched Pokémon's Egg came from, and the last a cell whose id is below 0.
   expect([105, 3, 25, 854].map(countryIn)).toEqual(['Spain', 'United Kingdom', 'Australia', 'United States']);
 
   // Unown's place is the 0 the export has for none, and an export without the field leaves out the first Pikachu's.
@@ -887,7 +887,7 @@ test('parseSnapshot keeps the ids as strings whatever their length and leaves ot
     '{"pokemons":[{' +
     '"id":3000000000000000001,"isEgg":false,"cp":1234,"creationTimeMs":1600000000123,' +
     '"pokemonTagIds":[5000000000000000003,123],"pokemonDisplay":null' +
-    ',"capturedS2CellId":-8520150126091560319},{"id":2,"isEgg":true,"capturedS2CellId":0}],' +
+    ',"capturedS2CellId":-8520000000000000001},{"id":2,"isEgg":true,"capturedS2CellId":0}],' +
     '"tags":[{"id":"5000000000000000003","name":"Keepers"},{"id":"123","name":"Short"}]}';
 
   const snapshot = parseSnapshot(text);
@@ -901,7 +901,7 @@ test('parseSnapshot keeps the ids as strings whatever their length and leaves ot
   expect(mon?.pokemonTagIds.map((id) => byId.get(id))).toEqual(['Keepers', 'Short']);
 
   // A cell's sign is kept, and the 0 for none is a string as well.
-  expect(snapshot.pokemons.map(({ capturedS2CellId }) => capturedS2CellId)).toEqual(['-8520150126091560319', '0']);
+  expect(snapshot.pokemons.map(({ capturedS2CellId }) => capturedS2CellId)).toEqual(['-8520000000000000001', '0']);
 
   // CP and a 13-digit timestamp are not id fields, so they stay numbers.
   expect(mon?.cp).toBe(1234);
@@ -922,7 +922,7 @@ test('parseSnapshot still returns string ids, and tags and teams that meet their
   try {
     const snapshot = parseSnapshot(
       '{"pokemons":[{"id":123,"isEgg":false,"cp":1234,"creationTimeMs":1600000000123,' +
-        '"pokemonTagIds":[456],"pokemonDisplay":null,"capturedS2CellId":-8520150126091560319}],' +
+        '"pokemonTagIds":[456],"pokemonDisplay":null,"capturedS2CellId":-8520000000000000001}],' +
         '"tags":[{"id":"456","name":"Short"}]}',
     );
     const mon = snapshot.pokemons[0];
@@ -931,8 +931,8 @@ test('parseSnapshot still returns string ids, and tags and teams that meet their
     expect(mon?.id).toBe('123');
     expect(mon?.pokemonTagIds.map((id) => byId.get(id))).toEqual(['Short']);
 
-    // Rounded, and near enough to still be in New York.
-    expect(mon?.capturedS2CellId).toBe('-8520150126091560000');
+    // Rounded, and near enough to still be in the same country.
+    expect(mon?.capturedS2CellId).toBe('-8520000000000000000');
     expect(countryOf(mon?.capturedS2CellId)).toBe('United States');
 
     const party = { name: 'Bubbles', combatLeagueId: 'COMBAT_LEAGUE_DEFAULT_GREAT', ids: [123] };

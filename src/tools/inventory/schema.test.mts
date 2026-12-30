@@ -222,7 +222,7 @@ test('every optional Mon field is held to its type when present', () => {
   const retyped: [string, unknown, string][] = [
     ['originEvents', ['EVENT', 7], '[1]'],
     ['originEvents', 'EVENT', ''],
-    ['capturedS2CellId', 6848613406590631936, ''],
+    ['capturedS2CellId', 7, ''],
     ['megaEvolvedForms', [1, 'MEGA'], '[1]'],
     ['megaEvolvedForms', 1, ''],
     ['preBoostedCp', '500', ''],

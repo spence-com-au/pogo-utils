@@ -63,18 +63,21 @@ test.each(FACES)('the face %s has its middle at %o', (id, [latitude, longitude])
 
 test('a cell of any of the sizes the export has is in the country its middle is in', () => {
   // At levels 10, 20 and 30: Sapporo, Belfast and, just short of the 180th meridian, Fiji's Taveuni.
-  expect(['6848612738323709952', '6848613406590631936', '6848613406589810891'].map((id) => countryOf(id))).toEqual(
+  expect(['0x5f0b290000000000', '0x5f0b299b97d00000', '0x5f0b299b97c378cb'].map((id) => countryOf(signed(id)))).toEqual(
     Array(3).fill('Japan'),
   );
-  expect(['5215459739076395008', '5215459009763475456', '5215459009764083017'].map((id) => countryOf(id))).toEqual(
+  expect(['0x4861090000000000', '0x4861085631900000', '0x4861085631994549'].map((id) => countryOf(signed(id)))).toEqual(
     Array(3).fill('United Kingdom'),
   );
-  expect(['8205592605929504768', '8205591897325961216', '8205591897325414633'].map((id) => countryOf(id))).toEqual(
+  expect(['0x71e01f0000000000', '0x71e01e5b03f00000', '0x71e01e5b03e7a8e9'].map((id) => countryOf(signed(id)))).toEqual(
     Array(3).fill('Fiji'),
   );
 
   // Johor Bahru, whose level 10 cell reaches over the strait and has its middle in Singapore.
-  expect(['3592204391784906752', '3592204543502319616'].map((id) => countryOf(id))).toEqual(['Malaysia', 'Singapore']);
+  expect(['0x31da12dcacf00000', '0x31da130000000000'].map((id) => countryOf(signed(id)))).toEqual([
+    'Malaysia',
+    'Singapore',
+  ]);
 });
 
 test('no cell is in no country, nor is a number that is not one', () => {

@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@eslint/json": "^2.1.2",
     "@na-ji/pogo-protos": "^2.271.0",
     "@rapideditor/country-coder": "^6.0.0",
     "@resvg/resvg-js": "^2.6.2",

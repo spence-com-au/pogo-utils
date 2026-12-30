@@ -3,12 +3,14 @@ import { join } from 'node:path';
 import globals from 'globals';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import js from '@eslint/js';
+import json from '@eslint/json';
 import prettier from 'eslint-config-prettier/flat';
 import stylistic from '@stylistic/eslint-plugin';
 import tseslint from 'typescript-eslint';
 import type { Linter } from 'eslint';
 
 import prettierConfig from './prettier.config.ts';
+import { madeUpValues } from './src/made-up-values.mts';
 
 export default defineConfig([
   // Whatever the repository does not track goes unlinted, so a checkout lints as CI's fresh clone of it does: `dist/`
@@ -18,15 +20,15 @@ export default defineConfig([
   // reads it, rather than kept a second time here to drift from it.
   includeIgnoreFile(join(import.meta.dirname, '.gitignore')),
 
-  js.configs.recommended,
-
-  // Ahead of `prettier` so that anything formatting-related it brings is still disabled by it. The types themselves are
-  // checked by `tsc`, not by this; what these rules add is the discipline around them, chiefly that a
-  // `@ts-expect-error` carries a reason.
-  ...tseslint.configs.strict,
-
-  prettier,
   {
+    // Named, since a rule made for a script stops ESLint on the JSON below.
+    files: ['**/*.{js,cjs,mjs,ts,cts,mts,tsx}'],
+
+    // The TypeScript rules go ahead of `prettier` so that anything formatting-related they bring is still disabled by
+    // it. The types themselves are checked by `tsc`, not by this; what these rules add is the discipline around them,
+    // chiefly that a `@ts-expect-error` carries a reason.
+    extends: [js.configs.recommended, tseslint.configs.strict, prettier],
+
     plugins: { '@stylistic': stylistic },
     rules: {
       'curly': ['error', 'all'],
@@ -136,6 +138,16 @@ export default defineConfig([
         },
       ],
     },
+  },
+
+  {
+    files: ['src/**/fixtures/*.json', 'src/tools/inventory/demo-export.json'],
+    plugins: { json },
+    language: 'json/json',
+  },
+  {
+    plugins: { local: { rules: { 'made-up-values': madeUpValues } } },
+    rules: { 'local/made-up-values': 'error' },
   },
 ]);
 
