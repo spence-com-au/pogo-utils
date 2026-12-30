@@ -1,8 +1,21 @@
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { messageOf } from '../errors.ts';
 import { phoneEntries } from '../testing/phone-log.mts';
 import type { Transport } from './adb.mts';
-import { consoleLog, logged, loggedShell, phoneDebug, phoneFailed, setPhoneLog, spawned, timed } from './phone-log.mts';
+import {
+  consoleLog,
+  hideSerial,
+  logged,
+  loggedAs,
+  loggedShell,
+  phoneDebug,
+  phoneFailed,
+  phoneWarn,
+  setPhoneLog,
+  spawned,
+  timed,
+} from './phone-log.mts';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -99,6 +112,57 @@ test('a failure that was to be expected is news, with why, and any other is warn
     { level: 'debug', label: 'phone connect', fields: { event: 'close failed', why: 'the device was unplugged' } },
     { level: 'warn', label: 'phone connect', fields: { event: 'close failed' }, error: gone },
   ]);
+});
+
+test('a serial is hidden wherever an entry holds it, and the error thrown keeps it', () => {
+  const entries = phoneEntries();
+  const refused = new TypeError('no device MADEUPSERIAL');
+  const error = new Error('the phone MADEUPSERIAL is gone', { cause: new Error('refused', { cause: refused }) });
+
+  hideSerial('MADEUPSERIAL');
+  phoneDebug('auto-hold', { event: 'gave up', why: 'the phone MADEUPSERIAL is gone', ms: 7 });
+  phoneWarn('connect', { event: 'failed' }, error);
+  phoneFailed('connect', { event: 'close failed' }, loggedAs(new Error('no'), error), true);
+  phoneWarn('connect', { event: 'failed' }, 'MADEUPSERIAL is gone');
+
+  expect(entries.map(({ fields }) => fields)).toStrictEqual([
+    { event: 'gave up', why: 'the phone [serial] is gone', ms: 7 },
+    { event: 'failed' },
+    { event: 'close failed', why: 'the phone [serial] is gone' },
+    { event: 'failed' },
+  ]);
+  expect(entries[3]?.error).toBe('[serial] is gone');
+
+  // As the console prints it: each error's stack, down through the causes, one that holds no serial among them.
+  const told = entries[1]?.error as Error;
+  const causes = [told, told.cause as Error, (told.cause as Error).cause as Error];
+
+  expect(causes.map(({ name, message }) => [name, message])).toStrictEqual([
+    ['Error', 'the phone [serial] is gone'],
+    ['Error', 'refused'],
+    ['TypeError', 'no device [serial]'],
+  ]);
+  expect(causes.map(({ stack }) => stack)).toStrictEqual([
+    error.stack?.replace('MADEUPSERIAL', '[serial]'),
+    (error.cause as Error).stack,
+    refused.stack?.replace('MADEUPSERIAL', '[serial]'),
+  ]);
+  expect(error.message).toBe('the phone MADEUPSERIAL is gone');
+});
+
+test('an error with no serial in it is told of as it is, and a cause that comes round again is told of once', () => {
+  const entries = phoneEntries();
+  const plain = new Error('the phone is in use', { cause: new Error('busy') });
+  const round = new Error('the phone MADEUPSERIAL is gone');
+
+  round.cause = new Error('unplugged', { cause: round });
+  hideSerial('MADEUPSERIAL');
+  hideSerial('');
+  phoneWarn('connect', {}, plain);
+  phoneWarn('connect', {}, round);
+
+  expect(entries[0]?.error).toBe(plain);
+  expect(messageOf(entries[1]?.error)).toBe('the phone [serial] is gone: unplugged');
 });
 
 test('a process is logged as it starts and once as it ends, with how long it ran and how', () => {

@@ -282,6 +282,40 @@ test('--debug writes the phone log to stderr, each call timed and sized but none
   expect(stderr, 'what the phone answered, or its serial').not.toMatch(/Pixel|PHONE/);
 });
 
+test.each([
+  ['what adb wrote', `echo "error: device 'MADEUPSERIAL' not found" >&2; exit 1`, ['--serial', 'MADEUPSERIAL'], {}],
+  ['the command that failed', 'exit 1', ['--serial', 'MADEUPSERIAL'], {}],
+  [
+    'what adb wrote of the phone the environment names',
+    `echo "error: device '$ANDROID_SERIAL' not found" >&2; exit 1`,
+    [],
+    { ANDROID_SERIAL: 'MADEUPSERIAL' },
+  ],
+  [
+    'the list of phones attached',
+    `[ "$1" = devices ] && printf 'List of devices attached\\nMADEUPSERIAL\\tdevice\\nMADEUPTOO\\tdevice\\n' && exit
+echo 'error: more than one device/emulator' >&2
+exit 1`,
+    [],
+    {},
+  ],
+])('--debug keeps a serial in %s out of the phone log, and the reader is told it', async (_, then, args, env) => {
+  Object.entries(env).forEach(([name, value]) => vi.stubEnv(name, value));
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const { code, stderr } = await adb(then, 'about', ...args, '--debug');
+  const [logged, told] = [true, false].map((entry) =>
+    stderr.split('\n').filter((line) => /^\+\d+\.\d{3}s /.test(line) === entry),
+  );
+
+  expect(code).toBe(1);
+  expect(logged?.filter((line) => line.includes(' warn phone shell '))).not.toHaveLength(0);
+  expect(logged?.join('\n')).not.toContain('MADEUP');
+  expect(told?.join('\n')).toContain('MADEUPSERIAL');
+});
+
 test('about leaves out a field the phone did not name', async () => {
   const { code, stdout } = await adb(
     aboutShim('[ro.product.manufacturer]: [Google]\\n[ro.build.version.release]: [14]\\n'),

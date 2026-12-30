@@ -6,6 +6,7 @@
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { expect, test, vi } from 'vitest';
+import { phoneEntries } from '../../testing/phone-log.mts';
 import { adbCli, adbHeld } from './adb-cli.mts';
 
 const child = vi.hoisted(() => ({ execFile: vi.fn(), spawn: vi.fn() }));
@@ -36,11 +37,10 @@ test('a call that fails otherwise fails with what adb wrote', async () => {
   await expect(adbCli().state()).rejects.toThrow(/^adb get-state: error: no devices$/);
 });
 
-/** As unplugging the phone breaks the pipe to `adb shell` before its process has ended. */
-test('the shell failing to take a write fails the command under way and every one after it', async () => {
-  const stdin = Object.assign(new PassThrough(), { write: vi.fn(() => true), end: vi.fn() });
+/** The `adb shell` that `adbHeld` starts next, which does only what a test has it do. */
+function shell() {
   const process = Object.assign(new EventEmitter(), {
-    stdin,
+    stdin: Object.assign(new PassThrough(), { write: vi.fn(() => true), end: vi.fn() }),
     stdout: new PassThrough(),
     stderr: new PassThrough(),
     kill: vi.fn(),
@@ -48,6 +48,12 @@ test('the shell failing to take a write fails the command under way and every on
 
   child.spawn.mockReturnValue(process);
 
+  return process;
+}
+
+/** As unplugging the phone breaks the pipe to `adb shell` before its process has ended. */
+test('the shell failing to take a write fails the command under way and every one after it', async () => {
+  const { stdin } = shell();
   const held = adbHeld();
   const under = expect(held.shell(['echo', 'one'])).rejects.toThrow(
     /^adb shell echo one: adb shell: write EPIPE; is the phone still connected\?$/,
@@ -57,4 +63,21 @@ test('the shell failing to take a write fails the command under way and every on
   stdin.emit('error', new Error('write EPIPE'));
   await under;
   await expect(held.shell(['echo', 'two'])).rejects.toThrow(/write EPIPE/);
+});
+
+test('the shell ending for want of the phone says which it was, but not in the phone log', async () => {
+  const entries = phoneEntries();
+  const process = shell();
+  const held = adbHeld('MADEUPSERIAL');
+  const under = expect(held.shell(['echo', 'one'])).rejects.toThrow(/device 'MADEUPSERIAL' not found/);
+
+  await Promise.resolve();
+  process.stderr.emit('data', Buffer.from("error: device 'MADEUPSERIAL' not found\n"));
+  process.emit('close', 1, null);
+  await under;
+
+  expect(entries.filter(({ level }) => level === 'warn').map(({ error }) => String(error))).toStrictEqual([
+    "Error: adb shell exited: error: device '[serial]' not found; is the phone still connected?",
+    "Error: adb shell echo one: adb shell exited: error: device '[serial]' not found; is the phone still connected?",
+  ]);
 });
