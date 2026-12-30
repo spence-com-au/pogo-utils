@@ -74,11 +74,14 @@ export class AutoHold {
   inFlight: Promise<void> | null = null;
 
   /**
-   * Whether a trigger (mount or a `connect` event) arrived while a call was in flight: the finally runs `run` once
-   * more so a phone plugged in while an earlier attempt was still authenticating is not left unheld until the next
-   * plug event.
+   * Whether a trigger (mount or a `connect` event) arrived while a call was in flight or auto-hold was paused: `run`
+   * is called once more as that ends, so a phone plugged in while an earlier attempt was still authenticating is not
+   * left unheld until the next plug event.
    */
   #pending = false;
+
+  /** Whether Connect is opening a phone, between `pause` and `resume`. */
+  #paused = false;
 
   readonly #options: AutoHoldOptions;
 
@@ -111,6 +114,12 @@ export class AutoHold {
       return this.inFlight;
     }
 
+    if (this.#paused) {
+      this.#pending = true;
+      phoneDebug('auto-hold', { event: 'put off', why: 'Connect is under way' });
+      return;
+    }
+
     const { usb } = this.#options;
 
     if (this.#stopped || !usb) {
@@ -124,14 +133,32 @@ export class AutoHold {
       await this.inFlight;
     } finally {
       this.inFlight = null;
+      this.#retry();
+    }
+  }
 
-      // A trigger arrived while this call held the lock: retry now, so a phone plugged in during the wait is not left
-      // unheld until the next plug event. The retry sees the fresh state — `released`, the store, `getDevices` — and
-      // bails if there is nothing to do, so a spurious trigger costs only one call.
-      if (this.#pending) {
-        this.#pending = false;
-        void this.run();
-      }
+  /**
+   * Starts no attempt until `resume`, for Connect to open a phone meanwhile: both would open the one `USBDevice`, which
+   * `inFlight` says the harm of. An attempt already on its way goes on, for Connect to wait for.
+   */
+  pause(): void {
+    this.#paused = true;
+  }
+
+  /** Connect is done, however it ended: a trigger that arrived meanwhile is acted on now, if no phone is held. */
+  resume(): void {
+    this.#paused = false;
+    this.#retry();
+  }
+
+  /**
+   * Runs again where a trigger arrived that could not be acted on. The retry sees the fresh state — `released`, the
+   * store, `getDevices` — and bails if there is nothing to do, so a spurious trigger costs only one call.
+   */
+  #retry(): void {
+    if (this.#pending) {
+      this.#pending = false;
+      void this.run();
     }
   }
 
