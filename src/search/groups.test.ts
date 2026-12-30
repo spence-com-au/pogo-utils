@@ -692,6 +692,25 @@ test("a costume drawn on a form is drawn on its group's card, which does not nam
   }
 });
 
+test('a group is led by the Pokémon that puts it in its place, which its nickname has no part in', () => {
+  const [strong, weak] = [
+    { ...row(1), index: 100, cp: 900, nickname: 'Zed' },
+    { ...row(1), index: 101, cp: 50, nickname: 'Abe' },
+  ];
+
+  const led = (sort: string) => {
+    const [group] = groupsOf([weak, strong], ['species'], sort);
+
+    return [group?.leader.cp, group?.rows[0].cp];
+  };
+
+  expect(led('cp')).toEqual([900, 900]);
+  expect(led('-cp')).toEqual([50, 50]);
+
+  // Inside, Name puts Abe first, but which of two groups called the same comes first goes by the highest CP.
+  expect(led('name,cp')).toEqual([900, 50]);
+});
+
 test('a group of many species that are no family draws none of them', () => {
   const drawn = (fields: readonly GroupField[]) =>
     groupsOf(ROWS, fields, 'recent').map((group) => hasPicture(group, fields));
@@ -703,5 +722,5 @@ test('a group of many species that are no family draws none of them', () => {
   );
 
   // Two Pikachu share a species whatever else they are.
-  expect(hasPicture({ key: '', rows: [row(1), row(8)], label: [] }, ['costume'])).toBe(true);
+  expect(hasPicture({ key: '', rows: [row(1), row(8)], label: [], leader: row(1) }, ['costume'])).toBe(true);
 });

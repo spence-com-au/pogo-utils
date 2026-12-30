@@ -562,6 +562,10 @@ would point up with the newest first. Pressing a pill turns its key the other wa
 off, and **+** adds a key after the rest, or in place of the default Recent. Beside the orders the game has, there are
 Shiny, Count, Level and IVs, which goes by the three added up, so that the best of many duplicates come first.
 
+Sorted by HP, IVs or Level, each card shows that number under its CP: the first of them, where the sort has several. A
+group's card shows the number of the Pokémon that puts the group in its place, its CP too, so with CP highest first it
+is the highest in the group. **Save picture** draws only the CP or the count, whatever the sort.
+
 The grouping and the sort go in the link, from [`src/search/view.ts`](src/search/view.ts), so a shared one opens laid
 out as it was left; which group is open does not, and a reload lands on the groups unless a Pokémon's details are open.
 What the search says of them is `g=species,form,costume&o=number,count`, a reversed key with a `-` before it, and what

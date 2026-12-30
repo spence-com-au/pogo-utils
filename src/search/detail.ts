@@ -19,7 +19,7 @@ import { wornTitles } from './costumes.js';
 import { eventTitle } from './events.js';
 import { labelOf } from './groups.js';
 import { maxMovesOf } from './judge.js';
-import { shownName, withForm } from './results.js';
+import { levelText, shownName, withForm, type Figure } from './results.js';
 import { isLegacyMove } from './terms.js';
 
 /** One move as the card and the dialog list it, marked where `isLegacyMove` says it can no longer be learned. */
@@ -43,9 +43,6 @@ export interface Section {
   title: string;
   facts: Fact[];
 }
-
-/** A level as the game counts them, in halves: `40`, `40.5`. */
-const levelText = (level: number) => String(Math.round(level * 2) / 2);
 
 /** Two decimal places, as the game shows a weight and a height. */
 const measured = (value: number, unit: string) => `${value.toFixed(2)} ${unit}`;
@@ -298,15 +295,17 @@ export const pokedexLink = (dex: number) => toHash('pokedex', `n=${dex}`);
 
 /**
  * What a screen reader is told a Pokémon's card is, the card being the button that opens the dialog: the name, the
- * species and form where a nickname hides them, the costume where the export settled on one, the CP and the marks drawn
- * as pictures round the sprite. The moves come last, so a listener can go on to the next card before them.
+ * species and form where a nickname hides them, the costume where the export settled on one, the CP, the `figure` it is
+ * sorted by where the card shows one and the marks drawn as pictures round the sprite. The moves come last, so a
+ * listener can go on to the next card before them.
  */
-export const cardLabel = (row: Row, marks: readonly string[]) =>
+export const cardLabel = (row: Row, marks: readonly string[], figure: Figure | null = null) =>
   [
     shownName(row, formWords),
     ...(row.nickname !== null && row.species !== null ? [withForm(row.species, row.form, formWords)] : []),
     ...(row.costume?.length === 1 ? wornTitles(row) : []),
     `CP ${row.cp}`,
+    ...(figure === null ? [] : [`${figure.label} ${figure.text}`]),
     ...(row.lucky ? ['Lucky'] : []),
     ...marks,
     ...(row.favourite ? ['Favourite'] : []),

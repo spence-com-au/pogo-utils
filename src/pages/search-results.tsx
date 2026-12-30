@@ -11,11 +11,11 @@
  * scroll brings rows into.
  *
  * **Grouped, each card is a group.** The Group list gathers the matches into one card per group, with how many it holds
- * where a Pokémon's CP would be, and pressing one opens it: the grid then holds that group's Pokémon, with a way back
- * to the groups. An open group has a history entry of its own and is not in the link, so Back shuts it, or returns to
- * it from another page, and a reload or a shared link arrives on the groups. A reload with a Pokémon's detail open is
- * the exception, since its arrows step through the group. A group card is as tall as a Pokémon's, whose moves make room
- * for the group's longer name.
+ * in place of a Pokémon's CP, and pressing one opens it: the grid then holds that group's Pokémon, with a way back to
+ * the groups. An open group has a history entry of its own and is not in the link, so Back shuts it, or returns to it
+ * from another page, and a reload or a shared link arrives on the groups. A reload with a Pokémon's detail open is the
+ * exception, since its arrows step through the group. But for the line of its sort figure, a group card is as tall as a
+ * Pokémon's, whose moves make room for the group's longer name.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -57,7 +57,17 @@ import {
   type Fact,
   type OpenMon,
 } from '../search/detail.js';
-import { cloudsOver, resultsOf, shownName, sorted, sprites, tellsApart, whyUnchecked } from '../search/results.js';
+import {
+  cloudsOver,
+  resultsOf,
+  shownName,
+  sorted,
+  sortedBy,
+  sprites,
+  tellsApart,
+  whyUnchecked,
+  type Figure,
+} from '../search/results.js';
 import type { PictureCard } from '../search/picture.js';
 import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import {
@@ -161,7 +171,7 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
 /**
  * The middle of a card: the picture, between the marks that go in its bottom corners, with the Gigantamax clouds over
  * it where `clouds` asks for them and its background's art behind it, as the game draws a Pokémon in front of its
- * background. Both cards draw it, so a group's card stays a Pokémon card's height.
+ * background. Both cards draw it, at one height.
  *
  * A null `sprite` is a species with no picture, drawn as a question mark; an undefined one is a group of many species,
  * which has no one Pokémon to draw and leaves the portrait empty. The picture is keyed by what it shows, since an
@@ -213,17 +223,31 @@ const extraOf = (row: Row) =>
   [...(row.costume?.length === 1 ? wornTitles(row) : []), row.backgroundName].filter(Boolean).join(' · ');
 
 /**
+ * The sort figure of a card, if any, on a line of its own under the rest of its top row: a phone's card has no room for
+ * one beside a CP, or a results group's count, between its marks and its star.
+ */
+const SortedBy = ({ figure }: { figure: Figure | null }) =>
+  figure && (
+    <span class="figure">
+      <small>{figure.label}</small> {figure.text}
+    </span>
+  );
+
+/**
  * One Pokémon's card. The whole card is the button that opens its detail, its label telling a screen reader what the
- * card shows, the pictures round the sprite among it.
+ * card shows, the pictures round the sprite among it. `figure` is what the cards are sorted by, where that is a figure
+ * other than the CP.
  */
 function Card({
   row,
+  figure,
   sprite,
   place,
   of,
   onOpen,
 }: {
   row: Row;
+  figure: Figure | null;
   sprite: string | null;
   place: number;
   of: number;
@@ -239,6 +263,7 @@ function Card({
         aria-label={cardLabel(
           row,
           marks.map(({ label }) => label),
+          figure,
         )}
         onClick={onOpen}
       >
@@ -248,6 +273,7 @@ function Card({
             <small>CP</small> {row.cp}
           </span>
           {row.favourite && STAR}
+          <SortedBy figure={figure} />
         </span>
         <Stage
           marks={marks}
@@ -594,15 +620,16 @@ const spokenOf = (label: readonly Word[]) => label.map(({ spoken: word }) => wor
 const counted = (count: number) => `${count.toLocaleString(LOCALE)} Pokémon`;
 
 /**
- * One group's card, laid out as a Pokémon's: how many it holds in a badge where a favourite's star would be, the CP
- * left out, the picture of what the group has in common, the first word of its label as the name and the rest under it
- * where a costume and a background go. A group has no moves, so the two wrap into the room those would take: what tells
- * one group from the next is often the end of a long name. That room is one height whatever is in it, as the grid needs
- * its cards to be. The whole card is the button that opens the group, its label telling a screen reader the count the
- * badge shows.
+ * One group's card, laid out as a Pokémon's: how many it holds in a badge where a favourite's star would be, no CP but
+ * the sort figure of its leader, the picture of what the group has in common, the first word of its label as the name
+ * and the rest under it where a costume and a background go. A group has no moves, so the two wrap into the room those
+ * would take: what tells one group from the next is often the end of a long name. That room is one height whatever is
+ * in it, as the grid needs its cards to be. The whole card is the button that opens the group, its label telling a
+ * screen reader the count the badge shows and the figure.
  */
 function GroupCard({
   group,
+  figure,
   sample,
   sprite,
   place,
@@ -610,6 +637,7 @@ function GroupCard({
   onOpen,
 }: {
   group: ResultsGroup;
+  figure: Figure | null;
   sample: Row;
   sprite: string | null | undefined;
   place: number;
@@ -624,13 +652,17 @@ function GroupCard({
       <button
         type="button"
         class={sample.lucky ? 'mon group lucky' : 'mon group'}
-        aria-label={`${spokenOf(group.label)}: ${counted(group.rows.length)}`}
+        aria-label={[
+          `${spokenOf(group.label)}: ${counted(group.rows.length)}`,
+          ...(figure === null ? [] : [`${figure.label} ${figure.text}`]),
+        ].join(', ')}
         title={textOf(group.label)}
         onClick={(event) => onOpen(event.currentTarget)}
       >
         <span class="top">
           <Overlays marks={marks} corner="top-left" />
           <span class="count">{group.rows.length.toLocaleString(LOCALE)}</span>
+          <SortedBy figure={figure} />
         </span>
         <Stage marks={marks} sprite={sprite} image={sample.backgroundImage} effect={sample.backgroundEffect} />
         <span class="words">
@@ -1874,6 +1906,10 @@ export function Results({
   // Over the Pokémon of an open group the sort goes without a key they are all alike by, as those of one species are by
   // Pokédex: a press on it would move none of them, and turn round the groups the reader goes back to.
   const orders = (by: Sort) => (opened === null ? groups !== null || by !== 'count' : tellsApart(opened.rows, by));
+  const shownSort = opened === null ? sortKeys(sort, groups !== null) : sortInGroup(sort, orders);
+
+  // A Pokémon's card shows its CP whatever the sort.
+  const besideCp = shownSort.filter(({ by }) => by !== 'cp');
 
   return (
     <section ref={sectionRef} class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
@@ -1898,7 +1934,7 @@ export function Results({
             {/* Recent tells any two Pokémon apart, so it orders nothing only in a group of one. */}
             {orders('recent') && (
               <Sorting
-                sort={opened === null ? sortKeys(sort, groups !== null) : sortInGroup(sort, orders)}
+                sort={shownSort}
                 orders={orders}
                 onSort={(change) => onSort(opened === null ? change : (was) => changedInGroup(was, orders, change))}
               />
@@ -1979,6 +2015,7 @@ export function Results({
               card={(row, place, of) => (
                 <Card
                   row={row}
+                  figure={sortedBy(row, besideCp)}
                   sprite={spriteOf(row)}
                   place={place}
                   of={of}
@@ -2006,6 +2043,7 @@ export function Results({
               return (
                 <GroupCard
                   group={one}
+                  figure={sortedBy(one.leader, sort)}
                   sample={sample}
                   sprite={hasPicture(one, looks) ? spriteOf(sample) : undefined}
                   place={place}
@@ -2023,7 +2061,14 @@ export function Results({
             items={ungrouped}
             keyOf={(row) => row.index}
             card={(row, place, of) => (
-              <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => openDetail(row)} />
+              <Card
+                row={row}
+                figure={sortedBy(row, besideCp)}
+                sprite={spriteOf(row)}
+                place={place}
+                of={of}
+                onOpen={() => openDetail(row)}
+              />
             )}
             label="Matches"
           />

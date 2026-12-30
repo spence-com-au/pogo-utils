@@ -111,6 +111,10 @@ _event feed_ and _nearby feed_ rather than _feed_.
   one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query
   allows.
 - **Results group:** The results gathered by **Group by**, one card per group with a count.
+- **Group leader:** The Pokémon that puts a results group in its place among the others, as the one with the highest CP
+  does with CP highest first.
+- **Sort figure:** The number the cards are sorted by, as each shows it: HP, IVs or Level under a Pokémon's CP. A
+  results group's card shows its leader's, CP among them.
 - **Results picture:** The PNG **Save picture** downloads, every card the results list on one image, or on several where
   each is held to so many.
 - **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo,
