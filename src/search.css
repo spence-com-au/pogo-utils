@@ -2419,6 +2419,12 @@ body[data-page='search'] {
     text-transform: uppercase;
   }
 
+  .mon-detail .facts-section .note {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
   /**
    * The labels' column is as wide as the longest word in it, since its `em` stays small where the reader's browser
    * enlarges the text. Each section widens its own, so the values line up from one to the next only at the usual size,

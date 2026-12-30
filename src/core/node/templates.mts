@@ -1,14 +1,15 @@
 /**
  * The game master's templates, read a pass at a time into the tables of `GameData`: the moves, the forms and their
- * Megas, the artwork each is drawn with, the type chart and the CP multipliers. Each pass takes the templates, and the
- * string table or the artwork's listing where it names things by them, and reaches nothing else: `download.mts` fetches
- * and caches what they read, and wires the passes together in `loadGameData`.
+ * Megas, the artwork each is drawn with, the type chart, the CP multipliers and the cost of powering up. Each pass
+ * takes the templates, and the string table or the artwork's listing where it names things by them, and reaches nothing
+ * else: `download.mts` fetches and caches what they read, and wires the passes together in `loadGameData`.
  */
 
 import { ordinaryIcon, shinyIcon } from '../../pokedex/icons.ts';
 import { titleise } from '../../pokemon/names.ts';
 import {
   MAX_LEVEL,
+  MAX_POWERED,
   type CombatMove,
   type CostumeIcon,
   type Evolution,
@@ -16,6 +17,7 @@ import {
   type GameData,
   type Move,
   type PokemonClass,
+  type PowerUpCosts,
 } from '../game-master.mts';
 
 /** A move as trainer battles have it, which a `COMBAT_` template holds. */
@@ -137,6 +139,23 @@ export interface Template {
     };
     typeEffective?: { attackType: string; attackScalar: number[] };
     playerLevel?: { cpMultiplier: number[] };
+
+    /**
+     * What powering up costs, each list by the whole level from 1, but `xlCandyCost`, which starts at
+     * `xlCandyMinPokemonLevel`. A species with costs of its own has a template for it beside the usual one.
+     */
+    pokemonUpgrades?: {
+      stardustCost: number[];
+      candyCost: number[];
+      xlCandyCost: number[];
+      xlCandyMinPokemonLevel: number;
+      shadowStardustMultiplier: number;
+      shadowCandyMultiplier: number;
+      purifiedStardustMultiplier: number;
+      purifiedCandyMultiplier: number;
+    };
+
+    luckyPokemonSettings?: { powerUpStardustDiscountPercent: number };
 
     /** How a form's wild spawns split between the genders, or `genderlessPercent` alone where it has none. */
     genderSettings?: { gender: { malePercent?: number; femalePercent?: number; genderlessPercent?: number } };
@@ -917,4 +936,59 @@ export function cpmOf(templates: Template[]): [number, number][] {
   }
 
   return cpm;
+}
+
+/** What powering up costs at each level, for a Pokémon of any species and for those with costs of their own. */
+export function powerUpsOf(templates: Template[]): GameData['powerUps'] {
+  const costs = new Map<string, Upgrades>();
+
+  for (const { templateId, data } of templates) {
+    if (data.pokemonUpgrades) {
+      costs.set(templateId, data.pokemonUpgrades);
+    }
+  }
+
+  const usual = costs.get('POKEMON_UPGRADE_SETTINGS');
+  const lucky = templates.find((t) => t.data.luckyPokemonSettings)?.data.luckyPokemonSettings;
+
+  if (!usual || !lucky) {
+    throw new Error('the game master does not say what powering up costs');
+  }
+
+  return {
+    ...costsOf(usual),
+    species: Object.fromEntries(
+      [...costs].flatMap(([templateId, own]) => {
+        const dex = /^POKEMON_UPGRADE_OVERRIDE_SETTINGS_V(\d{4})_POKEMON_/.exec(templateId)?.[1];
+
+        return dex === undefined ? [] : [[Number(dex), costsOf(own)]];
+      }),
+    ),
+    shadow: { stardust: usual.shadowStardustMultiplier, candy: usual.shadowCandyMultiplier },
+    purified: { stardust: usual.purifiedStardustMultiplier, candy: usual.purifiedCandyMultiplier },
+
+    // What it takes off, for all that `Percent` says: 0.5 is half.
+    lucky: 1 - lucky.powerUpStardustDiscountPercent,
+  };
+}
+
+type Upgrades = NonNullable<Template['data']['pokemonUpgrades']>;
+
+/** One template's costs, each by the whole level from 1 to the last a power-up can be made at. */
+function costsOf({ stardustCost, candyCost, xlCandyCost, xlCandyMinPokemonLevel: xlFrom }: Upgrades): PowerUpCosts {
+  const at = (cost: number | undefined, level: number, what: string) => {
+    if (cost === undefined) {
+      throw new Error(`the game master has no ${what} cost for level ${level}`);
+    }
+
+    return cost;
+  };
+
+  const levels = Array.from({ length: MAX_POWERED - 1 }, (_, index) => index + 1);
+
+  return {
+    stardust: levels.map((level) => at(stardustCost[level - 1], level, 'Stardust')),
+    candy: levels.map((level) => at(candyCost[level - 1], level, 'Candy')),
+    candyXl: levels.map((level) => (level < xlFrom ? 0 : at(xlCandyCost[level - xlFrom], level, 'Candy XL'))),
+  };
 }

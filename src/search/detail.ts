@@ -3,15 +3,16 @@
  * card has no room for, in the sections the dialog draws, where its arrows step to and which Pokémon it stays on. Kept
  * out of the page so the wording and the stepping are tested without a DOM.
  *
- * Only what the export holds is shown. A figure worked out from the game master — a CP at another level, a league
- * rank — is a different promise, that the working is right, and nothing here makes it. The country it was caught in is
- * the exception: `country.mts` works it out from the export's S2 cell, so beside a border it can be the one across it.
+ * All but one section is what the export holds. A figure worked out from the game master — a CP at another level, a
+ * league rank — is a different promise, that the working is right, so those are `worked-out.ts`'s, in a section that
+ * says so. The country it was caught in is worked out too, by `country.mts` from the export's S2 cell, so beside a
+ * border it can be the one across it.
  *
  * A row or a section with nothing to say is left out rather than drawn empty: a Pokémon with no tags shows no Tags
  * row, and one with no moves recorded shows no Moves section.
  */
 
-import type { IVs } from '../core/game-master.mts';
+import type { GameData, IVs } from '../core/game-master.mts';
 import type { Origin, Row, Slot, Team } from '../tools/inventory/snapshot.mts';
 import { LOCALE } from '../locale.js';
 import { formWords } from '../pokemon/forms.js';
@@ -22,6 +23,7 @@ import { labelOf } from './groups.js';
 import { maxMovesOf } from './judge.js';
 import { levelText, shownName, withForm, type Figure } from './results.js';
 import { isLegacyMove } from './terms.js';
+import { workedOut } from './worked-out.js';
 
 /** One move as the card and the dialog list it, marked where `isLegacyMove` says it can no longer be learned. */
 export interface Move {
@@ -42,6 +44,10 @@ export type Fact =
 
 export interface Section {
   title: string;
+
+  /** What the reader has to know of all its rows, drawn under the title. */
+  note?: string;
+
   facts: Fact[];
 }
 
@@ -229,9 +235,13 @@ function tradeOf({ tradedAt, tradedFrom }: Row, dating: Dating): string | null {
   return tradedFrom === null ? day : `${day}, from ${tradedFrom}`;
 }
 
-/** The dialog's sections for `row`, in the order it draws them, each holding at least one row. */
-export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
+/**
+ * The dialog's sections for `row`, in the order it draws them, each holding at least one row. What is worked out needs
+ * the game `data`, and is left out without it.
+ */
+export function sectionsOf(row: Row, data: GameData | null, dating: Dating = {}): Section[] {
   const { fast, charged } = movesOf(row);
+  const worked = data && workedOut(row, data);
 
   const sections: Section[] = [
     {
@@ -256,6 +266,7 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...text('Size', row.size === null ? null : SIZES[row.size]),
       ],
     },
+    ...(worked ? [worked] : []),
     {
       title: 'Moves',
       facts: [...moves('Fast', fast), ...moves('Charged', charged), ...text('Max moves', maxMoveWords(row))],

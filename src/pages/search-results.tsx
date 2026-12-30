@@ -1187,12 +1187,14 @@ function FactValue({ fact }: { fact: Fact }) {
  */
 export function Detail({
   row,
+  data,
   sprite,
   step,
   place,
   of,
 }: {
   row: Row;
+  data: GameData | null;
   sprite: string | null;
   step: (by: number) => void;
   place: number;
@@ -1201,6 +1203,10 @@ export function Detail({
   const first = place <= 1;
   const last = place === 0 || place === of;
   const marks = badgesOf(row);
+
+  // A league rank weighs 4,096 IV spreads, so they are worked out once for a Pokémon rather than on every render.
+  const sections = useMemo(() => sectionsOf(row, data), [row, data]);
+
   const prevRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
 
@@ -1271,9 +1277,10 @@ export function Detail({
         </p>
       </div>
 
-      {sectionsOf(row).map(({ title, facts }) => (
+      {sections.map(({ title, note, facts }) => (
         <section key={title} class="facts-section">
           <h3>{title}</h3>
+          {note !== undefined && <p class="note">{note}</p>}
           <dl>
             {facts.map((fact) => (
               <Fragment key={fact.label}>
@@ -2082,7 +2089,7 @@ export function Results({
         {shown !== null && (
           <>
             <div class="body">
-              <Detail row={shown} sprite={spriteOf(shown)} step={step} place={at + 1} of={cards.length} />
+              <Detail row={shown} data={data} sprite={spriteOf(shown)} step={step} place={at + 1} of={cards.length} />
             </div>
             <div class="buttons">
               {shown.dex !== null && (
