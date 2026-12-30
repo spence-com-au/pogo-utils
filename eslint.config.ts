@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint';
 import type { Linter } from 'eslint';
 
 import prettierConfig from './prettier.config.ts';
-import { madeUpValues } from './src/made-up-values.mts';
+import { personallyIdentifiableInformation } from './src/personally-identifiable-information.mts';
 
 export default defineConfig([
   // Whatever the repository does not track goes unlinted, so a checkout lints as CI's fresh clone of it does: `dist/`
@@ -146,8 +146,8 @@ export default defineConfig([
     language: 'json/json',
   },
   {
-    plugins: { local: { rules: { 'made-up-values': madeUpValues } } },
-    rules: { 'local/made-up-values': 'error' },
+    plugins: { local: { rules: { 'personally-identifiable-information': personallyIdentifiableInformation } } },
+    rules: { 'local/personally-identifiable-information': 'error' },
   },
 ]);
 

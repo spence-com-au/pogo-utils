@@ -28,7 +28,7 @@ const MADE_UP = /^\d{0,6}(\d)\1{7}|12345678/;
  * It goes by a value's shape so that it needs no list of the real ones. This repository would publish that, and a hash
  * of a name or a time is soon guessed. A name has no shape to go by, so one is past what this can check.
  */
-export const madeUpValues: Rule.RuleModule = {
+export const personallyIdentifiableInformation: Rule.RuleModule = {
   meta: {
     type: 'problem',
     docs: { description: 'Refuse an ID or a time that looks copied from a real export' },

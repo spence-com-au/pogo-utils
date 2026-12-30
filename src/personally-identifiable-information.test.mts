@@ -11,7 +11,7 @@ async function reported(text: string, filePath = 'src/tools/inventory/snapshot.t
   const lines = text.split('\n');
 
   return result?.messages
-    .filter(({ ruleId }) => ruleId === 'local/made-up-values')
+    .filter(({ ruleId }) => ruleId === 'local/personally-identifiable-information')
     .map(({ messageId, line, column, endColumn }) => [
       messageId,
       lines[line - 1]?.slice(column - 1, (endColumn ?? 0) - 1),
