@@ -263,6 +263,8 @@ export function Yours({
             </>
           )}
         </span>
+        <br />
+        The file stays in this browser and is sent nowhere.
       </p>
 
       {/* The first thing a reader needs, and nothing once there is an export. A read that failed says its own. */}
