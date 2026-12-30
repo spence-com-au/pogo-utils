@@ -42,7 +42,8 @@
  *   pnpm battle run [OPTIONS]
  *     Play Team Leader or GO Battle League battles one after another, from the map or anywhere between one battle's
  *     result and the next one's start, until Ctrl-C or --count. Stops where nothing on screen has been recognised
- *     for 20s, and GO Battle League at the end of a set with a reward to collect, which is left to be caught by hand.
+ *     for 20s, and GO Battle League at the end of a set with a reward to collect, which is left to be caught by hand,
+ *     or once the day's battles are all played.
  *
  *     --mode MODE        training against a Team Leader, or gbl for GO Battle League (training when not given)
  *     --leader LEADER    the Team Leader to train against: blanche, candela or spark
@@ -438,7 +439,7 @@ if (command === 'run') {
       report,
     ).finally(() => panel?.done());
 
-    ending(finished, count).forEach((line) => console.log(line));
+    ending(finished).forEach((line) => console.log(line));
   } catch (error) {
     // The terminal back first, from a run that failed before it began as from one that failed in it: the reason written
     // into the screen taken over would go with it.

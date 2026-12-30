@@ -121,17 +121,20 @@ test('says only how many battles a run that is over finished, with no screen and
   expect(summary(undefined, true)).toBe('0 finished');
 });
 
-// What a run stopped or lost tells instead of `ending`, which would say that GO Battle League had stopped it.
-test('tells how the battles went without saying why the run stopped', () => {
+test('tells how the battles went', () => {
   expect(tallied(STATUS)).toBe('1 battle finished: 1 won and 0 lost');
   expect(tallied({ battles: 4, won: 2, lost: 1 })).toBe('4 battles finished: 2 won, 1 lost and 1 unread');
 });
 
 test('tells how a run that ended on its own went, and why it stopped short of its count', () => {
-  expect(ending({ battles: 3, won: 2, lost: 1 }, 3)).toEqual(['3 battles finished: 2 won and 1 lost']);
-  expect(ending({ battles: 1, won: 0, lost: 0 }, Infinity)).toEqual([
+  expect(ending({ battles: 3, won: 2, lost: 1 })).toEqual(['3 battles finished: 2 won and 1 lost']);
+  expect(ending({ battles: 1, won: 0, lost: 0, short: 'reward' })).toEqual([
     '1 battle finished: 0 won, 0 lost and 1 unread',
     'GO Battle League has no battle to offer until its reward is collected',
+  ]);
+  expect(ending({ battles: 0, won: 0, lost: 0, short: 'used-up' })).toEqual([
+    '0 battles finished: 0 won and 0 lost',
+    'GO Battle League has no more battles to offer today',
   ]);
 });
 

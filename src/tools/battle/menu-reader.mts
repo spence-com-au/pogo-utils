@@ -23,7 +23,7 @@ import { cardAt, readCps, readParty, type Card, type Icon } from './party.mts';
 import { type Phone } from './phone.mts';
 import { settle, type Reading } from './read.mts';
 import { type Reporter } from './reporter.mts';
-import type { Clock, Options } from './run.mts';
+import type { Clock, Options, Short } from './run.mts';
 import { readCard } from './selection.mts';
 
 /**
@@ -64,8 +64,8 @@ export interface Watch {
   lost(): boolean;
 }
 
-/** What `act` made of a menu: tapped or scrolled, the run to stop with GO Battle League's reward, or lost. */
-export type Acted = 'acted' | 'stop' | 'lost' | undefined;
+/** What `act` made of a menu: tapped or scrolled, why the run is to stop short, or lost. */
+export type Acted = 'acted' | Short | 'lost' | undefined;
 
 export class MenuReader {
   readonly #phone: Phone;
@@ -242,9 +242,9 @@ export class MenuReader {
 
   /**
    * Acts on a menu `poll` read: taps it or scrolls it, reading the party screen's cards on the way and searching the
-   * party carousel for a party named, and gives the screen `MENU_SETTLE_MS` to move on. Answers `stop` where GO Battle
-   * League has no battle to offer until its reward is collected, `lost` for a scroll with nothing known for `LOST_MS`,
-   * and nothing where the screen is unknown.
+   * party carousel for a party named, and gives the screen `MENU_SETTLE_MS` to move on. Answers why the run is to stop
+   * short where GO Battle League has no battle to offer, `lost` for a scroll with nothing known for `LOST_MS`, and
+   * nothing where the screen is unknown.
    */
   async act({ screenshot, menu: read }: Read): Promise<Acted> {
     const mode = this.#mode;
@@ -342,7 +342,10 @@ export class MenuReader {
       this.#watch.progress();
     } else if (menu.screen === 'no-battle' && ++this.#noBattle >= NO_BATTLE_READS) {
       this.#log('no-battle: a reward to collect', undefined, undefined, true);
-      return 'stop';
+      return 'reward';
+    } else if (menu.screen === 'used-up') {
+      this.#log("used-up: the day's battles all played", undefined, undefined, true);
+      return 'used-up';
     } else if ('tap' in menu) {
       this.#log(`${menu.screen}: tap`, undefined, undefined, true);
       await this.#phone.tap(menu.tap);

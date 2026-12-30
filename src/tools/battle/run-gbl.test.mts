@@ -60,6 +60,21 @@ test('takes no notification sliding over the Battle tab for a battle', async () 
   ]);
 });
 
+// The banner goes after ~5s and leaves the card as it was, its BATTLE there to be tapped again (#3279).
+test("taps BATTLE once and stops where the game says the day's battles are all played", async () => {
+  const { phone, clock, taps } = scripted(
+    {
+      ...league(),
+      tab: { frame: fixture('menu-gbl-battle-tab'), tap: { at: [0.3, 0.843], to: 'refused' } },
+      refused: { frame: fixture('menu-gbl-used-up'), lasts: { ms: 5000, to: 'tab' } },
+    },
+    'tab',
+  );
+
+  expect(await play(phone, { mode: GBL, count: 5 }, clock)).toEqual({ battles: 0, won: 0, lost: 0, short: 'used-up' });
+  expect(taps).toEqual(['tab']);
+});
+
 // The reward encounter's Poké Ball is left alone: GO Battle League does not come back to the map of itself.
 test('taps no Poké Ball once a GO Battle League battle has been played', async () => {
   const { phone, clock, taps } = scripted(
@@ -127,6 +142,7 @@ test('stops at the end of a GO Battle League set, leaving its reward to be colle
     battles: 1,
     won: 1,
     lost: 0,
+    short: 'reward',
   });
   expect(taps).toEqual(['party', 'party', 'charged', 'result']);
 });
@@ -165,6 +181,7 @@ test('counts a set’s last battle the game ends without a result', async () => 
     battles: 1,
     won: 0,
     lost: 0,
+    short: 'reward',
   });
 });
 

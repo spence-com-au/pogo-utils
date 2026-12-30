@@ -4,7 +4,7 @@
  * so that the battle's Worker can send them to a page and the page can draw them.
  */
 
-import { type Tally } from './run.mts';
+import { type Short, type Tally } from './run.mts';
 
 /** One side of the battle as last read, `null` for what has not been. */
 export interface Side {
@@ -99,13 +99,12 @@ export function tallied({ battles, won, lost }: Tally): string {
   return `${battles} battle${battles === 1 ? '' : 's'} finished: ${LIST.format(outcomes)}`;
 }
 
-/**
- * What a run that ended on its own did, as the lines to tell it in: its tally and, where fewer than `count` battles
- * finished, why it stopped short.
- */
-export function ending(tally: Tally, count: number): string[] {
-  return [
-    tallied(tally),
-    ...(tally.battles < count ? ['GO Battle League has no battle to offer until its reward is collected'] : []),
-  ];
+const SHORT: Readonly<Record<Short, string>> = {
+  'reward': 'GO Battle League has no battle to offer until its reward is collected',
+  'used-up': 'GO Battle League has no more battles to offer today',
+};
+
+/** What a run that ended on its own did, as the lines to tell it in: its tally and, where it stopped short, why. */
+export function ending(tally: Tally): string[] {
+  return [tallied(tally), ...(tally.short ? [SHORT[tally.short]] : [])];
 }
