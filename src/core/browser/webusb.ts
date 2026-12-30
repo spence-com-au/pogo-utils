@@ -19,7 +19,7 @@ import { AdbDaemonWebUsbDevice, AdbDaemonWebUsbDeviceManager } from '@yume-chan/
 
 import { said } from '../../errors.js';
 import { CLOSED, NO_ANSWER, TIMEOUT_MS, type Transport } from '../adb.mts';
-import { logged, msSince, phoneDebug, phoneFailed, phoneWarn, spawned } from '../phone-log.mts';
+import { hideSerial, logged, msSince, phoneDebug, phoneFailed, phoneWarn, spawned } from '../phone-log.mts';
 import { noWebUsb } from './usb-support.js';
 
 /** What the exit status is printed behind on a phone without the shell protocol; see `legacy` in `open`. */
@@ -205,6 +205,8 @@ export async function connect(): Promise<Phone | null> {
  * authorising this browser is in the origin's IndexedDB, so neither asks the phone again.
  */
 export async function reconnect(serial: string): Promise<Phone> {
+  hideSerial(serial);
+
   const device = (await usb().getDevices()).find((candidate) => candidate.serial === serial);
 
   if (device === undefined) {
@@ -230,6 +232,8 @@ const nameOf = (device: AdbDaemonWebUsbDevice): string => device.name || 'Androi
 async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
   const phone = nameOf(device);
   const start = performance.now();
+
+  hideSerial(device.serial);
 
   phoneDebug('connect', { phone, event: 'connecting' });
 

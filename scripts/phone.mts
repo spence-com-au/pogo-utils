@@ -54,7 +54,7 @@
 import { Device } from '../src/core/adb.mts';
 import { said } from '../src/errors.ts';
 import { screenPower } from '../src/tools/adb/screen-power.mts';
-import { adbCli, usbOnly } from '../src/core/node/adb-cli.mts';
+import { adbCli, addressed, usbOnly } from '../src/core/node/adb-cli.mts';
 import { stderrLog } from '../src/core/node/debug-log.mts';
 import { loggedAs, setPhoneLog, timed } from '../src/core/phone-log.mts';
 import { refuse, refuseBlankSerial, usageOf } from '../src/core/node/usage.mts';
@@ -155,9 +155,8 @@ async function run() {
     // reworded summary. Logged without where it lands, which may be a path under the user's home folder, which is
     // named for them: so a failure is too, since what `adb` said, or Node's `Command failed: adb pull ...`, names it.
     const dest = local ?? basename(remote);
-    const serial = options.serial ? ['-s', options.serial] : [];
     await timed('adb', { command: `pull ${remote}` }, () =>
-      promisify(execFile)('adb', [...serial, 'pull', remote, dest]).catch((error: unknown) => {
+      promisify(execFile)('adb', [...addressed(options.serial), 'pull', remote, dest]).catch((error: unknown) => {
         const stderr = (error as { stderr?: string }).stderr?.trim();
 
         const unsaid = new Error('adb pull failed; what it said is left out, as it names where the file was to go');

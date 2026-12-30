@@ -8,6 +8,8 @@
 import { afterEach, expect, test, vi, type Mock } from 'vitest';
 
 import { AdbDaemonWebUsbDevice } from '@yume-chan/adb-daemon-webusb';
+import { AutoHold } from '../../auto-hold.js';
+import { PhoneStore } from '../../phone-store.js';
 import { phoneEntries } from '../../testing/phone-log.mts';
 import { answered, connect, reconnect, release, statusCut, within } from './webusb.js';
 
@@ -113,7 +115,7 @@ test('a command that exits non-zero fails with its status and stderr, and one th
 function device(serial: string, claimed = false) {
   return {
     serial,
-    name: `Phone ${serial}`,
+    name: 'Pixel 8',
     raw: { configuration: { interfaces: [{ claimed: false }, { claimed }] }, close: vi.fn(() => Promise.resolve()) },
     connect: vi.fn(async () => ({})),
   };
@@ -142,7 +144,7 @@ test('a phone picked that nothing holds is connected to, and answered with its n
   mocks.usb.requestDevice.mockResolvedValue(picked);
   mocks.authenticate.mockResolvedValue({});
 
-  await expect(connect()).resolves.toMatchObject({ name: 'Phone ABC123', serial: 'ABC123' });
+  await expect(connect()).resolves.toMatchObject({ name: 'Pixel 8', serial: 'ABC123' });
   expect(picked.connect).toHaveBeenCalledOnce();
 });
 
@@ -379,12 +381,12 @@ test('a connect is logged as it starts, as it waits on the phone and once connec
   await transport.screencap();
 
   expect(plain(entries)).toStrictEqual([
-    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone ABC123', event: 'connecting' } },
-    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone ABC123', event: 'authenticating' } },
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Pixel 8', event: 'connecting' } },
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Pixel 8', event: 'authenticating' } },
     {
       level: 'debug',
       label: 'phone connect',
-      fields: { phone: 'Phone ABC123', event: 'connected', ms: expect.any(Number) },
+      fields: { phone: 'Pixel 8', event: 'connected', ms: expect.any(Number) },
     },
     {
       level: 'debug',
@@ -393,7 +395,41 @@ test('a connect is logged as it starts, as it waits on the phone and once connec
     },
     { level: 'debug', label: 'phone screencap', fields: { ms: expect.any(Number), bytes: 11 } },
   ]);
-  expect(JSON.stringify(entries), 'what the phone answered, or its serial').not.toMatch(/TrainerName|"ABC123"/);
+  expect(JSON.stringify(entries), 'what the phone answered, or its serial').not.toMatch(/TrainerName|ABC123/);
+});
+
+test('a phone gone as it is opened is named by its serial, but not in the phone log, by auto-hold either', async () => {
+  const entries = phoneEntries();
+  const failed = vi.fn();
+
+  // Gone between the browser listing it for auto-hold and Tango looking for it.
+  mocks.usb.getDevices.mockResolvedValue([]);
+  await new AutoHold({
+    usb: { getDevices: () => Promise.resolve([{ serialNumber: 'MADEUPSERIAL' } as USBDevice]) },
+    store: new PhoneStore(),
+    take: (serial) =>
+      reconnect(serial).catch((thrown: Error) => {
+        failed(thrown.message);
+        throw thrown;
+      }),
+    held: () => Promise.resolve(),
+  }).run();
+
+  expect(failed).toHaveBeenCalledWith('the phone MADEUPSERIAL is unplugged, or this site has lost access to it');
+  expect(plain(entries)).toStrictEqual([
+    { level: 'debug', label: 'phone auto-hold', fields: { event: 'opening', phone: '' } },
+    { level: 'warn', label: 'phone connect', fields: { event: 'not found' } },
+    {
+      level: 'debug',
+      label: 'phone auto-hold',
+      fields: { event: 'gave up', why: 'the phone [serial] is unplugged, or this site has lost access to it' },
+    },
+  ]);
+
+  const { error } = entries[1] ?? {};
+
+  expect(error).toMatchObject({ message: 'the phone [serial] is unplugged, or this site has lost access to it' });
+  expect((error as Error).stack, 'which the console prints').not.toContain('MADEUPSERIAL');
 });
 
 test('a phone that gives no product name is called an Android phone, not by its serial', async () => {
@@ -423,9 +459,9 @@ test('a chooser dismissed and a phone held already are news, and a phone in use 
 
   expect(plain(entries)).toStrictEqual([
     { level: 'debug', label: 'phone connect', fields: { event: 'chooser dismissed' } },
-    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone HELD', event: 'already held here' } },
-    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone BUSY', event: 'connecting' } },
-    { level: 'warn', label: 'phone connect', fields: { phone: 'Phone BUSY', event: 'failed', ms: expect.any(Number) } },
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Pixel 8', event: 'already held here' } },
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Pixel 8', event: 'connecting' } },
+    { level: 'warn', label: 'phone connect', fields: { phone: 'Pixel 8', event: 'failed', ms: expect.any(Number) } },
   ]);
   expect(entries.at(-1)?.error).toMatchObject({ message: expect.stringMatching(/^the phone is in use/) });
 });
@@ -446,18 +482,18 @@ test('an unplug is news, and so is closing the phone failing after it, where bef
   await expect(close()).rejects.toBe(refused);
 
   expect(plain(entries).slice(3)).toStrictEqual([
-    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone ABC123', event: 'closing' } },
-    { level: 'warn', label: 'phone connect', fields: { phone: 'Phone ABC123', event: 'close failed' } },
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Pixel 8', event: 'closing' } },
+    { level: 'warn', label: 'phone connect', fields: { phone: 'Pixel 8', event: 'close failed' } },
     {
       level: 'debug',
       label: 'phone connect',
-      fields: { phone: 'Phone ABC123', event: 'unplugged', why: 'the phone was unplugged' },
+      fields: { phone: 'Pixel 8', event: 'unplugged', why: 'the phone was unplugged' },
     },
-    { level: 'debug', label: 'phone connect', fields: { phone: 'Phone ABC123', event: 'closing' } },
+    { level: 'debug', label: 'phone connect', fields: { phone: 'Pixel 8', event: 'closing' } },
     {
       level: 'debug',
       label: 'phone connect',
-      fields: { phone: 'Phone ABC123', event: 'close failed', why: 'the device is gone' },
+      fields: { phone: 'Pixel 8', event: 'close failed', why: 'the device is gone' },
     },
   ]);
 });

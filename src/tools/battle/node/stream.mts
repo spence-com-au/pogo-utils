@@ -9,6 +9,7 @@
  * the latest frame.
  */
 
+import { addressed } from '../../../core/node/adb-cli.mts';
 import { phoneWarn, spawned } from '../../../core/phone-log.mts';
 import { type Image } from '../../../core/png.mts';
 import { said } from '../../../errors.ts';
@@ -22,16 +23,13 @@ import { promisify } from 'node:util';
 /** A process writing H.264 to its stdout, and why it stopped to its stderr. */
 export type Recording = ChildProcess & { stdout: Readable; stderr: Readable };
 
-/** `adb` addressed at one phone, or at the only one plugged in. */
-const adbArgs = (serial: string | undefined, ...args: string[]) => [...(serial ? ['-s', serial] : []), ...args];
-
 /**
  * `screenrecord` writing H.264 to its stdout, for `seconds`. Over the shell protocol, which keeps what it says on
  * stderr out of the video and on the process's own stderr, where `Feed.reason()` hears why a recording ended.
  */
 export function screenrecord(serial: string | undefined, size: Size, seconds = RECORD_LIMIT_S): Recording {
   const command = recordCommand(size, seconds);
-  const recording = spawn('adb', adbArgs(serial, 'shell', ...command), { stdio: ['ignore', 'pipe', 'pipe'] });
+  const recording = spawn('adb', [...addressed(serial), 'shell', ...command], { stdio: ['ignore', 'pipe', 'pipe'] });
   const ended = spawned(command.join(' '));
 
   // Told to the phone log as it ends, or as it fails to start, which `feed` hears of on its own as well.

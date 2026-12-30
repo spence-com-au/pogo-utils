@@ -8,15 +8,26 @@
 
 import { NO_ANSWER, TIMEOUT_MS, type Transport } from '../adb.mts';
 import { holdShell } from '../held-shell.mts';
-import { logged, spawned, timed } from '../phone-log.mts';
+import { hideSerial, logged, spawned, timed } from '../phone-log.mts';
 import { execFile, spawn } from 'node:child_process';
+
+/**
+ * What `adb` is given ahead of a command to reach the phone `serial` names, or the only one attached where it names
+ * none. The phone log is told to hide that serial, or the one `ANDROID_SERIAL` gives in its place, which `adb` names
+ * the phone by where it fails.
+ */
+export function addressed(serial: string | undefined): string[] {
+  hideSerial(serial ?? process.env.ANDROID_SERIAL);
+
+  return serial ? ['-s', serial] : [];
+}
 
 /** `adb args` for the phone `serial` names, or the only one attached where it names none, resolving with its stdout. */
 const run = (serial: string | undefined, args: readonly string[]): Promise<Buffer> =>
   new Promise((resolve, reject) => {
     execFile(
       'adb',
-      [...(serial ? ['-s', serial] : []), ...args],
+      [...addressed(serial), ...args],
       { encoding: 'buffer', maxBuffer: 256 * 1024 * 1024, timeout: TIMEOUT_MS },
       (error, stdout, stderr) => {
         const wrote = stderr.toString().trim();
@@ -43,6 +54,8 @@ async function severalAttached(): Promise<Error> {
   // Up to the tab rather than the first space, which the name a phone advertises over mDNS can hold, as
   // `adb-0A1B2C-d3E4f5 (2)._adb-tls-connect._tcp` does.
   const serials = [...listed.matchAll(/^(.+)\t/gm)].map(([, serial]) => serial);
+
+  serials.forEach(hideSerial);
 
   return new Error(`more than one phone is attached; pass --serial with one of: ${serials.join(', ')}`);
 }
@@ -92,9 +105,8 @@ export function adbCli(serial?: string): Transport {
  * swipe. The state, being no shell command, and the screenshot, being binary, stay a process each.
  */
 export function adbHeld(serial?: string): Transport & { close(): void; unlogged: Transport['shell'] } {
-  const prefix = serial ? ['-s', serial] : [];
   const cli = adbCli(serial);
-  const child = spawn('adb', [...prefix, 'shell'], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn('adb', [...addressed(serial), 'shell'], { stdio: ['pipe', 'pipe', 'pipe'] });
   const ended = spawned('shell');
   let errors = '';
 

@@ -4,7 +4,8 @@
  * a view dump the game's whole screen, and the log is meant to be safe to paste into a public issue. Each entry is a
  * label naming its layer, as `phone shell` or `phone turn`, and a flat object of strings and numbers: DevTools previews
  * an object on one line, and that preview is what is copied out of the console, nested values showing only as
- * `Array(4)` or `{…}`. A failure carries its error beside the object, whole.
+ * `Array(4)` or `{…}`. A failure carries its error beside the object, whole but for a phone's serial number, which
+ * `hideSerial` keeps out of every entry.
  *
  * Nothing is written until an entry point says where to. The page and the battle's Worker write to the console, always:
  * at `debug`, which DevTools keeps under its Verbose level, out of a visitor's way, and a failure at `warn`. A command
@@ -42,6 +43,55 @@ export function loggedAs<E extends Error>(error: E, standIn: Error): E {
 /** What the log tells of `error`: what `loggedAs` stood in for it, or the error itself. */
 const toldOf = (error: unknown): unknown => (error instanceof Error && standIns.get(error)) || error;
 
+/** The serial numbers `hideSerial` was given. */
+const serials = new Set<string>();
+
+/**
+ * Writes `serial` as `[serial]` in every entry from now on, wherever it turns up in one. Called by whatever reaches a
+ * phone by its serial, before it does, so that a failure can still tell the reader which phone it was, in words of the
+ * site's own or in `adb`'s, without whoever words it having the log in mind. None, or a blank one, hides nothing.
+ */
+export function hideSerial(serial: string | undefined): void {
+  if (serial) {
+    serials.add(serial);
+  }
+}
+
+/** `text` with each of `serials` hidden. */
+const hidden = (text: string): string =>
+  [...serials].reduce((left, serial) => left.replaceAll(serial, '[serial]'), text);
+
+/** `fields` with each of `serials` hidden. */
+const hiddenIn = (fields: Fields): Fields =>
+  Object.fromEntries(
+    Object.entries(fields).map(([key, value]) => [key, typeof value === 'string' ? hidden(value) : value]),
+  );
+
+/**
+ * What the log tells of `error` with each of `serials` hidden: in its message, its stack, which opens with the message
+ * and is what the console prints, and each cause under it. The error itself where it holds none, and a copy where it
+ * does, since the one thrown is the reader's. A cause met before, in `above`, is left out rather than gone round again.
+ */
+function hiddenFrom(error: unknown, above: readonly unknown[] = []): unknown {
+  if (!(error instanceof Error)) {
+    return typeof error === 'string' ? hidden(error) : error;
+  }
+
+  if (above.includes(error)) {
+    return undefined;
+  }
+
+  const { name, message, stack = '' } = error;
+  const told = { name, message: hidden(message), stack: hidden(stack) };
+  const cause = hiddenFrom(error.cause, [...above, error]);
+
+  if (told.message === message && told.stack === stack && cause === error.cause) {
+    return error;
+  }
+
+  return Object.assign(new Error(told.message, cause === undefined ? {} : { cause }), told);
+}
+
 /** Has entries written to `next` from now on, or nowhere where it is undefined, as they are until this is called. */
 export function setPhoneLog(next: PhoneLog | undefined): void {
   sink = next;
@@ -49,12 +99,12 @@ export function setPhoneLog(next: PhoneLog | undefined): void {
 
 /** An entry for `layer`, such as `shell` or `turn`, which its label names as `phone shell`. */
 export function phoneDebug(layer: string, fields: Fields = {}): void {
-  sink?.debug(`phone ${layer}`, fields);
+  sink?.debug(`phone ${layer}`, hiddenIn(fields));
 }
 
 /** A failure in `layer`, with the error it failed with. */
 export function phoneWarn(layer: string, fields: Fields, error: unknown): void {
-  sink?.warn(`phone ${layer}`, fields, toldOf(error));
+  sink?.warn(`phone ${layer}`, hiddenIn(fields), hiddenFrom(toldOf(error)));
 }
 
 /**
