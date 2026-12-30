@@ -15,7 +15,7 @@ import { POKEMON_ICONS } from '../generated.js';
 import { useInventory } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
 import { dayOf } from '../notices.js';
-import { defaultStrategy } from '../organise/default-strategy.js';
+import { defaultStrategy, type Inputs } from '../organise/default-strategy.js';
 import { sectionsOf, transferOf, type Group } from '../organise/groups.js';
 import { metaOf } from '../organise/meta.js';
 import {
@@ -43,6 +43,7 @@ import { writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { wornTitles } from '../search/costumes.js';
 import { badgesOf, movesOf } from '../search/detail.js';
+import { remembered } from '../search/kinds.js';
 import { levelText, shownName, sorted, withForm } from '../search/results.js';
 import { bySlices, type Judge } from '../search/stand-in.js';
 import type { SortKey } from '../search/view.js';
@@ -80,19 +81,6 @@ const FEW = 3;
 const ORDER: readonly SortKey[] = (['number', 'cp'] as const).map((by) => ({ by, reversed: false }));
 
 const counted = (count: number) => `${count.toLocaleString(LOCALE)} Pokémon`;
-
-/** `ask` with its answer for each Pokémon kept, since a change of settings asks it of every one of them again. */
-function remembered<T>(ask: (row: Row) => T): (row: Row) => T {
-  const answers = new Map<Row, T>();
-
-  return (row) => {
-    if (!answers.has(row)) {
-      answers.set(row, ask(row));
-    }
-
-    return answers.get(row) as T;
-  };
-}
 
 /** What a Pokémon is beyond its name and its figures, so far as it bears on what to do with it. */
 function wordsOf(row: Row): string {
@@ -323,14 +311,14 @@ function Changes({
   rows,
   data,
   judge,
+  isMeta,
+  tradeValue,
   settings,
   prints,
   onPrints,
-}: {
-  rows: readonly Row[];
+}: Pick<Inputs, 'rows' | 'isMeta' | 'tradeValue' | 'settings'> & {
   data: GameData;
   judge: Judge;
-  settings: Settings;
 
   /** The print of each group that is ticked off, by its key. */
   prints: Done['prints'];
@@ -340,8 +328,6 @@ function Changes({
   const icons = useTable<Icons>(POKEMON_ICONS, 'some Pokémon will show no picture');
   const [folded, setFolded] = useState(true);
   const pictures = useMemo(() => sprites(data, icons), [data, icons]);
-  const isMeta = useMemo(() => remembered(metaOf(data)), [data]);
-  const tradeValue = useMemo(() => remembered(tradeValueOf(judge)), [judge]);
 
   const plan = useMemo(
     () => defaultStrategy({ rows, settings, tags: tagNames, now: Date.now(), isMeta, tradeValue }),
@@ -557,6 +543,11 @@ export default function Organise() {
     [],
   );
 
+  // Kept here rather than in `Changes`, which a change of settings draws afresh, since neither goes by the settings. The
+  // answers go with the export they are of.
+  const isMeta = useMemo(() => data && remembered(metaOf(data)), [data, rows]);
+  const tradeValue = useMemo(() => judge && remembered(tradeValueOf(judge)), [judge]);
+
   // What was ticked off of another export's plan says nothing of this one's.
   const print = useMemo(() => exportPrint(rows ?? []), [rows]);
   const prints = done?.export === print ? done.prints : {};
@@ -574,7 +565,7 @@ export default function Organise() {
         <h1 class="sr">Organise</h1>
       </header>
       <main class="organise" tabIndex={-1}>
-        {rows === null || data === null || judge === null ? (
+        {rows === null || data === null || judge === null || isMeta === null || tradeValue === null ? (
           <NoRows held={rows !== null} to="see what to tag, favourite and trade" button="copy" focus=".organise" />
         ) : (
           <>
@@ -590,6 +581,8 @@ export default function Organise() {
               rows={rows}
               data={data}
               judge={judge}
+              isMeta={isMeta}
+              tradeValue={tradeValue}
               settings={settings}
               prints={prints}
               onPrints={tick}

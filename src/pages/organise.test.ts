@@ -19,6 +19,9 @@ import Organise from './organise.js';
 /** What the page has of the export, which is not here to load. */
 const has = vi.hoisted(() => ({ rows: null as readonly Row[] | null }));
 
+/** Whether a Pokémon is meta-relevant, as the page asks it. */
+const meta = vi.hoisted(() => ({ isMeta: vi.fn<(row: Row) => boolean>(() => false) }));
+
 const dom = vi.hoisted(() => ({
   copyWhenReady: vi.fn(async (text: Promise<string | null>) => (await text) !== null),
   copyText: vi.fn(async () => true),
@@ -34,6 +37,7 @@ vi.mock('./search-hooks.js', async () => {
 });
 
 vi.mock('../dom.js', async (original) => ({ ...(await original<object>()), ...dom }));
+vi.mock('../organise/meta.js', () => ({ metaOf: () => meta.isMeta }));
 vi.mock('../pokedex/tables.js', () => ({ useTable: () => ({}) }));
 
 // Drawing the page again runs its effects, which listen to a document and a window there are none of here.
@@ -145,6 +149,15 @@ test('a cleared tag turns its rule off, and what is ticked under the others stay
   send(box('Tag for Perfect IVs'), { type: 'change', currentTarget: { value: ' Perfect ' } });
   expect(loadSettings().tags.perfect).toBe('Perfect');
   expect(card('Add tags', 'Perfect')).toBeDefined();
+});
+
+test('a change of settings asks nothing again of a Pokémon already asked about', () => {
+  const { box } = opened();
+  const asked = meta.isMeta.mock.calls.length;
+
+  expect(asked).toBeGreaterThan(0);
+  send(box('Tag for Shadow'), { type: 'change', currentTarget: { value: 'Dark' } });
+  expect(meta.isMeta).toHaveBeenCalledTimes(asked);
 });
 
 test('a number to keep is a whole one, or goes back to what it was', () => {
