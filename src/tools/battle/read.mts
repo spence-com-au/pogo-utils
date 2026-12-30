@@ -158,21 +158,26 @@ export async function readBattle(
   const raised = band(image, RAISED, BOTTOM, 3);
   const sighting = unseen();
 
-  // The names share their band with each side's CP, which `speciesNamed` leaves out of a name. Each CP is placed by
-  // where it starts in its line, a line that runs both together holding ours first.
+  // The names share their band with each side's CP, which `speciesNamed` leaves out of a name. A line holding both CPs
+  // runs the sides together, ours first, as in `B Mega MewtwoY CP 7267 A CP 7267 Mega Mewtwo ¥`: the HUD draws our name
+  // before our CP and theirs after theirs, so what is read between the CPs is no part of either. Any other line's name
+  // is placed by its centre, and its CP by where that starts in it.
   for (const line of await read(names.image)) {
-    const found = speciesNamed(line.text, data);
-    const side = across(line, names, image) < 0.5 ? 'own' : 'opponent';
+    const [cp, theirs] = line.text.matchAll(CP);
 
-    if (found) {
-      sighting[side] ??= found;
+    if (cp && theirs) {
+      sighting.own ??= speciesNamed(line.text.slice(0, cp.index), data);
+      sighting.ownCp ??= Number(cp[1]);
+      sighting.opponent ??= speciesNamed(line.text.slice(theirs.index), data);
+      sighting.opponentCp ??= Number(theirs[1]);
+      continue;
     }
 
-    for (const match of line.text.matchAll(CP)) {
-      const at =
-        (names.left + (line.left + (match.index / line.text.length) * line.width) / names.factor) / image.width;
+    sighting[across(line, names, image) < 0.5 ? 'own' : 'opponent'] ??= speciesNamed(line.text, data);
 
-      sighting[at < 0.5 ? 'ownCp' : 'opponentCp'] ??= Number(match[1]);
+    if (cp) {
+      const at = (names.left + (line.left + (cp.index / line.text.length) * line.width) / names.factor) / image.width;
+      sighting[at < 0.5 ? 'ownCp' : 'opponentCp'] ??= Number(cp[1]);
     }
   }
 
