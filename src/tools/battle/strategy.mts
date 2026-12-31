@@ -199,13 +199,25 @@ export function chargedOf(form: Form, moveset?: Moveset): string[] {
 
 /**
  * Every charged move a card has, where the panel the selection screen shows for it held read them all: its two, or its
- * one where the panel shows the second locked, and a Mega's mega move beside them where that was read too, which is
- * neither of the two. One read alone of a card not `locked` is no surer than its species, OCR having missed the other.
+ * one where the panel shows the second locked, and beside them a Mega's mega move, which is neither of the two and
+ * which a Mega always holds, so its row need not have been read. One read alone of a card not `locked` is no surer than
+ * its species, OCR having missed the other.
  */
-export const ownMoves = (data: GameData, { moves }: Card) =>
-  moves && (moves.locked || moves.charged.filter((move) => !isMegaMove(data, move)).length >= MOVES_HELD)
-    ? moves.charged
-    : undefined;
+export function ownMoves(data: GameData, { species, moves }: Card): string[] | undefined {
+  if (!moves) {
+    return undefined;
+  }
+
+  const taught = moves.charged.filter((move) => !isMegaMove(data, move));
+
+  if (!moves.locked && taught.length < MOVES_HELD) {
+    return undefined;
+  }
+
+  const mega = formsOf(data, { species }).flatMap((form) => form.megaMove ?? []);
+
+  return [...new Set([...moves.charged, ...mega])];
+}
 
 /**
  * Every charged move a party card can hold, by name: its own, where all were read, and otherwise every one any form of
