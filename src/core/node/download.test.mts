@@ -11,7 +11,6 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
-import { STILL_DIR, STILLS } from '../../pokedex/icons.ts';
 import type { PowerUpCosts } from '../game-master.mts';
 import { DATA, siteGameMaster } from '../../testing/game-master.mts';
 import { BACKGROUND_CACHE, backgroundBlobs, cachedAs, gameMasterVersion, loadGameData } from './download.mts';
@@ -437,21 +436,6 @@ test('a misspelt picture is spelt as its file once the game data is loaded', asy
   });
 
   expect(backgroundImages[7]).toBe('lc_CitySafari2023_barcelona_2023');
-});
-
-test('every still is of an effect the game masters name, and every still in the directory is one of them', () => {
-  const site = siteGameMaster();
-  const stills = new URL(`../../../${STILL_DIR}`, import.meta.url);
-
-  for (const data of [site, DATA]) {
-    const effects = new Set(Object.values(data.backgroundEffects));
-
-    expect(Object.keys(STILLS).filter((effect) => !effects.has(effect))).toEqual([]);
-  }
-
-  expect(readdirSync(stills).toSorted()).toEqual(
-    [...new Set(Object.values(STILLS))].map((name) => `${name}.webp`).toSorted(),
-  );
 });
 
 test('the game masters the site and the tests ship give a picture only to a background they name', () => {

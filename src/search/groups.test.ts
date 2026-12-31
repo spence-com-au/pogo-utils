@@ -3,8 +3,8 @@
  * card, what the card is called, the order the cards go in, and the picture each is drawn with.
  */
 
-import { ICON_BASE } from '../pokedex/icons.js';
 import { sprites } from '../pokedex/pictures.js';
+import { ICON_BASE } from '../pokemon/pogo-assets.js';
 import { NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys, treeOf } from '../testing/search.js';

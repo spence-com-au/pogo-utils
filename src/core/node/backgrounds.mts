@@ -5,7 +5,7 @@
 
 import { byCodeUnit } from '../../code-unit.ts';
 import { messageOf } from '../../errors.ts';
-import { FETCH_BATCH } from '../../pokedex/icons.ts';
+import { FETCH_BATCH } from '../../pokemon/pogo-assets.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

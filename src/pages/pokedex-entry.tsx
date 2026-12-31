@@ -23,13 +23,14 @@ import {
   type EntryTile,
   type Gender,
 } from '../pokedex/entry-tiles.js';
-import { typeIcon, type Icons } from '../pokedex/icons.js';
+import type { Icons } from '../pokedex/icons.js';
 import { missingOf, type Marks } from '../pokedex/marks.js';
 import { ownedForms, type OwnedForms } from '../pokedex/owned.js';
 import { sprites } from '../pokedex/pictures.js';
 import type { Mode } from '../pokedex/state.js';
 import { colourOf } from '../pokedex/types.js';
 import { regionOf } from '../pokemon/generations.js';
+import { typeIcon } from '../pokemon/pogo-assets.js';
 import { toHash } from '../router.js';
 import { dexFragment, nameFragment } from '../search/query.js';
 import { writeable } from '../search/species.js';
