@@ -6,16 +6,19 @@
 import { h, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { PokedexEntry } from './pokedex-entry.js';
 import PokedexPage from './pokedex.js';
 import { inventoryStore } from '../inventory-store.js';
-import { ENTRIES, HUNTS } from '../pokedex/entries.js';
-import { EXPORT_MARK_KEYS, MARK_KEYS } from '../pokedex/marks.js';
+import { ENTRIES, ENTRY_BY_DEX, HUNTS, type Entry } from '../pokedex/entries.js';
+import { EXPORT_MARK_KEYS, MARK_KEYS, type Marks } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import { readFragment } from '../router.js';
 import { UNSAVED } from '../stored-list.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { ROWS } from '../testing/export.js';
+import { DATA } from '../testing/game-master.mts';
 import { installFakeStorage } from '../testing/storage.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 
 // A press would run the page's, which want a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
@@ -136,6 +139,62 @@ test('the switch of a tile that is not marked by hand says why, until another is
   pick('XXS');
   expect(textOf(dialog, 'refusal')).toBe('');
   expect(switchOf(dialog).one.getAttribute('aria-disabled')).toBe('false');
+});
+
+test('a costume picked has a plain and a shiny tile in place of its form’s, until the form is picked', () => {
+  const pikachu = { ...(ROWS[0] as Row), dex: 25, species: 'Pikachu', form: null, max: null, shiny: false };
+  const marks = Object.fromEntries(HUNTS.map(({ id }) => [id, new Set()])) as unknown as Marks;
+  const said: string[] = [];
+  const dialog = drawn(
+    h(PokedexEntry, {
+      entry: ENTRY_BY_DEX.get(25) as Entry,
+      mode: 'pokemon',
+      icons: {},
+      types: [],
+      data: DATA,
+      rows: [
+        { ...pikachu, costume: ['Fall 2018'], caught: 1 },
+        { ...pikachu, costume: ['Doctor'], caught: 2 },
+      ],
+      madeUp: false,
+      marks,
+      exportMarks: marks,
+      onMark: () => said.push('marked'),
+      refusal: '',
+      onSay: (words) => said.push(words),
+      step() {},
+      first: false,
+      last: false,
+    }),
+  );
+  const own = picks(dialog, 'case');
+  const pick = (words: string) =>
+    press([...dialog.getElementsByTagName('button')].find((one) => one.textContent === words) as Element);
+
+  expect(own.slice(0, 2)).toEqual(['Normal*', 'Shiny, not registered']);
+  expect(own.slice(-2)).toEqual(['Fall 2018', 'Doctor']);
+  expect(picks(dialog, 'form')).toEqual(['Pikachu*']);
+
+  pick('Fall 2018');
+  expect(picks(dialog, 'case')).toEqual(['Normal*', 'Shiny, not registered', 'Fall 2018*', 'Doctor']);
+
+  // Neither is marked by hand, and the plain one is not there for every species.
+  press(switchOf(dialog).one);
+  pick('Shiny, not registered');
+  expect(switchOf(dialog)).toMatchObject({ says: 'Shiny Missing', on: false });
+  press(switchOf(dialog).one);
+  expect(said.filter((words) => words !== '')).toEqual(
+    Array(2).fill('This tile fills in by itself once PGSStats.json has one.'),
+  );
+
+  // Whose shiny is not out.
+  pick('Doctor');
+  expect(picks(dialog, 'case')).toEqual(['Normal*', 'Fall 2018', 'Doctor*']);
+
+  expect(picks(dialog, 'form')).toEqual(['Pikachu']);
+  pick('Pikachu');
+  expect(picks(dialog, 'case')).toEqual(own);
+  expect(picks(dialog, 'form')).toEqual(['Pikachu*']);
 });
 
 test('the Info tab of an entry has what is true of the species, and says what the nearby feed cannot find', () => {

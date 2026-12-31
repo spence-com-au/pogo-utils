@@ -9,9 +9,12 @@
  * Answered for a species and each of its regional variants, which debut and get their shinies apart from one another. A
  * single form that is not in the game, or has no shiny, stays a marker in `pokedex.ts`: PvPoke counts the forms a
  * Pokémon only takes in battle as not released, as Aegislash's Blade Forme, and the checklist leaves them out.
+ *
+ * A costume is answered for its shiny alone, by the checklist, since `pogo_assets` has a shiny picture of nearly every
+ * one, Armored Mewtwo's among them, whether or not the shiny is ever out.
  */
 
-import { type Form } from '../core/game-master.mts';
+import { type CostumeIcon, type Form } from '../core/game-master.mts';
 import { ordinaryIcon } from './pogo-assets.ts';
 import type Pokemon from './pokemon.ts';
 import { regionOf, VARIANT_REGIONS } from './regions.ts';
@@ -23,6 +26,9 @@ import { regionOf, VARIANT_REGIONS } from './regions.ts';
 export interface Availability {
   unreleased: readonly string[];
   shinyless: readonly string[];
+
+  /** The costumes with no shiny out, each by its `CostumeIcon.icon`: Armored Mewtwo's `pm150.fA.icon.png`. */
+  shinylessCostumes: readonly string[];
 }
 
 /** As much of an entry in PvPoke's game master as is read. */
@@ -53,23 +59,28 @@ const IN_GAME: readonly string[] = ['COSMOG', 'COSMOEM'];
 
 const keyOf = (dex: number, region: string | null) => `${dex} ${region ?? ''}`;
 
-/** The species and regional variants with a shiny out by `now`, less any that only a costume, a Mega or a G-Max has. */
-function shiniesOf(checklist: readonly ChecklistShiny[], forms: readonly Artwork[], now: Date): Set<string> {
+/** The species and regional variants with a shiny in `out`, less any that only a costume, a Mega or a G-Max has. */
+function shiniesOf(out: readonly ChecklistShiny[], forms: readonly Artwork[]): Set<string> {
   const plain = new Map(forms.flatMap((form) => (form.costume || form.icon === null ? [] : [[form.icon, form]])));
 
   return new Set(
-    checklist
-      .filter(({ released_date }) => Date.parse(released_date.replaceAll('/', '-')) <= now.getTime())
-      .flatMap(({ dex, aa_fn }) => {
-        const icon = `${aa_fn}.icon.png`;
-        const region = regionOf(plain.get(icon)?.form ?? null);
+    out.flatMap(({ dex, aa_fn }) => {
+      const icon = `${aa_fn}.icon.png`;
+      const region = regionOf(plain.get(icon)?.form ?? null);
 
-        // A species can be on the checklist under a picture no form in the game master has, as Scatterbug is.
-        return plain.has(icon) || icon === ordinaryIcon(dex)
-          ? [keyOf(dex, region === null ? null : (VARIANT_REGIONS[region] ?? null))]
-          : [];
-      }),
+      // A species can be on the checklist under a picture no form in the game master has, as Scatterbug is.
+      return plain.has(icon) || icon === ordinaryIcon(dex)
+        ? [keyOf(dex, region === null ? null : (VARIANT_REGIONS[region] ?? null))]
+        : [];
+    }),
   );
+}
+
+/** The costumes with none of the shinies in `out`. The checklist has Eevee's `cMay_2023` as `cMAY_2023`. */
+function shinylessCostumesOf(out: readonly ChecklistShiny[], costumeIcons: readonly Pick<CostumeIcon, 'icon'>[]) {
+  const shinies = new Set(out.map(({ aa_fn }) => `${aa_fn}.icon.png`.toLowerCase()));
+
+  return costumeIcons.map(({ icon }) => icon).filter((icon) => !shinies.has(icon.toLowerCase()));
 }
 
 /** The species and regional variants PvPoke has any entry for as released. */
@@ -90,11 +101,18 @@ export function availabilityOf(
     pvpoke,
     checklist,
     forms,
-  }: { pvpoke: readonly PvPokeEntry[]; checklist: readonly ChecklistShiny[]; forms: readonly Artwork[] },
+    costumeIcons,
+  }: {
+    pvpoke: readonly PvPokeEntry[];
+    checklist: readonly ChecklistShiny[];
+    forms: readonly Artwork[];
+    costumeIcons: readonly Pick<CostumeIcon, 'icon'>[];
+  },
   now: Date,
 ): Availability {
+  const out = checklist.filter(({ released_date }) => Date.parse(released_date.replaceAll('/', '-')) <= now.getTime());
   const released = releasedOf(pvpoke);
-  const shinies = shiniesOf(checklist, forms, now);
+  const shinies = shiniesOf(out, forms);
   const unreleased: string[] = [];
   const shinyless: string[] = [];
 
@@ -109,14 +127,18 @@ export function availabilityOf(
     (released.has(key) || IN_GAME.includes(name) ? shinyless : unreleased).push(name);
   }
 
-  return { unreleased, shinyless };
+  return { unreleased, shinyless, shinylessCostumes: shinylessCostumesOf(out, costumeIcons) };
 }
 
 /**
  * What `next` takes back: each Pokémon `previous` had in the game that it does not, and each with a shiny that it says
- * has none. The game does neither, so any at all is a list that has gone wrong or changed its layout.
+ * has none. The game does neither, so any at all is a list that has gone wrong or changed its layout. Costumes are left
+ * out, since a new one is often in the game before its shiny and nothing here tells the two apart.
  */
-export function withdrawn(previous: Availability, next: Availability): string[] {
+export function withdrawn(
+  previous: Omit<Availability, 'shinylessCostumes'>,
+  next: Omit<Availability, 'shinylessCostumes'>,
+): string[] {
   const shinyless = [...previous.unreleased, ...previous.shinyless];
 
   return [

@@ -1,6 +1,6 @@
 /**
- * Writes `src/pokemon/availability.json`, the Pokémon not yet in Pokémon GO and those in it without a shiny, which
- * `src/pokemon/pokedex.ts` reads. `src/pokemon/availability.mts` says which lists they come from.
+ * Writes `src/pokemon/availability.json`, the Pokémon not yet in Pokémon GO and those in it, and the costumes, without
+ * a shiny, which `src/pokemon/pokedex.ts` reads. `src/pokemon/availability.mts` says which lists they come from.
  *
  * In `src/` rather than `data/` because the bundle inlines it, as it does the two files `vend-game-master.mts` writes
  * there for the Search page.
@@ -44,9 +44,9 @@ const [{ pokemon: pvpoke }, checklist] = (await Promise.all([fetchJson(PVPOKE), 
   { pokemon: PvPokeEntry[] },
   ChecklistShiny[],
 ];
-const { forms } = JSON.parse(readFileSync(GAME_MASTER, 'utf8')) as GameData;
+const { forms, costumeIcons } = JSON.parse(readFileSync(GAME_MASTER, 'utf8')) as GameData;
 const previous = JSON.parse(readFileSync(AVAILABILITY, 'utf8')) as Availability;
-const next = availabilityOf(POKEMON, { pvpoke, checklist, forms }, new Date());
+const next = availabilityOf(POKEMON, { pvpoke, checklist, forms, costumeIcons }, new Date());
 const lost = withdrawn(previous, next);
 
 if (lost.length > 0) {
@@ -61,5 +61,6 @@ const options = await prettier.resolveConfig(AVAILABILITY);
 writeFileSync(AVAILABILITY, await prettier.format(JSON.stringify(next), { ...options, filepath: AVAILABILITY }));
 
 console.error(
-  `${AVAILABILITY}: ${next.unreleased.length} not in the game and ${next.shinyless.length} without a shiny`,
+  `${AVAILABILITY}: ${next.unreleased.length} not in the game, and ${next.shinyless.length} and ` +
+    `${next.shinylessCostumes.length} costumes without a shiny`,
 );
