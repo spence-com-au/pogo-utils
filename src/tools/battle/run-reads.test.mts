@@ -24,6 +24,7 @@ import {
   type Scene,
   scripted,
   SELECTION,
+  sneaking,
   ULTRA,
   unnamed,
   withSpecies,
@@ -54,6 +55,41 @@ test('touches nothing and holds our energy through the opponent’s charged move
   expect(new Set(told.filter(({ screen }) => screen === 'playing').map(({ energy }) => energy))).toEqual(
     new Set([fought]),
   );
+});
+
+/**
+ * The opponent's charged move takes our Giratina from 76% to 8%, its last frames drawing the bars with the HUD still
+ * hidden, as X-Scissor's did on our Kyogre in a ranked run, where Surf was held on the HP from before it.
+ */
+test('decides on our HP from after the opponent’s charged move, from the fight’s first frame back', async () => {
+  const { scenes, ours } = sneaking([76], { lasts: { ms: 2000, to: 'won' } });
+  const hidden = painted(ours(8), [90, 150, 220], [0, 0, 1, 0.3], [0, 1.7, 1, 760 / 360]);
+  const { phone, clock, visits } = scripted(
+    {
+      ...scenes,
+      fight: { frame: ours(76), lasts: { ms: 2000, to: 'hidden' } },
+      hidden: { frame: hidden, lasts: { ms: 500, to: 'back' } },
+      back: { frame: ours(8), lasts: { ms: 1000, to: 'won' } },
+    },
+    'training',
+  );
+  const told: { at: number; hp: number }[] = [];
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, {
+    ...recorder(),
+    status: ({ fight }) => {
+      if (fight?.own.hp != null) {
+        told.push({ at: clock.now(), hp: Math.round(fight.own.hp * 100) });
+      }
+    },
+  });
+
+  const [back = Infinity, won = Infinity] = ['back', 'won'].map((name) => visits.find((v) => v.scene === name)?.at);
+  const hps = (from: number, to: number) => new Set(told.filter(({ at }) => at >= from && at < to).map(({ hp }) => hp));
+
+  expect(recognise(hidden)).toBe('other');
+  expect(hps(0, back)).toEqual(new Set([76]));
+  expect(hps(back, won)).toEqual(new Set([8]));
 });
 
 /**

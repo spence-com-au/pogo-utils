@@ -315,6 +315,34 @@ test('a jump read again off the same frame does not stand', () => {
   expect(steady.health).toEqual({ own: 0.8, opponent: 0.9 });
 });
 
+test('a jump glimpsed as a charged move ends stands on the fight’s first frame to read it again', () => {
+  // As read at 798.9s of a ranked run: our Kyogre's bar at 6% on the last frames of X-Scissor, and at 4% on the first
+  // of the fight, 38% before it.
+  const steady = new Steady();
+  const last = frame();
+
+  steady.read(frame(), { own: 0.38, opponent: 0.03 });
+  steady.glimpse(last, { own: 0.06, opponent: null });
+  expect(steady.health, 'glimpsed').toEqual({ own: 0.38, opponent: 0.03 });
+
+  steady.read(last, { own: 0.06, opponent: null });
+  expect(steady.health, 'read again off the same frame').toEqual({ own: 0.38, opponent: 0.03 });
+
+  steady.read(frame(), { own: 0.04, opponent: 0.03 });
+  expect(steady.health).toEqual({ own: 0.04, opponent: 0.03 });
+});
+
+test('a misread glimpsed as a charged move plays never stands', () => {
+  const steady = new Steady();
+
+  steady.read(frame(), { own: 0.8, opponent: 0.9 });
+  steady.glimpse(frame(), { own: 0.1, opponent: 0.8 });
+  steady.glimpse(frame(), { own: 0.1, opponent: 0.8 });
+  steady.read(frame(), { own: 0.79, opponent: 0.9 });
+
+  expect(steady.health).toEqual({ own: 0.79, opponent: 0.9 });
+});
+
 test('a jump of theirs to our HP, read where ours goes unread, is our bar and never stands', () => {
   // As read at 759.844s of the kept run `2026-11-04-debuff-switch-6`: our Kyogre's bar at 36%, carried by the camera
   // to where Metagross's starts with Metagross's off the screen, twice in a row.

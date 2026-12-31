@@ -763,6 +763,10 @@ export async function run(
       continue;
     }
 
+    if (battling && !battle.player.minigame) {
+      battle.steady.glimpse(frame, reads.readHealth(frame));
+    }
+
     battle.player.next(frameKind, clock.now());
     battle.energy.pause();
     battle.energy.stood();
