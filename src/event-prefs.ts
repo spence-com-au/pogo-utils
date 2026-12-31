@@ -1,7 +1,8 @@
 /**
- * The events page's saved choices, in `localStorage` and never the DOM. The distinction the design turns on is that
+ * The Events page's saved choices, in `localStorage` and never the DOM. The distinction the design turns on is that
  * absent is not empty: a key never written means a first visit, where one holding an empty list means a reader who
- * cleared everything. `src/pages/events.tsx` holds the live `prefs` object and re-renders when one changes.
+ * cleared everything. `EventStore` in `src/event-store.ts` holds the one live `Prefs` object, which the Events page and
+ * the top bar both write through, and tells them when it changes.
  */
 
 import RECURRING_TYPES from './recurring-types.js';
