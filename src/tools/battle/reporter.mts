@@ -36,7 +36,7 @@ export interface Fight {
   /** The opponent's energy as counted off our bar, and the fast move it is counted by, where it can be counted. */
   energy?: { energy: number; fast: string };
 
-  /** Our energy as counted off the fight's time, and the fast move its card was read with, where it can be counted. */
+  /** Our energy as read off the charged moves' buttons, and our fast move, where that was read off its card. */
   ourEnergy?: { energy: number; fast: string };
 }
 
