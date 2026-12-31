@@ -204,7 +204,7 @@ test('stops swiping for a button about to light that is not the one chosen', asy
 
 /**
  * From 33 a Geomancy that reads as 43 lights neither button, Close Combat costing 45: the swipes begin again for the
- * next, well before the 0.3s past when the light was due that a button drawn late is given.
+ * next, well before the 1s past when the light was due that a late one is given.
  */
 test('swipes on once the fast move waited on has landed and lit nothing', async () => {
   const fought = await fightThen(
@@ -219,6 +219,24 @@ test('swipes on once the fast move waited on has landed and lit nothing', async 
   expect(Math.max(...swipesAt('filling', fought)), 'waited on').toBeLessThan(900);
   expect(Math.min(...swipesAt('short', fought)), 'until it is surely drawn').toBeGreaterThan(100);
   expect(Math.min(...swipesAt('short', fought)), 'and no longer').toBeLessThan(350);
+});
+
+/**
+ * From 39 the next Geomancy lights both buttons 1.5s on, but it can land up to 0.9s late, and a swipe before it does
+ * begins another, which the throw waits out. Where nothing lights by 1s past that, the swipes begin again.
+ */
+test('waits a second for a button that is late to light, and no longer', async () => {
+  const fought = await fightThen(
+    {
+      next: { frame: filled(26), lasts: { ms: 1500, to: 'filling' } },
+      filling: { frame: filled(39), lasts: { ms: 4000, to: 'won' } },
+    },
+    { mode: GBL },
+  );
+  const late = swipesAt('filling', fought).filter((at) => at > 900);
+
+  expect(Math.min(...late)).toBeGreaterThan(2400);
+  expect(Math.min(...late)).toBeLessThan(2750);
 });
 
 /**
