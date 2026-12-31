@@ -69,7 +69,7 @@ import {
   type State,
 } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
-import { emptyTree, update, type Node } from './tree.js';
+import { arranged, emptyTree, update, type Node } from './tree.js';
 import { emptyView, writeTail, type View } from './view.js';
 
 let storage: FakeStorage;
@@ -493,9 +493,7 @@ test('two filters referred to are two pills, copy as both searches typed out, an
   expect(copied('filter(Apex) & filter(Nundo)')).not.toBeNull();
 
   // The pills stay references in the box and in the link, and are written out only for the game.
-  const { typed: kept } = compose({ tree: both, optimise: false });
-
-  expect(kept).toBe('filter(Apex) & filter(Nundo)');
+  expect(arranged(both)).toBe('filter(Apex) & filter(Nundo)');
   expect(fromFragment(toFragment({ ...emptyState(), tree: both })).tree).toEqual(both);
 
   for (const search of ['filter(Nundo)', 'filter(Apex)', 'filter(Tradeable) & shiny']) {
@@ -513,13 +511,11 @@ function builtInTreeOf(search: string) {
   const text = search.replace(/filter\(([^)]+)\)/gu, (_, label: string) => {
     const builtIn = BUILT_IN_FILTERS.find((one) => one.label === label);
 
-    return `(${toTyped(builtIn ? builtInTree(builtIn) : treeOf(''))})`;
+    return `(${arranged(builtIn ? builtInTree(builtIn) : treeOf(''))})`;
   });
 
   return treeOf(text);
 }
-
-const toTyped = (tree: Node) => compose({ tree, optimise: false }).typed;
 
 test('a filter ruled out is its search ruled out, as a bracketed group is', () => {
   expect(copied('!filter(Nundo)')).toBe(copied('!(0attack & 0defense & 0hp)'));
@@ -800,7 +796,7 @@ const laidOut = (typed: string, theirs: readonly OwnFilter[] = [], chosen?: View
   viewIn(page(typed, chosen), views(theirs));
 
 /** What the box says of a page, its view tail with it. */
-const boxed = ({ tree, said }: Boxed) => [toTyped(tree), writeTail(said)].filter((part) => part !== '').join(' ');
+const boxed = ({ tree, said }: Boxed) => [arranged(tree), writeTail(said)].filter((part) => part !== '').join(' ');
 
 /** One of the reader's filters, saved from a search as it is typed, its view tail with it. */
 const viewed = (label: string, typed: string): OwnFilter => ({ label, fragment: toFragment(page(typed)) });
@@ -958,9 +954,7 @@ test('a built-in pressed is one filter(…) pill naming it, which copies as its 
     const reference = referenceTo(builtIn, []);
 
     expect(reference, builtIn.label).toEqual(treeOf(`filter(${builtIn.label})`));
-    expect(compose({ tree: expanded(reference ?? treeOf('')), optimise: false }).typed, builtIn.label).toBe(
-      toTyped(builtInTree(builtIn)),
-    );
+    expect(arranged(expanded(reference ?? treeOf(''))), builtIn.label).toBe(arranged(builtInTree(builtIn)));
   }
 });
 

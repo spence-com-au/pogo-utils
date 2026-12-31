@@ -33,7 +33,7 @@
  */
 
 import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
-import { expanded, FILTER, isReference, lookup, unknown, type Lookup } from './filters.js';
+import { expanded, FILTER, lookup, unknown, type Lookup } from './filters.js';
 import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
 import { type AtomLeaf, group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -152,12 +152,6 @@ export interface Mishandled {
 export interface Written {
   /** Each a comma-separated list of alternatives, for the page to join with `&`. */
   clauses: readonly string[];
-
-  /**
-   * The same clauses with each atom as the reader typed it, `iv(45)` say, where `clauses` has the game's term for the
-   * ones it can write, `4*`.
-   */
-  typed: readonly string[];
 
   /** Why nothing came back, in words for the reader under the box rather than for a log. */
   error: string | null;
@@ -319,9 +313,6 @@ function flipped(leaf: Leaf): Leaf[] | null {
 
   return start < 0 || end < 0 || (start === 0 && end === last) ? null : around(rows, start, end);
 }
-
-/** Whether `rewrite` turns any ruled-out IV span in the tree into the spans left over. */
-const flips = (node: Node): boolean => (isGroup(node) ? node.parts.some(flips) : flipped(node) !== null);
 
 function rewrite(node: Node): Node {
   if (!isGroup(node)) {
@@ -866,9 +857,9 @@ export function readsAsSpecies(node: Node, filters: Lookup = lookup()): boolean 
 
 /**
  * Whether a query can be written at all, inside `CLAUSES` and `PILLS` once rewritten: what `layout.js` lets into the
- * box. Measured on both trees `clausesOf` writes and refuses over, the one the reader arranged and the one the game is
- * sent. A `filter(…)` is one pill in the first and the search it holds in the second, so a wide one can take only the
- * second past them.
+ * box. Measured on both trees `clausesOf` refuses over, the one the reader arranged and the one the game is sent. A
+ * `filter(…)` is one pill in the first and the search it holds in the second, so a wide one can take only the second
+ * past them.
  */
 export const fits = (node: Node, filters: Lookup = lookup()): boolean =>
   [node, inGameTerms(node, filters)].every((tree) => !tooLong(fitted(tree).tree));
@@ -905,33 +896,28 @@ function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
  */
 export function clausesOf(node: Node, filters: Lookup = lookup()): Written {
   /*
-   * An atom the game has a term for is written as that term in `clauses` and as typed in `typed`. Any other atom
-   * (`costume(…)`, `attack(14)`) flows through both as its own text — `costume(gofest 2026)` becomes one clause of
-   * itself. Such a string is not sendable to Pokémon GO: `localOnly` names each of those atoms once, and the page
-   * disables the Copy affordance while leaving Save alone — a local-only search is still worth keeping.
+   * An atom the game has a term for is written as that term. Any other atom (`costume(…)`, `attack(14)`) is written as
+   * its own text — `costume(gofest 2026)` becomes one clause of itself. Such a string is not sendable to Pokémon GO:
+   * `localOnly` names each of those atoms once, and the page disables the Copy affordance while leaving Save alone — a
+   * local-only search is still worth keeping.
    *
-   * A `filter(…)` stays itself in `typed`, being the pill the reader placed, and is what the filter holds in `clauses`.
-   * So the atoms counted are the ones it holds as well, and a reference to a filter this browser does not hold is
-   * named in `unknown`, which turns Copy off as `localOnly` does.
+   * A `filter(…)` is written as what the filter holds. So the atoms counted are the ones it holds as well, and a
+   * reference to a filter this browser does not hold is named in `unknown`, which turns Copy off as `localOnly` does.
    */
   const resolved = expanded(node, filters);
   const atoms = atomsIn(resolved).filter((leaf) => leaf.name !== FILTER);
   const local = atoms.filter((leaf) => nativeOf(leaf) === null);
   const localOnly = [...new Set(local.map((leaf) => written({ ...leaf, negated: false })))];
   const missing = unknown(resolved);
-  const refers = atomsIn(node).some(isReference);
-
-  const kept = spreadOut(node);
 
   // The game's clauses come from the tree with its terms written in, so a term that now repeats one beside it is
   // tidied as any would be: `iv(45)` next to a `4*` the reader typed is one alternative. The box keeps a ruled-out IV
   // span as the reader placed it, and the game is sent the spans left over.
-  const game = local.length === atoms.length && !refers && !flips(resolved) ? kept : spreadOut(rewrite(resolved));
+  const game = fits(node, filters) ? spreadOut(rewrite(resolved)) : null;
 
-  if (kept === null || game === null) {
+  if (game === null) {
     return {
       clauses: [],
-      typed: [],
       error: 'This search is too long for the game. Use fewer brackets',
       mishandled: [],
       localOnly,
@@ -941,7 +927,6 @@ export function clausesOf(node: Node, filters: Lookup = lookup()): Written {
 
   return {
     clauses: game.map((leaves) => leaves.map(written).join(',')),
-    typed: kept.map((leaves) => leaves.map(written).join(',')),
     error: null,
     mishandled: [...mishandling(game), ...swallowed(game), ...inert(game)],
     localOnly,

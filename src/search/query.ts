@@ -53,17 +53,15 @@ export const emptyState = (): State => ({ tree: emptyTree(), optimise: false, sa
  * The game takes the spaces as nothing, `249-250 & shadow,purified & research` having been typed into it as it stands.
  * *Compact* writes them tight, being the toggle that spends no character it can do without.
  *
- * `tight` is the same clauses written tight whatever the toggle, the length *Compact* has to beat for its rewrite to
- * be worth showing (`optimise.js`). `typed` is them spaced with each atom as typed, where `query` writes the game's
- * term for one that has it.
+ * `tight` is the same clauses written tight whatever the toggle, the length *Compact* has to beat for its rewrite to be
+ * worth showing (`optimise.js`).
  */
 export function compose(state: Search, filters: Lookup = lookup()) {
-  const { clauses, typed, error, mishandled, localOnly, unknown } = clausesOf(state.tree, filters);
+  const { clauses, error, mishandled, localOnly, unknown } = clausesOf(state.tree, filters);
   const tight = clauses.join('&');
 
   return {
     query: state.optimise ? tight : clauses.join(' & '),
-    typed: typed.join(' & '),
     tight,
     clauses: clauses.length,
     error,

@@ -21,7 +21,7 @@ import { current } from './optimise.js';
 import { read } from './parse.js';
 import { FILTER } from './filters.js';
 import { copiesAs, emptyState, fromFragment, toFragment } from './query.js';
-import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
+import { arranged, group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 
 /** What the named atom answers of one row for a value as typed. */
 function judged(name: string, value: string, row: Row) {
@@ -852,7 +852,7 @@ test('`tag(…)` copies as `#`, and the box and a link keep the atom as typed', 
   const state = { ...emptyState(), tree };
 
   expect(current(state)).toMatchObject({ query: 'shiny & !#Keepers', localOnly: [] });
-  expect(clausesOf(tree).typed).toEqual(['shiny', '!tag(Keepers)']);
+  expect(arranged(tree)).toBe('shiny & !tag(Keepers)');
   expect(fromFragment(toFragment(state)).tree).toEqual(tree);
 });
 
@@ -1886,6 +1886,6 @@ test('a quoted value is kept with its quotes, and reads back through a link', ()
   const tree = treeOf('form("A") & !costume( "Holiday 2016" )');
 
   expect(leafText(onlyLeaf('form("A")'))).toBe('form("A")');
-  expect(clausesOf(tree).typed).toEqual(['form("A")', '!costume("Holiday 2016")']);
+  expect(arranged(tree)).toBe('form("A") & !costume("Holiday 2016")');
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
 });
