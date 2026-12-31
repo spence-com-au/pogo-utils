@@ -233,6 +233,12 @@ function Thumb({ src }: { src: string }) {
 }
 
 /**
+ * How many events a view shows, the figure its count line leads with. One string, so that a screen reader reads out the
+ * noun with a number that changes.
+ */
+const EventCount = ({ of }: { of: number }) => <b>{`${of} event${of === 1 ? '' : 's'}`}</b>;
+
+/**
  * An event's row in the calendar or its bar on the tracks: a link to its source page, taking the `opening` handlers a
  * card's link takes, or a `<span>` for an event whose link `webLink` dropped — the reason the cards view leaves its
  * overlay out. An `<a>` with no `href` would still be drawn as something to click, yet take no focus and open nothing.
@@ -1178,16 +1184,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
        */
       count: (
         <>
-          {shown ? `${shown} event${shown === 1 ? '' : 's'}` : 'No events to show'}
-          {counts.active > 0 && (
-            <>
-              {' · '}
-              {counts.active} happening now
-            </>
-          )}
+          {shown ? <EventCount of={shown} /> : 'No events to show'}
+          {counts.active > 0 && ` · ${counts.active} happening now`}
           {dismissedCount > 0 && (
             <>
-              {' · '}
+              {' '}
               <button
                 type="button"
                 aria-pressed={filteringDismissed}
@@ -1310,7 +1311,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
     return {
       draws,
-      count: `${monthFmt.format(month)} · ${inMonth} event${inMonth === 1 ? '' : 's'}`,
+      count: (
+        <>
+          {monthFmt.format(month)} · <EventCount of={inMonth} />
+        </>
+      ),
       body: (
         <>
           <div class="calbar">
@@ -1507,10 +1512,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         TRACKS.some(({ type }) => type === ev.eventType) &&
         overlaps(windowOf(ev), rangeStartMs, rangeStartMs + TRACK_MAX_DAYS * DAY_MS),
 
-      count: [
-        shown ? `${shown} event${shown === 1 ? '' : 's'}` : 'No events to show',
-        ...(inCards ? [`${inCards} ${shown ? 'more ' : ''}in Cards`] : []),
-      ].join(' · '),
+      count: (
+        <>
+          {shown ? <EventCount of={shown} /> : 'No events to show'}
+          {inCards > 0 && ` · ${inCards} ${shown ? 'more ' : ''}in Cards`}
+        </>
+      ),
       body: (
         <div class="tracks">
           <div class="tracks-dates" ref={datesRef} tabIndex={-1} onScroll={scrollTogether}>
