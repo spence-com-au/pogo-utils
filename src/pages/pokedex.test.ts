@@ -169,7 +169,7 @@ test('the switch of a tile that takes no mark says why, until another is picked'
   expect(switchOf(dialog).one.getAttribute('aria-disabled')).toBe('false');
 });
 
-test('a costume picked has a plain and a shiny tile in place of its form’s, until the form is picked', () => {
+test('a costume picked has a plain and a shiny tile in place of its form’s, until it is taken off', () => {
   const pikachu = { ...(ROWS[0] as Row), dex: 25, species: 'Pikachu', form: null, max: null, shiny: false };
   const said: string[] = [];
   const dialog = drawn(
@@ -219,10 +219,14 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
   pick('Doctor');
   expect(picks(dialog, 'case')).toEqual(['Normal*', 'Fall 2018', 'Doctor*']);
 
-  expect(picks(dialog, 'form')).toEqual(['Pikachu']);
-  pick('Pikachu');
-  expect(picks(dialog, 'case')).toEqual(own);
-  expect(picks(dialog, 'form')).toEqual(['Pikachu*']);
+  // Pressing it again takes it off, and so does picking the form.
+  for (const words of ['Doctor', 'Pikachu']) {
+    expect(picks(dialog, 'form')).toEqual(['Pikachu']);
+    pick(words);
+    expect(picks(dialog, 'case')).toEqual(own);
+    expect(picks(dialog, 'form')).toEqual(['Pikachu*']);
+    pick('Doctor');
+  }
 });
 
 test('the Info tab of an entry has what is true of the species, and says what the nearby feed cannot find', () => {
