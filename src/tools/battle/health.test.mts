@@ -43,6 +43,9 @@ test.each([
   // Our bar swept up the screen, the left end of its fill's bottom row blurred pale, which split the fill into strips
   // too thin to read and left the foliage between the letters above it read as it at 3%.
   ['other-pixel8-xerneas-sweep', 0.43, 0.22],
+
+  // Our bar 2 pixels wide and washed out, of which `fillOf` takes one pixel for red.
+  ['battle-pixel11-sliver', 0.04, 0.39],
 ])('%s: %f of ours left and %f of theirs', (name, own, opponent) => {
   const health = read(name);
 
