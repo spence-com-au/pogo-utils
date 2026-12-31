@@ -59,8 +59,8 @@ export interface Display {
 
   /**
    * The Mega Evolution or Primal Reversion it took last, by the number a Mega's `tempEvolution` gives it, 0 for none.
-   * The game leaves it set after the Mega Evolution ends: the user's export holds 81 Pokémon with one, a Beedrill's
-   * from 2020 among them, and only the one its `account.tempEvolvedPokemonId` names was still Mega Evolved.
+   * The game leaves it set after the Mega Evolution ends: the user's export holds 81 Pokémon with one, including one
+   * that ended years before, and only the one its `account.tempEvolvedPokemonId` names was still Mega Evolved.
    */
   currentTempEvolution: number;
 
@@ -83,9 +83,9 @@ export interface Mon {
 
   /**
    * The CP multiplier, in two parts: `additionalCpMultiplier` is what powering the Pokémon up has added, 0 for one
-   * never powered up, and `cpMultiplier` is the rest. The level is the two together — the export stores a Pokémon the
-   * user has tagged `Level 50` at `cpMultiplier` 0.597 (level 20 on its own) with the rest in `additionalCpMultiplier`,
-   * and its CP comes out right only on the sum.
+   * never powered up, and `cpMultiplier` is the rest. The level is the two together: one powered up from level 20 to 50
+   * keeps level 20's `cpMultiplier`, 0.5974, with the rest in `additionalCpMultiplier`, and its CP comes out right only
+   * on the sum.
    */
   cpMultiplier: number;
   additionalCpMultiplier: number;
@@ -93,11 +93,11 @@ export interface Mon {
   /**
    * The IVs, with what Hyper Training has added already in them. The export also lists those points on their own,
    * under a `bonusStatLevel` this does not read: `bonusIndividualAttack`, `bonusIndividualDefense` and
-   * `bonusIndividualStamina`, as the protocol package's `PokemonBonusStatLevelProto` names them. The user's export of
-   * 2 December 2026 carries it on 439 Pokémon, all zero but a Rayquaza's Defence of 3, and that Rayquaza's IVs read
-   * 15/15/15. A training raises a stat one point a task, to 15 at most, and cannot start on a Pokémon whose three are
-   * all 15, so the Rayquaza's Defence was 12 and the 15 is the trained one. Its CP bears that out: 3835 at level 40 in
-   * the export of 11 December 2026, which is what 15/15/15 gives, where 15/12/15 would give 3804 (#1481).
+   * `bonusIndividualStamina`, as the protocol package's `PokemonBonusStatLevelProto` names them. The user's export
+   * carries it on 439 Pokémon, all zero but on one, which has points in a single stat and IVs that are all 15. A
+   * training raises a stat one point a task, to 15 at most, and cannot start on a Pokémon whose three are all 15, so
+   * that stat was lower and its 15 is the trained one. Its CP bears that out: it is what three IVs of 15 give at its
+   * level, and more than they would give without the points (#1481).
    */
   individualAttack: number;
   individualDefense: number;
@@ -140,17 +140,16 @@ export interface Mon {
 
   /**
    * The Max moves it has unlocked, each by its kind and level 1 to 3, in no particular order, and empty for a Pokémon
-   * that cannot Dynamax. Bread is Niantic's name for Dynamax. Two of the user's: an Eternatus with its attack at 3
-   * carries `[{ moveType: 1, moveLevel: 3 }]` and nothing else, and a Blissey with its attack at 1 and the other two at
-   * 3 lists types 1, 3 and 2 in that order.
+   * that cannot Dynamax. Bread is Niantic's name for Dynamax. One with its attack alone unlocked lists nothing else, as
+   * `[{ moveType: 1, moveLevel: 2 }]`, and one with all three can list types 1, 3 and 2 in that order.
    */
   breadMoves: readonly BreadMove[];
 
   /**
    * Whether it is in Hyper Training now, which is what the game's `hypertraining` search finds. The protocol package's
    * `PokemonProto` names it `is_actively_training`, and the account's `activeTrainingPokemon` is its list of the
-   * Pokémon in training by id. Neither has been seen marking one: in the user's export of 2 December 2026 all 13,385
-   * Pokémon are false and the list is empty, and starting a training takes a Bottle Cap.
+   * Pokémon in training by id. Neither has been seen marking one: in the user's export all 13,385 Pokémon are false and
+   * the list is empty, and starting a training takes a Bottle Cap.
    */
   isActivelyTraining: boolean;
 
@@ -199,9 +198,10 @@ export interface Mon {
 
   /**
    * The CP and the `additionalCpMultiplier` a Best Buddy has without its boost, filled in on the buddy alone while it
-   * is out, and 0 on the rest. Out as the buddy, the user's Best Buddy Dialga at 40 read `cp` 4071 and an
-   * `additionalCpMultiplier` that puts it at 41, beside a `preBoostedCp` of 4020 and a
-   * `preBoostedAdditionalCpMultiplier` that puts it at 40, and no other of its 13,491 Pokémon had either field set.
+   * is out, and 0 on the rest. A Dragonite at 30 with IVs of 15/15/15, out as the buddy, would read `cp` 3305 and an
+   * `additionalCpMultiplier` that puts it at 31, beside a `preBoostedCp` of 3251 and a
+   * `preBoostedAdditionalCpMultiplier` that puts it at 30. Of the 13,491 Pokémon in the user's export with a Best Buddy
+   * out, no other had either field set.
    */
   preBoostedCp?: number;
   preBoostedAdditionalCpMultiplier?: number;
@@ -217,9 +217,9 @@ export interface Mon {
 
   /**
    * How many half levels it has been raised by, one for each power-up. That is more than the reader's own power-ups: in
-   * the user's export of 29 December 2026 it is exactly the half levels `additionalCpMultiplier` adds on 410 of the 413
-   * Pokémon with any, among them all 19 purified ones, which purifying raises to level 25. The other three were traded,
-   * and count a few more, from before the trade.
+   * the user's export it is exactly the half levels `additionalCpMultiplier` adds on 410 of the 413 Pokémon with any,
+   * among them all 19 purified ones, which purifying raises to level 25. The other three were traded, and count a few
+   * more, from before the trade.
    */
   numUpgrades?: number;
 
@@ -623,8 +623,8 @@ export interface Row {
 
   /**
    * The one level the export gives its Mega Evolution, however many Megas `megaEvolved` holds, and null for none: the
-   * user's export of 11 December 2026 gives none on 59 of its 171 Pokémon that have been Mega Evolved, every one a
-   * Raichu, Charizard or Mewtwo, the species with a Mega X and Y.
+   * user's export gives none on 59 of its 171 Pokémon that have been Mega Evolved, every one a Raichu, Charizard or
+   * Mewtwo, the species with a Mega X and Y.
    */
   megaLevel: number | null;
 
@@ -786,8 +786,8 @@ function resolveForm(data: GameData, mon: Mon, display: Display): Resolved {
 /**
  * The size in-game search finds: the height band, over the `size` enum the export records. The two disagreed on one
  * Pokémon of the 9,626 in a real export that carried an enum, the one on a band's edge, and the game went by the
- * height: a Pikachu recorded XXL (`size` 5) at XL's ceiling of 0.6 m is among the 387 `xl` finds and not the 69 `xxl`
- * does (checked in the game on 2026-12-11, #1606). The middle band is `average`.
+ * height: recorded XXL (`size` 5) at the ceiling of its species' XL, it is among the 387 `xl` finds and not the 69
+ * `xxl` does (checked in the game on 2026-12-11, #1606). The middle band is `average`.
  *
  * Where no band holds the height — a form with no bounds, as the Minior Meteor forms have none, a height outside them
  * or a species the game master lacks — the enum, 1 to 5, stands in, and 0, which the export writes for a Pokémon caught
@@ -968,8 +968,8 @@ function rowOf(
   // `preBoostedCp` says whether the export filled the pre-boosted fields in, as a CP is never 0, where a Best Buddy
   // never powered up could carry a `preBoostedAdditionalCpMultiplier` of 0 either way. The fields are trusted only
   // where they fit a boost that is still on: a Best Buddy, one level below the level `additionalCpMultiplier` gives.
-  // The game clears them once the Best Buddy is swapped out, as far as the exports show: the user's Best Buddy Dialga,
-  // out for 1,275 km before, read 0 in both while swapped out from 2 to 10 December 2026 (#1598).
+  // The game clears them once the Best Buddy is swapped out, as far as the exports show: one that had been out for long
+  // before read 0 in both while it was swapped out (#1598).
   const preBoosted =
     (mon.preBoostedCp ?? 0) > 0 && display.pokemonBadge === BEST_BUDDY
       ? levelOf(data, mon.cpMultiplier + (mon.preBoostedAdditionalCpMultiplier ?? 0))

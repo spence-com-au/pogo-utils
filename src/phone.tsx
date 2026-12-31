@@ -796,6 +796,14 @@ export function Phone() {
 
       setStatus({ message: 'Pick the phone in the browser’s chooser, then allow USB debugging on it…' });
       const { connect } = await panelChunk(() => import('./core/browser/webusb.js'), leave(PRESSED, 'connect'));
+
+      // Only a press has the browser show its chooser, and Chrome counts one for about five seconds, which either wait
+      // above can outlast.
+      if (!navigator.userActivation.isActive) {
+        tell('That took too long for the browser to show its chooser. Press Connect once more.', { unheld: true });
+        return;
+      }
+
       const picked = await connect();
 
       // The chooser dismissed, or a phone picked in it that this page still has claimed, as one disconnected a moment
@@ -927,6 +935,10 @@ export function Phone() {
       .release()
       ?.close()
       .catch(() => undefined);
+
+    // A real phone plugged in while the demo phone was held was passed over then, and sends no second event. Letting a
+    // real one go sets `released`, which has this do nothing.
+    void autoHold.run();
   }
 
   /** Whether this is a phone or a tablet, where the panel is for the reader's Pokémon and the demo phone alone. */

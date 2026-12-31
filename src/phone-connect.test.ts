@@ -6,7 +6,7 @@
 
 import { Node } from '@xmldom/xmldom';
 import { AdbDaemonWebUsbDeviceManager } from '@yume-chan/adb-daemon-webusb';
-import { h } from 'preact';
+import { h, options } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import type { Phone as Held } from './core/browser/webusb.js';
@@ -65,6 +65,7 @@ async function connecting() {
   const channels = new Map<string, (event: { data: Notice }) => void>();
   const chooser = gate();
   const opening = gate<Held>();
+  const userActivation = { isActive: true };
   let listed: (typeof DEVICE)[] = [];
 
   /** A `connect` event, trusted where the browser sends it and not where a script does, as Tango. */
@@ -72,14 +73,18 @@ async function connecting() {
 
   const usb = {
     getDevices: () => Promise.resolve(listed),
-    requestDevice: () => chooser.opened.then(() => DEVICE),
+    requestDevice: vi.fn(() => chooser.opened.then(() => DEVICE)),
     addEventListener: (type: string, listener: () => void) => void (type === 'connect' && listeners.add(listener)),
     removeEventListener: (_: string, listener: () => void) => void listeners.delete(listener),
     dispatchEvent: () => connected(false),
   };
 
   // The phone turn granted as it is asked for, there being no other tab to have it.
-  vi.stubGlobal('navigator', { usb, locks: { request: (_: string, __: object, granted: () => unknown) => granted() } });
+  vi.stubGlobal('navigator', {
+    usb,
+    userActivation,
+    locks: { request: (_: string, __: object, granted: () => unknown) => granted() },
+  });
   vi.stubGlobal(
     'BroadcastChannel',
     class {
@@ -113,8 +118,11 @@ async function connecting() {
   const { phoneStore } = await import('./phone-store.js');
   const bar = drawn(h((await import('./phone.js')).Phone, null));
 
-  const pressed = (name: string) =>
+  /** Presses the button `name` is on. The panel is drawn again for whatever comes of it, which `press` stops. */
+  const pressed = (name: string) => {
     press([...bar.getElementsByTagName('button')].findLast(({ textContent }) => textContent.includes(name)) as Element);
+    options.debounceRendering = (redraw) => redraw();
+  };
 
   pressed('📱');
   await settled();
@@ -125,6 +133,16 @@ async function connecting() {
     phoneStore,
     reconnect,
     opening,
+    pressed,
+    userActivation,
+    requestDevice: usb.requestDevice,
+
+    /** What the panel alerts to. */
+    alerts() {
+      return [...bar.getElementsByTagName('p')]
+        .filter((p) => p.getAttribute('role') === 'alert')
+        .map(({ textContent }) => textContent);
+    },
 
     async pick() {
       listed = [DEVICE];
@@ -222,4 +240,40 @@ test('a phone plugged in while Connect was under way is held as it ends without 
   await dismissed.dismiss();
   expect(dismissed.reconnect).toHaveBeenCalledExactlyOnceWith('MADEUPSERIAL');
   expect(dismissed.phoneStore.phone?.name).toBe('Pixel 8');
+});
+
+test('Connect asks for another press where the wait for a phone to be allowed outlasted the first', async () => {
+  const { reconnect, dismiss, plugIn, pressed, userActivation, requestDevice, alerts } = await connecting();
+  const allowing = gate<Held>();
+
+  await dismiss();
+  requestDevice.mockClear();
+  reconnect.mockReturnValueOnce(allowing.opened);
+  await plugIn();
+  pressed('Connect');
+  await settled();
+  userActivation.isActive = false;
+  allowing.fail(new Error('no answer from the phone'));
+  await settled();
+  expect(alerts()).toEqual(['That took too long for the browser to show its chooser. Press Connect once more.']);
+  expect(requestDevice).not.toHaveBeenCalled();
+
+  userActivation.isActive = true;
+  pressed('Connect');
+  await settled();
+  expect(requestDevice).toHaveBeenCalledOnce();
+});
+
+test('what asks for another press goes once the phone is held without one', async () => {
+  const { phoneStore, dismiss, plugIn, pressed, userActivation, alerts } = await connecting();
+
+  await dismiss();
+  userActivation.isActive = false;
+  pressed('Connect');
+  await settled();
+  expect(alerts()).toEqual(['That took too long for the browser to show its chooser. Press Connect once more.']);
+
+  await plugIn();
+  expect(phoneStore.phone?.name).toBe('Pixel 8');
+  expect(alerts()).toEqual([]);
 });

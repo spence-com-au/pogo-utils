@@ -20,7 +20,7 @@ vi.mock('preact/hooks', async (original) => ({
 }));
 
 // A browser that can connect to a phone, as Chrome on a computer can, which the panel asks once as the page loads.
-vi.hoisted(() => Object.assign(navigator, { usb: {} }));
+vi.hoisted(() => Object.assign(navigator, { usb: {}, userActivation: { isActive: true } }));
 
 /** What a browser says of a chunk it could not fetch, which names a file of the site's. */
 const UNFETCHED = 'Failed to fetch dynamically imported module: https://example.com/src/demo-phone-Z4XY6BJ7.js';
@@ -161,6 +161,10 @@ test.each([
   press(labelled('button', '📱'));
   press(labelled('button', 'Disconnect'));
   expect(store.phone).toBeNull();
+
+  // The real one has been plugged in all along, so nothing but the press says to look for it.
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(store.phone?.serial).toBe(held);
 
   // Ticked, it has auto-hold try at once, as a phone plugged in does.
   const tick = labelled('label', 'Connect automatically').getElementsByTagName('input')[0] as Element;
