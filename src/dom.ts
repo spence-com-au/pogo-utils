@@ -1,7 +1,8 @@
 /**
- * The DOM helpers pages share: two to put text on the clipboard, one to hand a file over, two to read the keys, one to
- * build an element and one to find one. An id matching nothing is a broken page rather than a case to handle, so `byId`
- * throws where the disagreement is instead of letting a `null` travel until something further along trips over it.
+ * The DOM helpers pages share: for putting text on the clipboard, handing a file over, reading the keys, scrolling a
+ * strip to one of its items and building or finding an element. An id matching nothing is a broken page rather than a
+ * case to handle, so `byId` throws where the disagreement is instead of letting a `null` travel until something further
+ * along trips over it.
  */
 
 /**
