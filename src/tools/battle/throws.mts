@@ -385,10 +385,12 @@ const UNDERWAY_MS = 600;
 const LEAST_MS = 300;
 
 /**
- * How long past when that button should light the swipes still wait for it, in milliseconds. Of 15 lit in five recorded
- * battles, each lit from 0.26s before to 0.19s after a fast move on from our energy last rising.
+ * How long past when that button should light the swipes still wait for it, in milliseconds. The first fast move can
+ * begin half a second after the fight comes back, and one drawn as beginning on time landed 0.9s late. Of 130 buttons
+ * waited for in six recorded GBL sets, 116 lit by 0.19s past it, 13 from 0.2s to 0.9s and one at 2.3s, as the
+ * opponent's next Pokémon came in.
  */
-const LATE_MS = 300;
+const LATE_MS = 1000;
 
 /**
  * How long after the fast move waited on has landed the swipes still wait for the button, in milliseconds: it is drawn
