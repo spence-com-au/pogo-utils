@@ -43,6 +43,9 @@ function fillOf(r: number, g: number, b: number): Fill | undefined {
  */
 const FULL = 0.278;
 
+/** A pixel of a bar, as a fraction of a full one, on the stream's frames of 360 wide: a bar is read in whole ones. */
+export const PIXEL = 1 / (360 * FULL);
+
 /**
  * How tall the fill is, in 360ths of the width: four to six rows of the stream's frames on every bar found. A strip of
  * the fill's colours of another height is artwork, and so is one that runs on past where a full bar would end.

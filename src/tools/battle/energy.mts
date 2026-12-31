@@ -16,11 +16,11 @@
  * it, which the slack the caller allows covers. What one hit takes says too whether the next would faint us:
  * `fastFaints`.
  *
- * The count misses hits too small for our bar to show, a pixel of its 100 being 1% and Thunder Shock taking about 1.4%
- * of a Mega Mewtwo Y, and hits landing while the bar goes unread. So a charged move is ruled out by it only where the
- * fight's time since the opponent's last throw could not have paid for it either: `most`, every turn of that time going
- * on its fast move, as a player counts the opponent's energy by its fast moves' rhythm. The count goes no higher than
- * that, where our bar falls faster than the hits it is priced by.
+ * The count misses hits too small for our bar to show, under a pixel of its 100, and hits landing while the bar goes
+ * unread. So a charged move is ruled out by it only where the fight's time since the opponent's last throw could not
+ * have paid for it either: `most`, every turn of that time going on its fast move, as a player counts the opponent's
+ * energy by its fast moves' rhythm. The count goes no higher than that, where our bar falls faster than the hits it is
+ * priced by.
  *
  * Our own fast moves' hits are measured off the opponent's bar the same way, and with the count they say whether those
  * alone finish it before it can throw, and so whether our charged moves are better kept for the next one: `spare`. And
@@ -44,7 +44,7 @@ import {
   type Verdict,
   WANDER,
 } from './damage.mts';
-import { JUMP } from './health.mts';
+import { JUMP, PIXEL } from './health.mts';
 import { type Meta } from './meta.mts';
 import { chargedOf, formsOf, heldOf, lowersDefense, type Shown } from './strategy.mts';
 
@@ -61,10 +61,10 @@ const TURN_MS = 500;
 const CLEAN_MS = 500;
 
 /**
- * The least drop of a bar that counts as a hit rather than a misread, as a fraction of it: a pixel of the 100 either
- * side's bar runs at 360 wide. A 1-power Lock-On can take less, and goes uncounted below it.
+ * The least drop of a bar that is counted, as a fraction of it: half a pixel, so that one of a whole pixel is, however
+ * it rounds. A 1-power Lock-On can take less than a pixel, and is counted only once the bar has lost one.
  */
-const LEAST = 0.01;
+const LEAST = PIXEL / 2;
 
 /**
  * How long a bar must hold after a pause before the next drop off it is counted, in milliseconds. A charged move's hit
@@ -90,6 +90,8 @@ export interface Matchup {
   opponent: Side;
   cap: number | null;
 }
+
+const total = (steps: readonly number[]) => steps.reduce((sum, step) => sum + step, 0);
 
 /**
  * One bar's drops as read, outside anything that pauses the fight: how much of it they have taken, and among them the
@@ -256,12 +258,28 @@ class Steps {
    * them, where the mean comes to what lies between: a Dragonite's Dragon Breath takes 2.65% of our Dragonite's bar and
    * reads as 2 or 3 points, and at 3 was taken for its Steel Wing, which takes 3.17% (#3257). A step further off is a
    * misread, or a hit from before a stat moved.
+   *
+   * A step of one pixel can be a hit, as a Suicune's Water Gun is on our Mega Mewtwo Y, or no hit at all: the bar
+   * wavers by one for up to 0.7s, and shaken by a larger hit can come to rest one lower again and again, our
+   * Zamazenta's going from 26 to 15 against a Dragonite and then to 14, 13 and 12 over 1.2s. So where the larger steps
+   * took most of the HP, they alone are measured: with the rest among them, that Dragonite's hits, of 5 to 11 pixels,
+   * were measured at 1 (#3260). And one alone measures nothing: of 300 stretches in recorded battles, 40 lost a pixel
+   * before their first larger hit.
    */
   get step(): number | undefined {
-    const middle = median(this.steps);
-    const near = this.steps.filter((step) => Math.abs(step - middle) < 1.5 * LEAST);
+    // One corrected to nothing in `read`, the bar having come back up before the next hit, was no hit.
+    const taken = this.steps.filter((step) => step >= LEAST);
+    const larger = taken.filter((step) => step > 1.5 * PIXEL);
+    const steps = 2 * total(larger) > total(taken) ? larger : taken;
 
-    return near.length > 0 ? near.reduce((sum, step) => sum + step, 0) / near.length : undefined;
+    if (larger.length === 0 && steps.length < 2) {
+      return undefined;
+    }
+
+    const middle = median(steps);
+    const near = steps.filter((step) => Math.abs(step - middle) < 1.5 * PIXEL);
+
+    return near.length > 0 ? total(near) / near.length : undefined;
   }
 }
 
