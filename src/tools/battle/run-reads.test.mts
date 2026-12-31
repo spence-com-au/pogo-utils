@@ -221,6 +221,32 @@ test('swipes on once the fast move waited on has landed and lit nothing', async 
 });
 
 /**
+ * The HUD fades in as the fight comes back, and on its first frame a lit button can be too faint to be read as lit. A
+ * swipe on that frame begins a fast move, which the throw then waits out.
+ */
+test.each([
+  ['waits a moment for a button our energy affords to be read as lit', 46, 100, 350],
+  ['swipes at once where our energy affords none', 39, 0, 100],
+])('as the fight comes back, %s', async (_, energy, least, most) => {
+  const fought = await fightThen(
+    {
+      next: { frame: filled(33), lasts: { ms: 1500, to: 'shield' } },
+      shield: {
+        frame: fixture('shield-pixel8'),
+        tap: { at: [0.5, 0.83], to: 'back' },
+        lasts: { ms: 1500, to: 'back' },
+      },
+      back: { frame: filled(energy), lasts: { ms: 1500, to: 'won' } },
+    },
+    { mode: GBL },
+  );
+  const first = Math.min(...swipesAt('back', fought));
+
+  expect(first).toBeGreaterThanOrEqual(least);
+  expect(first).toBeLessThan(most);
+});
+
+/**
  * Close Combat's label painted out throughout, as Psystrike's went unread on Mega Mewtwo Y in a recorded GBL set: its
  * button is known for it by the card, whose other move Moonblast's label names, and is waited on as if read.
  */

@@ -393,6 +393,11 @@ const LATE_MS = 300;
  * How long after the fast move waited on has landed the swipes still wait for the button, in milliseconds: it is drawn
  * filling before it is drawn lit, for up to 0.19s over the 84 lit in three recorded GBL sets, and our energy rises once
  * two frames of that agree. Past it the fast move left the button short, and the next has to be swiped for.
+ *
+ * It is also how long they wait, as the fight comes back, for a button read as unlit though another's fill shows the
+ * energy for it: the HUD fades in, and on its first frame a lit button can be too faint to be read as lit. Of 20 lit as
+ * the fight came back in five recorded GBL sets, 5 were read so. After the swipe made on that frame, three were thrown
+ * 0.5s to 1.5s later and two not before one side fainted, where the 15 read as lit at once went within 0.41s.
  */
 const DRAWN_MS = 150;
 
@@ -561,8 +566,11 @@ export function choose(
   const short = lights !== undefined && !going && lights.begun !== awaited?.begun;
   const by = awaited && (short ? Math.min(awaited.by, lights.begun + DRAWN_MS) : awaited.by);
 
+  // As the fight comes back, a lit button can be read as unlit for a frame, and a swipe on it would hold the throw up.
+  const drawing = lights !== undefined && battle.ourEnergy.afforded && clock.now() < lights.begun + DRAWN_MS;
+
   // Until it lights and is thrown, or, lit and not to be, until then alone.
-  const lighting = !held && (lights !== undefined || going) && by !== undefined && clock.now() < by;
+  const lighting = !held && (drawing || ((lights !== undefined || going) && by !== undefined && clock.now() < by));
 
   // A bait held in a mirror for the move it stands in for, told as its button lights alone.
   const bait = throwing === pick ? pick?.held : undefined;

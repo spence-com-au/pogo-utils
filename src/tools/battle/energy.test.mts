@@ -1063,6 +1063,18 @@ test('tells when the fast move under way began, and when it lights a button', ()
   expect(ours.lights(0, 'Moonblast'), 'read as full and yet unlit').toEqual({ begun: at(), at: at() + 1500 });
 });
 
+test.each<[string, (number | 'lit' | undefined)[], boolean]>([
+  ['showing no fill', [undefined, 48 / 50], true],
+  ['showing the second fill of one lit', [3 / 45, 48 / 50], true],
+  ['read as lit', ['lit', 48 / 50], false],
+  ['short of its cost', [43 / 45, 43 / 50], false],
+])('tells by another a button read as unlit that our energy affords: one %s', (_, fills, afforded) => {
+  const { ours, show } = xerneasOut();
+
+  show(fills, 1);
+  expect(ours.afforded).toBe(afforded);
+});
+
 /**
  * Xerneas holding for Moonblast's 50 against Garchomp, whose Mud Shot, 2 turns, takes 2% a hit: from 30 energy it is
  * two Geomancy short, 6 turns, and at 5% two Mud Shots faint it in 4.
