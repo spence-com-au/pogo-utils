@@ -187,7 +187,9 @@ const HEADER = 0.2111;
 
 /**
  * The main menu's other labels, any two of which beside BATTLE make it the main menu: OCR has missed ITEMS where
- * PGSharp's toolbar was open down the screen's left edge, and the Battle tab draws none of them.
+ * PGSharp's toolbar was open down the screen's left edge, and the Battle tab draws none of them. Any three make it
+ * without BATTLE, which OCR read as `mae` or `BAT` on a Pixel 11 Pro XL's 1080×2404 screenshots and as `BATTLE` on the
+ * same ones scaled to 1008 wide, POKÉDEX saying where it is, drawn across from it.
  */
 const MAIN_LABELS = ['pokedex', 'pokemon', 'shop', 'items'];
 
@@ -195,6 +197,9 @@ const centre = (line: Line, image: Image): Point => [
   (line.left + line.width / 2) / image.width,
   (line.top + line.height / 2) / image.height,
 ];
+
+/** The place as far from the screen's other edge at the same height, the main menu being drawn the same either side. */
+const across = ([x, y]: Point): Point => [1 - x, y];
 
 const matches = (image: Image, x: number, y: number, colour: readonly number[]) =>
   rgb(image, x * image.width, y * image.height).every((c, i) => Math.abs(c - (colour[i] ?? 0)) <= 20);
@@ -562,9 +567,13 @@ export async function readMenu(
   }
 
   const [battle] = words('battle');
+  const [pokedex] = words('pokedex');
+  const labels = MAIN_LABELS.filter((label) => words(label).length > 0).length;
 
-  if (battle && MAIN_LABELS.filter((label) => words(label).length > 0).length >= 2) {
-    const [x, y] = centre(battle, image);
+  const battleLabel = battle ? centre(battle, image) : pokedex && across(centre(pokedex, image));
+
+  if (battleLabel && labels >= (battle ? 2 : 3)) {
+    const [x, y] = battleLabel;
 
     return { screen: 'main', tap: [x, y + tall(LABEL_ABOVE, image)] };
   }
