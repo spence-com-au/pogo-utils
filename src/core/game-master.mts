@@ -578,9 +578,9 @@ export const BANDS = ['XXS', 'XS', null, 'XL', 'XXL'] as const;
  * badge. -1 where the height is outside every band or the form has no bounds. A height on an edge goes to the smaller
  * band.
  *
- * The edges are compared as 32-bit floats, the precision the export writes a height in, so a `heightM` of
- * 0.6000000238418579, which is `Math.fround(0.6)`, sits on an edge of 0.6 rather than past it: the game finds a Pikachu
- * that tall under `xl` and not `xxl` (checked in the game on 2026-12-11, #1606).
+ * The edges are compared as 32-bit floats, the precision the export writes a height in, so one written as
+ * `Math.fround(1.2)`, which is 1.2000000476837158, sits on an edge of 1.2 rather than past it: the game finds a Pokémon
+ * on the edge between XL and XXL under `xl` and not `xxl` (checked in the game on 2026-12-11, #1606).
  */
 export function bandOf(form: Form, height: number): number {
   const heights = form.heights;
