@@ -9,15 +9,15 @@
  * cannot do. On a phone or a tablet, which nobody plugs a phone into, connecting one is not mentioned at all.
  *
  * A phone this site was allowed before, plugged in on its own, is held without the chooser or the panel — at the
- * document's load and as a phone is plugged in later. Pressing Disconnect blocks that for the rest of the tab, so a
- * phone let go of once is not taken back without another press; the Connect button lifts the block again, and a reload
- * clears it. Connect automatically in the panel turns it off for good, in every tab, until it is turned on again: for a
- * reader who wants the phone left to an `adb` server on this computer, which cannot reach it while the site holds it.
+ * document's load and as a phone is plugged in later. Pressing Disconnect blocks that in every tab until a phone is
+ * held again or Connect is pressed, so a phone let go of once is not taken back without another press. Connect
+ * automatically in the panel turns it off for good, in every tab, until it is turned on again: for a reader who wants
+ * the phone left to an `adb` server on this computer, which cannot reach it while the site holds it.
  *
  * Only one of the site's browser tabs can hold the phone, the one with the phone turn, in `phone-turn.ts`: the first
  * opened, then the next one as it closes, and the one in view where the tab with it is out of view and has no battle
  * running. Another tab's panel names the phone and says it is connected there, with a Use here button that moves it, or
- * in a battle or being sent filters there, and its dot is an outline. Disconnect's block reaches every tab.
+ * in a battle or being sent filters there, and its dot is an outline.
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
  * it is held, and offers to read it again or open a copy of the export instead. On a phone or a tablet that comes
