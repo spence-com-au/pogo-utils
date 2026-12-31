@@ -44,10 +44,11 @@ export interface AutoHoldOptions {
 
 export class AutoHold {
   /**
-   * Whether the reader has pressed Disconnect in this tab, which blocks auto-hold for the rest of its life: after it
-   * has been said, taking the same phone back would mean nothing. A page reload clears it, which is the one way out
-   * short of a press on Connect, which clears it too — a chooser is a change of mind, and dismissing it changes none
-   * of this.
+   * Whether the reader has pressed Disconnect, in this tab or another, which blocks auto-hold: after it has been said,
+   * taking the same phone back would mean nothing. `phone-turn.ts` sets it with a press in another tab and clears it as
+   * another tab holds a phone, so the block reaches every tab. Connect and Use here clear it too, and dismissing
+   * Connect's chooser does not put it back: the press is the change of mind. A reload clears it only with no other tab
+   * open, since one still blocked tells the reloaded tab.
    */
   released = false;
 
@@ -96,11 +97,10 @@ export class AutoHold {
    * button still says what went wrong on a press.
    *
    * Only where exactly one allowed phone is plugged in. Two is ambiguous — the chooser is the one way to say which —
-   * and none has nothing to try. Bails too while a phone is already held or a real one lent to a battle, the reader
-   * has let one go in this tab or turned auto-hold off, or another browser tab has the phone turn: taking one back
-   * after a disconnect would mean nothing, taking one in place of what is held even less, and the turn's tab holds it
-   * or will. A battle on the demo phone holds no device, so a phone plugged in during one is held, and the run leaves
-   * it held as it ends.
+   * and none has nothing to try. Bails too while a phone is already held or a real one lent to a battle, the reader has
+   * let one go or turned auto-hold off, or another browser tab has the phone turn: taking one back after a disconnect
+   * would mean nothing, taking one in place of what is held even less, and the turn's tab holds it or will. A battle on
+   * the demo phone holds no device, so a phone plugged in during one is held, and the run leaves it held as it ends.
    * The checks run again after each await, so a battle's lend, a disconnect or the turn passing to another tab
    * part-way through is not clobbered;
    * `inFlight` serialises overlapping calls to one at a time, so a replug does not open the same device twice; and a
@@ -164,8 +164,8 @@ export class AutoHold {
 
   /**
    * Whether there is nothing for an attempt to do, or no longer anything: a phone held or a real one lent to a battle,
-   * a disconnect in this tab, auto-hold turned off with no press of Use here waiting, or the phone turn another tab's.
-   * Asked again after each await, since any of them can land during one.
+   * a disconnect, auto-hold turned off with no press of Use here waiting, or the phone turn another tab's. Asked again
+   * after each await, since any of them can land during one.
    */
   get #stopped(): boolean {
     return this.#hindrance !== null;
@@ -176,7 +176,7 @@ export class AutoHold {
     const { store, mine = () => true } = this.#options;
 
     if (this.released) {
-      return 'disconnected in this tab';
+      return 'disconnected';
     } else if (!this.enabled && !this.asked) {
       return 'turned off';
     } else if (store.phone !== null) {
