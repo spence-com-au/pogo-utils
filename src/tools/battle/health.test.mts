@@ -72,6 +72,17 @@ test('our bar reads the same from picture to picture however washed out its left
   expect(next).toBe(first);
 });
 
+// Two more as far apart, under its night sky: on the first the green of theirs starts 1 pixel further in and ends 1
+// short, which read it at 87% and then 89%.
+test('their bar reads the same from picture to picture as the camera moves it', () => {
+  const [first, next] = ['battle-pixel11-their-bar', 'battle-pixel11-their-bar-next'].map(
+    (name) => readHealth(fixture(name)).opponent,
+  );
+
+  expect(first).toBeCloseTo(0.89, 2);
+  expect(next).toBe(first);
+});
+
 test('artwork inside a bar where its fill has gone leaves the bar read', () => {
   // Red painted where the opponent's 42% has gone, inside the outline, as their own artwork, PGSharp's star and the
   // orange trail's red end lie there: unlike foliage left of a bar, it starts past a fill the outline runs over.
@@ -317,17 +328,6 @@ test('a jump of theirs to our HP, read where ours goes unread, is our bar and ne
     [0.36, 0.85],
     [0.36, 0.84],
   ]);
-});
-
-// Our bar where theirs starts is read by its green alone, up to 3 columns short of what `ourLength` had it at.
-test('a jump of theirs to 3 points under our HP is our bar too', () => {
-  expect(
-    steadied([
-      [0.36, 0.85],
-      [null, 0.33],
-      [null, 0.33],
-    ]).at(-1),
-  ).toEqual([0.36, 0.85]);
 });
 
 test.each([

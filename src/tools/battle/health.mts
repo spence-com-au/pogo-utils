@@ -309,33 +309,42 @@ function framed(image: Image, strip: Strip): boolean {
 const OURS = { left: 22 / 360, near: 3 / 360 } as const;
 
 /**
- * How light the column past the fill's colour is beside the fill, by luminance, where it is the fill's own last. The
- * orange trail a hit leaves beside a green fill is 0.83 to 0.89 as light on `battle-pixel11`.
+ * How light the column past either end of the fill's colour is beside the fill, by luminance, where it is the fill's
+ * own last. The orange trail a hit leaves beside a green fill is 0.83 to 0.89 as light on `battle-pixel11`.
  */
 const LAST = { least: 0.9, most: 1.12 } as const;
 
 /**
- * How long our bar's fill is, in pixels, by what does not depend on its colour at either end. The stream carries colour
+ * How long a bar's fill is, in pixels, by what does not depend on its colour at either end. The stream carries colour
  * at half the resolution of light, and washes the fill's out at both ends by a different amount on each frame: on a
- * Pixel 11 Pro XL the green started on column 22, 23 or 24 of a bar that had not moved. So the left end is `OURS`, and
- * the right one goes a column past the colour where that column is as light as the fill, by `LAST`.
+ * Pixel 11 Pro XL the green started on column 22, 23 or 24 of a bar that had not moved. So each end goes a column past
+ * the colour where that column is as light as the fill, by `LAST`, and ours starts at `OURS` unless it has been moved
+ * from there. The camera moves the opponent's all the while, so it has no such place to start from.
  *
  * Over 5 minutes of battles there at 10 frames a second, our HP rose from one of 1,020 readings to the next by 2 points
  * or more twice, against 87 times between the ends of the colour, and over as long on a Pixel 4 XL 10 times against 49.
- * A Pixel 8 Pro's rose 10 times either way.
+ * A Pixel 8 Pro's rose 10 times either way. The opponent's rose 61 times in 4,258 against 194, over 24 minutes on the
+ * three.
  *
- * A full bar of ours is 99 or 100 columns long by it on all three phones, so `FULL`, 100 of 360, is still its length
- * and a bar short of full never reads as full. By the green alone it was 96 to 99 on the Pixel 11 Pro XL.
+ * A full bar of ours is 99 or 100 columns long by it on all three phones, and the opponent's was over 100 on 1 frame of
+ * 424, so `FULL`, 100 of 360, is still its length. By the green alone ours was 96 to 99 on the Pixel 11 Pro XL.
  */
-function ourLength(image: Image, strip: Strip): number {
+function lengthOf(image: Image, strip: Strip): number {
   const start = OURS.left * image.width;
-  const left = Math.abs(strip.left - start) <= OURS.near * image.width ? start : strip.left;
   const right = rightOf(strip);
   const lightness = (x: number) => median(strip.rights.map((_, row) => lum(image, x, strip.top + row)));
-  const fill = median([3, 4, 5, 6, 7].map((back) => lightness(Math.max(left, right - back))));
-  const last = lightness(right) / fill;
 
-  return (last >= LAST.least && last <= LAST.most ? right + 1 : right) - left;
+  const isFill = (x: number, inward: 1 | -1) => {
+    const within = [3, 4, 5, 6, 7].map((by) => Math.min(Math.max(x + inward * by, strip.left), right - 1));
+    const beside = lightness(x) / median(within.map(lightness));
+
+    return beside >= LAST.least && beside <= LAST.most;
+  };
+
+  const still = Math.abs(strip.left - start) <= OURS.near * image.width;
+  const left = still ? start : isFill(strip.left - 1, 1) ? strip.left - 1 : strip.left;
+
+  return (isFill(right, -1) ? right + 1 : right) - left;
 }
 
 /**
@@ -572,7 +581,7 @@ export function readHealth(image: Image): Health {
         benched(image, bar) ||
         (bar.fill !== 'red' && fraction(length(bar)) < LIT)
           ? null
-          : Math.min(1, fraction(side === 'own' ? ourLength(image, bar) : length(bar)));
+          : Math.min(1, fraction(lengthOf(image, bar)));
     }
   }
 
@@ -614,12 +623,8 @@ export const JUMP = 0.1;
  * Battle League runs kept with video in a frame kind `run.mts` reads bars in, setting such readings aside spares 9
  * rises in the opponent's HP that `run.mts` takes for a newcomer, each after a reading of ours, and delays 7 others by
  * 32ms–1.9s.
- *
- * The third point is for ours being read by `ourLength` and theirs by its colour, which washes out: on a Pixel 11 Pro
- * XL our bar by its colour was over 2 points from the HP held for ours on 76 of 291 frames, and over 3 on 3 of them.
- * Over 42,463 frames of four runs off three phones, 3 points never held an HP that 2 did not.
  */
-const SWEPT = 0.03;
+const SWEPT = 0.02;
 
 /**
  * Each side's HP as decided on from the bars read frame by frame: a reading within `JUMP` of the HP held replaces it at
