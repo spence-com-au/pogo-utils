@@ -525,9 +525,10 @@ const EXACT: Lossy = { numbered: false, fragment: false };
  * string from a box full of pills reads as a page that has broken rather than as a search for everything.
  *
  * `unshortened` is the arrangement written out as it stands, brackets and all (`arranged`), which is what the Search
- * box turns into as the reader goes to type in it: handed `query` with the toggle on, the next keystroke parses the
- * shortened form and quietly replaces every pill it rewrote, and handed the clauses it would flatten every group the
- * box draws. Each atom is as the reader typed it for the same reason, where `query` has the game's term for it.
+ * box turns into as the reader goes to type in it, where they have no text of their own there: handed `query` with the
+ * toggle on, the next keystroke parses the shortened form and quietly replaces every pill it rewrote, and handed the
+ * clauses it would flatten every group the box draws. Each atom is as the reader typed it for the same reason, where
+ * `query` has the game's term for it.
  */
 export function current(state: Search, filters: Lookup = lookup()) {
   const plain = compose({ ...state, optimise: false }, filters);
