@@ -26,7 +26,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, vi } from 'vitest';
-import { type Form } from '../../core/game-master.mts';
+import { cpOf, type Form } from '../../core/game-master.mts';
 import { DATA } from '../../testing/game-master.mts';
 
 const SNAPSHOT = JSON.parse(readFileSync(new URL('./fixtures/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
@@ -117,39 +117,63 @@ test('the level without the boost is read off the pre-boosted fields the export 
     return { level: row?.level, unboostedLevel: row?.unboostedLevel };
   };
 
-  // The user's Best Buddy Dialga at 40, out as the buddy, as the export read it on 10 December 2026 (#1586).
+  const form = DATA.forms.find(({ dex }) => dex === dragonite.pokemonId);
+
+  if (!form) {
+    throw new Error('the game master has no Dragonite');
+  }
+
+  const iv = {
+    attack: dragonite.individualAttack,
+    defense: dragonite.individualDefense,
+    stamina: dragonite.individualStamina,
+  };
+  const multiplierAt = (level: number) => DATA.cpm.find(([at]) => at === level)?.[1] ?? NaN;
+
+  // What raising a Pokémon caught at `from` to `to` adds, as a 32-bit float, the precision the export writes it in.
+  const added = (from: number, to: number) => Math.fround(multiplierAt(to) - multiplierAt(from));
+
+  // A made-up Best Buddy, caught at 20 and powered up to 30, which its boost puts at 31 while it is out as the buddy.
   const buddy = {
-    cpMultiplier: 0.5974000096321106,
-    additionalCpMultiplier: 0.19789999723434448,
-    preBoostedCp: 4020,
-    preBoostedAdditionalCpMultiplier: 0.19290000200271606,
+    cp: cpOf(form, iv, multiplierAt(31)),
+    cpMultiplier: Math.fround(multiplierAt(20)),
+    additionalCpMultiplier: added(20, 31),
+    preBoostedCp: cpOf(form, iv, multiplierAt(30)),
+    preBoostedAdditionalCpMultiplier: added(20, 30),
   };
 
-  expect(levels(buddy)).toEqual({ level: 41, unboostedLevel: 40 });
+  // The CPs the comment on `preBoostedCp` gives.
+  expect(buddy).toMatchObject({ cp: 3305, preBoostedCp: 3251 });
 
-  // One at 40 never powered up has a pre-boosted multiplier of 0, and `preBoostedCp` still says the boost is in.
-  const unpowered = { cpMultiplier: 0.7903, additionalCpMultiplier: 0.005, preBoostedAdditionalCpMultiplier: 0 };
+  expect(levels(buddy)).toEqual({ level: 31, unboostedLevel: 30 });
 
-  expect(levels({ ...buddy, ...unpowered })).toEqual({ level: 41, unboostedLevel: 40 });
+  // One at 30 never powered up has a pre-boosted multiplier of 0, and `preBoostedCp` still says the boost is in.
+  const unpowered = {
+    cpMultiplier: Math.fround(multiplierAt(30)),
+    additionalCpMultiplier: added(30, 31),
+    preBoostedAdditionalCpMultiplier: 0,
+  };
+
+  expect(levels({ ...buddy, ...unpowered })).toEqual({ level: 31, unboostedLevel: 30 });
 
   // The rest carry both at 0, and the made-up export leaves them out.
   expect(levels({ ...buddy, preBoostedCp: 0, preBoostedAdditionalCpMultiplier: 0 })).toEqual({
-    level: 41,
-    unboostedLevel: 41,
+    level: 31,
+    unboostedLevel: 31,
   });
   expect(byDex(149)).toMatchObject({ level: 50, unboostedLevel: 50 });
 
-  // Fields left over from a boost no longer on are not read (#1594): the same Dialga swapped out and powered up to
-  // 40.5, with the export still holding the 40 it was at under the boost, reads 40.5.
-  expect(levels({ ...buddy, additionalCpMultiplier: 0.1954 })).toEqual({
-    level: 40.5,
-    unboostedLevel: 40.5,
+  // Fields left over from a boost no longer on are not read (#1594): the same Best Buddy swapped out and powered up to
+  // 30.5, with the export still holding the 30 it was at under the boost, reads 30.5.
+  expect(levels({ ...buddy, additionalCpMultiplier: added(20, 30.5) })).toEqual({
+    level: 30.5,
+    unboostedLevel: 30.5,
   });
 
   // Nor are they on a Pokémon that is not a Best Buddy, which no boost reaches.
   const plain = dragonite.pokemonDisplay && { ...dragonite.pokemonDisplay, pokemonBadge: 0 };
 
-  expect(levels({ ...buddy, pokemonDisplay: plain })).toEqual({ level: 41, unboostedLevel: 41 });
+  expect(levels({ ...buddy, pokemonDisplay: plain })).toEqual({ level: 31, unboostedLevel: 31 });
 });
 
 test('a Best Buddy is the one Pokémon the export badges', () => {
