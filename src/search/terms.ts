@@ -35,9 +35,9 @@ import type Pokemon from '../pokemon/pokemon.js';
 import type { GroupField, SortKey } from './view.js';
 
 /**
- * Whether the game reads a term as written as a tag's whole name as well: `gbl` found 116 in the game on 2026-12-11
- * (#1606), the 91 caught in GO Battle League and the 25 tagged `GBL`. Letters alone, since the game reads `@special`,
- * `#`, `4*` and `1-151` by rules of their own, and no search has checked a spelling with a space in it.
+ * Whether the game reads a term as written as a tag's whole name as well: in the game on 2026-12-11 (#1606), one found
+ * 116, the 91 it is for and the 25 under a tag of its name. Letters alone, since the game reads `@special`, `#`, `4*`
+ * and `1-151` by rules of their own, and no search has checked a spelling with a space in it.
  */
 export const readsAsTag = (written: string) => /^\p{Letter}+$/u.test(written);
 

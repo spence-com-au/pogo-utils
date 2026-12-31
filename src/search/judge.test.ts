@@ -1011,7 +1011,7 @@ test('a tag typed by its name is one of the Pokémon’s own, whatever its case'
 });
 
 test('a tag typed bare finds it by its whole name, where `#` completes one', () => {
-  // Pikachu is tagged Keepers. The game found a tag by `perfect` but not by `perfec`, though `#` completes a name.
+  // Pikachu is tagged Keepers. The game found a tag by its name but not a letter short of it, though `#` completes one.
   expect(ask('keepers', PIKACHU)).toBe('yes');
   expect(ask('KEEPERS', PIKACHU)).toBe('yes');
   expect(ask('keep', PIKACHU)).toBe('no');
@@ -1021,7 +1021,7 @@ test('a tag typed bare finds it by its whole name, where `#` completes one', () 
   expect(ask('dupes, trade', MAROWAK)).toBe('yes');
   expect(judge(named('keep'), PIKACHU)).toBe('no');
 
-  // A symbol in the name is part of it, as the game left out a tag spelling `dynamax` with one after it.
+  // A symbol in the name is part of it, as the game left out a tag spelling the word with one after it.
   expect(ask('keepers', { ...PIKACHU, tags: ['Keepers ★'] })).toBe('no');
 
   // A species the game data does not know is settled by its tag as by its nickname.
@@ -1029,19 +1029,19 @@ test('a tag typed bare finds it by its whole name, where `#` completes one', () 
 });
 
 test('a term written as a word finds a tag of that name as well', () => {
-  // The game's `gbl` found the Pokémon caught in GO Battle League and the ones tagged GBL. Pikachu, caught in the wild,
-  // is neither shiny nor Fire, holds no exclusive move and has no 4 ★ appraisal.
-  const tagged: Row = { ...PIKACHU, tags: ['GBL', 'Shiny', 'Fire', 'Raid Boss', '4*', '@special'] };
+  // The game found the Pokémon a term is for and the ones with a tag of its name. Pikachu, caught in the wild, is
+  // neither shiny nor Fire, holds no exclusive move and has no 4 ★ appraisal.
+  const tagged: Row = { ...PIKACHU, tags: ['Research', 'Shiny', 'Fire', 'Raid Boss', '4*', '@special'] };
 
-  expect(ask('gbl', PIKACHU)).toBe('no');
-  expect(ask('gbl', tagged)).toBe('yes');
-  expect(ask('!gbl', tagged)).toBe('no');
+  expect(ask('research', PIKACHU)).toBe('no');
+  expect(ask('research', tagged)).toBe('yes');
+  expect(ask('!research', tagged)).toBe('no');
   expect(ask('shiny & fire', tagged)).toBe('yes');
-  expect(judge(named('GBL'), tagged)).toBe('yes');
+  expect(judge(named('Research'), tagged)).toBe('yes');
 
   // Only a word: the others the game reads by rules of their own, and a tag has to be named in full.
   expect(ask('4*, @special, raid', tagged)).toBe('no');
-  expect(ask('shadow', { ...PIKACHU, tags: ['Shadow ★'] })).toBe('no');
+  expect(ask('research', { ...PIKACHU, tags: ['Research ★'] })).toBe('no');
 });
 
 test('the Remote Trade tag is the tag the game names that, and a tag of the reader’s own called Trade is not it', () => {
