@@ -11,7 +11,8 @@
 
 import { byCodeUnit } from '../code-unit.ts';
 import { takersOf, type Form, type GameData } from '../core/game-master.mts';
-import { megaOf, sharesStats, type PvPokeSpecies, type Ranking } from '../tools/battle/meta.mts';
+import type { PvPokeSpecies } from '../core/pvpoke.mts';
+import { megaOf, sharesStats, type Ranking } from '../tools/battle/meta.mts';
 
 /** How many of each league's rankings count as its meta. */
 const TOP = 50;

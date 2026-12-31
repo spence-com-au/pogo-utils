@@ -24,6 +24,7 @@ on:
       - 'src/core/node/vended-release.mts'
       - 'src/core/ocr.mts'
       - 'src/core/png.mts'
+      - 'src/core/pvpoke.mts'
       - 'src/errors.ts'
       - 'src/event-feed.ts'
       - 'src/event-files.mts'
