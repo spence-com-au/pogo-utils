@@ -9,15 +9,18 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { inventoryStore } from '../inventory-store.js';
 import { loadSettings } from '../organise/saved.js';
 import { read as parse } from '../search/parse.js';
+import { judging } from '../search/judge.js';
 import { shownName } from '../search/results.js';
+import type { Judge } from '../search/stand-in.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { JUDGE, NOW, ROWS } from '../testing/export.js';
+import { DATA } from '../testing/game-master.mts';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import Organise from './organise.js';
 
-/** What the page has of the export, which is not here to load. */
-const has = vi.hoisted(() => ({ rows: null as readonly Row[] | null }));
+/** What the page has of the export, which is not here to load, and the judge over it. */
+const has = vi.hoisted(() => ({ rows: null as readonly Row[] | null, judge: null as Judge | null }));
 
 /** Whether a Pokémon is meta-relevant, as the page asks it. */
 const meta = vi.hoisted(() => ({ isMeta: vi.fn<(row: Row) => boolean>(() => false) }));
@@ -28,12 +31,9 @@ const dom = vi.hoisted(() => ({
 }));
 
 vi.mock('./search-hooks.js', async () => {
-  const [{ JUDGE: judge }, { DATA: data }] = await Promise.all([
-    import('../testing/export.js'),
-    import('../testing/game-master.mts'),
-  ]);
+  const { DATA: data } = await import('../testing/game-master.mts');
 
-  return { useExport: () => ({ rows: has.rows, data, judge }) };
+  return { useExport: () => ({ rows: has.rows, data, judge: has.judge }) };
 });
 
 vi.mock('../dom.js', async (original) => ({ ...(await original<object>()), ...dom }));
@@ -54,6 +54,7 @@ beforeEach(() => {
 /** The page opened over `rows`, or with no export where they are null. */
 function opened(rows: readonly Row[] | null = ROWS) {
   has.rows = rows;
+  has.judge = JUDGE;
   Object.assign(inventoryStore, { rows, tagNames: ['Mine'] });
 
   const page = drawn(h(Organise, {}));
@@ -81,7 +82,16 @@ function opened(rows: readonly Row[] | null = ROWS) {
 
   const box = (label: string) => all('input').find((one) => one.getAttribute('aria-label') === label) as Element;
 
-  return { page, all, classed, card, tick, box, headings: () => all('h2').map((one) => one.textContent) };
+  /** The page left open for `ms`, with the judge made afresh for its age and the plan worked out by it. */
+  const later = (ms: number) => {
+    const now = NOW + ms;
+
+    vi.setSystemTime(now);
+    has.judge = judging({ rows: rows ?? [], data: DATA, now });
+    render(h(Organise, {}), page);
+  };
+
+  return { page, all, classed, card, tick, box, later, headings: () => all('h2').map((one) => one.textContent) };
 }
 
 test('with no export open the page says what one is for and asks for nothing', () => {
@@ -208,6 +218,82 @@ test('Copy search copies a search that finds the group and says where to paste i
       .map((one) => one.textContent)
       .toSorted(),
   );
+});
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+const [MAROWAK, VENUSAUR] = ['Marowak', 'Venusaur'].map((species) => ROWS.find((row) => row.species === species)) as [
+  Row,
+  Row,
+];
+
+/** `row` as another shiny one, at `index` in the export and caught `ms` ago. */
+const shiny = (row: Row, index: number, ms: number, rest: Partial<Row> = {}): Row => ({
+  ...row,
+  ...rest,
+  index,
+  id: `${index}`,
+  shiny: true,
+  caught: NOW - ms,
+});
+
+test.each([
+  {
+    why: 'goes by the days since the catch and a day has gone by',
+    title: 'Living Shiny',
+    before: [901],
+    after: [901],
+
+    // Alike but for the day each was caught, so the older is the best and only its age tells it.
+    mons: [shiny(MAROWAK, 901, 40 * DAY + 2 * HOUR), shiny(MAROWAK, 902, 39 * DAY + 2 * HOUR)],
+  },
+  {
+    why: 'misses one that has become old enough to tag',
+    title: 'Remote Trade',
+    before: [902],
+    after: [902, 903],
+
+    // The first is the best and the others are to trade, of which the older is told by its gender.
+    mons: [
+      shiny(VENUSAUR, 901, 900 * DAY, { iv: { attack: 14, defense: 14, stamina: 15 }, gender: 'male' }),
+      shiny(VENUSAUR, 902, 800 * DAY),
+      shiny(VENUSAUR, 903, 29.5 * DAY, { gender: 'male' }),
+    ],
+  },
+])('a search is kept while it finds its group, and goes once it $why', async ({ mons, title, before, after }) => {
+  const rows = [...ROWS.filter((row) => row !== MAROWAK), ...mons];
+  const { card, classed, all, later } = opened(rows);
+  const group = () => card('Add tags', title) as Element;
+  const status = () => all('p', group()).find((one) => one.getAttribute('role') === 'status')?.textContent;
+
+  /** The places of what the search last copied finds by the judge the page has. */
+  const finds = async () => {
+    const { tree } = parse((await dom.copyWhenReady.mock.lastCall?.[0]) ?? '');
+
+    return rows.filter((row) => tree !== null && has.judge?.(tree, row) === 'yes').map(({ index }) => index);
+  };
+
+  const search = async () => {
+    expect(classed('copy', group()).map((one) => one.textContent)).toEqual(['Copy search']);
+    press(classed('copy', group())[0] as Element);
+    options.debounceRendering = (redraw) => redraw();
+    await vi.waitFor(() => expect(status()).toMatch(/^Paste it into the search box in the game\./));
+  };
+
+  await search();
+  expect(await finds()).toEqual(before);
+
+  later(HOUR);
+  expect(status()).toMatch(/^Paste it/);
+  expect(await finds()).toEqual(before);
+
+  later(DAY);
+  expect(await finds()).not.toEqual(after);
+  expect(status()).toBe('');
+
+  await search();
+  expect(await finds()).toEqual(after);
 });
 
 test('a few of a group’s Pokémon are listed until the reader asks for them all', () => {

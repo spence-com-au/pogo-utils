@@ -12,10 +12,11 @@
  */
 
 import { GENERATIONS, regionsOf } from '../pokemon/generations.js';
+import type { Verdict } from '../search/judge.js';
 import { tooLong } from '../search/query.js';
 import { shownName } from '../search/results.js';
-import { goesByAge, standInSteps, type Judge } from '../search/stand-in.js';
-import { isGroup } from '../search/tree.js';
+import { goesByAge, standInSteps, type Judge, type StandIn } from '../search/stand-in.js';
+import { isGroup, type Node } from '../search/tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import type { Group } from './groups.js';
 
@@ -26,9 +27,7 @@ interface Part {
 }
 
 /** A search for a part of a group. */
-export interface Found extends Part {
-  query: string;
-
+export interface Found extends Part, StandIn {
   /** Whether it goes by how long ago each was caught, and so finds other Pokémon a day later. */
   aging: boolean;
 }
@@ -136,7 +135,7 @@ function* searching(rows: readonly Row[], part: Part, judge: Judge): Generator<n
   }
 
   if (step.value !== null && !tooLong(step.value.query)) {
-    return { found: [{ ...part, query: step.value.query, aging: goesByAge(step.value.tree) }], byHand: [] };
+    return { found: [{ ...part, ...step.value, aging: goesByAge(step.value.tree) }], byHand: [] };
   }
 
   const parts = partsOf(part);
@@ -168,3 +167,46 @@ export const searchesFor = (rows: readonly Row[], group: Group, others: readonly
     { name: null, rows: group.rows.toSorted((one, two) => one.number - two.number) },
     steady(judge, others),
   );
+
+/**
+ * Whether `searches`, worked out for `group` by an earlier judge, still find it by `judge`, whichever of `others` are
+ * done. A search by `age` can find other Pokémon as the days go by, and the group can have others by then too. Each is
+ * told by its place in the export, since the same export read again has other rows.
+ *
+ * It goes by what each pill answers whichever of `others` are done, since what a whole search finds before any and
+ * after them all is not all it finds between: `#a & !#b` finds a Pokémon that two of them tag `a` and `b` only while
+ * the first is done and the second is not.
+ */
+export function stillFind(
+  { found, byHand }: Searches,
+  rows: readonly Row[],
+  group: Group,
+  others: readonly Group[],
+  judge: Judge,
+): boolean {
+  const steadied = steady(judge, others);
+
+  const surely = (node: Node, row: Row, answer: Exclude<Verdict, 'unsure'>): boolean => {
+    if (!isGroup(node)) {
+      return steadied(node, row) === answer;
+    }
+
+    // An `all` is a yes by every part and a no by any one, and an `any` the other way round.
+    return (node.junction === 'all') === (answer === 'yes')
+      ? node.parts.every((part) => surely(part, row, answer))
+      : node.parts.some((part) => surely(part, row, answer));
+  };
+
+  const places = (some: readonly Row[]) => new Set(some.map(({ index }) => index));
+  const [listed, covered] = [places(group.rows), places([...found.flatMap((one) => one.rows), ...byHand])];
+
+  return (
+    listed.size === covered.size &&
+    [...listed].every((place) => covered.has(place)) &&
+    found.every((one) => {
+      const wanted = places(one.rows);
+
+      return rows.every((row) => surely(one.tree, row, wanted.has(row.index) ? 'yes' : 'no'));
+    })
+  );
+}
