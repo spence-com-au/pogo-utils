@@ -12,7 +12,7 @@
  * next type's, Water's 24 against Flying's 39 being the closest.
  */
 
-import { luminance, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
+import { luminance, median, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
 import { around, down, TOP, type Area, type Size } from './layout.mts';
 import { dropping, hudTop, namesLine } from './recognise.mts';
 
@@ -29,8 +29,8 @@ const white = (colour: Colour) => Math.min(...colour) > 200;
 /**
  * How much lighter than its disc, in luminance, a type's emblem is drawn. On a disc `NEAR` a type the emblem is told by
  * this rather than by its white, which the stream tints with the disc's colour. Electric's disc, the lightest, is 214
- * of 255, which leaves room for little more. Any other disc still wants white, the edge of a cloud being as much
- * lighter than the sky beside it.
+ * of 255, which leaves room for little more. On any other disc the light has to be white or `CENTRED` as well, the edge
+ * of a cloud being as much lighter than the sky beside it.
  */
 const LIGHTER = 30;
 
@@ -49,6 +49,15 @@ const EMBLEM = { least: 0.04, most: 0.5 } as const;
  */
 const NEAR = 35;
 const FAR = 50;
+
+/**
+ * How far from the middle of its disc, in radii, half of an emblem's light sits at most. The game's own icons have it
+ * at 0.23 to 0.38, and a cloud, which comes in from the edge, has it further out. Over 40,793 frames recorded off a
+ * Pixel 4 XL, a Pixel 8 Pro and a Pixel 11 Pro XL, by day and at night, the 129 icons between `NEAR` and `FAR` with too
+ * little white had it at 0.51 at most, and the 105 empty places at 0.55 at least, that one with a streak of light
+ * across it.
+ */
+const CENTRED = 0.53;
 
 /**
  * The colour of a type's disc out of the game's icon for it, the emblem aside: each channel's median, the disc being a
@@ -79,19 +88,21 @@ function iconAt(
   colours: Readonly<Record<string, Colour>>,
 ): string | null | undefined {
   const [cx, cy, r] = [x * image.width, down(ICON.y, top, image) * image.height, ICON.radius * image.width];
-  const pixels: Colour[] = [];
+  const pixels: { colour: Colour; out: number }[] = [];
 
   for (let y = Math.round(cy - r); y <= cy + r; y++) {
     for (let px = Math.round(cx - r); px <= cx + r; px++) {
-      if ((px - cx) ** 2 + (y - cy) ** 2 > r * r) {
+      const out = Math.hypot(px - cx, y - cy) / r;
+
+      if (out > 1) {
         continue;
       }
 
-      pixels.push(rgb(image, px, y));
+      pixels.push({ colour: rgb(image, px, y), out });
     }
   }
 
-  const disc = medianRgb(pixels.filter((colour) => !white(colour)));
+  const disc = medianRgb(pixels.map(({ colour }) => colour).filter((colour) => !white(colour)));
   const [nearest] = Object.entries(colours)
     .map(([type, colour]) => ({ type, by: distance(disc, colour) }))
     .sort((a, b) => a.by - b.by);
@@ -100,8 +111,10 @@ function iconAt(
     return null;
   }
 
-  const lit = (colour: Colour) => luminance(...colour) >= luminance(...disc) + LIGHTER;
-  const share = pixels.filter(nearest.by <= NEAR ? lit : white).length / pixels.length;
+  const lit = pixels.filter(({ colour }) => luminance(...colour) >= luminance(...disc) + LIGHTER);
+  const whites = pixels.filter(({ colour }) => white(colour));
+  const tinted = whites.length / pixels.length < EMBLEM.least && median(lit.map(({ out }) => out)) <= CENTRED;
+  const share = (nearest.by <= NEAR || tinted ? lit : whites).length / pixels.length;
 
   if (share < EMBLEM.least || share > EMBLEM.most) {
     return null;
