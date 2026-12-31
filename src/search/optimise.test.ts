@@ -584,7 +584,7 @@ test('the page shows the shortened string only where it is shorter, and says not
   });
 });
 
-test('a reduction to nothing is not taken, a blank box beside a layout full of pills reading as a broken page', () => {
+test('a reduction to nothing is not taken, an empty string from a box full of pills reading as a broken page', () => {
   const appraisal = category('appraisal');
   const everything = any(...appraisal.terms.map((one) => yes(one.id)));
 

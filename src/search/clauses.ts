@@ -5,10 +5,10 @@
  * separated by `,`, `:` or `;`, each alternative a term or a term behind a `!` — which is all Niantic's own list
  * documents, mentioning no grouping of any kind.
  *
- * That shape is conjunctive normal form, and every boolean expression has one. So the top input can let a reader
- * write the search they actually mean, brackets and all, and this writes it back out as something the box will take:
- * two pills in an `any` inside an `all` beside two more comes out as four clauses, not one of which anybody would
- * have thought to write.
+ * That shape is conjunctive normal form, and every boolean expression has one. So the Search box can let a reader write
+ * the search they actually mean, brackets and all, and this writes it back out as something the game's box will take:
+ * two pills in an `any` inside an `all` beside two more comes out as four clauses, not one of which anybody would have
+ * thought to write.
  *
  * **The precedence is the one assumption under all of this, and it is documented.** A clause list joined with `&`
  * only means what the layout says if a comma binds tighter than an ampersand — `fire,water&shiny` has to read as a
@@ -154,9 +154,8 @@ export interface Written {
   clauses: readonly string[];
 
   /**
-   * The same clauses with each atom as the reader typed it, where `clauses` has the game's term for the ones it can
-   * write. The top input seeds from these, so that reading the box again keeps the reader's `iv(45)` rather than
-   * swapping it for a `4*` pill.
+   * The same clauses with each atom as the reader typed it, `iv(45)` say, where `clauses` has the game's term for the
+   * ones it can write, `4*`.
    */
   typed: readonly string[];
 
@@ -908,9 +907,8 @@ export function clausesOf(node: Node, filters: Lookup = lookup()): Written {
   /*
    * An atom the game has a term for is written as that term in `clauses` and as typed in `typed`. Any other atom
    * (`costume(…)`, `attack(14)`) flows through both as its own text — `costume(gofest 2026)` becomes one clause of
-   * itself, so the top input shows the search the reader actually arranged. Such a string is not sendable to Pokémon
-   * GO: `localOnly` names each of those atoms once, and the page disables the Copy affordance while leaving Save alone
-   * — a local-only search is still worth keeping, and the top input keeps showing it.
+   * itself. Such a string is not sendable to Pokémon GO: `localOnly` names each of those atoms once, and the page
+   * disables the Copy affordance while leaving Save alone — a local-only search is still worth keeping.
    *
    * A `filter(…)` stays itself in `typed`, being the pill the reader placed, and is what the filter holds in `clauses`.
    * So the atoms counted are the ones it holds as well, and a reference to a filter this browser does not hold is

@@ -129,8 +129,8 @@ test('no pick takes a span that says something to one that says nothing', () => 
 
   /*
    * Every state against every pick either end offers from it, the blank included. A state is not only what the control
-   * can build: `buddy0` and `buddy5` are documented spellings, so the top input and a link both hand over pairs with
-   * both ends set, and the question is what the *next* pick does from there.
+   * can build: `buddy0` and `buddy5` are documented spellings, so typing and a link both hand over pairs with both ends
+   * set, and the question is what the *next* pick does from there.
    */
   const opened = bounds.flatMap((from) =>
     bounds.flatMap((to) =>
@@ -232,9 +232,9 @@ test('every state the ends can hold empties, in no more than three picks', () =>
 
 /*
  * And a bound the control would not offer is still offered while it is set, which is the difference between a level a
- * reader cannot pick and one the end cannot show. A tree arrives holding a `from` of nought from the top input or a
- * link — `buddy0` is the documented spelling of *Not a Buddy* — and a `select` whose value matches none of its
- * options selects nothing, rendering the end blank over a query matching the whole of storage.
+ * reader cannot pick and one the end cannot show. A tree arrives holding a `from` of nought from typing or a link —
+ * `buddy0` is the documented spelling of *Not a Buddy* — and a `select` whose value matches none of its options selects
+ * nothing, rendering the end blank over a query matching the whole of storage.
  */
 
 test('a bound already set is offered at the end showing it', () => {

@@ -340,7 +340,7 @@ test('a span is read open at either end and the same whichever way round its end
   expect(ask('25', UNKNOWN)).toBe('no');
   expect(ask('1000-', UNKNOWN)).toBe('yes');
 
-  // The Builder's two boxes can hold the higher number first, which `tree.js` reads as the span it swaps them into.
+  // A span pill's two boxes can hold the higher number first, which `tree.js` reads as the span it swaps them into.
   const backwards: Leaf = { kind: 'range', id: 'cp', from: 800, to: 700, negated: false };
 
   expect(judge(backwards, PIKACHU)).toBe('yes');

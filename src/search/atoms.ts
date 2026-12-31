@@ -1,10 +1,10 @@
 /**
- * Function atoms: pills written `name(value)` that ask something in-game search mostly cannot. Each entry is a
- * function the parser recognises by name and local search answers against the export. Where the game has a
- * term meaning exactly the same as an atom's value, `NATIVE` below says so and `clauses.ts` writes that term, so
- * `attack(15)` is copied as `4attack`, and an atom the game has a name for says how with `native`, so `tag(keep)` is
- * copied as `#keep`. Any other atom is local-only: `clauses.ts` names it and the page disables Copy,
- * though its text still sits in the top input so the reader can see what their arrangement means.
+ * Function atoms: pills written `name(value)` that ask something in-game search mostly cannot. Each entry is a function
+ * the parser recognises by name and local search answers against the export. Where the game has a term meaning exactly
+ * the same as an atom's value, `NATIVE` below says so and `clauses.ts` writes that term, so `attack(15)` is copied as
+ * `4attack`, and an atom the game has a name for says how with `native`, so `tag(keep)` is copied as `#keep`. Any other
+ * atom is local-only: `clauses.ts` names it and the page disables Copy, though the Search box goes on holding it and
+ * local search answers it.
  *
  * Parsing a typed `costume(gofest 2026)` is a context-sensitive rule: `(` keeps its grouping meaning everywhere else,
  * and `name(` is an atom only where the name is one of these entries. That is the whole of what lets `(pikachu&shiny)`

@@ -64,9 +64,9 @@ export function asLayout(tree: Node, filters: Lookup = lookup()): Group | null {
 }
 
 /**
- * A tree as the box draws it. One spreading past what a search box takes has nothing to draw: the top input refuses
- * such a query before it reaches here, but a hand-made link can arrive like that, and so can a search naming a filter
- * that has been saved with a wider search since.
+ * A tree as the box draws it. One spreading past what a search box takes has nothing to draw: the Search box refuses
+ * such a query as it reads what was typed, but a hand-made link can arrive like that, and so can a search naming a
+ * filter that has been saved with a wider search since.
  */
 export const layoutOf = (tree: Node, filters: Lookup = lookup()): Group => asLayout(tree, filters) ?? emptyTree();
 
