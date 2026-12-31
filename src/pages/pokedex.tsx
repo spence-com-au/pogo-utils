@@ -35,7 +35,6 @@ import {
   toFragment,
   type State,
 } from '../pokedex/state.js';
-import { FiltersSheet } from '../pokedex/filters-sheet.js';
 import { describe, searchOf } from '../pgsharp/own-filters.js';
 import { ownedSpecies } from '../pokedex/owned.js';
 import { useTable } from '../pokedex/tables.js';
@@ -54,6 +53,7 @@ import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { Sprite } from '../sprite.js';
 import { UNSAVED } from '../stored-list.js';
 import { PGSTATS } from '../tools/inventory/pgstats.mts';
+import { FiltersSheet } from './filters-sheet.js';
 import { PokedexEntry } from './pokedex-entry.js';
 import { UnreadExport } from './unread-export.js';
 
