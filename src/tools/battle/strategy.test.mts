@@ -613,6 +613,20 @@ test('judges a card read with one charged move by every one its species can hold
 });
 
 /**
+ * A Mega's panel lists its mega move on a row of its own, which OCR can lose alone. The two charged moves read leave no
+ * doubt over the third, which every one of the species holds.
+ */
+test('knows a Mega’s mega move where its card’s row for it went unread', () => {
+  const card = (species: string | null, charged: string[]) => ({ species, cp: null, moves: { fast: null, charged } });
+  const mewtwo = card('Mega Mewtwo Y', ['Focus Blast', 'Psystrike']);
+  const seen = ['Psystrike', 'Future Sight+'];
+
+  expect(activeOf(DATA, [mewtwo, card('Kyogre', ['Surf', 'Thunder'])], new Set(), seen)).toBe(0);
+  expect(activeOf(DATA, [mewtwo, card(null, ['Surf'])], new Set(), seen), 'over a card that cannot be checked').toBe(0);
+  expect(activeOf(DATA, [mewtwo], new Set(), ['Shadow Ball']), 'its other two are still the two read').toBe(undefined);
+});
+
+/**
  * One charged move read and the second locked is all the card has: the Zamazenta, Kyogre and Dragonite of a recorded
  * GBL set, whose Dragonite holds Outrage alone where its species can hold Hurricane and Draco Meteor, each a harder hit
  * on one of the two opponents it was sent in against.
