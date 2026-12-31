@@ -11,10 +11,10 @@
  * own species a card's nearest others crowd within 0.04 of each other, and `MARGIN` sits between that and 0.11.
  */
 
+import { around, down, place, tall, type Area, type Size } from '../../core/layout.mts';
 import { type Moves } from '../../core/moves.mts';
 import { ocrLine } from '../../core/ocr.mts';
 import { crop, medianRgb, rgb, type Image } from '../../core/png.mts';
-import { around, down, place, tall, type Area, type Size } from './layout.mts';
 
 /** The moves a card's panel was read to list. */
 export interface CardMoves extends Moves {

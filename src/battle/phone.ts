@@ -6,12 +6,12 @@
  */
 
 import type { Phone as Connection } from '../core/browser/webusb.js';
-import { type Size } from '../tools/battle/layout.mts';
 import { phoneOf, type Phone } from '../tools/battle/phone.mts';
 import { streamSize } from '../tools/battle/record-command.mts';
 import { Screen, type Feed } from '../tools/battle/screen.mts';
 import { Device } from '../core/adb.mts';
 import { heldShell } from '../core/browser/held-shell.js';
+import type { Size } from '../core/layout.mts';
 import { type Image } from '../core/png.mts';
 import { touchscreen } from '../core/touchscreen.mts';
 import { feed } from './feed.js';

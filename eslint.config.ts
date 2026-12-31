@@ -115,8 +115,15 @@ export default defineConfig([
   {
     files: ['src/tools/battle/**', 'src/battle/**'],
     rules: importsNone(
-      '(^|\\/)inventory\\/',
-      'The battle tool reaches what it shares with the inventory through `src/core/`.',
+      '(^|\\/)(inventory|search)\\/',
+      'The battle tool reaches what it shares with the inventory and Send to phone through `src/core/`.',
+    ),
+  },
+  {
+    files: ['src/tools/search/**'],
+    rules: importsNone(
+      '(^|\\/)battle\\/',
+      'Send to phone reaches what it shares with the battle tool through `src/core/`.',
     ),
   },
 
@@ -142,8 +149,8 @@ export default defineConfig([
 /**
  * The rules refusing an import whose specifier `regex` matches. The phone, its screen and the game master are reached
  * through `src/core/`, which every tool stands on and so imports none of them, and the battle tool reaches none of them
- * through the inventory tool. `no-restricted-imports` sees a static import alone, so an `import()` is refused by its
- * specifier too.
+ * through the inventory tool or Send to phone, nor Send to phone through the battle tool. `no-restricted-imports` sees
+ * a static import alone, so an `import()` is refused by its specifier too.
  */
 function importsNone(regex: string, message: string): Linter.RulesRecord {
   return {

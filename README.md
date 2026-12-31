@@ -1050,11 +1050,11 @@ about a third of the CPU a `tesseract` started afresh spends loading its model. 
 colour samples alone, cheap enough for every frame; [`src/tools/battle/menus.mts`](src/tools/battle/menus.mts) reads the
 screens between battles off full screenshots. No phone's shape is the reference: a position down the screen is written
 as where the game pins the piece — the top edge, the foot, or a fraction of the height between — and how many of the
-screen's widths it sits from there, a number every phone agrees on, as
-[`src/tools/battle/layout.mts`](src/tools/battle/layout.mts) explains. The top of a battle is drawn lower on some phones
-than others, so what is up there is measured from the names, wherever they are. A position added needs its anchor too,
-measured on both the Pixel 8 Pro's fixtures and the Pixel 4 XL's, which the tests read alike. `pnpm battle record` saves
-what the recognisers are tuned against, at the phone's own shape:
+screen's widths it sits from there, a number every phone agrees on, as [`src/core/layout.mts`](src/core/layout.mts)
+explains. The top of a battle is drawn lower on some phones than others, so what is up there is measured from the names,
+wherever they are. A position added needs its anchor too, measured on both the Pixel 8 Pro's fixtures and the Pixel 4
+XL's, which the tests read alike. `pnpm battle record` saves what the recognisers are tuned against, at the phone's own
+shape:
 
 ```sh
 pnpm battle record --seconds 60 battle.h264

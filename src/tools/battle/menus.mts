@@ -17,9 +17,21 @@
  * and on full-size screenshots.
  */
 
+import {
+  around,
+  BOTTOM,
+  down,
+  place,
+  tall,
+  TOP,
+  type Area,
+  type Box,
+  type Point,
+  type Size,
+} from '../../core/layout.mts';
+import { MAIN_LABELS, MAP_BALL, menuLabel } from '../../core/main-menu.mts';
 import { fold, ocr, type Line } from '../../core/ocr.mts';
 import { crop, rgb, type Image } from '../../core/png.mts';
-import { around, BOTTOM, down, place, tall, TOP, type Area, type Box, type Point, type Size } from './layout.mts';
 import { readCps } from './party.mts';
 
 export const LEADERS = ['blanche', 'candela', 'spark'] as const;
@@ -157,13 +169,11 @@ function teal(image: Image): boolean {
 }
 
 /**
- * The map's Poké Ball, which opens the main menu: its red top and white bottom either side of the grey centre, measured
- * at 235/76/78 and 255/56/69 above and 253–255 all three below on two maps. Nothing else is drawn red there.
+ * Whether `image` shows the map's Poké Ball: its red top and white bottom either side of the grey centre, measured at
+ * 235/76/78 and 255/56/69 above and 253–255 all three below on two maps. Nothing else is drawn red there.
  */
-const BALL: Point = [0.5, -0.1436];
-
 function pokeBall(image: Image): boolean {
-  const [x, y] = place(BALL, BOTTOM, image);
+  const [x, y] = place(MAP_BALL, BOTTOM, image);
   const [r, g, b] = rgb(image, x * image.width, (y - tall(0.0422, image)) * image.height);
   const below = rgb(image, x * image.width, (y + tall(0.0486, image)) * image.height);
 
@@ -188,14 +198,6 @@ const SCROLL: readonly [Point, Point] = [
  * draws BATTLE that high, the main menu's being halfway down and the leader's BATTLE three quarters.
  */
 const HEADER = 0.2111;
-
-/**
- * The main menu's other labels, any two of which beside BATTLE make it the main menu: OCR has missed ITEMS where
- * PGSharp's toolbar was open down the screen's left edge, and the Battle tab draws none of them. Any three make it
- * without BATTLE, which OCR read as `mae` or `BAT` on a Pixel 11 Pro XL's 1080×2404 screenshots and as `BATTLE` on the
- * same ones scaled to 1008 wide, POKÉDEX saying where it is, drawn across from it.
- */
-const MAIN_LABELS = ['pokedex', 'pokemon', 'shop', 'items'];
 
 const centre = (line: Line, image: Image): Point => [
   (line.left + line.width / 2) / image.width,
@@ -509,7 +511,7 @@ export async function readMenu(
   }
 
   if (pokeBall(image)) {
-    return { screen: 'map', tap: place(BALL, BOTTOM, image) };
+    return { screen: 'map', tap: place(MAP_BALL, BOTTOM, image) };
   }
 
   const row = training ? portraits(image) : undefined;
@@ -583,8 +585,12 @@ export async function readMenu(
     }
   }
 
+  // Any two of the main menu's labels beside BATTLE make it the main menu: OCR has missed ITEMS where PGSharp's toolbar
+  // was open down the screen's left edge, and the Battle tab draws none of them. Any three make it without BATTLE,
+  // which OCR read as `mae` or `BAT` on a Pixel 11 Pro XL's 1080×2404 screenshots and as `BATTLE` on the same ones
+  // scaled to 1008 wide, POKÉDEX saying where it is, drawn across from it.
   const [battle] = words('battle');
-  const [pokedex] = words('pokedex');
+  const pokedex = menuLabel(lines);
   const labels = MAIN_LABELS.filter((label) => words(label).length > 0).length;
 
   const battleLabel = battle ? centre(battle, image) : pokedex && across(centre(pokedex, image));
@@ -720,7 +726,7 @@ export function areas(screen: Size): Area[] {
     { name: 'USE THIS PARTY', boxes: button(USE_PARTY, USE_PARTY_ANCHOR) },
     { name: 'NEXT BATTLE', boxes: button(NEXT_BATTLE, BOTTOM).slice(0, 2) },
     { name: 'the round button at the foot', boxes: [around(FOOT, FINGER, BOTTOM, screen)] },
-    { name: "the map's Poké Ball", boxes: [around(BALL, 0.06, BOTTOM, screen)] },
+    { name: "the map's Poké Ball", boxes: [around(MAP_BALL, 0.06, BOTTOM, screen)] },
     {
       name: "the Battle tab's leaders",
       boxes: Object.values(LEADER_X).map((x): Box => [x - 0.035, PORTRAIT_SEARCH.from, x + FINGER, PORTRAIT_SEARCH.to]),
