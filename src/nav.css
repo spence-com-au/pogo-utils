@@ -120,10 +120,6 @@
   cursor: pointer;
 }
 
-.menu-toggle:disabled {
-  cursor: progress;
-}
-
 .menu-toggle:hover,
 .menu-toggle[aria-expanded='true'] {
   color: var(--text);
