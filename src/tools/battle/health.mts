@@ -302,6 +302,40 @@ function framed(image: Image, strip: Strip): boolean {
 }
 
 /**
+ * Where our bar's fill starts, in widths across: just past the white outline and the dark rim, at 20 and 21 of 360 on a
+ * Pixel 4 XL, a Pixel 8 Pro and a Pixel 11 Pro XL. The game slides the bar up to 18 further in while it tells a stat
+ * change over it, as `DEFENSE HARSHLY FELL!`, so a strip is taken to start here only within `near` of it.
+ */
+const OURS = { left: 22 / 360, near: 3 / 360 } as const;
+
+/**
+ * How light the column past the fill's colour is beside the fill, by luminance, where it is the fill's own last. The
+ * orange trail a hit leaves beside a green fill is 0.83 to 0.89 as light on `battle-pixel11`.
+ */
+const LAST = { least: 0.9, most: 1.12 } as const;
+
+/**
+ * How long our bar's fill is, in pixels, by what does not depend on its colour at either end. The stream carries colour
+ * at half the resolution of light, and washes the fill's out at both ends by a different amount on each frame: on a
+ * Pixel 11 Pro XL the green started on column 22, 23 or 24 of a bar that had not moved. So the left end is `OURS`, and
+ * the right one goes a column past the colour where that column is as light as the fill, by `LAST`.
+ *
+ * Over 5 minutes of battles there at 10 frames a second, our HP rose from one of 1,020 readings to the next by 2 points
+ * or more twice, against 87 times between the ends of the colour, and over as long on a Pixel 4 XL 10 times against 49.
+ * A Pixel 8 Pro's rose 10 times either way.
+ */
+function ourLength(image: Image, strip: Strip): number {
+  const start = OURS.left * image.width;
+  const left = Math.abs(strip.left - start) <= OURS.near * image.width ? start : strip.left;
+  const right = rightOf(strip);
+  const lightness = (x: number) => median(strip.rights.map((_, row) => lum(image, x, strip.top + row)));
+  const fill = median([3, 4, 5, 6, 7].map((back) => lightness(Math.max(left, right - back))));
+  const last = lightness(right) / fill;
+
+  return (last >= LAST.least && last <= LAST.most ? right + 1 : right) - left;
+}
+
+/**
  * Whether something is drawn over a strip's bar where its fill has gone, by `COVER`, or across the fill, which shows
  * again beyond it by `AGAIN`, the fill's colour the middle of what it shows: looked for on the strip's middle row from
  * 2 pixels past where the fill ends, clear of the encoder's blur at its edge, to 4 short of where a full bar's would,
@@ -513,7 +547,8 @@ export function readHealth(image: Image): Health {
   const health: Health = { own: null, opponent: null };
   const found = strips(image);
   const all = found.filter(({ rights }) => rights.length >= THICK.least * unit && rights.length <= THICK.most * unit);
-  const fraction = (strip: Strip) => (rightOf(strip) - strip.left) / (FULL * image.width);
+  const length = (strip: Strip) => rightOf(strip) - strip.left;
+  const fraction = (pixels: number) => pixels / (FULL * image.width);
 
   for (const side of ['own', 'opponent'] as const) {
     const [least, most] = STARTS[side];
@@ -521,7 +556,7 @@ export function readHealth(image: Image): Health {
       (strip) =>
         strip.left >= least * image.width &&
         strip.left <= most * image.width &&
-        fraction(strip) <= 1.03 &&
+        fraction(length(strip)) <= 1.03 &&
         framed(image, strip) &&
         !outside(image, strip, strip.rejoined ? found : all, side),
     );
@@ -532,9 +567,9 @@ export function readHealth(image: Image): Health {
         covered(image, bar) ||
         cut(image, bar, all) ||
         benched(image, bar) ||
-        (bar.fill !== 'red' && fraction(bar) < LIT)
+        (bar.fill !== 'red' && fraction(length(bar)) < LIT)
           ? null
-          : Math.min(1, fraction(bar));
+          : Math.min(1, fraction(side === 'own' ? ourLength(image, bar) : length(bar)));
     }
   }
 

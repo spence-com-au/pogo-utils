@@ -366,7 +366,7 @@ const ENTEI_LEAF_BLADE: GameData = {
  */
 test('switches the lead to a resister, banking a lit move held for another', async () => {
   const spent = painted(fixture('charged-two-right'), [111, 81, 118], [0.7, 0.195, 0.78, 0.222]);
-  const ours = (px: number) => painted(spent, [105, 91, 41], [(24 + px) / 360, 330 / 360, 91 / 360, 336 / 360]);
+  const ours = (px: number) => painted(spent, [105, 91, 41], [(22 + px) / 360, 330 / 360, 91 / 360, 336 / 360]);
   const icons = withSpecies({ Giratina: 'Kyogre' });
   const bench = place(BENCH[0] ?? [0, 0], BENCH_ANCHOR, spent);
   const { phone, clock, taps } = scripted(

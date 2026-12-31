@@ -291,7 +291,7 @@ test.each([
   ['28%', 40, 28, []],
 ])('with %s left, a lit move goes only once the next fast move would faint us', async (_, before, after, said) => {
   const spent = painted(fixture('charged-two-right'), [111, 81, 118], [0.7, 0.195, 0.78, 0.222]);
-  const ours = (px: number) => painted(spent, [105, 91, 41], [(24 + px) / 360, 330 / 360, 91 / 360, 336 / 360]);
+  const ours = (px: number) => painted(spent, [105, 91, 41], [(22 + px) / 360, 330 / 360, 91 / 360, 336 / 360]);
   const { phone, clock } = scripted(
     {
       ...battleAndBack(),
@@ -373,7 +373,7 @@ test('in a mirror, tells a bait held again in the next battle', async () => {
  */
 test('in a mirror, a bait lit alone goes at once on a faint feared', async () => {
   const ours = (px: number) =>
-    painted(fixture('charged-two-right'), [105, 91, 41], [(24 + px) / 360, 330 / 360, 91 / 360, 336 / 360]);
+    painted(fixture('charged-two-right'), [105, 91, 41], [(22 + px) / 360, 330 / 360, 91 / 360, 336 / 360]);
   const unlit = (image: Image) => painted(image, [107, 105, 112], [208 / 360, 635 / 360, 292 / 360, 676 / 360]);
   const { taps, said } = await mirror({
     fight: { frame: unlit(ours(25)), lasts: { ms: 400, to: 'hit' } },

@@ -63,6 +63,15 @@ test.each([
   expect(read(name)).toEqual({ own: null, opponent: null });
 });
 
+// Two pictures a fifteenth of a second apart off a Pixel 11 Pro XL, between hits: the green of our bar starts 2 pixels
+// further in on the first, its left end washed out by the stream, which read it at 90% and then 92%.
+test('our bar reads the same from picture to picture however washed out its left end', () => {
+  const [first, next] = ['battle-pixel11', 'battle-pixel11-next'].map((name) => readHealth(fixture(name)).own);
+
+  expect(first).toBeCloseTo(0.92, 2);
+  expect(next).toBe(first);
+});
+
 test('artwork inside a bar where its fill has gone leaves the bar read', () => {
   // Red painted where the opponent's 42% has gone, inside the outline, as their own artwork, PGSharp's star and the
   // orange trail's red end lie there: unlike foliage left of a bar, it starts past a fill the outline runs over.
