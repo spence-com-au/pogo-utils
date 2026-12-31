@@ -90,13 +90,15 @@ test('a shiny that exists only on a part of the dex nobody can catch is not a sh
 });
 
 test('a species is in the game if any part of it is, rather than only if all of it is', () => {
-  // The species itself is out and so is one form while another is in, so asking for every part would leave the row off
-  // the released filter altogether — a card hidden for a species a reader already has in their bag.
-  const species = new Pokemon(902).isNotReleased().addForms('OUT', 'IN');
+  // The species itself is out and so is its form while its regional variant is in, so asking for every part would leave
+  // the row off the released filter altogether — a card hidden for a species a reader already has in their bag.
+  const species = new Pokemon(902).addRegion('IN').addForm('OUT').inEveryForm().isNotReleased();
 
-  species.form('IN').isReleased();
-
-  expect([species, ...species.forms('OUT', 'IN')].map((part) => part.released)).toEqual([false, false, true]);
+  expect([species, species.form('OUT'), species.region('IN')].map((part) => part.released)).toEqual([
+    false,
+    false,
+    true,
+  ]);
   expect(entryOf('MIXED', species).released).toBe(true);
 });
 

@@ -10,9 +10,10 @@
 import { ENTRY_BY_DEX, HUNTS, type Entry, type HuntId } from './entries.js';
 import { changeMarks, EXPORT_MARK_KEYS, loadExportMarks, loadMarks, type MarkChanges } from './marks.js';
 import { FITS } from './owned.js';
+import { fold } from '../pokemon/names.js';
 import { declaredAsForms, placeOf } from '../pokemon/variants.js';
 import { announceSave } from '../saved-elsewhere.js';
-import { squash, type Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../tools/inventory/snapshot.mts';
 
 /**
  * The key of the Pokédex slot a Pokémon's form is, or null where the export does not settle it: marked on a guess, a
@@ -30,7 +31,7 @@ export function formOf(entry: Entry, { form, gender, costume, notes, raw }: Row)
   const costumed = raw.costume === 0 && costume?.length !== 0;
   const named = costumed
     ? costume?.[0]?.startsWith(`${form?.charAt(0)} `)
-    : squash(raw.formName).endsWith(squash(form ?? ''));
+    : fold(raw.formName).endsWith(fold(form ?? ''));
 
   if (notes.length > 0) {
     return null;

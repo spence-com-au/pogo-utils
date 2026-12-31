@@ -56,32 +56,36 @@ body[data-page='events'] {
     display: none !important;
   }
 
+  /* As much under the heading as over it, since the toolbar's own ground starts there. */
+
+  header.page {
+    padding-block: 14px;
+  }
+
   header.page .sub {
     margin: 4px 0 0;
     font-size: 12px;
     color: var(--muted);
   }
 
-  header.page .count.err {
-    color: var(--accent);
-  }
-
   /**
-   * The dismissed count is a button drawn as plain text, so the line still reads as one run of counts; `color` has to
-   * be asked for because a button does not inherit it. Pressed, it is showing what it counts and turns bold.
+   * Tall enough for the dismissed count's pill whether or not it is there, so that the first event dismissed does not
+   * move the cards down under the finger.
    */
 
-  .count button {
-    padding: 0;
-    border: none;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
+  header.page .count {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.75;
   }
 
-  .count button[aria-pressed='true'] {
+  .count b {
+    color: var(--text);
     font-weight: 600;
+  }
+
+  header.page .count.err {
+    color: var(--accent);
   }
 
   /**
@@ -98,28 +102,12 @@ body[data-page='events'] {
   }
 
   /**
-   * The count is a toggle too, so it takes the pill below in the accent it was already written in, and fills once it
-   * has narrowed the page.
+   * The header's buttons, the dismissed count's among them. Quieter than the accent buttons in the controls bar below,
+   * which is a different band of the page: these sit in muted text and should read as a footnote to the count they
+   * follow, not compete with Refresh.
    */
 
-  .newly .new-count {
-    border-color: var(--accent);
-    color: var(--accent);
-    font-size: inherit;
-    font-weight: 600;
-  }
-
-  .newly .new-count[aria-pressed='true'] {
-    background: var(--accent);
-    color: var(--panel);
-  }
-
-  /**
-   * Quieter than the accent buttons in the controls bar below, which is a different band of the page: this sits in 12px
-   * muted text and should read as a footnote to the count it follows, not compete with Refresh.
-   */
-
-  .newly button {
+  .sub button {
     padding: 2px 9px;
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -129,10 +117,32 @@ body[data-page='events'] {
     cursor: pointer;
   }
 
-  .newly button:hover,
-  .newly button:focus-visible {
+  .sub button:hover,
+  .sub button:focus-visible {
     border-color: var(--accent);
     color: var(--accent);
+  }
+
+  .count button {
+    margin-left: 4px;
+    font-size: 12px;
+    vertical-align: 1px;
+  }
+
+  .newly .new-count {
+    border-color: var(--accent);
+    color: var(--accent);
+    font-size: inherit;
+    font-weight: 600;
+  }
+
+  /* Both counts are toggles, and fill once they have narrowed the page. */
+
+  .sub button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--panel);
+    font-weight: 600;
   }
 
   /**

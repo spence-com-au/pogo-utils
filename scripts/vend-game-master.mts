@@ -44,7 +44,7 @@ import { classesOf, familiesOf, linesOf } from '../src/core/game-master.mts';
 import { vendPictures } from '../src/core/node/backgrounds.mts';
 import { backgroundBlobs, gameMasterVersion, loadGameData } from '../src/core/node/download.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
-import { BACKGROUND_BASE, BACKGROUND_DIR } from '../src/pokedex/icons.ts';
+import { BACKGROUND_BASE, BACKGROUND_DIR } from '../src/pokemon/pogo-assets.ts';
 import { formIcons, type Silhouettes } from '../src/tools/battle/assets.mts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
