@@ -59,7 +59,7 @@ test('a press builds on what storage holds now', () => {
   expect(toggleMark('perfect', '25')).toEqual(marksOf({ perfect: ['133', '25'] }));
 });
 
-const NONE = { shiny: [], xxl: [], xxs: [], perfect: [] };
+const NONE = { shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] };
 
 test('a mark the export made stays on, though the reader had made it first, and any other still comes off', () => {
   toggleMark('xxl', '25');

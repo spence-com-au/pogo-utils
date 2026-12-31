@@ -15,7 +15,7 @@ import { NEVER_TRADED, TRADED_MYTHICALS } from '../search/terms.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { declaredAsForms, HUNTS, type Entry, type HuntId } from './entries.js';
 import { spriteOf, type Icons } from './icons.js';
-import type { Marks } from './marks.js';
+import { tileKey, type MarkList, type Marks, type TileId } from './marks.js';
 import { placeOf } from './owned.js';
 import { pictureFrom, sprites } from './pictures.js';
 
@@ -130,14 +130,14 @@ export function formsOf(entry: Entry, data: GameData | null, icons: Icons): read
 export type TileIcon = HuntId | 'lucky' | 'mega' | 'gigantamax' | 'shadow' | 'purified';
 
 /**
- * One entry tile. `slot` is the Pokédex slot it stands for, which the reader can mark. The rest have none: the plain
- * tile is registered for any species in the game, and the others only where the export holds one.
+ * One entry tile. `mark` is the Pokédex mark that registers it. The plain tile has none, being registered for any
+ * species in the game, nor has a costume's, which is there only where the export holds one.
  */
 export interface EntryTile {
   id: string;
   label: string;
   icon: TileIcon | null;
-  slot: { hunt: HuntId; key: string } | null;
+  mark: { list: MarkList; key: string } | null;
   registered: boolean;
   picture: string | null;
 
@@ -170,27 +170,24 @@ export function tilesOf({
   gender,
   data,
   marks,
-  rows,
 }: {
   entry: Entry;
   form: EntryForm;
   gender: Gender | null;
   data: GameData | null;
   marks: Marks;
-  rows: readonly Row[] | null;
 }): readonly EntryTile[] {
   if (!entry.released) {
     return [];
   }
 
-  const mine = rows?.filter(({ dex }) => dex === entry.dex) ?? [];
   const ordinary = form.picture(false, gender);
 
   const plain: EntryTile = {
     id: PLAIN,
     label: '',
     icon: null,
-    slot: null,
+    mark: null,
     registered: true,
     picture: ordinary,
     shiny: false,
@@ -207,7 +204,7 @@ export function tilesOf({
             id: hunt,
             label: huntLabel(hunt),
             icon: hunt,
-            slot: { hunt, key: slot.key },
+            mark: { list: hunt, key: slot.key },
             registered: marks[hunt].has(slot.key),
             picture: form.picture(shiny, gender),
             shiny,
@@ -219,12 +216,19 @@ export function tilesOf({
     return [plain, ...hunted('shiny')];
   }
 
-  const held = (
-    icon: TileIcon,
-    label: string,
-    fits: (row: Row) => boolean,
-    { id = icon, picture = ordinary }: { id?: string; picture?: string | null } = {},
-  ): EntryTile => ({ id, label, icon, slot: null, registered: mine.some(fits), picture, shiny: false });
+  const other = (id: TileId, icon: TileIcon, label: string, picture = ordinary): EntryTile => {
+    const key = tileKey(entry.dex, id);
+
+    return {
+      id,
+      label,
+      icon,
+      mark: { list: 'tiles', key },
+      registered: marks.tiles.has(key),
+      picture,
+      shiny: false,
+    };
+  };
 
   const megas = data?.megas.filter(({ dex }) => dex === entry.dex) ?? [];
   const gigantamax = data?.gigantamaxIcons[entry.dex];
@@ -233,34 +237,16 @@ export function tilesOf({
     plain,
     ...hunted('shiny'),
     ...hunted('perfect'),
-    ...(isUntradeable(entry) ? [] : [held('lucky', 'Lucky', ({ lucky }) => lucky)]),
+    ...(isUntradeable(entry) ? [] : [other('lucky', 'lucky', 'Lucky')]),
     ...hunted('xxl'),
     ...hunted('xxs'),
     ...megas.flatMap(({ tempEvolution = 1, icon }) =>
       icon === null
         ? []
-        : [
-            held(
-              'mega',
-              MEGA_LABELS[tempEvolution] ?? 'Mega',
-              ({ megaEvolved }) => megaEvolved.includes(tempEvolution),
-              {
-                id: `mega-${tempEvolution}`,
-                picture: ICON_BASE + icon,
-              },
-            ),
-          ],
+        : [other(`mega-${tempEvolution}`, 'mega', MEGA_LABELS[tempEvolution] ?? 'Mega', ICON_BASE + icon)],
     ),
-    ...(gigantamax === undefined
-      ? []
-      : [held('gigantamax', 'G-Max', ({ max }) => max === 'gigantamax', { picture: ICON_BASE + gigantamax.icon })]),
-    ...(form.hasShadow
-      ? [
-          // A purified one was a Shadow first, and stays registered as one.
-          held('shadow', 'Shadow', ({ shadow, purified }) => shadow || purified),
-          held('purified', 'Purified', ({ purified }) => purified),
-        ]
-      : []),
+    ...(gigantamax === undefined ? [] : [other('gigantamax', 'gigantamax', 'G-Max', ICON_BASE + gigantamax.icon)]),
+    ...(form.hasShadow ? [other('shadow', 'shadow', 'Shadow'), other('purified', 'purified', 'Purified')] : []),
   ];
 }
 
@@ -307,7 +293,7 @@ export function costumesOf({
         id,
         label,
         icon: null,
-        slot: null,
+        mark: null,
         registered: true,
         picture: pictureOf({ ...row, shiny: false, max: null, gender }),
         shiny: false,

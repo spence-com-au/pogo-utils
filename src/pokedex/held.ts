@@ -1,14 +1,24 @@
 /**
  * Pokédex marks from PGSharp's export: a Pokémon the reader holds is one their Pokédex has registered, so a shiny marks
- * its form's shiny and an XXL, an XXS or a 100% marks its species'.
+ * its form's shiny, and an XXL, a Lucky one or the like marks that of its species.
  *
  * Reading an export only ever adds marks, since what is registered stays so once the Pokémon is transferred or traded
  * away, and the reader cannot take one off by hand, even where they had marked the slot first. An export that was not
  * the reader's own marks what they never registered, so Forget can take its marks off.
  */
 
-import { declaredAsForms, ENTRY_BY_DEX, HUNTS, type Entry, type HuntId } from './entries.js';
-import { changeMarks, EXPORT_MARK_KEYS, loadExportMarks, loadMarks, type MarkChanges } from './marks.js';
+import { declaredAsForms, ENTRY_BY_DEX, HUNTS, type Entry } from './entries.js';
+import {
+  changeMarks,
+  EXPORT_MARK_KEYS,
+  loadExportMarks,
+  loadMarks,
+  MARK_LISTS,
+  tileKey,
+  type MarkChanges,
+  type MarkList,
+  type TileId,
+} from './marks.js';
 import { FITS, placeOf } from './owned.js';
 import { fold } from '../pokemon/names.js';
 import { announceSave } from '../saved-elsewhere.js';
@@ -45,9 +55,32 @@ export function formOf(entry: Entry, { form, gender, costume, notes, raw }: Row)
   return placeOf(entry, form) ?? (gender === null ? null : placeOf(entry, gender));
 }
 
-/** The Pokédex slots `rows` registers, whether or not they are marked already. */
+/** The entry tiles that are no hunt's which a Pokémon registers. A purified one was a Shadow first. */
+function tilesFrom({ lucky, megaEvolved, max, shadow, purified }: Row) {
+  const tiles: TileId[] = megaEvolved.map((evolution): TileId => `mega-${evolution}`);
+
+  if (lucky) {
+    tiles.push('lucky');
+  }
+
+  if (max === 'gigantamax') {
+    tiles.push('gigantamax');
+  }
+
+  if (shadow || purified) {
+    tiles.push('shadow');
+  }
+
+  if (purified) {
+    tiles.push('purified');
+  }
+
+  return tiles;
+}
+
+/** What `rows` registers, whether or not it is marked already. */
 export function heldIn(rows: readonly Row[]): MarkChanges {
-  const held = Object.fromEntries(HUNTS.map(({ id }) => [id, new Set<string>()])) as Record<HuntId, Set<string>>;
+  const held = Object.fromEntries(MARK_LISTS.map((list) => [list, new Set<string>()])) as Record<MarkList, Set<string>>;
 
   for (const row of rows) {
     const entry = row.dex === null ? undefined : ENTRY_BY_DEX.get(row.dex);
@@ -69,9 +102,13 @@ export function heldIn(rows: readonly Row[]): MarkChanges {
         }
       }
     }
+
+    for (const tile of tilesFrom(row)) {
+      held.tiles.add(tileKey(entry.dex, tile));
+    }
   }
 
-  return Object.fromEntries(HUNTS.map(({ id }) => [id, [...held[id]]])) as unknown as MarkChanges;
+  return Object.fromEntries(MARK_LISTS.map((list) => [list, [...held[list]]])) as unknown as MarkChanges;
 }
 
 /**
@@ -82,7 +119,7 @@ export function heldIn(rows: readonly Row[]): MarkChanges {
 export function markHeld(rows: readonly Row[]): boolean {
   const held = heldIn(rows);
   const marks = loadExportMarks();
-  const fresh = HUNTS.filter(({ id }) => held[id].some((key) => !marks[id].has(key)));
+  const fresh = MARK_LISTS.filter((list) => held[list].some((key) => !marks[list].has(key)));
 
   if (fresh.length === 0) {
     return true;
@@ -93,8 +130,8 @@ export function markHeld(rows: readonly Row[]): boolean {
     return false;
   }
 
-  for (const { id } of fresh) {
-    announceSave(EXPORT_MARK_KEYS[id]);
+  for (const list of fresh) {
+    announceSave(EXPORT_MARK_KEYS[list]);
   }
 
   return true;
@@ -106,15 +143,15 @@ export function markHeld(rows: readonly Row[]): boolean {
  */
 export function unmarkHeld(rows: readonly Row[]): boolean {
   const before = loadMarks();
-  const after = changeMarks({ shiny: [], xxl: [], xxs: [], perfect: [] }, heldIn(rows));
+  const after = changeMarks({ shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] }, heldIn(rows));
 
   if (after === null) {
     return false;
   }
 
-  for (const { id } of HUNTS) {
-    if (after[id].size < before[id].size) {
-      announceSave(EXPORT_MARK_KEYS[id]);
+  for (const list of MARK_LISTS) {
+    if (after[list].size < before[list].size) {
+      announceSave(EXPORT_MARK_KEYS[list]);
     }
   }
 
