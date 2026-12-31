@@ -24,6 +24,7 @@ import { type FrameKind } from './recognise.mts';
 import { type Reporter } from './reporter.mts';
 import { type Clock } from './run.mts';
 import { beforeFainting, bestButton, formsOf, typesOf, type Pick } from './strategy.mts';
+import { fadingIn } from './text-reads.mts';
 
 /**
  * How long the HUD must show none of our charged-move buttons lit, unbroken, for a throw tapped to be playing, in
@@ -494,16 +495,16 @@ export function choose(
   // one lit worth the most could leave it standing to land it.
   const throwing: Pick | undefined = finish ?? now ?? pick;
 
-  // While a read of the `seen` now held is under way, no lit button is thrown if any is unnamed, for as long as the
-  // read takes, about 70ms: thrown unnamed, a move could be the weaker of two, and its minigame's bubbles would be of
-  // no colour known. That covers one of ours sent in after a faint with energy banked, lit at once and read at once. So
-  // too until a read judges a switch of ours under way, or `UNTOLD_READS` tell nothing of it, whose tap forgot our
-  // moves: its first read waits out `SWITCHED_MS`, and a move lit as it was tapped, which the switch was to bank, would
-  // otherwise be thrown on the next frame, of no type known (#994). Not a named move that is to go now, a finish or a
-  // throw for fear of fainting, the turn waited being what either is thrown to save.
+  // While a read of the `seen` now held is under way, or due once the HUD has faded in, no lit button is thrown if any
+  // is unnamed, for as long as the read takes, about 70ms: thrown unnamed, a move could be the weaker of two, and its
+  // minigame's bubbles would be of no colour known. That covers one of ours sent in after a faint with energy banked,
+  // lit at once and read at once. So too until a read judges a switch of ours under way, or `UNTOLD_READS` tell nothing
+  // of it, whose tap forgot our moves: its first read waits out `SWITCHED_MS`, and a move lit as it was tapped, which
+  // the switch was to bank, would otherwise be thrown on the next frame, of no type known (#994). Not a named move that
+  // is to go now, a finish or a throw for fear of fainting, the turn waited being what either is thrown to save.
   const naming =
     (finish ?? now) === undefined &&
-    (battle.sighting?.from === battle.seen || battle.bench.switching) &&
+    (battle.sighting?.from === battle.seen || fadingIn(battle, clock) || battle.bench.switching) &&
     lit.some((x) => !moves.has(x));
 
   // Ahead of any throw about to go, finish or not: fast moves that finish an opponent with another to come before it

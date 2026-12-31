@@ -26,6 +26,17 @@ import { readTypes } from './typing.mts';
 export const READ_MS = 3_000;
 
 /**
+ * How long the HUD takes to fade in as the fight comes back, in milliseconds: read before it has, a name or a CP can
+ * come out wrong and stand until the next read. Live, `Melmetal` read as Mew on the first two frames, and was told as
+ * switched out for 3.2s.
+ *
+ * Over the 1,121 times the HUD came back in 30 kept runs on three phones, read on its first frame it gave a wrong CP of
+ * the opponent's 110 times, of ours 51 and a wrong name 40; after 0.3s 28, 12 and 3; and after 0.5s 13, 5 and 2, about
+ * as often as at any time after.
+ */
+const FADED_MS = 500;
+
+/**
  * How long after a shield prompt, or the countdown of a throw with no shield of ours left to prompt for, the banner
  * naming the move is looked for, and how often, in milliseconds. The banner follows the move's animation, a shield's
  * included: 2.4s after a prompt for Groudon's Solar Beam, past 3.9s for a Rhyperior's, the wall still up at the last of
@@ -197,8 +208,7 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
     }
 
     if (before !== null) {
-      const gone =
-        battle.leftAtName !== null && battle.left.opponent !== null && battle.left.opponent < battle.leftAtName;
+      const gone = battle.theirNamedGone;
 
       log(
         gone ? `${before} fainted; sent in ${battle.seen.opponent}` : `switched to ${battle.seen.opponent}`,
@@ -215,9 +225,20 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
 }
 
 /**
- * Begins a read of the battle's names, CPs and move labels where one is due, with each side's types off its icons by
- * `badges`, the colour each type's icon is told by. One read at a time, but for one dropped as of the Pokémon before,
- * which is left to finish unmerged as the next begins.
+ * Whether a read of the battle's names is due but waits for the HUD to have faded in, by `FADED_MS`: only with both
+ * sides and our moves read before, which stand meanwhile. A newcomer's name is not put off, its hits going uncounted
+ * without one: of 171 come back to with the HUD in the same runs, 45 had landed one within 0.5s.
+ */
+export function fadingIn({ hudAt, readAt, seen, theirNamedGone }: Battle, clock: Clock): boolean {
+  const known = seen.own !== null && seen.opponent !== null && !theirNamedGone && seen.moves.size > 0;
+
+  return known && hudAt !== undefined && clock.now() - hudAt < FADED_MS && clock.now() - readAt >= READ_MS;
+}
+
+/**
+ * Begins a read of the battle's names, CPs and move labels where one is due and waits for nothing, by `fadingIn`, with
+ * each side's types off its icons by `badges`, the colour each type's icon is told by. One read at a time, but for one
+ * dropped as of the Pokémon before, which is left to finish unmerged as the next begins.
  */
 export function beginRead(
   battle: Battle,
@@ -231,13 +252,18 @@ export function beginRead(
     battle.sighting?.from === battle.seen ||
     !hudUp(frameKind) ||
     battle.player.minigame ||
-    clock.now() - battle.readAt < READ_MS
+    clock.now() - battle.readAt < READ_MS ||
+    fadingIn(battle, clock)
   ) {
     return;
   }
 
-  battle.readAt = clock.now();
-  battle.sighting = { at: battle.readAt, from: battle.seen };
+  const at = clock.now();
+  const fadedAt = (battle.hudAt ?? at) + FADED_MS;
+
+  // After one that could not wait for the HUD to have faded in, the next begins as soon as it has.
+  battle.readAt = at < fadedAt ? fadedAt - READ_MS : at;
+  battle.sighting = { at, from: battle.seen };
 
   // Only a species the HUD has named narrows the labels: the party's guess at a nicknamed one is what the labels
   // correct, through `activeOf`, and narrowed to it they could never show it wrong.

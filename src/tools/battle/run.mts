@@ -34,7 +34,7 @@ import { type Fight, type Reporter } from './reporter.mts';
 import { Battle } from './battle.mts';
 import { SWITCHED_MS, type Field } from './bench.mts';
 import { MenuReader, ranking } from './menu-reader.mts';
-import { countEnergy, countFaints, countHud, countThrows, fewer, outOf, readBars } from './hud.mts';
+import { countEnergy, countFaints, countHud, countThrows, fewer, hudUp, outOf, readBars } from './hud.mts';
 import { beginRead, lookForBanner, lookForReady, mergeRead, READ_MS } from './text-reads.mts';
 import { formsOf, thrownBy } from './strategy.mts';
 import { choose, type Choice } from './throws.mts';
@@ -584,6 +584,7 @@ export async function run(
 
     last = frameKind;
     battle.unlit = frameKind === 'battle' || frameKind === 'playing' ? (battle.unlit ?? clock.now()) : undefined;
+    battle.hudAt = hudUp(frameKind) ? (battle.hudAt ?? clock.now()) : undefined;
 
     if (battling) {
       tellOff(battle, frameKind, clock, log);

@@ -221,16 +221,18 @@ for text and done every few seconds.
    opponent's reading fuller than before means a new Pokémon, HP never coming back, so its name and CP are dropped and
    read again at once.
 3. **Read text every 3s,** or at once after a switch, in [`text-reads.mts`](text-reads.mts): names, CPs and our move
-   labels, and with them each side's type icons. The read runs beside the battle rather than holding it up, the fight
-   swiped and prompts answered meanwhile, and is merged on the first frame after it is back. One begun before a newcomer
-   of theirs, a faint or switch of ours or the next battle is of the Pokémon before, and is dropped. So is our side of
-   one naming a Pokémon of ours that has fainted, begun within 3s of a faint of ours, a switch prompt or its answer: the
-   HUD goes on naming it until after the next is sent in, which is read again at once. A second of the fainted species
-   sent in has only the party's name until the 3s are up, its CP and labels unread and its lit buttons unthrown. While a
-   read is under way, no lit button is thrown if any is unnamed, unless a named one is to go now, a finish or a throw
-   for fear of fainting: that covers ours sent in after a faint, read at once, and one switched in from the bench, whose
-   first read waits 2s, until the switch is [judged](#when-the-opponent-switches). After the opponent's throw, a shield
-   prompt or its countdown, the banner is looked for for 8s, beside the battle too.
+   labels, and with them each side's type icons. The HUD fades in as the fight comes back, too faint at first to be read
+   right, so a read waits until it has shown for 0.5s where both names and our moves are known, and is taken at once and
+   again at 0.5s where they are not. The read runs beside the battle rather than holding it up, the fight swiped and
+   prompts answered meanwhile, and is merged on the first frame after it is back. One begun before a newcomer of theirs,
+   a faint or switch of ours or the next battle is of the Pokémon before, and is dropped. So is our side of one naming a
+   Pokémon of ours that has fainted, begun within 3s of a faint of ours, a switch prompt or its answer: the HUD goes on
+   naming it until after the next is sent in, which is read again at once. A second of the fainted species sent in has
+   only the party's name until the 3s are up, its CP and labels unread and its lit buttons unthrown. While a read is
+   under way, no lit button is thrown if any is unnamed, unless a named one is to go now, a finish or a throw for fear
+   of fainting: that covers ours sent in after a faint, read at once, and one switched in from the bench, whose first
+   read waits 2s, until the switch is [judged](#when-the-opponent-switches). After the opponent's throw, a shield prompt
+   or its countdown, the banner is looked for for 8s, beside the battle too.
 4. **Update the opponent's energy count** from our bar ([below](#the-opponents-energy)), and what our hits take off its.
 5. **Decide:** whether a shield would be taken, which button to throw if any, which card to send in after a faint, and
    whether to switch when the opponent does. That is [`throws.mts`](throws.mts), by `strategy.mts`, `damage.mts` and

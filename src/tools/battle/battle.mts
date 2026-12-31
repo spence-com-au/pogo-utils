@@ -111,6 +111,9 @@ export class Battle {
   seen: Sighting = unseen();
   readAt = -Infinity;
 
+  // Since when the HUD has shown, unbroken: it fades in, too faint at first to be read right.
+  hudAt: number | undefined;
+
   // When we last had a faint, a switch prompt or its answer, after which for `STALE_MS` the HUD may name the one that
   // fainted.
   faintAt = -Infinity;
@@ -203,6 +206,11 @@ export class Battle {
   /** The opponent out, by its name where the HUD's has been read. */
   get theirName(): string {
     return this.seen.opponent ?? 'the opponent';
+  }
+
+  /** Whether the opponent last named has fainted, a Poké Ball of theirs gone grey since. */
+  get theirNamedGone(): boolean {
+    return this.leftAtName !== null && this.left.opponent !== null && this.left.opponent < this.leftAtName;
   }
 
   /** The charged moves the opponent out has been seen to use, none where its name is unread. */
