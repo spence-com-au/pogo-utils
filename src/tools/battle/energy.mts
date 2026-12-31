@@ -993,6 +993,9 @@ const HIDDEN_MS = 250;
  * which each throw of ours settles at what is left after its cost.
  */
 export class OurEnergy {
+  /** Whether the frame last read shows the energy for a button it reads as unlit, as it can while the HUD fades in. */
+  afforded = false;
+
   readonly #data: GameData;
   readonly #fast: readonly (string | null | undefined)[];
   readonly #held = new Map<number, number>();
@@ -1034,6 +1037,10 @@ export class OurEnergy {
       .map((button) => ({ ...button, cost: costOf(this.#data, button.move) }))
       .filter(({ cost }) => cost > 0);
     const proven = Math.max(0, ...costed.filter(({ lit }) => lit).map(({ cost }) => cost));
+
+    // The most any shows is our energy: a lit button read as unlit shows no fill, or its second.
+    const shown = Math.max(0, ...costed.map(({ cost, fill, lit }) => (lit ? 0 : (fill ?? 0) * cost)));
+    this.afforded = costed.some(({ cost, lit }) => !lit && cost <= shown);
 
     // The cheapest move's button fills the most for each point of energy, and so tells it the finest.
     const [read] = costed

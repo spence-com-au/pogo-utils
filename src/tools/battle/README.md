@@ -372,6 +372,9 @@ rises, or as the fight comes back. A fast move's artwork hiding the fight for le
 was. Any unlit button counts, not only that of the throw chosen, as a smaller move is thrown as it lights to finish the
 opponent or before we faint.
 
+As the fight comes back the HUD fades in, and on its first frame a lit button can be too faint to be read as lit. Where
+another button's fill shows the energy for it, nothing is swiped until it is read as lit, or for 0.15s at most.
+
 Against a Team Leader it swipes on: none of 53 throws there went late, and the pause can keep the fast move that lights
 the button from beginning.
 
