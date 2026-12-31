@@ -73,6 +73,14 @@ test.each([
   expect(readTypes(lowered(fixture(name), 8), TYPE_COLOURS), 'drawn lower').toEqual({ own, opponent });
 });
 
+// Under a night sky on a Pixel 11 Pro XL, the flame on the Fire icon tinted orange.
+test('an icon whose emblem the stream tints is read', () => {
+  expect(readTypes(fixture('battle-pixel11-moltres'), TYPE_COLOURS)).toEqual({
+    own: MEWTWO,
+    opponent: ['Fire', 'Flying'],
+  });
+});
+
 test('a screen without the HUD reads neither side', () => {
   for (const name of ['shield-glaceon', 'shield-sneasel', 'other-win', 'other-vs-fade', 'menu-main']) {
     expect(readTypes(fixture(name), TYPE_COLOURS), name).toEqual({ own: null, opponent: null });

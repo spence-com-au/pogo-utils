@@ -9,10 +9,10 @@
  *
  * Measured on the 36 committed frames that read as a battle, off a Pixel 4 XL and a Pixel 8 Pro, by day and at night:
  * every icon's disc within 28 of its type's colour, Electric's being the furthest, and at least 15 nearer it than the
- * next type's, Water's 24 against Flying's 39 being the closest. Its emblem was 6% to 23% of the disc.
+ * next type's, Water's 24 against Flying's 39 being the closest.
  */
 
-import { medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
+import { luminance, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
 import { around, down, TOP, type Area, type Size } from './layout.mts';
 import { dropping, hudTop, namesLine } from './recognise.mts';
 
@@ -23,12 +23,21 @@ import { dropping, hudTop, namesLine } from './recognise.mts';
 const PLACES = { own: [0.042, 0.094], opponent: [0.902, 0.958] } as const;
 const ICON = { y: 0.098, radius: 0.019 } as const;
 
-/** A pixel this light in every channel is the emblem's rather than the disc's. */
-const WHITE = 200;
+/** Whether a pixel is light enough in every channel to be the emblem's rather than the disc's. */
+const white = (colour: Colour) => Math.min(...colour) > 200;
 
 /**
- * How much of a disc its emblem covers: 6% to 23% of every icon measured. An empty place showed under 2% of open sky,
- * or over 85% of cloud.
+ * How much lighter than its disc, in luminance, a type's emblem is drawn. On a disc `NEAR` a type the emblem is told by
+ * this rather than by its white, which the stream tints with the disc's colour. Electric's disc, the lightest, is 214
+ * of 255, which leaves room for little more. Any other disc still wants white, the edge of a cloud being as much
+ * lighter than the sky beside it.
+ */
+const LIGHTER = 30;
+
+/**
+ * How much of a disc its emblem covers: 7% to 32% of the 245 icons on 79 committed frames, by its lightness. By its
+ * white, under 4% of a Moltres's Fire icon on 22 of 54 frames measured on a Pixel 11 Pro XL under a night sky, which
+ * left it Flying alone, as no Moltres is. An empty place `NEAR` a type showed under 2%.
  */
 const EMBLEM = { least: 0.04, most: 0.5 } as const;
 
@@ -52,7 +61,7 @@ export function iconColour(icon: Image): Colour {
   for (let i = 0; i < icon.data.length; i += 4) {
     const colour: Colour = [icon.data[i] ?? 0, icon.data[i + 1] ?? 0, icon.data[i + 2] ?? 0];
 
-    if ((icon.data[i + 3] ?? 0) >= 250 && Math.min(...colour) <= WHITE) {
+    if ((icon.data[i + 3] ?? 0) >= 250 && !white(colour)) {
       disc.push(colour);
     }
   }
@@ -70,8 +79,7 @@ function iconAt(
   colours: Readonly<Record<string, Colour>>,
 ): string | null | undefined {
   const [cx, cy, r] = [x * image.width, down(ICON.y, top, image) * image.height, ICON.radius * image.width];
-  const discs: Colour[] = [];
-  let [emblem, n] = [0, 0];
+  const pixels: Colour[] = [];
 
   for (let y = Math.round(cy - r); y <= cy + r; y++) {
     for (let px = Math.round(cx - r); px <= cx + r; px++) {
@@ -79,24 +87,23 @@ function iconAt(
         continue;
       }
 
-      const colour = rgb(image, px, y);
-      n++;
-
-      if (Math.min(...colour) > WHITE) {
-        emblem++;
-      } else {
-        discs.push(colour);
-      }
+      pixels.push(rgb(image, px, y));
     }
   }
 
-  const share = emblem / Math.max(n, 1);
-  const disc = medianRgb(discs);
+  const disc = medianRgb(pixels.filter((colour) => !white(colour)));
   const [nearest] = Object.entries(colours)
     .map(([type, colour]) => ({ type, by: distance(disc, colour) }))
     .sort((a, b) => a.by - b.by);
 
-  if (!nearest || share < EMBLEM.least || share > EMBLEM.most || nearest.by > FAR) {
+  if (!nearest || nearest.by > FAR) {
+    return null;
+  }
+
+  const lit = (colour: Colour) => luminance(...colour) >= luminance(...disc) + LIGHTER;
+  const share = pixels.filter(nearest.by <= NEAR ? lit : white).length / pixels.length;
+
+  if (share < EMBLEM.least || share > EMBLEM.most) {
     return null;
   }
 
