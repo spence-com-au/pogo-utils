@@ -118,9 +118,11 @@ const standing = (read: string | null, seen: string | null) =>
 
 /**
  * How wide a label's letter is, as a fraction of the screen's width: 0.019 to 0.023 across Hydro Pump, Avalanche,
- * Shadow Sneak and Crunch on the committed frames. A label's line can run on past it, OCR taking in whatever is drawn
- * to its right — Crunch's from 0.42 to 0.89 behind a Tyranitar, its centre then nearer the right button than its own —
- * so the left edge, which held at 0.42 to 0.46, is what places it, with the name's own width.
+ * Shadow Sneak and Crunch on the committed frames. A label's line can run on past it at either end: Crunch's from 0.42
+ * to 0.89, OCR taking in the Tyranitar to its right, and Behemoth Blade's from 0.05, the band's own edge, to 0.44, over
+ * nothing but grass. The other end is still the name's, so a name is taken to be at whichever end puts it nearer a
+ * button. Of 465 labels read off five GO Battle League battles on a Pixel 11 Pro XL, the left end alone put 72 under
+ * another button, and this none.
  */
 const LETTER = 0.022;
 
@@ -192,7 +194,8 @@ export async function readBattle(
   }
 
   const own = standing(sighting.own, species);
-  const charged = (own === null ? data.moves : formsOf(data, { species: own }).flatMap((f) => f.moves))
+  const forms = own === null ? [] : formsOf(data, { species: own });
+  const charged = (own === null ? data.moves : forms.flatMap((form) => form.moves))
     .filter((move) => !move.fast && move.name in data.combat)
     .map((move) => move.name);
 
@@ -208,16 +211,26 @@ export async function readBattle(
         : [{ line, move }];
     });
 
-  for (const { line, move } of await movesIn(labels)) {
-    const left = (labels.left + line.left / labels.factor) / image.width;
-    const width = Math.min(line.width / labels.factor / image.width, move.length * LETTER);
-    const x = left + width / 2;
-    const [button] = BUTTON_XS.filter((bx) => Math.abs(bx - x) <= LABEL_REACH).sort(
-      (a, b) => Math.abs(a - x) - Math.abs(b - x),
-    );
+  // Only the buttons it can have: with a mega move the outer two of three, the middle one's label being in `raised`,
+  // and without one the pair or the one between. A name run on too far can lie nearest a button of the other layout's.
+  // A species with a Mega holding one may be that Mega misread, as `standing` says, and so may have any of them.
+  const [first, middle, last] = LAYOUTS[2];
+  const mega = forms.flatMap((form) => form.megaMove ?? []);
+  const unsure =
+    own === null || data.megas.some((form) => form.megaMove !== undefined && form.species.split(' ').includes(own));
+  const buttons = unsure ? BUTTON_XS : mega.length > 0 ? [first, last] : [...LAYOUTS[0], ...LAYOUTS[1]];
 
-    if (button !== undefined) {
-      sighting.moves.set(button, move);
+  for (const { line, move } of await movesIn(labels)) {
+    const start = (labels.left + line.left / labels.factor) / image.width;
+    const end = start + line.width / labels.factor / image.width;
+    const half = Math.min(end - start, move.length * LETTER) / 2;
+    const [nearest] = buttons
+      .flatMap((x) => [start + half, end - half].map((at) => ({ x, off: Math.abs(at - x) })))
+      .filter(({ off }) => off <= LABEL_REACH)
+      .sort((a, b) => a.off - b.off);
+
+    if (nearest) {
+      sighting.moves.set(nearest.x, move);
     }
   }
 
@@ -225,9 +238,6 @@ export async function readBattle(
   // three is labelled: elsewhere the band holds whatever another layout's buttons draw there, one move's own button
   // among it. Matched to that move alone: among the rest, `FUTURE SIGHT+` is one edit from the Future Sight Armored
   // Mewtwo holds.
-  const [first, middle, last] = LAYOUTS[2];
-  const mega = own === null ? [] : formsOf(data, { species: own }).flatMap((form) => form.megaMove ?? []);
-
   if (mega.length > 0 && (sighting.moves.has(first) || sighting.moves.has(last))) {
     for (const { move } of await movesIn(raised, mega)) {
       sighting.moves.set(middle, move);
