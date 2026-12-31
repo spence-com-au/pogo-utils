@@ -11,6 +11,7 @@ import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { afterAll, expect, test, vi } from 'vitest';
 import { carousel, isParty, readMenu, readOutcome, searchParty, type Menu } from './menus.mts';
 import { fixture } from './node/test-fixture.mts';
+import { painted } from './node/test-run.mts';
 
 afterAll(useWasmEngine());
 
@@ -274,6 +275,15 @@ const GBL = { mode: 'gbl', result: false } as const;
 
 test("taps GO Battle League's BATTLE on the Battle tab", async () => {
   const menu = await readMenu(fixture('menu-gbl-battle-tab'), { ...GBL, league: 'ultra' });
+
+  expect(menu.screen).toBe('gbl');
+  expect(near(menu, 0.3, 0.843)).toBe(true);
+});
+
+// The card's BATTLE is as green, on as white a panel and as high as USE THIS PARTY, which has no ✗ under it either.
+test("taps GO Battle League's BATTLE while the ✗ is still fading in", async () => {
+  const card = painted(fixture('menu-gbl-battle-tab'), [255, 255, 255], [0.42, 1.89, 0.58, 2.05]);
+  const menu = await readMenu(card, { ...GBL, league: 'ultra' });
 
   expect(menu.screen).toBe('gbl');
   expect(near(menu, 0.3, 0.843)).toBe(true);

@@ -468,8 +468,8 @@ function gblLeagues(lines: readonly Line[], image: Image): { title: string; tap:
 }
 
 /**
- * Whether `image` shows USE THIS PARTY on the party's white panel, with no ✗ at the foot: the party screen, or the
- * welcome before a GO Battle League set, which only its words tell apart.
+ * Whether `image` shows USE THIS PARTY on the party's white panel, with no ✗ at the foot: the party screen, or two of
+ * GO Battle League's that only their words tell apart, the welcome before a set and the Battle tab as its ✗ fades in.
  */
 export function onParty(image: Image): boolean {
   const party = place(USE_PARTY, USE_PARTY_ANCHOR, image);
@@ -504,21 +504,8 @@ export async function readMenu(
     return { screen: 'intro', tap: fight };
   }
 
-  if (onParty(image)) {
-    if (training) {
-      return { screen: 'party', tap: party };
-    }
-
-    const partyLines = await read(image);
-    const welcome = welcomeButton(image, partyLines);
-
-    if (welcome) {
-      return { screen: 'welcome', tap: welcome };
-    }
-
-    const title = partyTitle(partyLines, image);
-
-    return { screen: 'party', tap: party, cap: capOf(partyLines), cps: await readCps(image), ...(title && { title }) };
+  if (training && onParty(image)) {
+    return { screen: 'party', tap: party };
   }
 
   if (pokeBall(image)) {
@@ -539,6 +526,22 @@ export async function readMenu(
 
   const lines = await read(image);
   const words = (word: string) => lines.filter((line) => fold(line.text) === word);
+  const header = [...words('battle'), ...words('party')].some(
+    (line) => centre(line, image)[1] < down(HEADER, TOP, image),
+  );
+
+  // Under the Battle tab's header the green button is GO Battle League's BATTLE, its ✗ still fading in at a set's end.
+  if (!training && !header && onParty(image)) {
+    const welcome = welcomeButton(image, lines);
+
+    if (welcome) {
+      return { screen: 'welcome', tap: welcome };
+    }
+
+    const title = partyTitle(lines, image);
+
+    return { screen: 'party', tap: party, cap: capOf(lines), cps: await readCps(image), ...(title && { title }) };
+  }
 
   if (training) {
     const leagues = lines.filter((line) => /^(great|ultra|master) league$/.test(fold(line.text)));
@@ -599,7 +602,7 @@ export async function readMenu(
         (line) => fold(line.text).startsWith(ENTRY) && centre(line, image)[1] < down(ENTRY_SCROLLED, TOP, image),
       ));
 
-  if ([...words('battle'), ...words('party')].some((line) => centre(line, image)[1] < down(HEADER, TOP, image))) {
+  if (header) {
     if (training) {
       return { screen: 'battle-tab', swipe: SCROLL };
     }
