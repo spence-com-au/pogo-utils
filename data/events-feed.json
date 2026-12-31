@@ -133,17 +133,6 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
-    "eventID": "gbl-daydream-destinations_master-league-mega-edition_holiday-cup-great-league-edition",
-    "name": "Master League: Mega Edition and Holiday Cup: Great League Edition | Daydream Destinations",
-    "eventType": "go-battle-league",
-    "heading": "GO Battle League",
-    "link": "https://leekduck.com/events/gbl-daydream-destinations_master-league-mega-edition_holiday-cup-great-league-edition/",
-    "image": "https://cdn.leekduck.com/assets/img/events/gobattleleague-master-key.jpg",
-    "start": "2026-12-22T21:00:00.000Z",
-    "end": "2026-12-29T21:00:00.000Z",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
     "eventID": "gbl-daydream-destinations_master-league-mega-edition_master-league",
     "name": "Master League: Mega Edition and Master League | Daydream Destinations",
     "eventType": "go-battle-league",
@@ -244,17 +233,6 @@
     "added": "2026-12-15T22:09:30.375Z"
   },
   {
-    "eventID": "holiday-gift-timed-research",
-    "name": "Holiday Gift Timed Research",
-    "eventType": "timed-research",
-    "heading": "Timed Research",
-    "link": "https://leekduck.com/events/holiday-gift-timed-research/",
-    "image": "https://cdn.leekduck.com/assets/img/events/winter-timed-research.jpg",
-    "start": "2026-12-25T00:00:00.000",
-    "end": "2026-12-28T20:00:00.000",
-    "added": "2026-12-16T10:18:21.236Z"
-  },
-  {
     "eventID": "january-communityday2027",
     "name": "Charcadet Community Day",
     "eventType": "community-day",
@@ -275,28 +253,6 @@
     "start": "2027-01-02T14:00:00.000",
     "end": "2027-01-02T17:00:00.000",
     "added": "2026-11-10T04:18:09.675Z"
-  },
-  {
-    "eventID": "lugia-in-5-star-raid-battles-december-2026",
-    "name": "Lugia in 5-star Raid Battles",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/lugia-in-5-star-raid-battles-december-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/lugia-raids.jpg",
-    "start": "2026-12-23T06:00:00.000",
-    "end": "2026-12-29T22:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
-    "eventID": "max-mondays-2026-12-28",
-    "name": "Dynamax Magikarp during Max Monday",
-    "eventType": "max-mondays",
-    "heading": "Max Mondays",
-    "link": "https://leekduck.com/events/max-mondays-2026-12-28/",
-    "image": "https://cdn.leekduck.com/assets/img/events/max-battles-kanto.jpg",
-    "start": "2026-12-28T06:00:00.000",
-    "end": "2026-12-28T21:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
   },
   {
     "eventID": "max-mondays-2027-01-04",
@@ -351,17 +307,6 @@
     "image": "https://cdn.leekduck.com/assets/img/events/mega-default.jpg",
     "start": "2026-12-30T06:00:00.000",
     "end": "2027-01-05T22:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
-    "eventID": "mega-glalie-in-mega-raids-december-2026",
-    "name": "Mega Glalie in Mega Raids",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/mega-glalie-in-mega-raids-december-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/mega-default.jpg",
-    "start": "2026-12-23T06:00:00.000",
-    "end": "2026-12-29T22:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
@@ -715,17 +660,6 @@
     "start": "2027-02-20T02:00:00.000Z",
     "end": "2027-02-22T04:00:00.000Z",
     "added": "2026-12-03T13:47:05.930Z"
-  },
-  {
-    "eventID": "winter-holiday-2026",
-    "name": "Winter Holiday 2026",
-    "eventType": "event",
-    "heading": "Event",
-    "link": "https://leekduck.com/events/winter-holiday-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-12-22-winter-holiday-2026/winter-holiday-2026.jpg",
-    "start": "2026-12-22T10:00:00.000",
-    "end": "2026-12-28T20:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
   },
   {
     "eventID": "winter-marathon-warming-up-2027",
