@@ -25,7 +25,8 @@ export type Toggle = { id: string; label: string; test: (entry: Entry, marks: Ma
 
 /**
  * What the controls are set to, and which species is open or whether the PGSharp filters sheet is. Held as one object
- * so a link, Reset and a control change are the same kind of thing: replace or amend it and call `update`.
+ * so a link, Reset and a control change are the same kind of thing: the page's `setState` given a new one, whole or
+ * with a part changed.
  */
 export interface State {
   mode: Mode;
