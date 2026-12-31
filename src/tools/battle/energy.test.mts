@@ -995,16 +995,19 @@ test('a hold goes on a fear of fainting, whatever weighed it', () => {
   );
 });
 
-/** Xerneas out first, Geomancy read off its card, 13 energy each 3 turns, and the second card's fast move unread. */
-function xerneasOut() {
-  const ours = new OurEnergy(DATA, ['Geomancy', null]);
+/**
+ * One of ours out first, `fast` and its charged `moves` read off its card, and the second card's fast move unread. Its
+ * labels name each button in turn, as far as `labels` go.
+ */
+function oursOut(fast: string, moves: readonly string[], labels: readonly (string | undefined)[]) {
+  const ours = new OurEnergy(DATA, [fast, null]);
   let now = 0;
 
   return {
     ours,
     at: () => now,
 
-    /** `frames` of the fight at 30 a second, each showing Close Combat's button and Moonblast's `fills` full. */
+    /** `frames` of the fight at 30 a second, each showing the buttons `fills` full. */
     show: (fills: readonly (number | 'lit' | undefined)[], frames = 2, slot = 0) => {
       for (let i = 0; i < frames; i++) {
         now += 33;
@@ -1012,16 +1015,21 @@ function xerneasOut() {
           slot,
           {},
           now,
-          ['Close Combat', 'Moonblast'].map((move, button) => {
-            const fill = fills[button];
-
-            return { move, fill: fill === 'lit' ? undefined : fill, lit: fill === 'lit' };
-          }),
+          fills.map((fill, button) => ({
+            move: labels[button],
+            fill: fill === 'lit' ? undefined : fill,
+            lit: fill === 'lit',
+          })),
+          moves,
         );
       }
     },
   };
 }
+
+/** Xerneas, Geomancy gaining it 13 energy each 3 turns, with Close Combat's button and then Moonblast's. */
+const xerneasOut = (labels: readonly (string | undefined)[] = ['Close Combat', 'Moonblast']) =>
+  oursOut('Geomancy', ['Moonblast', 'Close Combat'], labels);
 
 test('reads our energy off how full the buttons are, per slot', () => {
   const { ours, show } = xerneasOut();
@@ -1083,7 +1091,7 @@ test('waits for a reading no one fast move can have led to to hold still', () =>
   expect(energy(), 'two fast moves’, as one hidden by a flash').toBe(13);
   show(at(39), 2);
   expect(energy()).toBe(39);
-  expect(ours.lights(0, 'Close Combat'), 'when the second landed not being seen').toBe(undefined);
+  expect(ours.lights(0), 'when the second landed not being seen').toBe(undefined);
 
   show(at(13), 11);
   expect(energy(), 'a throw we did not see go').toBe(13);
@@ -1092,12 +1100,13 @@ test('waits for a reading no one fast move can have led to to hold still', () =>
 test('does not take one frame handed over twice to agree with itself', () => {
   const ours = new OurEnergy(DATA, ['Geomancy']);
   const [first, second] = [{}, {}];
+  const moves = ['Close Combat'];
   const buttons = [{ move: 'Close Combat', fill: 13 / 45, lit: false }];
 
-  ours.read(0, first, 0, buttons);
-  ours.read(0, first, 20, buttons);
+  ours.read(0, first, 0, buttons, moves);
+  ours.read(0, first, 20, buttons, moves);
   expect(ours.estimate(0)?.energy).toBe(0);
-  ours.read(0, second, 33, buttons);
+  ours.read(0, second, 33, buttons, moves);
   expect(ours.estimate(0)?.energy).toBe(13);
 });
 
@@ -1105,32 +1114,31 @@ test('tells when the fast move under way began, and when it lights a button', ()
   const { ours, at, show } = xerneasOut();
 
   show([26 / 45, 26 / 50], 11);
+  expect(ours.lights(0), 'more than one fast move short').toBe(undefined);
   show([39 / 45, 39 / 50]);
 
   const rose = at();
 
   show([39 / 45, 39 / 50], 20);
-  expect(ours.lights(0, 'Close Combat'), 'from our energy last rising').toEqual({ begun: rose, at: rose + 1500 });
-  expect(ours.lights(0, 'Moonblast')).toEqual({ begun: rose, at: rose + 1500 });
-  expect(ours.lights(0, 'Hydro Pump'), 'more than one fast move short').toBe(undefined);
+  expect(ours.lights(0), 'from our energy last rising').toEqual({ begun: rose, at: rose + 1500 });
 
   ours.hidden(at() + 33);
   ours.hidden(at() + 200);
   show([39 / 45, 39 / 50]);
-  expect(ours.lights(0, 'Close Combat'), 'through a fast move’s artwork').toEqual({ begun: rose, at: rose + 1500 });
+  expect(ours.lights(0), 'through a fast move’s artwork').toEqual({ begun: rose, at: rose + 1500 });
 
   ours.hidden(at() + 33);
   ours.hidden(at() + 300);
-  expect(ours.lights(0, 'Close Combat'), 'hidden for longer, the fight standing still').toBe(undefined);
+  expect(ours.lights(0), 'hidden for longer, the fight standing still').toBe(undefined);
   show([undefined, undefined], 1);
 
   const back = at();
 
   show([39 / 45, 39 / 50], 20);
-  expect(ours.lights(0, 'Close Combat'), 'from the fight coming back').toEqual({ begun: back, at: back + 1500 });
+  expect(ours.lights(0), 'from the fight coming back').toEqual({ begun: back, at: back + 1500 });
 
   show([undefined, 1]);
-  expect(ours.lights(0, 'Moonblast'), 'read as full and yet unlit').toEqual({ begun: at(), at: at() + 1500 });
+  expect(ours.lights(0), 'read as full and yet unlit').toEqual({ begun: at(), at: at() + 1500 });
 });
 
 test.each<[string, (number | 'lit' | undefined)[], boolean]>([
@@ -1143,6 +1151,59 @@ test.each<[string, (number | 'lit' | undefined)[], boolean]>([
 
   show(fills, 1);
   expect(ours.afforded).toBe(afforded);
+});
+
+test('tells when our buttons came back into view, not from a flash that washed them out for less than 0.25s', () => {
+  const { ours, at, show } = xerneasOut();
+
+  show([13 / 45, 13 / 50], 1);
+
+  const first = at();
+
+  show([undefined, 26 / 50], 20);
+  show([undefined, undefined], 5);
+  show(['lit', undefined], 1);
+  expect(ours.back).toBe(first);
+  show([undefined, undefined], 10);
+  show([undefined, 48 / 50], 1);
+  expect(ours.back).toBe(at());
+});
+
+/**
+ * Mega Mewtwo Y as sent back in with 60 energy, Psystrike costing 45, Focus Blast 75 and Future Sight+ 80, its labels
+ * not read yet: only its mega move's button is known, by its place in the middle.
+ */
+test.each<[string, (number | 'lit' | undefined)[], boolean]>([
+  ['both dearer moves’ fills', [60 / 75, 60 / 80, undefined], true],
+  ['the mega move’s alone', [undefined, 60 / 80, undefined], true],
+  ['one it cannot place', [60 / 75, undefined, undefined], false],
+  ['all three short of any cost', [42 / 75, 42 / 80, 42 / 45], false],
+  ['the cheapest read as lit', [60 / 75, 60 / 80, 'lit'], false],
+])('tells a button read as unlit that our energy affords before its label is read, by %s', (_, fills, afforded) => {
+  const { ours, show } = oursOut(
+    'Psycho Cut',
+    ['Focus Blast', 'Psystrike', 'Future Sight+'],
+    [undefined, 'Future Sight+', undefined],
+  );
+
+  show(fills, 1);
+  expect(ours.afforded).toBe(afforded);
+});
+
+test('reads our energy and what it lights by which button is the fuller before their labels are read', () => {
+  const { ours, at, show } = xerneasOut([]);
+  const energy = () => ours.estimate(0)?.energy;
+
+  show([13 / 45, 13 / 50]);
+  expect(energy()).toBe(13);
+  show([undefined, 26 / 50], 20);
+  expect(energy(), 'one not read, so whose the other is not known').toBe(13);
+  show([26 / 45, 26 / 50]);
+  show([39 / 45, 39 / 50]);
+  expect(energy()).toBe(39);
+  expect(ours.lights(0)).toEqual({ begun: at(), at: at() + 1500 });
+  show(['lit', 48 / 50]);
+  expect(energy(), 'the cheaper lit').toBe(48);
 });
 
 /**

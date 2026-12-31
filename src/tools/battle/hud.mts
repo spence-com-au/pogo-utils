@@ -12,10 +12,10 @@ import type { Battle } from './battle.mts';
 import type { Matchup } from './energy.mts';
 import type { Health } from './health.mts';
 import type { Card } from './party.mts';
-import { buttonFill, type FrameKind, LAYOUTS } from './recognise.mts';
+import { buttonFill, type FrameKind, LAYOUTS, layoutsOf } from './recognise.mts';
 import type { Reporter } from './reporter.mts';
 import type { Clock, Reads } from './run.mts';
-import { activeOf, ownMoves, type Shown } from './strategy.mts';
+import { activeOf, isMegaMove, ownMoves, type Shown } from './strategy.mts';
 
 /**
  * How much fuller than before the opponent's bar must read to be a newcomer's, as a fraction of it: ten times the pixel
@@ -225,6 +225,9 @@ export interface Out {
   slot: number | undefined;
   ours: Card['moves'];
 
+  /** Every charged move of its card, where all were read and no switch of ours is still to be judged. */
+  charged: readonly string[] | undefined;
+
   /**
    * Our charged moves by their buttons' x, as the HUD's labels name them, with the last one unread named by the card,
    * as `lastNamed` says: labels can take seconds to be read once ours is sent in, five for Zamazenta in a recorded GBL
@@ -261,8 +264,8 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
   const ourCard = slot === undefined ? undefined : party[slot];
   const own = battle.seen.own ?? ourCard?.species ?? null;
   const ours = ourCard && (battle.seen.own === null || battle.seen.own === ourCard.species) ? ourCard.moves : undefined;
-  const all = ours && ourCard && !battle.bench.switching ? ownMoves(data, ourCard) : undefined;
-  const moves = all ? lastNamed(battle.seen.moves, all) : battle.seen.moves;
+  const charged = ours && ourCard && !battle.bench.switching ? ownMoves(data, ourCard) : undefined;
+  const moves = charged ? lastNamed(battle.seen.moves, charged) : battle.seen.moves;
   const us = { species: own, types: battle.seen.ownTypes };
   const them = { species: battle.seen.opponent, types: battle.seen.opponentTypes };
   const facing: Matchup = {
@@ -271,7 +274,7 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
     cap: cap ?? null,
   };
 
-  return { slot, ours, moves, us, them, facing };
+  return { slot, ours, charged, moves, us, them, facing };
 }
 
 /**
@@ -282,7 +285,8 @@ export function countEnergy(
   battle: Battle,
   frameKind: FrameKind,
   bars: Health | undefined,
-  { slot, ours, moves, facing }: Out,
+  { slot, ours, charged, moves, facing }: Out,
+  data: GameData,
   frame: Image,
   ready: readonly Point[],
   clock: Clock,
@@ -317,16 +321,18 @@ export function countEnergy(
   } else {
     battle.energy.fought(clock.now(), facing);
 
-    // The buttons are the one out's, whose card's moves are ours.
+    // The buttons are the one out's, whose card's moves are ours. Until their labels are read there are as many as the
+    // card has moves, a Mega's middle one its mega move's.
     if (slot !== undefined && ours) {
-      const xs = [...moves.keys()];
-      const buttons = [...moves].map(([x, move]) => ({
-        move,
+      const xs = layoutsOf(moves.keys()).find(({ length }) => length === charged?.length) ?? [...moves.keys()];
+      const mega = charged?.find((move) => isMegaMove(data, move));
+      const buttons = xs.map((x) => ({
+        move: moves.get(x) ?? (x === LAYOUTS[0][0] ? mega : undefined),
         fill: buttonFill(frame, x, xs),
         lit: ready.some(([at]) => at === x),
       }));
 
-      battle.ourEnergy.read(slot, frame, clock.now(), buttons);
+      battle.ourEnergy.read(slot, frame, clock.now(), buttons, charged ?? [...moves.values()]);
     } else {
       battle.ourEnergy.pause();
     }

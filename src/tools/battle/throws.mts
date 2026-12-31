@@ -401,6 +401,10 @@ const LATE_MS = 1000;
  * energy for it: the HUD fades in, and on its first frame a lit button can be too faint to be read as lit. Of 20 lit as
  * the fight came back in five recorded GBL sets, 5 were read so. After the swipe made on that frame, three were thrown
  * 0.5s to 1.5s later and two not before one side fainted, where the 15 read as lit at once went within 0.41s.
+ *
+ * Where the labels are unread too, the card's costs show it, as `OurEnergy` has it: of the 298 times in 18 recorded
+ * runs the fight came back so, 10 had a button lit within `DRAWN_MS` that first read as unlit. All 10 were shown, and 2
+ * others held up for nothing, 0.04s in all.
  */
 const DRAWN_MS = 150;
 
@@ -552,13 +556,7 @@ export function choose(
 
   // Whichever button lights next, chosen or not: a move not chosen is thrown as it lights where it would finish the
   // opponent, or where the one chosen would not fill before we faint.
-  const lights =
-    mode.mode === 'gbl' && !held && slot !== undefined && ours
-      ? [...moves]
-          .filter(([x]) => !lit.includes(x))
-          .map(([, move]) => battle.ourEnergy.lights(slot, move))
-          .find((light) => light !== undefined)
-      : undefined;
+  const lights = mode.mode === 'gbl' && !held && slot !== undefined && ours ? battle.ourEnergy.lights(slot) : undefined;
 
   if (lights && clock.now() >= Math.min(lights.begun + UNDERWAY_MS, lights.at - LEAST_MS)) {
     battle.lighting = { begun: lights.begun, by: lights.at + LATE_MS };
@@ -570,7 +568,7 @@ export function choose(
   const by = awaited && (short ? Math.min(awaited.by, lights.begun + DRAWN_MS) : awaited.by);
 
   // As the fight comes back, a lit button can be read as unlit for a frame, and a swipe on it would hold the throw up.
-  const drawing = lights !== undefined && battle.ourEnergy.afforded && clock.now() < lights.begun + DRAWN_MS;
+  const drawing = mode.mode === 'gbl' && battle.ourEnergy.afforded && clock.now() < battle.ourEnergy.back + DRAWN_MS;
 
   // Until it lights and is thrown, or, lit and not to be, until then alone.
   const lighting = !held && (drawing || ((lights !== undefined || going) && by !== undefined && clock.now() < by));

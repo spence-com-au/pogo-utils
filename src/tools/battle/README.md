@@ -393,6 +393,8 @@ one is times the cost is our energy ([`recognise.mts`](recognise.mts)'s `buttonF
 
 - **Off the cheapest move unlit**, whose button fills the most for each point. A lit one proves at least its move's
   cost.
+- **By the card's moves until the labels are read**, which can take seconds once ours is sent in: a Mega's middle button
+  is its mega move's, and of the rest the fuller a button, the cheaper its move.
 - **Believed once two frames agree**, a rise being drawn over about five and a swipe's trail crossing a button now and
   then. A fall, or a rise of more than one fast move, has to hold still for 0.3s first: a lit button is taken for unlit
   now and then and its second fill read, and one coming back after a throw is drawn draining. A button with no fill to
