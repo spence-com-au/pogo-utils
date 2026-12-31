@@ -126,7 +126,7 @@ test('a reference the artifact holds passes, and one it does not is missing', ()
   const { checked, missing, named, pages, manifests } = scanReferences(dist);
 
   expect(pages).toEqual(['index.html']);
-  expect([...manifests]).toEqual(['manifest.json']);
+  expect(manifests).toEqual(['manifest.json']);
   expect(missing).toEqual(['index.html names gone.png']);
   expect(named).toEqual(new Set(['manifest.json', 'src/main.js', 'gone.png', './', 'icons/192.png']));
   expect(checked).toBe(5);
