@@ -6,7 +6,7 @@
  * rather than modelled where it can be: the average of the clean steps, a drop between two readings too close together
  * for two hits to fall between them. That needs no IVs and no shadow bonus, which the damage model can only guess.
  * The model says which fast move a step of that size is, among those the opponent's species is allowed for, and so
- * how much energy each one gains; until a clean step has been seen it stands in for the step too, at the smallest hit
+ * how much energy each one gains; until a hit has been measured it stands in for the step too, at the smallest hit
  * any of its builds would land, which counts the most hits and so errs towards more energy rather than less.
  *
  * Counted per opponent Pokémon, whose energy is kept while it is switched out, and per stretch the same two Pokémon
@@ -271,7 +271,9 @@ class Steps {
   }
 
   /**
-   * What one hit takes of the bar, or undefined before any clean step: the mean of those within a pixel of the median.
+   * What one hit takes of the bar: the mean of the clean steps within a pixel of the median. Undefined until there has
+   * been a clean step of more than a pixel, or two of one pixel.
+   *
    * A bar read in whole pixels has hits of one size read as either of two steps a pixel apart, and the median is one of
    * them, where the mean comes to what lies between: a Dragonite's Dragon Breath takes 2.65% of our Dragonite's bar and
    * reads as 2 or 3 points, and at 3 was taken for its Steel Wing, which takes 3.17% (#3257). A step further off is a
@@ -459,7 +461,7 @@ export class Energy {
     return fast === undefined ? undefined : this.#mostBy(fast, tally);
   }
 
-  /** What one of the opponent's fast moves takes of our bar in this stretch, measured, or undefined before any step. */
+  /** What one of the opponent's fast moves takes of our bar in this stretch, or undefined before one is measured. */
   get step(): number | undefined {
     return this.#stretch?.step;
   }
