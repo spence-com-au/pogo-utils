@@ -49,7 +49,10 @@ export const searched = (lines: readonly Line[]) =>
  * How far above the CP a card shows its Pokémon's own may be, which the game searches by. Master League draws one past
  * level 50 as it would be at 50, under "A Pokémon's CP has been adjusted for this league": on a Pixel 11 Pro XL on
  * 2026-12-31, a best buddy Mega Mewtwo Y at Super Max shown at 7267 was found by `cp7441` alone, its CP at level 52.
- * That is 1.024 times the CP at 50, for any Pokémon.
+ *
+ * CP goes by the square of the level's multiplier, 0.8403 at 50 and 0.8503 at 52, so that is 1.0239 times the CP at 50
+ * for any Pokémon. The rest is headroom for the CP shown being rounded down: 1.024 can end 1 short, as at 375, and
+ * 1.025 does at no CP from 10 to 10,000.
  */
 const BOOSTED = 1.025;
 
