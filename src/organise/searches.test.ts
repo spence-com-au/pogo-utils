@@ -84,6 +84,7 @@ test('each group of the demo phone’s plan is found by its searches, whichever 
   });
 
   const groups = [...sectionsOf(plan).flatMap((section) => section.groups), transferOf(plan)];
+  const again = new Map(rows.map((row) => [row, { ...row }]));
   let split = 0;
 
   for (const group of groups) {
@@ -97,10 +98,13 @@ test('each group of the demo phone’s plan is found by its searches, whichever 
       group.key,
     ).toEqual([]);
 
-    // Kept by the page for as long as they do, over the same export read again too.
-    const again = rows.map((row) => ({ ...row }));
+    // Kept by the page for as long as they do, over the same export read again too, which has the plan's rows anew.
+    const anew = (one: Group) => ({ ...one, rows: one.rows.flatMap((row) => again.get(row) ?? []) });
 
-    expect(stillFind({ found, byHand }, again, group, others, judge), group.key).toBe(true);
+    expect(stillFind({ found, byHand }, rows, group, others, judge), group.key).toBe(true);
+    expect(stillFind({ found, byHand }, [...again.values()], anew(group), others.map(anew), judge), group.key).toBe(
+      true,
+    );
 
     // Between them every Pokémon once.
     expect(indices(found.flatMap((one) => one.rows)), group.key).toEqual(indices(group.rows));
@@ -182,4 +186,57 @@ test('a search goes by a tag its own group changes, but by none that another doe
   expect(
     worked(searchesFor(all, star, [groupOf([plain], { change: { on: !plain.favourite } })], JUDGE)).byHand,
   ).toEqual([starred[1]]);
+});
+
+test.each([
+  {
+    why: 'one puts on a tag it asks for and another one it rules out',
+    tags: [],
+    changes: [
+      { on: true, tag: 'Keeper' },
+      { on: true, tag: 'Trade' },
+    ],
+  },
+  {
+    why: 'one puts on a tag it asks for and another takes off one it rules out',
+    tags: ['Trade'],
+    changes: [
+      { on: true, tag: 'Keeper' },
+      { on: false, tag: 'Trade' },
+    ],
+  },
+])('a search is not kept once it finds another Pokémon with only some groups done, as $why', ({ tags, changes }) => {
+  // Alike but for their tags, so that telling the first from the rest takes both.
+  const alike = [['Keeper'], tags, ['Raid'], ['Keeper', 'Trade']].map((some, at) => ({
+    ...FIRST,
+    index: 9001 + at,
+    tags: some,
+  }));
+
+  const [keeper, changed] = alike as [Row, Row];
+  const rows = [...alike, ...ROWS.filter(({ number }) => number !== FIRST.number)];
+  const group = groupOf([keeper]);
+  const searches = worked(searchesFor(rows, group, [], JUDGE));
+  const others = changes.map((change) => groupOf([changed], { change }));
+  const query = `${FIRST.number}&#keeper&!#trade`;
+
+  expect(searches.found.map((one) => one.query)).toEqual([query]);
+
+  // With some of them done it finds the other as well, though not with none done.
+  expect(finds(query, rows, JUDGE)).toEqual([keeper.index]);
+  expect([others.slice(0, 1), others].map((done) => finds(query, once(rows, done), JUDGE))).toContainEqual([
+    keeper.index,
+    changed.index,
+  ]);
+
+  expect(stillFind(searches, rows, group, others, JUDGE)).toBe(false);
+
+  // Kept beside a group that puts on a tag it does not go by, and beside those same two where they change a Pokémon
+  // that its species rules out.
+  const besides = [
+    groupOf([changed], { change: { on: true, tag: 'Lucky' } }),
+    ...changes.map((change) => groupOf(rows.slice(-1), { change })),
+  ];
+
+  expect(stillFind(searches, rows, group, besides, JUDGE)).toBe(true);
 });
