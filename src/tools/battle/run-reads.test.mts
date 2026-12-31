@@ -30,7 +30,7 @@ import {
   xerneas,
 } from './node/test-run.mts';
 import { readBattle } from './read.mts';
-import { recognise } from './recognise.mts';
+import { pokemonLeft, recognise } from './recognise.mts';
 import { expect, test } from 'vitest';
 
 /**
@@ -540,6 +540,37 @@ test.each([
 
   expect(report.events.filter((line) => line.startsWith('opponent: ') && !line.includes('shielded'))).toEqual([said]);
   expect(report.fights.at(0)?.opponent.left).toBe(3);
+});
+
+/**
+ * A Poké Ball of the opponent's goes grey while the read of who is out is still under way. Live, Garchomp fainted in
+ * the 0.2s its name took to read, and Mewtwo, sent in after it, was told as switched to. The faint is of the Pokémon
+ * that read names, whether it is the battle's first or was itself switched in.
+ */
+test.each([
+  ['the first out', 0, ['opponent: Glaceon fainted; sent in Salamence']],
+  ['one switched in', 5000, ['opponent: switched to Glaceon', 'opponent: Glaceon fainted; sent in Salamence']],
+])('tells a faint that comes while the name is being read as that Pokémon’s: %s', async (_, sentIn, said) => {
+  const glaceon = fixture('battle-latias');
+  const greyed = painted(glaceon, [100, 76, 78], [0.825, 0.185, 0.86, 0.22]);
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      sneasel: { frame: fixture('battle-deoxys'), lasts: { ms: sentIn, to: 'fight' } },
+      fight: { frame: glaceon, lasts: { ms: 2000, to: 'greyed' } },
+      greyed: { frame: greyed, lasts: { ms: 4000, to: 'after' } },
+      after: { frame: fixture('battle-crunch-salamence'), lasts: { ms: 4000, to: 'won' } },
+    },
+    sentIn > 0 ? 'sneasel' : 'fight',
+    (at) => (at >= sentIn && at < sentIn + 2000 ? 1500 : OCR_MS),
+  );
+  const report = recorder();
+
+  expect([glaceon, greyed].map((frame) => pokemonLeft(frame).opponent)).toEqual([3, 2]);
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect(report.events.filter((line) => line.startsWith('opponent: ') && !line.includes('shielded'))).toEqual(said);
 });
 
 /**
