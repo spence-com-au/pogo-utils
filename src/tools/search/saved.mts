@@ -540,20 +540,17 @@ export function phoneFavourites(
   };
 
   /**
-   * Shuts what a rename that failed left in front of the panel, the keyboard being down: the dialog by its Cancel, and
-   * the Manage sheet where that is open once the dialog has gone. No capture shows the dialog with the keyboard down,
-   * so its Cancel is found by its word alone, and nothing is tapped for it where that does not read.
+   * Shuts what a rename that failed left in front of the panel, the keyboard being down: the dialog by its Cancel, as
+   * on `fixtures/rename-down.png`, or the Manage sheet, which closes as its Rename opens the dialog. Nothing is tapped
+   * where neither reads.
    */
   const giveUpNaming = async () => {
-    let { lines } = await look();
+    const { lines } = await look();
     const cancel = findLine(lines, /^cancel$/);
 
     if (cancel !== undefined) {
       await tap(centre(cancel));
-      ({ lines } = await look());
-    }
-
-    if (findLine(lines, /^manage favorite search$/) !== undefined) {
+    } else if (findLine(lines, /^manage favorite search$/) !== undefined) {
       await shut();
     }
   };

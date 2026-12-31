@@ -304,24 +304,19 @@ test.concurrent.each([
   },
 );
 
-/** Where `dialogDown` draws the dialog's Cancel, in pixels. Where the game draws it is not known. */
-const CANCEL = [504, 1420] as const;
+/** Where `dialogDown` shows the dialog's Cancel, in pixels. */
+const CANCEL = [504, 1381] as const;
 
 /**
- * The Set Search Name dialog with the keyboard down, which no capture shows: `rename.png` with the keyboard painted
- * over in the dialog's white and, unless `cancel` is false, the party selection's CANCEL copied onto it at `CANCEL`.
+ * The Set Search Name dialog with the keyboard down, as a Pixel 11 Pro XL shows it, cut from its middle to the size of
+ * a Pixel 8 Pro's screen. The capture is of the dialog alone, all around it and the name in its box painted over. Its
+ * Cancel is painted over too where `cancel` is false.
  */
 function dialogDown(cancel: boolean): Uint8Array {
-  const { width, height, data } = decodePng(fixture('rename.png'));
-  const down = { width, height, data: Uint8Array.from(data) };
-  const word = crop(decodePng(fixture('../../battle/fixtures/menu-pixel8-selection.png')), 180, 2065, 200, 54);
+  const down = crop(decodePng(fixture('rename-down.png')), 36, 80, 1008, 2244);
 
-  down.data.fill(255, 1275 * width * 4);
-
-  for (let y = 0; cancel && y < word.height; y++) {
-    const start = ((CANCEL[1] - word.height / 2 + y) * width + CANCEL[0] - word.width / 2) * 4;
-
-    down.data.set(word.data.subarray(y * word.width * 4, (y + 1) * word.width * 4), start);
+  if (!cancel) {
+    down.data.fill(255, (CANCEL[1] - 40) * down.width * 4, (CANCEL[1] + 40) * down.width * 4);
   }
 
   return encodePng(down);
@@ -330,11 +325,16 @@ function dialogDown(cancel: boolean): Uint8Array {
 /**
  * The search panel on a Pixel 8 Pro holding one favourite, which a send saves a second to and names, answering taps on
  * the controls its captures show, and on the way back to the map. Its `views` and `write` stand in for `Views.dex`, and
- * `typed` is what `input text` was sent. `cancel` is whether the dialog's Cancel can be read, and `sheet` whether the
- * Manage sheet is open behind it, neither being known of the game. `corrects` is what the keyboard makes of a text, and
+ * `typed` is what `input text` was sent. `cancel` is whether the dialog's Cancel can be read, and `dropped` whether the
+ * game drops the tap on Rename, leaving the Manage sheet up. `corrects` is what the keyboard makes of a text, and
  * `front` the app in front.
  */
-function saving({ cancel = true, sheet = false, corrects = (text: string) => text, front = (): string => GAME } = {}) {
+function saving({
+  cancel = true,
+  dropped = false,
+  corrects = (text: string) => text,
+  front = (): string => GAME,
+} = {}) {
   const files = {
     compact: 'compact-1.png',
     expanded: 'expanded.png',
@@ -373,7 +373,7 @@ function saving({ cancel = true, sheet = false, corrects = (text: string) => tex
       (favourites.at(-1) as { name: string }).name = name;
       screen = 'compact';
     } else if (screen === 'rename' && cancel && near(at, CANCEL)) {
-      screen = sheet ? 'manage' : 'compact';
+      screen = 'compact';
     } else if (screen === 'rename' && (near(at, [97, 350]) || near(at, [504, 2112]))) {
       // The search row's `<` and storage's `×`, which the dialog is in front of.
     } else if (screen === 'manage' && near(at, [504, 2112])) {
@@ -383,7 +383,7 @@ function saving({ cancel = true, sheet = false, corrects = (text: string) => tex
     } else if (screen === 'storage' && near(at, [504, 2112])) {
       screen = 'map';
     } else if (screen === 'manage' && near(at, [161, 1795])) {
-      screen = 'rename';
+      screen = dropped ? 'manage' : 'rename';
     } else if (near(at, [924, 350])) {
       box = '';
     } else if (near(at, [600, 350])) {
@@ -605,15 +605,16 @@ test.concurrent.each([
 });
 
 /**
- * A name the box takes otherwise than it was sent stops the send with the dialog up. Where its Cancel does not read,
- * the walk back taps only what it always does, which leaves the dialog there to be closed by hand.
+ * A name the box takes otherwise than it was sent stops the send with the dialog up, and a tap on Rename that the game
+ * drops stops it with the Manage sheet up. Where the dialog's Cancel does not read, the walk back taps only what it
+ * always does, which leaves the dialog there to be closed by hand.
  */
 test.concurrent.each([
-  ['closes the dialog on its way back to the map', { sheet: false }, 'map'],
-  ['closes the Manage sheet behind the dialog as well', { sheet: true }, 'map'],
-  ['taps nothing of the dialog where its Cancel does not read', { cancel: false }, 'rename'],
-] as const)('a send that cannot name a search %s', { timeout: 60_000 }, async (_, dialog, left) => {
-  const { device, views, write, favourites, showing } = saving(dialog);
+  ['closes the dialog on its way back to the map', {}, 'rename', 'map'],
+  ['closes the Manage sheet on its way back to the map', { dropped: true }, 'manage', 'map'],
+  ['taps nothing of the dialog where its Cancel does not read', { cancel: false }, 'rename', 'rename'],
+] as const)('a send that cannot name a search %s', { timeout: 60_000 }, async (_, naming, stopped, left) => {
+  const { device, views, write, favourites, showing } = saving(naming);
   const folded = (text: string) => write(text.normalize('NFD').replaceAll('\u0301', ''));
   const walk = phoneFavourites(device, { views, write: folded });
 
@@ -621,7 +622,7 @@ test.concurrent.each([
 
   expect(thrown).toBeInstanceOf(Unnamed);
   expect(String(thrown)).toContain('shiny was saved but not named Fée');
-  expect(showing()).toBe('rename');
+  expect(showing()).toBe(stopped);
 
   await walk.close();
   expect(showing()).toBe(left);
