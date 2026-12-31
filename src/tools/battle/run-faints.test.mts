@@ -6,7 +6,9 @@ import {
   FIRST_BALL,
   fixture,
   flyingIn,
+  masterParty,
   painted,
+  pasted,
   play,
   recorder,
   type Scene,
@@ -14,6 +16,7 @@ import {
   shieldsSpent,
   ULTRA,
   withSpecies,
+  xerneas,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
@@ -111,6 +114,38 @@ test('counts a faint off our Poké Balls where no switch prompt is answered for 
     'own: Latias fainted: one fewer of our Poké Balls',
   ]);
   expect([...named]).toEqual(['Latias against null', 'Latias against Glaceon', 'Mamoswine against Glaceon']);
+});
+
+/**
+ * Xerneas faints, its Poké Ball going grey, and the next of ours is a Xerneas too, of another CP: 4272 and 4274, the
+ * last digit of the frame's drawn over with one before it. The first one's reads do not count against the second's.
+ */
+test('goes by the CP of a second of ours of the species that fainted from its first read', async () => {
+  const endingAs = (digit: number) => {
+    const frame = fixture('battle-pixel8-xerneas-super-effective');
+
+    for (let y = 54; y < 66; y++) {
+      const row = y * frame.width;
+      frame.data.copyWithin((row + 136) * 4, (row + digit) * 4, (row + digit + 6) * 4);
+    }
+
+    return frame;
+  };
+
+  const { phone, clock } = scripted(
+    {
+      ...masterParty(),
+      fight: { frame: pasted(endingAs(124), xerneas(), [0.03, 0.185, 0.1, 0.235]), lasts: { ms: 5000, to: 'next' } },
+      next: { frame: endingAs(118), lasts: { ms: 5000, to: 'won' } },
+    },
+    'party',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: { mode: 'training', leader: 'blanche', league: 'master' }, count: 1 }, clock, report);
+
+  expect(report.events).toContain('own: Xerneas fainted: one fewer of our Poké Balls');
+  expect([...new Set(report.fights.map(({ own }) => own.cp))]).toEqual([null, 4272, 4274]);
 });
 
 /**

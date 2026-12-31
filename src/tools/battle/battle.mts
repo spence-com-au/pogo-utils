@@ -13,7 +13,7 @@ import { Steady } from './health.mts';
 import type { Meta } from './meta.mts';
 import type { Card } from './party.mts';
 import { Player } from './play.mts';
-import { unseen, type Reading, type Sighting } from './read.mts';
+import { unseen, type Cps, type Reading, type Sighting } from './read.mts';
 import type { FrameKind } from './recognise.mts';
 import type { Reporter } from './reporter.mts';
 
@@ -110,6 +110,10 @@ export class Battle {
   // The battle as last read off the HUD, its names, CPs, types and our move labels, and when the last read of it began.
   seen: Sighting = unseen();
   readAt = -Infinity;
+
+  // The reads that `seen`'s CPs are taken from: the opponent's since the battle began, so that one coming back is not
+  // misread afresh, and ours since it was sent in, the next of ours perhaps being of the same species.
+  readonly cps: Cps = { own: new Map(), opponent: new Map() };
 
   // Since when the HUD has shown, unbroken: it fades in, too faint at first to be read right.
   hudAt: number | undefined;
@@ -243,6 +247,7 @@ export class Battle {
   forgetOwn(): void {
     this.seen = { ...this.seen, own: null, ownCp: null, ownTypes: null, moves: new Map() };
     this.steady.forget('own');
+    this.cps.own.clear();
     this.stages = { ...this.stages, own: NO_STAGES };
     this.readAt = -Infinity;
     this.bench.forget();

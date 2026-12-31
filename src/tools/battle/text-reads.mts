@@ -194,6 +194,7 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
   battle.seen = merge(
     battle.seen,
     fallen ? { ...read, own: null, ownCp: null, ownTypes: null, moves: new Map() } : read,
+    battle.cps,
   );
 
   if (fallen) {
@@ -201,10 +202,10 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
   }
 
   if (battle.seen.opponent !== null && battle.seen.opponent !== before) {
-    // A CP kept from while another species was named is that one's, which a switch the bar did not catch leaves
-    // standing: Gengar went on at Charizard's CP 2285 for fifteen reads. One read alongside the new name is its.
+    // Types kept from while another species was named are that one's, which a switch the bar did not catch leaves
+    // standing. Those read alongside the new name are its.
     if (prior !== null) {
-      battle.seen = { ...battle.seen, opponentCp: read.opponentCp, opponentTypes: read.opponentTypes };
+      battle.seen = { ...battle.seen, opponentTypes: read.opponentTypes };
     }
 
     if (before !== null) {
