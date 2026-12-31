@@ -196,10 +196,7 @@ export type References = {
   checked: number;
   missing: string[];
 
-  /**
-   * Deduplicated, because every page links the same manifest and its icons want reporting once rather than six
-   * times.
-   */
+  /** Deduplicated, so a manifest more than one page links is read once and an icon missing from it reported once. */
   manifests: Set<string>;
 
   /** Every path in the artifact something named, which is the half the stylesheet check reads. */
