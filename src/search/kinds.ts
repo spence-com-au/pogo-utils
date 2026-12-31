@@ -8,10 +8,11 @@
  */
 
 import { MAX_LEVEL } from '../core/game-master.mts';
-import { formShown } from '../pokedex/owned.js';
 import { formTitle } from '../pokemon/forms.js';
 import { fold } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
+import { formShown } from '../pokemon/variants.js';
+import { remembered } from '../remembered.js';
 
 /** Numbers from `from` up to but not including `before`, a null end open: whole numbers 11 to 15 are 11 up to 16. */
 export interface Stretch {
@@ -62,25 +63,6 @@ const BETWEEN_WORDS = /[\s&|,;:!()]+/u;
  * reader can mean.
  */
 export const folded = (typed: string) => typed.split(BETWEEN_WORDS).map(fold).filter(Boolean).join(' ');
-
-/**
- * `work` with its answer for each thing it is asked of kept. A search asks its atoms of every Pokémon, so it would fold
- * the same value and the same names over and over, which costs more than the rest of the search.
- */
-export function remembered<T, K = string>(work: (asked: K) => T): (asked: K) => T {
-  const answers = new Map<K, T>();
-
-  return (asked) => {
-    let answer = answers.get(asked);
-
-    if (answer === undefined) {
-      answer = work(asked);
-      answers.set(asked, answer);
-    }
-
-    return answer;
-  };
-}
 
 /**
  * What a needle is looked for in: a name folded, and folded again with its hyphens as spaces, since `Ho-Oh` is typed

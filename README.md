@@ -459,7 +459,7 @@ export, the one on the most Pokémon first. With no export open, `costume(…)` 
 game master, fetched once the box opens, and `ball(…)` every ball; nicknames, tags, countries and events wait for an
 export. The rest of the query narrows them where it asks for a species, a form, a costume, a family or a dex number, so
 `pikachu & costume(` is offered Pikachu's costumes; a part the game master cannot answer, such as `shiny`, narrows
-nothing. A costume is offered by its title from [`src/search/costumes.ts`](src/search/costumes.ts), as `Clone` for the
+nothing. A costume is offered by its title from [`src/pokemon/costumes.ts`](src/pokemon/costumes.ts), as `Clone` for the
 game master's `Copy 2019`, which is what the results show too, and `costume(…)` finds it by either name. A form is
 offered by its title from [`src/pokemon/forms.ts`](src/pokemon/forms.ts) in the same way, as `Hero of Many Battles` for
 Zacian's `Hero`, and `form(…)` also finds it by its name on the Pokédex page, as `plant cloak` finds Burmy's `Plant`. An

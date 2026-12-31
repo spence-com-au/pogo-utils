@@ -27,10 +27,10 @@
  */
 
 import { type Variant } from '../core/game-master.mts';
+import { wornSpellings } from '../pokemon/costumes.js';
 import VENDED_LINES from '../pokemon/lines.json' with { type: 'json' };
 import { contains } from '../pokemon/names.js';
 import { regionOf } from '../pokemon/regions.js';
-import { wornSpellings } from './costumes.js';
 import { eventTitle } from './events.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 import {

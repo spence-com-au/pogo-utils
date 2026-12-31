@@ -9,7 +9,7 @@
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { remembered } from './kinds.js';
+import { remembered } from '../remembered.js';
 
 /**
  * The costumes whose name in the game's files says nothing of what is worn, or says it in a code. Mewtwo alone has one

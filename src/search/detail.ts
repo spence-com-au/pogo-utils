@@ -15,9 +15,9 @@
 import type { GameData, IVs } from '../core/game-master.mts';
 import type { Origin, Row, Slot, Team } from '../tools/inventory/snapshot.mts';
 import { LOCALE } from '../locale.js';
+import { wornTitles } from '../pokemon/costumes.js';
 import { formWords } from '../pokemon/forms.js';
 import { toHash } from '../router.js';
-import { wornTitles } from './costumes.js';
 import { eventTitle } from './events.js';
 import { labelOf } from './groups.js';
 import { maxMovesOf } from './judge.js';

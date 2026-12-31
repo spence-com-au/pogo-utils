@@ -1,11 +1,11 @@
 ---
 name: refresh-search-terms
 description: >-
-  Audits the Search page's hand-kept facts — the legacy moves list, the search terms, the mega and buddy levels and the
-  species that cannot be traded in `src/search/terms.ts`, and the precedence rule and negation caveats in
-  `src/search/clauses.ts` — against Niantic's help articles, the SearchPhrases community list, p337 and the raw game
-  master, then proposes the edits. Use this whenever the user asks to refresh, audit or update the search terms or
-  search logic, asks whether the legacy moves are current, mentions a new search keyword or mega level, or a season's
+  Audits the Search page's hand-kept facts — the legacy moves list, the search terms and the mega and buddy levels in
+  `src/search/terms.ts`, the precedence rule and negation caveats in `src/search/clauses.ts` and the species that cannot
+  be traded in `src/pokemon/trades.ts` — against Niantic's help articles, the SearchPhrases community list, p337 and the
+  raw game master, then proposes the edits. Use this whenever the user asks to refresh, audit or update the search terms
+  or search logic, asks whether the legacy moves are current, mentions a new search keyword or mega level, or a season's
   move rebalance has landed.
 ---
 
@@ -22,7 +22,7 @@ hand because that file does not have them, each with the source it was read off 
 - **The precedence rule** the whole of `src/search/clauses.ts` rests on: a `,` binds tighter than an `&`.
 - **The negation caveats**: `MISHANDLED` in the same file, the IV, mega level and buddy level terms whose negation the
   game gets wrong, read off SearchPhrases and the Reddit thread it cites for the buddy level.
-- **The species that cannot be traded**: `NEVER_TRADED` and `TRADED_MYTHICALS` in `src/search/terms.ts`, which the
+- **The species that cannot be traded**: `NEVER_TRADED` and `TRADED_MYTHICALS` in `src/pokemon/trades.ts`, which the
   `tradeable` built-in filter and the Pokédex's Lucky tiles read: Zygarde, Eternatus and every Mythical but Meltan and
   Melmetal. Organise reads `NEVER_TRADED` too, in `isTradeable` in `src/organise/default-strategy.ts`, so a species
   added or taken out also changes what it offers for a Remote Trade.
@@ -114,9 +114,9 @@ Report in the chat, in this order, then wait for the user:
 
 ## Landing the approved changes
 
-1. Edit `src/search/terms.ts` or `src/search/clauses.ts`, and set the date after "listed them on" in the doc comment
-   above `LEGACY_MOVES` to the day p337 was read. A ceiling that changes takes its doc comment with it, since that
-   comment says why the ceiling is what it is.
+1. Edit `src/search/terms.ts`, `src/search/clauses.ts` or `src/pokemon/trades.ts`, and set the date after "listed them
+   on" in the doc comment above `LEGACY_MOVES` to the day p337 was read. A ceiling that changes takes its doc comment
+   with it, since that comment says why the ceiling is what it is.
 2. Run `pnpm lint` and `pnpm test src/search`. The `legacymoves` query is generated from `LEGACY_MOVES` by
    `legacySearch()`, and `src/search/query.test.ts` pins what comes of it: `meant.legacymoves` lists the names in the
    order it writes them, each move's species and then the move, and `sent.legacymoves` and `compact.legacymoves` hold

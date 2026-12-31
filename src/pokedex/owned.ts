@@ -6,14 +6,10 @@
  * left out rather than marked against dex 0.
  */
 
-import { formConstant } from '../pokemon/forms.js';
-import { fold, formNameOf } from '../pokemon/names.js';
-import { PALDEA } from '../pokemon/regions.js';
+import { claimantsOf, declaredAsForms, type Variant } from '../pokemon/variants.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { declaredAsForms, ENTRY_BY_DEX, type Entry } from './entries.js';
+import type { Entry } from './entries.js';
 import { type Mode } from './state.js';
-
-type Variant = Entry['variants'][number];
 
 /**
  * The forms table's variants an owned form was matched to, as `yours`, and those it could not be told apart from, as
@@ -33,87 +29,6 @@ export const FITS: Readonly<Record<Mode, (row: Row) => boolean>> = {
 /** The dex numbers the reader owns at least one of that fits the `mode`. */
 export const ownedSpecies = (rows: readonly Row[], mode: Mode): ReadonlySet<number> =>
   new Set(rows.flatMap((row) => (row.dex !== null && FITS[mode](row) ? [row.dex] : [])));
-
-/** What the dex calls the ordinary form of a species declared as forms, which the game master gives no name. */
-const ORDINARY: ReadonlySet<string | null> = new Set([
-  'NORMAL',
-  'NORMAL_FORM',
-  'ALTERED_FORME',
-  'ROAMING_FORM',
-  'TEAL_MASK',
-]);
-
-/**
- * A variant's own token for matching against a form's name, its key past the number, each part of it folded: the region
- * it is of (`Alolan`), then the constant its form is filed under (`BLUE_FLOWER`). The constant rather than the name the
- * dex shows, which is spelt for a reader and not as the game master spells it: `TEN_PERCENT_FORME` shows as `10% Forme`
- * where the game master says `Ten Percent`. A form of a regional variant carries the region's before its own, as the
- * game master names Galarian Darmanitan's modes `Galarian Zen` where it names plain Darmanitan's `Zen`. The one region
- * it has another word for with more to come after it is Paldea, as in Tauros's `Paldea Aqua`.
- */
-const tokenOf = ({ key }: Variant) =>
-  key
-    .split('/')
-    .slice(1)
-    .map((part) => (part === PALDEA ? 'paldea' : fold(part)))
-    .join('');
-
-/**
- * The variants that could be the form the game master names. A named form's constant, from `formConstant`, meets the
- * dex's once both are folded and it is the dex's token, or failing that a prefix of it, as the game master's shorter
- * regional and flower spellings are (`alola` of `alolan`, `blue` of `blueflower`). An exact match goes first because it
- * is a prefix as well: Unown's `E` begins `EXCLAMATION_MARK` too. A null form is the game master's ordinary form —
- * `DEOXYS_NORMAL` is its null, as `ORDINARY` in `core/node/templates.mts` reads it — which the dex names for a species
- * declared as forms.
- */
-function claimantsOf({ name, variants }: Entry, form: string | null) {
-  if (form === null) {
-    return variants.filter((variant) => ORDINARY.has(variant.form));
-  }
-
-  const spelt = fold(formConstant(name, form));
-  const exact = variants.filter((variant) => tokenOf(variant) === spelt);
-
-  return exact.length > 0 || spelt === '' ? exact : variants.filter((variant) => tokenOf(variant).startsWith(spelt));
-}
-
-/**
- * The key of the one Pokédex slot the form the game master names is, or null where it could be several or none: the
- * species itself, where the dex keeps no forms of it apart or keeps only the regional ones beside it.
- */
-export function placeOf(entry: Entry, form: string | null): string | null {
-  if (entry.variants.length === 0 || (form === null && !declaredAsForms(entry.species))) {
-    return String(entry.dex);
-  }
-
-  const claimants = claimantsOf(entry, form);
-
-  return claimants.length === 1 ? (claimants[0]?.key ?? null) : null;
-}
-
-/** What `formShown` has answered, by dex number and form, since a search asks it of every Pokémon. */
-const SHOWN = new Map<string, string | null>();
-
-/**
- * What the forms table has in brackets for the form the game master names `form`: `Plant Cloak` for Burmy's `Plant`,
- * and `Altered Forme` for the ordinary Dialga, which the game master gives no name. Null where the Pokédex names no
- * form for it, or could mean one of several.
- */
-export function formShown(dex: number, form: string | null): string | null {
-  const asked = `${dex}/${form}`;
-  let shown = SHOWN.get(asked);
-
-  if (shown === undefined) {
-    const entry = ENTRY_BY_DEX.get(dex);
-    const place = entry === undefined ? null : placeOf(entry, form);
-    const constant = entry?.variants.find(({ key }) => key === place)?.form ?? null;
-
-    shown = constant === null ? null : formNameOf(constant);
-    SHOWN.set(asked, shown);
-  }
-
-  return shown;
-}
 
 /** Whether `variant` is `other` or a form of it, whose key carries the regional variant's ahead of its own part. */
 const isWithin = (variant: Variant, other: Variant) => `${variant.key}/`.startsWith(`${other.key}/`);

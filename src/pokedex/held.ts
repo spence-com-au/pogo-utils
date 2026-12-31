@@ -7,7 +7,7 @@
  * the reader's own marks what they never registered, so Forget can take its marks off.
  */
 
-import { declaredAsForms, ENTRY_BY_DEX, HUNTS, type Entry } from './entries.js';
+import { ENTRY_BY_DEX, HUNTS, type Entry } from './entries.js';
 import {
   changeMarks,
   EXPORT_MARK_KEYS,
@@ -19,8 +19,9 @@ import {
   type MarkList,
   type TileId,
 } from './marks.js';
-import { FITS, placeOf } from './owned.js';
+import { FITS } from './owned.js';
 import { fold } from '../pokemon/names.js';
+import { declaredAsForms, placeOf } from '../pokemon/variants.js';
 import { announceSave } from '../saved-elsewhere.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 

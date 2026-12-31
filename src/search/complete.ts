@@ -22,7 +22,6 @@
  */
 
 import { ATOMS, inLine, isAtomName, NATIVE, quoted, type Answer } from './atoms.js';
-import { titleSpellings, wornSpellings, wornTitles } from './costumes.js';
 import {
   among,
   atomValue,
@@ -30,7 +29,6 @@ import {
   folded,
   inForm,
   readings,
-  remembered,
   sameValue,
   starts,
   startsAsWritten,
@@ -40,10 +38,12 @@ import {
 } from './kinds.js';
 import { eventTitle } from './events.js';
 import { FILTER, sameName } from './filters.js';
-import { formShown } from '../pokedex/owned.js';
+import { titleSpellings, wornSpellings, wornTitles } from '../pokemon/costumes.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
+import { formShown } from '../pokemon/variants.js';
+import { remembered } from '../remembered.js';
 import { inGameWords, PUNCTUATION, read, spanOf, words, type Read } from './parse.js';
 import { copiesAs } from './query.js';
 import { SHORTEST, SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
