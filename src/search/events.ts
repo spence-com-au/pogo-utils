@@ -4,8 +4,8 @@
  *
  * `event(…)` matches the reader's text against the key alone, case, spaces, punctuation and accents folded out of both,
  * so a title only spaces, capitalises and accents its key's own letters and never spells an abbreviation out: `gowa`
- * is `GOWA` and not GO Wild Area, which picked from the list would then find nothing. The test holds every title to
- * that, over the keys of a real export.
+ * is `GOWA` and not GO Wild Area, which picked from the list would then find nothing. The test holds a key of each
+ * shape to that.
  */
 
 import { capitalise } from '../pokemon/names.js';
