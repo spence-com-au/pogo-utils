@@ -29,6 +29,7 @@ import {
   withSpecies,
   xerneas,
 } from './node/test-run.mts';
+import { readBattle } from './read.mts';
 import { recognise } from './recognise.mts';
 import { expect, test } from 'vitest';
 
@@ -514,6 +515,40 @@ test.each([
   expect(report.events.filter((line) => line.startsWith('opponent: ') && !line.includes('shielded'))).toEqual([said]);
   expect(report.fights.at(0)?.opponent.left).toBe(3);
 });
+
+/**
+ * Mega Mewtwo Y with the start of its name hidden, which OCR reads as Mewtwo: ours as recorded against Candela, by a
+ * streak of light, and the opponent's painted over. Neither has been switched out. Live, our energy went uncounted for
+ * up to 12s, the card being of no Mewtwo.
+ */
+test.each([
+  ['own', 'battle-pixel11', () => fixture('battle-pixel11-mega-clipped')],
+  [
+    'opponent',
+    'battle-pixel8-mega-mewtwo-y',
+    () => painted(fixture('battle-pixel8-mega-mewtwo-y'), [250, 249, 252], [267 / 360, 54 / 360, 293 / 360, 67 / 360]),
+  ],
+] as const)(
+  'goes on taking a Mega for itself while the start of its name is hidden: %s',
+  async (side, before, after) => {
+    const { phone, clock } = scripted(
+      {
+        ...battleAndBack(),
+        fight: { frame: fixture(before), swipes: { count: 10, to: 'hidden' } },
+        hidden: { frame: after(), lasts: { ms: 6000, to: 'won' } },
+      },
+      'fight',
+    );
+    const report = recorder();
+
+    expect((await readBattle(after(), DATA))[side]).toBe('Mewtwo');
+
+    await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+    expect(new Set(report.fights.map((fight) => fight[side].species))).toEqual(new Set([null, 'Mega Mewtwo Y']));
+    expect(report.events.filter((line) => line.includes('switched'))).toEqual([]);
+  },
+);
 
 /**
  * Sneasel, CP 1465, switches to Glaceon, whose CP is painted over so that no read finds it and whose bar, emptier than

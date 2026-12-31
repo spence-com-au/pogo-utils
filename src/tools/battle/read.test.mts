@@ -153,6 +153,20 @@ test('a read keeps what earlier reads found, bar labels of the other layout', ()
   expect(merge(seen, { ...unseen(), opponent: 'Moltres' }).moves, 'a read of no labels').toEqual(seen.moves);
 });
 
+// The name's `Mega` lost to a streak of light, as Tesseract read it on five recorded frames.
+test('a Mega read by the name of its base form alone is still the Mega', () => {
+  const mega = { ...unseen(), own: 'Mega Mewtwo Y', opponent: 'Primal Kyogre' };
+  const base = { ...unseen(), own: 'Mewtwo', opponent: 'Kyogre' };
+
+  expect(merge(mega, base)).toEqual(mega);
+  expect(merge(base, mega), 'named in full after it').toEqual(mega);
+  expect(merge(mega, { ...unseen(), own: 'Mew', opponent: 'Groudon' }), 'another species').toEqual({
+    ...unseen(),
+    own: 'Mew',
+    opponent: 'Groudon',
+  });
+});
+
 // The mega move's button is where one move's is across, so a label read there alone could be either layout's.
 test('a read under a Mega’s three keeps the labels of its other buttons, and drops those of the pair', () => {
   const pair = { ...unseen(), moves: new Map([[0.31, 'Crunch']]) };

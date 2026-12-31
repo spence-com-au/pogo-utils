@@ -204,6 +204,7 @@ const fleeing = [
   'battle-pixel8-mega-mewtwo-y',
   'battle-pixel8-mega-unlit',
   'battle-pixel11',
+  'battle-pixel11-mega-clipped',
   'battle-pixel11-moltres',
   'battle-pixel11-next',
   'battle-pixel11-their-bar',

@@ -107,6 +107,16 @@ function speciesNamed(text: string, data: GameData): string | null {
 }
 
 /**
+ * A side's name once a read has named it `read`, after `seen`: still the Mega where the read is of its base form alone.
+ * Runs took Mega Mewtwo Y for Mewtwo 5 times in the 86 battles recorded on 2026-12-30 and 31, OCR reading `Mewtwo ¥`,
+ * nearer Mewtwo than itself, where a streak of light crossed the start of it. Only a Mega's or a Primal's name has
+ * another species' in it, its own base form's, and `seen` is forgotten where the bars or a tap of ours show one Pokémon
+ * give way to another.
+ */
+const standing = (read: string | null, seen: string | null) =>
+  read !== null && seen?.split(' ').includes(read) ? seen : (read ?? seen);
+
+/**
  * How wide a label's letter is, as a fraction of the screen's width: 0.019 to 0.023 across Hydro Pump, Avalanche,
  * Shadow Sneak and Crunch on the committed frames. A label's line can run on past it, OCR taking in whatever is drawn
  * to its right — Crunch's from 0.42 to 0.89 behind a Tyranitar, its centre then nearer the right button than its own —
@@ -181,7 +191,7 @@ export async function readBattle(
     }
   }
 
-  const own = sighting.own ?? species;
+  const own = standing(sighting.own, species);
   const charged = (own === null ? data.moves : formsOf(data, { species: own }).flatMap((f) => f.moves))
     .filter((move) => !move.fast && move.name in data.combat)
     .map((move) => move.name);
@@ -303,8 +313,8 @@ export function merge(seen: Sighting, read: Sighting): Sighting {
   const kept = [...seen.moves].filter(([x]) => layouts.some((layout) => layout.includes(x)));
 
   return {
-    own: read.own ?? seen.own,
-    opponent: read.opponent ?? seen.opponent,
+    own: standing(read.own, seen.own),
+    opponent: standing(read.opponent, seen.opponent),
     ownCp: read.ownCp ?? seen.ownCp,
     opponentCp: read.opponentCp ?? seen.opponentCp,
     ownTypes: read.ownTypes ?? seen.ownTypes,
