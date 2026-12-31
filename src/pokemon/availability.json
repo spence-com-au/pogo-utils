@@ -125,5 +125,22 @@
     "TATSUGIRI",
     "POLTCHAGEIST",
     "SINISTCHA"
+  ],
+  "shinylessCostumes": [
+    "pm3.fCOPY_2019.icon.png",
+    "pm6.fCOPY_2019.icon.png",
+    "pm9.fCOPY_2019.icon.png",
+    "pm25.cFEB_2019.icon.png",
+    "pm25.cGOTOUR_2023_BANDANA.icon.png",
+    "pm25.cGOTOUR_2023_HAT.icon.png",
+    "pm25.fCOPY_2019.icon.png",
+    "pm25.fDOCTOR.icon.png",
+    "pm26.cFEB_2019.icon.png",
+    "pm150.cONE_YEAR_ANNIVERSARY.icon.png",
+    "pm150.fA.icon.png",
+    "pm172.cFALL_2018.icon.png",
+    "pm249.cONE_YEAR_ANNIVERSARY.icon.png",
+    "pm282.cGOFEST_2021_NOEVOLVE.icon.png",
+    "pm330.cGOFEST_2021_NOEVOLVE.icon.png"
   ]
 }

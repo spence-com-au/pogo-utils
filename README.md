@@ -686,14 +686,15 @@ genders and types, a switch saying **Registered** or **Missing**, and how many o
 registered, over all its forms. Under **Caught** is a tile for each thing there is to register: the plain one, Shiny,
 100%, Lucky, XXL, XXS, each Mega, G-Max, Shadow and Purified, then a tile for each costume the reader has. One not
 registered is a silhouette. Picking a tile draws it large and has the switch be about it, and picking the shiny turns
-the entry gold. A form after the first has its plain and shiny tiles alone, as in the game. An entry opens on the tile
-of the mode it was opened from. Under **Info** is what the game does not say: whether the species is in the game, has a
+the entry gold. A form after the first has its plain and shiny tiles alone, as in the game. So does a costume while it
+is picked, less the shiny where that is not out, and picking the form again takes it off. An entry opens on the tile of
+the mode it was opened from. Under **Info** is what the game does not say: whether the species is in the game, has a
 shiny and spawns in the wild, and the same for each of its forms. Both end in a link into the **Search** page, for the
 species or its family.
 
 [`src/pokedex/entry-tiles.ts`](src/pokedex/entry-tiles.ts) works the tiles out from the dex, the bundled game data and
-the Pokédex marks. The plain tile takes no mark, being registered for every species in the game, nor does a costume's,
-which is there only while the export holds one.
+the Pokédex marks. The plain tile takes no mark, being registered for every species in the game, nor do a costume's,
+which are there only while the export holds one. Its shiny fills in once the export holds that too.
 
 The arrows step through the species the filters left, and the address carries the mode, the filters and the open
 species. A tile on the grid is a link to that address, so it opens in a new tab as any link does, except while a press
@@ -745,7 +746,7 @@ what is more than a name and a number. A new generation arrives as an update to 
 update until [`src/pokemon/generations.ts`](src/pokemon/generations.ts) has it too.
 
 Most of the flags are vended. [`src/pokemon/availability.json`](src/pokemon/availability.json) lists the species and
-regional variants not in the game yet and those in it without a shiny, which
+regional variants not in the game yet, and which of the rest and of the costumes have no shiny, which
 [`scripts/vend-availability.mts`](scripts/vend-availability.mts) works out from [PvPoke](https://pvpoke.com)'s game
 master and [Leek Duck's shiny checklist](https://leekduck.com/shiny/):
 
