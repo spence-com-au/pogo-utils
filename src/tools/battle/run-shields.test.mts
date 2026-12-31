@@ -100,8 +100,8 @@ test('counts each hit off our bar to where it rests, past a frame reading it sho
 /**
  * Charizard, CP 2495, against Magmar, CP 1826, in the Ultra League, as played live: Magmar's hardest charged move, Fire
  * Blast, takes about half of Charizard, and its fast moves 2 points. Fire Blast's 80 energy is nine of them at 9 apiece
- * and one more for margin, 20% of Charizard. At 86% with both shields, the 38% Fire Blast would leave is less than
- * twice that, and the shield is taken; with one, it is more, and the shield kept. At 9% it is taken against a hit that
+ * and one more for margin, 20% of Charizard. At 87% with both shields, the 39% Fire Blast would leave is less than
+ * twice that, and the shield is taken; with one, it is more, and the shield kept. At 10% it is taken against a hit that
  * would faint Charizard, where live it was not and Charizard fainted to it. Each says why.
  */
 test.each([
@@ -109,17 +109,17 @@ test.each([
     'shield-charizard-high',
     false,
     ['prompt'],
-    'own: took shield: Fire Blast would take ~48%, with 86% left; leaves ~38%, no more than 2 × the ~20% of 10 ' +
+    'own: took shield: Fire Blast would take ~48%, with 87% left; leaves ~39%, no more than 2 × the ~20% of 10 ' +
       'fast moves before their next charged move',
   ],
   [
     'shield-charizard-high',
     true,
     [],
-    'own: kept shield: Fire Blast would take ~48%, with 86% left; leaves ~38%, more than the ~20% of 10 fast moves ' +
+    'own: kept shield: Fire Blast would take ~48%, with 87% left; leaves ~39%, more than the ~20% of 10 fast moves ' +
       'before their next charged move',
   ],
-  ['shield-low', false, ['prompt'], 'own: took shield: Fire Blast would take ~48%, with 9% left; that would faint us'],
+  ['shield-low', false, ['prompt'], 'own: took shield: Fire Blast would take ~48%, with 10% left; that would faint us'],
 ])('at %s with one shield spent %s, the shield is tapped in %j', async (prompt, spent, tapped, said) => {
   const { phone, clock, taps } = scripted({ ...battleAndBack(), ...charizardHit(fixture(prompt), spent) }, 'fight');
   const report = recorder();
@@ -131,8 +131,8 @@ test.each([
 });
 
 /**
- * The prompt at 9% as above, its shield dimmed under our tap and pink again before it goes, as Zamazenta's was for 64ms
- * against a Mega Metagross's Psychic in a recorded GBL battle: one throw, answered once.
+ * The prompt at 10% as above, its shield dimmed under our tap and pink again before it goes, as Zamazenta's was for
+ * 64ms against a Mega Metagross's Psychic in a recorded GBL battle: one throw, answered once.
  */
 test('takes a prompt whose shield our tap dims for the same one', async () => {
   const prompt = fixture('shield-low');
@@ -153,12 +153,12 @@ test('takes a prompt whose shield our tap dims for the same one', async () => {
 
   expect(report.events.filter((line) => /threw| shield/.test(line))).toEqual([
     'opponent: Magmar threw a charged move',
-    'own: took shield: Fire Blast would take ~48%, with 9% left; that would faint us',
+    'own: took shield: Fire Blast would take ~48%, with 10% left; that would faint us',
   ]);
 });
 
 /**
- * The prompt at 86% with one shield spent as above, but straight after the fight starts, before any of Magmar's fast
+ * The prompt at 87% with one shield spent as above, but straight after the fight starts, before any of Magmar's fast
  * moves has been measured on Charizard: the model's stands in, and the shield is kept as against one measured.
  */
 test('keeps the shield on a fast move modelled where none has been measured', async () => {
@@ -179,13 +179,13 @@ test('keeps the shield on a fast move modelled where none has been measured', as
 
   expect(taps.filter((scene) => scene === 'prompt')).toEqual([]);
   expect(report.events.filter((line) => line.includes(' shield'))).toEqual([
-    'own: kept shield: Fire Blast would take ~48%, with 86% left; leaves ~38%, more than the ~20% of 10 fast moves ' +
+    'own: kept shield: Fire Blast would take ~48%, with 87% left; leaves ~39%, more than the ~20% of 10 fast moves ' +
       'before their next charged move, Ember modelled at ~2% a hit',
   ]);
 });
 
 /**
- * The prompt at 86% with both shields, after 11s of the fight in which only four of Magmar's fast moves are seen on
+ * The prompt at 87% with both shields, after 11s of the fight in which only four of Magmar's fast moves are seen on
  * Charizard's bar, 2 points each: counted, 36 energy and one more for margin afford Fire Punch's 40 alone. The fight's
  * time affords 11 of them at 1s each, 99, so the hit is priced as the hardest of every move, Fire Blast, and the shield
  * taken, as the prompt above has it, where the count alone priced Fire Punch and kept it.
@@ -216,13 +216,13 @@ test('prices the hit by every move the fight’s time affords, where the count o
 
   expect(taps.filter((scene) => scene === 'prompt')).toEqual(['prompt']);
   expect(report.events.filter((line) => line.includes(' shield'))).toEqual([
-    'own: took shield: Fire Blast would take ~48%, with 86% left; leaves ~38%, no more than 2 × the ~20% of 10 ' +
+    'own: took shield: Fire Blast would take ~48%, with 87% left; leaves ~39%, no more than 2 × the ~20% of 10 ' +
       'fast moves before their next charged move',
   ]);
 });
 
 /**
- * The prompt at 9% as above, but with Magmar's fast move measured taking 8 points of Charizard rather than 2: the next
+ * The prompt at 10% as above, but with Magmar's fast move measured taking 8 points of Charizard rather than 2: the next
  * faints Charizard whether or not it shields Fire Blast, so the shield is kept for the next Pokémon, as a low Galarian
  * Corsola's was not in the Baltimore 2027 Regional grand final, which shielded Discharge and fainted to the Volt Switch
  * after it.
@@ -243,13 +243,13 @@ test('keeps the shield where their next fast move, measured, faints us anyway', 
 
   expect(taps.filter((scene) => scene === 'prompt')).toEqual([]);
   expect(report.events.filter((line) => line.includes(' shield'))).toEqual([
-    'own: kept shield: their next fast move faints us anyway, one taking ~8% with 9% left',
+    'own: kept shield: their next fast move faints us anyway, one taking ~8% with 10% left',
   ]);
 });
 
 /**
- * The same prompt at 86% with one shield left, every other frame of it reading as 9%, as Dialga's bar flickered
- * between 64% and 2% live: a misread snapping back is no hit, so the shield is kept, the 38% Fire Blast would leave
+ * The same prompt at 87% with one shield left, every other frame of it reading as 10%, as Dialga's bar flickered
+ * between 64% and 2% live: a misread snapping back is no hit, so the shield is kept, the 39% Fire Blast would leave
  * outlasting Magmar's fast moves before its next.
  */
 test('keeps the shield through a prompt whose bar flickers low', async () => {
@@ -271,13 +271,13 @@ test('keeps the shield through a prompt whose bar flickers low', async () => {
 
   expect(taps.filter((scene) => scene === 'prompt')).toEqual([]);
   expect(report.events.filter((line) => line.includes(' shield'))).toEqual([
-    'own: kept shield: Fire Blast would take ~48%, with 86% left; leaves ~38%, more than the ~20% of 10 fast moves ' +
+    'own: kept shield: Fire Blast would take ~48%, with 87% left; leaves ~39%, more than the ~20% of 10 fast moves ' +
       'before their next charged move',
   ]);
 });
 
 /**
- * The same flicker, but each frame reading 9% stays the latest for two turns of the loop, as a frame does whenever the
+ * The same flicker, but each frame reading 10% stays the latest for two turns of the loop, as a frame does whenever the
  * next takes longer than a turn to come: read again, the misread is no second reading agreeing with it.
  */
 test('keeps the shield through a prompt whose low frame is read twice', async () => {
@@ -299,13 +299,13 @@ test('keeps the shield through a prompt whose low frame is read twice', async ()
 
   expect(taps.filter((scene) => scene === 'prompt')).toEqual([]);
   expect(report.events.filter((line) => line.includes(' shield'))).toEqual([
-    'own: kept shield: Fire Blast would take ~48%, with 86% left; leaves ~38%, more than the ~20% of 10 fast moves ' +
+    'own: kept shield: Fire Blast would take ~48%, with 87% left; leaves ~39%, more than the ~20% of 10 fast moves ' +
       'before their next charged move',
   ]);
 });
 
 /**
- * The prompt at 86% as above, its shield taken, and then the screen filled with the pink of our own shield as the
+ * The prompt at 87% as above, its shield taken, and then the screen filled with the pink of our own shield as the
  * camera flies out through it. Read as a second prompt, Mega Mewtwo Y's `Future Sight+` was counted as thrown twice
  * live, and its energy as spent twice.
  */

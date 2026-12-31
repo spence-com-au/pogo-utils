@@ -132,7 +132,7 @@ test('takes every shield in GO Battle League until the party screen has given th
 });
 
 // The same, but with the league's meta loaded: `--league ultra` gives the cap the party screen would have, so Charizard
-// at 86% with one shield eats the hit as it does in Training.
+// at 87% with one shield eats the hit as it does in Training.
 test('takes the cap from the league named until the party screen gives it', async () => {
   const { phone, clock, taps } = scripted(
     {
@@ -150,7 +150,7 @@ test('takes the cap from the league named until the party screen gives it', asyn
 
   expect(taps.filter((scene) => scene === 'prompt')).toEqual([]);
   expect(report.events.filter((line) => line.includes(' shield'))).toEqual([
-    'own: kept shield: Fire Blast would take ~48%, with 86% left; leaves ~38%, more than the ~20% of 10 fast moves ' +
+    'own: kept shield: Fire Blast would take ~48%, with 87% left; leaves ~39%, more than the ~20% of 10 fast moves ' +
       'before their next charged move',
   ]);
 });
@@ -164,7 +164,7 @@ const magmarRun = (cup: string, charged: string): Meta => ({
 
 // `--league 'Master League'` taps Master League: Mega Edition while it is on, which PvPoke ranks apart from the open
 // league: Magmar run with Fire Punch in the one `--league` names, which would leave the shield kept, and Fire Blast in
-// the one tapped. Its meta is loaded before the card is tapped, as the meta the shield at 86% with both left is judged
+// the one tapped. Its meta is loaded before the card is tapped, as the meta the shield at 87% with both left is judged
 // by.
 test('judges a shield by the meta of the league card tapped rather than of `--league`', async () => {
   const { phone, clock, taps } = scripted(
@@ -270,15 +270,15 @@ test('says each side’s CP and HP, and how many shields we have left', async ()
     own.shields,
   ]);
 
-  expect(read).toContainEqual([2495, 74, 2497, 51, 1]);
-  expect(read.at(-1)).toEqual([2495, 9, 2497, 6, 1]);
+  expect(read).toContainEqual([2495, 75, 2497, 51, 1]);
+  expect(read.at(-1)).toEqual([2495, 10, 2497, 6, 1]);
 
   // The shield prompt is the opponent's charged move, told once however long it shows.
   expect(report.events.filter((line) => line.endsWith('threw a charged move'))).toEqual([
     `opponent: ${report.fights.at(-1)?.opponent.species ?? 'the opponent'} threw a charged move`,
   ]);
 
-  // One frame of the fight shown throughout lands no hit, and the drop to 9% comes across the prompt, which pauses it.
+  // One frame of the fight shown throughout lands no hit, and the drop to 10% comes across the prompt, which pauses it.
   // Nothing is counted until the battle's first read is back to name the opponent.
   expect(new Set(report.fights.map(({ energy }) => energy && `${energy.energy} by ${energy.fast}`))).toEqual(
     new Set([undefined, '0 by Wing Attack']),
