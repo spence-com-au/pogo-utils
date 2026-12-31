@@ -20,11 +20,12 @@ import type { FeedEvent } from './types.js';
  *
  * Dates are held to the calendar's reading and the page's both, since neither is the stricter: `icsDate` refuses a
  * datetime with no seconds, which the page takes, and one whose fields roll over (`"2026-04-31T…"`, `"T24:00:00"`),
- * zoned or not, which the page reads as a real instant on the next day or month. A reversed pair — `start` after
- * `end` — is refused too, since the calendar drops the VEVENT and the page draws a negative span, and so is a pair that
- * mixes a zoned and a floating datetime, whose end the calendar leaves out. And `name` is held to a non-empty string,
- * which `escape(ev.name)` in `build-ics` and `ev.name.toLowerCase()` in the page's search both take for granted. That
- * search takes `eventType` and `heading` for strings too, and one entry without them would stop it for every event.
+ * zoned or not, which the page reads as a real instant on the next day or month. A reversed pair — `start` after `end`
+ * — is refused too, since the calendar drops the VEVENT and the page draws a negative span, and so is a pair that mixes
+ * a zoned and a floating datetime, whose end the calendar leaves out. And `name` is held to a non-empty string, which
+ * the calendar's `SUMMARY` in `ics.mts` and the page's search, `matches` in `event-store.ts`, both take for granted.
+ * That search takes `eventType` and `heading` for strings too, and one entry without them would stop it for every
+ * event.
  */
 export function eventProblems(events: readonly FeedEvent[]): string[] {
   const problems: string[] = [];
