@@ -241,15 +241,18 @@ const shiny = (row: Row, index: number, ms: number, rest: Partial<Row> = {}): Ro
 test.each([
   {
     why: 'goes by the days since the catch and a day has gone by',
-
-    // Alike but for the day each was caught, so the older is the best and only its age tells it.
-    mons: [shiny(MAROWAK, 901, 40 * DAY + 2 * HOUR), shiny(MAROWAK, 902, 39 * DAY + 2 * HOUR)],
     title: 'Living Shiny',
     before: [901],
     after: [901],
+
+    // Alike but for the day each was caught, so the older is the best and only its age tells it.
+    mons: [shiny(MAROWAK, 901, 40 * DAY + 2 * HOUR), shiny(MAROWAK, 902, 39 * DAY + 2 * HOUR)],
   },
   {
     why: 'misses one that has become old enough to tag',
+    title: 'Remote Trade',
+    before: [902],
+    after: [902, 903],
 
     // The first is the best and the others are to trade, of which the older is told by its gender.
     mons: [
@@ -257,9 +260,6 @@ test.each([
       shiny(VENUSAUR, 902, 800 * DAY),
       shiny(VENUSAUR, 903, 29.5 * DAY, { gender: 'male' }),
     ],
-    title: 'Remote Trade',
-    before: [902],
-    after: [902, 903],
   },
 ])('a search is kept while it finds its group, and goes once it $why', async ({ mons, title, before, after }) => {
   const rows = [...ROWS.filter((row) => row !== MAROWAK), ...mons];
