@@ -8,7 +8,7 @@ import { expect, test } from 'vitest';
 
 import { BUILT_IN_NAMES, feedFilters, feedItems, isWritten } from './filters.js';
 import type { Choices, OwnFilter } from './own-filters.js';
-import { ENTRIES } from '../pokedex/entries.js';
+import { ENTRIES, type HuntId } from '../pokedex/entries.js';
 import type { Marks } from '../pokedex/marks.js';
 import type { Types } from '../pokedex/types.js';
 import { allMarked, marksOf } from '../testing/marks.js';
@@ -104,10 +104,7 @@ test('each filter carries the values that tell it from the others, which is what
 
 test('each filter watches for what its own hunt is missing', () => {
   // A species marked in one hunt and not the others, which is what a filter handed another hunt's marks would show.
-  const names = { shiny: 'Shiny Hunting', perfect: '100%', xxl: 'XXL', xxs: 'XXS' } satisfies Record<
-    keyof Marks,
-    string
-  >;
+  const names = { shiny: 'Shiny Hunting', perfect: '100%', xxl: 'XXL', xxs: 'XXS' } satisfies Record<HuntId, string>;
 
   for (const [hunt, name] of Object.entries(names)) {
     const filters = itemsFor(marksOf({ [hunt]: ['25'] }));

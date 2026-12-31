@@ -41,7 +41,7 @@ function visit() {
   loadFolded();
 }
 
-const NONE = { shiny: [], xxl: [], xxs: [], perfect: [] };
+const NONE = { shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] };
 
 test('what came back is named once each, in one order, and the rest is the settings', async () => {
   visit();

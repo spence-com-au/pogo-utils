@@ -33,7 +33,7 @@ function rows(...held: readonly (Partial<Mon> & { display?: Partial<Display> })[
 const shinyOf = (pokemonId: number, formName: string, display: Partial<Display> = {}) =>
   heldIn(rows({ pokemonId, display: { formName, shiny: true, ...display } })).shiny;
 
-const NONE = { shiny: [], xxl: [], xxs: [], perfect: [] };
+const NONE = { shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] };
 const PERFECT = { individualAttack: 15, individualDefense: 15, individualStamina: 15 };
 
 /** Heights in Pikachu's XXL and XXS bands, whose ordinary height is 0.4 m. */
@@ -132,6 +132,19 @@ test('a species told apart by gender marks the one held, and neither where the g
   expect(shinyOf(678, 'MeowsticFemale', { gender: 2 })).toEqual(['678/FEMALE']);
 });
 
+test('a Lucky, Shadow, purified, Gigantamax or Mega Evolved one marks that tile of its species', () => {
+  const [ordinary] = rows({}) as unknown as [Row];
+
+  expect(heldIn(rows({ isLucky: true }, { isLucky: true })).tiles).toEqual(['25/lucky']);
+  expect(heldIn(rows({ pokemonId: 6, megaEvolvedForms: [2, 3] })).tiles).toEqual(['6/mega-2', '6/mega-3']);
+  expect(heldIn([{ ...ordinary, max: 'gigantamax' }]).tiles).toEqual(['25/gigantamax']);
+  expect(heldIn([{ ...ordinary, max: 'dynamax' }]).tiles).toEqual([]);
+
+  // A purified one was a Shadow first.
+  expect(heldIn([{ ...ordinary, shadow: true }]).tiles).toEqual(['25/shadow']);
+  expect(heldIn([{ ...ordinary, purified: true }]).tiles).toEqual(['25/shadow', '25/purified']);
+});
+
 test('a species the game master or the dex does not know marks nothing', () => {
   expect(heldIn(rows({ pokemonId: 9999, ...PERFECT, display: { shiny: true } }))).toEqual(NONE);
 });
@@ -173,14 +186,20 @@ test('an export with nothing new to mark writes nothing', () => {
 test('what is held can be taken off the marks again, and nothing else, and an open page is told', () => {
   storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1', '25']));
   storage.setItem(MARK_KEYS.perfect, JSON.stringify(['150']));
+  storage.setItem(MARK_KEYS.tiles, JSON.stringify(['1/lucky', '25/lucky']));
 
-  const held = rows({ display: { shiny: true } }, XXL, PERFECT);
+  const held = rows({ display: { shiny: true } }, XXL, PERFECT, { isLucky: true });
   markHeld(held);
   saved = [];
 
   expect(unmarkHeld(held)).toBe(true);
-  expect(loadMarks()).toEqual(marksOf({ shiny: ['1'], perfect: ['150'] }));
-  expect(saved).toEqual([EXPORT_MARK_KEYS.shiny, EXPORT_MARK_KEYS.xxl, EXPORT_MARK_KEYS.perfect]);
+  expect(loadMarks()).toEqual(marksOf({ shiny: ['1'], perfect: ['150'], tiles: ['1/lucky'] }));
+  expect(saved).toEqual([
+    EXPORT_MARK_KEYS.shiny,
+    EXPORT_MARK_KEYS.xxl,
+    EXPORT_MARK_KEYS.perfect,
+    EXPORT_MARK_KEYS.tiles,
+  ]);
 });
 
 test('marks the browser will not take off again are said to be there still', () => {
