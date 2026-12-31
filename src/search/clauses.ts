@@ -33,7 +33,7 @@
  */
 
 import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
-import { expanded, FILTER, isReference, lookup, unknown, type Lookup } from './filters.js';
+import { expanded, FILTER, lookup, unknown, type Lookup } from './filters.js';
 import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
 import { type AtomLeaf, group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -313,9 +313,6 @@ function flipped(leaf: Leaf): Leaf[] | null {
 
   return start < 0 || end < 0 || (start === 0 && end === last) ? null : around(rows, start, end);
 }
-
-/** Whether `rewrite` turns any ruled-out IV span in the tree into the spans left over. */
-const flips = (node: Node): boolean => (isGroup(node) ? node.parts.some(flips) : flipped(node) !== null);
 
 function rewrite(node: Node): Node {
   if (!isGroup(node)) {
@@ -912,17 +909,13 @@ export function clausesOf(node: Node, filters: Lookup = lookup()): Written {
   const local = atoms.filter((leaf) => nativeOf(leaf) === null);
   const localOnly = [...new Set(local.map((leaf) => written({ ...leaf, negated: false })))];
   const missing = unknown(resolved);
-  const refers = atomsIn(node).some(isReference);
-
-  // Refused over as well as the game's, as `fits` has it, so a search the box cannot draw always comes with its reason.
-  const kept = spreadOut(node);
 
   // The game's clauses come from the tree with its terms written in, so a term that now repeats one beside it is
   // tidied as any would be: `iv(45)` next to a `4*` the reader typed is one alternative. The box keeps a ruled-out IV
   // span as the reader placed it, and the game is sent the spans left over.
-  const game = local.length === atoms.length && !refers && !flips(resolved) ? kept : spreadOut(rewrite(resolved));
+  const game = fits(node, filters) ? spreadOut(rewrite(resolved)) : null;
 
-  if (kept === null || game === null) {
+  if (game === null) {
     return {
       clauses: [],
       error: 'This search is too long for the game. Use fewer brackets',
