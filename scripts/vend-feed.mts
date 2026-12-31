@@ -131,9 +131,10 @@ const adopted = previous
   .map((ev): StampedEvent => ({ ...ev, adopted: true }));
 
 // Looked for under every earlier ID rather than the one just renamed, since an override can merge after the run that
-// found the rename. The old entry is at hand in that run alone.
+// found the rename. The old entry is at hand in that run alone. An ID the feed lists again is an event of its own, and
+// an override of it stays with that one.
 const overrides = events.flatMap((ev) => {
-  const from = ev.renamedFrom?.findLast((eventID) => localIds.has(eventID));
+  const from = ev.renamedFrom?.findLast((eventID) => localIds.has(eventID) && !vendedNow.has(eventID));
   const ours = kept.find(({ eventID }) => eventID === from);
   const replaced = renamed.get(ev.eventID);
   const old = replaced?.eventID === from ? replaced : undefined;
