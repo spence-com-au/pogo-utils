@@ -76,8 +76,8 @@ body[data-page='search'] {
   }
 
   /**
-   * The string itself. Sticky under the tab bar, which is 48px of it — a value nav.css sets in padding and font size
-   * rather than as a number, so it is measured here rather than shared as a token neither file would own.
+   * The string itself. Sticky, so it stays in sight at the top of the window as the page scrolls under it. The tab bar
+   * over it does not, and scrolls away.
    */
 
   .output {
