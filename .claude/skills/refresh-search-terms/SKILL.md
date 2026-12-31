@@ -24,7 +24,8 @@ hand because that file does not have them, each with the source it was read off 
   game gets wrong, read off SearchPhrases and the Reddit thread it cites for the buddy level.
 - **The species that cannot be traded**: `NEVER_TRADED` and `TRADED_MYTHICALS` in `src/search/terms.ts`, which the
   `tradeable` built-in filter and the Pok√©dex's Lucky tiles read: Zygarde, Eternatus and every Mythical but Meltan and
-  Melmetal.
+  Melmetal. Organise reads `NEVER_TRADED` too, in `isTradeable` in `src/organise/default-strategy.ts`, so a species
+  added or taken out also changes what it offers for a Remote Trade.
 
 The job ends on a report and a wait. Every source but the game master is a page written for people, and its claims need
 judging before any of them reaches the code.
@@ -87,8 +88,9 @@ Work through all six. Each ends when every row on both sides is accounted for ‚Ä
    defect: the page warns of a bug Niantic has fixed, or writes a negation the game misreads without a word.
 6. **The species that cannot be traded.** List the species with no `isTradable` in the game master, a species being a
    dex number none of whose templates has it, and compare them with what the `tradeable` built-in filter rules out, both
-   ways. The doc comment above the filter names the differences already settled: seven forms the game has no search term
-   for, and Pecharunt until it is in the game, which `src/pokemon/availability.json` says.
+   ways. Two differences are already settled. The doc comment above the filter names seven forms the game has no search
+   term for, and the one above `TRADED_MYTHICALS` leaves out Pecharunt until it is in the game, which
+   `src/pokemon/availability.json` says.
 
 **A site term no source mentions is unverified, not gone.** These pages document terms rather than list every one, so
 report it for the user to try in the game. Only a source saying a term is gone, or the user's own check on the phone,
