@@ -82,7 +82,8 @@ for text and done every few seconds.
   to flee the battle under our panel, which our minigame hides from its first bubble to its last.
 - **[`health.mts`](health.mts)** finds each side's HP bar. The camera moves both bars around the screen, so they are
   searched for: a strip of the fill's green, yellow or red with the bar's outline around it. Where a strip starts across
-  the screen says whose it is.
+  the screen says whose it is. Our bar is looked for again, by a paler red, where none of that is found: the video
+  washes out the last few pixels of one almost empty.
 - **[`typing.mts`](typing.mts)** reads each side's types from the round icons above its panel, one per type: ours from
   the left edge, the opponent's from the right. Each icon is told by its colour against the game's own icon for each
   type, and from the empty sky beside a single type by the white emblem on it. This is what tells a species' forms

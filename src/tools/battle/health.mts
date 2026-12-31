@@ -38,6 +38,13 @@ function fillOf(r: number, g: number, b: number): Fill | undefined {
 }
 
 /**
+ * The red of a fill two or three pixels wide, which the stream washes out past `fillOf`'s, carrying colour at half the
+ * resolution of light: 175–214/77–118/58–127 across our Zacian's bar at 4%. The orange trailing a hit has less blue.
+ */
+const washedOf = (r: number, g: number, b: number): Fill | undefined =>
+  r > 170 && r - g > 70 && r - b > 70 && Math.abs(g - b) < 40 ? 'red' : undefined;
+
+/**
  * How long a full fill is, from where it starts to the outline at its right: 0.278 on 136 of the 174 bars found, 0.275
  * on 29 and 0.281 on 9, the opponent's and ours alike and on the Pixel 8 Pro's frames as on the Pixel 4 XL's.
  */
@@ -164,11 +171,11 @@ interface Strip {
 const rightOf = ({ rights }: Strip) => median(rights);
 
 /**
- * Every strip of one fill colour, those too thin to be read alone `rejoin`ed. A row's run of a colour carries over a
- * pixel's gap, the encoder's blur at an edge, and continues the strip above it where it starts and ends near where
- * that did.
+ * Every strip of one fill colour between the columns `from` and `to`, by `fillOf` or, where `washed`, `washedOf`, those
+ * too thin to be read alone `rejoin`ed. A row's run of a colour carries over a pixel's gap, the encoder's blur at an
+ * edge, and continues the strip above it where it starts and ends near where that did.
  */
-function strips(image: Image): Strip[] {
+function strips(image: Image, washed = false, from = 0, to = image.width): Strip[] {
   const unit = image.width / 360;
   const done: Strip[] = [];
   let open: Strip[] = [];
@@ -178,16 +185,18 @@ function strips(image: Image): Strip[] {
     let run: Run | undefined;
     let gap = 0;
 
-    for (let x = 0; x <= image.width; x++) {
+    for (let x = from; x <= to; x++) {
       // Read off the data rather than through `rgb`, which made an array for each pixel of the search.
       const i = (y * image.width + x) * 4;
-      const fill =
-        x < image.width ? fillOf(image.data[i] ?? 0, image.data[i + 1] ?? 0, image.data[i + 2] ?? 0) : undefined;
+      const r = image.data[i] ?? 0;
+      const g = image.data[i + 1] ?? 0;
+      const b = image.data[i + 2] ?? 0;
+      const fill = x >= to ? undefined : washed ? washedOf(r, g, b) : fillOf(r, g, b);
 
       if (run && fill === run.fill) {
         run.right = x + 1;
         gap = 0;
-      } else if (run && gap < unit && x < image.width) {
+      } else if (run && gap < unit && x < to) {
         gap++;
       } else {
         if (run && run.right - run.left >= 2 * unit) {
@@ -542,8 +551,52 @@ export interface Health {
 const before = (strip: Strip, other: Strip | undefined) =>
   !other || (strip.rejoined === other.rejoined ? strip.left < other.left : other.rejoined);
 
+/** Whether a strip is as tall as a bar's fill, by `THICK`. */
+const thick = (image: Image, { rights }: Strip) =>
+  rights.length >= (THICK.least * image.width) / 360 && rights.length <= (THICK.most * image.width) / 360;
+
 /** Whether one strip lies wholly above the other: never one bar's fill, which is too thin to hold both. */
 const apart = (a: Strip, b: Strip) => a.top + a.rights.length <= b.top || b.top + b.rights.length <= a.top;
+
+/**
+ * How much of a full bar's length is darker than the fill where little of it is left, at least: a bar is dark where its
+ * fill has gone. Zamazenta's red fur over its bar at 71%, its green hidden by a hit's flash, read as the bar at 9% on
+ * two pictures in a row, the fill beyond it twice as light as the fur.
+ */
+const EMPTY = 0.5;
+
+/**
+ * Our HP left where `readHealth` finds no bar of ours, as it does not once only a sliver is left: of our Zacian's 4%,
+ * at 206.4s of the kept run `2026-12-31-ranked-pixel11-four`, `fillOf` takes one pixel for red, and `strips` wants two.
+ * The 50% read before the hit stood until it fainted. Looked for by `washedOf` where `OURS` has the bar start, and read
+ * where one strip there is framed and the rest of the bar dark, by `EMPTY`.
+ *
+ * Of the 542,044 pictures of 43 kept runs on three phones, this reads our bar on 1,954 more, 1,792 of them within 3
+ * points of another reading within half a second. `Steady`, fed them, holds another HP in 8 spans, in each the one read
+ * next or the last before a faint.
+ *
+ * The opponent's bar is left out, having no such place to start from: the same search read artwork as it.
+ */
+function sliver(image: Image): number | null {
+  const [least, most] = [OURS.left - OURS.near, OURS.left + OURS.near].map((x) => Math.round(x * image.width)) as [
+    number,
+    number,
+  ];
+  const [strip, other] = strips(image, true, least, most + Math.round(FULL * image.width)).filter(
+    (found) => found.left <= most && thick(image, found) && framed(image, found),
+  );
+
+  if (!strip || other) {
+    return null;
+  }
+
+  const middle = Math.floor(strip.top + strip.rights.length / 2);
+  const along = Array.from({ length: Math.round(FULL * image.width) }, (_, i) => lum(image, strip.left + i, middle));
+  const fill = median(along.slice(0, rightOf(strip) - strip.left));
+  const darker = along.filter((level) => level < fill).length / along.length;
+
+  return darker >= EMPTY ? lengthOf(image, strip) / (FULL * image.width) : null;
+}
 
 /**
  * Each side's HP left, as a fraction of full. A bar not drawn — through the minigame, or with the camera elsewhere — or
@@ -558,10 +611,9 @@ const apart = (a: Strip, b: Strip) => a.top + a.rights.length <= b.top || b.top 
  * whole, read ours as theirs on 108.
  */
 export function readHealth(image: Image): Health {
-  const unit = image.width / 360;
   const health: Health = { own: null, opponent: null };
   const found = strips(image);
-  const all = found.filter(({ rights }) => rights.length >= THICK.least * unit && rights.length <= THICK.most * unit);
+  const all = found.filter((strip) => thick(image, strip));
   const length = (strip: Strip) => rightOf(strip) - strip.left;
   const fraction = (pixels: number) => pixels / (FULL * image.width);
 
@@ -577,7 +629,9 @@ export function readHealth(image: Image): Health {
     );
     const bar = bars.reduce<Strip | undefined>((taken, strip) => (before(strip, taken) ? strip : taken), undefined);
 
-    if (bar && !bars.some((other) => apart(bar, other))) {
+    if (!bar) {
+      health[side] = side === 'own' ? sliver(image) : null;
+    } else if (!bars.some((other) => apart(bar, other))) {
       health[side] =
         covered(image, bar) ||
         cut(image, bar, all) ||
