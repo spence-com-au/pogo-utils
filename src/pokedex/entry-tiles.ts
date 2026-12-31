@@ -10,6 +10,7 @@
 
 import type { Form, GameData } from '../core/game-master.mts';
 import { ICON_BASE } from '../pokemon/pogo-assets.js';
+import { SHINYLESS_COSTUMES } from '../pokemon/pokedex.js';
 import { wornTitles } from '../search/costumes.js';
 import { NEVER_TRADED, TRADED_MYTHICALS } from '../search/terms.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -126,12 +127,12 @@ export function formsOf(entry: Entry, data: GameData | null, icons: Icons): read
   return forms.map((form) => ({ ...form, main: form === main }));
 }
 
-/** The icon in a tile's corner, which `entry-icons.tsx` draws. The plain tile and a costume's have none. */
+/** The icon in a tile's corner, which `entry-icons.tsx` draws. The plain tile and a costume in the list have none. */
 export type TileIcon = HuntId | 'lucky' | 'mega' | 'gigantamax' | 'shadow' | 'purified';
 
 /**
  * One entry tile. `mark` is the Pokédex mark that registers it. The plain tile has none, being registered for any
- * species in the game, nor has a costume's, which is there only where the export holds one.
+ * species in the game, nor have a costume's, which are there only where the export holds one.
  */
 export interface EntryTile {
   id: string;
@@ -159,6 +160,16 @@ const isUntradeable = ({ name, categories }: Entry) =>
 
 const huntLabel = (hunt: HuntId) => HUNTS.find(({ id }) => id === hunt)?.label ?? hunt;
 
+const plainTile = (picture: string | null): EntryTile => ({
+  id: PLAIN,
+  label: '',
+  icon: null,
+  mark: null,
+  registered: true,
+  picture,
+  shiny: false,
+});
+
 /**
  * The tiles of `form`, in the game's order. The species' main form has them all and every other its plain and shiny
  * ones alone, as Alolan Meowth has. A shiny that is not out has no tile, nor has a Mega with no artwork, which
@@ -182,16 +193,7 @@ export function tilesOf({
   }
 
   const ordinary = form.picture(false, gender);
-
-  const plain: EntryTile = {
-    id: PLAIN,
-    label: '',
-    icon: null,
-    mark: null,
-    registered: true,
-    picture: ordinary,
-    shiny: false,
-  };
+  const plain = plainTile(ordinary);
 
   const hunted = (hunt: HuntId): EntryTile[] => {
     const slot = entry.slots[hunt].find(({ key }) => hunt !== 'shiny' || key === form.key);
@@ -250,28 +252,39 @@ export function tilesOf({
   ];
 }
 
+/** A costume the export holds, by the title Search has for it. */
+export interface EntryCostume {
+  title: string;
+
+  /** What the entry has in place of the form's tiles once it is picked: its plain tile, then its shiny's. */
+  tiles: readonly [EntryTile, ...EntryTile[]];
+}
+
 /**
- * A tile for each costume the export holds on `form`, oldest catch first: the game lists a costume only once it is
- * registered. `pictureOf` is `sprites` over the game master, or null until that lands.
+ * The costumes the export holds on `form`, oldest catch first: the game lists a costume only once it is registered.
+ * Each has its plain tile, and its shiny's where that is out or the export holds one, which is out whatever the
+ * checklist says. `pictureOf` is `sprites` over `data`, and both are null until the game master lands.
  */
 export function costumesOf({
   entry,
   form,
   gender,
+  data,
   rows,
   pictureOf,
 }: {
   entry: Entry;
   form: EntryForm;
   gender: Gender | null;
+  data: GameData | null;
   rows: readonly Row[] | null;
   pictureOf: ReturnType<typeof sprites> | null;
-}): readonly EntryTile[] {
-  if (rows === null || pictureOf === null) {
+}): readonly EntryCostume[] {
+  if (data === null || rows === null || pictureOf === null) {
     return [];
   }
 
-  const tiles = new Map<string, EntryTile>();
+  const worn = new Map<string, Row[]>();
   const wearing = rows
     .filter((row) => {
       if (row.dex !== entry.dex || row.costume?.length !== 1) {
@@ -285,21 +298,37 @@ export function costumesOf({
     .sort((a, b) => a.caught - b.caught);
 
   for (const row of wearing) {
-    const [label = ''] = wornTitles(row);
-    const id = `costume-${label}`;
+    const [title = ''] = wornTitles(row);
 
-    if (!tiles.has(id)) {
-      tiles.set(id, {
-        id,
-        label,
-        icon: null,
-        mark: null,
-        registered: true,
-        picture: pictureOf({ ...row, shiny: false, max: null, gender }),
-        shiny: false,
-      });
-    }
+    worn.set(title, [...(worn.get(title) ?? []), row]);
   }
 
-  return [...tiles.values()];
+  // By the picture both genders share, which is the one `costumeIcons` names. A costume with none yet is drawn as the
+  // form without it, so it matches nothing there and its shiny is not taken to be out.
+  const shinyIsOut = (row: Row) => {
+    const picture = pictureOf({ ...row, shiny: false, max: null, gender: null });
+
+    return data.costumeIcons.some(({ icon }) => picture === ICON_BASE + icon && !SHINYLESS_COSTUMES.includes(icon));
+  };
+
+  return [...worn].map(([title, held]) => {
+    const [first] = held as [Row, ...Row[]];
+    const registered = held.some(({ shiny }) => shiny);
+    const picture = (shiny: boolean) => pictureOf({ ...first, shiny, max: null, gender });
+
+    const shinyTile: EntryTile = {
+      id: 'shiny',
+      label: huntLabel('shiny'),
+      icon: 'shiny',
+      mark: null,
+      registered,
+      picture: picture(true),
+      shiny: true,
+    };
+
+    return {
+      title,
+      tiles: [plainTile(picture(false)), ...(registered || shinyIsOut(first) ? [shinyTile] : [])],
+    };
+  });
 }

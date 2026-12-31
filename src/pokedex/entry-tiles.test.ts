@@ -29,6 +29,7 @@ const held = (dex: number, over: Partial<Row> = {}) =>
   ({
     dex,
     form: null,
+    shiny: false,
     costume: null,
     costumeEvolves: null,
     caught: 0,
@@ -157,7 +158,21 @@ test('a tile that is no hunt’s is registered by its own mark, for its species 
   expect(registered(1)).toEqual(['*']);
 });
 
-test('each costume held has a tile, once, on the form that wears it and drawn as an ordinary one', () => {
+/** The costumes `rows` hold on a species' form: each one's title, then its tiles as `tiles` has them and a picture. */
+const worn = (dex: number, rows: readonly Row[], label?: string) =>
+  costumesOf({
+    entry: entry(dex),
+    form: formOf(dex, label),
+    gender: null,
+    data: DATA,
+    rows,
+    pictureOf: sprites(DATA, {}),
+  }).map(({ title, tiles: own }) => [
+    title,
+    ...own.map(({ label: words, registered, picture }) => `${words}${registered ? '*' : ''} ${file(picture)}`),
+  ]);
+
+test('each costume held is there once, on the form that wears it, with a plain tile and a shiny one', () => {
   const rows = [
     held(25, { species: 'Pikachu', costume: ['Holiday 2016'], shiny: true, caught: 2 }),
     held(25, { species: 'Pikachu', costume: ['Holiday 2016'], caught: 3 }),
@@ -167,22 +182,23 @@ test('each costume held has a tile, once, on the form that wears it and drawn as
     held(1, { species: 'Bulbasaur', costume: ['Fall 2019'] }),
     held(77, { species: 'Ponyta', form: 'Galarian', costume: ['Gofest 2021'] }),
   ];
-  const worn = (dex: number, label?: string) =>
-    costumesOf({
-      entry: entry(dex),
-      form: formOf(dex, label),
-      gender: null,
-      rows,
-      pictureOf: sprites(DATA, {}),
-    }).map(({ label: words, picture }) => [words, file(picture)]);
 
-  expect(worn(25)).toEqual([
-    ['Fall 2018', 'pm25.cFALL_2018.icon.png'],
-    ['Holiday 2016', 'pm25.cHOLIDAY_2016.icon.png'],
+  expect(worn(25, rows)).toEqual([
+    ['Fall 2018', '* pm25.cFALL_2018.icon.png', 'Shiny pm25.cFALL_2018.s.icon.png'],
+    ['Holiday 2016', '* pm25.cHOLIDAY_2016.icon.png', 'Shiny* pm25.cHOLIDAY_2016.s.icon.png'],
   ]);
 
-  expect(worn(77)).toEqual([]);
+  expect(worn(77, rows)).toEqual([]);
 
-  // Which the tests' game master has no picture of, so it is drawn without it.
-  expect(worn(77, 'Galarian')).toEqual([['GO Fest 2021', 'pm77.fGALARIAN.icon.png']]);
+  // Which the tests' game master has no picture of, so it is drawn without it, and whether its shiny is out is unknown.
+  expect(worn(77, rows, 'Galarian')).toEqual([['GO Fest 2021', '* pm77.fGALARIAN.icon.png']]);
+});
+
+test('a costume whose shiny is not out has no tile for it, unless the export holds one', () => {
+  const doctor = held(25, { species: 'Pikachu', costume: ['Doctor'] });
+  const plain = '* pm25.fDOCTOR.icon.png';
+
+  // Which has a shiny picture in the game all the same.
+  expect(worn(25, [doctor])).toEqual([['Doctor', plain]]);
+  expect(worn(25, [doctor, { ...doctor, shiny: true }])).toEqual([['Doctor', plain, 'Shiny* pm25.fDOCTOR.s.icon.png']]);
 });
