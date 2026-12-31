@@ -611,7 +611,7 @@ const validated = (gpxContents: string) =>
     'resources/gpx.xsd': SCHEMA,
     'data/events.json': json([event('local-2999')]),
     'data/events-feed.json': json([event('vended-2999')]),
-    'data/one.gpx': gpxContents,
+    'data/Japan.gpx': gpxContents,
   });
 
 test('validate writes both indexes for files that pass, an event from either list counting as known', async () => {
@@ -619,18 +619,18 @@ test('validate writes both indexes for files that pass, an event from either lis
     'resources/gpx.xsd': SCHEMA,
     'data/events.json': json([event('local-2999')]),
     'data/events-feed.json': json([event('vended-2999')]),
-    'data/one.gpx': place('local-2999'),
-    'data/two.gpx': place('vended-2999'),
+    'data/Australia.gpx': place('vended-2999').replace('Japan', 'Australia'),
+    'data/Japan.gpx': place('local-2999'),
   });
 
   const { code, stdout } = await run(directory, [VALIDATE, '--write']);
 
   expect(code).toBe(0);
   expect(stdout).toContain('Wrote data/entries-by-event.json');
-  expect(JSON.parse(read(directory, 'data/gpx-paths.json'))).toEqual(['data/one.gpx', 'data/two.gpx']);
+  expect(JSON.parse(read(directory, 'data/gpx-paths.json'))).toEqual(['data/Australia.gpx', 'data/Japan.gpx']);
   expect(JSON.parse(read(directory, 'data/entries-by-event.json'))).toEqual({
     'local-2999': { routes: 0, waypoints: 1, countries: ['Japan'] },
-    'vended-2999': { routes: 0, waypoints: 1, countries: ['Japan'] },
+    'vended-2999': { routes: 0, waypoints: 1, countries: ['Australia'] },
   });
 });
 
@@ -646,7 +646,7 @@ test('validate reads a file that opens with a byte order mark as it does any oth
   const refused = await run(validated(`\uFEFF${place().replace(/.*<pgr:country>.*\n/, '')}`), [VALIDATE]);
 
   expect(refused.code).toBe(1);
-  expect(refused.stderr).toContain('data/one.gpx:4: <wpt> has no <pgr:country>');
+  expect(refused.stderr).toContain('data/Japan.gpx:4: <wpt> has no <pgr:country>');
 });
 
 test('validate writes the paths but refuses the event index when a file does not validate', async () => {
@@ -659,7 +659,7 @@ test('validate writes the paths but refuses the event index when a file does not
   expect(code).toBe(1);
   expect(stderr).toContain('"nowhere-2999" — not an eventID');
   expect(stderr).toContain('Refusing to write data/entries-by-event.json from files that do not validate.');
-  expect(JSON.parse(read(directory, 'data/gpx-paths.json'))).toEqual(['data/one.gpx']);
+  expect(JSON.parse(read(directory, 'data/gpx-paths.json'))).toEqual(['data/Japan.gpx']);
   expect(existsSync(join(directory, 'data/entries-by-event.json'))).toBe(false);
 });
 

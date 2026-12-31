@@ -31,6 +31,7 @@ import { routeSummary } from '../event-feed.js';
 import { eventNamed, eventStore, useEventStore } from '../event-store.js';
 import { fetchOrCached, PATIENCE_MS } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
+import { countryOf } from '../gpx-dialect.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
@@ -152,9 +153,6 @@ function makeDot(at: [number, number], style: L.CircleMarkerOptions, name: strin
 }
 
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
-
-/** The country a file holds, which it is named for. */
-const countryOf = (file: string) => file.replace(/^.*\/|\.gpx$/g, '');
 
 /** What is typed in the filter as the entries are matched against it. */
 const termOf = (typed: string) => typed.trim().toLowerCase();

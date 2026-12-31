@@ -34,14 +34,18 @@ const ext = (fields: string) => `<extensions>${fields}</extensions>`;
 
 const AUSTRALIA = '<pgr:country>Australia</pgr:country>';
 
-/** The problems `entryProblems` finds in one file, which is named `t.gpx`. */
-const problemsIn = (body: string) => entryProblems([{ fileName: 't.gpx', contents: gpx(body) }], TABLES).problems;
+const JAPAN = '<pgr:country>Japan</pgr:country>';
+
+const FILE = 'Australia.gpx';
+
+/** The problems `entryProblems` finds in one file, which is named for Australia. */
+const problemsIn = (body: string) => entryProblems([{ fileName: FILE, contents: gpx(body) }], TABLES).problems;
 
 test('a well-formed entry with a name and a known country passes', async () => {
   const body = wpt(`<name>Here</name>${ext(AUSTRALIA)}`) + trk(`<name>There</name>${ext(AUSTRALIA)}`, 2);
 
   expect(problemsIn(body)).toEqual([]);
-  expect(await schemaProblems([{ fileName: 't.gpx', contents: gpx(body) }], SCHEMA)).toEqual([]);
+  expect(await schemaProblems([{ fileName: FILE, contents: gpx(body) }], SCHEMA)).toEqual([]);
 });
 
 test('the schema turns down a file that is not GPX 1.1, and both passes a malformed one', async () => {
@@ -63,29 +67,37 @@ test('a file the schema takes and the entry pass cannot read is a problem, not o
 });
 
 test('an entry needs a <name> with text in it, as a direct child', () => {
-  expect(problemsIn(wpt(ext(AUSTRALIA)))).toEqual(['t.gpx:4: <wpt> has no <name>']);
-  expect(problemsIn(wpt(`<name> </name>${ext(AUSTRALIA)}`))).toEqual(['t.gpx:4: <wpt> has no <name>']);
+  expect(problemsIn(wpt(ext(AUSTRALIA)))).toEqual(['Australia.gpx:4: <wpt> has no <name>']);
+  expect(problemsIn(wpt(`<name> </name>${ext(AUSTRALIA)}`))).toEqual(['Australia.gpx:4: <wpt> has no <name>']);
 });
 
 test('an entry needs a <pgr:country>, and one COUNTRIES knows', () => {
-  expect(problemsIn(wpt('<name>Here</name>'))).toEqual(['t.gpx:4: <wpt> has no <pgr:country>']);
+  expect(problemsIn(wpt('<name>Here</name>'))).toEqual(['Australia.gpx:4: <wpt> has no <pgr:country>']);
   expect(problemsIn(wpt(`<name>Here</name>${ext('<pgr:country>Atlantis</pgr:country>')}`))).toEqual([
-    't.gpx:4: <pgr:country> is "Atlantis" — not a country in COUNTRIES (src/countries.ts)',
+    'Australia.gpx:4: <pgr:country> is "Atlantis" — not a country in COUNTRIES (src/countries.ts)',
+  ]);
+});
+
+test('a file holds the one country it is named for', () => {
+  const body = wpt(`<name>Here</name>${ext(AUSTRALIA)}`) + wpt(`<name>There</name>${ext(JAPAN)}`);
+
+  expect(problemsIn(body)).toEqual([
+    'Australia.gpx:4: <pgr:country> is "Japan" — expected "Australia", which the file is named for',
   ]);
 });
 
 test('a pgr field may not be empty or repeated', () => {
   expect(problemsIn(wpt(`<name>Here</name>${ext(`${AUSTRALIA}<pgr:city> </pgr:city>`)}`))).toEqual([
-    't.gpx:4: <pgr:city> is empty',
+    'Australia.gpx:4: <pgr:city> is empty',
   ]);
-  expect(problemsIn(wpt(`<name>Here</name>${ext(`${AUSTRALIA}<pgr:country>Japan</pgr:country>`)}`))).toEqual([
-    't.gpx:4: <wpt> has 2 <pgr:country> fields — expected one',
+  expect(problemsIn(wpt(`<name>Here</name>${ext(AUSTRALIA.repeat(2))}`))).toEqual([
+    'Australia.gpx:4: <wpt> has 2 <pgr:country> fields — expected one',
   ]);
 });
 
 test('a variant is short or long', () => {
   expect(problemsIn(wpt(`<name>Here</name>${ext(`${AUSTRALIA}<pgr:variant>medium</pgr:variant>`)}`))).toEqual([
-    't.gpx:4: <pgr:variant> is "medium" — expected short or long',
+    'Australia.gpx:4: <pgr:variant> is "medium" — expected short or long',
   ]);
 });
 
@@ -94,7 +106,7 @@ test('an unknown pgr element is a misspelling, where a foreign one is left alone
   const foreign = `${AUSTRALIA}<x:speed xmlns:x="urn:other">fast</x:speed>`;
 
   expect(problemsIn(wpt(`<name>Here</name>${ext(misspelt)}`))).toEqual([
-    't.gpx:4: <pgr:contry> is not a pgr field — expected country, city, variant or event',
+    'Australia.gpx:4: <pgr:contry> is not a pgr field — expected country, city, variant or event',
   ]);
   expect(problemsIn(wpt(`<name>Here</name>${ext(foreign)}`))).toEqual([]);
 });
@@ -107,9 +119,9 @@ test('a field in another namespace is not a pgr field, even under the pgr: prefi
   const lookalike = (name: string, text: string) =>
     `<pgr:${name} xmlns:pgr="http://spence.com.au/pogo-utils/gpx/1">${text}</pgr:${name}>`;
   const body = wpt(`<name>Here</name>${ext(lookalike('country', 'Australia') + lookalike('event', 'gone'))}`);
-  const { problems, eventIndex } = entryProblems([{ fileName: 't.gpx', contents: gpx(body) }], TABLES);
+  const { problems, eventIndex } = entryProblems([{ fileName: FILE, contents: gpx(body) }], TABLES);
 
-  expect(problems).toEqual(['t.gpx:4: <wpt> has no <pgr:country>']);
+  expect(problems).toEqual(['Australia.gpx:4: <wpt> has no <pgr:country>']);
   expect(eventIndex.size).toBe(0);
 });
 
@@ -119,7 +131,7 @@ test('a <pgr:event> names an event data/events.json has, wherever in the file it
     problemsIn(
       `<metadata>${ext('<pgr:event>gone</pgr:event>')}</metadata>${wpt('<name>Here</name>' + ext(AUSTRALIA))}`,
     ),
-  ).toEqual(['t.gpx:4: <pgr:event> is "gone" — not an eventID in data/events.json or the feed']);
+  ).toEqual(['Australia.gpx:4: <pgr:event> is "gone" — not an eventID in data/events.json or the feed']);
 });
 
 test('a <pgr:event> carries no attribute but temporary="true", and only in an entry', () => {
@@ -129,10 +141,10 @@ test('a <pgr:event> carries no attribute but temporary="true", and only in an en
 
   // Either slip keeps the entry for good, the pruner taking `temporary="true"` exactly and nothing else.
   expect(problemsIn(wpt(`<name>Here</name>${tagged('temporary="yes"')}`))).toEqual([
-    't.gpx:4: <pgr:event> has temporary="yes" — expected only temporary="true"',
+    'Australia.gpx:4: <pgr:event> has temporary="yes" — expected only temporary="true"',
   ]);
   expect(problemsIn(wpt(`<name>Here</name>${tagged('temprary="true"')}`))).toEqual([
-    't.gpx:4: <pgr:event> has temprary="true" — expected only temporary="true"',
+    'Australia.gpx:4: <pgr:event> has temprary="true" — expected only temporary="true"',
   ]);
 
   // A namespace declaration is no attribute of the reference's own.
@@ -145,13 +157,13 @@ test('a <pgr:event> carries no attribute but temporary="true", and only in an en
       `<metadata>${ext('<pgr:event temporary="true">an-event</pgr:event>')}</metadata>` +
         wpt('<name>Here</name>' + ext(AUSTRALIA)),
     ),
-  ).toEqual(['t.gpx:4: <pgr:event> is temporary outside the <extensions> of a <trk> or <wpt>']);
+  ).toEqual(['Australia.gpx:4: <pgr:event> is temporary outside the <extensions> of a <trk> or <wpt>']);
 });
 
 test('a route needs two points to draw, and an emptied one is skipped rather than checked', () => {
   // Reported once: a route of one point is turned down for its points, not a second time as an entry.
   expect(problemsIn(trk(`<name>There</name>${ext(AUSTRALIA)}`, 1))).toEqual([
-    't.gpx:4: <trk> has 1 <trkpt> — expected at least 2',
+    'Australia.gpx:4: <trk> has 1 <trkpt> — expected at least 2',
   ]);
 
   // A cleared route is what an export leaves, and the viewer skips it — so it needs no name or country. A file of
@@ -159,17 +171,22 @@ test('a route needs two points to draw, and an emptied one is skipped rather tha
   const emptied = trk('', 0);
 
   expect(problemsIn(emptied + wpt(`<name>Here</name>${ext(AUSTRALIA)}`))).toEqual([]);
-  expect(problemsIn(emptied)).toEqual(['t.gpx: has no <trk> or <wpt>']);
+  expect(problemsIn(emptied)).toEqual(['Australia.gpx: has no <trk> or <wpt>']);
 });
 
 test('the event index counts routes and waypoints apart and names each country once, in sorted order', () => {
-  const tagged = (name: string, country = AUSTRALIA) => ext(`${country}<pgr:event>${name}</pgr:event>`);
-  const body =
-    trk(`<name>A</name>${tagged('an-event')}`, 2) +
-    wpt(`<name>B</name>${tagged('an-event')}`) +
-    wpt(`<name>C</name>${tagged('an-event', '<pgr:country>Japan</pgr:country>')}`);
-  const { eventIndex, entryCount } = entryProblems([{ fileName: 't.gpx', contents: gpx(body) }], TABLES);
+  const tagged = (country: string) => ext(`${country}<pgr:event>an-event</pgr:event>`);
+  const australia = trk(`<name>A</name>${tagged(AUSTRALIA)}`, 2) + wpt(`<name>B</name>${tagged(AUSTRALIA)}`);
+  const japan = wpt(`<name>C</name>${tagged(JAPAN)}`);
+  const { problems, eventIndex, entryCount } = entryProblems(
+    [
+      { fileName: 'data/Australia.gpx', contents: gpx(australia) },
+      { fileName: 'data/Japan.gpx', contents: gpx(japan) },
+    ],
+    TABLES,
+  );
 
+  expect(problems).toEqual([]);
   expect(entryCount).toBe(3);
   expect(eventIndex.get('an-event')).toEqual({ routes: 1, waypoints: 2, countries: ['Australia', 'Japan'] });
 

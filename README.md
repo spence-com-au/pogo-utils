@@ -102,8 +102,8 @@ address: `localhost` and Pages can do both, and the browser reaching this machin
 Static hosting cannot list a directory, so the viewer is handed the paths in
 [`data/gpx-paths.json`](data/gpx-paths.json). Nothing but the paths comes from it. Each listed file is read for what it
 holds: a `<trk>` becomes a route and a `<wpt>` becomes a waypoint, each grouped under the country its own
-`<pgr:country>` names, so what a file is called decides nothing. One file per country is therefore a convention for the
-reader rather than something the viewer relies on — a file naming two countries would be drawn under both.
+`<pgr:country>` names. A file is named for that country and holds no other, which `pnpm lint:xml` checks: where a file
+will not load, its name is all the Map has to say whose places are missing.
 
 [`data/entries-by-event.json`](data/entries-by-event.json) is generated for the same kind of reason. The Events page
 links through to an event's routes, and the only record of which event an entry belongs to is a `<pgr:event>` inside a

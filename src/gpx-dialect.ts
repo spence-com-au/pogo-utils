@@ -31,3 +31,9 @@ export const MIN_TRKPTS = 2;
  */
 export const GPX_NS = 'http://www.topografix.com/GPX/1/1';
 export const PGR_NS = 'https://spence.com.au/pogo-utils/gpx/1';
+
+/**
+ * The country a file is named for, the one country it holds. The Map says which country a file it could not load has by
+ * this, and the validator holds each entry's `<pgr:country>` to it.
+ */
+export const countryOf = (file: string) => file.replace(/^.*\/|\.gpx$/g, '');
