@@ -6,6 +6,7 @@
 import { expect, test } from 'vitest';
 
 import { defaultStrategy, type Inputs, type Plan } from './default-strategy.js';
+import { MADE_FORMS } from './made-forms.js';
 import { DEFAULTS, type Settings } from './settings.js';
 import { DEMO_STATS } from '../generated.js';
 import { isUnknown } from '../search/results.js';
@@ -475,23 +476,19 @@ test('an unknown move leaves a Pokémon in the plan', () => {
   expect(plan([{ move1: 9999 }])).toEqual({ transfer: 'a' });
 });
 
-test('every form that no trade takes is one the game data has', () => {
-  const forms = new Set(DATA.forms.map(({ species, form }) => `${species} ${form}`));
+test('every form that no trade takes is one the game data has, and is offered for none', () => {
+  for (const [species, made] of Object.entries(MADE_FORMS)) {
+    for (const name of made) {
+      const form = DATA.forms.find((one) => one.species === species && one.form === name);
 
-  // The source keeps the list to itself, so it is held to the plan: each is rare and none is asked about.
-  for (const [pokemonId, formName, name] of [
-    [646, 'KyuremBlack', 'Kyurem Black'],
-    [646, 'KyuremWhite', 'Kyurem White'],
-    [800, 'NecrozmaDuskMane', 'Necrozma Dusk Mane'],
-    [800, 'NecrozmaDawnWings', 'Necrozma Dawn Wings'],
-    [800, 'NecrozmaUltra', 'Necrozma Ultra'],
-    [888, 'ZacianCrownedSword', 'Zacian Crowned Sword'],
-    [889, 'ZamazentaCrownedShield', 'Zamazenta Crowned Shield'],
-    [898, 'CalyrexIceRider', 'Calyrex Ice Rider'],
-    [898, 'CalyrexShadowRider', 'Calyrex Shadow Rider'],
-  ] as const) {
-    expect(forms).toContain(name);
-    expect(plan([{ pokemonId, display: { formName } }])).toEqual({});
+      if (!form) {
+        throw new Error(`the game data has no ${species} ${name}`);
+      }
+
+      const held = { pokemonId: form.dex, display: { formName: `${species}${name}`.replaceAll(' ', '') } };
+
+      expect(plan([held]), `${species} ${name}`).toEqual({});
+    }
   }
 });
 
