@@ -6,10 +6,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import { HUNTS } from './entries.js';
-import type { Marks } from './marks.js';
-import { fromFragment, narrowing, type State } from './state.js';
-import type { Types } from './types.js';
 import { keepFocus } from '../focus.js';
 import { LOCALE } from '../locale.js';
 import { BUILT_IN_NAMES, feedFilters, isWritten, watchedBy, type FeedFilter } from '../pgsharp/filters.js';
@@ -25,6 +21,10 @@ import {
   toggleBuiltIn,
   type OwnFilter,
 } from '../pgsharp/own-filters.js';
+import { HUNTS } from '../pokedex/entries.js';
+import type { Marks } from '../pokedex/marks.js';
+import { fromFragment, narrowing, type State } from '../pokedex/state.js';
+import type { Types } from '../pokedex/types.js';
 import { askToClose, awaitNewPress, closeOnBackdrop, isRepeated } from '../popover.js';
 import { toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';

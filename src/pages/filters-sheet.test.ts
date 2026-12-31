@@ -7,10 +7,10 @@ import { h } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { loadChoices, saveFilter } from '../pgsharp/own-filters.js';
-import PokedexPage from '../pages/pokedex.js';
 import { UNSAVED } from '../stored-list.js';
 import { drawn, fill, send } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
+import PokedexPage from './pokedex.js';
 
 // Typing or a press would run the page's, which want a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
