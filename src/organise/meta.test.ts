@@ -129,6 +129,7 @@ test('a fused or crowned form covers the one it is made from, less its Shadows, 
 
   expect(covered(held(888, 'ZacianHero'), crowned)).toBe(true);
   expect(covered(held(889, 'ZamazentaHero'), crowned)).toBe(false);
+  expect(covered(held(898, 'CalyrexNormal'), { raids: [{ species: 'Calyrex', form: 'Ice Rider' }] })).toBe(true);
 });
 
 test('each species with a fused or crowned form has one other, which the site’s own lists cover', () => {

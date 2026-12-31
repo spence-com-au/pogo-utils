@@ -7,4 +7,5 @@ export const MADE_FORMS: Readonly<Record<string, readonly string[]>> = {
   Necrozma: ['Dusk Mane', 'Dawn Wings', 'Ultra'],
   Zacian: ['Crowned Sword'],
   Zamazenta: ['Crowned Shield'],
+  Calyrex: ['Ice Rider', 'Shadow Rider'],
 };
