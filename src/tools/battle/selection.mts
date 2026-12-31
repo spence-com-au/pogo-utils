@@ -3,11 +3,11 @@
  * screen, to swap the card's Pokémon for another, and holding a Pokémon there shows a panel of its types, HP, fast move
  * and charged moves for as long as it is held. The release selects nothing, and CANCEL leaves the party as it was.
  *
- * The selection screen lists the whole storage by CP, opened at the top, so the Pokémon tapped is in view only where
- * its CP is near the top of storage. It is searched for instead, by the species and CP its card shows, and is the cell
- * tinted pink: the card being swapped. The rest of the party is tinted green, and anything else the search finds is
- * white. The game keeps a search for the screen's next opening, so one seen to take is cleared before CANCEL, and one
- * OCR did not see take is cleared by keys before the next is typed.
+ * The selection screen lists the whole storage in the order it was last sorted, opened at the top, so the Pokémon
+ * tapped is in view only where it is near the top. It is searched for instead, by the species and CP its card shows,
+ * and is the cell tinted pink: the card being swapped. The rest of the party is tinted green, and anything else the
+ * search finds is white. The game keeps a search for the screen's next opening, so one seen to take is cleared before
+ * CANCEL, and one OCR did not see take is cleared by keys before the next is typed.
  *
  * Positions are widths from the anchor each is pinned to, as `layout.mts` places them, measured on a Pixel 8 Pro's
  * full-size screenshots: the header, search field and grid pinned to the top, CANCEL to the foot.
@@ -46,17 +46,21 @@ export const searched = (lines: readonly Line[]) =>
   lines.some((line) => fold(line.text).includes('show evolutionary line'));
 
 /**
- * What to search for to find the card of the species numbered `dex` at `cp`: `376&cp3986` for Metagross, or the CP
- * alone where the species was not read. A dex number finds the species alone, where its name would find nicknames too,
- * and is a term for every species, Ho-Oh's and Mr. Mime's as much as Metagross's. The CP alone can find a crowd, a
- * Great League storage holding many at CP 1500, the species alone more.
- *
- * A Mega is searched for by its dex number alone, the game finding none by the CP it draws it with: in a GO Battle
- * League run on 2026-12-30, `150&cp7267` and `cp7267` each found nothing of a Mega Mewtwo Y at CP 7267 in the grid. It
- * is in view all the same, the grid being by CP and a Mega's above the rest of its species'.
+ * How far above the CP a card shows its Pokémon's own may be, which the game searches by. Master League draws one past
+ * level 50 as it would be at 50, under "A Pokémon's CP has been adjusted for this league": on a Pixel 11 Pro XL on
+ * 2026-12-31, a best buddy Mega Mewtwo Y at Super Max shown at 7267 was found by `cp7441` alone, its CP at level 52.
+ * That is 1.024 times the CP at 50, for any Pokémon.
  */
-export const query = (dex: number | undefined, cp?: number) =>
-  [...(dex === undefined ? [] : [dex]), ...(cp === undefined ? [] : [`cp${cp}`])].join('&');
+const BOOSTED = 1.025;
+
+/**
+ * What to search for to find the card of the species numbered `dex` at `cp`: `376&cp3986-4086` for Metagross, up to
+ * `BOOSTED` of it, or the CP alone where the species was not read. A dex number finds the species alone, where its name
+ * would find nicknames too, and is a term for every species, Ho-Oh's and Mr. Mime's as much as Metagross's. The CP
+ * alone can find a crowd, a Great League storage holding many at CP 1500, so it is searched for as shown.
+ */
+export const query = (dex: number | undefined, cp: number) =>
+  dex === undefined ? `cp${cp}` : `${dex}&cp${cp}-${Math.ceil(cp * BOOSTED)}`;
 
 /**
  * The grid: three columns centred across the screen, rows of cells from 0.715 widths down from the top, a row every
@@ -313,16 +317,16 @@ const CLEARED_MS = 1_000;
 
 /**
  * Reads the party card at `card` by its panel: tap it, search for it, hold the pink cell, then clear the search and
- * CANCEL. `species` is the card's as its silhouette was read, which it is searched for by, with `cp` unless it is a
- * Mega, and which that search finding it proves, as its panel's species; otherwise the panel names it, and where the
- * panel names nobody, the silhouette's species stands unless that search ruled it out. A silhouette misread names a
- * species the search finds nothing of, so a search by it that shows no pink cell is followed by one by the CP alone.
- * Answers the panel, or why it went unread, and whether the party screen is showing again for certain. A tap meant for
- * the party screen that lands on the selection screen swaps a Pokémon in, so the screen is read after the card's tap,
- * after each search and after CANCEL; the taps between those reads, on the search field, its ⊗ and CANCEL, land above
- * or below the grid, where no tap swaps anything. A selection screen not showing after the card's tap is looked for
- * once more, a phone at work being slower to draw it, and may yet be on its way after that, so the party screen still
- * showing then is not taken for certain.
+ * CANCEL. `species` is the card's as its silhouette was read, which it is searched for by, with `cp`, and which that
+ * search finding it proves, as its panel's species; otherwise the panel names it, and where the panel names nobody, the
+ * silhouette's species stands unless that search ruled it out. A silhouette misread names a species the search finds
+ * nothing of, so a search by it that shows no pink cell is followed by one by the CP alone. Answers the panel, or why
+ * it went unread, and whether the party screen is showing again for certain. A tap meant for the party screen that
+ * lands on the selection screen swaps a Pokémon in, so the screen is read after the card's tap, after each search and
+ * after CANCEL; the taps between those reads, on the search field, its ⊗ and CANCEL, land above or below the grid,
+ * where no tap swaps anything. A selection screen not showing after the card's tap is looked for once more, a phone at
+ * work being slower to draw it, and may yet be on its way after that, so the party screen still showing then is not
+ * taken for certain.
  */
 export async function readCard(
   hands: Hands,
@@ -338,7 +342,7 @@ export async function readCard(
   const opened = await hands.screenshot();
   const at = (point: Point, anchor: number) => place(point, anchor, opened);
   const [form] = formsOf(data, { species });
-  const bySpecies = form && query(form.dex, data.megas.includes(form) ? undefined : cp);
+  const bySpecies = form && query(form.dex, cp);
   const terms = [...(bySpecies === undefined ? [] : [bySpecies]), query(undefined, cp)];
   let lines = await read(opened);
   let cell: Point | undefined;

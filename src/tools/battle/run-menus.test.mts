@@ -245,11 +245,11 @@ test('reads each card’s moves off the selection screen before using the party,
   ).toEqual([
     'run: party: Mamoswine, Metagross, Xerneas',
     'run: Palkia CP 4673: Dragon Breath / Spacial Rend, Aqua Tail',
-    'run: card 2 unread: no pink cell for 376&cp3986 or cp3986',
+    'run: card 2 unread: no pink cell for 376&cp3986-4086 or cp3986',
     'run: Xerneas CP 4275: Geomancy / Moonblast, Close Combat',
     'run: party: Mamoswine, Metagross, Xerneas',
   ]);
-  expect(searches).toEqual(['473&cp4673', 'cp4673', '376&cp3986', 'cp3986', '716&cp4275']);
+  expect(searches).toEqual(['473&cp4673-4790', 'cp4673', '376&cp3986-4086', 'cp3986', '716&cp4275-4382']);
   expect(holds).toEqual(['found0', 'found2']);
   expect(taps.filter((scene) => scene === 'party' || scene === 'again')).toEqual([
     ...['party', 'party', 'party', 'party'],
@@ -325,11 +325,11 @@ test('tries a card passed over for its CP once its CP is read', async () => {
   });
   expect(report.events.filter((line) => /^run: .*( CP \d|unread)/.test(line))).toEqual([
     'run: Palkia CP 4673: Dragon Breath / Spacial Rend, Aqua Tail',
-    'run: card 2 unread: no pink cell for 376&cp3986 or cp3986',
+    'run: card 2 unread: no pink cell for 376&cp3986-4086 or cp3986',
     'run: card 3 unread: its CP unread',
     'run: Xerneas CP 4275: Geomancy / Moonblast, Close Combat',
   ]);
-  expect(searches).toEqual(['473&cp4673', 'cp4673', '376&cp3986', 'cp3986', '716&cp4275']);
+  expect(searches).toEqual(['473&cp4673-4790', 'cp4673', '376&cp3986-4086', 'cp3986', '716&cp4275-4382']);
 });
 
 // The selection screen 2s behind Palkia's card's tap, as a phone at work can draw it: looked for again, and read.
