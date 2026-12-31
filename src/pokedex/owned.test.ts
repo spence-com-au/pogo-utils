@@ -59,7 +59,7 @@ test('ownedSpecies counts only the Pokémon that fit the mode, whatever else of 
 });
 
 test('ownedForms ticks a form the dex spells as the game master does', () => {
-  // Deoxys 386: the game master's `Attack` is the dex's `Deoxys (Attack)` once squashed, and no other form's token.
+  // Deoxys 386: the game master's `Attack` is the dex's `Deoxys (Attack)` once folded, and no other form's token.
   expect(ownedForms([row(386, 'Attack')], entry(386))).toStrictEqual(new Map([['Deoxys (Attack)', 'yours']]));
 });
 

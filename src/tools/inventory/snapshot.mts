@@ -26,8 +26,8 @@ import {
   type Size,
 } from '../../core/game-master.mts';
 import { type Moves } from '../../core/moves.mts';
-import { fold } from '../../core/ocr.mts';
 import { fieldsOf } from '../../core/protobuf.mts';
+import { fold } from '../../pokemon/names.ts';
 import { validateSnapshot } from './schema.mts';
 
 /** A Pokémon's `pokemonDisplay`, the enums the game draws it by. Null on an egg, which carries none. */
@@ -682,14 +682,6 @@ export interface Row {
   raw: Raw;
 }
 
-/**
- * Drop everything two form names differ by but the letters and digits: the spaces, case, punctuation and the accents
- * `fold` folds, so `AdventureHat2020` meets `Adventure Hat 2020` and the export's ASCII `Flabebe` meets the game
- * master's `Flabébé`, whose prefix would otherwise never strip. Exported for the Pokédex's owned-form reconciliation,
- * which squashes a resolved form name the same way to match it against the dex's own spelling.
- */
-export const squash = (text: string): string => fold(text).replace(/[^a-z0-9]/g, '');
-
 /** A suffix the export spells for the ordinary form, which the game master gives a null `form`. */
 const ORDINARY = new Set(['', 'normal', 'unset']);
 
@@ -735,15 +727,15 @@ export function baseForm(candidates: readonly Form[], costume: Form | null): For
     return ordinary;
   }
 
-  const letter = costume === null ? null : squash(costume.form ?? '').charAt(0);
-  const shared = letter === null ? undefined : bases.find((form) => squash(form.form ?? '').charAt(0) === letter);
+  const letter = costume === null ? null : fold(costume.form ?? '').charAt(0);
+  const shared = letter === null ? undefined : bases.find((form) => fold(form.form ?? '').charAt(0) === letter);
 
   return shared ?? [...bases].sort((a, b) => (a.form?.length ?? 0) - (b.form?.length ?? 0))[0] ?? null;
 }
 
 /**
  * The form and costume the export's `formName` names. The species prefix is dropped — `UnownR` to `R`, `MarowakAlola`
- * to `Alola` — and what is left is matched against the dex's forms with the spaces and case squashed out.
+ * to `Alola` — and what is left is matched against the dex's forms, both folded.
  *
  * A costume is a form in the game master but not in the Pokédex, so it is written under `costume` and `form` is left
  * the base form: `PikachuGofest2026CapRed` is `form: null, costume: ['Gofest 2026 Cap Red']`.
@@ -760,11 +752,11 @@ function resolveForm(data: GameData, mon: Mon, display: Display): Resolved {
     return { form: null, costume: null, note: `The game data here doesn’t know species ${mon.pokemonId} yet` };
   }
 
-  const species = squash(candidates[0]?.species ?? '');
-  const spelt = squash(display.formName);
+  const species = fold(candidates[0]?.species ?? '');
+  const spelt = fold(display.formName);
   const suffix = spelt.startsWith(species) ? spelt.slice(species.length) : spelt;
 
-  const match = candidates.find((form) => squash(form.form ?? '') === suffix);
+  const match = candidates.find((form) => fold(form.form ?? '') === suffix);
 
   if (match?.costume) {
     return { form: baseForm(candidates, match), costume: match.form, note: null };
