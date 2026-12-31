@@ -7,7 +7,7 @@
 
 import { byCodeUnit } from './code-unit.ts';
 import { said } from './errors.ts';
-import { MIN_TRKPTS, PGR_FIELDS, PGR_NS } from './gpx-dialect.ts';
+import { countryOf, MIN_TRKPTS, PGR_FIELDS, PGR_NS } from './gpx-dialect.ts';
 import { elementChildren, entryElements, eventRefs, parseGpx } from './gpx-source.mts';
 import type { EventEntries } from './types.js';
 import type { Document, Element } from '@xmldom/xmldom';
@@ -59,7 +59,8 @@ const PGR_EXPECTED = [...PGR_FIELDS].join(', ').replace(/, (?=[^,]*$)/, ' or ');
 
 /**
  * Every way `sources` falls short of what the viewer reads, which the schema cannot say: the `pgr` extension fields,
- * a country and an event it knows, a name on every entry and points enough on every route.
+ * a country it knows and the file is named for, an event it knows, a name on every entry and points enough on every
+ * route.
  */
 export function entryProblems(sources: readonly GpxSource[], { eventIds, countries }: Tables): EntryPass {
   const problems: string[] = [];
@@ -193,6 +194,12 @@ export function entryProblems(sources: readonly GpxSource[], { eventIds, countri
           // The viewer groups by continent and flags each favourite from `src/countries.ts`, so a country missing from
           // it has no continent and no flag and the PGSharp backup build throws rather than importing it.
           report(fileName, field, `<${field.tagName}> is "${text}" — not a country in COUNTRIES (src/countries.ts)`);
+        } else if (name === 'country' && text !== countryOf(fileName)) {
+          report(
+            fileName,
+            field,
+            `<${field.tagName}> is "${text}" — expected "${countryOf(fileName)}", which the file is named for`,
+          );
         }
       }
 
