@@ -4,7 +4,7 @@
  * so that the battle's Worker can send them to a page and the page can draw them.
  */
 
-import { type Short, type Tally } from './run.mts';
+import type { Short, Tally } from './run.mts';
 
 /** One side of the battle as last read, `null` for what has not been. */
 export interface Side {

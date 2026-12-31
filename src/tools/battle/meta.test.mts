@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
-import { type Download } from './assets.mts';
+import type { Download } from './assets.mts';
 import { formatOf, loadMeta, movesetsOf, type PvPokeData, type Ranking } from './meta.mts';
 import { DATA } from '../../testing/game-master.mts';
 

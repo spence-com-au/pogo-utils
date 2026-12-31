@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import { SILHOUETTES } from '../../generated.ts';
-import { type GameData } from '../../core/game-master.mts';
+import type { GameData } from '../../core/game-master.mts';
 import { FETCH_BATCH, ICON_BASE } from '../../pokedex/icons.ts';
 import { decodeSilhouettes, formIcons, silhouettesFor, typeIcons, type Download, type Silhouettes } from './assets.mts';
 import { silhouetteOfIcon } from './party.mts';

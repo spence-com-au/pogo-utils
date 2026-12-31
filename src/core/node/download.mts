@@ -11,7 +11,7 @@
 import { messageOf, said } from '../../errors.ts';
 import { BACKGROUND_DIR, ICON_DIR } from '../../pokedex/icons.ts';
 import { fetchJson, fetchOk, httpStatus } from '../fetch-ok.mts';
-import { type GameData } from '../game-master.mts';
+import type { GameData } from '../game-master.mts';
 import {
   backgroundEffectsOf,
   backgroundImagesOf,

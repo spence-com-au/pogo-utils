@@ -6,9 +6,9 @@
 
 import { afterAll, expect, test } from 'vitest';
 import { ocr, type Line } from '../../core/ocr.mts';
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
-import { type Point } from './layout.mts';
+import type { Point } from './layout.mts';
 import { isSelection, pinkCell, query, readCard, readPanel, searched, type Hands } from './selection.mts';
 import { DATA } from '../../testing/game-master.mts';
 import { fixture } from './node/test-fixture.mts';

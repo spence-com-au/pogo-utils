@@ -3,9 +3,9 @@
  * selection screen.
  */
 
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import { readCps } from './party.mts';
-import { type Point } from './layout.mts';
+import type { Point } from './layout.mts';
 import { GAME_ALONE } from './overlay.mts';
 import { Lost, LOST_MS } from './run.mts';
 import {

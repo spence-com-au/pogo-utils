@@ -5,16 +5,16 @@
  * battle by `text-reads.mts`.
  */
 
-import { type GameData } from '../../core/game-master.mts';
-import { type Image } from '../../core/png.mts';
-import { type Battle } from './battle.mts';
-import { type Matchup } from './energy.mts';
-import { type Health } from './health.mts';
-import { type Point } from './layout.mts';
-import { type Card } from './party.mts';
+import type { GameData } from '../../core/game-master.mts';
+import type { Image } from '../../core/png.mts';
+import type { Battle } from './battle.mts';
+import type { Matchup } from './energy.mts';
+import type { Health } from './health.mts';
+import type { Point } from './layout.mts';
+import type { Card } from './party.mts';
 import { buttonFill, type FrameKind, LAYOUTS } from './recognise.mts';
-import { type Reporter } from './reporter.mts';
-import { type Clock, type Reads } from './run.mts';
+import type { Reporter } from './reporter.mts';
+import type { Clock, Reads } from './run.mts';
 import { activeOf, ownMoves, type Shown } from './strategy.mts';
 
 /**

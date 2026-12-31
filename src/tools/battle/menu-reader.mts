@@ -4,9 +4,9 @@
  * read on the way, off the selection screen, for the moves each brings.
  */
 
-import { type GameData } from '../../core/game-master.mts';
-import { type Image } from '../../core/png.mts';
-import { type Size } from './layout.mts';
+import type { GameData } from '../../core/game-master.mts';
+import type { Image } from '../../core/png.mts';
+import type { Size } from './layout.mts';
 import {
   CAPS,
   carousel,
@@ -18,11 +18,11 @@ import {
   type Mode,
   type Outcome,
 } from './menus.mts';
-import { type Meta } from './meta.mts';
+import type { Meta } from './meta.mts';
 import { cardAt, readCps, readParty, type Card, type Icon } from './party.mts';
-import { type Phone } from './phone.mts';
+import type { Phone } from './phone.mts';
 import { settle, type Reading } from './read.mts';
-import { type Reporter } from './reporter.mts';
+import type { Reporter } from './reporter.mts';
 import type { Clock, Options, Short } from './run.mts';
 import { readCard } from './selection.mts';
 

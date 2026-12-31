@@ -4,7 +4,7 @@
  * `src/tools/search/saved.mts` reads off them. The same dex writes to the text box in it that has focus.
  */
 
-import { type Transport } from '../../core/adb.mts';
+import type { Transport } from '../../core/adb.mts';
 import { runDex } from './dex.mts';
 
 /** Where the dex is written: the shell user's own directory, which it may both write to and run from. */

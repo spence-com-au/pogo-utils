@@ -8,13 +8,13 @@
  * wholly inside its areas, as though everything else were covered.
  */
 
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import { ocr, type Line } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, expect, test } from 'vitest';
-import { type Area } from './layout.mts';
+import type { Area } from './layout.mts';
 import { areas as menuAreas, readMenu, readOutcome } from './menus.mts';
 import { areas as partyAreas, readCps, readParty } from './party.mts';
 import { areas as healthAreas, readHealth } from './health.mts';

@@ -10,7 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
 import { Pictures } from '../pictures.mts';
-import { type Recording } from './stream.mts';
+import type { Recording } from './stream.mts';
 import { colourOf, output } from './test-ffmpeg.mts';
 import { HELD_MS, Video } from './video.mts';
 

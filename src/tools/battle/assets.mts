@@ -11,7 +11,7 @@
 
 import { said } from '../../errors.ts';
 import { FETCH_BATCH, ICON_BASE, typeIcon, typeIconFile } from '../../pokedex/icons.ts';
-import { type GameData } from '../../core/game-master.mts';
+import type { GameData } from '../../core/game-master.mts';
 import { decodePng, type Image } from '../../core/png.mts';
 import { GRID, silhouetteOfIcon, type Icon } from './party.mts';
 import { fielded } from './strategy.mts';

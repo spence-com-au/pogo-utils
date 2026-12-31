@@ -1,8 +1,8 @@
 /** Which charged move the run throws while the opponent has shields, mirrors among them. */
 
-import { type GameData } from '../../core/game-master.mts';
-import { type Image } from '../../core/png.mts';
-import { type Meta } from './meta.mts';
+import type { GameData } from '../../core/game-master.mts';
+import type { Image } from '../../core/png.mts';
+import type { Meta } from './meta.mts';
 import {
   battleAndBack,
   DATA,

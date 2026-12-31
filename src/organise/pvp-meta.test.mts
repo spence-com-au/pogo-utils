@@ -12,7 +12,7 @@ import { promisify } from 'node:util';
 import { expect, onTestFinished, test } from 'vitest';
 
 import { DATA, GAME_MASTER_FIXTURE } from '../testing/game-master.mts';
-import { type PvPokeSpecies } from '../tools/battle/meta.mts';
+import type { PvPokeSpecies } from '../tools/battle/meta.mts';
 import { pvpMetaOf, type Listing } from './pvp-meta.mts';
 
 const species = (

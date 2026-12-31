@@ -8,15 +8,15 @@
  * side rather than one file's worth of scripted battles one after another.
  */
 
-import { type Image } from '../../../core/png.mts';
+import type { Image } from '../../../core/png.mts';
 import { useEngine } from '../../../core/ocr.mts';
 import { wasmEngine } from '../../../core/node/test-wasm.mts';
 import { setImmediate } from 'node:timers/promises';
 import { afterAll } from 'vitest';
-import { type Point } from '../layout.mts';
-import { type Mode } from '../menus.mts';
-import { type Fight, type Reporter } from '../reporter.mts';
-import { type Phone } from '../phone.mts';
+import type { Point } from '../layout.mts';
+import type { Mode } from '../menus.mts';
+import type { Fight, Reporter } from '../reporter.mts';
+import type { Phone } from '../phone.mts';
 import { GAME_ALONE } from '../overlay.mts';
 import { BALLS } from '../recognise.mts';
 import { DATA } from '../../../testing/game-master.mts';

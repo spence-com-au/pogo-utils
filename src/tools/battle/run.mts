@@ -5,10 +5,10 @@
  * Driven through the `Phone` in `phone.mts` rather than `adb`, so a test can stand a scripted phone in for a real one.
  */
 
-import { type GameData } from '../../core/game-master.mts';
-import { type Colour, type Image } from '../../core/png.mts';
-import { type Mode, type Outcome } from './menus.mts';
-import { type Icon } from './party.mts';
+import type { GameData } from '../../core/game-master.mts';
+import type { Colour, Image } from '../../core/png.mts';
+import type { Mode, Outcome } from './menus.mts';
+import type { Icon } from './party.mts';
 import { BOTTOM, place } from './layout.mts';
 import { SWITCH_CARDS, type Action } from './play.mts';
 import { bubbleSwipes, typeColour } from './minigame.mts';
@@ -27,10 +27,10 @@ import {
   type FrameKind,
 } from './recognise.mts';
 import { iconColour } from './typing.mts';
-import { type Meta } from './meta.mts';
+import type { Meta } from './meta.mts';
 import { checkOverlay, named, swipeAround } from './overlay.mts';
-import { type Phone } from './phone.mts';
-import { type Fight, type Reporter } from './reporter.mts';
+import type { Phone } from './phone.mts';
+import type { Fight, Reporter } from './reporter.mts';
 import { Battle } from './battle.mts';
 import { SWITCHED_MS, type Field } from './bench.mts';
 import { MenuReader, ranking } from './menu-reader.mts';

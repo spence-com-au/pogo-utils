@@ -31,7 +31,7 @@
  * fast moves takes of our bar, it says whether the move we hold for fills before those fast moves faint us: `wornDown`.
  */
 
-import { type GameData } from '../../core/game-master.mts';
+import type { GameData } from '../../core/game-master.mts';
 import { median } from '../../core/png.mts';
 import {
   buildsOf,
@@ -45,7 +45,7 @@ import {
   WANDER,
 } from './damage.mts';
 import { JUMP, PIXEL } from './health.mts';
-import { type Meta } from './meta.mts';
+import type { Meta } from './meta.mts';
 import { chargedOf, formsOf, heldOf, lowersDefense, type Shown } from './strategy.mts';
 
 /** As much energy as a Pokémon can hold. */

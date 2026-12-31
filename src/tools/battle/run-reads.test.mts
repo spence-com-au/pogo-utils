@@ -3,10 +3,10 @@
  * battle's end leaves stale.
  */
 
-import { type GameData } from '../../core/game-master.mts';
-import { type Image } from '../../core/png.mts';
-import { type Point } from './layout.mts';
-import { type Mode } from './menus.mts';
+import type { GameData } from '../../core/game-master.mts';
+import type { Image } from '../../core/png.mts';
+import type { Point } from './layout.mts';
+import type { Mode } from './menus.mts';
 import {
   battleAndBack,
   cut,

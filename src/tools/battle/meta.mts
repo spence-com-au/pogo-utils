@@ -14,9 +14,9 @@
  */
 
 import { said } from '../../errors.ts';
-import { type Form, type GameData } from '../../core/game-master.mts';
+import type { Form, GameData } from '../../core/game-master.mts';
 import { fold } from '../../core/ocr.mts';
-import { type Download } from './assets.mts';
+import type { Download } from './assets.mts';
 import { CAPS, LEAGUES } from './menus.mts';
 
 export const PVPOKE = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data';

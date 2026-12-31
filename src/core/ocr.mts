@@ -13,7 +13,7 @@
  * recalibrate for a new device.
  */
 
-import { type Image } from './png.mts';
+import type { Image } from './png.mts';
 
 /**
  * One way of running Tesseract: the TSV it writes for an image, read in page segmentation mode `psm` and, where a

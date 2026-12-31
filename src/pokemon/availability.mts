@@ -11,7 +11,7 @@
  * Pokémon only takes in battle as not released, as Aegislash's Blade Forme, and the checklist leaves them out.
  */
 
-import { type Form } from '../core/game-master.mts';
+import type { Form } from '../core/game-master.mts';
 import { ordinaryIcon } from '../pokedex/icons.ts';
 import type Pokemon from './pokemon.ts';
 import { regionOf, VARIANT_REGIONS } from './regions.ts';

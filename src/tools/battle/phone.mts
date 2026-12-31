@@ -6,10 +6,10 @@
  */
 
 import { replaceSearch, type Device } from '../../core/adb.mts';
-import { type Image } from '../../core/png.mts';
-import { type Touchscreen } from '../../core/touchscreen.mts';
-import { type Point } from './layout.mts';
-import { type Screen } from './screen.mts';
+import type { Image } from '../../core/png.mts';
+import type { Touchscreen } from '../../core/touchscreen.mts';
+import type { Point } from './layout.mts';
+import type { Screen } from './screen.mts';
 
 export interface Phone {
   /** The latest frame of the stream, or `undefined` before the first. */

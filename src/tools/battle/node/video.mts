@@ -11,7 +11,7 @@
  */
 
 import { Pictures, type Picture } from '../pictures.mts';
-import { type Recording } from './stream.mts';
+import type { Recording } from './stream.mts';
 
 /** The packet ids: the program map's, and the video's, which carries the clock too. */
 const PMT_PID = 0x1000;

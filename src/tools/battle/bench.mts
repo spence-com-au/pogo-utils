@@ -4,16 +4,16 @@
  * from whether each switch tapped went through.
  */
 
-import { type GameData } from '../../core/game-master.mts';
+import type { GameData } from '../../core/game-master.mts';
 import { finisher, NO_STAGES, wouldFaint, type Side, type StagePair, type Stages } from './damage.mts';
-import { type Estimate, type Matchup } from './energy.mts';
-import { type Health } from './health.mts';
+import type { Estimate, Matchup } from './energy.mts';
+import type { Health } from './health.mts';
 import { place, type Point, type Size } from './layout.mts';
-import { type Meta } from './meta.mts';
-import { type Card } from './party.mts';
+import type { Meta } from './meta.mts';
+import type { Card } from './party.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
-import { type Sighting } from './read.mts';
-import { type Reporter } from './reporter.mts';
+import type { Sighting } from './read.mts';
+import type { Reporter } from './reporter.mts';
 import {
   activeOf,
   clearerOf,

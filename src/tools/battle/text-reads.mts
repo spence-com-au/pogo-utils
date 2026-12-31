@@ -5,16 +5,16 @@
  */
 
 import { said } from '../../errors.ts';
-import { type GameData } from '../../core/game-master.mts';
-import { type Colour, type Image } from '../../core/png.mts';
-import { type Battle } from './battle.mts';
+import type { GameData } from '../../core/game-master.mts';
+import type { Colour, Image } from '../../core/png.mts';
+import type { Battle } from './battle.mts';
 import { NO_STAGES, afterThrow } from './damage.mts';
 import { hudUp } from './hud.mts';
-import { type Card } from './party.mts';
+import type { Card } from './party.mts';
 import { merge, readBanner, readBattle, readGetReady, settle } from './read.mts';
-import { type FrameKind } from './recognise.mts';
-import { type Reporter } from './reporter.mts';
-import { type Clock } from './run.mts';
+import type { FrameKind } from './recognise.mts';
+import type { Reporter } from './reporter.mts';
+import type { Clock } from './run.mts';
 import { readTypes } from './typing.mts';
 
 /**

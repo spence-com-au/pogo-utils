@@ -25,7 +25,7 @@ import {
   type IVs,
   type Size,
 } from '../../core/game-master.mts';
-import { type Moves } from '../../core/moves.mts';
+import type { Moves } from '../../core/moves.mts';
 import { fold } from '../../core/ocr.mts';
 import { fieldsOf } from '../../core/protobuf.mts';
 import { validateSnapshot } from './schema.mts';

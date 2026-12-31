@@ -1,8 +1,8 @@
 /** What more than one of the battle tests builds its cases from. */
 
-import { type Point } from './layout.mts';
-import { type Meta } from './meta.mts';
-import { type Card } from './party.mts';
+import type { Point } from './layout.mts';
+import type { Meta } from './meta.mts';
+import type { Card } from './party.mts';
 
 /** A party of cards whose silhouettes named `species`, and of which nothing else was read. */
 export const cards = (species: readonly (string | null)[]): Card[] =>

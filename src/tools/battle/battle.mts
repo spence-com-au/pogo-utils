@@ -3,19 +3,19 @@
  * one battle into the next, as one kept beside the battle and left out of its reset would.
  */
 
-import { type GameData } from '../../core/game-master.mts';
+import type { GameData } from '../../core/game-master.mts';
 import { Bench } from './bench.mts';
-import { type Colour } from '../../core/png.mts';
+import type { Colour } from '../../core/png.mts';
 import { NO_STAGE_PAIR, NO_STAGES, type StagePair } from './damage.mts';
 import { Energy, Hits, OurEnergy, type Hold, type Matchup } from './energy.mts';
 import { Steady } from './health.mts';
-import { type Point, type Size } from './layout.mts';
-import { type Meta } from './meta.mts';
-import { type Card } from './party.mts';
+import type { Point, Size } from './layout.mts';
+import type { Meta } from './meta.mts';
+import type { Card } from './party.mts';
 import { Player } from './play.mts';
 import { unseen, type Reading, type Sighting } from './read.mts';
-import { type FrameKind } from './recognise.mts';
-import { type Reporter } from './reporter.mts';
+import type { FrameKind } from './recognise.mts';
+import type { Reporter } from './reporter.mts';
 
 export class Battle {
   /** What to do about each frame, made for the frames' size, which every frame of a run shares. */

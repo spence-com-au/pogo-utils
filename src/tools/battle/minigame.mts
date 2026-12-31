@@ -15,7 +15,7 @@
  */
 
 import { scale, type Colour, type Image } from '../../core/png.mts';
-import { type Point } from './layout.mts';
+import type { Point } from './layout.mts';
 
 /** A swipe through a blob of bubbles, and the share of the type's colour its pixels hold on average. */
 export interface Bubble {

@@ -1,7 +1,7 @@
 /** The charged move's minigame: the swipes the run aims at its bubbles, and throws that never play out. */
 
 import { bubbleSwipes, typeColour } from './minigame.mts';
-import { type Point } from './layout.mts';
+import type { Point } from './layout.mts';
 import {
   battleAndBack,
   fixture,

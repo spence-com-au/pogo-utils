@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, vi } from 'vitest';
-import { type Transport } from './adb.mts';
+import type { Transport } from './adb.mts';
 import { create, listed, report, swipe, touchscreen, write } from './touchscreen.mts';
 
 /** `dumpsys input`'s InputReader entry for the device, as a Pixel 4 XL on Android 13 lists it. */

@@ -5,7 +5,7 @@
  * decodes exactly as `pnpm battle` does.
  */
 
-import { type Size } from './layout.mts';
+import type { Size } from './layout.mts';
 
 /**
  * A quarter of the Pixel 4 XL's 1440×3040 across, 360×760, and as tall on another phone as its shape makes it, rounded

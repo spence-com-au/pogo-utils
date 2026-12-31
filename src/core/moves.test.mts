@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { readMoves } from './moves.mts';
-import { type Line } from './ocr.mts';
-import { type Image } from './png.mts';
+import type { Line } from './ocr.mts';
+import type { Image } from './png.mts';
 import { DATA } from '../testing/game-master.mts';
 
 /** Rows reading `texts` top to bottom, and an image no rescue read reaches: with no pool to answer to, none is made. */
