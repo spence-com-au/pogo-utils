@@ -576,6 +576,70 @@ test.each([
   },
 );
 
+const MELMETAL = 'battle-pixel11-melmetal';
+const FADING = 'playing-pixel11-fading-in';
+
+/**
+ * Melmetal throws, and the HUD, hidden through it, fades back in: on its first frames, as recorded, OCR reads Melmetal
+ * as Mew. Live, Mew was taken to have been switched in, and fought for 3.2s.
+ */
+test('waits for the HUD to fade in before reading again who is out', async () => {
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      fight: { frame: fixture(MELMETAL), lasts: { ms: 1500, to: 'hidden' } },
+      hidden: { frame: fixture('other-two-bars'), lasts: { ms: 3000, to: 'fading' } },
+      fading: { frame: fixture(FADING), lasts: { ms: 100, to: 'back' } },
+      back: { frame: fixture(MELMETAL), lasts: { ms: 4000, to: 'won' } },
+    },
+    'fight',
+  );
+  const report = recorder();
+
+  expect((await readBattle(fixture(FADING), DATA)).opponent).toBe('Mew');
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect(new Set(report.fights.map(({ opponent }) => opponent.species))).toEqual(new Set([null, 'Melmetal']));
+  expect(report.events.filter((line) => line.includes('switched'))).toEqual([]);
+});
+
+/** With nobody named yet, the HUD is read as it fades in, and again once it has rather than `READ_MS` later. */
+test('reads a newcomer as the HUD fades in, and again once it has', async () => {
+  const names = [0, 60 / 360, 1, 95 / 360];
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      fight: { frame: pasted(fixture(MELMETAL), fixture(FADING), names), lasts: { ms: 100, to: 'faded' } },
+      faded: { frame: fixture(MELMETAL), lasts: { ms: 1500, to: 'won' } },
+    },
+    'fight',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect([...new Set(report.fights.map(({ opponent }) => opponent.species))]).toEqual([null, 'Mew', 'Melmetal']);
+});
+
+/** Melmetal's bar is fuller than Salamence's, so only a Poké Ball of theirs gone grey tells that a newcomer is out. */
+test('reads who was sent in after a faint as the HUD fades in, rather than wait for it to have', async () => {
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      fight: { frame: fixture(MELMETAL), lasts: { ms: 1500, to: 'hidden' } },
+      hidden: { frame: fixture('other-two-bars'), lasts: { ms: 3000, to: 'newcomer' } },
+      newcomer: { frame: fixture('battle-crunch-salamence'), lasts: { ms: 400, to: 'won' } },
+    },
+    'fight',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect(report.events).toContain('opponent: Melmetal fainted; sent in Salamence');
+});
+
 /**
  * Sneasel, CP 1465, switches to Glaceon, whose CP is painted over so that no read finds it and whose bar, emptier than
  * Sneasel's, clears nothing. Live, Gengar went on at Charizard's CP 2285 for fifteen reads after the switch.
