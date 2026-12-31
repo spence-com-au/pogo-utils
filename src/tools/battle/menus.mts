@@ -1,16 +1,20 @@
 /**
- * The screens between one Team Leader battle and the next, and where to tap on each to get from the result of one to
- * the start of the next: the result's ✓, the leader on the Battle tab, BATTLE under the leader's speech, the league,
- * then USE THIS PARTY on the game's recommended party. Training has no rematch, so this is the way round every time.
- * And the way in from the map: the Poké Ball, BATTLE on the main menu, and the Battle tab scrolled down from GO Battle
- * League, where it opens, to the Training card.
+ * The screens between one battle and the next, and where to tap on each to get from the result of one to the start of
+ * the next. And the way in from the map: the Poké Ball, BATTLE on the main menu and the Battle tab, which opens on GO
+ * Battle League's card.
+ *
+ * - **Training:** the result's ✓, the Battle tab scrolled down to the leader, BATTLE under the leader's speech, the
+ *   league, then USE THIS PARTY on the game's recommended party. It has no rematch, so this is the way round every
+ *   time.
+ * - **GO Battle League:** NEXT BATTLE on the result, and matchmaking, which is waited out. Before a set, BATTLE on the
+ *   card, the welcome, the league's own card and the party, which can be one asked for by name.
  *
  * Colour wherever it settles the question, being far cheaper than OCR and, on the game's own lettering, far surer: the
  * leaders' portraits, the two green buttons, the teal one at the foot of the screen and the map's Poké Ball. OCR for
- * the rest, which are told by words in plain capitals: the league's three lines, the main menu's labels and the Battle
- * tab's header. Positions are fractions of the screen; those that go through `layout.mts` are down as widths from their
- * anchors, which places them on any shape. Colours were measured on recorded frames of each screen and on full-size
- * screenshots.
+ * the rest, which are told by their words: Training's three leagues, the main menu's labels, the Battle tab's header
+ * and GO Battle League's screens. Positions are fractions of the screen; those that go through `layout.mts` are down as
+ * widths from their anchors, which places them on any shape. Colours were measured on recorded frames of each screen
+ * and on full-size screenshots.
  */
 
 import { fold, ocr, type Line } from '../../core/ocr.mts';
