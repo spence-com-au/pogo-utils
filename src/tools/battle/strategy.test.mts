@@ -4,7 +4,7 @@
  */
 
 import { expect, test } from 'vitest';
-import { type Meta } from './meta.mts';
+import type { Meta } from './meta.mts';
 import {
   activeOf,
   beforeFainting,

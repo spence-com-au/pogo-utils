@@ -11,7 +11,7 @@
 import { messageOf, said } from '../../errors.ts';
 import { BACKGROUND_DIR, ICON_DIR, listingUrl, POGO_ASSETS } from '../../pokemon/pogo-assets.ts';
 import { fetchJson, fetchOk, httpStatus } from '../fetch-ok.mts';
-import { type GameData } from '../game-master.mts';
+import type { GameData } from '../game-master.mts';
 import {
   backgroundEffectsOf,
   backgroundImagesOf,

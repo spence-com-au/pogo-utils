@@ -14,10 +14,10 @@
  */
 
 import { said } from '../../errors.ts';
-import { type Form, type GameData } from '../../core/game-master.mts';
+import type { Form, GameData } from '../../core/game-master.mts';
 import { fold } from '../../core/ocr.mts';
 import { PVPOKE, PVPOKE_GAME_MASTER, type PvPokeSpecies } from '../../core/pvpoke.mts';
-import { type Download } from './assets.mts';
+import type { Download } from './assets.mts';
 import { CAPS, LEAGUES } from './menus.mts';
 
 /**

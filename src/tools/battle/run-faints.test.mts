@@ -1,6 +1,6 @@
 /** Switch prompts and faints: telling one of ours fainting, and the one sent in after it. */
 
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import {
   battleAndBack,
   FIRST_BALL,

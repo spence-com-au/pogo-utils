@@ -12,7 +12,7 @@
  */
 
 import { said } from '../errors.ts';
-import { type Transport } from './adb.mts';
+import type { Transport } from './adb.mts';
 
 /** A pause, by the global timer rather than `node:timers/promises`, so a page can make the touchscreen too. */
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

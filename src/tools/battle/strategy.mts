@@ -18,9 +18,9 @@
  */
 
 import { type CombatMove, effectiveness, type Form, type GameData } from '../../core/game-master.mts';
-import { type Stages } from './damage.mts';
-import { type Meta, type Moveset } from './meta.mts';
-import { type Card } from './party.mts';
+import type { Stages } from './damage.mts';
+import type { Meta, Moveset } from './meta.mts';
+import type { Card } from './party.mts';
 import { layoutsOf } from './recognise.mts';
 
 /** What a move sharing a type with the Pokémon using it multiplies its damage by. */

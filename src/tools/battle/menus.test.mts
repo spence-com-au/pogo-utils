@@ -6,7 +6,7 @@
  */
 
 import { fold, ocr } from '../../core/ocr.mts';
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { afterAll, expect, test, vi } from 'vitest';
 import { carousel, isParty, readMenu, readOutcome, searchParty, type Menu } from './menus.mts';

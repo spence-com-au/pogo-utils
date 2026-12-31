@@ -18,7 +18,7 @@
  */
 
 import { fetchJson } from '../src/core/fetch-ok.mts';
-import { type GameData } from '../src/core/game-master.mts';
+import type { GameData } from '../src/core/game-master.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import { PVPOKE, PVPOKE_GAME_MASTER } from '../src/core/pvpoke.mts';
 import { GAME_MASTER } from '../src/generated.ts';

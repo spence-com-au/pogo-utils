@@ -7,13 +7,13 @@
 import { setTimeout } from 'node:timers/promises';
 import { afterAll, expect, test } from 'vitest';
 import type { Point } from '../../core/layout.mts';
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { MENU_AFTER_MS, MenuReader, type Read } from './menu-reader.mts';
-import { type Menu, type Mode } from './menus.mts';
+import type { Menu, Mode } from './menus.mts';
 import { cardAt } from './party.mts';
-import { type Phone } from './phone.mts';
-import { type Options } from './run.mts';
+import type { Phone } from './phone.mts';
+import type { Options } from './run.mts';
 import { DATA } from '../../testing/game-master.mts';
 import { fixture } from './node/test-fixture.mts';
 import { ICONS } from './node/test-fixtures.mts';

@@ -3,7 +3,7 @@
  * tap can only guess at.
  */
 
-import { type Device } from '../../core/adb.mts';
+import type { Device } from '../../core/adb.mts';
 import { difference, type Image } from '../../core/png.mts';
 
 /**

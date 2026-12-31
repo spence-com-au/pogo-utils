@@ -1,8 +1,8 @@
 /** Countdowns, the league a run plays, the frames it keeps and what it says, and where it stops. */
 
-import { type Image } from '../../core/png.mts';
-import { type Meta } from './meta.mts';
-import { type Status } from './reporter.mts';
+import type { Image } from '../../core/png.mts';
+import type { Meta } from './meta.mts';
+import type { Status } from './reporter.mts';
 import { BLACK_MS, Lost, LOST_MS } from './run.mts';
 import {
   battleAndBack,

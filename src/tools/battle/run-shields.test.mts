@@ -1,6 +1,6 @@
 /** The hits counted off our bar, and when the run takes a shield or keeps it. */
 
-import { type Phone } from './phone.mts';
+import type { Phone } from './phone.mts';
 import {
   battleAndBack,
   charizard,

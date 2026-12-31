@@ -16,7 +16,7 @@
 import { around, BOTTOM, place, type Area, type Point, type Size } from '../../core/layout.mts';
 import { FINGER } from './menus.mts';
 import { reachable, type Bubble } from './minigame.mts';
-import { type FrameKind } from './recognise.mts';
+import type { FrameKind } from './recognise.mts';
 
 export type Action =
   | { kind: 'swipe'; from: Point; to: Point; ms: number }

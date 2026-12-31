@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import { phoneEntries } from '../../testing/phone-log.mts';
 import { Screen, type Feed } from './screen.mts';
 

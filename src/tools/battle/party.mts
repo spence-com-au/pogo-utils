@@ -12,7 +12,7 @@
  */
 
 import { around, down, place, tall, type Area, type Size } from '../../core/layout.mts';
-import { type Moves } from '../../core/moves.mts';
+import type { Moves } from '../../core/moves.mts';
 import { ocrLine } from '../../core/ocr.mts';
 import { crop, medianRgb, rgb, type Image } from '../../core/png.mts';
 

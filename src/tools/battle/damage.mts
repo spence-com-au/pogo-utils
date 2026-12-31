@@ -14,7 +14,7 @@
 
 import { buildUnder, statProduct, type Build } from '../../core/build.mts';
 import { effectiveness, type CombatMove, type Form, type GameData } from '../../core/game-master.mts';
-import { type Meta } from './meta.mts';
+import type { Meta } from './meta.mts';
 import { chargedOf, formsOf, heldOf, STAB, stage, thrownBy, type Pick, type Shown } from './strategy.mts';
 
 /**

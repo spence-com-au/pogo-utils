@@ -9,7 +9,7 @@
  */
 
 import type { Area } from '../../core/layout.mts';
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import { ocr, type Line } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { readdirSync } from 'node:fs';

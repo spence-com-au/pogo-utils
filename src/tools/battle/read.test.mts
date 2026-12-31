@@ -4,7 +4,7 @@
  */
 
 import { afterAll, expect, test } from 'vitest';
-import { type Line } from '../../core/ocr.mts';
+import type { Line } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { merge, readBanner, readBattle, readGetReady, unseen } from './read.mts';
 import { DATA } from '../../testing/game-master.mts';

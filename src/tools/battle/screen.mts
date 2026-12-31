@@ -5,7 +5,7 @@
  */
 
 import { phoneDebug, phoneWarn, secondsSince } from '../../core/phone-log.mts';
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import { RECORD_LIMIT_S } from './record-command.mts';
 
 /**

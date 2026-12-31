@@ -7,7 +7,7 @@
  * `TESSERACT_READS` to every test file, so that a file is answered what another file has read already.
  */
 
-import { type Engine } from '../ocr.mts';
+import type { Engine } from '../ocr.mts';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

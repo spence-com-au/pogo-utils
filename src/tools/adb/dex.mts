@@ -4,7 +4,7 @@
  * Through nothing but `shell`, so that a page can run one over WebUSB as well as the CLI over `adb`.
  */
 
-import { type Transport } from '../../core/adb.mts';
+import type { Transport } from '../../core/adb.mts';
 
 /**
  * Runs the class `main` out of `dex` with `args`, written to `path` first, since nothing guarantees one written by an

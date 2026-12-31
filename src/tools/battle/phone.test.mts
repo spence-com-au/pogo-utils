@@ -5,11 +5,11 @@
 
 import { expect, test } from 'vitest';
 
-import { type Device } from '../../core/adb.mts';
-import { type Image } from '../../core/png.mts';
-import { type Touchscreen } from '../../core/touchscreen.mts';
+import type { Device } from '../../core/adb.mts';
+import type { Image } from '../../core/png.mts';
+import type { Touchscreen } from '../../core/touchscreen.mts';
 import { phoneOf } from './phone.mts';
-import { type Screen } from './screen.mts';
+import type { Screen } from './screen.mts';
 
 const AT: [number, number] = [0.3, 0.4];
 

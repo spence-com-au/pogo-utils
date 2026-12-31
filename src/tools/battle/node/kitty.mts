@@ -7,7 +7,7 @@
  */
 
 import type { Size } from '../../../core/layout.mts';
-import { type Image } from '../../../core/png.mts';
+import type { Image } from '../../../core/png.mts';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

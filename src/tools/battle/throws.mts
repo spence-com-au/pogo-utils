@@ -4,9 +4,9 @@
  * move chosen, and what holds it back.
  */
 
-import { type GameData } from '../../core/game-master.mts';
+import type { GameData } from '../../core/game-master.mts';
 import type { Point } from '../../core/layout.mts';
-import { type Battle } from './battle.mts';
+import type { Battle } from './battle.mts';
 import {
   afterThrow,
   chargePriority,
@@ -17,12 +17,12 @@ import {
   type Verdict,
 } from './damage.mts';
 import { holding, spare, untilTheirsLands, wornDown, type Estimate, type Hold, type Matchup } from './energy.mts';
-import { type Out } from './hud.mts';
-import { type Mode } from './menus.mts';
-import { type Meta } from './meta.mts';
-import { type FrameKind } from './recognise.mts';
-import { type Reporter } from './reporter.mts';
-import { type Clock } from './run.mts';
+import type { Out } from './hud.mts';
+import type { Mode } from './menus.mts';
+import type { Meta } from './meta.mts';
+import type { FrameKind } from './recognise.mts';
+import type { Reporter } from './reporter.mts';
+import type { Clock } from './run.mts';
 import { beforeFainting, bestButton, formsOf, typesOf, type Pick } from './strategy.mts';
 import { fadingIn } from './text-reads.mts';
 

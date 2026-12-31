@@ -13,7 +13,7 @@
 import { createReadStream, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import {
   banner,
   blank,

@@ -7,7 +7,7 @@
 
 import { expect, test } from 'vitest';
 import { down, TOP } from '../../core/layout.mts';
-import { type Colour, type Image } from '../../core/png.mts';
+import type { Colour, Image } from '../../core/png.mts';
 import { readTypes } from './typing.mts';
 import { fixture, lowered } from './node/test-fixture.mts';
 import { TYPE_COLOURS } from './node/test-fixtures.mts';

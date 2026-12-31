@@ -1,10 +1,10 @@
 /** Switching ours in and out: when it switches to a counter or a resister, and when it stays in. */
 
-import { type GameData } from '../../core/game-master.mts';
+import type { GameData } from '../../core/game-master.mts';
 import { place } from '../../core/layout.mts';
-import { type Image } from '../../core/png.mts';
+import type { Image } from '../../core/png.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
-import { type Meta } from './meta.mts';
+import type { Meta } from './meta.mts';
 import {
   ALL_BALLS,
   battleAndBack,

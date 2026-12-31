@@ -15,7 +15,7 @@
  */
 
 import { createWorker, OEM, type Worker } from 'tesseract.js';
-import { type Engine } from './ocr.mts';
+import type { Engine } from './ocr.mts';
 import { encodePng } from './png.mts';
 
 /** Where the model is fetched from: pinned to the tag, so the file cannot move under a reader tuned against it. */

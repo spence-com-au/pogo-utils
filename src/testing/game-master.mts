@@ -10,7 +10,7 @@
  * that file instead, through `siteGameMaster`, since its point is to fail when upstream moves.
  */
 
-import { type GameData } from '../core/game-master.mts';
+import type { GameData } from '../core/game-master.mts';
 import { GAME_MASTER } from '../generated.ts';
 import { fixture } from './fixture.mts';
 

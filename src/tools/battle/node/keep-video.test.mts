@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { keepVideo } from './keep-video.mts';
-import { type Recording } from './stream.mts';
+import type { Recording } from './stream.mts';
 
 /** The one `writeSync` that fails, counting from 1 (none if 0), and whether `closeSync` fails after it has closed. */
 const failing = vi.hoisted(() => ({ write: 0, writes: 0, close: false }));

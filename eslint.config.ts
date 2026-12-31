@@ -5,10 +5,16 @@ import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier/flat';
 import stylistic from '@stylistic/eslint-plugin';
+import ts from 'typescript';
 import tseslint from 'typescript-eslint';
 import type { Linter } from 'eslint';
 
 import prettierConfig from './prettier.config.ts';
+
+/** The `.ts` files that both Node and a page run, which `tsconfig.shared.json` lists. */
+const { config: shared } = ts.readConfigFile(join(import.meta.dirname, 'tsconfig.shared.json'), ts.sys.readFile) as {
+  config: { include: string[] };
+};
 
 export default defineConfig([
   // Whatever the repository does not track goes unlinted, so a checkout lints as CI's fresh clone of it does: `dist/`
@@ -106,6 +112,14 @@ export default defineConfig([
     languageOptions: {
       globals: globals.nodeBuiltin,
     },
+  },
+
+  // Node takes the types out of a file and runs what is left. An `import type` goes whole, but `import { type X }` is
+  // left as `import { }`, which still loads the module, so modules that share only types can load one another in a
+  // circle. The files are those `scripts/tsconfig.json` checks, the shared project's among them.
+  {
+    files: ['**/*.mts', '*.config.ts', ...shared.include],
+    rules: { '@typescript-eslint/no-import-type-side-effects': 'error' },
   },
 
   {

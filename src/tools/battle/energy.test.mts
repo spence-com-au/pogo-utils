@@ -16,7 +16,7 @@ import {
   type Matchup,
   type Standing,
 } from './energy.mts';
-import { type Meta } from './meta.mts';
+import type { Meta } from './meta.mts';
 import { DATA } from '../../testing/game-master.mts';
 
 const MATCHUP: Matchup = {

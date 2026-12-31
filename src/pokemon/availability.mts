@@ -14,7 +14,7 @@
  * one, Armored Mewtwo's among them, whether or not the shiny is ever out.
  */
 
-import { type CostumeIcon, type Form } from '../core/game-master.mts';
+import type { CostumeIcon, Form } from '../core/game-master.mts';
 import type { PvPokeSpecies } from '../core/pvpoke.mts';
 import { ordinaryIcon } from './pogo-assets.ts';
 import type Pokemon from './pokemon.ts';
