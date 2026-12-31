@@ -431,11 +431,12 @@ const REGISTRY: readonly Atom[] = [
    * boost to `additionalCpMultiplier` and keeps the level without it in `preBoostedAdditionalCpMultiplier`: a Best
    * Buddy at 40 reads as 41 here, and one at 50 as the 51 `LEVEL_SPAN` runs to.
    *
-   * So Copy does not write `candyxl` for `level(40.5-)`, as the game's `candyxl` reads the level without the boost. On
-   * the user's account on 10 December 2026, with a Best Buddy Dialga at 40 out as the buddy, the game's `candyxl` found
-   * 82 Pokémon and `level(40.5-)` 83. The 82 were the same Pokémon, among them strong catches at 41 to 45 never powered
-   * up and three at 40.5. The 83rd was the Dialga, which the game left out, though its `cp` found the Dialga by the
-   * boosted CP. `judge.ts` reads `candyxl` off the row's `unboostedLevel` instead, as the game does.
+   * So Copy does not write `candyxl` for `level(40.5-)`, as the game's `candyxl` reads the level without the boost. In
+   * an account with a Best Buddy out as the buddy, past level 40 by its boost alone, the game's `candyxl` found 82
+   * Pokémon and `level(40.5-)` 83 (checked in the game on 2026-12-10). The 82 were the same Pokémon, among them strong
+   * catches at 41 to 45 never powered up and three at 40.5. The 83rd was the Best Buddy, which the game left out,
+   * though its `cp` found it by the boosted CP. `judge.ts` reads `candyxl` off the row's `unboostedLevel` instead, as
+   * the game does.
    */
   atom(
     {
