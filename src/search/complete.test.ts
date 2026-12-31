@@ -5,9 +5,9 @@
 
 import { expect, test } from 'vitest';
 
-import { formShown } from '../pokedex/owned.js';
 import { formWords } from '../pokemon/forms.js';
 import { fold } from '../pokemon/names.js';
+import { formShown } from '../pokemon/variants.js';
 import { ATOMS } from './atoms.js';
 import {
   awaiting,

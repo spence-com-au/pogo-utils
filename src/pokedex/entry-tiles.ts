@@ -9,13 +9,13 @@
  */
 
 import type { Form, GameData } from '../core/game-master.mts';
-import { wornTitles } from '../search/costumes.js';
-import { NEVER_TRADED, TRADED_MYTHICALS } from '../search/terms.js';
+import { wornTitles } from '../pokemon/costumes.js';
+import { NEVER_TRADED, TRADED_MYTHICALS } from '../pokemon/trades.js';
+import { declaredAsForms, placeOf } from '../pokemon/variants.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { declaredAsForms, HUNTS, type Entry, type HuntId } from './entries.js';
+import { HUNTS, type Entry, type HuntId } from './entries.js';
 import { ICON_BASE, spriteOf, type Icons } from './icons.js';
 import type { Marks } from './marks.js';
-import { placeOf } from './owned.js';
 import { pictureFrom, sprites } from './pictures.js';
 
 export type Gender = 'male' | 'female';

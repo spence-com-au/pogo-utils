@@ -16,11 +16,11 @@
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { maybeCostumed, wornTitles } from '../pokemon/costumes.js';
 import { formTitle, formWords } from '../pokemon/forms.js';
 import { regionIn, UNIDENTIFIED } from '../pokemon/generations.js';
 import { titleise } from '../pokemon/names.js';
 import { regionOf } from '../pokemon/regions.js';
-import { maybeCostumed, wornTitles } from './costumes.js';
 import { starsOf, yearOf } from './judge.js';
 import { compare, sorted, withForm } from './results.js';
 import type { GroupField, SortKey } from './view.js';

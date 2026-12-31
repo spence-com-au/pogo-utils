@@ -31,6 +31,7 @@ import { capitalise } from '../pokemon/names.js';
 import POKEMON, { speciesNamed } from '../pokemon/pokedex.js';
 import { nameOf } from '../pokemon/species.js';
 import { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/regions.js';
+import { NEVER_TRADED, TRADED_MYTHICALS } from '../pokemon/trades.js';
 import type Pokemon from '../pokemon/pokemon.js';
 import type { GroupField, SortKey } from './view.js';
 
@@ -992,19 +993,6 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
   dex !== null &&
   !(form === 'Therian' && THERIAN_LEARNS.has(dex)) &&
   (LEGACY_BY_DEX.get(dex)?.has(move.toLowerCase()) ?? false);
-
-/**
- * The species the game never trades, beside the Mythicals, each as its search term. Read off `isTradable` in the raw
- * game master's `pokemonSettings`, which 22 species lack, and hardcoded rather than derived: `data/game-master.json`
- * leaves the field out, so a species Niantic makes tradeable stays here until it is taken out by hand.
- */
-export const NEVER_TRADED: readonly string[] = ['zygarde', 'eternatus'];
-
-/**
- * The Mythicals it does trade, kept as `NEVER_TRADED` is. Pecharunt has the field too, and is not here while it is not
- * in the game.
- */
-export const TRADED_MYTHICALS: readonly string[] = ['meltan', 'melmetal'];
 
 /**
  * The built-in filters: starting points, each a plain state the Search box loads and the reader then edits, or a search

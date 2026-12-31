@@ -2,11 +2,11 @@ import { expect, test } from 'vitest';
 
 import { classesOf, type PokemonClass } from '../core/game-master.mts';
 import { ENTRY_BY_DEX } from '../pokedex/entries.js';
-import { placeOf } from '../pokedex/owned.js';
 import { siteGameMaster } from '../testing/game-master.mts';
 import CLASSES from './classes.json' with { type: 'json' };
 import { speciesNamed } from './pokedex.ts';
 import { ALOLA, HISUI } from './regions.ts';
+import { placeOf } from './variants.js';
 
 /**
  * The site's game master rather than the tests' copy in `testing/game-master.mts`: the classes are vended from it, so

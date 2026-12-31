@@ -6,11 +6,11 @@
  * Nothing here is the reader's own: an entry says what there is to mark, and `marks.ts` what they have marked.
  */
 
-import { formNameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { nameOf } from '../pokemon/species.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import type Pokemon from '../pokemon/pokemon.js';
+import { declaredAsForms, variantsOf, type Variant } from '../pokemon/variants.js';
 
 /**
  * A key of `Pokemon` answering a boolean, which is all a category asks about one. Derived rather than written out,
@@ -52,15 +52,6 @@ export interface Slot {
 }
 
 /**
- * One form or regional variant under a species, as the forms table reads it. `region` is the adjective a regional
- * variant wears (`Alolan`) and `form` the constant a form is filed under (`BLUE_FLOWER`) — one set and the other null,
- * as `Pokemon.variants` holds them — kept beside the display name so the owned-form reconciliation can match the
- * export's game-master form name against the dex's own spelling without parsing it back out of the label. `key` is the
- * dex number and every region and form down to this one, as in `128/Paldean/AQUA_BREED`.
- */
-type Variant = { key: string; name: string; region: string | null; form: string | null; pokemon: Pokemon };
-
-/**
  * One row of the dex as the page reads it. Exported for `pages/pokedex.tsx` and `pokedex/state.ts`, which render and
  * filter these and have no other source for what an entry carries.
  */
@@ -99,26 +90,6 @@ export const CATEGORIES: readonly { id: Flag; label: string }[] = [
 export const generationOf = (dex: number) => GENERATIONS.find(({ last }) => dex <= last)?.number ?? null;
 
 export const GENERATION_NUMBERS = GENERATIONS.map(({ number }) => number);
-
-/**
- * Every variant under one, depth first, each carrying the name it reads as. A form of a regional variant is named by
- * both, so Paldean Tauros's breeds read as `Paldean Tauros (Combat Breed)` rather than as a breed of the Kantonian
- * bull.
- */
-function variantsOf(pokemon: Pokemon, name: string, key: string): Variant[] {
-  return pokemon.variants.flatMap((variant) => {
-    // A variant is a region or a form and never both, which is a pairing the object holds and two bindings lose. The
-    // test is `!== null` rather than truthiness because `''` is a falsy string, so truthiness cannot rule the region
-    // out and leaves the form nullable in the branch that names it.
-    const label = variant.region !== null ? `${variant.region} ${name}` : `${name} (${formNameOf(variant.form)})`;
-    const path = `${key}/${variant.region ?? variant.form}`;
-
-    return [{ ...variant, key: path, name: label }, ...variantsOf(variant.pokemon, label, path)];
-  });
-}
-
-/** Whether a species, or a regional variant of one, is its forms, with no plain one beside them. */
-export const declaredAsForms = (pokemon: Pokemon) => pokemon.variants.some(({ region }) => region === null);
 
 /**
  * What each hunt has to register of a species. A species declared as forms is those forms, Unown being its letters and

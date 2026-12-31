@@ -15,14 +15,15 @@
  */
 
 import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
+import { maybeCostumed } from '../pokemon/costumes.js';
 import { GENERATIONS, regionIn } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
+import { remembered } from '../remembered.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, inLine, ivTotal, quoted, tagged, type Answer } from './atoms.js';
-import { maybeCostumed } from './costumes.js';
-import { remembered, starts, startsAsWritten, startsWord } from './kinds.js';
+import { starts, startsAsWritten, startsWord } from './kinds.js';
 import { dexOf } from './species.js';
 import { IDS_BY_TERM, NO_SECOND_MOVE, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
