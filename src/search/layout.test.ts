@@ -122,7 +122,7 @@ test('a filter is measured by the search it holds, so one spreading a search pas
   expect(clausesOf(laidOut(tree), one).error).toBeNull();
 });
 
-test('a filter is measured as the one pill it is as well, the top input being written with it', () => {
+test('a filter is measured as the one pill it is as well, which is how the Search box writes it', () => {
   // Every alternative asks for the same ten pills once the filter is its search, which lifts them out into 11 clauses.
   // With the filter one pill they are not shared by every alternative, so three alternatives of eleven spread to 11³.
   const shared = Array.from({ length: 10 }, (_, at) => named(`s${at}`));

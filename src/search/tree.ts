@@ -180,10 +180,9 @@ function text(leaf: Leaf): string | null {
      * for every row — a `costume(gofest)` seen that way would filter nothing. `spread()` drops null-text pills too,
      * so `layout.js` laying out a typed query with an atom in it would lose the pill.
      *
-     * The text sits in the top input so the reader sees what their arrangement means. It is never sent to the phone:
-     * `clausesOf` writes the game's own term in its place where one means the same, and otherwise lists the atom in
-     * `localOnly`, which the page uses to disable Copy — the atom's text stays on screen but never reaches Pokémon
-     * GO's search box.
+     * The Search box writes this text for the reader to go on typing from. It is never sent to the phone: `clausesOf`
+     * writes the game's own term in its place where one means the same, and otherwise lists the atom in `localOnly`,
+     * which the page uses to disable Copy — the atom's text stays on screen but never reaches Pokémon GO's search box.
      */
     return `${leaf.name}(${leaf.value})`;
   }

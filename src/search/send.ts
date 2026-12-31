@@ -146,7 +146,7 @@ const SCREEN_FAVOURITES = 12;
 
 /**
  * Seconds a save takes: typing the search, holding its Recent tile and naming it. Apex took 84, Nundo 79 and Legacy
- * moves, the longest preset, 131.
+ * moves, the longest built-in filter, 131.
  */
 const SAVE_SECONDS = 90;
 

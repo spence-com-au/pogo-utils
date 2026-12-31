@@ -521,11 +521,11 @@ const EXACT: Lossy = { numbered: false, fragment: false };
  *
  * The optimiser is offered the state and its answer taken only where it is genuinely shorter than the arrangement
  * written tight, so the toggle can never cost characters and a rewrite that strays is never taken for the spaces alone.
- * Empty does not count as shorter: every star rating at once really does reduce to no clause at all, but a blank output
- * box beside a layout full of pills reads as a page that has broken rather than as a search for everything.
+ * Empty does not count as shorter: every star rating at once really does reduce to no clause at all, but an empty
+ * string from a box full of pills reads as a page that has broken rather than as a search for everything.
  *
- * `unshortened` is the arrangement written out as it stands, brackets and all (`arranged`), which is what the top input
- * seeds from when the reader focuses an empty box: handed `query` with the toggle on, the next keystroke parses the
+ * `unshortened` is the arrangement written out as it stands, brackets and all (`arranged`), which is what the Search
+ * box turns into as the reader goes to type in it: handed `query` with the toggle on, the next keystroke parses the
  * shortened form and quietly replaces every pill it rewrote, and handed the clauses it would flatten every group the
  * box draws. Each atom is as the reader typed it for the same reason, where `query` has the game's term for it.
  */

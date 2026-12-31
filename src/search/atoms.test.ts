@@ -1369,9 +1369,9 @@ test('`background(…)` turns Copy off and comes back through a link and the box
 
 test('`clausesOf` carries atoms into the clauses and names them in `localOnly`', () => {
   /*
-   * The atom belongs in the composed string so the top input shows what the reader arranged, but the string is not
-   * sendable to the phone — `localOnly` names each atom once, without its negation, so the page disables the Copy
-   * affordance while leaving Save on. `error` stays null: a local-only search is not a broken one.
+   * The atom stays in the composed string, but the string is not sendable to the phone — `localOnly` names each atom
+   * once, without its negation, so the page disables the Copy affordance while leaving Save on. `error` stays null: a
+   * local-only search is not a broken one.
    */
   const tree: Node = group('all', [
     { kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false },

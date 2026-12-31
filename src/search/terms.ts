@@ -1,7 +1,7 @@
 /**
- * Every term the builder can put in a search string, filed under categories the way the page lays them out. One table,
- * so a term is added, corrected or relabelled in a single place and the page, the query writer and the shareable link
- * all follow.
+ * Every term the Search box can put in a search string, filed under categories the way the page lays them out. One
+ * table, so a term is added, corrected or relabelled in a single place and the page, the query writer and the shareable
+ * link all follow.
  *
  * `term` is what goes in the string, verbatim and lowercased, because that is what the game reads, where `label` is
  * what the term says: `4*` is a term no label would spell that way. `id` is what a link carries (`Tshiny` in the `q=`
@@ -1007,7 +1007,7 @@ export const NEVER_TRADED: readonly string[] = ['zygarde', 'eternatus'];
 export const TRADED_MYTHICALS: readonly string[] = ['meltan', 'melmetal'];
 
 /**
- * The built-in filters: starting points, each a plain state the builder loads and the reader then edits, or a search
+ * The built-in filters: starting points, each a plain state the Search box loads and the reader then edits, or a search
  * a reader names with `filter(…)`. The point of pressing one is to land mid-way through a query rather than to hand
  * over a finished one.
  *
