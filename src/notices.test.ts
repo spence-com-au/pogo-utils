@@ -2,21 +2,27 @@
  * What the list's notices say and what clearing them does. An event's start is matched by pattern rather than spelled
  * out, `dayFmt` following the reader's locale; a relative time is the `Date` the panel words when it draws, so these
  * hold which instant it is rather than the words Intl gives it. Each source is held to its own store, the events one
- * included, whose clear all is one write rather than a loop over the notices' own.
+ * included, whose clear all is one write rather than a loop over the notices' own. The button is drawn with a notice of
+ * every kind waiting, for what choosing from its list and clearing it leave there.
  */
 
-import { beforeEach, expect, test, vi } from 'vitest';
+import { h, render } from 'preact';
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { coinBagReleaseStore } from './coin-bag/release-store.js';
 import { eventStore, EventStore } from './event-store.js';
-import { eventNotice, noneWaiting, SOURCES } from './notices.js';
+import { eventNotice, noneWaiting, Notices, SOURCES } from './notices.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
+import { drawn, press } from './testing/drawn.js';
 import { installFakeStorage } from './testing/storage.js';
 
 import type { ReleaseStore } from './release-store.js';
 import type { VendedRelease } from './release.js';
 
 import type { ParsedEvent } from './event-schedule.js';
+
+// There is nowhere else on the page to press, which would close the list.
+vi.mock('./popover.js', async (original) => ({ ...(await original<object>()), useDismiss() {} }));
 
 const event = (over: Partial<ParsedEvent>): ParsedEvent => ({
   eventID: 'community-day',
@@ -252,3 +258,91 @@ test.each([
     expect(noneWaiting(store)).toBe('Nothing new.');
   },
 );
+
+/** The button with its list open on a release of each app and two events, and what to read and press there. */
+function opened() {
+  for (const { store } of SOURCES) {
+    vi.spyOn(store, 'ensureLoaded').mockResolvedValue();
+  }
+
+  vi.stubGlobal('document', { activeElement: null });
+  news(pgsharpReleaseStore, apk);
+  news(coinBagReleaseStore, tag);
+  upcoming('a', 'b');
+
+  const page = drawn(h(Notices, {}));
+  const button = page.getElementsByTagName('button')[0] as Element;
+  const links = () => [...page.getElementsByTagName('a')];
+  const titleOf = (link: Element) => link.firstChild?.textContent;
+
+  onTestFinished(() => {
+    render(null, page);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  press(button);
+
+  return {
+    button,
+    titles: () => links().map(titleOf),
+    choose: (title: string) => press(links().find((link) => titleOf(link) === title) as Element),
+    clear: (name: string) =>
+      press(
+        [...page.getElementsByTagName('button')].find(
+          (one) => (one.getAttribute('aria-label') ?? one.textContent) === name,
+        ) as Element,
+      ),
+  };
+}
+
+const WAITING = ['PGSharp 1.272.2', 'Coin Bag r9', 'a', 'b'];
+
+test('the button says how many notices are in its list, as they are cleared', () => {
+  const { button, titles, clear } = opened();
+
+  expect(titles()).toEqual(WAITING);
+
+  for (const [at, title] of WAITING.entries()) {
+    const left = WAITING.length - at;
+
+    expect(titles()).toHaveLength(left);
+    expect(button.textContent).toBe(`🔔${left}`);
+    expect(button.getAttribute('aria-label')).toBe(`Notifications: ${left} new`);
+    clear(`Clear “${title}”`);
+  }
+
+  expect(titles()).toEqual([]);
+  expect(button.textContent).toBe('🔔');
+});
+
+test('choosing a release takes it off the list, where an event waits for its page to open', () => {
+  const { button, titles, choose } = opened();
+
+  for (const [title, left] of [
+    ['a', WAITING],
+    ['PGSharp 1.272.2', ['Coin Bag r9', 'a', 'b']],
+    ['Coin Bag r9', ['a', 'b']],
+  ] as const) {
+    choose(title);
+    expect(button.getAttribute('aria-expanded'), title).toBe('false');
+    expect(titles(), title).toEqual(left);
+    press(button);
+  }
+});
+
+test.each(WAITING)('the ✕ on %s clears that notice alone', (title) => {
+  const { titles, clear } = opened();
+
+  clear(`Clear “${title}”`);
+
+  expect(titles()).toEqual(WAITING.filter((one) => one !== title));
+});
+
+test('Clear all leaves no notice of any kind', () => {
+  const { titles, clear } = opened();
+
+  clear('Clear all');
+
+  expect(titles()).toEqual([]);
+});
