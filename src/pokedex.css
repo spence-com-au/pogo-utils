@@ -1698,6 +1698,7 @@ body[data-page='pokedex'] {
     gap: 4px;
     margin: 0;
     padding: 0;
+    scroll-margin: 12px;
     list-style: none;
   }
 

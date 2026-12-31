@@ -20,6 +20,9 @@ const POKEMON: Readonly<Record<string, Pokemon>> = Object.fromEntries(
   SPECIES.map(({ constant, dex }) => [constant, new Pokemon(dex).as(constant)]),
 );
 
+/** The costumes with no shiny out, each by its `CostumeIcon.icon`. */
+export const SHINYLESS_COSTUMES: readonly string[] = AVAILABILITY.shinylessCostumes;
+
 /**
  * A species by its constant, for code that names one. A misspelling throws rather than answering undefined, so it stops
  * the module that made it from loading, where a lookup in `POKEMON` would leave the species out and say nothing.

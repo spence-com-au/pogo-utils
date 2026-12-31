@@ -6,7 +6,7 @@
  * game's screen is the second tab's: the facts and the forms table.
  */
 
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, Ref } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import type { GameData } from '../core/game-master.mts';
@@ -47,6 +47,7 @@ const GENDER_WORDS: Readonly<Record<Gender, string>> = { male: 'Male', female: '
 const UNMARKED = {
   plain: 'Every species in Pokémon GO counts as registered.',
   costume: `This costume is here because ${PGSTATS} has one.`,
+  costumeShiny: `This tile fills in by itself once ${PGSTATS} has one.`,
 } as const;
 
 /**
@@ -188,25 +189,27 @@ const Tiles = ({
   tiles,
   picked,
   onPick,
+  list,
 }: {
   tiles: readonly EntryTile[];
-  picked: EntryTile | undefined;
+  picked: string | undefined;
   onPick: (id: string) => void;
+  list?: Ref<HTMLUListElement>;
 }) => (
-  <ul class="cases">
+  <ul ref={list} class="cases">
     {tiles.map(({ id, label, icon, registered, picture }) => (
       <li key={id}>
         <button
           type="button"
           class={registered ? 'case' : 'case unmet'}
-          aria-pressed={id === picked?.id}
+          aria-pressed={id === picked}
           title={icon === null && label !== '' ? label : undefined}
           onClick={() => onPick(id)}
         >
           {icon !== null && <span class="corner">{TILE_ICONS[icon]}</span>}
           {picture !== null && <Sprite key={picture} src={picture} size={112} />}
 
-          {/* The game writes nothing on the plain tile or a costume's, which leaves them no name to be read out by. */}
+          {/* The game writes nothing on the plain tile or a costume, which leaves them no name to be read out by. */}
           <span class={icon === null ? 'sr' : 'label'}>
             {icon === 'perfect' && <span aria-hidden="true">★ </span>}
             {label === '' ? 'Normal' : label}
@@ -223,6 +226,9 @@ interface Picked {
   form?: string;
   tile?: string;
   gender?: Gender;
+
+  /** The title of a costume, whose tiles then stand in for the form's. */
+  costume?: string;
 
   /** The mode and the species it was picked in, since a step to another starts afresh. */
   at: string;
@@ -301,6 +307,15 @@ export function PokedexEntry({
     }
   }, [entry.dex, first, last]);
 
+  const tilesRef = useRef<HTMLUListElement>(null);
+
+  // A costume far down a long list is picked with the tiles it changes off the top of the screen.
+  useEffect(() => {
+    if (picked.costume !== undefined) {
+      tilesRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [picked.costume]);
+
   const pictureOf = useMemo(() => (data === null ? null : sprites(data, icons)), [data, icons]);
 
   /** The shiny's Pokédex slot of a form, for one whose shiny is out. */
@@ -319,10 +334,11 @@ export function PokedexEntry({
   }
 
   const gender = form.genders?.find((one) => one === picked.gender) ?? form.genders?.[0] ?? null;
-  const tiles = tilesOf({ entry, form, gender, data, marks });
-  const costumes = costumesOf({ entry, form, gender, rows, pictureOf });
+  const costumes = costumesOf({ entry, form, gender, data, rows, pictureOf });
+  const costume = costumes.find(({ title }) => title === picked.costume);
+  const tiles = costume?.tiles ?? tilesOf({ entry, form, gender, data, marks });
   const wanted = picked.tile ?? (mode === 'pokemon' ? PLAIN : mode);
-  const tile = [...tiles, ...costumes].find(({ id }) => id === wanted) ?? tiles[0];
+  const tile = tiles.find(({ id }) => id === wanted) ?? tiles[0];
   const picture = tile?.picture ?? form.picture(false, gender);
   const golden = tile?.shiny ?? false;
 
@@ -371,8 +387,8 @@ export function PokedexEntry({
                 key={one.key}
                 type="button"
                 class={missing ? 'form unmet' : 'form'}
-                aria-pressed={one.key === form.key}
-                onClick={() => pick({ form: one.key, tile: wanted })}
+                aria-pressed={one.key === form.key && costume === undefined}
+                onClick={() => pick({ form: one.key, costume: undefined, tile: wanted })}
               >
                 <span class="frame">{drawnAs !== null && <Sprite key={drawnAs} src={drawnAs} size={56} />}</span>
                 <span class={one.label === '' ? 'sr' : one.regional ? 'regional' : undefined}>
@@ -433,7 +449,8 @@ export function PokedexEntry({
           </h2>
         </div>
 
-        {forms.length > 1 && (
+        {/* Picking a form takes a costume off, so a species with one form has a row too where it has costumes. */}
+        {(forms.length > 1 || costumes.length > 0) && (
           <>
             {formRow(false)}
             {formRow(true)}
@@ -479,7 +496,7 @@ export function PokedexEntry({
                 aria-disabled={tile.mark === null || exportMarks[tile.mark.list].has(tile.mark.key)}
                 onClick={() => {
                   if (tile.mark === null) {
-                    onSay(tile.id === PLAIN ? UNMARKED.plain : UNMARKED.costume);
+                    onSay(UNMARKED[costume === undefined ? 'plain' : tile.shiny ? 'costumeShiny' : 'costume']);
                   } else {
                     onMark(tile.mark.list, tile.mark.key);
                   }
@@ -549,12 +566,21 @@ export function PokedexEntry({
             {tiles.length === 0 ? (
               <p>Nothing to catch yet.</p>
             ) : (
-              <Tiles tiles={tiles} picked={tile} onPick={(id) => pick({ form: form.key, tile: id })} />
+              <Tiles
+                tiles={tiles}
+                picked={tile?.id}
+                onPick={(id) => pick({ form: form.key, tile: id })}
+                list={tilesRef}
+              />
             )}
             {costumes.length > 0 && (
               <>
                 <h3>Costume</h3>
-                <Tiles tiles={costumes} picked={tile} onPick={(id) => pick({ form: form.key, tile: id })} />
+                <Tiles
+                  tiles={costumes.map(({ title, tiles: [plain] }) => ({ ...plain, id: title, label: title }))}
+                  picked={costume?.title}
+                  onPick={(title) => pick({ form: form.key, costume: title, tile: PLAIN })}
+                />
               </>
             )}
             {entry.released && writeable(entry.name) && (

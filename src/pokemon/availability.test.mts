@@ -21,6 +21,7 @@ import {
 import POKEMON from './pokedex.ts';
 import Pokemon from './pokemon.ts';
 import { HISUI } from './regions.ts';
+import { siteGameMaster } from '../testing/game-master.mts';
 
 const ROOT = join(import.meta.dirname, '../..');
 const FILE = 'src/pokemon/availability.json';
@@ -31,8 +32,8 @@ const NAMES = Object.values(POKEMON).flatMap((species) => species.parts.map(({ p
 const NOW = new Date('2027-01-05T00:00:00Z');
 
 /** What is missing of species 1, which has a Hisuian variant, by what each list says of them. */
-const missing = ({ pvpoke = [], checklist = [] }: { pvpoke?: PvPokeEntry[]; checklist?: ChecklistShiny[] }) =>
-  availabilityOf(
+function missing({ pvpoke = [], checklist = [] }: { pvpoke?: PvPokeEntry[]; checklist?: ChecklistShiny[] }) {
+  const { unreleased, shinyless } = availabilityOf(
     { MANAA: new Pokemon(1).addRegion(HISUI).as('MANAA') },
     {
       pvpoke,
@@ -43,9 +44,13 @@ const missing = ({ pvpoke = [], checklist = [] }: { pvpoke?: PvPokeEntry[]; chec
         { form: 'Fall 2019', costume: true, icon: 'pm1.fFALL_2019.icon.png' },
         { form: 'Ordinary', costume: false, icon: null },
       ],
+      costumeIcons: [],
     },
     NOW,
   );
+
+  return { unreleased, shinyless };
+}
 
 const shiny = (aa_fn: string, released_date = '2020/01/01'): ChecklistShiny => ({ dex: 1, aa_fn, released_date });
 
@@ -92,8 +97,21 @@ test('a shiny only a costume, a Mega or a G-Max has is not the species’', () =
   }
 });
 
+test('a costume has a shiny once the checklist has its picture as out, however that is capitalised', () => {
+  const icons = ['pm1.fFALL_2019', 'pm1.cMay_2023', 'pm1.fA', 'pm1.fGOTOUR_2027_A'].map((name) => `${name}.icon.png`);
+  const checklist = [
+    shiny('pm1'),
+    shiny('pm1.fFALL_2019'),
+    shiny('pm1.cMAY_2023'),
+    shiny('pm1.fGOTOUR_2027_A', '2027/02/19'),
+  ];
+  const lists = { pvpoke: [], checklist, forms: [], costumeIcons: icons.map((icon) => ({ icon })) };
+
+  expect(availabilityOf({}, lists, NOW).shinylessCostumes).toEqual(['pm1.fA.icon.png', 'pm1.fGOTOUR_2027_A.icon.png']);
+});
+
 test('what a list takes back is a species gone from the game or a shiny gone from it, and nothing else', () => {
-  const previous: Availability = { unreleased: ['OUT'], shinyless: ['PLAIN'] };
+  const previous = { unreleased: ['OUT'], shinyless: ['PLAIN'] };
 
   // In the game with no shiny, then both out with one: what the game does.
   expect(withdrawn(previous, { unreleased: [], shinyless: ['OUT', 'PLAIN'] })).toEqual([]);
@@ -103,7 +121,7 @@ test('what a list takes back is a species gone from the game or a shiny gone fro
   expect(withdrawn(previous, { unreleased: ['OUT'], shinyless: ['PLAIN', 'SHINY'] })).toEqual(['SHINY']);
 });
 
-test('every name in the site’s file is one the Pokédex answers to, and listed once', () => {
+test('every name in the site’s file is one the Pokédex or the game master answers to, and listed once', () => {
   // A constant renamed without the file would read as released with a shiny. `pnpm vend:availability` mends it. Read
   // off disk because `vitest.config.ts` hands an import of it the tests' copy.
   const site = JSON.parse(readFileSync(join(ROOT, FILE), 'utf8')) as Availability;
@@ -111,15 +129,22 @@ test('every name in the site’s file is one the Pokédex answers to, and listed
 
   expect(listed.filter((name) => !NAMES.includes(name))).toEqual([]);
   expect(new Set(listed).size).toBe(listed.length);
+
+  const costumes = siteGameMaster().costumeIcons.map(({ icon }) => icon);
+
+  expect(site.shinylessCostumes.filter((icon) => !costumes.includes(icon))).toEqual([]);
 });
 
-/** The vend over `previous`, in a directory of its own, with every species released and `checklist` its shinies. */
+/**
+ * The vend over `previous`, in a directory of its own, with every species released, one costume in the game master and
+ * `checklist` its shinies.
+ */
 async function vend(previous: Availability, checklist: ChecklistShiny[]) {
   const cwd = mkdtempSync(join(tmpdir(), 'pogo-availability-'));
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
 
   for (const [path, contents] of [
-    ['data/game-master.json', { forms: [] }],
+    ['data/game-master.json', { forms: [], costumeIcons: [{ icon: 'pm1.fA.icon.png' }] }],
     [FILE, previous],
   ] as const) {
     mkdirSync(dirname(join(cwd, path)), { recursive: true });
@@ -146,16 +171,26 @@ async function vend(previous: Availability, checklist: ChecklistShiny[]) {
 
 test('the vend writes a debut and a new shiny', async () => {
   const others = NAMES.filter((name) => !['BULBASAUR', 'IVYSAUR'].includes(name));
-  const previous = { unreleased: ['IVYSAUR'], shinyless: ['BULBASAUR', ...others] };
+  const previous = { unreleased: ['IVYSAUR'], shinyless: ['BULBASAUR', ...others], shinylessCostumes: [] };
 
   const { code, written } = await vend(previous, [shiny('pm1')]);
 
   expect(code).toBe(0);
-  expect(written).toEqual({ unreleased: [], shinyless: ['IVYSAUR', ...others] });
+
+  // A costume new to the game with no shiny takes none away.
+  expect(written).toEqual({
+    unreleased: [],
+    shinyless: ['IVYSAUR', ...others],
+    shinylessCostumes: ['pm1.fA.icon.png'],
+  });
 });
 
 test('the vend refuses to take a shiny away, naming it and writing nothing', async () => {
-  const previous = { unreleased: [], shinyless: NAMES.filter((name) => name !== 'BULBASAUR') };
+  const previous = {
+    unreleased: [],
+    shinyless: NAMES.filter((name) => name !== 'BULBASAUR'),
+    shinylessCostumes: [],
+  };
 
   // What a checklist that came back empty looks like.
   const { code, stderr, written } = await vend(previous, []);
