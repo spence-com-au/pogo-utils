@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { GAME_MASTER, SILHOUETTES } from '../generated.js';
-import { typeIcon } from '../pokedex/icons.js';
+import { typeIcon } from '../pokemon/pogo-assets.js';
 import { encodeSilhouettes } from '../tools/battle/assets.mts';
 import { GRID } from '../tools/battle/party.mts';
 import { encodePng } from '../core/png.mts';

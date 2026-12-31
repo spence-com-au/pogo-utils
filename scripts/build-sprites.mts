@@ -11,9 +11,10 @@
  * repeating it would be a copy of a value nothing needs copied.
  */
 
-import { ordinaryIcon, type Icons } from '../src/pokedex/icons.ts';
+import type { Icons } from '../src/pokedex/icons.js';
 import type { GameData } from '../src/core/game-master.mts';
 import { fold } from '../src/pokemon/names.ts';
+import { ordinaryIcon } from '../src/pokemon/pogo-assets.ts';
 import POKEMON, { speciesNamed } from '../src/pokemon/pokedex.ts';
 import type { Types } from '../src/pokedex/types.js';
 import { GAME_MASTER, POKEMON_ICONS, POKEMON_TYPES } from '../src/generated.ts';
@@ -80,7 +81,7 @@ function readSpecies(): { first: ReadonlyMap<number, string>; split: number[] } 
    * a number to keep in step with the dex.
    */
   const declarations = (source.match(/: \(species\) =>/g) ?? []).length;
-  const builders = chunks.filter((chunk, at) => at % 2 === 1 && /addForms?\(|withForm\(/.test(chunk)).length;
+  const builders = chunks.filter((chunk, at) => at % 2 === 1 && /addForms?\(/.test(chunk)).length;
 
   if (declarations === 0 || dexes.length !== declarations || first.size !== builders) {
     throw new Error(

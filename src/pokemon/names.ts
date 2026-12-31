@@ -58,8 +58,12 @@ export const formNameOf = (form: string): string => FORM_SPELLINGS[form] ?? titl
  *
  * Separators go the same way as the punctuation rather than becoming spaces, because a hyphen is read both ways and one
  * fold has to answer both: `Porygon-Z` is typed `porygon z` as readily as `porygonz`, and `Ho-Oh` as `ho oh` or `hooh`.
- * Every consumer only compares the folded name with the folded query, as `contains` and `nearestFirst` do, so nothing
- * reads an offset back into the unfolded name and dropping a character cannot misplace anything.
+ * Every consumer only compares one folded text with another, as `contains` and `nearestFirst` do, so nothing reads an
+ * offset back into the unfolded name and dropping a character cannot misplace anything.
+ *
+ * It is also how a form is found under the names the export, the game master and the Pokédex each give it: the export's
+ * `AdventureHat2020` is the game master's `Adventure Hat 2020`, and its ASCII `Flabebe` the `Flabébé` whose prefix
+ * would otherwise never strip.
  */
 export const fold = (name: string): string =>
   name
