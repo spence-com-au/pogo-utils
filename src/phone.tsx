@@ -116,6 +116,12 @@ const ONCE_MORE = { message: 'The page had to load again first. Press Connect on
 /** Said once the browser's chooser is closed with nothing picked, as it is where it listed no phone. */
 const NOT_LISTED = { message: 'Phone not listed? Check that USB debugging is on.' };
 
+/** Said where a press of Connect has run out before the browser could be asked for its chooser. */
+const TOO_SLOW = {
+  message: 'That took too long for the browser to show its chooser. Press Connect once more.',
+  failed: true,
+};
+
 /**
  * A chunk the panel, a press in it or Send to phone waits on, through `loadChunk`, with its `carry`. Why one did not
  * load goes to the console, being the browser's own words with the address of a file of the site's in them.
@@ -659,7 +665,7 @@ export function Phone() {
   // A phone can be held by itself or by another tab before Connect is pressed again, which takes Connect away.
   useEffect(() => {
     if (phone !== null || elsewhere !== null) {
-      setStatus((was) => (was === ONCE_MORE || was === NOT_LISTED ? null : was));
+      setStatus((was) => (was === ONCE_MORE || was === NOT_LISTED || was === TOO_SLOW ? null : was));
     }
   }, [phone, elsewhere]);
 
@@ -793,7 +799,8 @@ export function Phone() {
       // Only a press has the browser show its chooser, and Chrome counts one for about five seconds, which either wait
       // above can outlast.
       if (!navigator.userActivation.isActive) {
-        tell('That took too long for the browser to show its chooser. Press Connect once more.');
+        setStatus(TOO_SLOW);
+        setOpen(true);
         return;
       }
 

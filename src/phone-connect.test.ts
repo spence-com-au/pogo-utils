@@ -263,3 +263,17 @@ test('Connect asks for another press where the wait for a phone to be allowed ou
   await settled();
   expect(requestDevice).toHaveBeenCalledOnce();
 });
+
+test('what asks for another press goes once the phone is held without one', async () => {
+  const { phoneStore, dismiss, plugIn, pressed, userActivation, alerts } = await connecting();
+
+  await dismiss();
+  userActivation.isActive = false;
+  pressed('Connect');
+  await settled();
+  expect(alerts()).toEqual(['That took too long for the browser to show its chooser. Press Connect once more.']);
+
+  await plugIn();
+  expect(phoneStore.phone?.name).toBe('Pixel 8');
+  expect(alerts()).toEqual([]);
+});
