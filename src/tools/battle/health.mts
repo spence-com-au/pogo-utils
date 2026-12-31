@@ -9,8 +9,8 @@
  * to it, menus among them, every distance below in the frame's width, which is what the game sizes the bars by.
  */
 
+import { place, type Area } from '../../core/layout.mts';
 import { chroma, luminance, median, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
-import { place, type Area } from './layout.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
 
 type Fill = 'green' | 'yellow' | 'red';

@@ -1,6 +1,6 @@
 /** What more than one of the battle tests builds its cases from. */
 
-import { type Point } from './layout.mts';
+import type { Point } from '../../core/layout.mts';
 import { type Meta } from './meta.mts';
 import { type Card } from './party.mts';
 

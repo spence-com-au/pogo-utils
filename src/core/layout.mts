@@ -15,7 +15,7 @@
  * 0.10 or more to under the margin it is held to.
  *
  * The HUD's anchor is the top edge only where the game draws it as high as those captures have it. It can be lower, and
- * `hudTop` in `recognise.mts` finds by how much.
+ * `hudTop` in `src/tools/battle/recognise.mts` finds by how much.
  *
  * Across needs nothing of this: a fraction of the width is the same fraction on every shape.
  */
