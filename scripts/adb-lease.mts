@@ -319,13 +319,20 @@ function sessionName(pid: number): string | undefined {
 }
 
 /**
+ * `text` as one word to a shell, whatever it holds. `core/adb.mts` has the same for the phone's shell, but importing it
+ * takes packages a worktree with nothing installed lacks, and this script runs there too.
+ */
+const quoted = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
+
+/**
  * The name `adb -s` finds the phone with serial number `serial` by, for a command that reached no one phone of its own
  * to be told to wait for it by: the serial number where a connection goes by it, as one over USB does, or else the
  * name of a connection that `reached` finds the phone on, as one over wireless debugging does. The serial number where
  * none does, the phone being away, which a wait by it then finds once it is back on USB.
  */
 function nameOf(adb: string, serial: string): string {
-  const names = [...(answer(adb, ['devices']) ?? '').matchAll(/^(\S+)\t/gm)].map(([, name]) => name ?? '');
+  // Up to the tab rather than the first space, which the name a phone advertises over mDNS can hold.
+  const names = [...(answer(adb, ['devices']) ?? '').matchAll(/^(.+)\t/gm)].map(([, name]) => name ?? '');
 
   return names.includes(serial)
     ? serial
@@ -338,7 +345,7 @@ function nameOf(adb: string, serial: string): string {
  * over wireless debugging.
  */
 function refusal(held: Held, called: string): string {
-  const until = `until adb -s ${called} get-state >/dev/null 2>&1; do sleep 30; done`;
+  const until = `until adb -s ${quoted(called)} get-state >/dev/null 2>&1; do sleep 30; done`;
   const wait = `Wait for it in the background with \`${until}\`, which takes the phone the moment it is free`;
 
   if (held.pid === claudePid) {
@@ -421,7 +428,7 @@ switch (process.argv[2]) {
     const file = process.env.CLAUDE_ENV_FILE;
 
     if (file) {
-      const wrapper = `'${WRAPPER.replaceAll("'", `'\\''`)}'`;
+      const wrapper = quoted(WRAPPER);
       appendFileSync(file, `export PATH=${wrapper}:"$PATH"\nexport ADB=${wrapper}/adb\n`);
     }
 

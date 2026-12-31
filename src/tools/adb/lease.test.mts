@@ -36,6 +36,14 @@ const WRAPPER = fileURLToPath(new URL('../../../bin/adb', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('../../../scripts/adb-lease.mts', import.meta.url));
 const SETTINGS = fileURLToPath(new URL('../../../.claude/settings.json', import.meta.url));
 
+/** Names `adb` can know a phone on wireless debugging by, the last with both kinds of quote and a variable in it. */
+const WIRELESS = [
+  ['its address', '192.168.1.20:41235'],
+  ['the name it advertises over mDNS', 'adb-PHONE-AbC123._adb-tls-connect._tcp'],
+  ['a name with a space in it', 'adb-PHONE-AbC123 (2)._adb-tls-connect._tcp'],
+  ['a name with quotes in it', `Ash's "$HOME" (2)._adb-tls-connect._tcp`],
+] as const;
+
 let dir: string;
 const running: ChildProcess[] = [];
 
@@ -177,6 +185,14 @@ const run = (pid: number, command: string) =>
     (error: { code: number; stderr: string }) => error,
   );
 
+/** Runs what `refused` says to wait for the phone with, as a Bash command of `pid`'s, for 10s at most. */
+async function waitAs(pid: number, refused: string) {
+  const command = /`(until .*; done)`/.exec(refused)?.[1] ?? '';
+
+  execFileSync('bash', ['-nc', command]);
+  await promisify(execFile)('setsid', ['-w', 'timeout', '10', 'bash', ...script(command)], { env: env(pid) });
+}
+
 /** `command` as a Bash command of `pid`'s subagent `agent`, or of the session's own where it is none. */
 function bash(pid: number, agent: string | undefined, command: string) {
   note(pid, agent, command);
@@ -203,7 +219,7 @@ test('refuses another session, saying who has the phone and how to wait or ask',
     `the phone PHONE is in use by the Claude session pogo-utils-a (session session-${a}, pid ${a},`,
   );
   expect(stderr).toContain('which last ran `adb shell input tap 1 1`');
-  expect(stderr).toContain('`until adb -s PHONE get-state');
+  expect(stderr).toContain("`until adb -s 'PHONE' get-state");
   expect(stderr).toContain('ask pogo-utils-a for it with SendMessage');
   expect(ran()).toStrictEqual(['shell input tap 1 1']);
 });
@@ -269,10 +285,7 @@ test('leases each phone apart', async () => {
   expect(await adb(a, '-s', 'OTHER', 'shell', 'true')).toMatchObject({ code: 1 });
 });
 
-test.each([
-  ['its address', '192.168.1.20:41235'],
-  ['the name it advertises over mDNS', 'adb-PHONE-AbC123._adb-tls-connect._tcp'],
-])('leases a phone on Wi-Fi as well as USB as one, reached over wireless debugging by %s', async (_, name) => {
+test.each(WIRELESS)('leases a phone on Wi-Fi as well as USB as one, reached over Wi-Fi by %s', async (_, name) => {
   const a = await session('pogo-utils-a');
   const b = await session('pogo-utils-b');
   await adb(a, 'shell', 'true');
@@ -281,13 +294,13 @@ test.each([
 
   expect(code).toBe(1);
   expect(stderr).toContain('the phone PHONE is in use by the Claude session pogo-utils-a');
-  expect(stderr).toContain(`\`until adb -s ${name} get-state`);
 
   settingsHooks(a, 'SessionEnd');
+  await waitAs(b, stderr);
 
   expect(await adb(b, '-s', name, 'shell', 'true')).toMatchObject({ code: 0 });
   expect(await adb(a, 'shell', 'true')).toMatchObject({ code: 1 });
-  expect(ran()).toStrictEqual(['shell true', `-s ${name} shell true`]);
+  expect(ran()).toStrictEqual(['shell true', `-s ${name} get-state`, `-s ${name} shell true`]);
 });
 
 test.each([
@@ -315,7 +328,7 @@ test('refuses what acts on every phone while another session holds any, taking n
 
   expect(code).toBe(1);
   expect(stderr).toContain('the phone OTHER is in use by the Claude session pogo-utils-a');
-  expect(stderr).toContain('`until adb -s OTHER get-state');
+  expect(stderr).toContain("`until adb -s 'OTHER' get-state");
   expect(await adb(b, '-s', 'PHONE', 'disconnect')).toMatchObject({ code: 1 });
   expect(await adb(a, 'kill-server')).toMatchObject({ code: 0 });
 
@@ -326,10 +339,7 @@ test('refuses what acts on every phone while another session holds any, taking n
   expect(ran()).toStrictEqual(['-s OTHER shell true', 'devices', 'devices', 'kill-server', 'disconnect', 'shell true']);
 });
 
-test.each([
-  ['its address', '192.168.1.20:41235'],
-  ['the name it advertises over mDNS', 'adb-PHONE-AbC123._adb-tls-connect._tcp'],
-])(
+test.each(WIRELESS)(
   'tells what acts on every phone to wait for one on Wi-Fi alone by %s, which `adb -s` finds it by',
   async (_, name) => {
     const a = await session('pogo-utils-a');
@@ -337,20 +347,29 @@ test.each([
     attach('OTHER', name);
     await adb(a, '-s', name, 'shell', 'true');
 
-    for (const verb of ['kill-server', 'disconnect']) {
-      const { code, stderr } = await adb(b, verb);
+    const refusals = [await adb(b, 'kill-server'), await adb(b, 'disconnect')];
 
+    for (const { code, stderr } of refusals) {
       expect(code).toBe(1);
       expect(stderr).toContain('the phone PHONE is in use by the Claude session pogo-utils-a');
-      expect(stderr).toContain(`\`until adb -s ${name} get-state`);
     }
 
     expect(await adb(b, '-s', name, 'get-state')).toMatchObject({ code: 1 });
 
     settingsHooks(a, 'SessionEnd');
 
-    expect(await adb(b, '-s', name, 'get-state')).toMatchObject({ code: 0 });
-    expect(ran()).toStrictEqual([`-s ${name} shell true`, 'devices', 'devices', `-s ${name} get-state`]);
+    for (const { stderr } of refusals) {
+      await waitAs(b, stderr);
+    }
+
+    expect(await adb(a, '-s', name, 'get-state')).toMatchObject({ code: 1 });
+    expect(ran()).toStrictEqual([
+      `-s ${name} shell true`,
+      'devices',
+      'devices',
+      `-s ${name} get-state`,
+      `-s ${name} get-state`,
+    ]);
   },
 );
 
@@ -534,7 +553,7 @@ test.each(['Bash', 'Monitor'])(
     expect(code).toBe(1);
     expect(stderr).toContain('the phone PHONE is in use by fork-1, another subagent of this Claude session');
     expect(stderr).toContain('which last ran `adb shell input text one`');
-    expect(stderr).toContain('`until adb -s PHONE get-state');
+    expect(stderr).toContain("`until adb -s 'PHONE' get-state");
     expect(ran()).toStrictEqual(['shell input text one']);
   },
 );
