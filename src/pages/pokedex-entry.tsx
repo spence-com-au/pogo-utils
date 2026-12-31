@@ -579,7 +579,9 @@ export function PokedexEntry({
                 <Tiles
                   tiles={costumes.map(({ title, tiles: [plain] }) => ({ ...plain, id: title, label: title }))}
                   picked={costume?.title}
-                  onPick={(title) => pick({ form: form.key, costume: title, tile: PLAIN })}
+                  onPick={(title) =>
+                    pick({ form: form.key, costume: title === costume?.title ? undefined : title, tile: PLAIN })
+                  }
                 />
               </>
             )}
