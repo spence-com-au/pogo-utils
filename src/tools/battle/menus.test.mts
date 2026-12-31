@@ -191,6 +191,19 @@ test('taps BATTLE on a main menu whose ITEMS went unread', async () => {
   expect(near(menu, 0.777, 0.62)).toBe(true);
 });
 
+/** Off a Pixel 11 Pro XL, whose BATTLE OCR reads as `mae`: tapped across from POKÉDEX. */
+test('taps BATTLE on a main menu whose BATTLE went unread', async () => {
+  const menu = await readMenu(fixture('menu-pixel11-main'), {
+    mode: 'training',
+    leader: 'candela',
+    league: 'master',
+    result: false,
+  });
+
+  expect(menu.screen).toBe('main');
+  expect(near(menu, 0.777, 0.619)).toBe(true);
+});
+
 test('scrolls a Battle tab whose PARTY went unread', async () => {
   expect(
     await readMenu(fixture('menu-pixel8-battle-tab'), {
