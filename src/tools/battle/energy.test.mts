@@ -338,19 +338,22 @@ test('hits of a pixel each are counted one by one', () => {
   expect(energy.estimate(matchup)).toStrictEqual({ energy: 24, fast: 'Water Gun', gain: 3 });
 });
 
-test('but a pixel lost now and again after larger hits is not taken for what one takes', () => {
+test('but a pixel lost after a larger hit is not taken for another', () => {
   const energy = new Watched(DATA);
 
   // Three Dragon Tails of 8 pixels, 1.5s apart, the last two of each coming off the bar later one by one, as our
-  // Zamazenta's read 91, 86, 85 and then 84 against a Dragonite.
-  for (let at = 0; at < 6000; at += 33) {
-    const hits = Math.floor(at / 1500);
-    const late = hits > 0 ? [200, 600].filter((ms) => at % 1500 < ms).length : 0;
+  // Zamazenta's read 91, 86, 85 and then 84 against a Dragonite. Read on for longer than three take, so that `most`
+  // leaves room for one too many.
+  for (let at = 0; at < 9000; at += 33) {
+    const hits = Math.min(3, Math.floor(at / 1500));
+    const late = hits > 0 ? [200, 600].filter((ms) => at - 1500 * hits < ms).length : 0;
 
     energy.read(at, (100 - 8 * hits + late) / FILL, DRAGONITES);
   }
 
-  expect(energy.step).toBeCloseTo(6 / FILL, 6);
+  // The first late pixel is within a turn of its hit, and so part of it. The second could be a hit of its own.
+  expect(energy.step).toBeCloseTo(7 / FILL, 6);
+  expect(energy.most(DRAGONITES)).toBeGreaterThan(36);
   expect(energy.estimate(DRAGONITES)).toStrictEqual({ energy: 36, fast: 'Dragon Tail', gain: 12 });
 });
 

@@ -93,6 +93,9 @@ export interface Matchup {
 
 const total = (steps: readonly number[]) => steps.reduce((sum, step) => sum + step, 0);
 
+/** Whether a step is of more than one pixel, a bar being read in whole ones. */
+const isLarger = (step: number) => step > 1.5 * PIXEL;
+
 /**
  * One bar's drops as read, outside anything that pauses the fight: how much of it they have taken, and among them the
  * clean steps, each a drop from where the bar rested, coming to rest less than `CLEAN_MS` after it was last read there,
@@ -205,7 +208,14 @@ class Steps {
       }
 
       if (landing.since - this.#at < CLEAN_MS) {
-        this.steps = [...this.steps, from - landing.high];
+        const step = from - landing.high;
+        const previous = last && this.steps.length > last.steps.length ? (this.steps.at(-1) ?? 0) : 0;
+
+        // A pixel lost within a turn of a larger clean step is part of that hit, as no fast move lands twice in a turn.
+        this.steps =
+          last && landing.since - last.at < TURN_MS && isLarger(previous) && !isLarger(step)
+            ? this.steps.with(-1, previous + step)
+            : [...this.steps, step];
       }
 
       this.#low = landing.high;
@@ -261,15 +271,19 @@ class Steps {
    *
    * A step of one pixel can be a hit, as a Suicune's Water Gun is on our Mega Mewtwo Y, or no hit at all: the bar
    * wavers by one for up to 0.7s, and shaken by a larger hit can come to rest one lower again and again, our
-   * Zamazenta's going from 26 to 15 against a Dragonite and then to 14, 13 and 12 over 1.2s. So where the larger steps
-   * took most of the HP, they alone are measured: with the rest among them, that Dragonite's hits, of 5 to 11 pixels,
-   * were measured at 1 (#3260). And one alone measures nothing: of 300 stretches in recorded battles, 40 lost a pixel
-   * before their first larger hit.
+   * Zamazenta's going from 26 to 15 against a Dragonite and then to 14, 13 and 12 over 1.2s. `read` adds one lost
+   * within a turn of the hit to it, and a later one cannot be told from a hit. So where the larger steps took most of
+   * the HP, they alone are measured: with the rest among them, that Dragonite's hits, of 5 to 11 pixels, were measured
+   * at 1 (#3260). And one alone measures nothing: of 300 stretches in recorded battles, 40 lost a pixel before their
+   * first larger hit.
+   *
+   * `lost` keeps the pixels left out here, some of them being hits: without them the count fell short of what the move
+   * cost at 74 or more of 136 throws in those battles, rather than 65.
    */
   get step(): number | undefined {
     // One corrected to nothing in `read`, the bar having come back up before the next hit, was no hit.
     const taken = this.steps.filter((step) => step >= LEAST);
-    const larger = taken.filter((step) => step > 1.5 * PIXEL);
+    const larger = taken.filter(isLarger);
     const steps = 2 * total(larger) > total(taken) ? larger : taken;
 
     if (larger.length === 0 && steps.length < 2) {

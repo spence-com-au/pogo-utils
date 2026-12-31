@@ -624,10 +624,10 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
   than 500ms after the bar was last read above it, too close for two hits. The mean of the clean steps within a pixel of
   the median one is what one hit takes, so the HP lost ÷ that is the number of hits. The mean, because the bar reads in
   whole pixels, about 100 of them when full: a Dragonite's Dragon Breath takes 2.65% and reads as 2 or 3 points, and at
-  the median, 3, it was taken for its Steel Wing, which takes 3.17%. Steps of a single pixel are left out where the
-  larger ones took most of the HP, and one alone measures nothing: a Suicune's Water Gun takes one a hit, but the bar
-  also loses one now and again with no hit landing. That needs no guess at IVs or a shadow bonus, and missed frames
-  don't matter, because only the total lost counts.
+  the median, 3, it was taken for its Steel Wing, which takes 3.17%. A pixel lost within a turn of a larger hit is part
+  of it. Any other step of a single pixel is left out where the larger ones took most of the HP, and one alone measures
+  nothing: a Suicune's Water Gun takes one a hit, but the bar also loses one now and again with no hit landing. That
+  needs no guess at IVs or a shadow bonus, and missed frames don't matter, because only the total lost counts.
 - **Which fast move.** The damage model says which of the species' allowed fast moves a step that size is, and so how
   much energy each hit gains. Before any clean step, the count uses PvPoke's recommended fast move (or, in Training, the
   one gaining energy fastest), at the smallest hit any build would land. That counts the most hits, erring towards more
