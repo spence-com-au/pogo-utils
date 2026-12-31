@@ -60,11 +60,11 @@ flowchart LR
   clock is the log's. Each picture is one synchronous write of whole packets, with the tables ahead of each key picture,
   so a run stopped by Ctrl-C, which writes what is waiting, leaves a file that plays to where it stopped. The cutting is
   [`pictures.mts`](pictures.mts), which a browser can run too.
-- **[`layout.mts`](layout.mts)** places a position on a phone of any shape. The game sizes things by the screen's width
-  and pins each piece at a fraction of the height, its _anchor_: 0 for the top, 1 for the foot, something in between for
-  a piece inside a panel. So a position down the screen is written as its anchor and a number of the screen's widths
-  from it, which is the same on every phone, and no phone's shape is the reference. Anchors are measured on both a Pixel
-  8 Pro and a Pixel 4 XL.
+- **[`layout.mts`](../../core/layout.mts)** places a position on a phone of any shape. The game sizes things by the
+  screen's width and pins each piece at a fraction of the height, its _anchor_: 0 for the top, 1 for the foot, something
+  in between for a piece inside a panel. So a position down the screen is written as its anchor and a number of the
+  screen's widths from it, which is the same on every phone, and no phone's shape is the reference. Anchors are measured
+  on both a Pixel 8 Pro and a Pixel 4 XL.
 
 ### Reading a frame
 

@@ -11,8 +11,8 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, onTestFinished, test } from 'vitest';
 
+import type { PvPokeSpecies } from '../core/pvpoke.mts';
 import { DATA, GAME_MASTER_FIXTURE } from '../testing/game-master.mts';
-import type { PvPokeSpecies } from '../tools/battle/meta.mts';
 import { pvpMetaOf, type Listing } from './pvp-meta.mts';
 
 const species = (
@@ -21,7 +21,7 @@ const species = (
   [atk = 0, def = 0, hp = 0]: number[],
   types: string[],
   tags: string[] = [],
-): PvPokeSpecies => ({ speciesId, dex, baseStats: { atk, def, hp }, types, tags });
+): PvPokeSpecies => ({ speciesId, dex, released: true, baseStats: { atk, def, hp }, types, tags });
 
 const PVPOKE = {
   pokemon: [

@@ -8,12 +8,12 @@
  * side rather than one file's worth of scripted battles one after another.
  */
 
+import type { Point } from '../../../core/layout.mts';
 import type { Image } from '../../../core/png.mts';
 import { useEngine } from '../../../core/ocr.mts';
 import { wasmEngine } from '../../../core/node/test-wasm.mts';
 import { setImmediate } from 'node:timers/promises';
 import { afterAll } from 'vitest';
-import type { Point } from '../layout.mts';
 import type { Mode } from '../menus.mts';
 import type { Fight, Reporter } from '../reporter.mts';
 import type { Phone } from '../phone.mts';

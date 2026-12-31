@@ -9,7 +9,6 @@
  * read with OCR once the screen has settled.
  */
 
-import { chroma, luminance, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
 import {
   around,
   BOTTOM,
@@ -21,7 +20,8 @@ import {
   type Area,
   type Box,
   type Size,
-} from './layout.mts';
+} from '../../core/layout.mts';
+import { chroma, luminance, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
 
 /**
  * - `battle`: the fight, with no charged move ready.

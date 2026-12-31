@@ -6,8 +6,8 @@
  * went out 600 KB at a time through stderr, which Node writes to a terminal synchronously, holding up the taps.
  */
 
+import type { Size } from '../../../core/layout.mts';
 import type { Image } from '../../../core/png.mts';
-import type { Size } from '../layout.mts';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -9,7 +9,7 @@
  */
 
 import { messageOf, said } from '../../errors.ts';
-import { BACKGROUND_DIR, ICON_DIR } from '../../pokedex/icons.ts';
+import { BACKGROUND_DIR, ICON_DIR, listingUrl, POGO_ASSETS } from '../../pokemon/pogo-assets.ts';
 import { fetchJson, fetchOk, httpStatus } from '../fetch-ok.mts';
 import type { GameData } from '../game-master.mts';
 import {
@@ -85,15 +85,10 @@ export async function gameMasterVersion(): Promise<GameMasterVersion> {
 }
 
 /** The English string table, from PokeMiners' `pogo_assets`, there being none beside alexelgt's game master. */
-const STRINGS =
-  'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Texts/Latest%20APK/JSON/i18n_english.json';
+const STRINGS = `${POGO_ASSETS}Texts/Latest%20APK/JSON/i18n_english.json`;
 
-/**
- * What `pogo_assets` holds under `ICON_DIR`, the only thing that says whether a form has artwork at all. The contents
- * endpoint caps at 1,000 entries and would truncate silently, where this one answers `truncated: false`.
- */
-const ICON_INDEX =
-  'https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master:' + encodeURIComponent(ICON_DIR);
+/** What `pogo_assets` holds under `ICON_DIR`, the only thing that says whether a form has artwork at all. */
+const ICON_INDEX = listingUrl(ICON_DIR);
 
 /**
  * Where that listing is cached, derived from `ICON_DIR` rather than written down beside it. `cachedAs` keys on the
@@ -111,8 +106,7 @@ export const ICON_CACHE = `icons-${ICON_DIR.toLowerCase().replaceAll(/[^a-z0-9]+
  * writes `lc_citysafari2025_amsterdam` for the file `lc_CitySafari2025_amsterdam.png`, nine pictures differing so on
  * 2026-12-13, and a raw file's URL is case-sensitive.
  */
-const BACKGROUND_INDEX =
-  'https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master:' + encodeURIComponent(BACKGROUND_DIR);
+const BACKGROUND_INDEX = listingUrl(BACKGROUND_DIR);
 
 /** Where that listing is cached, derived from `BACKGROUND_DIR` and exported for `seedCache` as `ICON_CACHE` is. */
 export const BACKGROUND_CACHE = `pictures-${BACKGROUND_DIR.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;

@@ -15,9 +15,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { gameData } from '../core/browser/fetch.js';
 import type { GameData } from '../core/game-master.mts';
 import { said } from '../errors.js';
-import { ENTRIES, tileNumber, type Entry, type HuntId } from '../pokedex/entries.js';
+import { ENTRIES, tileNumber, type Entry } from '../pokedex/entries.js';
 import { spriteOf, type Icons } from '../pokedex/icons.js';
-import { ALL_MARK_KEYS, loadExportMarks, loadMarks, missingOf, toggleMark, type Marks } from '../pokedex/marks.js';
+import {
+  ALL_MARK_KEYS,
+  loadExportMarks,
+  loadMarks,
+  missingOf,
+  toggleMark,
+  type MarkList,
+  type Marks,
+} from '../pokedex/marks.js';
 import type { Types } from '../pokedex/types.js';
 import {
   AVAILABILITY_LABELS,
@@ -239,9 +247,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     }
   }
 
-  /** Mark a slot as registered, or take the mark off, or say why neither was done. */
-  function mark(hunt: HuntId, key: string) {
-    const written = toggleMark(hunt, key);
+  /** Mark `key` as registered, or take the mark off, or say why neither was done. */
+  function mark(list: MarkList, key: string) {
+    const written = toggleMark(list, key);
 
     if (typeof written === 'string') {
       setRefusal(REFUSALS[written]);

@@ -16,10 +16,9 @@
 import { said } from '../../errors.ts';
 import type { Form, GameData } from '../../core/game-master.mts';
 import { fold } from '../../core/ocr.mts';
+import { PVPOKE, PVPOKE_GAME_MASTER, type PvPokeSpecies } from '../../core/pvpoke.mts';
 import type { Download } from './assets.mts';
 import { CAPS, LEAGUES } from './menus.mts';
-
-export const PVPOKE = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data';
 
 /**
  * How often a move must turn up in PvPoke's simulations of a species, against the most used move of its kind, to be
@@ -69,17 +68,6 @@ export interface Ranking {
 interface RankedMove {
   moveId: string;
   uses: number;
-}
-
-/** One species in PvPoke's game master, where a form, a Mega and a Shadow are each a species of their own. */
-export interface PvPokeSpecies {
-  speciesId: string;
-  dex: number;
-  tags?: readonly string[];
-  baseStats?: { atk: number; def: number; hp: number };
-
-  /** In lower case, and always two, the second `none` for a species of one type. */
-  types?: readonly string[];
 }
 
 /** As much of PvPoke's game master as matches its ids to the game's. */
@@ -231,7 +219,7 @@ export async function loadMeta(
   const json = (bytes: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(bytes));
 
   try {
-    const pvpoke = (await download('pvpoke-gamemaster.json', `${PVPOKE}/gamemaster.json`, json)) as PvPokeData;
+    const pvpoke = (await download('pvpoke-gamemaster.json', PVPOKE_GAME_MASTER, json)) as PvPokeData;
     const format = formatOf(league, pvpoke.formats);
 
     if (!format) {

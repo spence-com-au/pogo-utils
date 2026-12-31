@@ -5,8 +5,8 @@
  */
 
 import type { GameData } from '../../core/game-master.mts';
+import type { Size } from '../../core/layout.mts';
 import type { Image } from '../../core/png.mts';
-import type { Size } from './layout.mts';
 import {
   CAPS,
   carousel,

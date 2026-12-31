@@ -106,9 +106,27 @@ test('a Mega is a moveset of its own, told by its stats from the rest of its dex
   const pvpoke: PvPokeData = {
     formats: [],
     pokemon: [
-      { speciesId: 'mewtwo', dex: 150, tags: ['legendary'], baseStats: { atk: 300, def: 182, hp: 214 } },
-      { speciesId: 'mewtwo_mega_x', dex: 150, tags: ['mega'], baseStats: { atk: 399, def: 215, hp: 228 } },
-      { speciesId: 'mewtwo_mega_y', dex: 150, tags: ['legendary', 'mega'], baseStats: { atk: 413, def: 223, hp: 228 } },
+      {
+        speciesId: 'mewtwo',
+        dex: 150,
+        released: true,
+        tags: ['legendary'],
+        baseStats: { atk: 300, def: 182, hp: 214 },
+      },
+      {
+        speciesId: 'mewtwo_mega_x',
+        dex: 150,
+        released: true,
+        tags: ['mega'],
+        baseStats: { atk: 399, def: 215, hp: 228 },
+      },
+      {
+        speciesId: 'mewtwo_mega_y',
+        dex: 150,
+        released: true,
+        tags: ['legendary', 'mega'],
+        baseStats: { atk: 413, def: 223, hp: 228 },
+      },
     ],
     moves: [
       { moveId: 'PSYCHO_CUT', name: 'Psycho Cut' },

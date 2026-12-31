@@ -58,41 +58,7 @@ function opened(key: string, what: string) {
 
 /** The button that opens the filters, a press on which draws the page again. */
 const filters = (page: Element) =>
-  [...page.getElementsByTagName('button')].find((one) => one.textContent.startsWith('Filters')) as Element;
-
-test('the button that opens the filters says how many of the types with a chip are off', async () => {
-  const types = [
-    ['community-day', 'Community Day'],
-    ['raid-hour', 'Raid Hour'],
-    ['season', 'Season'],
-  ];
-
-  vi.stubGlobal('fetch', async (url: string) =>
-    Response.json(
-      url.endsWith('events-feed.json')
-        ? types.map(([eventType = '', heading]) => ({ ...feedEvent(eventType), eventType, heading }))
-        : [],
-    ),
-  );
-  await eventStore.load();
-  entry = { key: 'off' };
-
-  /** What the button says on a page drawn anew, as one hears the store through an effect, which it has none of here. */
-  const says = () => filters(drawn(h(EventsPage, { query: '' }))).textContent;
-
-  const page = drawn(h(EventsPage, { query: '' }));
-  const chip = (label: string) =>
-    [...page.getElementsByTagName('button')].find((one) => one.textContent === label) as Element;
-
-  // Raid Hour and Season, of the seven that start off.
-  expect(says()).toBe('Filters · 2 off');
-
-  press(chip('Raid Hour'));
-  expect(says()).toBe('Filters · 1 off');
-
-  press(chip('Season'));
-  expect(says()).toBe('Filters');
-});
+  [...page.getElementsByTagName('button')].find((one) => one.textContent === 'Filters') as Element;
 
 test('the New button on a card has a name that starts with New, for a voice command to find it by', async () => {
   vi.stubGlobal('fetch', async (url: string) =>

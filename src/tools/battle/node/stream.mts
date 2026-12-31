@@ -9,11 +9,11 @@
  * the latest frame.
  */
 
+import type { Size } from '../../../core/layout.mts';
 import { addressed } from '../../../core/node/adb-cli.mts';
 import { phoneWarn, spawned } from '../../../core/phone-log.mts';
 import type { Image } from '../../../core/png.mts';
 import { said } from '../../../errors.ts';
-import type { Size } from '../layout.mts';
 import { decodeArgs, RECORD_LIMIT_S, recordCommand } from '../record-command.mts';
 import type { Feed } from '../screen.mts';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';

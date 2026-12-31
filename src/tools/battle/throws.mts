@@ -5,6 +5,7 @@
  */
 
 import type { GameData } from '../../core/game-master.mts';
+import type { Point } from '../../core/layout.mts';
 import type { Battle } from './battle.mts';
 import {
   afterThrow,
@@ -17,7 +18,6 @@ import {
 } from './damage.mts';
 import { holding, spare, untilTheirsLands, wornDown, type Estimate, type Hold, type Matchup } from './energy.mts';
 import type { Out } from './hud.mts';
-import type { Point } from './layout.mts';
 import type { Mode } from './menus.mts';
 import type { Meta } from './meta.mts';
 import type { FrameKind } from './recognise.mts';

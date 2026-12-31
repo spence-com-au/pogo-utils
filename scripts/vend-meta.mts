@@ -20,9 +20,10 @@
 import { fetchJson } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
+import { PVPOKE, PVPOKE_GAME_MASTER } from '../src/core/pvpoke.mts';
 import { GAME_MASTER } from '../src/generated.ts';
 import { pvpMetaOf } from '../src/organise/pvp-meta.mts';
-import { PVPOKE, type PvPokeData, type Ranking } from '../src/tools/battle/meta.mts';
+import type { PvPokeData, Ranking } from '../src/tools/battle/meta.mts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import prettier from 'prettier';
 
@@ -35,7 +36,7 @@ const PVP_META = 'src/organise/pvp-meta.json';
 const LEAGUES = { Great: 1500, Ultra: 2500, Master: 10000 };
 
 const [pvpoke, ...rankings] = await Promise.all([
-  fetchJson(`${PVPOKE}/gamemaster.json`),
+  fetchJson(PVPOKE_GAME_MASTER),
   ...Object.values(LEAGUES).map((cp) => fetchJson(`${PVPOKE}/rankings/all/overall/rankings-${cp}.json`)),
 ]);
 const data = JSON.parse(readFileSync(GAME_MASTER, 'utf8')) as GameData;

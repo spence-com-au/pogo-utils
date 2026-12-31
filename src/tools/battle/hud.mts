@@ -6,11 +6,11 @@
  */
 
 import type { GameData } from '../../core/game-master.mts';
+import type { Point } from '../../core/layout.mts';
 import type { Image } from '../../core/png.mts';
 import type { Battle } from './battle.mts';
 import type { Matchup } from './energy.mts';
 import type { Health } from './health.mts';
-import type { Point } from './layout.mts';
 import type { Card } from './party.mts';
 import { buttonFill, type FrameKind, LAYOUTS } from './recognise.mts';
 import type { Reporter } from './reporter.mts';

@@ -5,10 +5,10 @@
  */
 
 import type { GameData } from '../../core/game-master.mts';
+import { place, type Point, type Size } from '../../core/layout.mts';
 import { finisher, NO_STAGES, wouldFaint, type Side, type StagePair, type Stages } from './damage.mts';
 import type { Estimate, Matchup } from './energy.mts';
 import type { Health } from './health.mts';
-import { place, type Point, type Size } from './layout.mts';
 import type { Meta } from './meta.mts';
 import type { Card } from './party.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';

@@ -7,10 +7,10 @@
 
 import { textOf } from '../core/browser/held-shell.js';
 import type { Phone } from '../core/browser/webusb.js';
-import { type Size } from '../tools/battle/layout.mts';
 import { Pictures } from '../tools/battle/pictures.mts';
 import { recordCommand } from '../tools/battle/record-command.mts';
 import { type Feed } from '../tools/battle/screen.mts';
+import type { Size } from '../core/layout.mts';
 import { type Image } from '../core/png.mts';
 
 /**

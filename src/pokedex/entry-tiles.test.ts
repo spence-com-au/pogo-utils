@@ -6,15 +6,14 @@
 import { expect, test } from 'vitest';
 
 import type { GameData } from '../core/game-master.mts';
+import { ICON_BASE } from '../pokemon/pogo-assets.js';
 import { DATA, siteGameMaster } from '../testing/game-master.mts';
+import { marksOf } from '../testing/marks.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { ENTRY_BY_DEX, HUNTS, type Entry } from './entries.js';
+import { ENTRIES, ENTRY_BY_DEX, HUNTS, type Entry } from './entries.js';
 import { costumesOf, formsOf, tilesOf, type EntryForm } from './entry-tiles.js';
-import { ICON_BASE } from './icons.js';
 import type { Marks } from './marks.js';
 import { sprites } from './pictures.js';
-
-const NO_MARKS = Object.fromEntries(HUNTS.map(({ id }) => [id, new Set()])) as unknown as Marks;
 
 const entry = (dex: number) => ENTRY_BY_DEX.get(dex) as Entry;
 
@@ -30,11 +29,6 @@ const held = (dex: number, over: Partial<Row> = {}) =>
   ({
     dex,
     form: null,
-    lucky: false,
-    shadow: false,
-    purified: false,
-    max: null,
-    megaEvolved: [],
     costume: null,
     costumeEvolves: null,
     caught: 0,
@@ -42,8 +36,8 @@ const held = (dex: number, over: Partial<Row> = {}) =>
   }) as unknown as Row;
 
 /** The tiles of a species' form, each as its label with a star after a registered one. */
-const tiles = (dex: number, { label, rows = null }: { label?: string; rows?: readonly Row[] | null } = {}) =>
-  tilesOf({ entry: entry(dex), form: formOf(dex, label), gender: null, data: DATA, marks: NO_MARKS, rows }).map(
+const tiles = (dex: number, { label, marks = marksOf() }: { label?: string; marks?: Marks } = {}) =>
+  tilesOf({ entry: entry(dex), form: formOf(dex, label), gender: null, data: DATA, marks }).map(
     ({ label: words, registered }) => `${words}${registered ? '*' : ''}`,
   );
 
@@ -111,7 +105,7 @@ test('until the game master lands an entry has the species’ picture and the ti
   expect(meowth.map(({ genders }) => genders)).toEqual([null, null, null]);
 
   const [form] = formsOf(entry(6), null, {}) as [EntryForm];
-  const shown = tilesOf({ entry: entry(6), form, gender: null, data: null, marks: NO_MARKS, rows: null });
+  const shown = tilesOf({ entry: entry(6), form, gender: null, data: null, marks: marksOf() });
 
   expect(shown.map(({ label }) => label)).toEqual(['', 'Shiny', '100%', 'Lucky', 'XXL', 'XXS']);
 });
@@ -143,26 +137,24 @@ test('the main form has every tile, in the game’s order, and another its plain
   expect(tiles(1017)).toEqual([]);
 });
 
-test('what no Pokédex mark says is registered once the export holds one', () => {
-  const rows = [
-    held(6, { lucky: true }),
-    held(6, { megaEvolved: [3] }),
-    held(6, { purified: true }),
-    held(6, { max: 'gigantamax' }),
-    held(4, { shadow: true }),
-  ];
+test('every Pokédex slot of a species is one tile of one of its forms', () => {
+  for (const one of ENTRIES) {
+    const marks = formsOf(one, null, {})
+      .flatMap((form) => tilesOf({ entry: one, form, gender: null, data: null, marks: marksOf() }))
+      .flatMap(({ mark }) => (mark === null || mark.list === 'tiles' ? [] : [`${mark.list} ${mark.key}`]));
+    const slots = HUNTS.flatMap(({ id }) => one.slots[id].map(({ key }) => `${id} ${key}`));
 
-  // A purified one was a Shadow before.
-  expect(tiles(6, { rows }).filter((words) => words.endsWith('*'))).toEqual([
-    '*',
-    'Lucky*',
-    'Mega Y*',
-    'G-Max*',
-    'Shadow*',
-    'Purified*',
-  ]);
+    expect(marks.sort(), one.name).toEqual(slots.sort());
+  }
+});
 
-  expect(tiles(4, { rows }).filter((words) => words.endsWith('*'))).toEqual(['*', 'Shadow*']);
+test('a tile that is no hunt’s is registered by its own mark, for its species alone', () => {
+  const marks = marksOf({ tiles: ['6/lucky', '6/mega-3', '6/gigantamax', '4/shadow', '4/purified'] });
+  const registered = (dex: number) => tiles(dex, { marks }).filter((words) => words.endsWith('*'));
+
+  expect(registered(6)).toEqual(['*', 'Lucky*', 'Mega Y*', 'G-Max*']);
+  expect(registered(4)).toEqual(['*', 'Shadow*', 'Purified*']);
+  expect(registered(1)).toEqual(['*']);
 });
 
 test('each costume held has a tile, once, on the form that wears it and drawn as an ordinary one', () => {

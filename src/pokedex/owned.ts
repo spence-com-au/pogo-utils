@@ -7,9 +7,9 @@
  */
 
 import { formConstant } from '../pokemon/forms.js';
-import { formNameOf } from '../pokemon/names.js';
+import { fold, formNameOf } from '../pokemon/names.js';
 import { PALDEA } from '../pokemon/regions.js';
-import { squash, type Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import { declaredAsForms, ENTRY_BY_DEX, type Entry } from './entries.js';
 import { type Mode } from './state.js';
 
@@ -44,23 +44,23 @@ const ORDINARY: ReadonlySet<string | null> = new Set([
 ]);
 
 /**
- * A variant's own token for matching against a form's name, its key past the number squashed to letters and digits: the
- * region it is of (`Alolan`), then the constant its form is filed under (`BLUE_FLOWER`). The constant rather than the
- * name the dex shows, which is spelt for a reader and not as the game master spells it: `TEN_PERCENT_FORME` shows as
- * `10% Forme` where the game master says `Ten Percent`. A form of a regional variant carries the region's before its
- * own, as the game master names Galarian Darmanitan's modes `Galarian Zen` where it names plain Darmanitan's `Zen`. The
- * one region it has another word for with more to come after it is Paldea, as in Tauros's `Paldea Aqua`.
+ * A variant's own token for matching against a form's name, its key past the number, each part of it folded: the region
+ * it is of (`Alolan`), then the constant its form is filed under (`BLUE_FLOWER`). The constant rather than the name the
+ * dex shows, which is spelt for a reader and not as the game master spells it: `TEN_PERCENT_FORME` shows as `10% Forme`
+ * where the game master says `Ten Percent`. A form of a regional variant carries the region's before its own, as the
+ * game master names Galarian Darmanitan's modes `Galarian Zen` where it names plain Darmanitan's `Zen`. The one region
+ * it has another word for with more to come after it is Paldea, as in Tauros's `Paldea Aqua`.
  */
 const tokenOf = ({ key }: Variant) =>
   key
     .split('/')
     .slice(1)
-    .map((part) => (part === PALDEA ? 'paldea' : squash(part)))
+    .map((part) => (part === PALDEA ? 'paldea' : fold(part)))
     .join('');
 
 /**
  * The variants that could be the form the game master names. A named form's constant, from `formConstant`, meets the
- * dex's once both are squashed and it is the dex's token, or failing that a prefix of it, as the game master's shorter
+ * dex's once both are folded and it is the dex's token, or failing that a prefix of it, as the game master's shorter
  * regional and flower spellings are (`alola` of `alolan`, `blue` of `blueflower`). An exact match goes first because it
  * is a prefix as well: Unown's `E` begins `EXCLAMATION_MARK` too. A null form is the game master's ordinary form —
  * `DEOXYS_NORMAL` is its null, as `ORDINARY` in `core/node/templates.mts` reads it — which the dex names for a species
@@ -71,7 +71,7 @@ function claimantsOf({ name, variants }: Entry, form: string | null) {
     return variants.filter((variant) => ORDINARY.has(variant.form));
   }
 
-  const spelt = squash(formConstant(name, form));
+  const spelt = fold(formConstant(name, form));
   const exact = variants.filter((variant) => tokenOf(variant) === spelt);
 
   return exact.length > 0 || spelt === '' ? exact : variants.filter((variant) => tokenOf(variant).startsWith(spelt));

@@ -12,8 +12,8 @@
  * next type's, Water's 24 against Flying's 39 being the closest.
  */
 
+import { around, down, TOP, type Area, type Size } from '../../core/layout.mts';
 import { luminance, median, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
-import { around, down, TOP, type Area, type Size } from './layout.mts';
 import { dropping, hudTop, namesLine } from './recognise.mts';
 
 /**

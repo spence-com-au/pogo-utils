@@ -10,7 +10,7 @@
  */
 
 import { execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,9 +18,10 @@ import { promisify } from 'node:util';
 
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
-import { backgroundArt, ICON_BASE, ordinaryIcon, spriteOf, STILL_DIR, type Icons } from './icons.js';
+import { backgroundArt, spriteOf, STILL_DIR, STILLS, type Icons } from './icons.js';
 import { GAME_MASTER, PICTURES, POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
-import { GAME_MASTER_FIXTURE } from '../testing/game-master.mts';
+import { ICON_BASE, ordinaryIcon } from '../pokemon/pogo-assets.js';
+import { DATA, GAME_MASTER_FIXTURE, siteGameMaster } from '../testing/game-master.mts';
 import { TYPE_COLOURS, type Types } from './types.js';
 
 const run = promisify(execFile);
@@ -219,4 +220,16 @@ test("a background draws its effect's still, else its picture, unless the pictur
   expect(backgroundArt('sb_GoTour2025_black', 'bgfx_Black')).toBeNull();
   expect(backgroundArt(null, null)).toBeNull();
   expect(backgroundArt(null, 'bgfx_Gold')).toBe(`${STILL_DIR}sb-go-tour-2026-gold.webp`);
+});
+
+test('every still is of an effect the game masters name, and every still in the directory is one of them', () => {
+  for (const data of [siteGameMaster(), DATA]) {
+    const effects = new Set(Object.values(data.backgroundEffects));
+
+    expect(Object.keys(STILLS).filter((effect) => !effects.has(effect))).toEqual([]);
+  }
+
+  expect(readdirSync(join(ROOT, STILL_DIR)).toSorted()).toEqual(
+    [...new Set(Object.values(STILLS))].map((name) => `${name}.webp`).toSorted(),
+  );
 });
