@@ -323,6 +323,9 @@ const LAST = { least: 0.9, most: 1.12 } as const;
  * Over 5 minutes of battles there at 10 frames a second, our HP rose from one of 1,020 readings to the next by 2 points
  * or more twice, against 87 times between the ends of the colour, and over as long on a Pixel 4 XL 10 times against 49.
  * A Pixel 8 Pro's rose 10 times either way.
+ *
+ * A full bar of ours is 99 or 100 columns long by it on all three phones, so `FULL`, 100 of 360, is still its length
+ * and a bar short of full never reads as full. By the green alone it was 96 to 99 on the Pixel 11 Pro XL.
  */
 function ourLength(image: Image, strip: Strip): number {
   const start = OURS.left * image.width;
@@ -607,11 +610,16 @@ export const JUMP = 0.1;
  * bar where theirs starts. As the camera swings through a charged move it can carry ours there with theirs off the
  * screen, which `readHealth` cannot tell from theirs: at 759.844s of the kept run `2026-11-04-debuff-switch-6` it read
  * our Kyogre's 36% as Metagross's twice in a row, where theirs had read 84–85%. Held through the minigame, that had
- * Metagross's next reading, 7 seconds later, taken for a newcomer. Fed only the pictures of the 27 GO Battle League
- * runs kept with video in a frame kind `run.mts` reads bars in, setting such readings aside spares 9 rises in the
- * opponent's HP that `run.mts` takes for a newcomer, each after a reading of ours, and delays 7 others by 32ms–1.9s.
+ * Metagross's next reading, 7 seconds later, taken for a newcomer. At 2 points, fed only the pictures of the 27 GO
+ * Battle League runs kept with video in a frame kind `run.mts` reads bars in, setting such readings aside spares 9
+ * rises in the opponent's HP that `run.mts` takes for a newcomer, each after a reading of ours, and delays 7 others by
+ * 32ms–1.9s.
+ *
+ * The third point is for ours being read by `ourLength` and theirs by its colour, which washes out: on a Pixel 11 Pro
+ * XL our bar by its colour was over 2 points from the HP held for ours on 76 of 291 frames, and over 3 on 3 of them.
+ * Over 42,463 frames of four runs off three phones, 3 points never held an HP that 2 did not.
  */
-const SWEPT = 0.02;
+const SWEPT = 0.03;
 
 /**
  * Each side's HP as decided on from the bars read frame by frame: a reading within `JUMP` of the HP held replaces it at

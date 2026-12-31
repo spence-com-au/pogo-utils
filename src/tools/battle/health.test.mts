@@ -319,6 +319,17 @@ test('a jump of theirs to our HP, read where ours goes unread, is our bar and ne
   ]);
 });
 
+// Our bar where theirs starts is read by its green alone, up to 3 columns short of what `ourLength` had it at.
+test('a jump of theirs to 3 points under our HP is our bar too', () => {
+  expect(
+    steadied([
+      [0.36, 0.85],
+      [null, 0.33],
+      [null, 0.33],
+    ]).at(-1),
+  ).toEqual([0.36, 0.85]);
+});
+
 test.each([
   ['jumping away from our HP', 0.85, null, 0.2],
   ['jumping to our HP where ours is read too', 0.85, 0.36, 0.36],
