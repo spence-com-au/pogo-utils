@@ -541,17 +541,17 @@ export function masterParty(cancel = { at: SELECTION.cancel, to: 'party' }): Rec
     league: { frame: fixture('menu-league'), tap: { at: [0.55, 0.58], to: 'again' } },
     again: party(MASTER_CP_UNREAD),
     select0: selection(0, [
-      { text: '473&cp4673', to: 'none0' },
+      { text: '473&cp4673-4790', to: 'none0' },
       { text: 'cp4673', to: 'found0' },
     ]),
     none0: found(0, nothing),
     found0: found(0, fixture('menu-pixel8-search-palkia'), 'menu-pixel8-held-palkia'),
     select1: selection(1, [
-      { text: '376&cp3986', to: 'none1' },
+      { text: '376&cp3986-4086', to: 'none1' },
       { text: 'cp3986', to: 'none1' },
     ]),
     none1: found(1, nothing),
-    select2: selection(2, [{ text: '716&cp4275', to: 'found2' }]),
+    select2: selection(2, [{ text: '716&cp4275-4382', to: 'found2' }]),
     found2: found(2, fixture('menu-pixel8-search-xerneas'), 'menu-pixel8-held-xerneas'),
   };
 }

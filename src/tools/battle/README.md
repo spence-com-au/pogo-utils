@@ -158,11 +158,12 @@ for text and done every few seconds.
 - **[`selection.mts`](selection.mts)** reads each card's moves before USE THIS PARTY is tapped. Tapping a card opens the
   Pokémon selection screen, to swap it for another, and holding a Pokémon there shows a panel of its types, HP, fast
   move and charged moves until it is let go. Neither the hold nor CANCEL changes the party.
-  - **Finding it:** the selection screen lists the whole storage by CP and opens at the top, so the Pokémon tapped is in
-    view only where its CP is near the top. It is searched for instead, `376&cp3986`, by the dex number of the species
-    its silhouette read and its card's CP, and then by the CP alone where that shows nothing, as a misread silhouette's
-    species would. A Mega is searched for by its dex number alone, `150`, the game finding none by the CP it draws it
-    with. The Pokémon being swapped is the cell tinted pink; the rest of the party is green.
+  - **Finding it:** the selection screen lists the whole storage in the order it was last sorted and opens at the top,
+    so the Pokémon tapped is in view only where it is near the top. It is searched for instead, `376&cp3986-4086`, by
+    the dex number of the species its silhouette read and its card's CP, and then by the CP alone where that shows
+    nothing, as a misread silhouette's species would. The range is for a best buddy or a Mega at Super Max, which Master
+    League shows at the CP it would have at level 50 and the game searches by its own, up to two levels over. The
+    Pokémon being swapped is the cell tinted pink; the rest of the party is green.
   - **Reading it:** the panel is screenshot mid-hold, found as the pure white over the screen dimmed behind it, and its
     rows matched by `readMoves` ([`../../core/moves.mts`](../../core/moves.mts)), among the species' own moves first.
     One its dex number found is that species, its moves matched among its own whatever types the panel reads, a type OCR

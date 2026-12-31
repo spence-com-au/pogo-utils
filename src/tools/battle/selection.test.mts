@@ -28,10 +28,9 @@ test.each([
   expect(searched(lines)).toBe(search);
 });
 
-test('searches by dex number and CP, or by either alone', () => {
-  expect(query(376, 3986)).toBe('376&cp3986');
+test('searches by dex number and CP up to two levels over, or by CP alone', () => {
+  expect(query(376, 3986)).toBe('376&cp3986-4086');
   expect(query(undefined, 4673)).toBe('cp4673');
-  expect(query(150)).toBe('150');
 });
 
 // Palkia tapped, unsearched, at the top of storage in the second row; each searched for, alone in the first cell; and
@@ -137,10 +136,10 @@ const misreading = (edit: (lines: Line[]) => Line[]) => async (image: Image) => 
   return image.height > image.width ? lines : edit(lines);
 };
 
-// Metagross found by `376&cp3986` and held, its panel read with Steel missed, Meteor Mash as Psychic and Earthquake's
-// icon run into its name: of the Pokémon that are Psychic alone, Mew alone holds Shadow Claw and Psychic, and among
-// Mew's moves the Earthquake row matches nothing. The search rules Mew out, and among Metagross's own moves the row is
-// Earthquake.
+// Metagross found by `376&cp3986-4086` and held, its panel read with Steel missed, Meteor Mash as Psychic and
+// Earthquake's icon run into its name: of the Pokémon that are Psychic alone, Mew alone holds Shadow Claw and Psychic,
+// and among Mew's moves the Earthquake row matches nothing. The search rules Mew out, and among Metagross's own moves
+// the row is Earthquake.
 test('reads a card its dex number found as that species, among its own moves', async () => {
   const held = fixture('menu-pixel8-held-metagross');
   const screens = ['menu-pixel8-selection', 'menu-pixel8-search-metagross', 'menu-pixel8-party-master'].map(fixture);
@@ -160,7 +159,7 @@ test('reads a card its dex number found as that species, among its own moves', a
 
   const { panel } = await readCard(hands, asleep, [0.185, 0.6], { species: 'Metagross', cp: 3986 }, DATA, read);
 
-  expect(searches).toEqual(['376&cp3986']);
+  expect(searches).toEqual(['376&cp3986-4086']);
   expect(panel).toEqual({ species: 'Metagross', fast: 'Shadow Claw', charged: ['Psychic', 'Earthquake'] });
 });
 
@@ -291,16 +290,16 @@ test.each([
   });
 });
 
-// The game finds no Mega by the CP it draws it with, so a Mega's card is searched for by its dex number alone, which
-// proves its species as the search by dex number and CP does another's: Focus Blast's row is garbled past matching
-// among every move, and read among the Mega's own.
-test("finds a Mega's card by its dex number alone", async () => {
+// Searched for up to the CP a best buddy at Super Max has out of the league, which the search finding it proves the
+// species of as any other's: Focus Blast's row is garbled past matching among every move, and read among the Mega's
+// own.
+test("finds a Mega's card by its dex number and CP", async () => {
   const screens = ['menu-pixel8-selection', 'menu-pixel8-search-metagross', 'menu-pixel8-party-master'].map(fixture);
   const { hands, searches } = phone(screens, fixture('menu-pixel8-held-metagross'));
   const read = megaMewtwoY('Future Sight+ 130+26', ['Psycho Cut', 'oO Focus Blas', 'Psystrike']);
   const { panel } = await readCard(hands, asleep, [0.185, 0.6], { species: 'Mega Mewtwo Y', cp: 7267 }, DATA, read);
 
-  expect(searches).toEqual(['150']);
+  expect(searches).toEqual(['150&cp7267-7449']);
   expect(panel).toEqual({
     species: 'Mega Mewtwo Y',
     fast: 'Psycho Cut',
@@ -308,7 +307,7 @@ test("finds a Mega's card by its dex number alone", async () => {
   });
 });
 
-// Metagross's silhouette read as a Mega's: the dex number shows no pink cell, and its CP finds it, the panel naming it.
+// Metagross's silhouette read as a Mega's: its dex number shows no pink cell, and the CP finds it, the panel naming it.
 test("finds a card misread as a Mega's by its CP", async () => {
   const screens = [
     'menu-pixel8-selection',
@@ -319,7 +318,7 @@ test("finds a card misread as a Mega's by its CP", async () => {
   const { hands, searches } = phone(screens, fixture('menu-pixel8-held-metagross'));
   const { panel } = await readCard(hands, asleep, [0.185, 0.6], { species: 'Mega Mewtwo Y', cp: 3986 }, DATA);
 
-  expect(searches).toEqual(['150', 'cp3986']);
+  expect(searches).toEqual(['150&cp3986-4086', 'cp3986']);
   expect(panel).toEqual({ species: 'Metagross', fast: 'Shadow Claw', charged: ['Meteor Mash', 'Earthquake'] });
 });
 
@@ -360,7 +359,7 @@ test('reads a pink cell shown with no search in force as found by nothing', asyn
   const { hands, taps, searches } = phone(screens, fixture('menu-pixel8-held-palkia'));
   const { panel } = await readCard(hands, asleep, [0.185, 0.6], { species: 'Mamoswine', cp: 4673 }, DATA);
 
-  expect(searches).toEqual(['473&cp4673']);
+  expect(searches).toEqual(['473&cp4673-4790']);
   expect(panel).toEqual({ species: 'Palkia', fast: 'Dragon Breath', charged: ['Spacial Rend', 'Aqua Tail'] });
   expect(taps, 'the card, the search field and CANCEL, no ⊗').toHaveLength(3);
 });
@@ -373,7 +372,7 @@ test('keeps a silhouette nothing ruled out where the panel names nobody', async 
   const read = misreading((lines) => lines.map((line) => ({ ...line, text: line.text.replace('Water', '') })));
   const { panel } = await readCard(hands, asleep, [0.185, 0.6], { species: 'Palkia', cp: 4673 }, DATA, read);
 
-  expect(searches).toEqual(['484&cp4673']);
+  expect(searches).toEqual(['484&cp4673-4790']);
   expect(panel).toEqual({ species: 'Palkia', fast: 'Dragon Breath', charged: ['Spacial Rend', 'Aqua Tail'] });
 });
 
@@ -394,7 +393,7 @@ test('rules nothing out by a screen unrecognised after the search', async () => 
     image === unrecognised ? (await ocr(image)).filter((line) => !/CANCEL/i.test(line.text)) : panel(image);
   const result = await readCard(hands, asleep, [0.185, 0.6], { species: 'Palkia', cp: 4673 }, DATA, read);
 
-  expect(searches).toEqual(['484&cp4673', 'cp4673']);
+  expect(searches).toEqual(['484&cp4673-4790', 'cp4673']);
   expect(result.panel).toEqual({ species: 'Palkia', fast: 'Dragon Breath', charged: ['Spacial Rend', 'Aqua Tail'] });
 });
 
@@ -416,7 +415,7 @@ test('reads a card the CP alone found among every move, its silhouette ruled out
   );
   const { panel } = await readCard(hands, asleep, [0.185, 0.6], { species: 'Metagross', cp: 3986 }, DATA, read);
 
-  expect(searches).toEqual(['376&cp3986', 'cp3986']);
+  expect(searches).toEqual(['376&cp3986-4086', 'cp3986']);
   expect(panel).toEqual({ species: null, fast: 'Shadow Claw', charged: [] });
 });
 
@@ -432,7 +431,7 @@ test('clears a search that took before one OCR does not see take', async () => {
     (await ocr(image)).filter((line) => image !== unseen || !/evolutionary/i.test(line.text));
   const { why } = await readCard(hands, asleep, [0.185, 0.6], { species: 'Metagross', cp: 3986 }, DATA, read);
 
-  expect(searches).toEqual(['376&cp3986', 'cp3986']);
+  expect(searches).toEqual(['376&cp3986-4086', 'cp3986']);
   expect(why).toBe('the search did not take');
   expect(taps).toHaveLength(5);
 });

@@ -265,7 +265,11 @@ test('goes by the one move on our card until its button’s label is read', asyn
   const { select0, found0 } = masterParty();
   const fought = await fightThen(
     {
-      select0: { frame: fixture('menu-pixel8-selection'), ...select0, search: [{ text: '716&cp4673', to: 'found0' }] },
+      select0: {
+        frame: fixture('menu-pixel8-selection'),
+        ...select0,
+        search: [{ text: '716&cp4673-4790', to: 'found0' }],
+      },
       found0: { frame: fixture('menu-pixel8-search-palkia'), ...found0, hold: { at: SELECTION.first, shows: locked } },
       fight: { frame: alone(13), lasts: { ms: 3000, to: 'next' } },
       next: { frame: alone(26), lasts: { ms: 1500, to: 'filling' } },
