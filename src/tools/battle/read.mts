@@ -173,7 +173,9 @@ export async function readBattle(
   // The names share their band with each side's CP, which `speciesNamed` leaves out of a name. A line holding both CPs
   // runs the sides together, ours first, as in `B Mega MewtwoY CP 7267 A CP 7267 Mega Mewtwo ¥`: the HUD draws our name
   // before our CP and theirs after theirs, so what is read between the CPs is no part of either. Any other line's name
-  // is placed by its centre, and its CP by where that starts in it.
+  // is placed by its centre, and its CP by the CP's own, as such a line can hold both sides too, one CP unread. OCR can
+  // begin the opponent's line in the sky left of the middle, `CP 5987 Mega Garchomp` at 0.45 across, so by where the CP
+  // starts it would be ours.
   for (const line of await read(names.image)) {
     const [cp, theirs] = line.text.matchAll(CP);
 
@@ -188,7 +190,8 @@ export async function readBattle(
     sighting[across(line, names, image) < 0.5 ? 'own' : 'opponent'] ??= speciesNamed(line.text, data);
 
     if (cp) {
-      const at = (names.left + (line.left + (cp.index / line.text.length) * line.width) / names.factor) / image.width;
+      const along = (cp.index + cp[0].length / 2) / line.text.length;
+      const at = (names.left + (line.left + along * line.width) / names.factor) / image.width;
       sighting[at < 0.5 ? 'ownCp' : 'opponentCp'] ??= Number(cp[1]);
     }
   }

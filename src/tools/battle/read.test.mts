@@ -7,7 +7,7 @@ import { afterAll, expect, test } from 'vitest';
 import { ocr, type Line } from '../../core/ocr.mts';
 import type { Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
-import { type Cps, merge, readBanner, readBattle, readGetReady, unseen } from './read.mts';
+import { type Cps, merge, readBanner, readBattle, readGetReady, type Sighting, unseen } from './read.mts';
 import { DATA } from '../../testing/game-master.mts';
 import { fixture, lowered } from './node/test-fixture.mts';
 
@@ -100,6 +100,41 @@ test.each([
 
   expect([sighting.own, sighting.ownCp]).toEqual(own);
   expect([sighting.opponent, sighting.opponentCp]).toEqual(opponent);
+});
+
+// As OCR read them in a GO Battle League run on a Pixel 11 Pro XL, left edge and width of a band twice the screen's
+// width: the line of the opponent's CP begins left of the middle, sky and all, and our own CP is read as none.
+test.each<[string, string, number, [string, number, number][]]>([
+  ['beside its name', 'Mega Garchomp', 5987, [['cP 5987 Mega Garchomp', 324, 366]]],
+  [
+    'in a line of its own',
+    'Sylveon',
+    3470,
+    [
+      ['cp 3470', 322, 196],
+      ['Sylveon', 618, 72],
+    ],
+  ],
+])('gives the opponent a CP that OCR reads from left of the middle, %s', async (_, opponent, opponentCp, theirs) => {
+  const ours: [string, number, number][] = [
+    ['Zaclan', 16, 74],
+    ['€P 5629', 202, 80],
+  ];
+  const lines = [...theirs, ...ours].map(([text, left, width]): Line => ({ text, left, top: 0, width, height: 20 }));
+  const sighting = await readBattle(fixture('battle-pixel11-zacian'), DATA, () => Promise.resolve(lines));
+
+  expect(sighting).toMatchObject({ own: 'Zacian', ownCp: null, opponent, opponentCp });
+});
+
+// A line of both sides with one CP unread, as OCR read them in GO Battle League runs: the line's own centre is left of
+// the middle or on it, whosever the CP is.
+test.each<[string, number, number, Partial<Sighting>]>([
+  ['Mega MewtwoY CP7Z67 | CP 4086', 30, 486, { ownCp: null, opponentCp: 4086 }],
+  ['cP 4107 “yy cr aoe', 204, 312, { ownCp: 4107, opponentCp: null }],
+])('places the one CP read of a line of both sides, %j', async (text, left, width, cps) => {
+  const line: Line = { text, left, top: 0, width, height: 20 };
+
+  expect(await readBattle(fixture('battle-pixel11-zacian'), DATA, () => Promise.resolve([line]))).toMatchObject(cps);
 });
 
 // Mega Mewtwo Y's three buttons, off a Pixel 8 Pro in a GO Battle League run: Focus Blast and Psystrike under the outer
