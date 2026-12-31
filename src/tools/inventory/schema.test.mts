@@ -268,8 +268,8 @@ test('originDetail, the Trainer Battles, the trainer it was traded from and wher
 
 test('an egg Mon short-circuits past the rest of the fields, matching `rowsOf`’s skip', () => {
   // The row converter never reads beyond `isEgg` and `pokemonDisplay` on an egg (see `rowsOf` in `snapshot.mts`), so
-  // the validator matches: PGSharp writes eggs as stripped-down entries (e.g. `phone.test.mts`'s fixture is
-  // `{ id, isEgg: true, pokemonDisplay: null }`), and insisting on the rest would reject real exports.
+  // the validator matches: PGSharp writes eggs as stripped-down entries, as this one is, and insisting on the rest
+  // would reject real exports.
   const bag = sample();
   (bag.pokemons as Bag[])[0] = { id: '5550000000000000002', isEgg: true, pokemonDisplay: null };
   expect(pathFor(bag)).toBeNull();

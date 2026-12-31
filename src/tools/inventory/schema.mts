@@ -223,11 +223,10 @@ const REQUIRED_DISPLAY_FIELDS: Record<RequiredKeys<Display>, Check> = {
 };
 
 /**
- * The required fields of a Mon other than `isEgg` and `pokemonDisplay`. Those two are the guards `rowsOf` checks
- * before reading any other field, so they are checked inside `validateMon` and an egg or null-display Mon
- * short-circuits before this table is walked. Insisting on the rest for such an entry would reject real exports —
- * `phone.test.mts`'s fixture carries an egg as `{ id, isEgg: true, pokemonDisplay: null }`, like PGSharp itself
- * does.
+ * The required fields of a Mon other than `isEgg` and `pokemonDisplay`. Those two are the guards `rowsOf` checks before
+ * reading any other field, so they are checked inside `validateMon` and an egg or null-display Mon short-circuits
+ * before this table is walked. Insisting on the rest for such an entry would reject real exports, PGSharp writing an
+ * egg as `{ id, isEgg: true, pokemonDisplay: null }`.
  */
 const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonDisplay'>, Check> = {
   id: asString,
