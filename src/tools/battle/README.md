@@ -94,7 +94,8 @@ for text and done every few seconds.
     against, and two as long can run both sides into one line, which its two CPs split: ours before the first, theirs
     after the second. A read as near two species, `Mega Mewtwo` without its Y, names neither.
   - **The buttons:** the charged move printed under each one, matched to the moves our species can hold, and a Mega's
-    mega move, above its raised button, to that alone.
+    mega move, above its raised button, to that alone. A line can run on far past the name at one end, so the name goes
+    to the button nearest either end, of those its Pokémon can have.
   - **The banner:** the line a charged move puts up as it lands, `Tyranitar used Crunch!`. This is the only direct view
     of the opponent's moves.
 

@@ -4,7 +4,8 @@
  */
 
 import { afterAll, expect, test } from 'vitest';
-import type { Line } from '../../core/ocr.mts';
+import { ocr, type Line } from '../../core/ocr.mts';
+import type { Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { merge, readBanner, readBattle, readGetReady, unseen } from './read.mts';
 import { DATA } from '../../testing/game-master.mts';
@@ -117,6 +118,28 @@ test.each([
     opponentCp,
     moves: { 0.214: 'Focus Blast', 0.499: 'Future Sight+', 0.783: 'Psystrike' },
   });
+});
+
+// Off a Pixel 11 Pro XL in a GO Battle League run, each with a label whose line OCR begins far to its left. Placed by
+// that end, Psystrike is under the mega move's button, and Behemoth Blade under one only a Mega has, 0.214.
+test.each([
+  ['battle-pixel11-mega-psystrike', 'Mega Mewtwo Y', { 0.214: 'Focus Blast', 0.783: 'Psystrike' }],
+  ['battle-pixel11-zacian', 'Zacian', { 0.31: 'Behemoth Blade', 0.69: 'Close Combat' }],
+])('%s: reads the labels of %s under their own buttons', async (name, own, moves) => {
+  const sighting = await read(name);
+
+  expect(sighting.own).toBe(own);
+  expect(sighting.moves).toMatchObject(moves);
+});
+
+// As OCR read our Mega's name in 5 of 86 recorded battles, a streak of light crossing the start of it.
+test('reads the labels under a Mega’s buttons with its name read as its base form’s', async () => {
+  const misread = async (image: Image) =>
+    (await ocr(image)).map((line) => ({ ...line, text: line.text.replace(/Mega (?=Mewtwo)/g, '') }));
+  const { own, moves } = await readBattle(fixture('battle-pixel8-mega-mewtwo-y'), DATA, misread);
+
+  expect(own).toBe('Mewtwo');
+  expect(Object.fromEntries(moves)).toEqual({ 0.214: 'Focus Blast', 0.783: 'Psystrike' });
 });
 
 test('a frame with no labels reads none, rather than reading its artwork as moves', async () => {
