@@ -357,6 +357,15 @@ test('but a pixel lost after a larger hit is not taken for another', () => {
   expect(energy.estimate(DRAGONITES)).toStrictEqual({ energy: 36, fast: 'Dragon Tail', gain: 12 });
 });
 
+test('and one the bar came back from is taken off the hit it was added to', () => {
+  const energy = new Watched(DATA);
+
+  // Two Dragon Tails of 8 pixels, the bar reading one lower for a while after the first.
+  [100, 92, 91, 92, 84].forEach((pixels, i) => rest(energy, i * 300, pixels / FILL, DRAGONITES));
+
+  expect(energy.step).toBeCloseTo(8 / FILL, 6);
+});
+
 test('nor is a pixel lost before any larger hit', () => {
   const energy = new Watched(DATA);
 

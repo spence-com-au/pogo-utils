@@ -120,9 +120,10 @@ class Steps {
 
   /**
    * For each drop counted since the last pause, the reading it was measured from and what had been counted before it,
-   * the clean steps as they were: what taking it back restores.
+   * the clean steps as they were: what taking it back restores. And where the drop was a clean step, or part of one,
+   * when the bar was last read before that hit.
    */
-  #before: { low: number; at: number; lost: number; steps: readonly number[] }[] = [];
+  #before: { low: number; at: number; lost: number; steps: readonly number[]; hitAt: number | undefined }[] = [];
 
   /** Whether the bar is yet to hold for `SETTLE_MS` since a pause, its drops until then no fast move's. */
   #settling = false;
@@ -200,22 +201,29 @@ class Steps {
       const last = this.#before.at(-1);
       const low = last ? this.#low : from;
 
-      this.#before.push({ low, at: this.#at, lost: this.lost, steps: this.steps });
+      const step = from - landing.high;
+      const previous = (this.steps.at(-1) ?? 0) - (from - low);
+      const clean = landing.since - this.#at < CLEAN_MS;
+      const hitAt = last?.hitAt;
+
+      // A pixel lost within a turn of a larger clean step is part of that hit, as no fast move lands twice in a turn.
+      const late = hitAt !== undefined && landing.since - hitAt < TURN_MS && isLarger(previous) && !isLarger(step);
+
+      this.#before.push({
+        low,
+        at: this.#at,
+        lost: this.lost,
+        steps: this.steps,
+        hitAt: late ? hitAt : clean ? this.#at : undefined,
+      });
       this.lost += low - landing.high;
 
-      if (last && this.steps.length > last.steps.length) {
-        this.steps = this.steps.with(-1, (this.steps.at(-1) ?? 0) - (from - low));
+      if (hitAt !== undefined) {
+        this.steps = this.steps.with(-1, late ? previous + step : previous);
       }
 
-      if (landing.since - this.#at < CLEAN_MS) {
-        const step = from - landing.high;
-        const previous = last && this.steps.length > last.steps.length ? (this.steps.at(-1) ?? 0) : 0;
-
-        // A pixel lost within a turn of a larger clean step is part of that hit, as no fast move lands twice in a turn.
-        this.steps =
-          last && landing.since - last.at < TURN_MS && isLarger(previous) && !isLarger(step)
-            ? this.steps.with(-1, previous + step)
-            : [...this.steps, step];
+      if (clean && !late) {
+        this.steps = [...this.steps, step];
       }
 
       this.#low = landing.high;
@@ -278,7 +286,7 @@ class Steps {
    * first larger hit.
    *
    * `lost` keeps the pixels left out here, some of them being hits: without them the count fell short of what the move
-   * cost at 74 or more of 136 throws in those battles, rather than 65.
+   * cost at 73 or more of 136 throws in those battles, rather than 66.
    */
   get step(): number | undefined {
     // One corrected to nothing in `read`, the bar having come back up before the next hit, was no hit.
