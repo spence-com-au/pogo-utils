@@ -708,9 +708,10 @@ the same CP and typing with no label read, the switch is taken to have gone thro
 ### Banking energy
 
 A Pokémon keeps its energy on the bench, so a charged move lit as it switches out is still lit when it comes back in.
-The bot can't read energy, but a lit button proves it, so each switch of ours records the moves lit as it left. In 4 of
-the 11 GO Battle League battles the user recorded (10 won), a Pokémon switched out with a move ready and threw it on
-coming back, about seven times in all, taking a shield or a knockout each time.
+Each switch of ours records the moves lit as it left, and those are what is banked. [Our energy](#our-energy) can't
+stand in for them: it can read as a move's cost just before the button lights, and it isn't known for a card whose fast
+move wasn't read. In 4 of the 11 GO Battle League battles the user recorded (10 won), a Pokémon switched out with a move
+ready and threw it on coming back, about seven times in all, taking a shield or a knockout each time.
 
 - **Escaping with it.** While the opponent switched in stays out, its switch timer spent, a Pokémon of ours it threatens
   that has a move lit and no [counter](#when-the-opponent-switches) being switched to switches to one safe from all of
