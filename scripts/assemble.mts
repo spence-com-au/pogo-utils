@@ -51,9 +51,9 @@ const { pages, manifests, checked, named, missing } = scanReferences(DIST);
  * Either regex matching nothing leaves `missing` empty and passes a build having verified no reference at all, the
  * only trace a `0` in the summary line. So assert each scan found something, as `bundle.mts` does for its own.
  */
-if (checked === 0 || manifests.length === 0) {
+if (checked === 0 || manifests.size === 0) {
   throw new Error(
-    `${checked} reference(s) and ${manifests.length} manifest link(s) across ${pages.length} page(s): ` +
+    `${checked} reference(s) and ${manifests.size} manifest link(s) across ${pages.length} page(s): ` +
       'the markup is not the shape the scans expect.',
   );
 }
@@ -73,5 +73,5 @@ if (orphaned.length > 0) {
 
 console.log(`${copied} path(s) copied into ${DIST}/ beside what the rest of the build wrote.`);
 console.log(
-  `${checked} local reference(s) across ${pages.length} page(s) and ${manifests.length} manifest(s) resolve inside it.`,
+  `${checked} local reference(s) across ${pages.length} page(s) and ${manifests.size} manifest(s) resolve inside it.`,
 );

@@ -195,7 +195,9 @@ export type References = {
   pages: string[];
   checked: number;
   missing: string[];
-  manifests: string[];
+
+  /** Deduplicated, so a manifest more than one page links is read once and an icon missing from it reported once. */
+  manifests: Set<string>;
 
   /** Every path in the artifact something named, which is the half the stylesheet check reads. */
   named: Set<string>;
@@ -207,7 +209,7 @@ export type References = {
  * rather than the originals also checks the copying itself.
  */
 export function scanReferences(dist: string): References {
-  const found: References = { pages: [], manifests: [], checked: 0, named: new Set(), missing: [] };
+  const found: References = { pages: [], manifests: new Set(), checked: 0, named: new Set(), missing: [] };
 
   // Records `ref` unless it names a file in the artifact.
   const mustResolve = (from: string, ref: string) => {
@@ -234,7 +236,9 @@ export function scanReferences(dist: string): References {
       mustResolve(page, ref);
     }
 
-    found.manifests.push(...manifestLinks(markup));
+    for (const href of manifestLinks(markup)) {
+      found.manifests.add(href);
+    }
   }
 
   /*
