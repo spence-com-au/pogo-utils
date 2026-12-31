@@ -1,8 +1,8 @@
 /**
  * What the battle loop in `run.mts` drives the phone through rather than `adb`, so that a test can stand a scripted
- * phone in for a real one and a page one over WebUSB, and the one way both build it out of what reaches the phone. On
- * its own so that the page's, in `src/battle/phone.ts`, is held to it without reaching every module the loop does, some
- * of them still Node's.
+ * phone in for a real one and a page one over WebUSB. And `phoneOf`, the one way `scripts/battle.mts` and the page's
+ * `src/battle/phone.ts` build it out of what reaches the phone. On its own since the loop is handed a phone and never
+ * builds one, so `phoneOf` is tested without it.
  */
 
 import { replaceSearch, type Device } from '../../core/adb.mts';
