@@ -80,7 +80,7 @@ function readSpecies(): { first: ReadonlyMap<number, string>; split: number[] } 
    * a number to keep in step with the dex.
    */
   const declarations = (source.match(/: \(species\) =>/g) ?? []).length;
-  const builders = chunks.filter((chunk, at) => at % 2 === 1 && /addForms?\(|withForm\(/.test(chunk)).length;
+  const builders = chunks.filter((chunk, at) => at % 2 === 1 && /addForms?\(/.test(chunk)).length;
 
   if (declarations === 0 || dexes.length !== declarations || first.size !== builders) {
     throw new Error(
