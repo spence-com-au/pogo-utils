@@ -153,7 +153,7 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
     return;
   }
 
-  const { done: read, at } = battle.sighting;
+  const { done: read, at, left } = battle.sighting;
   battle.sighting = undefined;
 
   if ('error' in read) {
@@ -208,7 +208,9 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
     }
 
     if (before !== null) {
-      const gone = battle.theirNamedGone;
+      // By the count on the frame read: a Poké Ball gone grey while the read was under way is a faint of the one it
+      // names, not of the one before.
+      const gone = left !== null && battle.leftAtName !== null && left < battle.leftAtName;
 
       log(
         gone ? `${before} fainted; sent in ${battle.seen.opponent}` : `switched to ${battle.seen.opponent}`,
@@ -219,7 +221,7 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
       battle.bench.newcomer(at, !gone);
     }
 
-    battle.leftAtName = battle.left.opponent;
+    battle.leftAtName = left;
     battle.departed = null;
   }
 }
@@ -263,7 +265,7 @@ export function beginRead(
 
   // After one that could not wait for the HUD to have faded in, the next begins as soon as it has.
   battle.readAt = at < fadedAt ? fadedAt - READ_MS : at;
-  battle.sighting = { at, from: battle.seen };
+  battle.sighting = { at, left: battle.left.opponent, from: battle.seen };
 
   // Only a species the HUD has named narrows the labels: the party's guess at a nicknamed one is what the labels
   // correct, through `activeOf`, and narrowed to it they could never show it wrong.

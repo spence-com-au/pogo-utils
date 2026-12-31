@@ -59,8 +59,8 @@ export class Battle {
   anchored = true;
 
   // How many Pokémon each side has left as the HUD's Poké Balls last showed it, never more than the last count, a faint
-  // being for good; null until read. `leftAtName` is the opponent's count when its name was first read, which a lower
-  // count when the name changes says it fainted rather than switched out.
+  // being for good; null until read. `leftAtName` is the opponent's count on the frame its name was first read off,
+  // which a lower count on the frame naming another says it fainted rather than switched out.
   left: { own: number | null; opponent: number | null } = { own: null, opponent: null };
   leftAtName: number | null = null;
 
@@ -118,10 +118,11 @@ export class Battle {
   // fainted.
   faintAt = -Infinity;
 
-  // The battle's names, CPs, move labels and types being read, if they are: off the frame of `at`, and onto the `seen`
-  // it began from. Begun before `seen` was cleared, for a newcomer of theirs or a faint or a switch of ours, it is of
-  // the Pokémon before, and is never merged: its name or CP would stand for the one sent in.
-  sighting: (Reading<Sighting> & { at: number; from: Sighting }) | undefined;
+  // The battle's names, CPs, move labels and types being read, if they are: off the frame of `at`, with the opponent's
+  // count then left, and onto the `seen` it began from. Begun before `seen` was cleared, for a newcomer of theirs or a
+  // faint or a switch of ours, it is of the Pokémon before, and is never merged: its name or CP would stand for the one
+  // sent in.
+  sighting: (Reading<Sighting> & { at: number; left: number | null; from: Sighting }) | undefined;
 
   // The charged moves each opponent has been seen to use this battle, by species, off the banner after each throw; and
   // until when the banner is looked for, when it last was, and whether a read of it is under way.
