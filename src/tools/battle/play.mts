@@ -13,7 +13,7 @@
  * through.
  */
 
-import { around, BOTTOM, place, type Area, type Point, type Size } from './layout.mts';
+import { around, BOTTOM, place, type Area, type Point, type Size } from '../../core/layout.mts';
 import { FINGER } from './menus.mts';
 import { reachable, type Bubble } from './minigame.mts';
 import { type FrameKind } from './recognise.mts';

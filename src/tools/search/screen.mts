@@ -5,9 +5,10 @@
  */
 
 import { GAME_PACKAGE, type Device } from '../../core/adb.mts';
+import { BOTTOM, place, type Point } from '../../core/layout.mts';
+import { MAP_BALL, menuLabel } from '../../core/main-menu.mts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { crop, difference, luminance, median, rgb, type Image } from '../../core/png.mts';
-import { BOTTOM, place, type Point } from '../battle/layout.mts';
 import { settled } from './settled.mts';
 
 /**
@@ -101,14 +102,8 @@ async function laterOn(image: Image): Promise<Point | undefined> {
   return [left * 2, top * 2];
 }
 
-/**
- * The POKÉDEX button's label, which the main menu is known by: OCR reads no POKÉMON off it on the Pixel 8 Pro's
- * `fixtures/menu.png`, where it reads POKÉDEX. As a line of its own, since the map can hold the word too.
- */
-export const menuLabel = (lines: readonly Line[]) => findLine(lines, /^pokedex$/);
-
-/** The Poké Ball on the map that opens the main menu, near its top: across, and widths from the foot of the screen. */
-const MAIN_MENU: Point = [0.5, -0.19];
+/** Where the map's Poké Ball is tapped to open the main menu, near its top, as `MAP_BALL` has its middle. */
+const MAIN_MENU: Point = [MAP_BALL[0], MAP_BALL[1] - 0.0464];
 
 /**
  * The patch of the screen the main menu's Poké Ball is drawn in, as fractions of the screen from where `MAIN_MENU` taps

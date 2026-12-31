@@ -12,8 +12,8 @@
  */
 
 import { GAME_PACKAGE } from '../../core/adb.mts';
+import { tall, type Area, type Box, type Point, type Size } from '../../core/layout.mts';
 import { areas as healthAreas } from './health.mts';
-import { tall, type Area, type Box, type Point, type Size } from './layout.mts';
 import { FINGER, areas as menuAreas } from './menus.mts';
 import { areas as partyAreas } from './party.mts';
 import { areas as playAreas } from './play.mts';

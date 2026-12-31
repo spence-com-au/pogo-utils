@@ -15,6 +15,7 @@
  */
 
 import { type CostumeIcon, type Form } from '../core/game-master.mts';
+import type { PvPokeSpecies } from '../core/pvpoke.mts';
 import { ordinaryIcon } from './pogo-assets.ts';
 import type Pokemon from './pokemon.ts';
 import { regionOf, VARIANT_REGIONS } from './regions.ts';
@@ -32,13 +33,7 @@ export interface Availability {
 }
 
 /** As much of an entry in PvPoke's game master as is read. */
-export interface PvPokeEntry {
-  dex: number;
-  released: boolean;
-
-  /** Holds a regional variant's region, as `hisuian`. */
-  tags?: readonly string[];
-}
+export type PvPokeEntry = Pick<PvPokeSpecies, 'dex' | 'released' | 'tags'>;
 
 /** As much of a shiny on Leek Duck's checklist as is read. */
 export interface ChecklistShiny {

@@ -13,7 +13,7 @@ import type { GameData } from '../core/game-master.mts';
 import { isFocusLost, pressOnce } from '../focus.js';
 import { LOCALE } from '../locale.js';
 import { usePicture } from '../picture.js';
-import { CATEGORIES, HUNTS, tileNumber, type Entry, type HuntId } from '../pokedex/entries.js';
+import { CATEGORIES, HUNTS, tileNumber, type Entry } from '../pokedex/entries.js';
 import {
   costumesOf,
   formsOf,
@@ -24,7 +24,7 @@ import {
   type Gender,
 } from '../pokedex/entry-tiles.js';
 import type { Icons } from '../pokedex/icons.js';
-import { missingOf, type Marks } from '../pokedex/marks.js';
+import { missingOf, type MarkList, type Marks } from '../pokedex/marks.js';
 import { ownedForms, type OwnedForms } from '../pokedex/owned.js';
 import { sprites } from '../pokedex/pictures.js';
 import type { Mode } from '../pokedex/state.js';
@@ -43,10 +43,11 @@ const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
 
 const GENDER_WORDS: Readonly<Record<Gender, string>> = { male: 'Male', female: 'Female' };
 
-/** Why the switch changes nothing for a tile that is no Pokédex slot. */
-const FILLED = {
+/** Why the switch changes nothing for a tile that takes no mark. */
+const UNMARKED = {
   plain: 'Every species in Pokémon GO counts as registered.',
-  held: `This tile fills in by itself once ${PGSTATS} has one.`,
+  costume: `This costume is here because ${PGSTATS} has one.`,
+  costumeShiny: `This tile fills in by itself once ${PGSTATS} has one.`,
 } as const;
 
 /**
@@ -263,7 +264,7 @@ export function PokedexEntry({
   madeUp: boolean;
   marks: Marks;
   exportMarks: Marks;
-  onMark: (hunt: HuntId, key: string) => void;
+  onMark: (list: MarkList, key: string) => void;
   refusal: string;
   onSay: (words: string) => void;
   step: (by: number) => void;
@@ -335,24 +336,29 @@ export function PokedexEntry({
   const gender = form.genders?.find((one) => one === picked.gender) ?? form.genders?.[0] ?? null;
   const costumes = costumesOf({ entry, form, gender, data, rows, pictureOf });
   const costume = costumes.find(({ title }) => title === picked.costume);
-  const tiles = costume?.tiles ?? tilesOf({ entry, form, gender, data, marks, rows });
+  const tiles = costume?.tiles ?? tilesOf({ entry, form, gender, data, marks });
   const wanted = picked.tile ?? (mode === 'pokemon' ? PLAIN : mode);
   const tile = tiles.find(({ id }) => id === wanted) ?? tiles[0];
   const picture = tile?.picture ?? form.picture(false, gender);
   const golden = tile?.shiny ?? false;
 
   const shownTypes = form.types.length > 0 ? form.types : types;
-  const slots = HUNTS.flatMap(({ id }) => entry.slots[id].map(({ key }) => ({ hunt: id, key })));
+
+  // Of every form, not only the one picked, so that the count is the species'.
+  const markable = forms
+    .flatMap((one) => tilesOf({ entry, form: one, gender, data, marks }))
+    .filter(({ mark }) => mark !== null);
+
   const mine = rows?.filter(({ dex }) => dex === entry.dex).length;
 
   const counts = [
     ...(mine === undefined ? [] : [{ name: madeUp ? 'Demo' : 'Yours', value: mine.toLocaleString(LOCALE) }]),
-    ...(slots.length === 0
+    ...(markable.length === 0
       ? []
       : [
           {
             name: 'Registered',
-            value: `${slots.filter(({ hunt, key }) => marks[hunt].has(key)).length} / ${slots.length}`,
+            value: `${markable.filter(({ registered }) => registered).length} / ${markable.length}`,
           },
         ]),
   ];
@@ -487,12 +493,12 @@ export function PokedexEntry({
                 class="switch"
                 role="switch"
                 aria-checked={tile.registered}
-                aria-disabled={tile.slot === null || exportMarks[tile.slot.hunt].has(tile.slot.key)}
+                aria-disabled={tile.mark === null || exportMarks[tile.mark.list].has(tile.mark.key)}
                 onClick={() => {
-                  if (tile.slot === null) {
-                    onSay(tile.id === PLAIN && costume === undefined ? FILLED.plain : FILLED.held);
+                  if (tile.mark === null) {
+                    onSay(UNMARKED[costume === undefined ? 'plain' : tile.shiny ? 'costumeShiny' : 'costume']);
                   } else {
-                    onMark(tile.slot.hunt, tile.slot.key);
+                    onMark(tile.mark.list, tile.mark.key);
                   }
                 }}
               >

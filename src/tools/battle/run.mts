@@ -6,10 +6,10 @@
  */
 
 import { type GameData } from '../../core/game-master.mts';
+import { BOTTOM, place } from '../../core/layout.mts';
 import { type Colour, type Image } from '../../core/png.mts';
 import { type Mode, type Outcome } from './menus.mts';
 import { type Icon } from './party.mts';
-import { BOTTOM, place } from './layout.mts';
 import { SWITCH_CARDS, type Action } from './play.mts';
 import { bubbleSwipes, typeColour } from './minigame.mts';
 import { readHealth } from './health.mts';

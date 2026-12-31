@@ -682,18 +682,19 @@ missing, not that nothing matched.
 
 Picking a tile opens the species' **Pokédex entry** ([`src/pages/pokedex-entry.tsx`](src/pages/pokedex-entry.tsx)),
 which is laid out as the game's: the picture on the sky, the number and the name, a row of the species' forms, its
-genders and types, and a switch saying **Registered** or **Missing**. Under **Caught** is a tile for each thing there is
-to register: the plain one, Shiny, 100%, Lucky, XXL, XXS, each Mega, G-Max, Shadow and Purified, then a tile for each
-costume the reader has. One not registered is a silhouette. Picking a tile draws it large and has the switch be about
-it, and picking the shiny turns the entry gold. A form after the first has its plain and shiny tiles alone, as in the
-game. So does a costume while it is picked, less the shiny where that is not out, and picking the form again takes it
-off. An entry opens on the tile of the mode it was opened from. Under **Info** is what the game does not say: whether
-the species is in the game, has a shiny and spawns in the wild, and the same for each of its forms. Both end in a link
-into the **Search** page, for the species or its family.
+genders and types, a switch saying **Registered** or **Missing**, and how many of the tiles that take a Pokédex mark are
+registered, over all its forms. Under **Caught** is a tile for each thing there is to register: the plain one, Shiny,
+100%, Lucky, XXL, XXS, each Mega, G-Max, Shadow and Purified, then a tile for each costume the reader has. One not
+registered is a silhouette. Picking a tile draws it large and has the switch be about it, and picking the shiny turns
+the entry gold. A form after the first has its plain and shiny tiles alone, as in the game. So does a costume while it
+is picked, less the shiny where that is not out, and picking the form again takes it off. An entry opens on the tile of
+the mode it was opened from. Under **Info** is what the game does not say: whether the species is in the game, has a
+shiny and spawns in the wild, and the same for each of its forms. Both end in a link into the **Search** page, for the
+species or its family.
 
 [`src/pokedex/entry-tiles.ts`](src/pokedex/entry-tiles.ts) works the tiles out from the dex, the bundled game data and
-the Pokédex marks. Lucky, Mega, G-Max, Shadow, Purified and costume tiles have no mark to make, so they fill in from the
-export alone and empty again once the Pokémon is gone.
+the Pokédex marks. The plain tile takes no mark, being registered for every species in the game, nor do a costume's,
+which are there only while the export holds one. Its shiny fills in once the export holds that too.
 
 The arrows step through the species the filters left, and the address carries the mode, the filters and the open
 species. A tile on the grid is a link to that address, so it opens in a new tab as any link does, except while a press
@@ -705,17 +706,18 @@ mark off. A tile marked on a grid of the missing ones keeps its place until **Do
 so the next press lands on the tile it was meant for. A shiny is marked a form at a time, so in the Shiny dex a species
 with several opens on its entry rather than guess at one, and its tile says how many of them are marked, as `1/2`, while
 marking or with **Missing shiny** on. The other three are marked for the species whole, as the game registers them:
-Alolan Meowth's entry has a SHINY tile and no other. What is not in the game, a shiny that is not out included, cannot
-be marked and is never missing.
+Alolan Meowth's entry has a SHINY tile and no other. So are Lucky, Mega, G-Max, Shadow and Purified, each with its
+tile's switch alone, and no feed filter watches for those. What is not in the game, a shiny that is not out included,
+cannot be marked and is never missing.
 
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
-[`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS and 100% in it. It takes no mark off, since a
-Pokémon stays registered once it is transferred. Nor can the reader take one of these off by hand, even where they had
-marked the slot before the export did: a press on it says that it came from the export. The demo phone marks nothing,
-being nobody's account. A shiny marks nothing where the export does not settle its form, as an Unown with its letter
-unset could be any of them. **Forget** in 📱's panel leaves the marks, and says so, with a box to tick that takes them
-off too, for an export that was somebody else's. It takes off every mark the forgotten Pokémon stand for, one made by
-hand among them, and it is offered only once those Pokémon have been read.
+[`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS, 100%, Lucky, Mega, G-Max, Shadow and Purified
+in it. It takes no mark off, since a Pokémon stays registered once it is transferred. Nor can the reader take one of
+these off by hand, even where they had marked it before the export did: a press on it says that it came from the export.
+The demo phone marks nothing, being nobody's account. A shiny marks nothing where the export does not settle its form,
+as an Unown with its letter unset could be any of them. **Forget** in 📱's panel leaves the marks, and says so, with a
+box to tick that takes them off too, for an export that was somebody else's. It takes off every mark the forgotten
+Pokémon stand for, one made by hand among them, and it is offered only once those Pokémon have been read.
 
 The round **PGSharp** button opens the **PGSharp filters** sheet, which lists every feed filter with how many species it
 watches and a switch for whether it goes in the [PGSharp backup](#import-into-pgsharp). Four are built in, one a hunt.
@@ -1051,11 +1053,11 @@ about a third of the CPU a `tesseract` started afresh spends loading its model. 
 colour samples alone, cheap enough for every frame; [`src/tools/battle/menus.mts`](src/tools/battle/menus.mts) reads the
 screens between battles off full screenshots. No phone's shape is the reference: a position down the screen is written
 as where the game pins the piece — the top edge, the foot, or a fraction of the height between — and how many of the
-screen's widths it sits from there, a number every phone agrees on, as
-[`src/tools/battle/layout.mts`](src/tools/battle/layout.mts) explains. The top of a battle is drawn lower on some phones
-than others, so what is up there is measured from the names, wherever they are. A position added needs its anchor too,
-measured on both the Pixel 8 Pro's fixtures and the Pixel 4 XL's, which the tests read alike. `pnpm battle record` saves
-what the recognisers are tuned against, at the phone's own shape:
+screen's widths it sits from there, a number every phone agrees on, as [`src/core/layout.mts`](src/core/layout.mts)
+explains. The top of a battle is drawn lower on some phones than others, so what is up there is measured from the names,
+wherever they are. A position added needs its anchor too, measured on both the Pixel 8 Pro's fixtures and the Pixel 4
+XL's, which the tests read alike. `pnpm battle record` saves what the recognisers are tuned against, at the phone's own
+shape:
 
 ```sh
 pnpm battle record --seconds 60 battle.h264

@@ -18,12 +18,13 @@
 
 import { GAME_PACKAGE, KEY, typeable, type Device } from '../../core/adb.mts';
 import { said } from '../../errors.ts';
+import { BOTTOM, down, place, type Point, type Size } from '../../core/layout.mts';
+import { menuLabel } from '../../core/main-menu.mts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { chroma, rgb, type Image } from '../../core/png.mts';
-import { BOTTOM, down, place, type Point, type Size } from '../battle/layout.mts';
 import { fitName } from './fit-name.mts';
 import { MOST_FAVOURITES } from './most-favourites.mts';
-import { menuLabel, toFront, towardsMenu } from './screen.mts';
+import { toFront, towardsMenu } from './screen.mts';
 import { settled } from './settled.mts';
 import { Unnamed } from './unnamed.mts';
 

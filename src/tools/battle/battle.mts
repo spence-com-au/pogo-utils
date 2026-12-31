@@ -5,11 +5,11 @@
 
 import { type GameData } from '../../core/game-master.mts';
 import { Bench } from './bench.mts';
+import type { Point, Size } from '../../core/layout.mts';
 import { type Colour } from '../../core/png.mts';
 import { NO_STAGE_PAIR, NO_STAGES, type StagePair } from './damage.mts';
 import { Energy, Hits, OurEnergy, type Hold, type Matchup } from './energy.mts';
 import { Steady } from './health.mts';
-import { type Point, type Size } from './layout.mts';
 import { type Meta } from './meta.mts';
 import { type Card } from './party.mts';
 import { Player } from './play.mts';

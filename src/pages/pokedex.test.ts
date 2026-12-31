@@ -10,13 +10,14 @@ import { PokedexEntry } from './pokedex-entry.js';
 import PokedexPage from './pokedex.js';
 import { inventoryStore } from '../inventory-store.js';
 import { ENTRIES, ENTRY_BY_DEX, HUNTS, type Entry } from '../pokedex/entries.js';
-import { EXPORT_MARK_KEYS, MARK_KEYS, type Marks } from '../pokedex/marks.js';
+import { EXPORT_MARK_KEYS, MARK_KEYS } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import { readFragment } from '../router.js';
 import { UNSAVED } from '../stored-list.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { marksOf } from '../testing/marks.js';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
@@ -56,6 +57,7 @@ const answers = (dialog: Element) =>
 
 test('an entry has a tile for each thing there is to register, and says which are not', () => {
   localStorage.setItem(MARK_KEYS.xxl, JSON.stringify(['25', '52']));
+  localStorage.setItem(MARK_KEYS.tiles, JSON.stringify(['52/lucky']));
 
   expect(picks(entry('n=25'), 'case')).toEqual([
     'Normal*',
@@ -65,10 +67,10 @@ test('an entry has a tile for each thing there is to register, and says which ar
     'XXL',
     'XXS, not registered',
   ]);
-  expect(answers(entry('n=25'))).toEqual(['Registered: 1 / 4']);
+  expect(answers(entry('n=25'))).toEqual(['Registered: 1 / 5']);
 
   // A shiny is one for each form.
-  expect(answers(entry('n=52'))).toEqual(['Registered: 1 / 6']);
+  expect(answers(entry('n=52'))).toEqual(['Registered: 2 / 7']);
 
   // Terapagos, which is not in the game.
   expect(picks(entry('n=1024'), 'case')).toEqual([]);
@@ -121,7 +123,39 @@ test('the switch of an entry marks the tile picked, of the form picked', () => {
   expect(switchOf(dialog)).toMatchObject({ says: 'Shiny Missing', on: false });
 });
 
-test('the switch of a tile that is not marked by hand says why, until another is picked', () => {
+test('the switch marks a tile that is no hunt’s, which the export’s mark then keeps on', () => {
+  const luckyOf = (query: string) => {
+    const opened = entry(query);
+
+    press([...opened.getElementsByTagName('button')].find((one) => one.textContent.startsWith('Lucky')) as Element);
+
+    return opened;
+  };
+
+  const dialog = luckyOf('n=1');
+
+  expect(switchOf(dialog)).toMatchObject({ says: 'Lucky Missing', on: false });
+  expect(switchOf(dialog).one.getAttribute('aria-disabled')).toBe('false');
+
+  press(switchOf(dialog).one);
+  expect(switchOf(dialog)).toMatchObject({ says: 'Lucky Registered', on: true });
+  expect(localStorage.getItem(MARK_KEYS.tiles)).toBe(JSON.stringify(['1/lucky']));
+
+  press(switchOf(dialog).one);
+  expect(switchOf(dialog)).toMatchObject({ says: 'Lucky Missing', on: false });
+  expect(textOf(dialog, 'refusal')).toBe('');
+
+  localStorage.setItem(EXPORT_MARK_KEYS.tiles, JSON.stringify(['4/lucky']));
+
+  const held = luckyOf('n=4');
+
+  expect(switchOf(held).one.getAttribute('aria-disabled')).toBe('true');
+  press(switchOf(held).one);
+  expect(switchOf(held)).toMatchObject({ says: 'Lucky Registered', on: true });
+  expect(textOf(held, 'refusal')).toBe('This one came from PGSStats.json, so it stays marked.');
+});
+
+test('the switch of a tile that takes no mark says why, until another is picked', () => {
   const dialog = entry('n=6');
   const pick = (words: string) =>
     press([...dialog.getElementsByTagName('button')].find((one) => one.textContent.startsWith(words)) as Element);
@@ -130,12 +164,6 @@ test('the switch of a tile that is not marked by hand says why, until another is
   press(switchOf(dialog).one);
   expect(textOf(dialog, 'refusal')).toBe('Every species in Pokémon GO counts as registered.');
 
-  pick('Lucky');
-  expect(textOf(dialog, 'refusal')).toBe('');
-  expect(switchOf(dialog).one.getAttribute('aria-disabled')).toBe('true');
-  press(switchOf(dialog).one);
-  expect(textOf(dialog, 'refusal')).toBe('This tile fills in by itself once PGSStats.json has one.');
-
   pick('XXS');
   expect(textOf(dialog, 'refusal')).toBe('');
   expect(switchOf(dialog).one.getAttribute('aria-disabled')).toBe('false');
@@ -143,7 +171,6 @@ test('the switch of a tile that is not marked by hand says why, until another is
 
 test('a costume picked has a plain and a shiny tile in place of its form’s, until the form is picked', () => {
   const pikachu = { ...(ROWS[0] as Row), dex: 25, species: 'Pikachu', form: null, max: null, shiny: false };
-  const marks = Object.fromEntries(HUNTS.map(({ id }) => [id, new Set()])) as unknown as Marks;
   const said: string[] = [];
   const dialog = drawn(
     h(PokedexEntry, {
@@ -157,8 +184,8 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
         { ...pikachu, costume: ['Doctor'], caught: 2 },
       ],
       madeUp: false,
-      marks,
-      exportMarks: marks,
+      marks: marksOf(),
+      exportMarks: marksOf(),
       onMark: () => said.push('marked'),
       refusal: '',
       onSay: (words) => said.push(words),
@@ -183,9 +210,10 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
   pick('Shiny, not registered');
   expect(switchOf(dialog)).toMatchObject({ says: 'Shiny Missing', on: false });
   press(switchOf(dialog).one);
-  expect(said.filter((words) => words !== '')).toEqual(
-    Array(2).fill('This tile fills in by itself once PGSStats.json has one.'),
-  );
+  expect(said.filter((words) => words !== '')).toEqual([
+    'This costume is here because PGSStats.json has one.',
+    'This tile fills in by itself once PGSStats.json has one.',
+  ]);
 
   // Whose shiny is not out.
   pick('Doctor');

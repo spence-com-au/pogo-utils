@@ -6,9 +6,9 @@
 
 import { setTimeout } from 'node:timers/promises';
 import { afterAll, expect, test } from 'vitest';
+import type { Point } from '../../core/layout.mts';
 import { type Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
-import { type Point } from './layout.mts';
 import { MENU_AFTER_MS, MenuReader, type Read } from './menu-reader.mts';
 import { type Menu, type Mode } from './menus.mts';
 import { cardAt } from './party.mts';

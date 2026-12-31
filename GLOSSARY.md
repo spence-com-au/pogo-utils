@@ -292,8 +292,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Entry form:** One in the row under the name in a Pokédex entry: the species itself, a regional variant or a form it
   is declared as. One the species takes only in battle, such as Minior's Meteor Form, is in a row of its own.
 - **Entry tile:** One thing a Pokédex entry says is registered or not, such as Shiny, Lucky or a costume. The **plain
-  tile** is the first, for the species, form or costume with nothing special about it. One that is a Pokédex slot takes
-  a Pokédex mark, and the rest fill in from the export. Not a tile on the Pokédex grid, which is a species.
+  tile** is the first, for the species, form or costume with nothing special about it. Each takes a Pokédex mark but the
+  plain tile, which is always registered, and a costume's two, which are there only while the export holds the costume.
+  Not a tile on the Pokédex grid, which is a species.
 - **Unknown costume:** One the export gives by a number the bundled game data does not have yet. A new costume that it
   gives as a form is an unknown form.
 - **Unknown form:** One the bundled game data does not know yet, most often a new costume that the export gives as a
@@ -313,9 +314,10 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
 - **Pokédex entry:** A species' page in the Pokédex, opened from its tile on the grid. Not an entry on the Map.
-- **Pokédex mark:** Says that a Pokédex slot is registered, and is kept in the browser. **Marking** is making Pokédex
-  marks by hand. An **export mark** is one that reading the export makes for what is held, whether or not the slot was
-  marked by hand first. The reader cannot take it off by hand, though forgetting the export can.
+- **Pokédex mark:** Says that a Pokédex slot, or an entry tile that is not one, such as Lucky, is registered, and is
+  kept in the browser. **Marking** is making Pokédex marks by hand. An **export mark** is one that reading the export
+  makes for what is held, whether or not it was marked by hand first. The reader cannot take it off by hand, though
+  forgetting the export can.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
 - **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
   what is in the game is one.
@@ -323,7 +325,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   `src/organise/raid-attackers.ts`. A Shadow is listed as such, and a Mega not at all.
 - **Region:** A generation's region (Kanto, Johto, …).
 - **Regional variant:** A regional form such as Alolan.
-- **Registered:** In the reader's Pokédex for a Pokédex mode, which the page goes by the Pokédex marks for.
+- **Registered:** In the reader's Pokédex for a Pokédex mode or an entry tile, which the page goes by the Pokédex marks
+  for.
 - **Released:** In Pokémon GO at all.
 - **Trade value:** What a Pokémon is worth in a Remote Trade: high, medium or low, from the searches in
   `src/organise/trade-values.ts`, or none where no search there finds it.
