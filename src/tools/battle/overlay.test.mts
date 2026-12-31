@@ -71,6 +71,7 @@ test('refuses the star and the timer where they cover what is read', () => {
   expect(Object.fromEntries(covered(panelsOf(views('pixel4xl-star'), PIXEL_4_XL), areas(PIXEL_4_XL)))).toEqual({
     star: [
       "the Battle tab's leaders",
+      "GO Battle League's card",
       'the league chooser',
       "the party's league and title",
       "the result's verdict",

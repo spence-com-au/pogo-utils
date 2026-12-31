@@ -6,6 +6,7 @@
  */
 
 import { fold, ocr } from '../../core/ocr.mts';
+import { type Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { afterAll, expect, test, vi } from 'vitest';
 import { carousel, isParty, readMenu, readOutcome, searchParty, type Menu } from './menus.mts';
@@ -447,6 +448,43 @@ test("reads the banner that turns BATTLE down once the day's battles are all pla
 // A frame of a kept video, as the card slid up after a set's last ✓: a scroll up would have dragged it shut.
 test('waits out the GO Battle League card sliding up at the end of a set rather than scroll it', async () => {
   expect(await readMenu(fixture('menu-gbl-collect-sliding'), { ...GBL, league: 'master' })).toEqual({
+    screen: 'unknown',
+  });
+});
+
+/**
+ * `menu-gbl-new-set` scrolled down by 1.09 widths, as far as a Pixel 8 Pro's Battle tab was left by one scroll up from
+ * its foot: the card's heading is behind the header and Nearby Battle's is still off the foot of the screen.
+ */
+function scrolledDown(): Image {
+  const image = fixture('menu-gbl-new-set');
+  const row = image.width * 4;
+  const header = Math.round(0.2 * image.width) * row;
+  const by = Math.round(1.09 * image.width) * row;
+  const data = image.data.slice();
+
+  data.copyWithin(header, header + by);
+  data.fill(255, data.length - by);
+
+  return { ...image, data };
+}
+
+test("scrolls on up to GO Battle League's card before a set where only its heading is out of sight", async () => {
+  expect(await readMenu(scrolledDown(), { ...GBL, league: 'ultra' })).toEqual({
+    screen: 'battle-tab',
+    swipe: [
+      [0.5, 0.35],
+      [0.5, 0.75],
+    ],
+  });
+});
+
+// The same words lower down are the card where it opens, which OCR reads them off with the heading above still unread.
+test("waits out GO Battle League's card opening before a set rather than scroll it", async () => {
+  const unheaded = async (image: Parameters<typeof ocr>[0]) =>
+    (await ocr(image)).filter((line) => fold(line.text) !== 'go battle league');
+
+  expect(await readMenu(fixture('menu-gbl-new-set'), { ...GBL, league: 'ultra' }, unheaded)).toEqual({
     screen: 'unknown',
   });
 });

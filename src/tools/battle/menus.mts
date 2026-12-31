@@ -402,6 +402,16 @@ const NEXT_BATTLE: Point = [0.5, -0.3082];
  */
 const LOWER_CARDS = ['nearby battle'];
 
+/**
+ * What GO Battle League's card says under BATTLE before a set, `Battle entry good for 5 rounds.`, once for each of its
+ * two reward tiers, and how far down the screen, in widths, a read of it shows the tab scrolled down. The card is tall
+ * enough then to have its own heading behind the header and Nearby Battle's still off the foot of the screen. The words
+ * alone do not show it, being read on the card as it opens too, before its heading is: 2.0 to 2.1 down there, on a
+ * Pixel 4 XL's recordings and a Pixel 8 Pro's, and no more than 1.25 with the heading, 1.0 above them, out of sight.
+ */
+const ENTRY = 'battle entry';
+const ENTRY_SCROLLED = 1.5;
+
 /** What GO Battle League shows while it finds an opponent, before the battle's first frame. */
 const MATCHMAKING = ['finding opponent', 'battle starting'];
 
@@ -582,7 +592,12 @@ export async function readMenu(
     return { screen: 'main', tap: [x, y + tall(LABEL_ABOVE, image)] };
   }
 
-  const scrolledDown = !training && LOWER_CARDS.some((card) => words(card).length > 0);
+  const scrolledDown =
+    !training &&
+    (LOWER_CARDS.some((card) => words(card).length > 0) ||
+      lines.some(
+        (line) => fold(line.text).startsWith(ENTRY) && centre(line, image)[1] < down(ENTRY_SCROLLED, TOP, image),
+      ));
 
   if ([...words('battle'), ...words('party')].some((line) => centre(line, image)[1] < down(HEADER, TOP, image))) {
     if (training) {
@@ -606,8 +621,9 @@ export async function readMenu(
       return { screen: 'no-battle' };
     }
 
-    // Neither the heading nor a card below it: the card still sliding up at the end of a set, its heading not yet read,
-    // which a scroll down the middle of the screen would drag shut, back to the map. It is read again instead.
+    // Neither the heading nor a sign of the tab scrolled down: the card still sliding up at the end of a set, its
+    // heading not yet read, which a scroll down the middle of the screen would drag shut, back to the map. It is read
+    // again instead.
     return scrolledDown ? { screen: 'battle-tab', swipe: SCROLL_UP } : { screen: 'unknown' };
   }
 
@@ -714,7 +730,13 @@ export function areas(screen: Size): Area[] {
       ],
       need: 1,
     },
-    { name: "GO Battle League's card", boxes: [[GBL_BUTTON_X - FINGER, 0.45, 0.68, 0.95]] },
+    {
+      name: "GO Battle League's card",
+      boxes: [
+        [GBL_BUTTON_X - FINGER, 0.45, 0.68, 0.95],
+        [0.22, header, 0.78, down(ENTRY_SCROLLED, TOP, screen)],
+      ],
+    },
     { name: "the Battle tab's lower cards", boxes: [[0.36, 0.15, 0.64, 0.95]] },
     { name: "the welcome's LET'S GO!", boxes: [[0.2, 0.65, 0.8, 0.95]] },
     { name: 'the league chooser', boxes: [[0.09, 0.25, 0.92, 0.92]] },
