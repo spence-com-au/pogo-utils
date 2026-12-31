@@ -763,6 +763,38 @@ test('reads a switched-in opponent’s CP afresh rather than keeping the one bef
 });
 
 /**
+ * Sneasel's CP 1465 is read as 1665, a digit of it drawn over with the next, and cannot have changed while it is out:
+ * live, Kyurem's 4386 read as 4286 stood for 15.3s. The reads begin at 0s, 0.5s, 3.5s and 6.5s.
+ */
+test.each([
+  ['after it was read right, twice over', ['right', 5000], ['misread', 5500], [null, 1465]],
+  ['first, until it is read right', ['misread', 400], ['right', 5000], [null, 1665, 1465]],
+] as const)('goes by the CP read most for the opponent out: misread %s', async (_, [first, ms], [then, lasts], cps) => {
+  const frames = { right: fixture('battle-deoxys'), misread: fixture('battle-deoxys') };
+  const { data, width } = frames.misread;
+
+  for (let y = 53; y < 67; y++) {
+    data.copyWithin((y * width + 242) * 4, (y * width + 248) * 4, (y * width + 254) * 4);
+  }
+
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      fight: { frame: frames[first], lasts: { ms, to: 'after' } },
+      after: { frame: frames[then], lasts: { ms: lasts, to: 'won' } },
+    },
+    'fight',
+  );
+  const report = recorder();
+
+  expect((await readBattle(frames.misread, DATA)).opponentCp).toBe(1665);
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect([...new Set(report.fights.map(({ opponent }) => opponent.cp))]).toEqual(cps);
+});
+
+/**
  * The opponent switches Glaceon out for Golem, its three Poké Balls still red, with no type icons to read its form by:
  * either Golem it could be, and a Kantonian one's Earthquake threatens the Pokémon we have out. Latias, second of the
  * party and so the bench's top card, is safe from either Golem's moves, and its Aura Sphere hits both super

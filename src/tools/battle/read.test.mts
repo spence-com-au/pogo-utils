@@ -6,7 +6,7 @@
 import { afterAll, expect, test } from 'vitest';
 import type { Line } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
-import { merge, readBanner, readBattle, readGetReady, unseen } from './read.mts';
+import { type Cps, merge, readBanner, readBattle, readGetReady, unseen } from './read.mts';
 import { DATA } from '../../testing/game-master.mts';
 import { fixture, lowered } from './node/test-fixture.mts';
 
@@ -133,16 +133,21 @@ test('the shield prompt, which hides the HUD, reads nothing', async () => {
   expect(await read('shield-glaceon')).toEqual({ ...unseen(), moves: {} });
 });
 
+/** No CP read yet of either side, as a battle begins. */
+const noCps = (): Cps => ({ own: new Map(), opponent: new Map() });
+
 test('a read keeps what earlier reads found, bar labels of the other layout', () => {
-  const seen = {
+  const entei = {
     ...unseen(),
     opponent: 'Entei',
     opponentCp: 4163,
     opponentTypes: ['Fire'],
     moves: new Map([[0.499, 'Crunch']]),
   };
+  const cps = noCps();
+  const seen = merge(unseen(), entei, cps);
 
-  expect(merge(seen, { ...unseen(), ownCp: 3796, moves: new Map([[0.31, 'Crunch']]) })).toEqual({
+  expect(merge(seen, { ...unseen(), ownCp: 3796, moves: new Map([[0.31, 'Crunch']]) }, cps)).toEqual({
     ...unseen(),
     opponent: 'Entei',
     ownCp: 3796,
@@ -150,7 +155,74 @@ test('a read keeps what earlier reads found, bar labels of the other layout', ()
     opponentTypes: ['Fire'],
     moves: new Map([[0.31, 'Crunch']]),
   });
-  expect(merge(seen, { ...unseen(), opponent: 'Moltres' }).moves, 'a read of no labels').toEqual(seen.moves);
+  expect(merge(seen, { ...unseen(), opponent: 'Moltres' }, cps).moves, 'a read of no labels').toEqual(seen.moves);
+});
+
+/**
+ * Each side's reads, by the name standing and the CP read, or null for one that went unread, and the CP held after
+ * each. Necrozma's and Conkeldurr's were misread so live, the same way twice running.
+ */
+test.each<[string, [name: string | null, cp: number | null, taken: number | null][]]>([
+  [
+    'one misread, the same way again too',
+    [
+      ['Necrozma', 4634, 4634],
+      ['Necrozma', 4634, 4634],
+      ['Necrozma', 4434, 4634],
+      ['Necrozma', null, 4634],
+      ['Necrozma', 4434, 4634],
+      ['Necrozma', 4634, 4634],
+    ],
+  ],
+  [
+    'a first read gone wrong, until it is read right twice',
+    [
+      ['Conkeldurr', 2488, 2488],
+      ['Conkeldurr', 3488, 2488],
+      ['Conkeldurr', 3488, 3488],
+    ],
+  ],
+  [
+    'one that has changed, by the third read of the new one',
+    [
+      ...Array.from({ length: 9 }, (): [string, number, number] => ['Aegislash', 2499, 2499]),
+      ['Aegislash', 1500, 2499],
+      ['Aegislash', 1500, 2499],
+      ['Aegislash', 1500, 1500],
+    ],
+  ],
+  [
+    'another Pokémon at once, and the one before as it comes back',
+    [
+      ['Necrozma', 4634, 4634],
+      ['Necrozma', 4634, 4634],
+      ['Zacian', null, null],
+      ['Zacian', 5629, 5629],
+      ['Necrozma', 4434, 4634],
+    ],
+  ],
+  [
+    'one of no name, whose every CP can be another’s, and at once as its name is read',
+    [
+      [null, 4139, 4139],
+      [null, null, 4139],
+      [null, 2458, 2458],
+      ['Dragonite', 3814, 3814],
+    ],
+  ],
+])('a CP: %s', (_, reads) => {
+  const cps = noCps();
+  let seen = unseen();
+
+  for (const [name, cp, taken] of reads) {
+    seen = merge(
+      name === null ? seen : { ...seen, own: name, opponent: name },
+      { ...unseen(), ownCp: cp, opponentCp: cp },
+      cps,
+    );
+
+    expect([seen.ownCp, seen.opponentCp]).toEqual([taken, taken]);
+  }
 });
 
 // The name's `Mega` lost to a streak of light, as Tesseract read it on five recorded frames.
@@ -158,9 +230,9 @@ test('a Mega read by the name of its base form alone is still the Mega', () => {
   const mega = { ...unseen(), own: 'Mega Mewtwo Y', opponent: 'Primal Kyogre' };
   const base = { ...unseen(), own: 'Mewtwo', opponent: 'Kyogre' };
 
-  expect(merge(mega, base)).toEqual(mega);
-  expect(merge(base, mega), 'named in full after it').toEqual(mega);
-  expect(merge(mega, { ...unseen(), own: 'Mew', opponent: 'Groudon' }), 'another species').toEqual({
+  expect(merge(mega, base, noCps())).toEqual(mega);
+  expect(merge(base, mega, noCps()), 'named in full after it').toEqual(mega);
+  expect(merge(mega, { ...unseen(), own: 'Mew', opponent: 'Groudon' }, noCps()), 'another species').toEqual({
     ...unseen(),
     own: 'Mew',
     opponent: 'Groudon',
@@ -172,22 +244,22 @@ test('a read under a Mega’s three keeps the labels of its other buttons, and d
   const pair = { ...unseen(), moves: new Map([[0.31, 'Crunch']]) };
   const three = { ...unseen(), moves: new Map([[0.214, 'Focus Blast']]) };
 
-  expect(merge(pair, { ...unseen(), moves: new Map([[0.783, 'Psystrike']]) }).moves).toEqual(
+  expect(merge(pair, { ...unseen(), moves: new Map([[0.783, 'Psystrike']]) }, noCps()).moves).toEqual(
     new Map([[0.783, 'Psystrike']]),
   );
-  expect(merge(three, { ...unseen(), moves: new Map([[0.783, 'Psystrike']]) }).moves).toEqual(
+  expect(merge(three, { ...unseen(), moves: new Map([[0.783, 'Psystrike']]) }, noCps()).moves).toEqual(
     new Map([
       [0.214, 'Focus Blast'],
       [0.783, 'Psystrike'],
     ]),
   );
-  expect(merge(three, { ...unseen(), moves: new Map([[0.499, 'Crunch']]) }).moves, 'the middle alone').toEqual(
+  expect(merge(three, { ...unseen(), moves: new Map([[0.499, 'Crunch']]) }, noCps()).moves, 'the middle alone').toEqual(
     new Map([
       [0.214, 'Focus Blast'],
       [0.499, 'Crunch'],
     ]),
   );
-  expect(merge(pair, { ...unseen(), moves: new Map([[0.499, 'Crunch']]) }).moves, 'the middle alone').toEqual(
+  expect(merge(pair, { ...unseen(), moves: new Map([[0.499, 'Crunch']]) }, noCps()).moves, 'the middle alone').toEqual(
     new Map([[0.499, 'Crunch']]),
   );
 });
@@ -273,5 +345,5 @@ test("matches a label among our species' moves only, where it is known", async (
 
   expect(short.own).toBe('Gengar');
   expect(short.moves).toEqual(new Map());
-  expect(merge(before, short).moves).toEqual(new Map([[0.499, 'Sludge Bomb']]));
+  expect(merge(before, short, noCps()).moves).toEqual(new Map([[0.499, 'Sludge Bomb']]));
 });

@@ -233,8 +233,10 @@ for text and done every few seconds.
    only the party's name until the 3s are up, its CP and labels unread and its lit buttons unthrown. While a read is
    under way, no lit button is thrown if any is unnamed, unless a named one is to go now, a finish or a throw for fear
    of fainting: that covers ours sent in after a faint, read at once, and one switched in from the bench, whose first
-   read waits 2s, until the switch is [judged](#when-the-opponent-switches). After the opponent's throw, a shield prompt
-   or its countdown, the banner is looked for for 8s, beside the battle too.
+   read waits 2s, until the switch is [judged](#when-the-opponent-switches). OCR gets a digit of a CP wrong now and
+   then, so a Pokémon's is the one read most often of its last five, the opponent's remembered for when it comes back
+   in; one of ours with a nickname, which only its CP tells from another, goes by the last read. After the opponent's
+   throw, a shield prompt or its countdown, the banner is looked for for 8s, beside the battle too.
 4. **Update the opponent's energy count** from our bar ([below](#the-opponents-energy)), and what our hits take off its.
 5. **Decide:** whether a shield would be taken, which button to throw if any, which card to send in after a faint, and
    whether to switch when the opponent does. That is [`throws.mts`](throws.mts), by `strategy.mts`, `damage.mts` and

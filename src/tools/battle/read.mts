@@ -302,21 +302,50 @@ export async function readGetReady(image: Image): Promise<boolean> {
   return false;
 }
 
+/** The last CPs read of each side's Pokémon, by the name read with them. */
+export type Cps = Readonly<Record<'own' | 'opponent', Map<string, readonly number[]>>>;
+
 /**
- * What is known after another read: what it read, and what earlier reads did that it did not. A Pokémon has one layout
- * of buttons — the one centred, the pair, or a Mega's three — so a label read under one layout drops any left from
- * those it rules out, which a label read once off a frame mid-transition would otherwise hold against the buttons for
- * the rest of the Pokémon's turn out.
+ * How many of a Pokémon's last CPs read its CP is taken from: enough to outvote a misread, and few enough that a CP
+ * that changed under one name, as a second of the species would show, takes over at its third read.
  */
-export function merge(seen: Sighting, read: Sighting): Sighting {
+const CP_READS = 5;
+
+/**
+ * The CP of the one out, `name` as far as is known and `seen` its CP so far, with `cp` just read of it, or null where
+ * none was: the one read most often of the last `CP_READS` of that name, and the first of those read as often. OCR gets
+ * a digit of a CP wrong now and then, on a HUD as clear as any. Without a name, as a nickname leaves ours, another CP
+ * can be another Pokémon, so the last read stands.
+ */
+function cpOf(kept: Cps['own'], name: string | null, cp: number | null, seen: number | null): number | null {
+  if (name === null) {
+    return cp ?? seen;
+  }
+
+  const reads = [kept.get(name) ?? [], cp ?? []].flat().slice(-CP_READS);
+  const times = (one: number) => reads.filter((read) => read === one).length;
+  kept.set(name, reads);
+
+  return reads.toSorted((a, b) => times(b) - times(a))[0] ?? null;
+}
+
+/**
+ * What is known after another read: what it read, and what earlier reads did that it did not, each side's CP by `cpOf`.
+ * A Pokémon has one layout of buttons — the one centred, the pair, or a Mega's three — so a label read under one layout
+ * drops any left from those it rules out, which a label read once off a frame mid-transition would otherwise hold
+ * against the buttons for the rest of the Pokémon's turn out.
+ */
+export function merge(seen: Sighting, read: Sighting, cps: Cps): Sighting {
   const layouts = layoutsOf(read.moves.keys());
   const kept = [...seen.moves].filter(([x]) => layouts.some((layout) => layout.includes(x)));
+  const own = standing(read.own, seen.own);
+  const opponent = standing(read.opponent, seen.opponent);
 
   return {
-    own: standing(read.own, seen.own),
-    opponent: standing(read.opponent, seen.opponent),
-    ownCp: read.ownCp ?? seen.ownCp,
-    opponentCp: read.opponentCp ?? seen.opponentCp,
+    own,
+    opponent,
+    ownCp: cpOf(cps.own, own, read.ownCp, seen.ownCp),
+    opponentCp: cpOf(cps.opponent, opponent, read.opponentCp, seen.opponentCp),
     ownTypes: read.ownTypes ?? seen.ownTypes,
     opponentTypes: read.opponentTypes ?? seen.opponentTypes,
     moves: new Map([...kept, ...read.moves]),
