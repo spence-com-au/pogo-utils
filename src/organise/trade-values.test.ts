@@ -7,6 +7,7 @@
  * follow upstream without breaking this.
  */
 
+import { MADE_FORMS } from './made-forms.js';
 import { TRADE_VALUES, tradeValueOf, type TradeValue } from './trade-values.js';
 import { read } from '../search/parse.js';
 import { RANGES_BY_ID, TERMS_BY_ID } from '../search/terms.js';
@@ -179,14 +180,11 @@ test.each(TRADE_VALUES)('$value: $search', ({ search }) => {
   expect(findingNothing.map(written)).toEqual([]);
 });
 
-/** The species that have a form of their own only while fused with another. */
-const FUSED = new Set(['Kyurem', 'Necrozma', 'Calyrex']);
-
 /** Whether the game never puts a Pokémon up for a Remote Trade. */
 const neverUp = (row: Row) =>
   row.shadow ||
   judge(treeOf('mythical, zygarde, eternatus'), row) === 'yes' ||
-  (row.form !== null && (row.form.startsWith('Crowned') || FUSED.has(row.species ?? '')));
+  MADE_FORMS[row.species ?? '']?.includes(row.form ?? '') === true;
 
 test('no search finds a Pokémon the game never puts up for a Remote Trade', () => {
   const never = [...POKEMON, ...POKEMON.map((row) => ({ ...row, shadow: true }))].filter(neverUp);

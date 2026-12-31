@@ -487,6 +487,8 @@ test('every form that no trade takes is one the game data has', () => {
     [800, 'NecrozmaUltra', 'Necrozma Ultra'],
     [888, 'ZacianCrownedSword', 'Zacian Crowned Sword'],
     [889, 'ZamazentaCrownedShield', 'Zamazenta Crowned Shield'],
+    [898, 'CalyrexIceRider', 'Calyrex Ice Rider'],
+    [898, 'CalyrexShadowRider', 'Calyrex Shadow Rider'],
   ] as const) {
     expect(forms).toContain(name);
     expect(plan([{ pokemonId, display: { formName } }])).toEqual({});
