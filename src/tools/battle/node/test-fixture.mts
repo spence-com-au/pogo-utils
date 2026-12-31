@@ -14,7 +14,7 @@ export const fixture = (name: string) =>
 
 /**
  * `image` with what a battle pins to the top, down to the button to flee, drawn `rows` of 360 lower, as a Pixel 8 Pro
- * drew it by 8 on 2026-12-30.
+ * drew it by 8 on 2026-12-30 and a Pixel 11 Pro XL by 21 on 2026-12-31.
  */
 export function lowered(image: Image, rows: number): Image {
   const line = image.width * 4;
