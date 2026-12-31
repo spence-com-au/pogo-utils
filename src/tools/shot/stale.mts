@@ -4,15 +4,26 @@
  * warns of one rather than refusing to shoot.
  */
 
+import { PUBLISHED } from '../../artifact.mts';
 import { DIST } from '../../generated.ts';
 import { globSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** What the pages are built from. */
-const SOURCES = ['index.html', 'data/**/*.*', 'src/**/*.{css,mts,ts,tsx}'];
+/** What the build copies into `dist/`, each entry a file, a pattern or a directory, and the manifest it adds to. */
+const COPIED = [...PUBLISHED.flatMap((entry) => [entry, `${entry}/**/*.*`]), 'manifest.json'];
+
+/** What the build bundles, which is code and the data it imports. */
+const BUNDLED = 'src/**/*.{css,dex,json,mts,ts,tsx}';
 
 /** What is among those and on no page: the tests, what they are written with, and what runs under Node alone. */
-const ELSEWHERE = ['src/**/*.test.*', 'src/**/test-*', 'src/testing/**', 'src/**/node/**', 'src/tools/{shot,watch}/**'];
+const ELSEWHERE = [
+  'src/**/*.test.*',
+  'src/**/test-*',
+  'src/**/fixtures/**',
+  'src/testing/**',
+  'src/**/node/**',
+  'src/tools/{adb/screen-power,shot,watch}/**',
+];
 
 /**
  * The source under `root` changed last since `dist/` was built, or undefined where none has been. A `dist/` that is
@@ -21,8 +32,9 @@ const ELSEWHERE = ['src/**/*.test.*', 'src/**/test-*', 'src/testing/**', 'src/**
 export function newerThanBuild(root = '.'): string | undefined {
   const built = statSync(join(root, DIST, 'index.html'), { throwIfNoEntry: false })?.mtimeMs ?? Infinity;
 
-  return globSync(SOURCES, { cwd: root, exclude: ELSEWHERE })
-    .map((file) => ({ file, changed: statSync(join(root, file)).mtimeMs }))
-    .filter(({ changed }) => changed > built)
-    .sort((a, b) => b.changed - a.changed)[0]?.file;
+  // A directory is left out for what is in it, its own time being when a file was last put in it or taken out.
+  return [...globSync(COPIED, { cwd: root }), ...globSync(BUNDLED, { cwd: root, exclude: ELSEWHERE })]
+    .map((file) => ({ file, stats: statSync(join(root, file)) }))
+    .filter(({ stats }) => stats.isFile() && stats.mtimeMs > built)
+    .sort((a, b) => b.stats.mtimeMs - a.stats.mtimeMs)[0]?.file;
 }

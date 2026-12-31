@@ -3,6 +3,7 @@
  * nothing.
  */
 
+import { DEMO_BATTLE, DEMO_STATS } from '../../generated.ts';
 import { newerThanBuild } from './stale.mts';
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -30,12 +31,23 @@ test('a build newer than every source is up to date', () => {
   expect(newerThanBuild(root)).toBeUndefined();
 });
 
-test.each(['index.html', 'src/theme.css', 'src/pages/search.tsx', 'src/tools/battle/run.mts', 'data/events.json'])(
-  '%s changed since the build is named',
-  (file) => {
-    expect(newerThanBuild(checkout({ 'src/main.tsx': 1, 'dist/index.html': 2, [file]: 3 }))).toBe(join(file));
-  },
-);
+test.each([
+  'index.html',
+  'favicon.svg',
+  'manifest.json',
+  'src/theme.css',
+  'src/pages/search.tsx',
+  'src/pokemon/availability.json',
+  'src/tools/battle/run.mts',
+  'src/tools/adb/views/Views.dex',
+  'data/events.json',
+  'data/backgrounds/index.json',
+  'backgrounds/a-still.webp',
+  DEMO_STATS,
+  DEMO_BATTLE.clip,
+])('%s changed since the build is named', (file) => {
+  expect(newerThanBuild(checkout({ 'src/main.tsx': 1, 'dist/index.html': 2, [file]: 3 }))).toBe(join(file));
+});
 
 test('the last of several changed is the one named', () => {
   const root = checkout({ 'dist/index.html': 1, 'src/main.tsx': 2, 'src/search.css': 4, 'src/theme.css': 3 });
@@ -47,7 +59,9 @@ test.each([
   'src/pages/search.test.ts',
   'src/testing/storage.ts',
   'src/battle/test-phone.ts',
+  'src/tools/inventory/fixtures/snapshot.json',
   'src/core/node/download.mts',
+  'src/tools/adb/screen-power/ScreenPower.dex',
   'src/tools/shot/plan.mts',
   'src/tools/watch/ntfy.mts',
   'README.md',
