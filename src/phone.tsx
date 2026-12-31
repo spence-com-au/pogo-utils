@@ -110,17 +110,20 @@ const PRESSED = 'phone:pressed';
 /** The press this page was reloaded for: it goes on with the demo phone's, and asks for Connect to be pressed again. */
 const pressed = leftAt(PRESSED);
 
+/** What the last press in the panel has to say. */
+interface Status {
+  message: string;
+  failed?: boolean;
+
+  /** Whether it is about no phone being held, and so goes once one is. */
+  unheld?: boolean;
+}
+
 /** Said after a reload for a press of Connect, since only a press has the browser show its chooser. */
-const ONCE_MORE = { message: 'The page had to load again first. Press Connect once more.' };
+const ONCE_MORE: Status = { message: 'The page had to load again first. Press Connect once more.', unheld: true };
 
 /** Said once the browser's chooser is closed with nothing picked, as it is where it listed no phone. */
-const NOT_LISTED = { message: 'Phone not listed? Check that USB debugging is on.' };
-
-/** Said where a press of Connect has run out before the browser could be asked for its chooser. */
-const TOO_SLOW = {
-  message: 'That took too long for the browser to show its chooser. Press Connect once more.',
-  failed: true,
-};
+const NOT_LISTED: Status = { message: 'Phone not listed? Check that USB debugging is on.', unheld: true };
 
 /**
  * A chunk the panel, a press in it or Send to phone waits on, through `loadChunk`, with its `carry`. Why one did not
@@ -589,10 +592,8 @@ export function Phone() {
 
   const [open, setOpen] = useState(pressed !== null);
 
-  /** What the last press of Connect has to say, and whether it failed, or null with nothing to add. */
-  const [status, setStatus] = useState<{ message: string; failed?: boolean } | null>(
-    pressed === 'connect' ? ONCE_MORE : null,
-  );
+  /** What the last press has to say, or null with nothing to add. */
+  const [status, setStatus] = useState<Status | null>(pressed === 'connect' ? ONCE_MORE : null);
 
   const [connecting, setConnecting] = useState(false);
   const plugged = usePluggedIn(open, connecting);
@@ -665,7 +666,7 @@ export function Phone() {
   // A phone can be held by itself or by another tab before Connect is pressed again, which takes Connect away.
   useEffect(() => {
     if (phone !== null || elsewhere !== null) {
-      setStatus((was) => (was === ONCE_MORE || was === NOT_LISTED || was === TOO_SLOW ? null : was));
+      setStatus((was) => (was?.unheld ? null : was));
     }
   }, [phone, elsewhere]);
 
@@ -754,10 +755,10 @@ export function Phone() {
   /**
    * Says in the panel that something failed, opening it again where it was closed meanwhile: the page is live again
    * once the chooser has gone, while the phone waits for USB debugging to be allowed, and why it did not connect is
-   * worth reading.
+   * worth reading. `rest` is for one that is about no phone being held, as `Status` has it.
    */
-  function tell(message: string) {
-    setStatus({ message, failed: true });
+  function tell(message: string, rest: Pick<Status, 'unheld'> = {}) {
+    setStatus({ message, failed: true, ...rest });
     setOpen(true);
   }
 
@@ -799,8 +800,7 @@ export function Phone() {
       // Only a press has the browser show its chooser, and Chrome counts one for about five seconds, which either wait
       // above can outlast.
       if (!navigator.userActivation.isActive) {
-        setStatus(TOO_SLOW);
-        setOpen(true);
+        tell('That took too long for the browser to show its chooser. Press Connect once more.', { unheld: true });
         return;
       }
 
@@ -825,7 +825,7 @@ export function Phone() {
         tell(`Could not restore the stay-awake setting a battle changed: ${said(e)}`),
       );
     } catch (e) {
-      tell(failure('Could not connect', e));
+      tell(failure('Could not connect', e), { unheld: true });
     } finally {
       autoHold.resume();
       setConnecting(false);
@@ -870,7 +870,7 @@ export function Phone() {
       if (await heldWithin(MOVE_MS)) {
         setStatus(null);
       } else {
-        tell('Could not move the phone to this tab. Press Connect to pick it.');
+        tell('Could not move the phone to this tab. Press Connect to pick it.', { unheld: true });
       }
     } catch (e) {
       tell(`Could not move the phone to this tab: ${said(e)}`);
@@ -896,7 +896,7 @@ export function Phone() {
         await phoneStore.hold(demoPhone());
       }
     } catch (e) {
-      tell(failure('Could not start the demo', e));
+      tell(failure('Could not start the demo', e), { unheld: true });
     }
   }
 
