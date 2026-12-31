@@ -5,8 +5,8 @@
  * else: `download.mts` fetches and caches what they read, and wires the passes together in `loadGameData`.
  */
 
-import { ordinaryIcon, shinyIcon } from '../../pokedex/icons.ts';
 import { titleise } from '../../pokemon/names.ts';
+import { ordinaryIcon, shinyIcon } from '../../pokemon/pogo-assets.ts';
 import {
   MAX_LEVEL,
   MAX_POWERED,

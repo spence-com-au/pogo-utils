@@ -13,7 +13,7 @@
 
 import { type Form } from '../core/game-master.mts';
 import type { PvPokeSpecies } from '../core/pvpoke.mts';
-import { ordinaryIcon } from '../pokedex/icons.ts';
+import { ordinaryIcon } from './pogo-assets.ts';
 import type Pokemon from './pokemon.ts';
 import { regionOf, VARIANT_REGIONS } from './regions.ts';
 

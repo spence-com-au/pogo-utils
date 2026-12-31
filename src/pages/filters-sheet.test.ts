@@ -1,16 +1,16 @@
 /**
- * What the PGSharp filters sheet says, read off the Pokédex as it is drawn for a link to the sheet, what deleting a
- * filter leaves in it and what it does as it is closed with a name typed in it.
+ * What the PGSharp filters sheet says, read off the Pokédex as it is drawn for a link to the sheet, what its controls
+ * save, what deleting a filter leaves in it and what it does as it is closed with a name typed in it.
  */
 
 import { h } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { loadChoices, saveFilter } from '../pgsharp/own-filters.js';
-import PokedexPage from '../pages/pokedex.js';
 import { UNSAVED } from '../stored-list.js';
 import { drawn, fill, send } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
+import PokedexPage from './pokedex.js';
 
 // Typing or a press would run the page's, which want a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
@@ -71,13 +71,16 @@ test('a saved filter is known whatever order its toggles are kept in', () => {
   expect(sheet('f=shiny&s=pgsharp').textContent).not.toContain('is saved as');
 });
 
-/** Saves a filter for each of three regions and draws the sheet, answering it and what presses one of its buttons. */
-function regions() {
+/**
+ * Saves a filter for each of three regions and draws the sheet, answering it, what presses one of its buttons and what
+ * flips the switch of a filter.
+ */
+function regions(query?: string) {
   for (const region of [1, 2, 3]) {
     saveFilter({ name: `Region ${region}`, search: `g=${region}` });
   }
 
-  const from = sheet();
+  const from = sheet(query);
 
   const press = (name: string) => {
     const button = [...from.getElementsByTagName('button')].find((one) => nameOf(one) === name) as Element;
@@ -85,10 +88,106 @@ function regions() {
     send(button, { type: 'click', currentTarget: { closest: () => ({ offsetHeight: 80 }) } });
   };
 
-  return { from, press };
+  const flip = (name: string) => {
+    const label = [...from.getElementsByTagName('label')].find((one) => one.textContent === name);
+
+    send(label?.getElementsByTagName('input')[0] as Element, { type: 'change' });
+  };
+
+  return { from, press, flip };
 }
 
 const kept = () => loadChoices().own.map(({ name }) => name);
+
+/** Types a name in the sheet's first box for one, which is that of the filter being renamed where one is. */
+function typing(name: string, from = sheet('g=2&s=pgsharp')) {
+  const [box] = [...from.getElementsByTagName('input')].filter((one) => one.getAttribute('type') === 'text');
+
+  fill(box as Element, name);
+
+  return from;
+}
+
+/** Presses Save beside that box, or the Replace it turns into. */
+const save = (from: Element) =>
+  send(from.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
+
+test('a switch turns its own filter off and on again, a built-in one or one of the reader’s', () => {
+  const { flip } = regions();
+  const [first, second, third] = loadChoices().own;
+
+  flip('XXL');
+  expect(loadChoices()).toEqual({ off: new Set(['xxl']), own: [first, second, third] });
+
+  flip('Region 2');
+  expect(loadChoices()).toEqual({ off: new Set(['xxl']), own: [first, { ...second, off: true }, third] });
+
+  flip('XXL');
+  expect(loadChoices()).toEqual({ off: new Set(), own: [first, { ...second, off: true }, third] });
+
+  flip('Region 2');
+  expect(loadChoices()).toEqual({ off: new Set(), own: [first, second, third] });
+});
+
+test('Open puts the search of its filter on the Pokédex and shuts the sheet', () => {
+  const { from, press } = regions();
+  const page = from.ownerDocument.documentElement;
+  const shut = vi.fn();
+
+  Object.assign(from, { close: shut });
+  vi.stubGlobal('window', { scrollTo() {} });
+
+  press('Open Region 2');
+
+  expect(page.getElementsByTagName('h1')[0]?.textContent).toBe('Pokédex: Johto');
+  expect(shut).toHaveBeenCalledOnce();
+  expect(from.parentNode).toBeNull();
+});
+
+test('Replace writes over the filter of that name, whether a new one or a renamed one takes it', () => {
+  const { from, press } = regions('g=4&s=pgsharp');
+  const [first, second, third] = loadChoices().own;
+
+  typing('Region 2', from);
+  save(from);
+  expect(buttons(from)).toContain('Replace');
+  expect(loadChoices().own).toEqual([first, second, third]);
+
+  save(from);
+  expect(loadChoices().own).toEqual([first, { name: 'Region 2', search: 'g=4' }, third]);
+
+  press('Rename Region 1');
+  typing('Region 3', from);
+  save(from);
+  expect(buttons(from)).toContain('Replace');
+
+  save(from);
+  expect(loadChoices().own).toEqual([
+    { name: 'Region 3', search: 'g=1' },
+    { name: 'Region 2', search: 'g=4' },
+  ]);
+});
+
+test('a renamed filter keeps its search, its place and whether it is on', () => {
+  const { from, press, flip } = regions();
+
+  flip('Region 2');
+
+  for (const [name, next] of [
+    ['Region 2', 'Johto'],
+    ['Region 3', 'Hoenn'],
+  ] as const) {
+    press(`Rename ${name}`);
+    typing(next, from);
+    save(from);
+  }
+
+  expect(loadChoices().own).toEqual([
+    { name: 'Region 1', search: 'g=1' },
+    { name: 'Johto', search: 'g=2', off: true },
+    { name: 'Hoenn', search: 'g=3' },
+  ]);
+});
 
 test('a deleted filter leaves Undo in its place, which puts it back where it was, until another is changed', () => {
   const { from, press } = regions();
@@ -115,7 +214,7 @@ test('a filter renamed while another can be put back is not asked about for its 
 
   press('Delete Region 1');
   press('Rename Region 2');
-  send(from.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
+  save(from);
 
   expect(from.textContent).not.toContain('Replace it?');
   expect(buttons(from)).toContain('Rename Region 2');
@@ -124,17 +223,6 @@ test('a filter renamed while another can be put back is not asked about for its 
 
 test('the sheet stays open once to say that a new name is not saved, and closes where it has nothing to say', () => {
   saveFilter({ name: 'Kanto', search: 'g=1' });
-
-  const typing = (name: string, from = sheet('g=2&s=pgsharp')) => {
-    const [box] = [...from.getElementsByTagName('input')].filter((one) => one.getAttribute('type') === 'text');
-
-    fill(box as Element, name);
-
-    return from;
-  };
-
-  const save = (from: Element) =>
-    send(from.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
 
   const open = typing('My hunt');
 

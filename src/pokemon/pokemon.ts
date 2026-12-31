@@ -10,8 +10,8 @@
  * Mythical that spawns. A Regional still spawns, only somewhere particular, so it leaves spawning alone.
  *
  * The **target** is what a new form or region hangs off. `addForm`, `addForms`, `addRegion` and `addRegions` declare
- * peers at the current target and leave it there, so listing several is listing siblings; `withForm` and `withRegion`
- * descend into one, so what follows nests beneath.
+ * peers at the current target and leave it there, so listing several is listing siblings; `withRegion` descends into
+ * one, so what follows nests beneath.
  *
  * ```js
  * new Pokemon(128).withRegion(PALDEA).doesNotSpawn().addForms('COMBAT_BREED', 'BLAZE_BREED', 'AQUA_BREED');
@@ -58,9 +58,9 @@ export default class Pokemon {
     this.#target = this;
   }
 
-  /** One form, as `addForms` with a single name. The callback is handed that form and the target stays put. */
-  addForm(name: string, configure?: (form: Pokemon) => void) {
-    return this.#declare(this.#target.#createForm(name), configure);
+  /** One form, as `addForms` with a single name. */
+  addForm(name: string) {
+    return this.addForms(name);
   }
 
   /**
@@ -72,23 +72,14 @@ export default class Pokemon {
     return this;
   }
 
-  /** One region, as `addRegions` with a single region. The callback is handed that variant and the target stays put. */
-  addRegion(region: string, configure?: (variant: Pokemon) => void) {
-    return this.#declare(this.#target.#createRegion(region), configure);
+  /** One region, as `addRegions` with a single region. */
+  addRegion(region: string) {
+    return this.addRegions(region);
   }
 
   /** The regions this species has a variant in, as peers of one another. To descend into one, use `withRegion`. */
   addRegions(...regions: string[]) {
     this.#declared = regions.map((region) => this.#target.#createRegion(region));
-    return this;
-  }
-
-  /** One form to descend into, so what follows lands on it rather than the species — for a form carrying its own. */
-  withForm(name: string, configure?: (form: Pokemon) => void) {
-    const variant = this.#target.#createForm(name);
-
-    this.#declare(variant, configure);
-    this.#target = variant;
     return this;
   }
 
@@ -99,29 +90,17 @@ export default class Pokemon {
    * new Pokemon(128).withRegion(PALDEA).doesNotSpawn().addForms('COMBAT_BREED', 'BLAZE_BREED', 'AQUA_BREED');
    * ```
    */
-  withRegion(region: string, configure?: (variant: Pokemon) => void) {
+  withRegion(region: string) {
     const variant = this.#target.#createRegion(region);
 
-    this.#declare(variant, configure);
+    this.#declared = [variant];
     this.#target = variant;
     return this;
-  }
-
-  isReleased() {
-    return this.#mark((variant) => {
-      variant.#released = true;
-    });
   }
 
   isNotReleased() {
     return this.#mark((variant) => {
       variant.#released = false;
-    });
-  }
-
-  isShinyEligible() {
-    return this.#mark((variant) => {
-      variant.#shinyEligible = true;
     });
   }
 
@@ -190,7 +169,7 @@ export default class Pokemon {
    * variants are left out, each being asked for by its own `region`.
    */
   inEveryForm() {
-    this.#declared = this.#withForms();
+    this.#declared = [this, ...this.#forms.values()];
     return this;
   }
 
@@ -243,11 +222,6 @@ export default class Pokemon {
     }
 
     return variant;
-  }
-
-  /** Several forms at once, in the order named. */
-  forms(...names: string[]) {
-    return names.map((name) => this.form(name));
   }
 
   /** This species as one region sees it, refusing a region it has no variant in as `form` does. */
@@ -322,10 +296,6 @@ export default class Pokemon {
     return this.#ultraBeast;
   }
 
-  #withForms(): Pokemon[] {
-    return [this, ...[...this.#forms.values()].flatMap((form) => form.#withForms())];
-  }
-
   /** Refuse a mutation once frozen, naming the species so a stray call is easy to trace. */
   #assertMutable() {
     if (this.#frozen) {
@@ -341,13 +311,6 @@ export default class Pokemon {
       apply(variant);
     }
 
-    return this;
-  }
-
-  /** Makes the variant just created the cursor, handing it to the callback to say what is true of it. */
-  #declare(variant: Pokemon, configure?: (variant: Pokemon) => void) {
-    this.#declared = [variant];
-    configure?.(variant);
     return this;
   }
 
