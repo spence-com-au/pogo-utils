@@ -649,8 +649,8 @@ export function readHealth(image: Image): Health {
  * Where the bars have been found during the fight, for `overlay.mts`, as fractions of the screen and a little past them
  * for the outline the finder looks for around each: ours starting 0.050–0.081 across and lying 0.247–0.647 down, and
  * the opponent's starting 0.455–0.661 and lying 0.251–0.561, across every committed frame of both phones that drew
- * them, each `FULL` long. Searched for further afield, as the camera swings through a charged move, but read only in
- * the fight, which is where an overlay over them would read a bar short.
+ * them, each `FULL` long. Searched for further afield, as the camera swings through a charged move, but decided on only
+ * in the fight, which is where an overlay over them would read a bar short.
  */
 const DRAWN = {
   own: [0.04, 0.24, 0.081 + FULL + 0.01, 0.665],
@@ -731,6 +731,21 @@ export class Steady {
         this.#pending[side] = null;
       } else {
         this.#pending[side] = read;
+      }
+    }
+  }
+
+  /**
+   * The bars off a frame that is not the fight's, as the last of a charged move's are, which draw them for up to half a
+   * second before the HUD is back. The camera may still be swinging, so nothing is held on one: each reading waits for
+   * one of the fight's to agree with it, which the first then can. Without it, that first frame was decided on at the
+   * HP from before the hit, ours on 17 of 52 returns to the fight in five recorded battles and the opponent's on 6.
+   */
+  glimpse(frame: Image, bars: Health): void {
+    for (const side of ['own', 'opponent'] as const) {
+      if (bars[side] !== null) {
+        this.#pending[side] = bars[side];
+        this.#from[side] = frame;
       }
     }
   }

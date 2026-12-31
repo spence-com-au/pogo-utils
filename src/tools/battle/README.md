@@ -220,7 +220,8 @@ for text and done every few seconds.
    holds everything the battle is played by, so nothing of the last battle carries into it.
 2. **Read cheap things every frame:** shields, Pokémon left and HP bars, in [`hud.mts`](hud.mts). A bar of the
    opponent's reading fuller than before means a new Pokémon, HP never coming back, so its name and CP are dropped and
-   read again at once.
+   read again at once. The bars are read on the frames between too, a charged move's last ones drawing them before the
+   HUD is back, so that what it took off is known from the fight's first frame.
 3. **Read text every 3s,** or at once after a switch, in [`text-reads.mts`](text-reads.mts): names, CPs and our move
    labels, and with them each side's type icons. The HUD fades in as the fight comes back, too faint at first to be read
    right, so a read waits until it has shown for 0.5s where both names and our moves are known, and is taken at once and
