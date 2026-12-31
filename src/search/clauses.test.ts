@@ -21,7 +21,7 @@ import { expect, test } from 'vitest';
 import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
 import { CLAUSES, clausesOf, PILLS, readsAsSpecies } from './clauses.js';
 import { RANGES_BY_ID } from './terms.js';
-import { isGroup, leafText, spanned, type Leaf, type Node } from './tree.js';
+import { arranged, isGroup, leafText, spanned, type Leaf, type Node } from './tree.js';
 
 /**
  * The same question asked of the clauses, read the way the game reads them: every clause has to be satisfied, and a
@@ -144,7 +144,7 @@ test('the clauses keep the order the pills were arranged in', () => {
 });
 
 test('an empty layout is a query for everything rather than a broken one', () => {
-  expect(clausesOf(all())).toEqual({ clauses: [], typed: [], error: null, mishandled: [], localOnly: [], unknown: [] });
+  expect(clausesOf(all())).toEqual({ clauses: [], error: null, mishandled: [], localOnly: [], unknown: [] });
 });
 
 /**
@@ -464,12 +464,12 @@ test('the pills the clauses repeat are bounded too, as a few clauses can each re
   const listed = (prefix: string, count: number) => Array.from({ length: count }, (_, at) => named(`${prefix}${at}`));
   const brackets = [all(...listed('a', 20)), all(...listed('b', 25))];
 
-  for (const arranged of [
+  for (const treeOver of [
     (count: number) => any(...listed('n', count), ...brackets),
     (count: number) => any(...brackets, ...listed('n', count)),
   ]) {
-    expect(clausesFor(arranged(most))).toHaveLength(product);
-    expect(clausesOf(arranged(most + 1)).error).toMatch(/too long/);
+    expect(clausesFor(treeOver(most))).toHaveLength(product);
+    expect(clausesOf(treeOver(most + 1)).error).toMatch(/too long/);
   }
 
   // A long list alone is one clause, and the widest two of the site's own filters come to stays well inside.
@@ -512,9 +512,11 @@ test('a ruled-out IV range is sent as the spans left over, whichever of the four
   ];
 
   for (const [typed, pill, sent] of spans) {
-    expect(clausesOf(all(pill, yes('shiny')))).toEqual({
+    const tree = all(pill, yes('shiny'));
+
+    expect(arranged(tree)).toBe(`${typed} & shiny`);
+    expect(clausesOf(tree)).toEqual({
       clauses: [sent, 'shiny'],
-      typed: [typed, 'shiny'],
       error: null,
       mishandled: [],
       localOnly: [],
@@ -680,7 +682,6 @@ test('a swallowed phrase is named as the reader will see it, negation and all', 
    */
   expect(clausesOf(all(named('counter', true), yes('shiny')))).toEqual({
     clauses: ['!counter', 'shiny'],
-    typed: ['!counter', 'shiny'],
     error: null,
     mishandled: [
       {
@@ -765,7 +766,6 @@ test('a negation the composed string does not carry is not named', () => {
   // and with it the only clause that held the negation.
   expect(clausesOf(any(named('1hp'), all(named('1hp', true), yes('legendary'))))).toEqual({
     clauses: ['1hp,legendary'],
-    typed: ['1hp,legendary'],
     error: null,
     mishandled: [],
     localOnly: [],
@@ -774,7 +774,6 @@ test('a negation the composed string does not carry is not named', () => {
 
   expect(clausesOf(all(yes('shiny'), any(yes('shiny'), named('1hp', true))))).toEqual({
     clauses: ['shiny'],
-    typed: ['shiny'],
     error: null,
     mishandled: [],
     localOnly: [],
