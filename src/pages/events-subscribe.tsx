@@ -21,7 +21,7 @@ export function Subscribe({ dialogRef }: { dialogRef: RefObject<HTMLDialogElemen
     <dialog ref={dialogRef} class="modal subscribe" aria-labelledby="subscribeLabel" {...closeOnBackdrop}>
       <form method="dialog">
         <h2 id="subscribeLabel">Subscribe in your calendar</h2>
-        <p>Paste this address into your calendar app. It adds new events for you as they are announced.</p>
+        <p>Paste this address into your calendar app. It adds new events as they are announced, except {LEFT_OUT}.</p>
 
         <div class="address">
           <code ref={ref}>{address}</code>
@@ -37,8 +37,6 @@ export function Subscribe({ dialogRef }: { dialogRef: RefObject<HTMLDialogElemen
           <dt>iPhone</dt>
           <dd>In the Calendar app, press Calendars, Add Calendar, then Add Subscription Calendar.</dd>
         </dl>
-
-        <p>{LEFT_OUT} are left out.</p>
 
         <div class="buttons">
           <button type="submit" class="done">
