@@ -6,7 +6,7 @@
  * rather than modelled where it can be: the average of the clean steps, a drop between two readings too close together
  * for two hits to fall between them. That needs no IVs and no shadow bonus, which the damage model can only guess.
  * The model says which fast move a step of that size is, among those the opponent's species is allowed for, and so
- * how much energy each one gains; until a clean step has been seen it stands in for the step too, at the smallest hit
+ * how much energy each one gains; until a hit has been measured it stands in for the step too, at the smallest hit
  * any of its builds would land, which counts the most hits and so errs towards more energy rather than less.
  *
  * Counted per opponent Pokémon, whose energy is kept while it is switched out, and per stretch the same two Pokémon
@@ -16,11 +16,11 @@
  * it, which the slack the caller allows covers. What one hit takes says too whether the next would faint us:
  * `fastFaints`.
  *
- * The count misses hits too small for our bar to show, a pixel of its 100 being 1% and Thunder Shock taking about 1.4%
- * of a Mega Mewtwo Y, and hits landing while the bar goes unread. So a charged move is ruled out by it only where the
- * fight's time since the opponent's last throw could not have paid for it either: `most`, every turn of that time going
- * on its fast move, as a player counts the opponent's energy by its fast moves' rhythm. The count goes no higher than
- * that, where our bar falls faster than the hits it is priced by.
+ * The count misses hits too small for our bar to show, under a pixel of its 100, and hits landing while the bar goes
+ * unread. So a charged move is ruled out by it only where the fight's time since the opponent's last throw could not
+ * have paid for it either: `most`, every turn of that time going on its fast move, as a player counts the opponent's
+ * energy by its fast moves' rhythm. The count goes no higher than that, where our bar falls faster than the hits it is
+ * priced by.
  *
  * Our own fast moves' hits are measured off the opponent's bar the same way, and with the count they say whether those
  * alone finish it before it can throw, and so whether our charged moves are better kept for the next one: `spare`. And
@@ -44,7 +44,7 @@ import {
   type Verdict,
   WANDER,
 } from './damage.mts';
-import { JUMP } from './health.mts';
+import { JUMP, PIXEL } from './health.mts';
 import { type Meta } from './meta.mts';
 import { chargedOf, formsOf, heldOf, lowersDefense, type Shown } from './strategy.mts';
 
@@ -61,10 +61,10 @@ const TURN_MS = 500;
 const CLEAN_MS = 500;
 
 /**
- * The least drop of a bar that counts as a hit rather than a misread, as a fraction of it: a pixel of the 100 either
- * side's bar runs at 360 wide. A 1-power Lock-On can take less, and goes uncounted below it.
+ * The least drop of a bar that is counted, as a fraction of it: half a pixel, so that one of a whole pixel is, however
+ * it rounds. A 1-power Lock-On can take less than a pixel, and is counted only once the bar has lost one.
  */
-const LEAST = 0.01;
+const LEAST = PIXEL / 2;
 
 /**
  * How long a bar must hold after a pause before the next drop off it is counted, in milliseconds. A charged move's hit
@@ -91,6 +91,11 @@ export interface Matchup {
   cap: number | null;
 }
 
+const total = (steps: readonly number[]) => steps.reduce((sum, step) => sum + step, 0);
+
+/** Whether a step is of more than one pixel, a bar being read in whole ones. */
+const isLarger = (step: number) => step > 1.5 * PIXEL;
+
 /**
  * One bar's drops as read, outside anything that pauses the fight: how much of it they have taken, and among them the
  * clean steps, each a drop from where the bar rested, coming to rest less than `CLEAN_MS` after it was last read there,
@@ -115,9 +120,10 @@ class Steps {
 
   /**
    * For each drop counted since the last pause, the reading it was measured from and what had been counted before it,
-   * the clean steps as they were: what taking it back restores.
+   * the clean steps as they were: what taking it back restores. And where the drop was a clean step, or part of one,
+   * when the bar was last read before that hit.
    */
-  #before: { low: number; at: number; lost: number; steps: readonly number[] }[] = [];
+  #before: { low: number; at: number; lost: number; steps: readonly number[]; hitAt: number | undefined }[] = [];
 
   /** Whether the bar is yet to hold for `SETTLE_MS` since a pause, its drops until then no fast move's. */
   #settling = false;
@@ -195,15 +201,29 @@ class Steps {
       const last = this.#before.at(-1);
       const low = last ? this.#low : from;
 
-      this.#before.push({ low, at: this.#at, lost: this.lost, steps: this.steps });
+      const step = from - landing.high;
+      const previous = (this.steps.at(-1) ?? 0) - (from - low);
+      const clean = landing.since - this.#at < CLEAN_MS;
+      const hitAt = last?.hitAt;
+
+      // A pixel lost within a turn of a larger clean step is part of that hit, as no fast move lands twice in a turn.
+      const late = hitAt !== undefined && landing.since - hitAt < TURN_MS && isLarger(previous) && !isLarger(step);
+
+      this.#before.push({
+        low,
+        at: this.#at,
+        lost: this.lost,
+        steps: this.steps,
+        hitAt: late ? hitAt : clean ? this.#at : undefined,
+      });
       this.lost += low - landing.high;
 
-      if (last && this.steps.length > last.steps.length) {
-        this.steps = this.steps.with(-1, (this.steps.at(-1) ?? 0) - (from - low));
+      if (hitAt !== undefined) {
+        this.steps = this.steps.with(-1, late ? previous + step : previous);
       }
 
-      if (landing.since - this.#at < CLEAN_MS) {
-        this.steps = [...this.steps, from - landing.high];
+      if (clean && !late) {
+        this.steps = [...this.steps, step];
       }
 
       this.#low = landing.high;
@@ -251,17 +271,39 @@ class Steps {
   }
 
   /**
-   * What one hit takes of the bar, or undefined before any clean step: the mean of those within a pixel of the median.
+   * What one hit takes of the bar: the mean of the clean steps within a pixel of the median. Undefined until there has
+   * been a clean step of more than a pixel, or two of one pixel.
+   *
    * A bar read in whole pixels has hits of one size read as either of two steps a pixel apart, and the median is one of
    * them, where the mean comes to what lies between: a Dragonite's Dragon Breath takes 2.65% of our Dragonite's bar and
    * reads as 2 or 3 points, and at 3 was taken for its Steel Wing, which takes 3.17% (#3257). A step further off is a
    * misread, or a hit from before a stat moved.
+   *
+   * A step of one pixel can be a hit, as a Suicune's Water Gun is on our Mega Mewtwo Y, or no hit at all: the bar
+   * wavers by one for up to 0.7s, and shaken by a larger hit can come to rest one lower again and again, our
+   * Zamazenta's going from 26 to 15 against a Dragonite and then to 14, 13 and 12 over 1.2s. `read` adds one lost
+   * within a turn of the hit to it, and a later one cannot be told from a hit. So where the larger steps took most of
+   * the HP, they alone are measured: with the rest among them, that Dragonite's hits, of 5 to 11 pixels, were measured
+   * at 1 (#3260). And one alone measures nothing: of 300 stretches in recorded battles, 40 lost a pixel before their
+   * first larger hit.
+   *
+   * `lost` keeps the pixels left out here, some of them being hits: without them the count fell short of what the move
+   * cost at 73 or more of 136 throws in those battles, rather than 66.
    */
   get step(): number | undefined {
-    const middle = median(this.steps);
-    const near = this.steps.filter((step) => Math.abs(step - middle) < 1.5 * LEAST);
+    // One corrected to nothing in `read`, the bar having come back up before the next hit, was no hit.
+    const taken = this.steps.filter((step) => step >= LEAST);
+    const larger = taken.filter(isLarger);
+    const steps = 2 * total(larger) > total(taken) ? larger : taken;
 
-    return near.length > 0 ? near.reduce((sum, step) => sum + step, 0) / near.length : undefined;
+    if (larger.length === 0 && steps.length < 2) {
+      return undefined;
+    }
+
+    const middle = median(steps);
+    const near = steps.filter((step) => Math.abs(step - middle) < 1.5 * PIXEL);
+
+    return near.length > 0 ? total(near) / near.length : undefined;
   }
 }
 
@@ -419,7 +461,7 @@ export class Energy {
     return fast === undefined ? undefined : this.#mostBy(fast, tally);
   }
 
-  /** What one of the opponent's fast moves takes of our bar in this stretch, measured, or undefined before any step. */
+  /** What one of the opponent's fast moves takes of our bar in this stretch, or undefined before one is measured. */
   get step(): number | undefined {
     return this.#stretch?.step;
   }

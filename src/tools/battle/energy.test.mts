@@ -317,6 +317,76 @@ test.each([
   }
 });
 
+/**
+ * Suicune's Water Gun takes a pixel of our Mega Mewtwo Y's bar, twice a second. Counted only once two of them had made
+ * a drop of two pixels, 19 pixels lost were counted as eight hits, each as Snarl's 13 energy to Water Gun's 3 (#3260).
+ */
+test('hits of a pixel each are counted one by one', () => {
+  const energy = new Watched(DATA);
+  const matchup: Matchup = {
+    own: { species: 'Mega Mewtwo Y', cp: 7267 },
+    opponent: { species: 'Suicune', cp: 3576 },
+    cap: null,
+  };
+
+  for (let hits = 0, at = 0; hits <= 8; hits++) {
+    for (; at < (hits + 1) * 500; at += 33) {
+      energy.read(at, (100 - hits) / FILL, matchup);
+    }
+  }
+
+  expect(energy.estimate(matchup)).toStrictEqual({ energy: 24, fast: 'Water Gun', gain: 3 });
+});
+
+test('but a pixel lost after a larger hit is not taken for another', () => {
+  const energy = new Watched(DATA);
+
+  // Three Dragon Tails of 8 pixels, 1.5s apart, the last two of each coming off the bar later one by one, as our
+  // Zamazenta's read 91, 86, 85 and then 84 against a Dragonite. Read on for longer than three take, so that `most`
+  // leaves room for one too many.
+  for (let at = 0; at < 9000; at += 33) {
+    const hits = Math.min(3, Math.floor(at / 1500));
+    const late = hits > 0 ? [200, 600].filter((ms) => at - 1500 * hits < ms).length : 0;
+
+    energy.read(at, (100 - 8 * hits + late) / FILL, DRAGONITES);
+  }
+
+  // The first late pixel is within a turn of its hit, and so part of it. The second could be a hit of its own.
+  expect(energy.step).toBeCloseTo(7 / FILL, 6);
+  expect(energy.most(DRAGONITES)).toBeGreaterThan(36);
+  expect(energy.estimate(DRAGONITES)).toStrictEqual({ energy: 36, fast: 'Dragon Tail', gain: 12 });
+});
+
+test('and one the bar came back from is taken off the hit it was added to', () => {
+  const energy = new Watched(DATA);
+
+  // Two Dragon Tails of 8 pixels, the bar reading one lower for a while after the first.
+  [100, 92, 91, 92, 84].forEach((pixels, i) => rest(energy, i * 300, pixels / FILL, DRAGONITES));
+
+  expect(energy.step).toBeCloseTo(8 / FILL, 6);
+});
+
+test('nor is a pixel lost before any larger hit', () => {
+  const energy = new Watched(DATA);
+
+  rest(energy, 0, 100 / FILL, DRAGONITES);
+  rest(energy, 300, 99 / FILL, DRAGONITES);
+
+  expect(energy.step).toBe(undefined);
+  expect(energy.estimate(DRAGONITES)?.energy).toBe(0);
+});
+
+// The second pixel is found to have been no hit once the bar is back up. Left as a step of nothing, it would have a hit
+// measured at half a pixel. The drop after it comes too long after the last reading to be a clean step.
+test('nor is a pixel lost beside one the bar came back from', () => {
+  const energy = new Watched(DATA);
+
+  [100, 99, 98, 99].forEach((pixels, i) => rest(energy, i * 300, pixels / FILL, DRAGONITES));
+  rest(energy, 1800, 91 / FILL, DRAGONITES);
+
+  expect(energy.step).toBe(undefined);
+});
+
 test('a hit is measured by those of its own size, one far off being no part of it', () => {
   const energy = new Watched(DATA);
   const hp = fight(energy, { step: COUNTER, hits: 3 });

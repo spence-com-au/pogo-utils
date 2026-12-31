@@ -624,12 +624,14 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
   than 500ms after the bar was last read above it, too close for two hits. The mean of the clean steps within a pixel of
   the median one is what one hit takes, so the HP lost ÷ that is the number of hits. The mean, because the bar reads in
   whole pixels, about 100 of them when full: a Dragonite's Dragon Breath takes 2.65% and reads as 2 or 3 points, and at
-  the median, 3, it was taken for its Steel Wing, which takes 3.17%. That needs no guess at IVs or a shadow bonus, and
-  missed frames don't matter, because only the total lost counts.
+  the median, 3, it was taken for its Steel Wing, which takes 3.17%. A pixel lost within a turn of a larger hit is part
+  of it. Any other step of a single pixel is left out where the larger ones took most of the HP, and one alone measures
+  nothing: a Suicune's Water Gun takes one a hit, but the bar also loses one now and again with no hit landing. That
+  needs no guess at IVs or a shadow bonus, and missed frames don't matter, because only the total lost counts.
 - **Which fast move.** The damage model says which of the species' allowed fast moves a step that size is, and so how
-  much energy each hit gains. Before any clean step, the count uses PvPoke's recommended fast move (or, in Training, the
-  one gaining energy fastest), at the smallest hit any build would land. That counts the most hits, erring towards more
-  energy.
+  much energy each hit gains. Before one is measured, the count uses PvPoke's recommended fast move (or, in Training,
+  the one gaining energy fastest), at the smallest hit any build would land. That counts the most hits, erring towards
+  more energy.
 - **Throws.**
   - A shield prompt that holds for three frames counts as the opponent's throw, once, though our tap dims its shield for
     a frame or two. It's taken to be its cheapest allowed move until the banner names it; then the throw is settled at
@@ -644,7 +646,7 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
 - **Bookkeeping.**
   - Energy is kept per opponent Pokémon, including while it's switched out, and capped at 100.
   - Nor does the count go above the most the fight's time allows: one fast move for each that fits in the time since the
-    last throw. Hits harder than the one they are priced by, as a shadow's are before any clean step, would each count
+    last throw. Hits harder than the one they are priced by, as a shadow's are before one is measured, would each count
     as more than one: a Mewtwo's once ran to 63 where the time allowed 27.
   - HP lost across a prompt, the minigame, a switch or a banner isn't counted as a fast move.
   - Nor is what the bar goes on losing after one: a charged move's hit drains it for about 2s once the fight is back, a
