@@ -53,9 +53,9 @@ function enumOf(typings: string, name: string): Map<string, number> {
 
 /**
  * Backgrounds the protocol package does not number yet, each by the number the export gives it, matched by hand. 340 is
- * the one card number the user's export gives that the package's `LocationCard` enum (2.270.0) lacks, on 7 Cubone
- * caught from 28 to 31 October 2026, in Día de Muertos 2026, whose Cubone came with a special background. That card is
- * the one the game master lists that the enum does not name.
+ * the one card number the user's export gives that the package's `LocationCard` enum (2.270.0) lacks, on 7 Cubone, all
+ * of them caught during Día de Muertos 2026, whose Cubone came with a special background. That card is the one the game
+ * master lists that the enum does not name.
  *
  * Checked in the game on 2026-12-10: `104&specialbackground` found those 7 Cubone, and `104&profilebackground` none.
  *
