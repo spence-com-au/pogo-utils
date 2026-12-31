@@ -81,6 +81,11 @@ test('an icon whose emblem the stream tints is read', () => {
   });
 });
 
+// The same sky and icon, the disc tinted too, 38 from Fire's colour.
+test('an icon whose disc the stream tints as well leaves its side unread', () => {
+  expect(readTypes(fixture('battle-pixel11-moltres-tinted'), TYPE_COLOURS)).toEqual({ own: MEWTWO, opponent: null });
+});
+
 test('a screen without the HUD reads neither side', () => {
   for (const name of ['shield-glaceon', 'shield-sneasel', 'other-win', 'other-vs-fade', 'menu-main']) {
     expect(readTypes(fixture(name), TYPE_COLOURS), name).toEqual({ own: null, opponent: null });

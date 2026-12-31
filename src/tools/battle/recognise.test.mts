@@ -206,6 +206,7 @@ const fleeing = [
   'battle-pixel11',
   'battle-pixel11-mega-clipped',
   'battle-pixel11-moltres',
+  'battle-pixel11-moltres-tinted',
   'battle-pixel11-next',
   'battle-pixel11-their-bar',
   'battle-pixel11-their-bar-next',
