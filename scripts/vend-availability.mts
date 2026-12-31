@@ -21,6 +21,7 @@
 import { fetchJson } from '../src/core/fetch-ok.mts';
 import { type GameData } from '../src/core/game-master.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
+import { PVPOKE_GAME_MASTER } from '../src/core/pvpoke.mts';
 import { GAME_MASTER } from '../src/generated.ts';
 import {
   availabilityOf,
@@ -37,10 +38,9 @@ flagsOf(import.meta.url);
 reportFailure();
 
 const AVAILABILITY = 'src/pokemon/availability.json';
-const PVPOKE = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json';
 const CHECKLIST = 'https://leekduck.com/shiny/pms.json';
 
-const [{ pokemon: pvpoke }, checklist] = (await Promise.all([fetchJson(PVPOKE), fetchJson(CHECKLIST)])) as [
+const [{ pokemon: pvpoke }, checklist] = (await Promise.all([fetchJson(PVPOKE_GAME_MASTER), fetchJson(CHECKLIST)])) as [
   { pokemon: PvPokeEntry[] },
   ChecklistShiny[],
 ];
@@ -51,8 +51,9 @@ const lost = withdrawn(previous, next);
 
 if (lost.length > 0) {
   throw new Error(
-    `${PVPOKE} and ${CHECKLIST} no longer have ${lost.join(', ')} in the game, or with a shiny, so nothing is ` +
-      `written. Where they are right, or \`pokedex.ts\` has only just gained one, add it to ${AVAILABILITY} by hand`,
+    `${PVPOKE_GAME_MASTER} and ${CHECKLIST} no longer have ${lost.join(', ')} in the game, or with a shiny, so ` +
+      `nothing is written. Where they are right, or \`pokedex.ts\` has only just gained one, add it to ` +
+      `${AVAILABILITY} by hand`,
   );
 }
 

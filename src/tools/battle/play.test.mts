@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
-import { BOTTOM, place, type Point } from './layout.mts';
+import { BOTTOM, place, type Point } from '../../core/layout.mts';
 import { bubbleSwipes, typeColour, type Bubble } from './minigame.mts';
 import { swipeAround, type Panel } from './overlay.mts';
 import { ahead, BENCH, BENCH_ANCHOR, Player, TAPS, type Action } from './play.mts';

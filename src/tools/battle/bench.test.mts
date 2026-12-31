@@ -7,7 +7,7 @@
 import { expect, test } from 'vitest';
 import { Bench, type Field } from './bench.mts';
 import { NO_STAGE_PAIR, NO_STAGES } from './damage.mts';
-import { place } from './layout.mts';
+import { place } from '../../core/layout.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
 import { nextOut, type Typing } from './strategy.mts';
 import { DATA } from '../../testing/game-master.mts';
