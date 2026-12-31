@@ -9,11 +9,12 @@
  */
 
 import type { Form, GameData } from '../core/game-master.mts';
+import { ICON_BASE } from '../pokemon/pogo-assets.js';
 import { wornTitles } from '../search/costumes.js';
 import { NEVER_TRADED, TRADED_MYTHICALS } from '../search/terms.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { declaredAsForms, HUNTS, type Entry, type HuntId } from './entries.js';
-import { ICON_BASE, spriteOf, type Icons } from './icons.js';
+import { spriteOf, type Icons } from './icons.js';
 import type { Marks } from './marks.js';
 import { placeOf } from './owned.js';
 import { pictureFrom, sprites } from './pictures.js';

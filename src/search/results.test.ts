@@ -3,8 +3,8 @@
  * finds, or which pills it cannot check, in the game's orders, with the picture each is drawn with.
  */
 
-import { ICON_BASE } from '../pokedex/icons.js';
 import { cloudsOver, sprites } from '../pokedex/pictures.js';
+import { ICON_BASE } from '../pokemon/pogo-assets.js';
 import { byForm, holding, JUDGE as judge, ROWS, SNAPSHOT } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys, treeOf } from '../testing/search.js';
