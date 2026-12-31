@@ -755,10 +755,10 @@ export function Phone() {
   /**
    * Says in the panel that something failed, opening it again where it was closed meanwhile: the page is live again
    * once the chooser has gone, while the phone waits for USB debugging to be allowed, and why it did not connect is
-   * worth reading. What is said with no phone held goes once one is.
+   * worth reading. `rest` is for one that is about no phone being held, as `Status` has it.
    */
-  function tell(message: string) {
-    setStatus({ message, failed: true, unheld: phoneStore.phone === null });
+  function tell(message: string, rest: Pick<Status, 'unheld'> = {}) {
+    setStatus({ message, failed: true, ...rest });
     setOpen(true);
   }
 
@@ -817,7 +817,7 @@ export function Phone() {
         tell(`Could not restore the stay-awake setting a battle changed: ${said(e)}`),
       );
     } catch (e) {
-      tell(failure('Could not connect', e));
+      tell(failure('Could not connect', e), { unheld: true });
     } finally {
       autoHold.resume();
       setConnecting(false);
@@ -862,7 +862,7 @@ export function Phone() {
       if (await heldWithin(MOVE_MS)) {
         setStatus(null);
       } else {
-        tell('Could not move the phone to this tab. Press Connect to pick it.');
+        tell('Could not move the phone to this tab. Press Connect to pick it.', { unheld: true });
       }
     } catch (e) {
       tell(`Could not move the phone to this tab: ${said(e)}`);
@@ -888,7 +888,7 @@ export function Phone() {
         await phoneStore.hold(demoPhone());
       }
     } catch (e) {
-      tell(failure('Could not start the demo', e));
+      tell(failure('Could not start the demo', e), { unheld: true });
     }
   }
 

@@ -42,6 +42,24 @@ const failures = (part: Element) =>
 
 const yours = () => drawn(h(Yours, { held: null, lent: null, onForget: null }));
 
+/**
+ * Has a phone held by itself, as one the site was allowed before is, and the panel do what it does for that. Left
+ * unread, there being nothing to read. For a test that has reset `useEffect`, so its calls are this panel's.
+ */
+function autoHeld() {
+  const phone = { serial: '1', name: 'Pixel 8' };
+
+  /** Runs what the panel does for whatever is first among `deps`. */
+  const follow = (first: unknown) =>
+    mocks.useEffect.mock.calls.filter(([, deps]) => deps?.[0] === first).forEach(([effect]) => effect());
+
+  onTestFinished(() => void Object.assign(phoneStore, { phone: null, unread: null }));
+  follow(phoneStore);
+  Object.assign(phoneStore, { phone, unread: phone.serial });
+  phoneStore.emit();
+  follow(phone);
+}
+
 beforeEach(() => {
   mocks.loadChunk.mockReset();
 
@@ -280,24 +298,13 @@ test.each([
   const { bar, pressed, says } = openPanel();
   const links = [...bar.getElementsByTagName('a')].map((link) => [link.textContent, link.getAttribute('href')]);
 
-  /** Runs what the panel does for whatever is first among `deps`. */
-  const follow = (first: unknown) =>
-    mocks.useEffect.mock.calls.filter(([, deps]) => deps?.[0] === first).forEach(([effect]) => effect());
-
   expect(links).toEqual([['USB debugging', 'https://developer.android.com/studio/debug/dev-options']]);
 
   mocks.loadChunk.mockResolvedValue({ connect });
   pressed('Connect');
   await says(said);
 
-  // One the site was allowed before is held by itself once its switch is on. Left unread, there being nothing to read.
-  const phone = { serial: '1', name: 'Pixel 8' };
-
-  onTestFinished(() => void Object.assign(phoneStore, { phone: null, unread: null }));
-  follow(phoneStore);
-  Object.assign(phoneStore, { phone, unread: phone.serial });
-  phoneStore.emit();
-  follow(phone);
+  autoHeld();
   expect([...bar.getElementsByTagName('p')].filter((p) => p.getAttribute('role') === 'alert')).toEqual([]);
 });
 
@@ -320,7 +327,9 @@ test('a phone a battle gave back while the chooser was open leaves nothing to ch
   );
 });
 
-test('a Forget whose marks could not be looked up deletes nothing and says what to do', async () => {
+test('a Forget whose marks could not be looked up deletes nothing and says what to do, a phone held or not', async () => {
+  mocks.useEffect.mockReset();
+
   const cleared = vi.spyOn(inventoryStore, 'clear').mockResolvedValue();
   const { bar, pressed, says } = openPanel();
   const question = [...bar.getElementsByTagName('dialog')].at(-1) as Element;
@@ -332,6 +341,9 @@ test('a Forget whose marks could not be looked up deletes nothing and says what 
   pressed('Forget');
   await says('Could not forget these Pokémon. Check your connection and try again.');
   expect(cleared).not.toHaveBeenCalled();
+
+  autoHeld();
+  await says('Could not forget these Pokémon. Check your connection and try again.');
 });
 
 test('Forget asks about one Pokémon as one, whether or not its trainer is known', () => {
