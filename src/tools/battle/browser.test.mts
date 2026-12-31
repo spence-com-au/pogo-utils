@@ -20,12 +20,12 @@ const ROOT = join(import.meta.dirname, '../../..');
  * What a Worker driving the phone over WebUSB imports: the loop, the touchscreen, a picture cut out of `screenrecord`'s
  * H.264 for WebCodecs, what `screenrecord` is asked for, the screen kept current out of one recording after another,
  * the shell held open, and the `Device` built on the same `Transport` the touchscreen takes. Then the Worker itself,
- * which reaches all but the loop, and the page's half of it. And what a page loads before a run: PvPoke's meta in
- * `meta.mts` and the type icons in `assets.mts`, each fetched through the `Download` it is handed rather than through
- * `cachedAs`, the decoding of the vended `data/silhouettes.json` beside them, and `src/battle/load.ts`, which fetches
- * that file and hands the others `fetch`. And the Battle tab: what the run tells of itself, the options the CLI's flags
- * and the tab's form are both read by, the setting that keeps the phone awake, kept where page and Worker share it, the
- * run held for the document, and the page.
+ * which runs the loop through `src/battle/host.ts`, and the page's half of it. And what a page loads before a run:
+ * PvPoke's meta in `meta.mts` and the type icons in `assets.mts`, each fetched through the `Download` it is handed
+ * rather than through `cachedAs`, the decoding of the vended `data/silhouettes.json` beside them, and
+ * `src/battle/load.ts`, which fetches that file and hands the others `fetch`. And the Battle tab: what the run tells of
+ * itself, the options the CLI's flags and the tab's form are both read by, the setting that keeps the phone awake, kept
+ * where page and Worker share it, the run held for the document, and the page.
  */
 const ENTRIES = [
   'src/tools/battle/run.mts',
