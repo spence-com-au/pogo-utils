@@ -37,8 +37,8 @@ test('plays a battle from the Battle tab and taps its way back round', async () 
   expect(taps).toEqual(['training', 'intro', 'league', 'party', 'party', 'charged', 'result']);
 });
 
-// As a Pixel 8 Pro drew it on 2026-12-30, 8 rows lower, where every frame of a battle read as `other` and the run
-// stopped partway through.
+// As a Pixel 8 Pro drew it on 2026-12-30, 8 rows lower, and a Pixel 11 Pro XL on 2026-12-31, 21 lower, where every
+// frame of a battle read as `other` and the run stopped partway through.
 test('plays a battle the same with the top of it drawn lower', async () => {
   const played = async (rows: number) => {
     const scenes = battleAndBack();
@@ -58,10 +58,11 @@ test('plays a battle the same with the top of it drawn lower', async () => {
     return { battles, taps, events: report.events };
   };
 
-  const [captured, lower] = [await played(0), await played(8)];
+  const [captured, lower, lowest] = [await played(0), await played(8), await played(21)];
 
   expect(captured.battles).toEqual({ battles: 1, won: 1, lost: 0 });
   expect(lower).toEqual(captured);
+  expect(lowest).toEqual(captured);
 });
 
 // The demo clip's first frame of its result, the ✓ drawn and the verdict still fading in, caught by a read as #610 saw

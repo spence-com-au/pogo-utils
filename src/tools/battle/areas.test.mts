@@ -201,7 +201,7 @@ test.each(fixtures(/^menu-pixel8-(selection-searched|search|held)(?!-palkia-low)
 const BATTLE = /^(battle|charged|shield|switch|other)-/;
 
 /** Each frame as it was captured, and with the top of the battle as far down as it is looked for. */
-const HEIGHTS = fixtures(BATTLE).flatMap((name) => [0, 12].map((rows) => [name, rows] as const));
+const HEIGHTS = fixtures(BATTLE).flatMap((name) => [0, 24].map((rows) => [name, rows] as const));
 
 test.each(HEIGHTS)('tells %s apart, %i rows lower, as it does whole with all but its areas scrambled', (name, rows) => {
   const image = lowered(fixture(name), rows);

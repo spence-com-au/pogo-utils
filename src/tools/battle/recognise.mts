@@ -124,16 +124,21 @@ const HUD_GAP: AnchoredBox = [0.44, 0.1794, 0.56, 0.2006];
 const TEXT = { dark: 180, grey: 120, least: 0.08, most: 0.3 } as const;
 
 /**
- * How far down the game draws what it pins to the top of a battle, which is not the same everywhere: a Pixel 8 Pro on
- * Pokémon GO 0.441.2 drew all of it, from the types to the button to flee, 8 rows of 360 lower on 2026-12-30 than every
- * capture before has it. Each position from the top is written as those captures have it, and measured from `hudTop`.
+ * How far down the game draws what it pins to the top of a battle, which is not the same everywhere: on Pokémon GO
+ * 0.441.2 a Pixel 8 Pro drew all of it, from the types to the button to flee, 8 rows of 360 lower on 2026-12-30 than
+ * every capture before has it, and a Pixel 11 Pro XL, whose camera cutout is 54 rows tall, 21 lower on 2026-12-31. Each
+ * position from the top is written as those captures have it, and measured from `hudTop`.
  *
  * Told by the names, the one line of grey text there: the drop at which `letters` holds the most of it over the bare
- * rows of the panel either side. That is 8 on all 1,000 frames of the fight recorded that day, and none on every
- * committed capture and on all but 2 of 54,920 frames sampled from 31 runs recorded before, those 2 as the HUD faded
- * in. `most` stops short of 17, where a row of fainted Poké Balls and spent shields passes for the names.
+ * rows of the panel either side. A row of fainted Poké Balls and spent shields passes for them 14 to 17 rows further
+ * down, and holds more grey while the HUD fades in or out, so the names are the highest line with at least `share` of
+ * what the strongest has, looked for over `peak` rows, short of where the balls would be. Over 51,192 frames sampled
+ * from 35 runs on a Pixel 4 XL, a Pixel 8 Pro and a Pixel 11 Pro XL, the balls were taken for the names on 3: two with
+ * the HUD mid-fade and one under a notification.
+ *
+ * `most` stops short of 25, where the types, 25 rows above the names, would come into what is searched.
  */
-const DROP = { letters: [56, 64], beside: [50, 54, 65, 69], most: 12 } as const;
+const DROP = { letters: [56, 64], beside: [50, 54, 65, 69], most: 24, share: 0.2, peak: 8 } as const;
 
 /** The anchor of what a battle pins to the top, as `layout.mts` has them: `TOP`, or below it by how far it is drawn. */
 export function hudTop(image: Image): number {
@@ -157,21 +162,32 @@ export function hudTop(image: Image): number {
   const average = (side: readonly number[], from: number, to: number) =>
     side.slice(from - first, to - first).reduce((sum, grey) => sum + grey, 0) / (to - from);
 
-  let best = { drop: 0, text: 0 };
-
-  for (let drop = 0; drop <= DROP.most; drop++) {
+  // How much more grey text the letters' rows hold than those beside them, at each drop: none where those beside hold
+  // more than half as much, as at the edge of a night sky's own grey with the panel.
+  const text = Array.from({ length: DROP.most + 1 }, (_, drop) => {
     const [above, over, below, under] = DROP.beside.map((row) => row + drop) as [number, number, number, number];
     const [from, to] = DROP.letters.map((row) => row + drop) as [number, number];
-    const text = Math.min(
-      ...sides.map((side) => average(side, from, to) - average(side, above, over) - average(side, below, under)),
-    );
 
-    if (text > best.text) {
-      best = { drop, text };
-    }
+    return Math.min(
+      ...sides.map((side) => {
+        const letters = average(side, from, to);
+        const beside = average(side, above, over) + average(side, below, under);
+
+        return beside <= letters / 2 ? letters - beside : 0;
+      }),
+    );
+  });
+
+  const strongest = Math.max(...text);
+
+  if (strongest === 0) {
+    return TOP;
   }
 
-  return TOP + tall(best.drop / 360, image);
+  const highest = text.findIndex((grey) => grey >= DROP.share * strongest);
+  const line = text.slice(highest, highest + DROP.peak);
+
+  return TOP + tall((highest + line.indexOf(Math.max(...line))) / 360, image);
 }
 
 const panel = (colour: Colour) => Math.min(...colour) >= 195 && chroma(...colour) <= 52;
@@ -296,7 +312,7 @@ const NUMERAL_WHITE = { least: 0.1, most: 0.45 } as const;
  * How far down the countdown is looked for, in 360ths of the width. It drops with the rest of what is pinned to the
  * top, but the names `hudTop` finds that by are hidden under it. Read at one height it passes a few rows either side.
  */
-const COUNTDOWN_DROPS = [0, 4, 8, 12] as const;
+const COUNTDOWN_DROPS = [0, 4, 8, 12, 16, 20, 24] as const;
 
 /**
  * Whether the opponent's charged-move countdown is up. Only meaningful on a frame `recognise` reads as `other`, the

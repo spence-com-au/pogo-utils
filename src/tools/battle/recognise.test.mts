@@ -120,10 +120,13 @@ test.each([
  */
 const countdowns = pngs.filter((name) => name.startsWith('shield-') || name.startsWith('other-pixel8-countdown'));
 
-/** As far down as the top of a battle has been drawn, and as far as it is looked for. */
-const ROWS = [8, 12];
+/** How far down a Pixel 8 Pro and a Pixel 11 Pro XL draw the top of a battle, and as far as it is looked for. */
+const ROWS = [8, 21, 24];
 
-test.each(stills.filter((name) => /^(battle|charged|playing)-/.test(name)))(
+/** The stills with the top of the battle as high as any phone draws it, a Pixel 11 Pro XL's being as low as any. */
+const high = stills.filter((name) => !name.includes('pixel11'));
+
+test.each(high.filter((name) => /^(battle|charged|playing)-/.test(name)))(
   '%s reads as it does with the top of the battle drawn lower',
   (name) => {
     const told = (on: Image) => ({
@@ -141,7 +144,7 @@ test.each(stills.filter((name) => /^(battle|charged|playing)-/.test(name)))(
   },
 );
 
-test.each(stills.filter((name) => /^(shield|other)-/.test(name)))(
+test.each(high.filter((name) => /^(shield|other)-/.test(name)))(
   '%s shows the countdown drawn lower only where one is drawn',
   (name) => {
     for (const rows of ROWS) {
@@ -190,9 +193,9 @@ test.each(pngs.filter((name) => !name.startsWith('switch-')))('%s shows the coun
 /**
  * The button to flee the battle, wherever it is drawn clear of PGSharp's timer, which lies over the top of it on most
  * of the Pixel 4 XL's stills and over the middle of it on the Pixel 8 Pro's but Mega Mewtwo Y's, taken with the timer
- * hidden: through the fight, under cloud and a night sky, through `Get Ready!` and the banners, and back after
- * Avalanche's minigame, fading in under a day sky and a night one before its disc is white. The minigame's stills hide
- * it.
+ * hidden, and is on none of the Pixel 11 Pro XL's: through the fight, under cloud and a night sky, through `Get Ready!`
+ * and the banners, and back after Avalanche's minigame, fading in under a day sky and a night one before its disc is
+ * white. The minigame's stills hide it.
  */
 const fleeing = [
   'battle-lugia-foliage-beside-split',
@@ -200,6 +203,8 @@ const fleeing = [
   'battle-overcast',
   'battle-pixel8-mega-mewtwo-y',
   'battle-pixel8-mega-unlit',
+  'battle-pixel11',
+  'battle-pixel11-next',
   'battle-sliver-trail',
   'battle-tap-ring-start',
   'battle-tap-ring',
