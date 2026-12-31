@@ -122,7 +122,7 @@ export function spanOf(typed: string, range: Range) {
  * Anything left is a name, which is what the game does with it: a word it does not know is matched against the names
  * and nicknames in storage.
  */
-function pill(text: string, negated: boolean): Leaf {
+export function pill(text: string, negated: boolean): Leaf {
   const term = IDS_BY_TERM.get(text.toLowerCase());
 
   if (term !== undefined) {

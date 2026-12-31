@@ -380,6 +380,18 @@ test('a link holds no pill whose text the game would read as more than one', () 
   );
 });
 
+test('a link holding a range as a name opens as the range the same text is when typed', () => {
+  // The box writes no such link, so it is one made by hand or kept from before the game's phrase was a range here.
+  for (const text of ['candykm5-', 'cp10-', 'CP10-', '25', '-25', 'mega', '3attack', '!candykm5-', '!3attack']) {
+    expect({ text, tree: fromFragment(`q=A1_N${text}`).tree }).toEqual({ text, tree: treeOf(text) });
+  }
+
+  // Text that only holds a span is a name typed, and so it is here.
+  for (const text of ['cp10x', 'sparky 25', 'cp', '#25', '@25', '+25']) {
+    expect(fromFragment(nameFragment(text)).tree).toEqual(all(named(text)));
+  }
+});
+
 test('an empty arrangement is carried by no key at all', () => {
   expect(toFragment(emptyState())).toBe('');
   expect(toFragment(state(emptyTreeLike()))).toBe('');
