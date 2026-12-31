@@ -172,10 +172,11 @@ export const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof m
 
 /**
  * Whether a Pokémon carries a tag named `word`, the whole of the name in any case, which is how the game reads a word
- * with no `#` in front of it. In the game on 2026-12-11 (#1606), `perfect` found the 492 tagged `Perfect` and `perfec`
- * none, and `level` found the 35 with a nickname starting `Level` but none of the 41 that `#level` finds. The name is
- * not folded as a species' is: `dynamax` found the game's 260 and `shadow` its 224, though 10 Pokémon that cannot
- * Dynamax and 1 that is no Shadow carry a tag spelling the word with a symbol after it.
+ * with no `#` in front of it. In the game on 2026-12-11 (#1606), a tag's name typed bare found the 492 that carry it
+ * and a letter short of it found none, and another word found the 35 with a nickname starting with it but none of the
+ * 41 whose tag starts with it, which it finds behind a `#`. The name is not folded as a species' is: two of the game's
+ * own words found the 260 and the 224 they are for, though 10 other Pokémon and 1 carry a tag spelling the word with a
+ * symbol after it.
  */
 const taggedAs = (word: string, row: Row) => {
   const lower = word.toLowerCase();
