@@ -598,7 +598,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     return (
       <span
         key={pathAttribute(path)}
-        class={`pill ${leaf.negated ? 'out' : 'in'}${missing ? ' unknown' : ''}`}
+        class={`pill ${leaf.negated ? 'out' : 'in'}${reference === null ? '' : ' reference'}${missing ? ' unknown' : ''}`}
         data-kind={leaf.kind}
         translate={false}
         title={missing ? `No filter is named ${reference}` : (leafText(leaf) ?? 'nothing yet')}
@@ -640,7 +640,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 );
               }}
             >
-              …
+              ▾
             </button>
           )}
 
@@ -726,7 +726,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     return (
       <button
         type="button"
-        class="collapse"
+        class={`collapse ${pill.negated ? 'out' : 'in'}`}
         translate={false}
         aria-label={`Collapse ${leafText(pill)}`}
         title="Collapse this filter"

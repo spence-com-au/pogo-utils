@@ -57,6 +57,9 @@ body[data-page='search'] {
     --chip-l: 68%;
   }
 
+  /* A filter in the search, as one pill or opened up. Not the blue of any other pill, nor the red of one ruled out. */
+  --filter: hsl(265deg var(--chip-s) var(--chip-l));
+
   /**
    * The column everything on this page sits in, and the one place the space between those things is set.
    *
@@ -201,13 +204,11 @@ body[data-page='search'] {
   }
 
   /**
-   * A filter opened up: its pills on a tint, behind its own pill, which collapses them. In a colour of its own, blue
-   * and red being what a pill asks for and what it rules out.
+   * A filter opened up: its pills on a tint, behind its own pill, which collapses them and is drawn as it is before it
+   * is opened.
    */
 
   .output .held {
-    --filter: hsl(265deg var(--chip-s) var(--chip-l));
-
     display: inline-flex;
     max-width: 100%;
     flex-wrap: wrap;
@@ -230,10 +231,8 @@ body[data-page='search'] {
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
-    border: 1px solid var(--filter);
+    border: 1px solid;
     border-radius: 16px;
-    background: color-mix(in srgb, var(--filter) 22%, var(--panel));
-    color: var(--text);
     font: inherit;
     font-size: 12.5px;
     font-weight: 600;
@@ -242,11 +241,7 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
-  .output button.collapse .arrow {
-    color: var(--filter);
-  }
-
-  .output button.collapse:hover:not([aria-disabled='true']) {
+  .output button.collapse.in:hover:not([aria-disabled='true']) {
     background: color-mix(in srgb, var(--filter) 34%, var(--panel));
   }
 
@@ -1777,13 +1772,22 @@ body[data-page='search'] {
     background: color-mix(in srgb, var(--track) 12%, var(--panel));
   }
 
-  .pill.out {
+  .pill.in.reference,
+  .output .collapse.in {
+    border-color: var(--filter);
+    background: color-mix(in srgb, var(--filter) 22%, var(--panel));
+    color: var(--text);
+  }
+
+  .pill.out,
+  .output .collapse.out {
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
   }
 
-  .pill.out .face .name {
+  .pill.out .face .name,
+  .collapse.out .name {
     text-decoration: line-through;
     text-decoration-thickness: 1px;
   }
@@ -1813,8 +1817,22 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
+  /* The arrow on a filter's pill, which points the other way once it is opened up. */
+
+  .pill .open,
+  .collapse .arrow {
+    color: var(--filter);
+    font-size: 12.5px;
+  }
+
+  .pill.out .open,
+  .collapse.out .arrow,
+  .collapse[aria-disabled='true'] .arrow {
+    color: inherit;
+  }
+
   .pill .open:hover {
-    color: var(--track);
+    color: var(--text);
   }
 
   .pill .drop:hover {
