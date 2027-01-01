@@ -47,7 +47,7 @@ export function phoneOf(
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 ): Phone {
   return {
-    frame: () => screen.latest()?.image,
+    frame: () => screen.latest(),
     screenshot: () => device.screenshot(),
     tap: (point) => touch.tap(point),
     swipe: (from, to, ms) => touch.swipe(from, to, ms),

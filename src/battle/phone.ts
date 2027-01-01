@@ -62,7 +62,7 @@ export async function battlePhone(
       ...phoneOf(shown, device, touch),
       close,
       failed: Promise.race([shown.failed, shellEnded]),
-      last: () => shown.last?.image,
+      last: () => shown.last,
     };
   } catch (error) {
     close();

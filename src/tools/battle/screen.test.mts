@@ -80,7 +80,7 @@ function watch(...feeds: ReturnType<typeof scripted>[]) {
 async function red(screen: Screen): Promise<number | undefined> {
   await vi.advanceTimersByTimeAsync(0);
 
-  return screen.latest()?.image.data[0];
+  return screen.latest()?.data[0];
 }
 
 test('answers the first recording until the next sends its first frame, then stops the first', async () => {

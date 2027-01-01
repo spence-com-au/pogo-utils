@@ -26,12 +26,6 @@ export interface Feed {
   stop(): void;
 }
 
-/** The latest frame and when it arrived, by `performance.now()`. */
-export interface Frame {
-  image: Image;
-  at: number;
-}
-
 /**
  * The phone's screen, kept current. One recording runs at a time but for the moment the next takes over, which starts
  * `SEGMENT_MS` after the last and stops it on its first frame, so a battle longer than `RECORD_LIMIT_S` — a Team Leader
@@ -56,7 +50,7 @@ export class Screen {
   readonly #running = new Set<Feed>();
 
   /** The most recent frame, or `undefined` before the first, still here once a recording has failed. */
-  last: Frame | undefined;
+  last: Image | undefined;
 
   /** How many recordings have started, and which of them is the one `latest` answers from. */
   #started = 0;
@@ -78,7 +72,7 @@ export class Screen {
   }
 
   /** The most recent frame, or `undefined` before the first. Throws once a recording has failed. */
-  latest(): Frame | undefined {
+  latest(): Image | undefined {
     if (this.#failure) {
       throw this.#failure;
     }
@@ -87,7 +81,7 @@ export class Screen {
   }
 
   /** The first frame, which a recording that will not start never sends. */
-  async first(timeoutMs = 10_000): Promise<Frame> {
+  async first(timeoutMs = 10_000): Promise<Image> {
     const until = performance.now() + timeoutMs;
 
     while (performance.now() < until) {
@@ -139,7 +133,7 @@ export class Screen {
         }
 
         if (generation === this.#live) {
-          this.last = { image, at: performance.now() };
+          this.last = image;
         }
       }
     })();
