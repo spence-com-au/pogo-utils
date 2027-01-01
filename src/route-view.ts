@@ -1,7 +1,7 @@
 /**
  * Where the Map goes when one entry is selected: a view with both the entry and its popup inside the map, worked out
- * before the map moves so that it moves once. `src/pages/map.tsx` cannot be reached outside a browser, where this is
- * arithmetic.
+ * before the map moves so that it moves once. `src/pages/map-moves.ts` cannot be reached outside a browser, where this
+ * is arithmetic.
  *
  * A point is `[x, y]` as Leaflet projects it at zoom 0, y growing southwards, and each zoom level doubles the pixels
  * between two of them. A size is `[width, height]` in pixels on the screen.

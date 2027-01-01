@@ -1,7 +1,7 @@
 /**
  * Where an event sits in time: the feed's two sources merged into one list, each entry's dates parsed, and the
  * placement the three views read off it. None of it needs a DOM, which is what lets a test reach these rules without
- * one — `src/pages/events.tsx` is a page component and so unreachable outside a browser.
+ * one.
  */
 
 import { HAS_ZONE, type StampedEvent, webLink } from './event-feed.js';
