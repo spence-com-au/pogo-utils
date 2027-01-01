@@ -1268,7 +1268,7 @@ function breakingSelectors(css: string) {
   return breaking;
 }
 
-test('the filters on the Search page are three to a row in the widest panel, each pressed anywhere on its card', () => {
+test('the filters on the Search page are four to a row in the widest panel, each pressed anywhere on its card', () => {
   // Each was as wide as its own words, so the six built-in ones took three uneven rows.
   const declared = declaredIn('search');
   const px = (value: string | undefined) => Number(value?.match(/^(\d+)px$/)?.[1]);
@@ -1280,7 +1280,7 @@ test('the filters on the Search page are three to a row in the widest panel, eac
   const room =
     px(declared.get("body[data-page='search'] --content-w")) - 2 * (side('.builder') + side('.panel') + border);
 
-  expect(Math.floor((room + gap) / (px(least) + gap))).toBe(3);
+  expect(Math.floor((room + gap) / (px(least) + gap))).toBe(4);
   expect(declared.get('.filters .saved .grip + button flex')).toBe('1');
 });
 

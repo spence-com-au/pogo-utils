@@ -1170,13 +1170,13 @@ body[data-page='search'] {
   }
 
   /**
-   * The filters in columns of one width, three across the panel at its widest. A note too long for its card wraps, and
+   * The filters in columns of one width, four across the panel at its widest. A note too long for its card wraps, and
    * the cards beside it are as tall.
    */
 
   .filters {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
     gap: 8px;
   }
 
@@ -1279,7 +1279,7 @@ body[data-page='search'] {
 
   .filters .saved .grip + button {
     flex: 1;
-    padding-left: 4px;
+    padding-inline: 4px;
   }
 
   .filters .saved .grip svg,
