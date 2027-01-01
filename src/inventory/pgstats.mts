@@ -3,8 +3,8 @@
  * the file without loading the parser in `snapshot.mts` on every page.
  */
 
-import type { Device, LastFound } from '../../core/adb.mts';
-import { said } from '../../errors.ts';
+import type { Device, LastFound } from '../core/adb.mts';
+import { said } from '../errors.ts';
 
 /** What PGSharp names the export, in whichever folder of shared storage its settings point it at. */
 export const PGSTATS = 'PGSStats.json';

@@ -26,8 +26,8 @@ import type { Result } from './inventory-read.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { INVENTORY } from './storage-names.js';
 import { Store, useStore } from './store.js';
-import { PGSTATS } from './tools/inventory/pgstats.mts';
-import type { GameFavourite, Row, Trainer } from './tools/inventory/snapshot.mts';
+import { PGSTATS } from './inventory/pgstats.mts';
+import type { GameFavourite, Row, Trainer } from './inventory/snapshot.mts';
 
 /** Whether a read is under way, or why the last one failed. */
 export type Status = { state: 'idle' } | { state: 'reading' } | { state: 'failed'; reason: string };

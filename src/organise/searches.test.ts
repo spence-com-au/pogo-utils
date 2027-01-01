@@ -19,8 +19,8 @@ import type { Judge } from '../search/stand-in.js';
 import { JUDGE, NOW, ROWS } from '../testing/export.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
-import { placed } from '../tools/inventory/country.mts';
-import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
+import { placed } from '../inventory/country.mts';
+import { parseSnapshot, rowsOf, type Row } from '../inventory/snapshot.mts';
 
 const DEMO = parseSnapshot(new TextDecoder().decode(fixture(new URL(`../../${DEMO_STATS}`, import.meta.url))));
 

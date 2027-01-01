@@ -9,7 +9,7 @@ import type { GameData } from '../core/game-master.mts';
 import { ICON_BASE } from '../pokemon/pogo-assets.js';
 import { DATA, siteGameMaster } from '../testing/game-master.mts';
 import { marksOf } from '../testing/marks.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { ENTRIES, ENTRY_BY_DEX, HUNTS, type Entry } from './entries.js';
 import { costumesOf, formsOf, tilesOf, type EntryForm } from './entry-tiles.js';
 import type { Marks } from './marks.js';

@@ -390,6 +390,11 @@ than 0.25s ([`energy.mts`](energy.mts)'s `HIDDEN_MS`), as Snarl's rings do, is n
 timing as it was. Any unlit button counts, not only that of the throw chosen, as a smaller move is thrown as it lights
 to finish the opponent or before we faint.
 
+Our energy can also be read as rising well after the fast move landed. If we were swiping as it landed, the next is
+already under way, and lights the button sooner than one begun at the rise. So where the rise is half a second or more
+late, and the swipes had not stopped for it, they stop 0.4s before the next would light the button had it begun on time
+(`SOONER_MS`), and until 0.15s after. With nothing lit by then, the next is timed from the rise as usual.
+
 As the fight comes back the HUD fades in, and on its first frame a lit button can be too faint to be read as lit. Where
 another button's fill shows the energy for it, nothing is swiped until it is read as lit, or for 0.15s at most.
 

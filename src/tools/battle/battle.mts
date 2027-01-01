@@ -100,9 +100,11 @@ export class Battle {
   mirrored: string | undefined;
 
   // Our own energy, read per party slot off the buttons, and the fast move last waited on to light one, from
-  // `UNDERWAY_MS` after it began: when it began, and by when it will have.
+  // `UNDERWAY_MS` after it began: when it began, and by when it will have. And since when the swipes have gone on with
+  // no wait for one.
   readonly ourEnergy: OurEnergy;
   lighting: { begun: number; by: number } | undefined;
+  swiping: number | undefined;
 
   // The colour of the bubbles the minigame now showing draws, that of the move last tapped, where its type is known.
   bubbleColour: Colour | undefined;

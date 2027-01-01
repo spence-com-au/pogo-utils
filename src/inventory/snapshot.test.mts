@@ -26,8 +26,8 @@ import {
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, vi } from 'vitest';
-import { cpOf, type Form } from '../../core/game-master.mts';
-import { DATA } from '../../testing/game-master.mts';
+import { cpOf, type Form } from '../core/game-master.mts';
+import { DATA } from '../testing/game-master.mts';
 
 const SNAPSHOT = JSON.parse(readFileSync(new URL('./fixtures/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
 

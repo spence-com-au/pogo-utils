@@ -5,7 +5,7 @@
 
 import type { GameData } from '../core/game-master.mts';
 import { ICON_BASE } from '../pokemon/pogo-assets.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { spriteOf, type Icons } from './icons.js';
 
 /** A form's or a costume's artwork in `pogo_assets`, with no `icon` where the game has none of its own for it. */

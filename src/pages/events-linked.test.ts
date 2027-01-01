@@ -1,12 +1,16 @@
-/** What the Events page shows of the one event a link opened it on, as the feed it is read from changes. */
+/**
+ * What the Events page shows of the one event a link opened it on, as the feed it is read from changes, and when the
+ * link gives way to a search.
+ */
 
-import { h } from 'preact';
+import { h, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import EventsPage from './events.js';
-import { eventStore } from '../event-store.js';
+import { EventStore, eventStore } from '../event-store.js';
 import { drawn, press } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
+import { useLinked } from './events-linked.js';
 
 // Where the page puts itself as what it shows changes, which wants it laid out.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useLayoutEffect() {} }));
@@ -68,4 +72,62 @@ test('an event renamed while its link has the page to itself stays on it, under 
   feed = [feedEvent('froslass', 'Froslass Raid Day', ['raid-day']), feedEvent('super-mega', 'Super Mega Raid Day')];
   await eventStore.refresh();
   expect(shown()).toEqual(['Froslass Raid Day', 'Froslass Raid Day']);
+});
+
+/** The search box of a page opened on the link, and no more of the page than tells it of each load. */
+function boxOf(store: EventStore) {
+  let linked: ReturnType<typeof useLinked> | undefined;
+  let landing = Promise.resolve();
+
+  const showLinked = vi.fn();
+  const load = (events: Promise<void>) => (landing = events.then(() => linked?.landed()));
+
+  const Box = () => {
+    linked = useLinked('event=raid-day', store, load, { unfold() {}, showLinked });
+
+    return null;
+  };
+
+  const root = drawn(h(Box, {}));
+
+  return {
+    showLinked,
+    load: () => load(store.load()),
+
+    /** Waits for the load that the page has started. */
+    landed: () => landing,
+
+    /** The box drawn again, which its effects run ahead of. */
+    box: () => {
+      render(h(Box, {}), root);
+
+      return linked as ReturnType<typeof useLinked>;
+    },
+  };
+}
+
+test('a link lands on its event once, as a load brings it, and leaves a search typed since alone', async () => {
+  feed = [feedEvent('raid-day', 'Raid Day'), feedEvent('super-mega', 'Super Mega Raid Day')];
+
+  const { box, landed, load, showLinked } = boxOf(new EventStore());
+
+  expect(box()).toMatchObject({ search: '', arrived: false });
+  await landed();
+  expect(box()).toMatchObject({ search: 'Raid Day', arrived: true });
+
+  box().type('mega');
+  await load();
+  expect(box().search).toBe('mega');
+  expect(showLinked).toHaveBeenCalledOnce();
+});
+
+test('a search typed before the event of a link has loaded is what the page goes by', async () => {
+  feed = [feedEvent('raid-day', 'Raid Day')];
+
+  const { box, landed, showLinked } = boxOf(new EventStore());
+
+  box().type('mega');
+  await landed();
+  expect(box()).toMatchObject({ search: 'mega', arrived: false, unlisted: false });
+  expect(showLinked).not.toHaveBeenCalled();
 });

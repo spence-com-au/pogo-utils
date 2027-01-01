@@ -4,7 +4,7 @@
  */
 
 import { expect, test } from 'vitest';
-import COUNTRIES from '../../countries.ts';
+import COUNTRIES from '../countries.ts';
 import { countryAt, countryOf, middleOf, NAMES } from './country.mts';
 
 /** A cell's id as the export writes it, a signed 64-bit number, from the hexadecimal S2's own tests write one in. */

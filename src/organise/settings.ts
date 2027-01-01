@@ -3,7 +3,7 @@
  * well, and how many of each variant to keep for trade.
  */
 
-import { REMOTE_TRADE } from '../tools/inventory/snapshot.mts';
+import { REMOTE_TRADE } from '../inventory/snapshot.mts';
 
 /**
  * What a rule's tag says of a Pokémon. A `keep` tag is a reason to hold on to it, so it is neither offered for trade

@@ -52,7 +52,7 @@ import { onBroughtBack, onSavedElsewhere } from './saved-elsewhere.js';
 import { useStore } from './store.js';
 import { tabChannel } from './tab-channel.js';
 import { ticked } from './ticked.js';
-import { PGSTATS } from './tools/inventory/pgstats.mts';
+import { PGSTATS } from './inventory/pgstats.mts';
 import { UsbDebugging } from './usb-debugging.js';
 
 /** Why this browser cannot connect a phone, or null where it can: fixed for the page's life, so asked once. */

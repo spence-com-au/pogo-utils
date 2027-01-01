@@ -17,11 +17,11 @@ The Events page merges two sources, and this skill audits the gap between them a
   schedule, where `compare-sources.mts` below reads the live mirror — which is the right source for an audit, the copy
   lagging it by hours.
 - **`data/events.json`** is the repository's own list, for events the feed does not carry. Every entry written in it by
-  hand is a `regional-event` — a type ScrapedDuck never emits, registered locally in `src/pages/events.tsx` — because
-  what Leek Duck systematically omits is the region-locked, in-person kind: City Safari, a campus festival, a mall tour,
-  a national partnership. The exception is an entry marked `"adopted": true`, a feed event a waypoint still names that
-  the Vend workflow copied in, feed `eventType` and all, when the feed dropped it, and that it removes again once the
-  feed lists it anew.
+  hand is a `regional-event` — a type ScrapedDuck never emits, registered locally in `src/pages/events-tracks.tsx` —
+  because what Leek Duck systematically omits is the region-locked, in-person kind: City Safari, a campus festival, a
+  mall tour, a national partnership. The exception is an entry marked `"adopted": true`, a feed event a waypoint still
+  names that the Vend workflow copied in, feed `eventType` and all, when the feed dropped it, and that it removes again
+  once the feed lists it anew.
 - **`pokemongo.com`** is the source of truth for what has been announced, and is what this skill reads: the news
   archive, and the in-person events index beside it.
 

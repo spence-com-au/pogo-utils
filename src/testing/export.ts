@@ -1,6 +1,6 @@
 /**
- * The made-up PGSharp export the converter is tested on, `tools/inventory/fixtures/snapshot.json`, read into rows, and
- * the judge the Search tests ask of them.
+ * The made-up PGSharp export the converter is tested on, `inventory/fixtures/snapshot.json`, read into rows, and the
+ * judge the Search tests ask of them.
  *
  * Shared rather than loaded per file because a copy drifts: a `NOW` that differs between two files makes the same
  * relative date answer differently in each.
@@ -8,11 +8,11 @@
 
 import { fixture } from './fixture.mts';
 import { DATA } from './game-master.mts';
-import { placed } from '../tools/inventory/country.mts';
-import { parseSnapshot, rowsOf, slotsOf, type Row } from '../tools/inventory/snapshot.mts';
+import { placed } from '../inventory/country.mts';
+import { parseSnapshot, rowsOf, slotsOf, type Row } from '../inventory/snapshot.mts';
 import { judging } from '../search/judge.js';
 
-const bytes = fixture(new URL('../tools/inventory/fixtures/snapshot.json', import.meta.url));
+const bytes = fixture(new URL('../inventory/fixtures/snapshot.json', import.meta.url));
 
 /** The export itself, for a test that makes rows of its own from a Pokémon in it. */
 export const SNAPSHOT = parseSnapshot(new TextDecoder().decode(bytes));

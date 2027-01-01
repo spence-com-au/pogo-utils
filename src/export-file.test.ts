@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { exportIn, keepFolder, keptFolder, pickFolder, type Picked } from './export-file.js';
-import { PGSTATS } from './tools/inventory/pgstats.mts';
+import { PGSTATS } from './inventory/pgstats.mts';
 
 const mocks = vi.hoisted(() => ({ inStore: vi.fn() }));
 

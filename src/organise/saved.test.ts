@@ -17,7 +17,7 @@ import {
 import { DEFAULTS } from './settings.js';
 import { ROWS } from '../testing/export.js';
 import { installFakeStorage } from '../testing/storage.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 
 let storage: ReturnType<typeof installFakeStorage>;
 

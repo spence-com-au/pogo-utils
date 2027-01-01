@@ -12,7 +12,7 @@ import { drawn } from '../testing/drawn.js';
 import { NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf } from '../testing/search.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { useExport } from './search-hooks.js';
 
 vi.mock('../chunks.js', () => ({ loadChunk: vi.fn() }));
@@ -59,7 +59,7 @@ test('nothing is judged until every Pokémon has its country, though the box has
   await vi.waitFor(() => expect(page()?.data).toBe(DATA));
   expect(page()).toMatchObject({ rows: inventoryStore.rows, judge: null });
 
-  land(await import('../tools/inventory/country.mts'));
+  land(await import('../inventory/country.mts'));
 
   await vi.waitFor(() => expect(page()?.judge).not.toBeNull());
   expect(page()?.rows).toEqual(ROWS);

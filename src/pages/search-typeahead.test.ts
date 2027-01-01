@@ -14,7 +14,7 @@ import { browse, hint, wordAt, type Completion, type Owned } from '../search/com
 import { arranged, type Node } from '../search/tree.js';
 import { drawn, send as sendTo } from '../testing/drawn.js';
 import { ROWS } from '../testing/export.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { useTypeahead, watchPresses, type TypeaheadInputs } from './search-typeahead.js';
 
 // Run as the page is drawn, there being no frame to wait for.

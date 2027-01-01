@@ -42,7 +42,7 @@ export const GAME_MASTER_VERSION = 'data/game-master-version.json';
  *
  * Ten shiny Mew and an Arceus of every type, which no account can hold, are in it on purpose, as easter eggs.
  */
-export const DEMO_STATS = 'src/tools/inventory/demo-export.json';
+export const DEMO_STATS = 'src/inventory/demo-export.json';
 
 /**
  * What the demo phone in `src/battle/demo.ts` plays: a Training battle the loop won against `leader` in `league` on a
