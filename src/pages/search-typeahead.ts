@@ -115,8 +115,9 @@ export const roundBox = (target: EventTarget | null) =>
 /** Whether `target` is in a result card, which a new search can take off the page. */
 const onCard = (target: EventTarget | null) => target instanceof Element && target.closest('.mons') !== null;
 
-/** Whether `target` is the Group button or one of the sort's, which a new search can move. */
-const onArrange = (target: EventTarget | null) => target instanceof Element && target.closest('.arrange') !== null;
+/** Whether `target` is the Group button, one of the sort's or Save picture, which a new search can move. */
+const onArrange = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('.arrange, .saving') !== null;
 
 /**
  * Watches `page` for presses, and hands back whether one is `held`, by the last pointer event, and `afterPress`, which
@@ -609,11 +610,11 @@ export function useTypeahead({
 
   /**
    * The box back to pills: whatever is still waiting to be read is read now, or once a press on a result card has
-   * opened it, as the new search can take the card away before the press clicks. It can move the Group button and the
-   * sort's too, but they go by what was just typed, so a press on one has it read as it clicks, just ahead of the
-   * button. The pills themselves wait for the press that left the box, if one did, so that it clicks what it was aimed
-   * at and so does another straight after it, and `closing` has the notes under the box wait with them. The list waits
-   * for the first alone, as it floats over the page and closing it moves nothing.
+   * opened it, as the new search can take the card away before the press clicks. It can move the Group button, the
+   * sort's and Save picture too, but they go by what was just typed, so a press on one has it read as it clicks, just
+   * ahead of the button. The pills themselves wait for the press that left the box, if one did, so that it clicks what
+   * it was aimed at and so does another straight after it, and `closing` has the notes under the box wait with them.
+   * The list waits for the first alone, as it floats over the page and closing it moves nothing.
    *
    * The text stays as it was typed, since what is refused is named under the box and kept to be mended. `startTyping`
    * finishes any other as the box opens on it again.

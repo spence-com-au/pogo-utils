@@ -19,7 +19,7 @@
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Fragment, options, type TargetedEvent, type TargetedKeyboardEvent, type VNode } from 'preact';
+import { Fragment, options, type VNode } from 'preact';
 
 import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
@@ -28,7 +28,6 @@ import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
 import { isFocusLost, keepFocus } from '../focus.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
-import { Grip, movedTo, standing, useMoving } from '../moving.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
@@ -56,32 +55,15 @@ import {
   type OpenMon,
 } from '../search/detail.js';
 import { fromFragment } from '../search/link.js';
-import { resultsOf, shownName, sorted, sortedBy, tellsApart, whyUnchecked, type Figure } from '../search/results.js';
+import { resultsOf, shownName, sorted, sortedBy, sortShown, whyUnchecked, type Figure } from '../search/results.js';
 import type { PictureCard } from '../search/picture.js';
 import { lengthNote } from '../search/query.js';
 import { expanded } from '../search/references.js';
 import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
-import {
-  changedInGroup,
-  falling,
-  GROUP_FIELDS,
-  isDefaultSort,
-  sortInGroup,
-  sortKeys,
-  SORTS,
-  sortOf,
-  turned,
-  withKey,
-  type GroupField,
-  type Sort,
-  type SortKey,
-  type View,
-} from '../search/view.js';
-import { behindPanel, closeOnBackdrop, isRepeated, useDismiss } from '../popover.js';
-import { pressAgain } from '../press.js';
+import type { View } from '../search/view.js';
+import { closeOnBackdrop, isRepeated } from '../popover.js';
 import { leafLabel, type Lookup, type Node } from '../search/tree.js';
 import type { Row } from '../inventory/snapshot.mts';
-import { useHeld } from './search-hooks.js';
 import { SavePicture } from './search-picture.js';
 
 /**
@@ -648,292 +630,6 @@ function GroupCard({
 }
 
 /**
- * The Group button and the list it opens: the fields to group by, ticked in any order and kept in the list's own, since
- * a group is one card whichever field was picked first. The button names what is picked, so the grouping is on screen
- * while the list is shut. A press outside, focus leaving or Escape shuts it, as the top bar's menus do, a press outside
- * doing nothing more on a phone. **(Nothing)** is ticked while no field is, and ticking it unticks them all.
- *
- * The list stays where it opened until it is shut, so the fields can be ticked one after another: each one ticked
- * changes the words on the button and the count in the heading, which moves the button, at some widths to a line of its
- * own.
- *
- * Each field ticked is handed up with the sort as the list opened, for `withGroup` to keep.
- */
-export function Grouping({
-  view: { group, sort },
-  onGroup,
-}: {
-  view: View;
-  onGroup: (group: GroupField[], kept: readonly SortKey[]) => void;
-}) {
-  /** Where the button's bottom left corner was in the heading as the list opened, or null while it is shut. */
-  const [place, setPlace] = useState<{ '--left': string; '--top': string } | null>(null);
-  const open = place !== null;
-  const kept = useHeld(sort, open);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const names = GROUP_FIELDS.filter(({ id }) => group.includes(id)).map(({ label }) => label);
-  const says = names.length === 0 ? 'Group' : `Group: ${names.join(', ')}`;
-
-  useDismiss(open, () => setPlace(null), rootRef);
-
-  /** Opens the list under the button as it is now, or moves one that is open there. */
-  function hangList() {
-    const root = rootRef.current;
-
-    setPlace(root && { '--left': `${root.offsetLeft}px`, '--top': `${root.offsetTop + root.offsetHeight}px` });
-  }
-
-  // A window of another width can leave no room for the list where it opened, so there it goes back under the button.
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    let width = innerWidth;
-
-    const resized = () => {
-      if (innerWidth !== width) {
-        width = innerWidth;
-        hangList();
-      }
-    };
-
-    addEventListener('resize', resized);
-
-    return () => removeEventListener('resize', resized);
-  }, [open]);
-
-  /** Pressed while it is ticked already, **(Nothing)** stays so: only ticking a field takes its tick off. */
-  function ungroup(event: TargetedEvent<HTMLInputElement>) {
-    event.currentTarget.checked = true;
-    onGroup([], kept);
-  }
-
-  return (
-    <div class="grouping" ref={rootRef}>
-      <button
-        type="button"
-        class="group-by"
-        title={says}
-        aria-expanded={open}
-        aria-controls="groupFields"
-        onClick={() => (open ? setPlace(null) : hangList())}
-      >
-        {says}
-      </button>
-      {open && <div {...behindPanel(() => setPlace(null))} />}
-      <fieldset id="groupFields" class="group-fields" style={place ?? undefined} hidden={!open}>
-        <legend>Group by</legend>
-        <label>
-          <input type="checkbox" checked={group.length === 0} onChange={ungroup} />
-          (Nothing)
-        </label>
-        {GROUP_FIELDS.map(({ id, label }) => (
-          <label key={id}>
-            <input
-              type="checkbox"
-              checked={group.includes(id)}
-              onChange={(event) =>
-                onGroup(event.currentTarget.checked ? [...group, id] : group.filter((field) => field !== id), kept)
-              }
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-    </div>
-  );
-}
-
-/**
- * The **+** and the list of orders it opens, which shuts as the Group list does and once one is pressed. The arrow keys
- * go round the **+** and the orders, as they do in a list the browser draws, and Escape goes back to the **+**.
- */
-function Adding({
-  says,
-  orders,
-  onAdd,
-}: {
-  says: string;
-  orders: readonly { id: Sort; label: string }[];
-  onAdd: (by: Sort) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useDismiss(open, () => setOpen(false), rootRef);
-
-  function onKeyDown(event: TargetedKeyboardEvent<HTMLDivElement>) {
-    const buttons = [...event.currentTarget.querySelectorAll('button')];
-    const at = buttons.findIndex((button) => button === event.target);
-    const places: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Escape: 0 };
-    const to = places[event.key];
-
-    if (open && to !== undefined) {
-      event.preventDefault();
-      buttons.at(to % buttons.length)?.focus();
-    }
-  }
-
-  /**
-   * An order pressed leaves the list, so the focus moves to the **+**, or to the key before it where that was the last
-   * order and the **+** goes too.
-   */
-  function add(by: Sort) {
-    const next = orders.length > 1 ? rootRef.current : rootRef.current?.previousElementSibling;
-
-    next?.querySelector<HTMLElement>('.turn, .add-key')?.focus();
-    setOpen(false);
-    onAdd(by);
-  }
-
-  return (
-    <div ref={rootRef} onKeyDown={onKeyDown}>
-      <button
-        type="button"
-        class="add-key"
-        aria-label={says}
-        title={says}
-        aria-expanded={open}
-        aria-controls="sortOrders"
-        onClick={() => setOpen((was) => !was)}
-      >
-        +
-      </button>
-      {open && <div {...behindPanel(() => setOpen(false))} />}
-      <fieldset id="sortOrders" class="sort-orders" hidden={!open}>
-        <legend>{says}</legend>
-        {orders.map(({ id, label }) => (
-          <button key={id} type="button" onClick={() => add(id)}>
-            {label}
-          </button>
-        ))}
-      </fieldset>
-    </div>
-  );
-}
-
-/**
- * The sort as a row of pills beside the Group button, one to each key, in the order they apply: each key after the
- * first orders only what the keys before it leave level. Pressing a pill turns its key the other way, its arrow showing
- * which, or on Recent a word, and its ✕ takes it off, but for the default Recent, where there is nothing to take off.
- * **+** adds a key from the orders not in use, `withKey` saying where, but for one that `orders` says would leave the
- * cards as they are.
- *
- * With two keys or more to put in order, each has a grip to move it by, as a filter does. Recent has none, and nothing
- * lands after it: it is always the last key, since nothing after it would order anything.
- *
- * Each press is handed up as a change to the sort there is by then: one straight after typing in the Search box has the
- * box read first, and is not to undo a sort typed there.
- */
-export function Sorting({
-  sort,
-  orders,
-  onSort,
-}: {
-  sort: readonly SortKey[];
-  orders: (by: Sort) => boolean;
-  onSort: (change: (sort: readonly SortKey[]) => SortKey[]) => void;
-}) {
-  const unused = SORTS.filter(({ id }) => orders(id) && !sort.some(({ by }) => by === id));
-  const fresh = isDefaultSort(sort);
-  const movable: readonly Sort[] = sort.map(({ by }) => by).filter((by) => by !== 'recent');
-
-  const moving = useMoving(
-    movable,
-    (key, spot) => {
-      onSort((was) => movedTo(was, ({ by }) => by, key, spot));
-
-      return true;
-    },
-    sort.length,
-  );
-
-  return (
-    <div
-      ref={moving.grid}
-      class={moving.lift === null ? 'sorting' : 'sorting moving'}
-      role="group"
-      aria-labelledby="sortLabel"
-      onTouchMove={moving.still}
-    >
-      <span id="sortLabel" class="sort-label">
-        Sort
-      </span>
-      {sort.map((key) => {
-        const order = sortOf(key.by);
-        const { label, ways } = order;
-        const way = ways[Number(key.reversed)];
-        const other = ways[Number(!key.reversed)];
-        const { classes, transform } = standing(moving, key.by);
-
-        return (
-          <span
-            key={key.by}
-            data-key={key.by}
-            class={['sort-key', ...classes].join(' ')}
-            style={transform === undefined ? undefined : { transform }}
-          >
-            {movable.length > 1 && movable.includes(key.by) && (
-              <Grip moving={moving} of={key.by} label={label} describedBy="sortMoving" />
-            )}
-            <button
-              type="button"
-              class="turn"
-              aria-label={`${label}: ${way}`}
-              title={`${way}. Press for ${other}.`}
-              onClick={() => onSort((was) => turned(was, key.by))}
-            >
-              {'short' in order ? (
-                `${label}: ${order.short[Number(key.reversed)]}`
-              ) : (
-                <>
-                  {label}{' '}
-                  <span class="arrow" aria-hidden="true">
-                    {falling(key) ? '↓' : '↑'}
-                  </span>
-                </>
-              )}
-            </button>
-            {!fresh && (
-              <button
-                type="button"
-                class="drop"
-                aria-label={`Remove ${label}`}
-                title={`Remove ${label}`}
-                onClick={(event) => {
-                  pressAgain(event, '.sort-key .drop');
-
-                  // The default sort has no ✕, so the focus goes to the order itself.
-                  keepFocus('.sort-key', 'button:last-child');
-
-                  onSort((was) => was.filter(({ by }) => by !== key.by));
-                }}
-              >
-                ✕
-              </button>
-            )}
-          </span>
-        );
-      })}
-      {unused.length > 0 && (
-        <Adding
-          says={fresh ? 'Sort by' : 'Then sort by'}
-          orders={unused}
-          onAdd={(by) => onSort((was) => withKey(was, by))}
-        />
-      )}
-      <p id="sortMoving" class="sr">
-        Drag it, or use the arrow keys.
-      </p>
-      <p class="sr" aria-live="polite">
-        {moving.said}
-      </p>
-    </div>
-  );
-}
-
-/**
  * A search the game can read that finds the same Pokémon, for a search it cannot, worked out once pressed: it judges
  * terms over every Pokémon, which is too long to spend on each change to the search. It is worked out a slice at a
  * time, with a bar to show how far it has got, and pressing again copies what it found without working it out again.
@@ -1330,20 +1026,19 @@ function openInEntry() {
  * key — the Filters heading reads and writes it the same way. Only the match-count path is foldable: the empty and
  * unchecked paths carry a single line each, so there is nothing a fold could usefully hide.
  *
- * The grouping and the sort are the page's state, since the link carries them; `onGroup` and `onSort` hand a change
- * back up. Which group is open is this panel's alone.
+ * The grouping and the sort are the page's, as the buttons that change them are. Which group is open is this panel's,
+ * and `onOpened` tells the page.
  */
 export function Results({
   query,
   tree,
   filters,
   view,
-  onGroup,
-  onSort,
   folded,
   onFold,
   local,
   canCopy,
+  onOpened,
   onPast,
   rows,
   data,
@@ -1371,10 +1066,11 @@ export function Results({
 
   /** Whether Copy is on, and so whether to send the reader to the game with the search. */
   canCopy: boolean;
-  onGroup: (group: GroupField[], kept: readonly SortKey[]) => void;
-  onSort: (change: (sort: readonly SortKey[]) => SortKey[]) => void;
   folded: boolean;
   onFold: () => void;
+
+  /** Told the Pokémon of the results group that is open, and null once none is, for the sort to go by. */
+  onOpened: (rows: ResultsGroup['rows'] | null) => void;
 
   /**
    * Told how to bring the results' heading back once it has gone up out of sight, and null once it is back, for the
@@ -1430,6 +1126,10 @@ export function Results({
   const looks = useMemo(() => drawnBy(matches ?? [], group), [matches, group]);
   const ungrouped = useMemo(() => (matches && !grouped ? sorted(matches, sort) : []), [matches, grouped, sort]);
   const opened = groups?.find(({ key }) => key === openKey) ?? null;
+  const openRows = opened?.rows ?? null;
+
+  // A layout effect, so that the sort changes with the cards rather than a frame after them.
+  useLayoutEffect(() => onOpened(openRows), [openRows]);
 
   /*
    * The Pokémon whose detail is open, and the cards its arrows step through: the open group's, or every match where the
@@ -1892,13 +1592,8 @@ export function Results({
   const openedHeading = opened === null ? null : `${textOf(opened.label)} · ${counted(opened.rows.length)}`;
   const listed: readonly (Row | ResultsGroup)[] = opened?.rows ?? groups ?? ungrouped;
 
-  // Over the Pokémon of an open group the sort goes without a key they are all alike by, as those of one species are by
-  // Pokédex: a press on it would move none of them, and turn round the groups the reader goes back to.
-  const orders = (by: Sort) => (opened === null ? groups !== null || by !== 'count' : tellsApart(opened.rows, by));
-  const shownSort = opened === null ? sortKeys(sort, groups !== null) : sortInGroup(sort, orders);
-
   // A Pokémon's card shows its CP whatever the sort.
-  const besideCp = shownSort.filter(({ by }) => by !== 'cp');
+  const besideCp = sortShown(view, openRows).sort.filter(({ by }) => by !== 'cp');
 
   return (
     <section ref={sectionRef} class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
@@ -1919,47 +1614,30 @@ export function Results({
             )}
           </button>
         </h2>
-        {/*
-         * The grouping and the sort only arrange the cards, so they are hidden with them: visible without a grid to
-         * arrange, they would look like controls that do nothing.
-         */}
-        {!folded && (
-          <div class="arrange">
-            <Grouping view={view} onGroup={onGroup} />
-            {/* Recent tells any two Pokémon apart, so it orders nothing only in a group of one. */}
-            {orders('recent') && (
-              <Sorting
-                sort={shownSort}
-                orders={orders}
-                onSort={(change) => onSort(opened === null ? change : (was) => changedInGroup(was, orders, change))}
-              />
-            )}
-            {matches !== null && matches.length > 0 && (
-              <SavePicture
-                listed={listed}
-                cardOf={(one) => {
-                  if (!('rows' in one)) {
-                    // By its species, as its nickname is the reader's own.
-                    const name = shownName({ ...one, nickname: null });
+        {!folded && matches !== null && matches.length > 0 && (
+          <SavePicture
+            listed={listed}
+            cardOf={(one) => {
+              if (!('rows' in one)) {
+                // By its species, as its nickname is the reader's own.
+                const name = shownName({ ...one, nickname: null });
 
-                    return pictured(one, spriteOf(one), { number: `CP ${one.cp}`, name, extra: extraOf(one) });
-                  }
+                return pictured(one, spriteOf(one), { number: `CP ${one.cp}`, name, extra: extraOf(one) });
+              }
 
-                  const sample = sampleOf(one, looks);
-                  const [first, ...rest] = one.label;
+              const sample = sampleOf(one, looks);
+              const [first, ...rest] = one.label;
 
-                  return pictured(sample, hasPicture(one, looks) ? spriteOf(sample) : undefined, {
-                    number: `×${one.rows.length.toLocaleString(LOCALE)}`,
-                    name: first?.text ?? '',
-                    extra: textOf(rest),
-                  });
-                }}
-                title={openedHeading ?? `${counted(matches.length)}${inGroups}`}
-                uncounted={opened === null ? groupCount : null}
-                exportedOn={exportedOn}
-              />
-            )}
-          </div>
+              return pictured(sample, hasPicture(one, looks) ? spriteOf(sample) : undefined, {
+                number: `×${one.rows.length.toLocaleString(LOCALE)}`,
+                name: first?.text ?? '',
+                extra: textOf(rest),
+              });
+            }}
+            title={openedHeading ?? `${counted(matches.length)}${inGroups}`}
+            uncounted={opened === null ? groupCount : null}
+            exportedOn={exportedOn}
+          />
         )}
       </div>
 

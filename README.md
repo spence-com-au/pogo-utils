@@ -565,10 +565,10 @@ a species that game master does not hold, as Basculegion, keeps the shortening a
 ### Grouping the results
 
 Under the string, the Pokémon of yours the search finds are drawn as cards read from the PGSharp export
-([`src/pages/search-results.tsx`](src/pages/search-results.tsx)). **Group** gathers them into one card per group — every
-Pokémon that agrees on each field picked — with how many it holds in a badge in its corner, so grouping by species, form
-and costume counts how many of each variant a search found. Pressing a card opens its group as ordinary cards, and **←
-All groups** or the browser's Back returns to the groups.
+([`src/pages/search-results.tsx`](src/pages/search-results.tsx)). **Group**, in the card with the string, gathers them
+into one card per group — every Pokémon that agrees on each field picked — with how many it holds in a badge in its
+corner, so grouping by species, form and costume counts how many of each variant a search found. Pressing a card opens
+its group as ordinary cards, and **← All groups** or the browser's Back returns to the groups.
 
 The fields are the ones a Pokémon has exactly one value of — family, species, form, region, costume, shiny, gender,
 size, shadow or purified, Dynamax or Gigantamax, lucky, stars, year caught, background and country — which is what keeps
@@ -592,7 +592,7 @@ or has the same background, the groups are drawn so all the same.
 The game gives some costumes and backgrounds one name, as GO Wild Area 2026. Where a group of each would read the same,
 the background's reads `GO Wild Area 2026 background`.
 
-**Sort** orders the cards by one key or several, each a pill in the heading: Pokédex, then Shiny, then CP puts each
+**Sort** orders the cards by one key or several, each a pill beside **Group**: Pokédex, then Shiny, then CP puts each
 species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
 keys before it leave level. A pill's arrow is the way its key runs, but Recent says `newest` or `oldest`, as its arrow
 would point up with the newest first. Pressing a pill turns its key the other way, as CP lowest first, its ✕ takes it
@@ -652,7 +652,7 @@ The Search box can say the grouping and the sort too, as a view tail at the end 
 and `shiny | group by` still asks for a name. A key sorts from low to high, Recent counting the time since a Pokémon was
 caught so that it puts the newest first, and a `!` in front of one sorts it from high to low, so `!cp` is CP highest
 first. That is the game's way round for CP, HP, Favourite and the page's IVs, Level, Shiny and Count, so the tail writes
-those with a `!` when the results heading runs them that way. The box takes the tail off before it reads the search
+those with a `!` when the sort's pills run them that way. The box takes the tail off before it reads the search
 (`readBox`), so Copy never writes it, and the parser, which also reads the searches the game holds, never sees one.
 While you are not typing, each part of the tail is a pill after the search's own, and its ✕ takes it off.
 

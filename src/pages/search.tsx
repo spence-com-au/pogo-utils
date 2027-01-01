@@ -56,6 +56,7 @@ import { emptyState, fromFragment, isPartial, toFragment, type Boxed, type State
 import { current } from '../search/optimise.js';
 import { copyable, lengthNote, tooLong } from '../search/query.js';
 import { allOpened, isReference, lookup, opened, referable } from '../search/references.js';
+import type { ResultsGroup } from '../search/groups.js';
 import { forgetStoredSort } from '../search/results.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import {
@@ -74,6 +75,7 @@ import { keepUnread, keptUnread } from '../search/unread.js';
 import { firstSaid, isDefaultSort, settled, tailParts, withGroup, type View } from '../search/view.js';
 import { listed, ticked } from '../ticked.js';
 import type { Row } from '../inventory/snapshot.mts';
+import { Arrange } from './search-arrange.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
 import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
@@ -134,7 +136,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const laidOutBy = views(filters.own, known);
 
   const says = sayingOf(state, laidOutBy);
-  const view = viewIn(state, laidOutBy);
+
+  // The same object until it says something else. The results are laid out again for a new one, and then tell the page
+  // afresh what group is open, which draws the page again: with a new one at each draw, that would never end.
+  const viewed = JSON.stringify(viewIn(state, laidOutBy));
+  const view = useMemo(() => JSON.parse(viewed) as View, [viewed]);
 
   /** Each filter's name a search can hold, hidden ones too: what the box offers inside the brackets of `filter(…)`. */
   const named = allFilters(BUILT_IN_FILTERS, filters.own)
@@ -169,6 +175,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /** What brings the start of the results back, while the reader has scrolled past it. */
   const [backToResults, setBackToResults] = useState<(() => void) | null>(null);
+
+  /** The Pokémon of the results group that is open, if one is, which the sort shown goes by. */
+  const [openRows, setOpenRows] = useState<ResultsGroup['rows'] | null>(null);
 
   usePinned(outputRef);
 
@@ -884,28 +893,42 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           )}
 
           <div class="meta">
-            <label class="toggle" title="Write the same search in fewer characters">
-              <input
-                type="checkbox"
-                checked={state.optimise}
-                onChange={(event) => setState((was) => ({ ...was, optimise: event.currentTarget.checked }))}
-              />
-              Compact
-            </label>
-            {backToResults !== null && (
-              <button
-                type="button"
-                class="ghost"
-                aria-label="Back to the start of the results"
-                title="Back to the start of the results"
-                onClick={backToResults}
-              >
-                ↑ Results
+            <Arrange
+              view={view}
+              opened={openRows}
+              onGroup={(group, kept) => setState((was) => relaid(was, withGroup(group, kept), laidOutBy))}
+              onSort={(change) =>
+                setState((was) => {
+                  const { group, sort } = viewIn(was, laidOutBy);
+
+                  return relaid(was, settled({ group, sort: change(sort) }), laidOutBy);
+                })
+              }
+            />
+            <div class="acts">
+              <label class="toggle" title="Write the same search in fewer characters">
+                <input
+                  type="checkbox"
+                  checked={state.optimise}
+                  onChange={(event) => setState((was) => ({ ...was, optimise: event.currentTarget.checked }))}
+                />
+                Compact
+              </label>
+              {backToResults !== null && (
+                <button
+                  type="button"
+                  class="ghost"
+                  aria-label="Back to the start of the results"
+                  title="Back to the start of the results"
+                  onClick={backToResults}
+                >
+                  ↑ Results
+                </button>
+              )}
+              <button type="button" class="ghost" onClick={clear}>
+                Clear
               </button>
-            )}
-            <button type="button" class="ghost" onClick={clear}>
-              Clear
-            </button>
+            </div>
           </div>
 
           {/*
@@ -1049,16 +1072,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           tree={state.tree}
           filters={known}
           view={view}
-          onGroup={(group, kept) => setState((was) => relaid(was, withGroup(group, kept), laidOutBy))}
-          onSort={(change) =>
-            setState((was) => {
-              const { group, sort } = viewIn(was, laidOutBy);
-
-              return relaid(was, settled({ group, sort: change(sort) }), laidOutBy);
-            })
-          }
           folded={collapsed.includes('results')}
           onFold={() => toggleCollapsed('results')}
+          onOpened={setOpenRows}
           onPast={(back) => setBackToResults(() => back)}
           local={read.localOnly.length > 0 && read.unknown.length === 0 && read.error === null}
           canCopy={canCopy}

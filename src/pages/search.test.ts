@@ -151,6 +151,15 @@ test('a search saved over a filter it names goes on as what was saved, since the
   ]);
 });
 
+test('Group and the sort are in the card with the search, ahead of Clear, with no export open', () => {
+  const page = drawn(h(SearchPage, { query: 'q=A1_Tshiny&vg=species&vo=-cp' }));
+  const card = [...page.getElementsByTagName('section')].find((one) => one.getAttribute('class')?.includes('output'));
+  const buttons = () => [...(card?.getElementsByTagName('button') ?? [])].map(({ textContent }) => textContent);
+
+  expect(buttons()).toEqual(expect.arrayContaining(['Group: Species', 'CP ↑', 'Clear']));
+  expect(buttons().indexOf('CP ↑')).toBeLessThan(buttons().indexOf('Clear'));
+});
+
 test('a search is saved with the view its tail says, and with what the buttons picked where that is asked for', () => {
   windowHeld();
   vi.stubGlobal(
@@ -162,7 +171,10 @@ test('a search is saved with the view its tail says, and with what the buttons p
 
   // Sorted by its own tail, and grouped with the Group button.
   const page = drawn(h(SearchPage, { query: 'q=A1_Tshiny&o=cp&vg=species' }));
-  const crosses = crossesOf(() => page);
+  const inBox = () => [...page.getElementsByTagName('div')].find((one) => one.getAttribute('class') === 'pills');
+
+  // The box's own, since each key of the sort under it has one as well.
+  const crosses = crossesOf(() => inBox() as Element);
   const saving = [...page.getElementsByTagName('dialog')].at(-1) as Element;
 
   Object.assign(saving, { close() {} });

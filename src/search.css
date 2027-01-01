@@ -610,18 +610,289 @@ body[data-page='search'] {
   }
 
   /**
-   * The row beneath the string: *Compact* and *Clear*, and between them the way back to the start of the results while
-   * that is out of sight. Flowed and gapped rather than justified, since there is only one group of things on it and
-   * nothing to hold on the opposite side.
+   * The row beneath the string: the Group button and the sort, whose lists are placed against it, and then *Compact*
+   * and *Clear*, with the way back to the start of the results between them while that is out of sight.
    */
 
   .output .meta {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 8px 10px;
     font-size: 11px;
     color: var(--muted);
+  }
+
+  /**
+   * The last three go onto the next line together where the sort leaves them no room, which is as much as all of them
+   * take, `19em`. So the way back can come and go as the page scrolls without the card changing height.
+   */
+
+  .output .acts {
+    display: flex;
+    flex: 1 0 19em;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+  }
+
+  /**
+   * The Group button and the sort, the first things on that row, and on lines of their own above the rest where they
+   * have no room beside it. Each is a pill the size of the search's own, as they are under it, and taller for a finger.
+   */
+
+  .arrange {
+    --tall: 28px;
+
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    gap: 6px 8px;
+    align-items: center;
+    font-size: 12.5px;
+
+    @media (width <= 560px), (pointer: coarse) {
+      --tall: 36px;
+    }
+  }
+
+  /**
+   * A sort of many keys would grow the card over the results as a long search would, so it scrolls past a fifth of the
+   * window's height, fading at an edge that hides more of it as the pills do. Only from five keys on, which take a
+   * phone four lines: a box that scrolls cuts off a key being dragged out of it, and the ring of a button at its edge
+   * but for the 3px.
+   */
+
+  .output .arrange:has(.sort-key:nth-child(6)) {
+    --edges: linear-gradient(transparent, #000 24px calc(100% - 24px), transparent);
+
+    max-height: 20dvh;
+    margin: -3px;
+    padding: 3px;
+    overflow-y: auto;
+    scroll-padding-block: 24px;
+    animation: fade-edges linear;
+    animation-timeline: scroll(self);
+
+    /* The fade would take in the list that is open as well, though that hangs out of the box. */
+    &:has([aria-expanded='true']) {
+      animation: none;
+    }
+  }
+
+  /* The button's own limit, in the button's font size, or it would keep the room of every field it has cut short. */
+
+  .grouping {
+    min-width: 0;
+    max-width: 20em;
+  }
+
+  /* It names every field picked, cut short past a width the row can spare, with the whole list in its title. */
+
+  .group-by {
+    max-width: min(20em, 100%);
+    min-height: var(--tall);
+    padding: 0 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  /* The sort's keys wrap onto the next line when the row runs out. */
+
+  .sorting {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .sort-label {
+    color: var(--muted);
+  }
+
+  /**
+   * A sort key's pill draws as the Group button's does, but holds two buttons, the one that turns the key and its ✕,
+   * so the border is the pill's rather than theirs.
+   */
+
+  .sort-key {
+    position: relative;
+    display: inline-flex;
+    min-height: var(--tall);
+    align-items: stretch;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel);
+    white-space: nowrap;
+  }
+
+  .sort-key button,
+  .sort-orders button {
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .sort-key .turn {
+    padding: 0 12px;
+  }
+
+  .sort-key .turn:not(:last-child) {
+    padding-right: 4px;
+  }
+
+  .sort-key .grip {
+    padding: 0 2px 0 8px;
+    color: var(--muted);
+    cursor: grab;
+  }
+
+  .sort-key .grip + .turn {
+    padding-left: 2px;
+  }
+
+  /* In the middle of the 6px between two keys. */
+
+  .sort-key.before::before {
+    left: -5px;
+  }
+
+  .sort-key.after::after {
+    right: -5px;
+  }
+
+  .sort-key .arrow {
+    color: var(--track);
+    font-weight: 700;
+  }
+
+  .sort-key .drop {
+    padding: 0 10px 0 6px;
+    color: var(--muted);
+  }
+
+  .add-key {
+    width: var(--tall);
+    height: var(--tall);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--muted);
+    font: inherit;
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .group-by:focus-visible,
+  .sort-key button:focus-visible,
+  .sort-orders button:focus-visible,
+  .add-key:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 1px;
+  }
+
+  /**
+   * The list of fields hangs under the Group button and the list of orders under the **+**, over the results, as the
+   * top bar's menus hang from theirs. Each lines up with its button's left edge, and the orders further left where that
+   * would run them out of the card.
+   *
+   * Where the button is comes from `useHung` in `search-arrange.tsx` as `--left` and `--top`, its offset in the row
+   * read as the list opens, so the list stays there when the button moves. `--room` is how much of the window is under
+   * the button, which the list keeps to, down to a few of its rows.
+   */
+
+  .group-fields,
+  .sort-orders {
+    position: absolute;
+    z-index: 1;
+    top: var(--top);
+    max-height: max(140px, var(--room) - 14px);
+    margin: 6px 0 0;
+    padding: 8px 12px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    box-shadow: var(--shadow-lift);
+    color: var(--text);
+    font-size: 14px;
+
+    /* Over the `.menu-behind` that takes a press beside the list there, and covers the rest of the card as well. */
+    @media (width <= 740px) {
+      z-index: 2000;
+    }
+  }
+
+  /**
+   * As wide as its longest field, which wraps only where enlarged text or a zoomed page leaves it no room: a phone has
+   * 23px to the list's left, and this keeps 9px to its right.
+   */
+
+  .group-fields {
+    left: var(--left);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+  }
+
+  .sort-orders {
+    left: max(0px, min(var(--left), 100% - 12em));
+    width: min(12em, 100%);
+  }
+
+  /**
+   * Floated, or the browser would draw the heading across the list's top edge. Safari ignores the float where the list
+   * is a grid or a flex box, so it is neither: its rows are set below the heading by `clear` and apart by margins.
+   */
+
+  .group-fields legend,
+  .sort-orders legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 2px;
+    padding: 4px 0 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .group-fields label,
+  .sort-orders button {
+    display: flex;
+    min-height: 36px;
+    clear: left;
+    gap: 10px;
+    align-items: center;
+    margin: 0 0 2px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .sort-orders button {
+    width: 100%;
+    padding: 0;
+    border-radius: 4px;
+  }
+
+  .group-fields input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
   }
 
   /* *Compact* here, and the toggle under the Filters that shows the hidden ones. */
@@ -1597,7 +1868,6 @@ body[data-page='search'] {
   }
 
   .results-head {
-    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
@@ -1626,10 +1896,10 @@ body[data-page='search'] {
   }
 
   /**
-   * What the results offer that takes a while: its button, which wears the Group button's pill, then a bar while it is
-   * worked out and what came of it. One is Save picture, beside the sort. The other is a search the game can read for
-   * one it cannot, under the count, or for an open group, beside the way back: the search it found folds away on a line
-   * of its own, in a read-only box that scrolls past eight lines, since it can run to thousands of characters.
+   * What the results offer that takes a while: its button, a pill, then a bar while it is worked out and what came of
+   * it. One is Save picture, beside the count. The other is a search the game can read for one it cannot, under the
+   * count, or for an open group, beside the way back: the search it found folds away on a line of its own, in a
+   * read-only box that scrolls past eight lines, since it can run to thousands of characters.
    */
 
   .offer {
@@ -1696,12 +1966,8 @@ body[data-page='search'] {
     outline-offset: 1px;
   }
 
-  /**
-   * The Group button's pill, which the way back from a group wears too, so they read as one set. The Group button
-   * names every field picked, cut short past a width the heading can spare, with the whole list in its title.
-   */
+  /* The pill the results' own buttons wear, the way back from a group among them. */
 
-  .group-by,
   .results .back {
     max-width: min(20em, 100%);
     min-height: 44px;
@@ -1719,129 +1985,7 @@ body[data-page='search'] {
   }
 
   .results:focus-visible,
-  .group-by:focus-visible,
   .results .back:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
-  }
-
-  /**
-   * The Group button and the sort sit together at the end of the heading, under the count on a phone, the sort's keys
-   * wrapping onto the next line when the row runs out.
-   */
-
-  .arrange {
-    display: flex;
-    flex-wrap: wrap;
-    min-width: 0;
-    max-width: 100%;
-    gap: 8px;
-    align-items: center;
-  }
-
-  /* The button's own limit, in the button's font size, or it would keep the room of every field it has cut short. */
-
-  .grouping {
-    min-width: 0;
-    max-width: 20em;
-    font-size: 14px;
-  }
-
-  .sorting {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-  }
-
-  .sort-label {
-    margin-right: 2px;
-    color: var(--muted);
-    font-size: 14px;
-  }
-
-  /**
-   * A sort key's pill draws as the Group button's does, but holds two buttons, the one that turns the key and its ✕,
-   * so the border is the pill's rather than theirs.
-   */
-
-  .sort-key {
-    position: relative;
-    display: inline-flex;
-    min-height: 44px;
-    align-items: stretch;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--panel);
-    font-size: 14px;
-    white-space: nowrap;
-  }
-
-  .sort-key button,
-  .sort-orders button {
-    border: 0;
-    border-radius: 999px;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .sort-key .turn {
-    padding: 0 14px;
-  }
-
-  .sort-key .turn:not(:last-child) {
-    padding-right: 4px;
-  }
-
-  .sort-key .grip {
-    padding: 0 3px 0 9px;
-    color: var(--muted);
-    cursor: grab;
-  }
-
-  .sort-key .grip + .turn {
-    padding-left: 3px;
-  }
-
-  /* In the middle of the 6px between two keys. */
-
-  .sort-key.before::before {
-    left: -5px;
-  }
-
-  .sort-key.after::after {
-    right: -5px;
-  }
-
-  .sort-key .arrow {
-    color: var(--track);
-    font-weight: 700;
-  }
-
-  .sort-key .drop {
-    padding: 0 12px 0 8px;
-    color: var(--muted);
-  }
-
-  .add-key {
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    background: var(--panel);
-    color: var(--muted);
-    font: inherit;
-    font-size: 20px;
-    cursor: pointer;
-  }
-
-  .sort-key button:focus-visible,
-  .sort-orders button:focus-visible,
-  .add-key:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
   }
@@ -1855,94 +1999,6 @@ body[data-page='search'] {
 
   .results > .back {
     align-self: flex-start;
-  }
-
-  /**
-   * The list of fields hangs under the button, over the cards, as the top bar's menus hang from theirs, and scrolls
-   * under the pinned `.output` as the cards do, but at phone width over it. It lines up with the button's left edge and
-   * runs over the sort beside it, so it stays on screen when the heading wraps the button to the left of a phone. The
-   * list of orders hangs from the end of the whole sort for that reason, since its **+** can wrap to either side.
-   *
-   * Where the button is comes from `Grouping` in `search-results.tsx` as `--left` and `--top`, its offset in the
-   * heading read as the list opens, so the list stays there when the button moves.
-   */
-
-  .group-fields,
-  .sort-orders {
-    position: absolute;
-    z-index: 1;
-    margin: 6px 0 0;
-    padding: 8px 12px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--panel);
-    box-shadow: var(--shadow);
-
-    /* Over the `.menu-behind` that takes a press beside the list there, which covers `.output` as well. */
-    @media (width <= 740px) {
-      z-index: 2000;
-    }
-  }
-
-  /**
-   * As wide as its longest field, which wraps only where enlarged text or a zoomed page leaves it no room: a phone has
-   * 39px to the list's left, and this keeps 9px to its right.
-   */
-
-  .group-fields {
-    top: var(--top);
-    left: var(--left);
-    width: max-content;
-    max-width: calc(100vw - 48px);
-  }
-
-  /* No wider than the sort it hangs from the end of, which a zoomed page can leave less room than the list takes. */
-
-  .sort-orders {
-    top: 100%;
-    right: 0;
-    min-width: min(13em, 100%);
-  }
-
-  /**
-   * Floated, or the browser would draw the heading across the list's top edge. Safari ignores the float where the list
-   * is a grid or a flex box, so it is neither: its rows are set below the heading by `clear` and apart by margins.
-   */
-
-  .group-fields legend,
-  .sort-orders legend {
-    float: left;
-    width: 100%;
-    margin-bottom: 2px;
-    padding: 4px 0 6px;
-    color: var(--muted);
-    font-size: 12px;
-  }
-
-  .group-fields label,
-  .sort-orders button {
-    display: flex;
-    min-height: 36px;
-    clear: left;
-    gap: 10px;
-    align-items: center;
-    margin: 0 0 2px;
-    font-size: 14px;
-    cursor: pointer;
-  }
-
-  .sort-orders button {
-    width: 100%;
-    padding: 0;
-    border-radius: 4px;
-  }
-
-  .group-fields input {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    accent-color: var(--accent);
   }
 
   /**
@@ -2736,8 +2792,8 @@ body[data-page='search'] {
     }
 
     /**
-     * The results' heading and the names on its buttons break where a line of larger text has no room for them, all but
-     * the Group button's, which it cuts short at any width.
+     * The results' heading breaks where a line of larger text has no room for it, as do the names on the sort's buttons
+     * and the one back to the groups. The Group button's are cut short, as at any width.
      */
     .results-head > h2 {
       font-size: 16px;
@@ -2765,13 +2821,12 @@ body[data-page='search'] {
       white-space: normal;
     }
 
-    /* From one margin of the page to the other at most, wherever the button is, so that a list stays on the screen. */
+    /* Nearly as wide as the card at most, wherever the button is, so that a list stays on the screen. */
     .group-fields,
     .sort-orders {
-      right: auto;
-      left: -22px;
+      left: -14px;
       width: max-content;
-      max-width: calc(100% + 44px);
+      max-width: calc(100% + 28px);
       padding-inline: 8px;
       overflow-wrap: anywhere;
     }
@@ -2869,14 +2924,15 @@ body[data-page='search'] {
   }
 
   /**
-   * The one place the string is let out of view: a window both narrow and very short, as 1280x1024 is at 400% zoom,
-   * where the card would leave the results a strip too thin for one of theirs. A phone on its side is wider than this,
-   * and keeps it. So does a card being typed in, since a phone's keyboard can leave a window this short.
+   * The one place the string is let out of view: a window both narrow and very short, as 1280x1024 is at 400% zoom, or
+   * a phone's at 200%, where the sort takes more lines. The card would leave the results a strip too thin for one of
+   * theirs. A phone on its side is wider than this, and keeps it. So does a card being typed in, since a phone's
+   * keyboard can leave a window this short.
    *
    * `relative` rather than `static`, as the band under the card is placed against it.
    */
 
-  @media (width <= 560px) and (height <= 320px) {
+  @media (width <= 560px) and (height <= 320px), (width <= 280px) and (height <= 480px) {
     .output:not(:has(.typed)) {
       position: relative;
     }

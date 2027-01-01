@@ -895,6 +895,7 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
   const boxes = [
     ['search.css', '.output .pills'],
     ['search.css', '.output .pairs'],
+    ['search.css', '.output .arrange:has(.sort-key:nth-child(6))'],
     ['events.css', '.toolbar'],
   ] as const;
 
@@ -915,14 +916,20 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
 
 test('a narrow and short window lets go of what Events and Search pin over most of it', () => {
   // What the toolbar covers is measured by the page, so the room kept for it has to go with it (#2777).
-  for (const [page, pinned, under, height] of [
-    ['search', '.output:not(:has(.typed))', '.output:not(:has(.typed)) ~ *', 320],
-    ['events', '.toolbar', 'main > *', 480],
+  // At 200% zoom, a phone is 195px wide and 422px high.
+  for (const [page, pinned, under, windows] of [
+    [
+      'search',
+      '.output:not(:has(.typed))',
+      '.output:not(:has(.typed)) ~ *',
+      '(width <= 560px) and (height <= 320px), (width <= 280px) and (height <= 480px)',
+    ],
+    ['events', '.toolbar', 'main > *', '(width <= 560px) and (height <= 480px)'],
   ] as const) {
     const style = new Map<string, string>();
 
     postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
-      if (media.params === `(width <= 560px) and (height <= ${height}px)`) {
+      if (media.params === windows) {
         media.walkDecls(({ parent, prop, value }) => void style.set(`${(parent as Rule).selector} ${prop}`, value));
       }
     });
@@ -1045,6 +1052,23 @@ test("the layer behind Search's lists covers the pinned search, and neither the 
   expect(layer).toBeGreaterThan(Number(declaredIn('search').get('.output z-index')));
   expect(layer).toBeLessThan(lists);
   expect(layer).toBeLessThan(Number(bar.get('.topbar z-index')));
+});
+
+test("the fade on a long sort is off while one of Search's lists is open, which it would hide", () => {
+  const fades: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls('animation', ({ parent, value }) => {
+    const selectors = [(parent?.parent as Rule).selector, (parent as Rule).selector];
+
+    if (selectors.some((selector) => selector?.startsWith('.output .arrange'))) {
+      fades.push(`${selectors.at(-1)}: ${value}`);
+    }
+  });
+
+  expect(fades).toEqual([
+    '.output .arrange:has(.sort-key:nth-child(6)): fade-edges linear',
+    "&:has([aria-expanded='true']): none",
+  ]);
 });
 
 test("the headings of Search's lists are inside them in Safari", () => {

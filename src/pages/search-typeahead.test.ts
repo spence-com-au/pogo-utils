@@ -497,7 +497,7 @@ test('text typed is not read while a press is down on Group or the sort, which t
   holdClock();
 
   // The page stands for the button too, as what its events are sent to.
-  const closest = (selector: string) => (selector === '.arrange' ? page : null);
+  const closest = (selector: string) => (selector.split(', ').includes('.arrange') ? page : null);
 
   vi.stubGlobal('Element', EventTarget);
   vi.stubGlobal('document', Object.assign(page, { getElementById: () => null, closest }));
