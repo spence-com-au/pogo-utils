@@ -14,9 +14,11 @@ import {
   wouldFaint,
   wouldShield,
   type Shielding,
+  type Side,
+  type StagePair,
   type Verdict,
 } from './damage.mts';
-import { holding, spare, untilTheirsLands, wornDown, type Estimate, type Hold, type Matchup } from './energy.mts';
+import { holding, spare, untilTheirsLands, wornDown, type Estimate, type Hold } from './energy.mts';
 import type { Out } from './hud.mts';
 import type { Mode } from './menus.mts';
 import type { Meta } from './meta.mts';
@@ -86,12 +88,15 @@ export interface Threat {
   lastHit: boolean;
 }
 
-/** What the opponent threatens us with as `facing` it, under the league's CP `cap`, `undefined` while it is unread. */
+/**
+ * What the opponent threatens us with as `facing` it, and whether any of `defenders` needs a shield, under the league's
+ * CP `cap`, `undefined` while it is unread.
+ */
 function threatOf(
   battle: Battle,
   data: GameData,
   meta: Meta | null | undefined,
-  facing: Matchup,
+  { us, facing, defenders }: Out,
   cap: number | null | undefined,
 ): Threat {
   const health = battle.steady.health;
@@ -110,23 +115,35 @@ function threatOf(
   // counted. A league whose cap went unread takes every shield, as anything else unknown does. Taken also by PvPoke's
   // rules, `wouldShield`'s: against any move that would take 1/1.4 of what is left, and against a hit that leaves too
   // little for the fast moves before the next.
-  const verdict: Verdict =
+  const judged = (own: Side, stages: StagePair): Verdict =>
     cap === undefined
       ? { faints: true, why: "the league's cap unread" }
-      : wouldFaint(data, facing.own, facing.opponent, health.own, cap, {
+      : wouldFaint(data, own, facing.opponent, health.own, cap, {
           meta,
           seen: battle.theirSeenMoves,
           affordable,
-          stages: battle.stages,
+          stages,
         });
+  const verdict = judged(us, battle.stages);
 
-  // Kept, whatever the verdict, where the hit measured off our bar says their next fast move faints us anyway.
-  const shielding = wouldShield(data, verdict, health.own, battle.ourShields, {
-    step: battle.energy.step,
-    hit: battle.energy.measured(facing, battle.stages),
-    modelled: battle.energy.modelled(facing, battle.stages),
-    estimate,
-  });
+  // Taken where any of ours that may be out needs it, named where there are two, as a hit one resists may be super
+  // effective on the other. Kept, whatever the verdict, where the hit measured off our bar says their next fast move
+  // faints us anyway. Not between two, when nothing says which of them it was measured on: each is then weighed by what
+  // the model has a fast move take of it.
+  const told = defenders.length === 1;
+  const shielding = defenders
+    .map(({ own, stages: ours }) => {
+      const stages = { ...battle.stages, own: ours };
+      const answer = wouldShield(data, judged(own, stages), health.own, battle.ourShields, {
+        step: told ? battle.energy.step : undefined,
+        hit: told ? battle.energy.measured(facing, stages) : undefined,
+        modelled: battle.energy.modelled({ ...facing, own }, stages),
+        estimate,
+      });
+
+      return told ? answer : { ...answer, why: `for ${own.species ?? 'ours'}, ${answer.why}` };
+    })
+    .reduce((first, second) => (first.shield ? first : second));
   const shield = battle.ourShields > 0 && shielding.shield;
 
   // One more of the opponent's fast moves fainting us, which no shield stops.
@@ -138,14 +155,14 @@ function threatOf(
   // opponent's fast moves would afford the move, so that ours lands before a tie can arise. Asked only where that fear
   // is not already in force, and only on the count's word, as it is. Where ours wins, nothing changes, and the fast
   // move it saved is told.
-  const priority = cap === undefined ? undefined : chargePriority(data, facing.own, facing.opponent, cap);
+  const priority = cap === undefined ? undefined : chargePriority(data, us, facing.opponent, cap);
   const sooner =
     priority &&
     estimate &&
     affordable !== undefined &&
     battle.ourShields === 0 &&
     !(verdict.faints && verdict.afforded !== undefined)
-      ? wouldFaint(data, facing.own, facing.opponent, health.own, cap ?? null, {
+      ? wouldFaint(data, us, facing.opponent, health.own, cap ?? null, {
           meta,
           seen: battle.theirSeenMoves,
           affordable: affordable + estimate.gain,
@@ -434,7 +451,7 @@ export function choose(
   const { mode, frameKind, ready, out, cap } = turn;
   const { slot, ours, moves, us, them, facing } = out;
   const health = battle.steady.health;
-  const threat = threatOf(battle, data, meta, facing, cap);
+  const threat = threatOf(battle, data, meta, out, cap);
   const { estimate, raised, affordable, verdict, shielding, shield, fast, prioritising, losing, lastHit } = threat;
   const ownForms = formsOf(data, us);
   const theirTypes = typesOf(data, them);

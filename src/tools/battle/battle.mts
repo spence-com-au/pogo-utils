@@ -202,7 +202,7 @@ export class Battle {
   ) {
     this.player = new Player(screen);
     this.bench = new Bench(data, meta, log);
-    this.energy = new Energy(data, meta);
+    this.energy = new Energy(data, meta, party);
     this.ourEnergy = new OurEnergy(
       data,
       party.map((card) => card.moves?.fast),

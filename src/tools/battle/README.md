@@ -638,10 +638,16 @@ What goes into "the hardest move the opponent could be throwing":
   throws [plays](#the-run-loop), theirs off the banners. Only changes that always happen are counted. A side's stages
   reset when its Pokémon leaves the field. A shield stops the damage, not the stat change.
 
-**Anything unknown takes the shield:** either side's species or CP unread, a CP over the cap (so misread), our HP
-unread, the cap itself not yet known, or the opponent's fast moves neither measured nor modelled or its energy
-uncounted. A shield spent early costs less than a Pokémon lost. Each shield taken or kept is logged with the hit, such
-as `Drill Peck would take ~34%, with 50% left`, and the rule that decided it, such as
+Our CP is the one on its party card until the HUD's is read. For the 2s or so after a switch is tapped, either Pokémon
+may be out: the opponent's charged move can still undo the switch, as it did in most of those recorded. So the hit is
+weighed on both, and the shield taken if either needs it, logged as
+`took shield: for Gengar, Earthquake would take ~155%, with 87% left; that would faint us`. A fast move measured
+meanwhile may have hit either, so what one takes is modelled for each.
+
+**Anything unknown takes the shield:** either side's species or CP unread, ours on its card too, a CP over the cap (so
+misread), our HP unread, the cap itself not yet known, or the opponent's fast moves neither measured nor modelled or its
+energy uncounted. A shield spent early costs less than a Pokémon lost. Each shield taken or kept is logged with the hit,
+such as `Drill Peck would take ~34%, with 50% left`, and the rule that decided it, such as
 `leaves ~16%, no more than 2 × the ~12% of 6 fast moves before their next charged move`.
 
 ### The opponent's energy

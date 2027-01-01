@@ -221,6 +221,31 @@ test('takes a tap refused within `TIMER_MS` of a switch that went through as the
   expect(events.at(-1)).toBe('own: Kyogre not sent in: the switch timer is running');
 });
 
+test('has either of the two a switch under way is between as the one that may be out', () => {
+  const { bench } = benchOf();
+  const field = fieldOf(['Tyranitar', 'Kyogre', 'Giratina'], 0, {
+    party: [
+      { species: 'Tyranitar', cp: 2410 },
+      { species: 'Kyogre', cp: 2490 },
+      { species: 'Giratina', cp: null },
+    ],
+    stages: { own: { attack: 0, defense: -2 }, their: NO_STAGES },
+  });
+
+  bench.newcomer(0, true);
+  bench.decide({ ...field, now: 3_000 });
+  expect(bench.between).toBe(undefined);
+
+  bench.tapped({ ...field, now: 3_000 }, field.moves);
+  expect(bench.between).toEqual([
+    { own: { species: 'Tyranitar', cp: 2400 }, stages: { attack: 0, defense: -2 } },
+    { own: { species: 'Kyogre', cp: 2490 }, stages: NO_STAGES },
+  ]);
+
+  bench.judge(hud('Kyogre'), 5_000, field.party, 5_000);
+  expect(bench.between).toBe(undefined);
+});
+
 // A move label misread as one none of ours holds, as `TIVE` read as Dive, leaves ours out unread as the card is tapped.
 test('records a tap made while ours out is unread against the slot the switch was decided from', () => {
   const { bench, events } = benchOf();
