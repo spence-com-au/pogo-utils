@@ -187,6 +187,13 @@ export const withToggledOwnFilter = (list: readonly OwnFilter[], label: string):
     return hidden ? shown : { ...shown, hidden: true };
   });
 
+/** The list with the filter under `label` described as `description`, or not at all for `undefined`. */
+export const withDescription = (
+  list: readonly OwnFilter[],
+  label: string,
+  description: string | undefined,
+): OwnFilter[] => list.map((one) => (one.label === label ? { ...one, description } : one));
+
 /** The hidden built-ins with `id` hidden if it was shown, or shown again if it was hidden. */
 export const toggled = (hidden: readonly string[], id: string): string[] =>
   hidden.includes(id) ? hidden.filter((one) => one !== id) : [...hidden, id];
