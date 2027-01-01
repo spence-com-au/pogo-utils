@@ -25,7 +25,6 @@ import {
   type IVs,
   type Size,
 } from '../../core/game-master.mts';
-import type { Moves } from '../../core/moves.mts';
 import { fieldsOf } from '../../core/protobuf.mts';
 import { fold } from '../../pokemon/names.ts';
 import { validateSnapshot } from './schema.mts';
@@ -544,7 +543,6 @@ export interface Row {
   hp: number;
   level: number;
   iv: IVs;
-  moves: Moves;
   weight: number;
   height: number;
   types: string[];
@@ -846,14 +844,6 @@ export function slotsOf(
   return [slot(mon.move1), slot(mon.move2), slot(mon.move3)];
 }
 
-/** The fast move and the charged moves, by name, a move the game master does not number left out. */
-function movesOf([fast, ...charged]: Row['slots']): Moves {
-  return {
-    fast: typeof fast === 'string' ? fast : null,
-    charged: charged.filter((move) => typeof move === 'string'),
-  };
-}
-
 /** The Max move levels `breadMoves` lists, by `BreadMove`'s numbering. A kind past the three is left out. */
 function maxMovesOf(slots: readonly BreadMove[]): MaxMoves {
   const level = (kind: number) =>
@@ -1009,7 +999,6 @@ function rowOf(
     level,
     unboostedLevel,
     iv: { attack: mon.individualAttack, defense: mon.individualDefense, stamina: mon.individualStamina },
-    moves: movesOf(slots),
     slots,
     slotTypes: slotsOf(data.moveTypes, mon),
     weight: mon.weightKg,
