@@ -414,6 +414,11 @@
   color: var(--track);
 }
 
+/* A note that ends a section, whose own padding is room enough under it. */
+.menu-note:last-child {
+  margin-bottom: 0;
+}
+
 .menu-actions {
   display: flex;
   flex-wrap: wrap;

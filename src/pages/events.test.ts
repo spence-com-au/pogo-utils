@@ -205,3 +205,14 @@ test('Back shows only the new or dismissed events where they were left so, and a
   expect(opened('b', '1 dismissed').cards()).toEqual(['Event dismissed']);
   expect(opened('c', '1 dismissed').cards()).toEqual(all);
 });
+
+/** Google reads the home page for both before it lets the site offer Google Drive. */
+test('the foot of the home page says what the site is and links to its privacy policy', () => {
+  entry = { key: 'foot' };
+
+  const [foot] = drawn(h(EventsPage, { query: '' })).getElementsByTagName('footer');
+  const policy = [...(foot?.getElementsByTagName('a') ?? [])].find((link) => link.textContent === 'Privacy policy');
+
+  expect(foot?.textContent).toContain('tools for Pokémon GO');
+  expect(policy?.getAttribute('href')).toBe('privacy.html');
+});

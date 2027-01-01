@@ -344,6 +344,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           </button>
           .
         </p>
+        {/* Google reads this page before it lets the site offer Google Drive, and looks here for both. */}
+        <p>
+          Pokémon GO Utilities is an unofficial set of tools for Pokémon GO: events, routes, search strings and a
+          Pokédex.{' '}
+          <a href="privacy.html" target="_blank" rel="noopener">
+            Privacy policy
+          </a>
+        </p>
       </footer>
 
       <Subscribe dialogRef={subscribeRef} />

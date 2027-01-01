@@ -253,6 +253,15 @@ export function Settings() {
             {status?.message}
           </p>
         </section>
+
+        <section class="menu-section">
+          {/* In a tab of its own, as leaving this page would let go of a phone it holds. */}
+          <p class="menu-note">
+            <a href="privacy.html" target="_blank" rel="noopener">
+              Privacy policy
+            </a>
+          </p>
+        </section>
       </div>
     </div>
   );
