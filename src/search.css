@@ -1169,9 +1169,14 @@ body[data-page='search'] {
     outline-offset: 1px;
   }
 
+  /**
+   * The filters in columns of one width, three across the panel at its widest. A note too long for its card wraps, and
+   * the cards beside it are as tall.
+   */
+
   .filters {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
     gap: 8px;
   }
 
@@ -1273,6 +1278,7 @@ body[data-page='search'] {
   }
 
   .filters .saved .grip + button {
+    flex: 1;
     padding-left: 4px;
   }
 
@@ -2658,13 +2664,12 @@ body[data-page='search'] {
     }
 
     /**
-     * The filters stand in one column, however short, so a finger dragging one moves it up or down a list that slides
-     * apart where it would land, rather than along a row where the finger on the grip covers the bar.
+     * The filters stand in one column, even where two would fit, so a finger dragging one moves it up or down a list
+     * that slides apart where it would land, rather than along a row where the finger on the grip covers the bar.
      */
 
     .filters {
-      flex-direction: column;
-      align-items: flex-start;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     /* An example above what it does, the two columns leaving neither enough room on a phone. */

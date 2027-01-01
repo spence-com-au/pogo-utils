@@ -1268,6 +1268,22 @@ function breakingSelectors(css: string) {
   return breaking;
 }
 
+test('the filters on the Search page are three to a row in the widest panel, each pressed anywhere on its card', () => {
+  // Each was as wide as its own words, so the six built-in ones took three uneven rows.
+  const declared = declaredIn('search');
+  const px = (value: string | undefined) => Number(value?.match(/^(\d+)px$/)?.[1]);
+  const side = (selector: string) => px(declared.get(`${selector} padding`)?.split(' ')[1]);
+  const [, least] =
+    declared.get('.filters grid-template-columns')?.match(/^repeat\(auto-fill, minmax\(min\((\d+px),/) ?? [];
+  const gap = px(declared.get('.filters gap'));
+  const border = 1;
+  const room =
+    px(declared.get("body[data-page='search'] --content-w")) - 2 * (side('.builder') + side('.panel') + border);
+
+  expect(Math.floor((room + gap) / (px(least) + gap))).toBe(3);
+  expect(declared.get('.filters .saved .grip + button flex')).toBe('1');
+});
+
 test("a filter's words have the whole width of their card on a phone at 200% zoom", () => {
   // Beside its grip and its eye they were broken every letter or two (#3136).
   const narrow = narrowIn('search');
