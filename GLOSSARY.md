@@ -310,13 +310,13 @@ _event feed_ and _nearby feed_ rather than _feed_.
   and a built-in feed filter.
 - **In the wild:** Spawns in the wild.
 - **Left out:** Not on a species' Pokédex entry until it is registered, as the game has a Mythical's 100%, XXL and XXS,
-  and Eternatus's. Zygarde is taken to be the same. What is left out is not missing.
+  and Eternatus's. Zygarde is taken to be the same. What is left out is not missing, except Meltan's, which spawns.
 - **Meta-relevant:** Worth keeping for GO Battle League or for raids: in PvPoke's top 50 for Great, Ultra or Master
   League, or a raid attacker. So is a Pokémon that can still evolve into one of those, or be fused or crowned into one.
   It says nothing of a Pokémon's IVs. Not the _meta_ of a battle, PvPoke's rankings read for the moves an opponent may
   have.
-- **Missing:** A Pokédex slot with no Pokédex mark, unless the species is left out of the hunt. The built-in feed
-  filters and the display filter watch for every slot with no mark where it spawns, Meltan's 100% among them.
+- **Missing:** A Pokédex slot with no Pokédex mark, unless it is left out and does not spawn. The built-in feed filters
+  and the display filter watch for the ones that spawn.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
 - **Pokédex entry:** A species' page in the Pokédex, opened from its tile on the grid. Not an entry on the Map.

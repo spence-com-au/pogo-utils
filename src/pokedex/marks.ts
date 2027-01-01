@@ -107,18 +107,17 @@ export function changeMarks(adds: MarkChanges, removes?: MarkChanges): Marks | n
   }
 }
 
-/** What a hunt has yet to register of a species, which is nothing where the game leaves the species out until then. */
+/**
+ * What a hunt has yet to register of a species. Where the game leaves the species out until then, that is only what
+ * spawns, so Meltan's 100% is missing and Mew's is not.
+ */
 export const missingOf = (entry: Entry, hunt: HuntId, marks: Marks): readonly Slot[] =>
-  isLeftOut(entry, hunt) ? [] : entry.slots[hunt].filter(({ key }) => !marks[hunt].has(key));
+  entry.slots[hunt].filter(({ key, spawns }) => !marks[hunt].has(key) && (spawns || !isLeftOut(entry, hunt)));
 
 /**
- * The dex numbers of the species a hunt has not registered all of that the wild turns up, out of `among`. Numbers
- * because they are all PGSharp and Live PokeMap store, which is also why a species stays here until every form of it
- * that spawns is marked: neither can be asked for one form and not another.
- *
- * Meltan's 100%, XXL and XXS are watched for too, though `missingOf` has none of them, as they can still be registered.
+ * The dex numbers of the species a hunt is missing something of that the wild turns up, out of `among`. Numbers because
+ * they are all PGSharp and Live PokeMap store, which is also why a species stays here until every form of it that
+ * spawns is marked: neither can be asked for one form and not another.
  */
 export const watchedFor = (hunt: HuntId, marks: Marks, among: readonly Entry[] = ENTRIES): number[] =>
-  among
-    .filter(({ slots }) => slots[hunt].some(({ key, spawns }) => spawns && !marks[hunt].has(key)))
-    .map(({ dex }) => dex);
+  among.filter((entry) => missingOf(entry, hunt, marks).some(({ spawns }) => spawns)).map(({ dex }) => dex);

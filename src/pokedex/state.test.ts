@@ -300,13 +300,13 @@ test('a missing toggle admits what the hunt can register and the reader has not 
   const marks = marksOf({ xxs: ['25'] });
   const missing = (id: string) => admitted({ flags: new Set([`hunt-${id}`]) }, marks);
 
-  const listed = ENTRIES.filter((entry) => entry.released && !isLeftOut(entry, 'xxl'));
+  const listed = ENTRIES.filter((entry) => entry.released && (entry.spawns || !isLeftOut(entry, 'xxl')));
 
   expect(missing('xxs')).toEqual(listed.filter(({ dex }) => dex !== 25));
   expect(missing('xxl')).toEqual(listed);
 });
 
-test('a species the game leaves out of a hunt is counted there once it is registered, and never missing', () => {
+test('a species the game leaves out of a hunt is counted there once it is registered, and not missing before', () => {
   const mew = entryAt(151);
   const marks = marksOf({ xxl: ['151'] });
 

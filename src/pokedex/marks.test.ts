@@ -5,7 +5,7 @@
 
 import { beforeEach, expect, test } from 'vitest';
 
-import { ENTRIES, type Entry } from './entries.js';
+import { ENTRIES, isLeftOut, type Entry } from './entries.js';
 import { changeMarks, loadMarks, MARK_KEYS, missingOf, toggleMark, watchedFor } from './marks.js';
 import { allMarked, marksOf } from '../testing/marks.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
@@ -140,8 +140,13 @@ test('with nothing marked every species that spawns is watched, and with everyth
   expect(spawning.length).toBeGreaterThan(0);
   expect(watchedFor('xxl', marksOf())).toEqual(spawning);
   expect(watchedFor('xxl', allMarked('xxl'))).toEqual([]);
+});
 
-  // Meltan among them, which is not missing its XXL but can have one.
-  expect(missingOf(entry('Meltan'), 'xxl', marksOf())).toEqual([]);
-  expect(spawning).toContain(808);
+test('of the species the game leaves out of a hunt only Meltan, which spawns, is missing there', () => {
+  const leftOut = ENTRIES.filter((one) => isLeftOut(one, 'xxl') && one.slots.xxl.length > 0);
+  const missing = (marks = marksOf()) => leftOut.filter((one) => missingOf(one, 'xxl', marks).length > 0);
+
+  expect(leftOut.map(({ name }) => name)).toEqual(expect.arrayContaining(['Mew', 'Melmetal', 'Eternatus']));
+  expect(missing().map(({ name }) => name)).toEqual(['Meltan']);
+  expect(missing(marksOf({ xxl: ['808'] }))).toEqual([]);
 });

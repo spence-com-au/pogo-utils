@@ -6,7 +6,7 @@
 
 import { expect, test } from 'vitest';
 
-import { BUILT_IN_NAMES, feedFilters, feedItems, isWritten } from './filters.js';
+import { BUILT_IN_NAMES, feedFilters, feedItems, isWritten, watchedBy } from './filters.js';
 import type { Choices, OwnFilter } from './own-filters.js';
 import { ENTRIES, type HuntId } from '../pokedex/entries.js';
 import type { Marks } from '../pokedex/marks.js';
@@ -170,6 +170,13 @@ test('a species drops out of a filter of the reader’s own once it is marked', 
 
   // The one species its search finds, so with that marked there is nothing left to write it for.
   expect(ownItem('m=xxl&q=pikachu', marksOf({ xxl: ['25'] }))).toBeUndefined();
+});
+
+test('a filter saved from a list of the missing watches Meltan, though its entry leaves the tile out', () => {
+  for (const search of ['m=xxl&f=hunt-xxl', 'g=7&f=hunt-xxl']) {
+    expect(watchedBy(search, marksOf(), {}).watches, search).toContain(808);
+    expect(watchedBy(search, marksOf({ xxl: ['808'] }), {}).watches, search).not.toContain(808);
+  }
 });
 
 test('a filter saved from the Pokémon tab watches every match the wild turns up, marked or not', () => {
