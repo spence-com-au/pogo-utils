@@ -27,8 +27,4 @@ export class Seen {
   remember(id: string, until: number): void {
     this.#until.set(id, until);
   }
-
-  get size(): number {
-    return this.#until.size;
-  }
 }
