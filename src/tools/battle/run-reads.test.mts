@@ -108,14 +108,14 @@ test('fights on through a flash that hides our buttons’ names for a moment', a
 const XERNEAS_LIT = 'charged-pixel8-xerneas-not-very-effective';
 
 /**
- * Xerneas with `energy` on its buttons, Moonblast's, costing 50, and Close Combat's, costing 45, and both their names
- * under them, from a frame that shows Moonblast's too.
+ * Xerneas with `energy` on its buttons, Moonblast's, costing 50, and Close Combat's, costing 45, unless `closeCombat`
+ * says otherwise, and both their names under them, from a frame that shows Moonblast's too.
  */
-function filled(energy: number) {
+function filled(energy: number, closeCombat = energy) {
   const discs = painted(
     painted(xerneas(), [200, 120, 190], disc(0.31, energy, 50)),
     [190, 60, 80],
-    disc(0.69, energy, 45),
+    disc(0.69, closeCombat, 45),
   );
 
   return pasted(discs, fixture(XERNEAS_LIT), [0, 745 / 360, 1, 802 / 360]);
@@ -302,6 +302,79 @@ test.each([
 });
 
 /**
+ * The same after a flash that washed out our buttons for a moment, which is the fight going on: Mega Mewtwo Y's
+ * Psystrike was swiped over so as a recorded GBL battle came back, 29ms before it lit.
+ */
+test('waits a moment for a button our energy affords to be read as lit after a flash', async () => {
+  const fought = await fightThen(
+    {
+      next: { frame: filled(7), lasts: { ms: 1500, to: 'flash' } },
+      flash: { frame: unnamed(), lasts: { ms: 300, to: 'back' } },
+      back: { frame: filled(46), lasts: { ms: 1500, to: 'won' } },
+    },
+    { mode: GBL },
+  );
+  const first = Math.min(...swipesAt('back', fought));
+
+  expect(swipesAt('flash', fought)).not.toEqual([]);
+  expect(first).toBeGreaterThanOrEqual(100);
+  expect(first).toBeLessThan(350);
+});
+
+/**
+ * What `fightThen` fights on with for Xerneas to lead, its card's panel `held`, as it must where no label says which of
+ * ours is out: Palkia's card, which leads, stands for it by `icons`.
+ */
+function xerneasLeads(held: Image): { scenes: Record<string, Scene>; icons: ReturnType<typeof withSpecies> } {
+  const { select0, found0 } = masterParty();
+  const frame = fixture('menu-pixel8-selection');
+
+  return {
+    scenes: {
+      select0: { frame, ...select0, search: [{ text: '716&cp4673-4790', to: 'found0' }] },
+      found0: { frame: fixture('menu-pixel8-search-palkia'), ...found0, hold: { at: SELECTION.first, shows: held } },
+    },
+    icons: withSpecies({ Palkia: 'Xerneas' }),
+  };
+}
+
+/** The game master with Close Combat costing 25, so that a second fill of its lit button shows the energy for it. */
+const CHEAP_CLOSE_COMBAT: GameData = {
+  ...DATA,
+  combat: { ...DATA.combat, 'Close Combat': { ...DATA.combat['Close Combat'], energy: -25 } } as GameData['combat'],
+};
+
+/**
+ * The same with neither label read, both crossed out throughout, as Mega Mewtwo Y's went unread for its first 12s out
+ * in a recorded GBL battle: 42 energy fills Moonblast's button 42/50 and Close Combat's, lit, 17/25 over again, and 22
+ * fills them 22/50 and 22/25. Whichever button is whose, the first can only be past 25 energy.
+ */
+test.each([
+  ['waits a moment for a button our energy affords to be read as lit', 42, 17, 100, 350],
+  ['swipes at once where our energy affords none', 22, 22, 0, 100],
+])('as the fight comes back with our labels not read yet, %s', async (_, energy, second, least, most) => {
+  const crossed = (image: Image) => painted(image, [20, 26, 30], [0, 760 / 360, 1, 766 / 360]);
+  const { scenes, icons } = xerneasLeads(fixture('menu-pixel8-held-xerneas'));
+  const fought = await fightThen(
+    {
+      ...scenes,
+      fight: { frame: crossed(filled(7, 7 * (45 / 25))), lasts: { ms: 3000, to: 'shield' } },
+      shield: {
+        frame: fixture('shield-pixel8'),
+        tap: { at: [0.5, 0.83], to: 'back' },
+        lasts: { ms: 1500, to: 'back' },
+      },
+      back: { frame: crossed(filled(energy, second * (45 / 25))), lasts: { ms: 1500, to: 'won' } },
+    },
+    { mode: GBL, data: CHEAP_CLOSE_COMBAT, icons },
+  );
+  const first = Math.min(...swipesAt('back', fought));
+
+  expect(first).toBeGreaterThanOrEqual(least);
+  expect(first).toBeLessThan(most);
+});
+
+/**
  * Close Combat's label painted out throughout, as Psystrike's went unread on Mega Mewtwo Y in a recorded GBL set: its
  * button is known for it by the card, whose other move Moonblast's label names, and is waited on as if read.
  */
@@ -342,23 +415,17 @@ function alone(energy?: number) {
  * for Xerneas's.
  */
 test('goes by the one move on our card until its button’s label is read', async () => {
-  const locked = cut(fixture('menu-pixel8-held-xerneas'), 0.4035, 0.5375);
-  const { select0, found0 } = masterParty();
+  const { scenes, icons } = xerneasLeads(cut(fixture('menu-pixel8-held-xerneas'), 0.4035, 0.5375));
   const fought = await fightThen(
     {
-      select0: {
-        frame: fixture('menu-pixel8-selection'),
-        ...select0,
-        search: [{ text: '716&cp4673-4790', to: 'found0' }],
-      },
-      found0: { frame: fixture('menu-pixel8-search-palkia'), ...found0, hold: { at: SELECTION.first, shows: locked } },
+      ...scenes,
       fight: { frame: alone(13), lasts: { ms: 3000, to: 'next' } },
       next: { frame: alone(26), lasts: { ms: 1500, to: 'filling' } },
       filling: { frame: alone(39), lasts: { ms: 1500, to: 'lit' } },
       lit: { frame: alone(), tap: { at: [0.499, 0.895], to: 'minigame' } },
       minigame: minigameNoneFainted(),
     },
-    { mode: GBL, icons: withSpecies({ Palkia: 'Xerneas' }) },
+    { mode: GBL, icons },
   );
 
   expect(fought.told.map(({ energy }) => energy)).toContain(39);

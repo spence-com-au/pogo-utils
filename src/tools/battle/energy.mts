@@ -997,9 +997,9 @@ export function holding(rule: Hold | undefined, fears: readonly string[]): Hold 
   return rule && fears.length > 0 ? { held: false, why: fears.join('; ') } : rule;
 }
 
-/** A button of ours on a frame: its move, how full it is where `buttonFill` tells, and whether it is lit. */
+/** A button of ours on a frame: its move, where known, how full it is, where `buttonFill` tells, and if it is lit. */
 export interface Button {
-  move: string;
+  move: string | undefined;
   fill: number | undefined;
   lit: boolean;
 }
@@ -1038,6 +1038,9 @@ export class OurEnergy {
   /** Whether the frame last read shows the energy for a button it reads as unlit, as it can while the HUD fades in. */
   afforded = false;
 
+  /** When a button of ours was first seen again, after the fight stood still or none was for `HIDDEN_MS`. */
+  back = -Infinity;
+
   readonly #data: GameData;
   readonly #fast: readonly (string | null | undefined)[];
   readonly #held = new Map<number, number>();
@@ -1052,6 +1055,12 @@ export class OurEnergy {
   #level: number | undefined;
   #begun: number | undefined;
 
+  // What the cheapest move costs whose button was not lit on the frame last read.
+  #next: number | undefined;
+
+  // When a button of ours was last seen, lit or by its fill.
+  #seen = -Infinity;
+
   // Since when the fight has been hidden, while it is.
   #hidden: number | undefined;
 
@@ -1061,8 +1070,11 @@ export class OurEnergy {
     this.#fast = fast;
   }
 
-  /** `buttons` as `frame` of the fight shows them at `at` milliseconds, `slot` being out. */
-  read(slot: number, frame: object, at: number, buttons: readonly Button[]): void {
+  /**
+   * `buttons` as `frame` of the fight shows them at `at` milliseconds, `slot` being out, and the `moves` they throw,
+   * which its card can give before their labels say whose each button is.
+   */
+  read(slot: number, frame: object, at: number, buttons: readonly Button[], moves: readonly string[]): void {
     this.#hidden = undefined;
 
     if (this.#from === frame) {
@@ -1075,20 +1087,37 @@ export class OurEnergy {
       this.#begun ??= at;
     }
 
-    const costed = buttons
-      .map((button) => ({ ...button, cost: costOf(this.#data, button.move) }))
-      .filter(({ cost }) => cost > 0);
-    const proven = Math.max(0, ...costed.filter(({ lit }) => lit).map(({ cost }) => cost));
+    const costs = moves
+      .map((move) => costOf(this.#data, move))
+      .filter((cost) => cost > 0)
+      .sort((a, b) => a - b);
+    const unlit = buttons.filter((button) => !button.lit);
+    const lit = buttons.length - unlit.length;
+    const proven = costs[lit - 1] ?? 0;
 
-    // The most any shows is our energy: a lit button read as unlit shows no fill, or its second.
-    const shown = Math.max(0, ...costed.map(({ cost, fill, lit }) => (lit ? 0 : (fill ?? 0) * cost)));
-    this.afforded = costed.some(({ cost, lit }) => !lit && cost <= shown);
+    // The fuller an unlit button, the cheaper its move, and the lit ones' are cheaper still. So whosever each is, our
+    // energy is at least the fullest's fill of the lowest cost past those lit, the next fullest's of the next, and on.
+    const fills = unlit.flatMap(({ fill }) => fill ?? []).sort((a, b) => b - a);
+    const ranked = Math.max(0, ...fills.map((fill, i) => fill * (costs[lit + i] ?? 0)));
 
     // The cheapest move's button fills the most for each point of energy, and so tells it the finest.
-    const [read] = costed
-      .filter(({ lit }) => !lit)
+    const named = unlit
+      .map(({ move, fill = 0 }) => ({ fill, cost: move === undefined ? 0 : costOf(this.#data, move) }))
       .sort((a, b) => a.cost - b.cost)
-      .flatMap(({ cost, fill }) => (fill === undefined || fill * cost < proven ? [] : [fill * cost]));
+      .map(({ fill, cost }) => fill * cost);
+
+    // The most any shows is our energy: a lit button read as unlit shows no fill, or its second.
+    this.#next = costs[lit];
+    this.afforded = this.#next !== undefined && this.#next <= Math.max(ranked, ...named);
+
+    if (lit > 0 || fills.length > 0) {
+      this.back = at - this.#seen >= HIDDEN_MS ? at : this.back;
+      this.#seen = at;
+    }
+
+    const read = [...named, ...(fills.length === unlit.length ? [ranked] : [])].find(
+      (energy) => energy > 0 && energy >= proven,
+    );
 
     if (read === undefined) {
       this.#held.set(slot, Math.max(proven, this.#held.get(slot) ?? 0));
@@ -1138,6 +1167,7 @@ export class OurEnergy {
     this.#pending = undefined;
     this.#level = undefined;
     this.#begun = undefined;
+    this.#seen = -Infinity;
   }
 
   /** `slot` threw `move`: what it had, less the move's cost. */
@@ -1156,16 +1186,17 @@ export class OurEnergy {
   }
 
   /**
-   * When the fast move under way began and when it lights `move`'s button, not lit yet, in milliseconds, or undefined
-   * where it will not or cannot be told: one lands each time one takes while we swipe without a break. Our energy can
-   * read as the cost, or past it, by `READ_WITHIN` before the button lights.
+   * When the fast move under way began and when it lights another button, in milliseconds, or undefined where it will
+   * not or cannot be told: one lands each time one takes while we swipe without a break. Our energy can read as the
+   * cost, or past it, by `READ_WITHIN` before the button lights.
    */
-  lights(slot: number, move: string): { begun: number; at: number } | undefined {
+  lights(slot: number): { begun: number; at: number } | undefined {
     const estimate = this.estimate(slot);
 
     return estimate &&
       this.#begun !== undefined &&
-      costOf(this.#data, move) - estimate.energy <= estimate.gain + READ_WITHIN
+      this.#next !== undefined &&
+      this.#next - estimate.energy <= estimate.gain + READ_WITHIN
       ? { begun: this.#begun, at: this.#begun + (this.#data.combat[estimate.fast]?.turns ?? 0) * TURN_MS }
       : undefined;
   }

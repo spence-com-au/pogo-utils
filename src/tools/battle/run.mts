@@ -645,7 +645,7 @@ export async function run(
       const out = outOf(battle, data, party, cap);
       battle.matchup = out.facing;
       const ready = frameKind === 'charged' ? reads.readyButtons(frame) : [];
-      const fighting = countEnergy(battle, frameKind, bars, out, frame, ready, clock);
+      const fighting = countEnergy(battle, frameKind, bars, out, data, frame, ready, clock);
       const choice = choose(
         battle,
         data,
