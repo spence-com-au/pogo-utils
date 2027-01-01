@@ -14,7 +14,7 @@ import { DATA } from '../testing/game-master.mts';
 import { treeOf } from '../testing/search.js';
 import { testEveryZone } from '../testing/zones.js';
 import { clausesOf, copiesAs, current, layoutOf } from '../testing/with-built-ins.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { atomsIn, ATOMS, isAtomName, NATIVE } from './atoms.js';
 import { emptyState, fromFragment, toFragment } from './link.js';
 import { read } from './parse.js';

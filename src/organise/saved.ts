@@ -4,7 +4,7 @@
  */
 
 import { loadChoice, storeChoice } from '../stored-choice.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import type { Group } from './groups.js';
 import { DEFAULTS, type Settings } from './settings.js';
 

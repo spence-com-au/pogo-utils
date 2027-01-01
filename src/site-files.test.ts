@@ -16,7 +16,7 @@ import { installFakeStorage } from './testing/storage.js';
 
 vi.mock('./core/browser/fetch.js', () => ({ gameData: () => Promise.resolve({ forms: [] }) }));
 
-const EXPORT = new TextDecoder().decode(fixture(new URL('./tools/inventory/fixtures/snapshot.json', import.meta.url)));
+const EXPORT = new TextDecoder().decode(fixture(new URL('./inventory/fixtures/snapshot.json', import.meta.url)));
 
 /** What a button says of a file it reads in `read`, which throws where it refuses one. */
 const refusal = (read: (text: string) => unknown) => async (text: string) => {

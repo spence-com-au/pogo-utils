@@ -48,7 +48,7 @@ import { levelText, shownName, sorted, withForm } from '../search/results.js';
 import { bySlices, type Judge } from '../search/stand-in.js';
 import type { SortKey } from '../search/view.js';
 import { Sprite } from '../sprite.js';
-import { REMOTE_TRADE, type Row } from '../tools/inventory/snapshot.mts';
+import { REMOTE_TRADE, type Row } from '../inventory/snapshot.mts';
 import { useExport } from './search-hooks.js';
 import { asOf, NoRows } from './unread-export.js';
 
@@ -570,6 +570,10 @@ export default function Organise() {
     <>
       <header class="page">
         <h1 class="sr">Organise</h1>
+        <p class="sub">
+          Put your Pokémon storage in order. This page checks your Pokémon against a set of rules, then lists which to
+          tag, favourite or nickname and which you could trade or transfer. It changes nothing in the game for you.
+        </p>
       </header>
       <main class="organise" tabIndex={-1}>
         {rows === null || data === null || judge === null || isMeta === null || tradeValue === null ? (

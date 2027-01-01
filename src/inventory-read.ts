@@ -11,8 +11,8 @@ import { type GameData } from './core/game-master.mts';
 import { said } from './errors.js';
 import { lastFound } from './export-path.js';
 import { otherFile } from './site-files.js';
-import { PGSTATS, readExport, unreadExport } from './tools/inventory/pgstats.mts';
-import { SchemaError } from './tools/inventory/schema.mts';
+import { PGSTATS, readExport, unreadExport } from './inventory/pgstats.mts';
+import { SchemaError } from './inventory/schema.mts';
 import {
   exportedOn,
   gameFavouritesOf,
@@ -23,7 +23,7 @@ import {
   type GameFavourite,
   type Row,
   type Trainer,
-} from './tools/inventory/snapshot.mts';
+} from './inventory/snapshot.mts';
 
 /**
  * The rows an export holds, the name of every tag in it, the trainer it belongs to, the day PGSharp wrote it, the

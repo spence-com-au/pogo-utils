@@ -32,7 +32,7 @@ import VENDED_LINES from '../pokemon/lines.json' with { type: 'json' };
 import { contains } from '../pokemon/names.js';
 import { regionOf } from '../pokemon/regions.js';
 import { eventTitle } from './events.js';
-import { type Row } from '../tools/inventory/snapshot.mts';
+import { type Row } from '../inventory/snapshot.mts';
 import {
   among,
   asCode,

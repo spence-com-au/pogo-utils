@@ -6,7 +6,7 @@
 
 import { SNAPSHOT } from '../testing/export.js';
 import { DATA, siteGameMaster } from '../testing/game-master.mts';
-import { rowsOf, type Display, type Row } from '../tools/inventory/snapshot.mts';
+import { rowsOf, type Display, type Row } from '../inventory/snapshot.mts';
 import { MADE_FORMS } from './made-forms.js';
 import { formOf, metaOf } from './meta.js';
 import type { Listing } from './pvp-meta.mts';

@@ -18,7 +18,7 @@ import { byForm, NOW } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { all } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { COLUMNS_KEY } from './search-picture.js';
 import { Results } from './search-results.js';
 

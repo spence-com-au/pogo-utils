@@ -21,7 +21,7 @@ import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { remembered } from '../remembered.js';
-import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
+import { type MaxMoves, type Origin, type Row, type Slot } from '../inventory/snapshot.mts';
 import { ATOMS, inLine, ivTotal, quoted, tagged, type Answer } from './atoms.js';
 import { starts, startsAsWritten, startsWord } from './kinds.js';
 import { dexOf } from './species.js';

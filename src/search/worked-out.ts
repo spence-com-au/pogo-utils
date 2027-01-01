@@ -7,7 +7,7 @@
 import { buildUnder, costBetween, rankIn, SPREADS, type Cost } from '../core/build.mts';
 import { MAX_LEVEL, MAX_POWERED, type GameData } from '../core/game-master.mts';
 import { LOCALE } from '../locale.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import type { Fact, Section } from './detail.js';
 import { formIn, formsByKey } from './judge.js';
 import { levelText } from './results.js';

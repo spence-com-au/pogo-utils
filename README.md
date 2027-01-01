@@ -889,8 +889,8 @@ light theme's dark colour every time, rather than whenever the person rendering 
 The Search and [Organise](#organise) pages and the [Pokédex](#pokédex) know your Pokémon from PGSharp's export,
 `PGSStats.json`. PGSharp writes the whole account, decoded, to that file on the phone once its inventory export is
 switched on in its settings, and the site reads it off a connected phone or as a file you open.
-[`snapshot.mts`](src/tools/inventory/snapshot.mts) turns it into rows, one per Pokémon. The export states the exact IVs,
-the form, the level from the CP multiplier (a best buddy's boost added in), shadow and purified, Dynamax and Gigantamax
+[`snapshot.mts`](src/inventory/snapshot.mts) turns it into rows, one per Pokémon. The export states the exact IVs, the
+form, the level from the CP multiplier (a best buddy's boost added in), shadow and purified, Dynamax and Gigantamax
 outright, so every field is read rather than inferred. A `costume` the export names only by a number the game master has
 no name for is kept as the costumes the dex could be wearing rather than guessed, or as `null` where those are fewer
 than two. The country a Pokémon was caught in is worked out from the S2 cell the export gives for the place, by the

@@ -19,7 +19,7 @@ import { ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { marksOf } from '../testing/marks.js';
 import { installFakeStorage } from '../testing/storage.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 
 // A press would run the page's, which want a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));

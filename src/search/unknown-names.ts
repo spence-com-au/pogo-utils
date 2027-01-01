@@ -11,7 +11,7 @@ import { swallowing } from './clauses.js';
 import { isOwn } from './complete.js';
 import { words } from './parse.js';
 import { isGroup, type Node } from './tree.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 
 /** What `unknownNames` finds, each once whatever its capitals. */
 export interface UnknownNames {

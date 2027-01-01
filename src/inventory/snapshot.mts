@@ -24,9 +24,9 @@ import {
   type GameData,
   type IVs,
   type Size,
-} from '../../core/game-master.mts';
-import { fieldsOf } from '../../core/protobuf.mts';
-import { fold } from '../../pokemon/names.ts';
+} from '../core/game-master.mts';
+import { fieldsOf } from '../core/protobuf.mts';
+import { fold } from '../pokemon/names.ts';
 import { validateSnapshot } from './schema.mts';
 
 /** A Pokémon's `pokemonDisplay`, the enums the game draws it by. Null on an egg, which carries none. */

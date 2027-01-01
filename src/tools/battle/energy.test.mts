@@ -1141,6 +1141,26 @@ test('tells when the fast move under way began, and when it lights a button', ()
   expect(ours.lights(0), 'read as full and yet unlit').toEqual({ begun: at(), at: at() + 1500 });
 });
 
+test.each([
+  [10, undefined],
+  [20, 1500],
+])('tells when a fast move read %i frames late was due: %s', (late, after) => {
+  const { ours, at, show } = xerneasOut();
+
+  show([13 / 45, 13 / 50]);
+  show([26 / 45, 26 / 50]);
+
+  const rose = at();
+
+  show([26 / 45, 26 / 50], 45 + late);
+  show([39 / 45, 39 / 50]);
+  expect(ours.lights(0)).toEqual({ begun: at(), at: at() + 1500, due: after && rose + after });
+
+  show([39 / 45, 39 / 50], 45);
+  show([44 / 45, 44 / 50]);
+  expect(ours.lights(0)?.due, 'the next one on time').toBe(undefined);
+});
+
 test.each<[string, (number | 'lit' | undefined)[], boolean]>([
   ['showing no fill', [undefined, 48 / 50], true],
   ['showing the second fill of one lit', [3 / 45, 48 / 50], true],

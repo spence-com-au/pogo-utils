@@ -17,8 +17,8 @@ import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf, yes } from '../testing/search.js';
 import { expanded } from '../testing/with-built-ins.js';
-import { placed } from '../tools/inventory/country.mts';
-import { gameFavouritesOf, parseSnapshot, rowsOf } from '../tools/inventory/snapshot.mts';
+import { placed } from '../inventory/country.mts';
+import { gameFavouritesOf, parseSnapshot, rowsOf } from '../inventory/snapshot.mts';
 import { expect, test } from 'vitest';
 
 const EXPORT = parseSnapshot(new TextDecoder().decode(fixture(new URL(`../../${DEMO_STATS}`, import.meta.url))));

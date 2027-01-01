@@ -1,15 +1,16 @@
 import { said } from '../../../errors.ts';
-import { encodePng, type Image } from '../../../core/png.mts';
+import { encodePng, type Image, scanlines } from '../../../core/png.mts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { deflate } from 'node:zlib';
 
 /**
  * The frames `run` keeps around each faint and shield prompt, named by when they were seen on the clock `started` is
- * read from, `0012.437s-shield.png`, so they sort into the log. Written one a turn of the event loop rather than as
- * they are handed over: an encode takes 10ms to 40ms and a second's frames come at once, which would hold up the answer
- * to the very prompt they show. `flush` writes whatever is still queued, and says how many were kept and why it stopped
- * keeping them only the first time it has each to say: it is called from both the ways out of a run, and an interrupted
- * one takes both.
+ * read from, `0012.437s-shield.png`, so they sort into the log. Deflated off the main thread, one after another: a
+ * frame takes 28ms and a second's come at once, which would hold up the answer to the very prompt they show. One a turn
+ * of the event loop is no better, a frame off the phone arriving over some nine turns of it. `flush` writes whatever is
+ * still queued, itself, and says how many were kept and why it stopped keeping them only the first time it has each to
+ * say: it is called from both the ways out of a run, and an interrupted one takes both.
  */
 export function keepFrames(dir: string, started: number, now: () => number) {
   const queued: { frame: Image; at: number; event: string }[] = [];
@@ -20,15 +21,15 @@ export function keepFrames(dir: string, started: number, now: () => number) {
   mkdirSync(dir, { recursive: true });
 
   // A write that fails — the disk full, or `dir` gone — stops keeping frames and nothing else, as the video's does: it
-  // runs from `setImmediate` and from the ways out, where a throw would be uncaught or skip putting the phone's setting
-  // back.
-  const save = (name: string, frame: Image) => {
+  // runs from `deflate`'s callback and from the ways out, where a throw would be uncaught or skip putting the phone's
+  // setting back.
+  const save = (name: string, frame: Image, deflated?: Uint8Array) => {
     if (failed !== undefined) {
       return false;
     }
 
     try {
-      writeFileSync(join(dir, name), encodePng(frame));
+      writeFileSync(join(dir, name), encodePng(frame, {}, { deflated }));
 
       return true;
     } catch (error) {
@@ -38,25 +39,32 @@ export function keepFrames(dir: string, started: number, now: () => number) {
     }
   };
 
-  const write = ({ frame, at, event }: (typeof queued)[number]) => {
-    if (save(`${((at - started) / 1000).toFixed(3).padStart(8, '0')}s-${event}.png`, frame)) {
+  const write = ({ frame, at, event }: (typeof queued)[number], deflated?: Uint8Array) => {
+    if (save(`${((at - started) / 1000).toFixed(3).padStart(8, '0')}s-${event}.png`, frame, deflated)) {
       written++;
     }
   };
 
+  // The first queued is the one being deflated, and stays queued until it is written: `flush` cannot wait for it, so
+  // writes it with the rest, and what comes back of it after that is dropped.
   const writeNext = () => {
-    const next = queued.shift();
+    const [next] = queued;
 
     if (next) {
-      write(next);
-      setImmediate(writeNext);
+      deflate(scanlines(next.frame), (error, deflated) => {
+        if (queued[0] === next) {
+          write(next, error ? undefined : deflated);
+          queued.shift();
+          writeNext();
+        }
+      });
     }
   };
 
   return {
     keep: (frame: Image, at: number, event: string) => {
       if (queued.push({ frame, at, event }) === 1) {
-        setImmediate(writeNext);
+        writeNext();
       }
     },
 
@@ -71,7 +79,7 @@ export function keepFrames(dir: string, started: number, now: () => number) {
     },
 
     flush: () => {
-      queued.splice(0).forEach(write);
+      queued.splice(0).forEach((next) => write(next));
 
       if (written > 0) {
         console.error(`kept ${written} frames around faints and shield prompts in ${dir}`);

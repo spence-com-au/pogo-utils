@@ -30,7 +30,7 @@
  * terms are true of some wanted Pokémon and false of others, which rules them out of a clause of their own.
  */
 
-import { type Row } from '../tools/inventory/snapshot.mts';
+import { type Row } from '../inventory/snapshot.mts';
 import { CLAUSES } from './clauses.js';
 import { type Verdict } from './judge.js';
 import { read as parse } from './parse.js';

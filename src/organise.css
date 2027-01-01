@@ -17,7 +17,7 @@ body[data-page='organise'] {
     gap: 20px;
     max-width: var(--content-w);
     margin: 0 auto;
-    padding: 0 22px 40px;
+    padding: 8px 22px 40px;
     font-size: 13px;
     overflow-wrap: anywhere;
   }
