@@ -1,6 +1,7 @@
 /**
  * What hiding a route or a waypoint takes off the Map page, and what brings it back: an entry's layer on the map and
- * its row in the list go and come together. Leaflet draws nothing here, and is asked only which layers it was given.
+ * its row in the list go and come together. Also what the page draws and says where its files do not load. Leaflet
+ * draws nothing here, and is asked only which layers it was given.
  */
 
 import { h, options, render } from 'preact';
@@ -82,7 +83,6 @@ vi.mock('preact/hooks', async (original) => {
 // A browser's parser answers `querySelector`, which the one here does not.
 vi.mock('../gpx.js', async (original) => ({
   ...(await original<object>()),
-  loadManifest: async () => ['data/Australia.gpx'],
   parseGpxDocument: (await import('../testing/xml.js')).parseXml,
 }));
 
@@ -95,7 +95,26 @@ const GPX = `<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:pgr="https://s
     <trkseg><trkpt lat="1" lon="1"/><trkpt lat="1" lon="2"/></trkseg></trk>
 </gpx>`;
 
+/** What the server has, by the name of the file. */
+const FILES: Readonly<Record<string, string>> = {
+  'gpx-paths.json': '["data/Australia.gpx"]',
+  'Australia.gpx': GPX,
+  'events-feed.json': '[]',
+  'events.json': '[]',
+};
+
+/** A list with a second file in it, ahead of the one above. */
+const TWO_FILES = { 'gpx-paths.json': '["data/India.gpx", "data/Australia.gpx"]' };
+
 const PIER = 'Pier, Australia';
+
+/** Has the server hand over `files`, and refuse any other. */
+const serve = (files: Readonly<Record<string, string>>) =>
+  vi.stubGlobal('fetch', async (url: string) => {
+    const text = files[url.replace(/.*\//, '')];
+
+    return text === undefined ? new Response(null, { status: 503 }) : new Response(text);
+  });
 
 let storage: FakeStorage;
 let root: Element;
@@ -128,25 +147,37 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  vi.stubGlobal('fetch', async (url: string) => (url.endsWith('.gpx') ? new Response(GPX) : Response.json([])));
+  serve(FILES);
 });
 
 afterEach(() => {
   // Left open, it would be drawn again as the next test's events load, and put its layers on the map.
   render(null, root);
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
-/** The page at the fragment `query`, once its file has been read. */
+/** The page at the fragment `query`, once its files have been read or have failed to load. */
 async function opened(query = '') {
   // The one store outlives a test, and a dismissal is among what it read in the last.
   eventStore.reloadPrefs();
 
   root = drawn(h(MapPage, { query }));
 
-  // As a browser draws it again, for what the file holds.
-  options.debounceRendering = (redraw) => queueMicrotask(redraw);
-  await vi.waitFor(() => expect(root.getElementsByTagName('a').length).toBeGreaterThan(1));
+  const banner = () =>
+    [...root.getElementsByTagName('div')].find(
+      (one) => one.getAttribute('role') === 'alert' && !one.hasAttribute('hidden'),
+    );
+
+  /** Waits for `check` to pass, the page being drawn again as in a browser for what its files hold. */
+  const until = (check: () => void) => {
+    options.debounceRendering = (redraw) => queueMicrotask(redraw);
+
+    return vi.waitFor(check);
+  };
+
+  // The first link is the credit at the foot of the list, and any other is in a row of it.
+  await until(() => expect(banner() ?? root.getElementsByTagName('a')[1]).toBeDefined());
 
   const withClass = (tag: string, name: string) =>
     [...root.getElementsByTagName(tag)].filter((one) => one.getAttribute('class')?.split(' ').includes(name));
@@ -155,6 +186,9 @@ async function opened(query = '') {
     `${row.getElementsByTagName('a')[0]?.textContent} ${withClass('div', 'waypoint').includes(row) ? 'waypoint' : 'route'}`;
 
   return {
+    until,
+    banner: () => banner()?.textContent,
+    tryAgain: () => [...root.getElementsByTagName('button')].find((one) => one.textContent === 'Try again'),
     count: () => withClass('div', 'sub')[0]?.textContent,
     onMap: () => [...onMap.values()].sort(),
     listed: () => {
@@ -332,7 +366,7 @@ test('every route mark is over every line and under every waypoint', async () =>
   const pier = /<trk>.*<\/trk>/s.exec(GPX)?.[0] ?? '';
   const two = GPX.replace(pier, pier + pier.replace('Pier', 'Museum'));
 
-  vi.stubGlobal('fetch', async (url: string) => (url.endsWith('.gpx') ? new Response(two) : Response.json([])));
+  serve({ ...FILES, 'Australia.gpx': two });
   view.zoom = 2;
   await opened();
 
@@ -342,4 +376,46 @@ test('every route mark is over every line and under every waypoint', async () =>
 
   view.ended.forEach((act) => act());
   expect([...onMap.values()]).toEqual(order);
+});
+
+test('a file that does not load is named by its country, and the others are still drawn', async () => {
+  vi.spyOn(console, 'error').mockReturnValue();
+  serve({ ...FILES, ...TWO_FILES });
+
+  const page = await opened();
+
+  expect(page.onMap()).toEqual(['route', 'waypoint', 'waypoint']);
+  expect(page.listed()).toEqual(['Museum waypoint', 'Pier route', 'Pier waypoint']);
+  expect(page.banner()).toBe('×Could not load India, so its places are missing. Reload the page to try again.');
+});
+
+test('a file refused for what is in it is named with the reason, and not as one that did not load', async () => {
+  serve({ ...FILES, ...TWO_FILES, 'India.gpx': '<gpx><wpt lat="3" lon="3"><name>Fort</name></wpt></gpx>' });
+
+  const page = await opened();
+
+  expect(page.onMap()).toEqual(['route', 'waypoint', 'waypoint']);
+  expect(page.listed()).toEqual(['Museum waypoint', 'Pier route', 'Pier waypoint']);
+  expect(page.banner()).toBe('×1 file rejected — fix the GPX metadata:data/India.gpx — <wpt> has no <pgr:country>');
+});
+
+test.each([
+  ['the list of files', {}],
+  ['every file in the list', TWO_FILES],
+])('where %s does not load, the page says so and Try again loads the map', async (_, files) => {
+  vi.spyOn(console, 'error').mockReturnValue();
+  serve(files);
+
+  const page = await opened();
+
+  expect(page.onMap()).toEqual([]);
+  expect(page.listed()).toEqual([]);
+  expect(page.banner()).toContain('Could not load the routes and waypoints.');
+  expect(page.tryAgain()).toBeDefined();
+
+  serve(FILES);
+  press(page.tryAgain() as Element);
+  await page.until(() => expect(page.listed()).toEqual(['Museum waypoint', 'Pier route', 'Pier waypoint']));
+  expect(page.onMap()).toEqual(['route', 'waypoint', 'waypoint']);
+  expect(page.banner()).toBeUndefined();
 });
