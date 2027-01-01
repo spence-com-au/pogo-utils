@@ -13,8 +13,8 @@
  *
  * And whom to switch to and send in: ours is threatened unless every charged move the opponent's species can have is
  * known to be no better than neutral against it. Which moves it can have is narrowed, in a league PvPoke ranks, to
- * those its players run, and after a faint by those it has thrown. Whether to take a shield is `wouldShield`'s, in
- * `damage.mts`, which weighs the hit rather than only its type.
+ * those its players run, and by those it has thrown. Whether to take a shield is `wouldShield`'s, in `damage.mts`,
+ * which weighs the hit rather than only its type.
  */
 
 import { type CombatMove, effectiveness, fielded, type Form, type GameData } from '../../core/game-master.mts';
@@ -405,13 +405,14 @@ export function counterOf(
   fainted: ReadonlySet<number>,
   opponent: Shown,
   meta?: Meta | null,
+  seen?: ReadonlySet<string>,
 ): { slot: number; why: string } | undefined {
-  if (own.species === null || opponent.species === null || !threatened(data, own, opponent, meta)) {
+  if (own.species === null || opponent.species === null || !threatened(data, own, opponent, meta, seen)) {
     return undefined;
   }
 
   const types = typesOf(data, opponent);
-  const counters = benched(data, party, out, fainted, opponent, meta).flatMap((candidate) => {
+  const counters = benched(data, party, out, fainted, opponent, meta, seen).flatMap((candidate) => {
     const beats = candidate.safe
       ? judgedBy(data, candidate.card).find((name) => {
           const thrown = thrownBy(data, name, formsOf(data, { species: candidate.card.species }));
@@ -461,12 +462,13 @@ export function refugeOf(
   fainted: ReadonlySet<number>,
   opponent: Shown,
   meta?: Meta | null,
+  seen?: ReadonlySet<string>,
 ): Switch | undefined {
-  if (own.species === null || opponent.species === null || !threatened(data, own, opponent, meta)) {
+  if (own.species === null || opponent.species === null || !threatened(data, own, opponent, meta, seen)) {
     return undefined;
   }
 
-  const best = safest(data, party, out, fainted, opponent, meta);
+  const best = safest(data, party, out, fainted, opponent, meta, seen);
 
   return (
     best && {
@@ -488,8 +490,9 @@ function safest(
   fainted: ReadonlySet<number>,
   opponent: Shown,
   meta?: Meta | null,
+  seen?: ReadonlySet<string>,
 ): { slot: number; species: string } | undefined {
-  const [best] = benched(data, party, out, fainted, opponent, meta)
+  const [best] = benched(data, party, out, fainted, opponent, meta, seen)
     .flatMap(({ slot, card, safe, hardest }) =>
       safe && card.species !== null ? [{ slot, species: card.species, hardest }] : [],
     )
@@ -522,6 +525,7 @@ export function clearerOf(
   fainted: ReadonlySet<number>,
   opponent: Shown,
   meta?: Meta | null,
+  seen?: ReadonlySet<string>,
 ): Switch | undefined {
   const drops = (['attack', 'defense'] as const).flatMap((stat) =>
     stages[stat] < 0 ? [`−${-stages[stat]} ${stat}`] : [],
@@ -531,7 +535,7 @@ export function clearerOf(
     return undefined;
   }
 
-  const best = safest(data, party, out, fainted, opponent, meta);
+  const best = safest(data, party, out, fainted, opponent, meta, seen);
 
   return (
     best && {
@@ -560,12 +564,13 @@ export function stripperOf(
   banked: ReadonlyMap<number, readonly string[]>,
   opponent: Shown,
   meta?: Meta | null,
+  seen?: ReadonlySet<string>,
 ): Switch | undefined {
   if (opponent.species === null) {
     return undefined;
   }
 
-  const [best] = benched(data, party, out, fainted, opponent, meta)
+  const [best] = benched(data, party, out, fainted, opponent, meta, seen)
     .flatMap((candidate) => {
       const moves = banked.get(candidate.slot) ?? [];
 

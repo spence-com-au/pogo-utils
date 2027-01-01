@@ -731,16 +731,17 @@ nothing named hits at all or is safe, if only from the moves named.
 ### When the opponent switches
 
 An opponent that switches out (rather than faints) has spent its switch timer, so it can't answer a switch of ours
-straight away. If the newcomer's allowed moves can hit ours super effectively, it switches to a benched Pokémon that
-counters it outright: safe from every one of those moves, and holding a charged move that is super effective against
-every typing the newcomer's forms have ([`strategy.mts`](strategy.mts)'s `counterOf`). Of several, the one that hits
-hardest; with none, it stays in. Like `nextOut`, it judges a benched Pokémon by its own charged moves where all of them
-were read, and otherwise by every move its species can learn bar Frustration and Return, unless one of those was read.
-Unread species never switch, and nor does one with a lit move that would [finish](#which-charged-move-to-throw) the
-newcomer, since the bench is tapped ahead of a lit move, nor one [doomed](#banking-energy) with a move lit to throw into
-a shield. Nor is a switch answered where the tap would come within 45s of our last switch (`TIMER_MS`, the game master's
-`quickSwapCooldownDurationSeconds`), our own switch timer running meanwhile: the game refuses it, and nothing is thrown
-until the HUD is read again. Live, a tap 17s after our last switch was refused.
+straight away. If a move the newcomer [could have](#when-to-shield) hits ours super effectively, it switches to a
+benched Pokémon that counters it outright: safe from every one of those moves, and holding a charged move that is super
+effective against every typing the newcomer's forms have ([`strategy.mts`](strategy.mts)'s `counterOf`). Of several, the
+one that hits hardest; with none, it stays in. Like `nextOut`, it judges a benched Pokémon by its own charged moves
+where all of them were read, and otherwise by every move its species can learn bar Frustration and Return, unless one of
+those was read. Unread species never switch, and nor does one with a lit move that would
+[finish](#which-charged-move-to-throw) the newcomer, since the bench is tapped ahead of a lit move, nor one
+[doomed](#banking-energy) with a move lit to throw into a shield. Nor is a switch answered where the tap would come
+within 45s of our last switch (`TIMER_MS`, the game master's `quickSwapCooldownDurationSeconds`), our own switch timer
+running meanwhile: the game refuses it, and nothing is thrown until the HUD is read again. Live, a tap 17s after our
+last switch was refused.
 
 The bench's cards run down the right edge, in party order, without the one out or any that fainted. A tap switches at
 once, with nothing to confirm, but does nothing while the opponent's newcomer flies in under `Go, Dragonite!` across the

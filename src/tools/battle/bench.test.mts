@@ -8,10 +8,11 @@ import { expect, test } from 'vitest';
 import { Bench, type Field } from './bench.mts';
 import { NO_STAGE_PAIR, NO_STAGES } from './damage.mts';
 import { place } from '../../core/layout.mts';
+import type { Meta } from './meta.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
 import { nextOut, type Typing } from './strategy.mts';
 import { DATA } from '../../testing/game-master.mts';
-import { cards } from './test-helpers.mts';
+import { cards, metaOf } from './test-helpers.mts';
 
 /** A stream frame's size, which the bench's cards are placed on. */
 const SCREEN = { width: 360, height: 760 };
@@ -61,9 +62,9 @@ const hud = (
 ) => ({ own, ownCp, ownTypes, moves });
 
 /** A bench and what it tells, each event after the side it is of. */
-function benchOf(): { bench: Bench; events: string[] } {
+function benchOf(meta: Meta | null = null): { bench: Bench; events: string[] } {
   const events: string[] = [];
-  const bench = new Bench(DATA, null, (line, side, why) =>
+  const bench = new Bench(DATA, meta, (line, side, why) =>
     events.push(`${side ?? 'run'}: ${line}${why ? `: ${why}` : ''}`),
   );
 
@@ -113,6 +114,76 @@ test.each([
 
   bench.decide({ ...field, now, finish: true });
   expect(bench.chosen).toBe(undefined);
+});
+
+/**
+ * Who is out as `own` faces `opponent`, for the tests of what the opponent has been seen to throw: a Mega Mewtwo Y may
+ * hold something super effective against any of ours here, Flamethrower against Zacian, but once seen to throw
+ * Thunderbolt and Psystrike holds only those and Future Sight+, none of them against Zacian or Tyranitar.
+ */
+const against = (own: string, opponent: string): Pick<Field, 'facing'> => ({
+  facing: { own: { species: own, cp: 2400 }, opponent: { species: opponent, cp: 2480 }, cap: 2500 },
+});
+const HELD = new Set(['Thunderbolt', 'Psystrike']);
+
+test('counters the opponent’s switch with none that a move it has thrown hits super effectively', () => {
+  const party = ['Entei', 'Latias'];
+
+  // Glaceon's players run Water Pulse alone, which Latias resists; Avalanche is super effective against it.
+  const chosen = (seen?: Set<string>) => {
+    const { bench } = benchOf(metaOf('Glaceon', ['Water Pulse']));
+
+    bench.newcomer(0, true);
+    bench.decide(fieldOf(party, 0, { ...against('Entei', 'Glaceon'), now: 3_000, seen }));
+
+    return bench.chosen?.slot;
+  };
+
+  expect(chosen()).toBe(1);
+  expect(chosen(new Set(['Avalanche']))).toBe(undefined);
+});
+
+// Water Pulse is super effective against Entei, and Melmetal, which Glaceon can't hit so, counters it by Rock Slide.
+test('stays in against an opponent whose two moves it has thrown do not hit ours super effectively', () => {
+  const chosen = (seen?: Set<string>) => {
+    const { bench } = benchOf();
+    const lit = { moves: new Map([[0.31, 'Overheat']]), lit: [0.31] };
+
+    bench.newcomer(0, true);
+    bench.decide(fieldOf(['Entei', 'Melmetal'], 0, { ...against('Entei', 'Glaceon'), ...lit, now: 3_000, seen }));
+
+    return bench.chosen?.slot;
+  };
+
+  expect(chosen()).toBe(1);
+  expect(chosen(new Set(['Avalanche', 'Ice Beam']))).toBe(undefined);
+});
+
+test.each<[string, Partial<Field>, string]>([
+  [
+    'bank a lit move',
+    { moves: new Map([[0.31, 'Surf']]), lit: [0.31] },
+    "Kyogre is hit super effectively and banks its energy; Zacian is safe from Mega Mewtwo Y's moves",
+  ],
+  [
+    'clear a drop',
+    { stages: { own: { attack: -1, defense: 0 }, their: NO_STAGES } },
+    "clearing −1 attack; Zacian is safe from Mega Mewtwo Y's moves",
+  ],
+])('switches to %s to one safe from the two moves the opponent has thrown', (_, over, why) => {
+  const chosen = (seen?: Set<string>) => {
+    const { bench } = benchOf();
+
+    bench.newcomer(0, true);
+    bench.decide(
+      fieldOf(['Kyogre', 'Zacian'], 0, { ...against('Kyogre', 'Mega Mewtwo Y'), ...over, now: 3_000, seen }),
+    );
+
+    return bench.chosen;
+  };
+
+  expect(chosen()).toBe(undefined);
+  expect(chosen(HELD)).toMatchObject({ slot: 1, why });
 });
 
 // Charizard's Blast Burn costs 50, named by its banner, and Azumarill resists it.
@@ -414,4 +485,51 @@ test('draws a shield with energy banked on the bench once the switch timer allow
   bench.decide({ ...field, now: 48_000 });
   expect(bench.chosen).toMatchObject({ slot: 0, strip: true });
   expect(bench.chosen?.why).toMatch(/^Giratina has Dragon Pulse banked to draw Salamence's shield; Blizzard /);
+});
+
+/**
+ * Zacian banks Play Rough as Kyogre counters an Entei switched in, and Kyogre banks Surf as Tyranitar counters a Mega
+ * Mewtwo Y switched in after it. Tyranitar's Crunch would finish Mewtwo but for its last shield. Kyogre hits it harder,
+ * but Thunderbolt is super effective against Kyogre, and nothing Mewtwo has is against Zacian.
+ */
+test('draws a shield with one safe from the two moves the opponent has thrown', () => {
+  const { bench } = benchOf();
+  const party = ['Kyogre', 'Zacian', 'Tyranitar'];
+  const zacian = fieldOf(party, 1, {
+    ...against('Zacian', 'Entei'),
+    now: 3_000,
+    moves: new Map([[0.31, 'Play Rough']]),
+    lit: [0.31],
+  });
+  const kyogre = fieldOf(party, 0, {
+    ...against('Kyogre', 'Mega Mewtwo Y'),
+    now: 53_000,
+    moves: new Map([[0.31, 'Surf']]),
+    lit: [0.31],
+    seen: HELD,
+  });
+  const tyranitar = fieldOf(party, 2, {
+    ...against('Tyranitar', 'Mega Mewtwo Y'),
+    now: 103_000,
+    hp: { own: 1, opponent: 0.05 },
+    shields: { ours: 2, theirs: 1 },
+    moves: new Map([[0.31, 'Crunch']]),
+    lit: [0.31],
+    seen: HELD,
+  });
+
+  bench.newcomer(0, true);
+  bench.decide(zacian);
+  expect(bench.chosen?.slot).toBe(0);
+  bench.tapped(zacian, zacian.moves);
+  bench.judge(hud('Kyogre'), 5_000, zacian.party, 5_000);
+
+  bench.newcomer(50_000, true);
+  bench.decide(kyogre);
+  expect(bench.chosen?.slot).toBe(2);
+  bench.tapped(kyogre, kyogre.moves);
+  bench.judge(hud('Tyranitar'), 55_000, kyogre.party, 55_000);
+
+  bench.decide(tyranitar);
+  expect(bench.chosen).toMatchObject({ slot: 1, strip: true });
 });
