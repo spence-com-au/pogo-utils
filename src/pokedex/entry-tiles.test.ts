@@ -33,6 +33,7 @@ const held = (dex: number, over: Partial<Row> = {}) =>
     costume: null,
     costumeEvolves: null,
     caught: 0,
+    tradedAt: null,
     ...over,
   }) as unknown as Row;
 
@@ -192,6 +193,31 @@ test('each costume held is there once, on the form that wears it, with a plain t
 
   // Which the tests' game master has no picture of, so it is drawn without it, and whether its shiny is out is unknown.
   expect(worn(77, rows, 'Galarian')).toEqual([['GO Fest 2021', '* pm77.fGALARIAN.icon.png']]);
+});
+
+test('costumes are in the order they were registered, the ones that are forms after the rest', () => {
+  const pikachu = (costume: string, over: Partial<Row>) =>
+    held(25, { species: 'Pikachu', costume: [costume], ...over });
+  const rows = [
+    pikachu('Fall 2019', { caught: 1 }),
+    pikachu('Kariyushi', { caught: 2, tradedAt: 6 }),
+    pikachu('Doctor', { caught: 3 }),
+    pikachu('Holiday 2016', { costumeEvolves: true, caught: 1, tradedAt: 5 }),
+    pikachu('Winter 2018', { costumeEvolves: true, caught: 4 }),
+
+    // One caught since is registered from then, whichever of the two the export has first.
+    pikachu('Halloween 2017', { costumeEvolves: true, caught: 2, tradedAt: 7 }),
+    pikachu('Halloween 2017', { costumeEvolves: true, caught: 3 }),
+  ];
+
+  expect(worn(25, rows).map(([title]) => title)).toEqual([
+    'Halloween 2017',
+    'Winter 2018',
+    'Holiday 2016',
+    'Fall 2019',
+    'Doctor',
+    'Kariyushi',
+  ]);
 });
 
 test('a costume whose shiny is not out has no tile for it, unless the export holds one', () => {
