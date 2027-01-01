@@ -96,8 +96,8 @@ export function useListUpdates(
 
   /**
    * The first of a selection, scrolled to once the groups above it are open, which is the render this runs after. A
-   * frame later still, since a press that empties the filter then has every other group closed, moving the row. Not
-   * for one the address had as the reader came back, who may have scrolled on from it.
+   * frame later still, since a press that empties the filter then has every other group closed, moving the row. Not for
+   * one the address had as the reader came back, who may have scrolled on from it.
    */
   useEffect(() => {
     const first = selected[0];

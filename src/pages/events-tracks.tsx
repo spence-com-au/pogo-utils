@@ -26,10 +26,10 @@ import { EventBar, EventCount, type EventsView } from './events-view.js';
 const dayFmt = dateFormat({ month: 'short', day: 'numeric' });
 
 /**
- * The Tracks view's rows, in display order, keyed by the feed's `eventType` slug rather than its `heading` so the
- * match survives a wording change upstream. GO Battle League and GO Pass are deliberately absent, so an event of either
- * type never lands on the timeline — nor does one of a type the feed adds later, until it is given a row here. The
- * labels are ours where they read better than the feed's.
+ * The Tracks view's rows, in display order, keyed by the feed's `eventType` slug rather than its `heading` so the match
+ * survives a wording change upstream. GO Battle League and GO Pass are deliberately absent, so an event of either type
+ * never lands on the timeline — nor does one of a type the feed adds later, until it is given a row here. The labels
+ * are ours where they read better than the feed's.
  */
 const TRACKS = [
   { type: 'choose-your-path', label: 'Choose Your Path' },
@@ -147,8 +147,8 @@ export function useTimeline({
 
   /**
    * Scroll the timeline to the first bar a search finds, where none of them is in view: a bar can be months off, and
-   * the reader would be told of matches over an empty grid. Only as the search or what it is held against changes, so
-   * a reader who has since scrolled away is left there. By `scrollLeft`, as `scrollIntoView` could move the page too.
+   * the reader would be told of matches over an empty grid. Only as the search or what it is held against changes, so a
+   * reader who has since scrolled away is left there. By `scrollLeft`, as `scrollIntoView` could move the page too.
    *
    * Clearing the search puts the timeline back where it was, unless the reader has scrolled it since: Tracks has no
    * Today button to lead back with.

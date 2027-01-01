@@ -21,8 +21,8 @@ export function useArrival(
   { say, warn }: Pick<Toasts, 'say' | 'warn'>,
 ) {
   /**
-   * A link from the Events page arrives as `#/map?event=<eventID>` and lands on every route and waypoint added for
-   * that event, not one of them: all highlighted, their rows marked, the groups opened and the map fitted to the set.
+   * A link from the Events page arrives as `#/map?event=<eventID>` and lands on every route and waypoint added for that
+   * event, not one of them: all highlighted, their rows marked, the groups opened and the map fitted to the set.
    *
    * The rest stay listed. Filtering the sidebar down would read as the search box having been used, leaving the reader
    * to work out how to get the other rows back, where selecting answers "which ones are they" and is undone by a press

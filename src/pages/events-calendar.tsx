@@ -151,8 +151,8 @@ function AgendaRow({ ev, when, store, now }: { ev: ParsedEvent; when: string; st
 
 /**
  * The calendar view: the month as the days events start and end on or run through, with the events covering the whole
- * month folded into one list above them, and in the month holding today, the days before it folded away too. What
- * runs through a day is folded away under it, but for today's.
+ * month folded into one list above them, and in the month holding today, the days before it folded away too. What runs
+ * through a day is folded away under it, but for today's.
  */
 export function calendarView(
   store: EventStore,

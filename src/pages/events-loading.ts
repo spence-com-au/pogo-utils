@@ -12,8 +12,8 @@ import type { RouteIndex } from '../types.js';
 
 /**
  * How often to recompute the relative labels against the wall clock, and — every `REFETCH_EVERY` ticks — pull the feed
- * again. Pages serves the feed with `cache-control: max-age=600`, so the ten minutes these multiply to is the soonest
- * a refetch can reach the network rather than the browser cache. For a tab left open all day.
+ * again. Pages serves the feed with `cache-control: max-age=600`, so the ten minutes these multiply to is the soonest a
+ * refetch can reach the network rather than the browser cache. For a tab left open all day.
  */
 const TICK_MS = 60_000;
 const REFETCH_EVERY = 10;

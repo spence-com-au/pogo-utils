@@ -17,8 +17,8 @@ const UNDO_MS = 5000;
 
 /**
  * The three reveals at the foot of the filter panel, each with its label and whether it is only offered to the cards
- * view. Both bucket reveals only mean anything there: the calendar and tracks views show a fixed window regardless,
- * and neither can draw a dateless event at all, there being no day to put it on.
+ * view. Both bucket reveals only mean anything there: the calendar and tracks views show a fixed window regardless, and
+ * neither can draw a dateless event at all, there being no day to put it on.
  */
 const REVEALS = [
   { name: 'showPast', label: 'Ended', cardsOnly: true },
@@ -41,8 +41,8 @@ export function useFilters(store: EventStore) {
   const [unhidden, setUnhidden] = useState<ReadonlySet<string>>(new Set());
 
   /**
-   * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read
-   * live rather than as a snapshot of the IDs, so a card opened or marked as seen drops out as its mark does.
+   * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read live
+   * rather than as a snapshot of the IDs, so a card opened or marked as seen drops out as its mark does.
    */
   const [onlyNew, setOnlyNew] = useKept('onlyNew', false);
 
@@ -124,14 +124,14 @@ export function useFilters(store: EventStore) {
 export type Filters = ReturnType<typeof useFilters>;
 
 /**
- * The type chips, from the categories the event feed currently carries. Each is keyed by the `eventType` slug,
- * which is what the type filters store and the colours are keyed by, and labelled with the human `heading` — so the
- * pairing is read off the events rather than kept as a second list that could drift. An event the event feed gives no
- * heading still gets a chip, labelled with its slug as the badge on its card is, until one of its type carries a
- * heading to put there instead.
+ * The type chips, from the categories the event feed currently carries. Each is keyed by the `eventType` slug, which is
+ * what the type filters store and the colours are keyed by, and labelled with the human `heading` — so the pairing is
+ * read off the events rather than kept as a second list that could drift. An event the event feed gives no heading
+ * still gets a chip, labelled with its slug as the badge on its card is, until one of its type carries a heading to put
+ * there instead.
  *
- * The entries are sorted by label rather than the keys, so the chips read alphabetically as a reader sees them, and
- * the comparator is spelled out because a bare `.sort()` over pairs would stringify each one whole.
+ * The entries are sorted by label rather than the keys, so the chips read alphabetically as a reader sees them, and the
+ * comparator is spelled out because a bare `.sort()` over pairs would stringify each one whole.
  */
 function typesOf(events: readonly ParsedEvent[]) {
   const labels = new Map<string, string>();
@@ -208,8 +208,8 @@ export function FiltersPanel({
   return (
     <section class="filters" id="filters" aria-label="Filters" hidden={!open}>
       {/*
-       * What a chip click applies to, immediately above the chips it governs. The label is a real element and the
-       * group takes `aria-labelledby` rather than repeating it in an `aria-label`, so the two cannot drift.
+       * What a chip click applies to, immediately above the chips it governs. The label is a real element and the group
+       * takes `aria-labelledby` rather than repeating it in an `aria-label`, so the two cannot drift.
        */}
       <div class="scope">
         <span id="scopeLabel">Type filters apply to</span>
@@ -234,16 +234,15 @@ export function FiltersPanel({
       </div>
 
       {/*
-       * A `group` rather than a labelled `section`, being nested inside one: two regions one wrapping the other is
-       * a landmark a reader has to step past to reach the chips.
+       * A `group` rather than a labelled `section`, being nested inside one: two regions one wrapping the other is a
+       * landmark a reader has to step past to reach the chips.
        *
-       * The type chips are painted from the hidden set in force rather than their own appearance, which matters
-       * because under a per-view scope that set changes with the view — a row showing the last view's would be a
-       * stale legend.
+       * The type chips are painted from the hidden set in force rather than their own appearance, which matters because
+       * under a per-view scope that set changes with the view — a row showing the last view's would be a stale legend.
        *
-       * The reveals are the same chip, and buttons for the same reason: `aria-pressed` is what carries on or off to
-       * a reader who cannot see the chip. Last in the row and so last in the tab order, the type chips being the
-       * legend for all three views where these only widen a window.
+       * The reveals are the same chip, and buttons for the same reason: `aria-pressed` is what carries on or off to a
+       * reader who cannot see the chip. Last in the row and so last in the tab order, the type chips being the legend
+       * for all three views where these only widen a window.
        */}
       <div class="type-filters" role="group" aria-label="Filter events">
         {typesOf(store.events).map(([eventType, label]) => (

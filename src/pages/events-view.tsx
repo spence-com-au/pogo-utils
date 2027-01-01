@@ -45,8 +45,8 @@ export function opening(store: EventStore, ev: ParsedEvent) {
       return;
     }
 
-    // Left and middle are the two that open the link. Chrome reports a right click as an `auxclick` too, and that
-    // opens a menu rather than the event.
+    // Left and middle are the two that open the link. Chrome reports a right click as an `auxclick` too, and that opens
+    // a menu rather than the event.
     if (event.button > 1 || !isNew(store.prefs, ev)) {
       return;
     }

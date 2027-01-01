@@ -34,9 +34,9 @@ const SOON_MS = DAY_MS;
 const STAGGER_MAX = 14;
 
 /**
- * The cards view's status buckets, in the order they are drawn. An array rather than an object keyed by kind, the
- * order being the point and an object saying it only by insertion — and `Object.entries` answers a `string` key
- * whatever the object's own keys are, where a row carrying its own kind narrows to one of the four.
+ * The cards view's status buckets, in the order they are drawn. An array rather than an object keyed by kind, the order
+ * being the point and an object saying it only by insertion — and `Object.entries` answers a `string` key whatever the
+ * object's own keys are, where a row carrying its own kind narrows to one of the four.
  */
 const GROUPS: readonly { kind: StatusKind; label: string }[] = [
   { kind: 'active', label: 'Happening now' },
@@ -91,10 +91,10 @@ function Card({
       style={{ '--i': String(Math.min(index, STAGGER_MAX)) }}
     >
       {/*
-       * A transparent overlay link makes the whole card open the event's source page while keeping the dismiss button
-       * a sibling rather than a child: an anchor may not contain interactive content. Left out for an event whose
-       * link `webLink` dropped, rather than drawn as an overlay that opens nothing, and for one just dismissed, where
-       * the second tap of a double tap on the × would open it.
+       * A transparent overlay link makes the whole card open the event's source page while keeping the dismiss button a
+       * sibling rather than a child: an anchor may not contain interactive content. Left out for an event whose link
+       * `webLink` dropped, rather than drawn as an overlay that opens nothing, and for one just dismissed, where the
+       * second tap of a double tap on the × would open it.
        */}
       {ev.link !== undefined && !undoing && (
         <a
@@ -112,8 +112,8 @@ function Card({
        * double tap would undo the first. Keyed, so that it is not the × made over, which would keep the focus and so
        * dismiss and restore the event for as long as Enter is held.
        *
-       * Any other dismissed card only appears while "Dismissed" is on; there the same corner button restores it
-       * rather than dismissing it again.
+       * Any other dismissed card only appears while "Dismissed" is on; there the same corner button restores it rather
+       * than dismissing it again.
        */}
       {undoing ? (
         <button
@@ -150,10 +150,10 @@ function Card({
       )}
 
       {/*
-       * The mark for an event that has appeared since the reader last acknowledged the page, and the button that
-       * clears it. A sibling of the overlay link for the same reason the dismiss button is one: that link covers the
-       * card and would swallow the click. It takes the opposite corner, so the card's two controls read as a pair —
-       * and the left edge is already the status stripe.
+       * The mark for an event that has appeared since the reader last acknowledged the page, and the button that clears
+       * it. A sibling of the overlay link for the same reason the dismiss button is one: that link covers the card and
+       * would swallow the click. It takes the opposite corner, so the card's two controls read as a pair — and the left
+       * edge is already the status stripe.
        */}
       {fresh && (
         <button
@@ -193,10 +193,10 @@ function Card({
         )}
 
         {/*
-         * What this repository added for the event, linking through to it on the map. Last, so that the absolute
-         * dates and the relative ones stay together above it. The query is what lands the link on the entry rather
-         * than on the whole list of routes. The stylesheet puts the Map tab's own glyph in front, so the destination
-         * is named the same way twice; the accessible name says it in words instead.
+         * What this repository added for the event, linking through to it on the map. Last, so that the absolute dates
+         * and the relative ones stay together above it. The query is what lands the link on the entry rather than on
+         * the whole list of routes. The stylesheet puts the Map tab's own glyph in front, so the destination is named
+         * the same way twice; the accessible name says it in words instead.
          */}
         {summary !== null && (
           <a
@@ -309,16 +309,16 @@ export function cardsView(store: EventStore, shown: Shown, filters: Filters): Ev
 
     /**
      * Keyed by the bucket, which an anonymous `<>` cannot be — and a bucket is what comes and goes here, only the
-     * non-empty ones being drawn. Unkeyed, the four are matched by position, so a search term emptying "Happening
-     * now" slides "Upcoming" into slot nought and the reconciler rebuilds its grid: measured at 0 of 62 cards reused
-     * on one keystroke, each taking its thumbnail with it.
+     * non-empty ones being drawn. Unkeyed, the four are matched by position, so a search term emptying "Happening now"
+     * slides "Upcoming" into slot nought and the reconciler rebuilds its grid: measured at 0 of 62 cards reused on one
+     * keystroke, each taking its thumbnail with it.
      */
     body: GROUPS.filter(({ kind }) => buckets[kind].length > 0).map(({ kind, label }) => (
       <Fragment key={kind}>
         {/*
-         * The kind rides along on the heading so the stylesheet can pick out the running events. The button sits
-         * inside the `<h2>` rather than replacing it, so the bucket stays a heading to navigate by as well as a
-         * control that folds it.
+         * The kind rides along on the heading so the stylesheet can pick out the running events. The button sits inside
+         * the `<h2>` rather than replacing it, so the bucket stays a heading to navigate by as well as a control that
+         * folds it.
          */}
         <h2 class={`group group-${kind}`}>
           <button
