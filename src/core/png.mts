@@ -393,19 +393,18 @@ const textChunk = (keyword: string, value: string): Uint8Array => {
  *
  * `level` is deflate's, from 0 to 9. A PNG going no further than memory is better written at 0, its pixels stored as
  * they are: a 360×760 screen takes 3.7ms that way against 49ms at the default of 6, for a file 2.5 times the size.
+ *
+ * `deflated` is the image's `scanlines` already deflated, for a caller that can do that off the thread it is on.
  */
 export function encodePng(
   image: Image,
   carry: Readonly<Record<string, string>> = {},
-  { level = 6 }: Pick<DeflateOptions, 'level'> = {},
+  {
+    level = 6,
+    deflated = zlibSync(scanlines(image), { level }),
+  }: Pick<DeflateOptions, 'level'> & { deflated?: Uint8Array } = {},
 ): Uint8Array {
   const carried: Record<string, string> = Object.assign(Object.create(null), image.text, carry);
-  const stride = image.width * 4;
-  const raw = new Uint8Array((stride + 1) * image.height);
-
-  for (let y = 0; y < image.height; y++) {
-    raw.set(image.data.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
-  }
 
   const header = new Uint8Array(13);
   writeU32(header, 0, image.width);
@@ -416,9 +415,21 @@ export function encodePng(
     SIGNATURE,
     chunk('IHDR', header),
     ...Object.entries(carried).map(([keyword, value]) => textChunk(keyword, value)),
-    chunk('IDAT', zlibSync(raw, { level })),
+    chunk('IDAT', deflated),
     chunk('IEND'),
   ]);
+}
+
+/** What a PNG deflates: each row of `image` after a byte naming its filter, which is none. */
+export function scanlines(image: Image): Uint8Array {
+  const stride = image.width * 4;
+  const raw = new Uint8Array((stride + 1) * image.height);
+
+  for (let y = 0; y < image.height; y++) {
+    raw.set(image.data.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
+  }
+
+  return raw;
 }
 
 function chunk(type: string, body: Uint8Array = new Uint8Array(0)): Uint8Array {

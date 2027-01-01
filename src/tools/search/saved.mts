@@ -303,8 +303,8 @@ const sentence = (text: string) => (/[.?!]$/.test(text) ? text : `${text}.`);
 
 /**
  * The game's favourites, read and added to by walking Pokémon storage: from the map through the main menu to the
- * search box, its panel and the tiles in it. Every tap first checks that the game is still in front, so a notification
- * or another app coming forward stops the walk instead of taking its taps.
+ * search box, its panel and the tiles in it. Every tap and key first checks that the game is still in front, so a
+ * notification or another app coming forward stops the walk instead of taking them.
  *
  * It ends back on the map, by `close`.
  */
@@ -385,6 +385,13 @@ export function phoneFavourites(
   const hold = async (point: Point) => {
     await inFront();
     await device.swipe(point, point, HOLD_MS);
+    await sleep(STEP_MS);
+  };
+
+  /** Drops the keyboard and its input bar. Another app would take the Escape for its own Back. */
+  const dropKeyboard = async () => {
+    await inFront();
+    await device.key(ESCAPE);
     await sleep(STEP_MS);
   };
 
@@ -471,6 +478,7 @@ export function phoneFavourites(
     if (typeable(text)) {
       await inFront();
       await device.key(...Array<number>(before.text.length + CLEAR_MARGIN).fill(KEY.DEL));
+      await inFront();
       await device.type(text);
       held = (await bar())?.text ?? '';
     } else if (write === undefined) {
@@ -604,8 +612,7 @@ export function phoneFavourites(
 
     // Escape with no keyboard to drop is Back, so it is pressed only once the box has raised one.
     await raised();
-    await device.key(ESCAPE);
-    await sleep(STEP_MS);
+    await dropKeyboard();
 
     let { image, lines } = await look();
     let found = panelOf(lines, image);
@@ -656,8 +663,7 @@ export function phoneFavourites(
 
       /** The tiles looked at again the long way, back through an empty box with the keyboard down. */
       const again = async () => {
-        await device.key(ESCAPE);
-        await sleep(STEP_MS);
+        await dropKeyboard();
         tiles = await favourites();
       };
 
@@ -692,8 +698,7 @@ export function phoneFavourites(
       }
 
       if (last !== null) {
-        await device.key(ESCAPE);
-        await sleep(STEP_MS);
+        await dropKeyboard();
       }
 
       return queries;
@@ -762,8 +767,7 @@ export function phoneFavourites(
         return;
       }
 
-      await device.key(ESCAPE);
-      await sleep(STEP_MS);
+      await dropKeyboard();
 
       if (naming) {
         // The way back is tapped all the same where the screen cannot be read.
