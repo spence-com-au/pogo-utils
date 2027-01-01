@@ -39,7 +39,7 @@ export const OCR_MS = 35;
 const engine = wasmEngine();
 afterAll(() => engine.terminate());
 
-export { DATA, fixture, ICONS };
+export { DATA, fixture };
 
 /**
  * The first of `scenes` showing what a kept frame does. A kept frame is a copy, a stream's frame lasting only until the
