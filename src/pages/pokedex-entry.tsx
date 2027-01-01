@@ -189,6 +189,14 @@ function Facts({ entry, marks }: { entry: Entry; marks: Marks }) {
   );
 }
 
+/** What a tab or a tile is called, with the star the game has ahead of `100%` for the eye alone. */
+export const Label = ({ of, children }: { of: Mode | null; children: ComponentChildren }) => (
+  <>
+    {of === 'perfect' && <span aria-hidden="true">★ </span>}
+    {children}
+  </>
+);
+
 /**
  * The tiles of one list, each a button. A press picks it or, while editing, marks it or takes its mark off. `stays` is
  * null but while editing, and then says which tiles no press changes.
@@ -234,8 +242,7 @@ function Tiles({
 
               {/* The game writes nothing on the plain tile or a costume, which leaves no name to read them out by. */}
               <span class={icon === null ? 'sr' : 'label'}>
-                {icon === 'perfect' && <span aria-hidden="true">★ </span>}
-                {label === '' ? 'Normal' : label}
+                <Label of={icon}>{label === '' ? 'Normal' : label}</Label>
               </span>
               {!registered && !marks && <span class="sr">, not registered</span>}
             </button>
@@ -493,7 +500,10 @@ export function PokedexEntry({
   const costume = editing ? undefined : costumes.find(({ title }) => title === picked.costume);
   const tiles = costume?.tiles ?? own;
   const wanted = picked.tile ?? (mode === 'pokemon' ? PLAIN : mode);
-  const tile = tiles.find(({ id }) => id === wanted) ?? tiles[0];
+
+  // By its icon where that is not its `id`, as the Mega tab opens on the first Mega.
+  const tile = tiles.find(({ id }) => id === wanted) ?? tiles.find(({ icon }) => icon === wanted) ?? tiles[0];
+
   const picture = tile?.picture ?? form.picture(false, gender);
   const golden = tile?.shiny ?? false;
 

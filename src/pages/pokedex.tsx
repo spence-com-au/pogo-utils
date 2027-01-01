@@ -10,12 +10,13 @@
  * species is a history entry of its own as well, so that Back closes it.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { gameData } from '../core/browser/fetch.js';
 import type { GameData } from '../core/game-master.mts';
 import { said } from '../errors.js';
-import { ENTRIES, tileNumber, type Entry } from '../pokedex/entries.js';
+import { ENTRIES, HUNTS, isHunt, tileNumber, type Entry } from '../pokedex/entries.js';
+import { otherTiles } from '../pokedex/entry-tiles.js';
 import { spriteOf, type Icons } from '../pokedex/icons.js';
 import {
   ALL_MARK_KEYS,
@@ -28,6 +29,7 @@ import {
 } from '../pokedex/marks.js';
 import type { Types } from '../pokedex/types.js';
 import {
+  asksGameMaster,
   AVAILABILITY_LABELS,
   availabilityOf,
   completed,
@@ -36,6 +38,7 @@ import {
   FLAGS,
   fromFragment,
   HUNT_FLAGS,
+  markableIn,
   matches,
   MODES,
   narrowing,
@@ -61,7 +64,7 @@ import { Sprite } from '../sprite.js';
 import { UNSAVED } from '../stored-list.js';
 import { PGSTATS } from '../inventory/pgstats.mts';
 import { FiltersSheet } from './filters-sheet.js';
-import { PokedexEntry } from './pokedex-entry.js';
+import { Label, PokedexEntry } from './pokedex-entry.js';
 import { UnreadExport } from './unread-export.js';
 
 /** The whole dex, as the header names it and the region list draws it: under Pikachu, Eevee and Mew, as in the game. */
@@ -69,9 +72,6 @@ const ALL_REGIONS = { name: 'All regions', starters: [25, 133, 151] } as const;
 
 /** Names hunts as one choice: `No shiny or XXL is missing`. */
 const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
-
-/** The tabs whose tiles can be marked, as one choice: `Shiny, XXL, XXS or 100%`. */
-const HUNT_TABS = EITHER.format(MODES.filter(({ id }) => id !== 'pokemon').map(({ label }) => label));
 
 /** What the page says where a press changed no mark, by what `toggleMark` answered. */
 const REFUSALS = {
@@ -88,17 +88,23 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     'entries will show no types, and a search for one will not find them',
   );
 
-  /** The game master, for what only it knows of an open entry, and so fetched as the first one opens. */
+  /** The game master, for what only it knows of an entry or a tab, and so fetched as the first of either opens. */
   const [data, setData] = useState<GameData | null>(null);
-  const opened = state.open !== null;
+  const wanted = state.open !== null || asksGameMaster(state.mode);
 
   useEffect(() => {
-    if (opened) {
+    if (wanted) {
       gameData().then(setData, (cause: unknown) =>
-        console.error(`game data: ${said(cause)} — entries will show fewer pictures, genders and tiles`),
+        console.error(
+          `game data: ${said(cause)} — entries will show fewer pictures, genders and tiles, and some tabs no totals`,
+        ),
       );
     }
-  }, [opened]);
+  }, [wanted]);
+
+  /** What there is to register in the modes that are no hunt's, worked out only in one of them, as it takes a while. */
+  const inOthers = state.mode !== 'pokemon' && !isHunt(state.mode);
+  const others = useMemo(() => (inOthers ? otherTiles(data, icons) : undefined), [inOthers, data, icons]);
 
   const barRef = useRef<HTMLElement>(null);
   const modesRef = useRef<HTMLDivElement>(null);
@@ -127,8 +133,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const [refusal, setRefusal] = useState('');
 
   /**
-   * Whether Edit is on, and whether pressing a tile marks it, which only a hunt's grid can do: the plain dex is every
-   * species in the game. Edit stays on over the plain dex, where the page says which tabs it is for.
+   * Whether Edit is on, and whether pressing a tile marks it, which every grid but the plain dex's can do: that one is
+   * every species in the game. Edit stays on over it, where the page says to pick another tab.
    */
   const [markingOn, setMarkingOn] = useState(false);
   const marking = markingOn && state.mode !== 'pokemon';
@@ -299,7 +305,14 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const generation = GENERATIONS.find(({ number }) => number === state.generation);
   const region = generation === undefined ? ALL_REGIONS.name : regionsOf(generation);
   const held = visible.filter((entry) => registered(entry, state.mode, marks)).length;
-  const total = visible.filter((entry) => counted(entry, state.mode, marks)).length;
+
+  /** How many of `entries` there are to register in this mode, which some modes wait on the game master to say. */
+  const totalOf = (entries: readonly Entry[]) =>
+    data === null && asksGameMaster(state.mode)
+      ? null
+      : entries.filter((entry) => counted(entry, state.mode, marks, others)).length;
+
+  const total = totalOf(visible);
 
   /** The species the search picks from: those of the region chosen, or every one. */
   const searched =
@@ -344,9 +357,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     <div class="dexroot" data-mode={state.mode}>
       {/*
        * The card the game heads a region's grid with: the region's name, how many of it are registered in this mode
-       * against how many the mode counts, and beneath that the counts for every mode but the plain one. Pressing a
-       * count switches to its mode, and pressing the one already on goes back to the plain dex — a count is a toggle,
-       * where a tab along the foot only ever selects.
+       * against how many the mode counts, and beneath that the counts for the hunts. Pressing a count switches to its
+       * mode, and pressing the one already on goes back to the plain dex — a count is a toggle, where a tab along the
+       * foot only ever selects.
        *
        * The counts are over what the filters leave, which is also how the page says a filter did anything, so the card
        * carries the live region rather than a second line of text saying the same number again. The filters are named
@@ -361,7 +374,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           </h1>
           <p class="count" aria-live="polite">
             <span class="sr">{MODES.find(({ id }) => id === state.mode)?.label} registered: </span>
-            {held.toLocaleString(LOCALE)} / {total.toLocaleString(LOCALE)}
+            {held.toLocaleString(LOCALE)} / {total?.toLocaleString(LOCALE) ?? '…'}
           </p>
         </div>
         {searching && (
@@ -371,8 +384,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           </p>
         )}
         <MayDelete what="your marks" button="Export in Settings" class="kept" />
-        <ul class="stats" aria-label="Registered in each mode">
-          {MODES.filter(({ id }) => id !== 'pokemon').map(({ id, label }) => (
+        <ul class="stats" aria-label="Registered">
+          {HUNTS.map(({ id, label }) => (
             <li key={id}>
               <button
                 type="button"
@@ -383,8 +396,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                   {visible.filter((entry) => registered(entry, id, marks)).length.toLocaleString(LOCALE)}
                 </span>
                 <span class="label">
-                  {id === 'perfect' && <span aria-hidden="true">★ </span>}
-                  {label}
+                  <Label of={id}>{label}</Label>
                 </span>
               </button>
             </li>
@@ -408,8 +420,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           {refusal ||
             (markingOn &&
               (marking
-                ? `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}`
-                : `Pick ${HUNT_TABS} to edit.`))}
+                ? `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}${
+                    state.mode === 'mega' ? ' One with several Megas opens instead.' : ''
+                  }`
+                : 'Pick another tab to edit.'))}
         </p>
         <div ref={modesRef} class="modes" role="group" aria-label="Mode" onKeyUp={showTabbedTo}>
           {MODES.map(({ id, label }) => (
@@ -420,7 +434,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
               aria-pressed={state.mode === id}
               onClick={() => setState((was) => ({ ...was, mode: id }))}
             >
-              {label}
+              <Label of={id}>{label}</Label>
             </button>
           ))}
         </div>
@@ -527,11 +541,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           {ENTRIES.map((entry) => {
             const filled = registered(entry, state.mode, marks);
             const owned = ownedDex.has(entry.dex);
-            const slots = state.mode === 'pokemon' ? [] : entry.slots[state.mode];
+            const markable = markableIn(entry, state.mode, others);
 
-            // The one slot a press marks. With several, the shiny forms of one species, the entry opens instead:
-            // marking any one of them here would be a guess.
-            const [only] = marking && slots.length === 1 ? slots : [];
+            // The one thing a press marks. With several, the shiny forms of one species or its Megas, the entry opens
+            // instead: marking any one of them here would be a guess.
+            const only = marking && markable.length === 1 ? markable[0]?.mark : undefined;
             const missing = filled || only ? '' : ', not registered';
             const yours = owned ? ', in your collection' : '';
 
@@ -541,7 +555,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             const tally = countingForms && shiny.length > 1 ? `, ${got} of ${shiny.length} shiny forms registered` : '';
 
             // The plain picture where no shiny is out, since some species have no other and the shape is the same.
-            const picture = spriteOf(entry.dex, state.mode === 'shiny' && slots.length > 0, icons);
+            const picture =
+              markable[0]?.picture ?? spriteOf(entry.dex, state.mode === 'shiny' && markable.length > 0, icons);
 
             // A link, so that the browser can open it in a new tab, but for while a press marks. A species not in the
             // game is a button too, for a link cannot be disabled.
@@ -560,8 +575,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                   class={filled ? 'tile' : 'tile empty'}
                   aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${tally}${yours}`}
                   aria-pressed={only && filled}
-                  aria-disabled={only && state.mode !== 'pokemon' && exportMarks[state.mode].has(only.key)}
-                  disabled={!entry.released || (marking && slots.length === 0)}
+                  aria-disabled={only && exportMarks[only.list].has(only.key)}
+                  disabled={!entry.released || (marking && markable.length === 0)}
                   ref={(node: HTMLElement | null) => {
                     if (node === null) {
                       tiles.current.delete(entry.dex);
@@ -584,11 +599,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                       return;
                     }
 
-                    if (!only || state.mode === 'pokemon') {
+                    if (!only) {
                       setState((was) => ({ ...was, open: entry.dex }));
                     } else {
                       lastMarked.current = entry.dex;
-                      mark(state.mode, only.key);
+                      mark(only.list, only.key);
                     }
                   }}
                 >
@@ -763,10 +778,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         <ul>
           {[null, ...GENERATIONS].map((row) => {
             const number = row?.number ?? null;
-            const of = ENTRIES.filter(
-              (entry) => (number === null || entry.generation === number) && counted(entry, state.mode, marks),
-            );
-            const got = of.filter((entry) => registered(entry, state.mode, marks)).length;
+            const inRegion = ENTRIES.filter((entry) => number === null || entry.generation === number);
+            const of = totalOf(inRegion);
+            const got = inRegion.filter((entry) => registered(entry, state.mode, marks)).length;
             const starters = row?.starters ?? ALL_REGIONS.starters;
 
             return (
@@ -783,15 +797,15 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 >
                   <span class="words">
                     <span class="name">{row === null ? ALL_REGIONS.name : regionsOf(row)}</span>
-                    {got === of.length ? (
+                    {got === of && of > 0 ? (
                       <span class="done">Complete!</span>
                     ) : (
                       <span class="bar" aria-hidden="true">
-                        <span style={{ width: `${(100 * got) / Math.max(1, of.length)}%` }} />
+                        <span style={{ width: `${(100 * got) / (of || Infinity)}%` }} />
                       </span>
                     )}
                     <span class="tally">
-                      {got.toLocaleString(LOCALE)} / {of.length.toLocaleString(LOCALE)}
+                      {got.toLocaleString(LOCALE)} / {of?.toLocaleString(LOCALE) ?? '…'}
                     </span>
                   </span>
                   <span class="art" aria-hidden="true">

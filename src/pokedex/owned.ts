@@ -23,6 +23,11 @@ export const FITS: Readonly<Record<Mode, (row: Row) => boolean>> = {
   shiny: ({ shiny }) => shiny,
   xxl: ({ size }) => size === 'XXL',
   xxs: ({ size }) => size === 'XXS',
+  lucky: ({ lucky }) => lucky,
+  gigantamax: ({ max }) => max === 'gigantamax',
+  mega: ({ megaEvolved }) => megaEvolved.length > 0,
+  shadow: ({ shadow }) => shadow,
+  purified: ({ purified }) => purified,
   perfect: ({ iv }) => iv.attack === 15 && iv.defense === 15 && iv.stamina === 15,
 };
 

@@ -695,15 +695,16 @@ search sheet narrows the grid by name, type or number, by whether a species is i
 shiny, a wild spawn, a category (Legendary, Mythical, Ultra Beast, Baby, Regional) or what is not yet marked as
 registered. The whole name of a type finds the species whose entry shows it, beside those with the word in a name.
 
-The tabs along the foot — Pokémon, Shiny, XXL, XXS and 100% — redraw the grid as that dex. The Pokémon tab fills a tile
-for every species in the game; each of the others fills a tile once any form of the species is marked in that hunt, as
-the game does once any form is registered. The rest are empty tiles: the species' silhouette over its number, as the
-game shows one seen but not yet registered, with its name under a mouse. The Shiny dex turns the page gold. The card
+The tabs along the foot — Pokémon, Shiny, Lucky, XXL, XXS, G-Max, Mega, Shadow, Purified and 100%, in the game's order —
+redraw the grid as that dex. The Pokémon tab fills a tile for every species in the game; each of the others fills a tile
+once any form of the species is marked there, as the game does once any form is registered. The Mega and G-Max tabs draw
+a species that has one as its Mega or its G-Max. The rest are empty tiles: the species' silhouette over its number, as
+the game shows one seen but not yet registered, with its name under a mouse. The Shiny dex turns the page gold. The card
 heading the grid counts what is registered in the open mode against what the filters leave, with the counts for the four
-hunt modes — Shiny, XXL, XXS and 100% — beneath. In those four only a species registered or missing there counts, on the
-card and in the Regions sheet alike, so a region with nothing left to find says **Complete!**. While a search or a
-filter is on, its words are under the region's name. A grid of the missing with nothing on it says that nothing is
-missing, not that nothing matched.
+hunt modes — Shiny, XXL, XXS and 100% — beneath. In every mode but Pokémon only a species registered or missing there
+counts, on the card and in the Regions sheet alike, so a region with nothing left to find says **Complete!**. While a
+search or a filter is on, its words are under the region's name. A grid of the missing with nothing on it says that
+nothing is missing, not that nothing matched.
 
 Picking a tile opens the species' **Pokédex entry** ([`src/pages/pokedex-entry.tsx`](src/pages/pokedex-entry.tsx)),
 which is laid out as the game's: the picture on the sky, the number and the name, a row of the species' forms, its
@@ -743,13 +744,13 @@ on it marks it. The tile of a species not in the game yet is faded and opens not
 A **Pokédex mark** says the reader has a species registered, and is made with that switch, with **Edit** for several of
 one entry's tiles or, for many species at once, with the round **Edit** button under the tabs, which has a press on a
 tile mark it instead of opening it and another take the mark off. The Pokémon tab has nothing to mark, so there **Edit**
-says which tabs do. A tile marked on a grid of the missing ones keeps its place until **Done** or a change to what the
+says to pick another. A tile marked on a grid of the missing ones keeps its place until **Done** or a change to what the
 grid shows, so the next press lands on the tile it was meant for. A shiny is marked a form at a time, so in the Shiny
 dex a species with several opens on its entry rather than guess at one, and its tile says how many of them are marked,
 as `1/2`, while marking or with **Missing shiny** on. The other three are marked for the species whole, as the game
-registers them: Alolan Meowth's entry has a SHINY tile and no other. So are Lucky, Mega, G-Max, Shadow and Purified,
-each from its entry alone, and no feed filter watches for those. What is not in the game, a shiny that is not out
-included, cannot be marked and is never missing.
+registers them: Alolan Meowth's entry has a SHINY tile and no other. So are Lucky, Mega, G-Max, Shadow and Purified, and
+no feed filter watches for those. A species with several Megas, as Charizard is, opens on its entry in the Mega dex too.
+What is not in the game, a shiny that is not out included, cannot be marked and is never missing.
 
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
 [`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS, 100%, Lucky, Mega, G-Max, Shadow and Purified
@@ -765,7 +766,7 @@ watches and a switch for whether it goes in the [PGSharp backup](#import-into-pg
 The reader makes others by narrowing the grid, to Kanto say, and saving it there under a name. What is kept is the
 search rather than the species it found, so each download works it out again. The tab it was saved from says what it
 looks for: from Shiny, XXL, XXS or 100% it takes that built-in filter's range, notification and priority and watches
-only what is missing, and from Pokémon it watches every match, whatever its size or IVs. **Open** puts its search back
+only what is missing, and from any other it watches every match, whatever its size or IVs. **Open** puts its search back
 on the grid, to change and save again, and a name already in use is asked about before it is replaced. **Delete** leaves
 an **Undo** in the filter's place until something else in the sheet is changed. A filter with nothing to watch, every
 match being marked or none of them wild, says so and is left out of the backup.

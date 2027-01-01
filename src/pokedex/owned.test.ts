@@ -33,6 +33,11 @@ test('ownedSpecies counts only the Pokémon that fit the mode, whatever else of 
     ...row(dex),
     shiny: false,
     size: 'average',
+    lucky: false,
+    max: null,
+    megaEvolved: [],
+    shadow: false,
+    purified: false,
     iv: { attack: 15, defense: 15, stamina: 14 },
     ...over,
   });
@@ -47,13 +52,24 @@ test('ownedSpecies counts only the Pokémon that fit the mode, whatever else of 
     held(7, { size: null }),
     held(7, { iv: { attack: 15, defense: 15, stamina: 15 } }),
     held(null, { shiny: true }),
+    held(3, { lucky: true }),
+    held(6, { max: 'gigantamax' }),
+    held(9, { max: 'dynamax' }),
+    held(15, { megaEvolved: [1] }),
+    held(19, { shadow: true }),
+    held(20, { purified: true }),
   ];
 
   expect(MODES.map(({ id }) => [id, [...ownedSpecies(rows, id)]])).toStrictEqual([
-    ['pokemon', [25, 1, 4, 7]],
+    ['pokemon', [25, 1, 4, 7, 3, 6, 9, 15, 19, 20]],
     ['shiny', [25]],
+    ['lucky', [3]],
     ['xxl', [1]],
     ['xxs', [4]],
+    ['gigantamax', [6]],
+    ['mega', [15]],
+    ['shadow', [19]],
+    ['purified', [20]],
     ['perfect', [7]],
   ]);
 });

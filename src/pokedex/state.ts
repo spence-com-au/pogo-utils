@@ -4,8 +4,9 @@
  * state, and a hand-edited fragment can only produce one the controls could have. Nothing here touches the DOM.
  */
 
-import { CATEGORIES, ENTRIES, GENERATION_NUMBERS, HUNTS, type Entry, type HuntId } from './entries.js';
-import { missingOf, type Marks } from './marks.js';
+import { CATEGORIES, ENTRIES, GENERATION_NUMBERS, HUNTS, isHunt, type Entry, type HuntId } from './entries.js';
+import type { Markable, TileIcon } from './entry-tiles.js';
+import { missingOf, tileKey, type Marks, type TileId } from './marks.js';
 import type { Types } from './types.js';
 import { GENERATIONS, regionsOf } from '../pokemon/generations.js';
 import { contains, fold } from '../pokemon/names.js';
@@ -17,10 +18,10 @@ export const AVAILABILITY_LABELS = { in: 'In Pokémon GO', out: 'Not released ye
 
 /**
  * The tabs along the foot of the game's Pokédex, which redraw the same grid as what has been registered in each: every
- * species, then the shinies, then the XXL, XXS and perfect ones. A view rather than a filter — the grid keeps every
+ * species, or what an entry has a tile for, its Megas under one tab. A view rather than a filter — the grid keeps every
  * slot, and the mode decides which are drawn filled and which are left empty, a silhouette over the number.
  */
-export type Mode = 'pokemon' | HuntId;
+export type Mode = 'pokemon' | TileIcon;
 export type Toggle = { id: string; label: string; test: (entry: Entry, marks: Marks) => boolean };
 
 /**
@@ -67,25 +68,72 @@ export const TOGGLES = new Map([...FLAGS, ...HUNT_FLAGS].map((flag) => [flag.id,
  */
 export const availabilityOf = (value: string | null): Availability => (value === 'in' || value === 'out' ? value : '');
 
-/** The modes in the order the game's tabs run, every one but the plain dex a hunt's. */
-export const MODES: readonly { id: Mode; label: string }[] = [{ id: 'pokemon', label: 'Pokémon' }, ...HUNTS];
+const [SHINY, XXL, XXS, PERFECT] = HUNTS;
+
+/** The modes in the order the game's tabs run. */
+export const MODES: readonly { id: Mode; label: string }[] = [
+  { id: 'pokemon', label: 'Pokémon' },
+  SHINY,
+  { id: 'lucky', label: 'Lucky' },
+  XXL,
+  XXS,
+  { id: 'gigantamax', label: 'G-Max' },
+  { id: 'mega', label: 'Mega' },
+  { id: 'shadow', label: 'Shadow' },
+  { id: 'purified', label: 'Purified' },
+  PERFECT,
+];
 
 const modeOf = (value: string | null): Mode => MODES.find(({ id }) => id === value)?.id ?? 'pokemon';
 
+/** Whether only the game master says what there is to register in a mode. */
+export const asksGameMaster = (mode: Mode) => mode !== 'pokemon' && mode !== 'lucky' && !isHunt(mode);
+
+/** The entry tiles each mode that is no hunt's is about. */
+const TILES: Readonly<Record<Exclude<Mode, 'pokemon' | HuntId>, readonly TileId[]>> = {
+  lucky: ['lucky'],
+  gigantamax: ['gigantamax'],
+  mega: ['mega-1', 'mega-2', 'mega-3', 'mega-4'],
+  shadow: ['shadow'],
+  purified: ['purified'],
+};
+
 /**
- * Whether a species fills its tile in a mode: in the plain dex once it is in the game, and in a hunt's once the reader
- * has marked any form of it, as the game fills a tile once any form is registered.
+ * Whether a species fills its tile in a mode: in the plain dex once it is in the game, and in any other once the reader
+ * has marked any form or Mega of it, as the game fills a tile once any form is registered.
  */
 export function registered(entry: Entry, mode: Mode, marks: Marks) {
-  return mode === 'pokemon' ? entry.released : entry.slots[mode].some(({ key }) => marks[mode].has(key));
+  if (mode === 'pokemon') {
+    return entry.released;
+  }
+
+  return isHunt(mode)
+    ? entry.slots[mode].some(({ key }) => marks[mode].has(key))
+    : entry.released && TILES[mode].some((id) => marks.tiles.has(tileKey(entry.dex, id)));
+}
+
+/** What `otherTiles` says each species has to register, or nothing in the modes that do not ask. */
+type OtherTiles = ReadonlyMap<number, readonly Markable[]> | undefined;
+
+/** What a mode has to register of a species, and nothing in the plain dex, where being in the game is enough. */
+export function markableIn(entry: Entry, mode: Mode, others: OtherTiles): readonly Omit<Markable, 'icon'>[] {
+  if (mode === 'pokemon') {
+    return [];
+  }
+
+  return isHunt(mode)
+    ? entry.slots[mode].map(({ key }) => ({ mark: { list: mode, key }, picture: null }))
+    : (others?.get(entry.dex) ?? []).filter(({ icon }) => icon === mode);
 }
 
 /**
  * Whether a mode counts a species among those there are to register: every one in the plain dex, as the game does, and
- * in a hunt's only what is registered or missing there, so that a region with nothing left to find is complete.
+ * in any other only what is registered or missing there, so that a region with nothing left to find is complete.
  */
-export const counted = (entry: Entry, mode: Mode, marks: Marks) =>
-  mode === 'pokemon' || registered(entry, mode, marks) || missingOf(entry, mode, marks).length > 0;
+export const counted = (entry: Entry, mode: Mode, marks: Marks, others?: OtherTiles) =>
+  mode === 'pokemon' ||
+  registered(entry, mode, marks) ||
+  (isHunt(mode) ? missingOf(entry, mode, marks) : markableIn(entry, mode, others)).length > 0;
 
 export function emptyState(): State {
   return { mode: 'pokemon', q: '', generation: null, availability: '', flags: new Set(), open: null, pgsharp: false };

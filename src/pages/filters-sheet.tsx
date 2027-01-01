@@ -21,7 +21,7 @@ import {
   toggleBuiltIn,
   type OwnFilter,
 } from '../pgsharp/own-filters.js';
-import { HUNTS } from '../pokedex/entries.js';
+import { HUNTS, isHunt } from '../pokedex/entries.js';
 import type { Marks } from '../pokedex/marks.js';
 import { fromFragment, narrowing, type State } from '../pokedex/state.js';
 import type { Types } from '../pokedex/types.js';
@@ -201,7 +201,9 @@ export function FiltersSheet({
     }
   }
 
-  const search = searchOf(state);
+  /** What to save, which leaves out a tab the nearby feed cannot look for, such as Lucky. */
+  const offered: State = isHunt(state.mode) ? state : { ...state, mode: 'pokemon' };
+  const search = searchOf(offered);
 
   // Read and written again, since storage or a backup can hold one with its toggles in the order they were pressed.
   const saved = choices.own.find((one) => searchOf(fromFragment(one.search)) === search);
@@ -331,7 +333,7 @@ export function FiltersSheet({
         ) : (
           <>
             <NameForm
-              start={describe(state)}
+              start={describe(offered)}
               others={choices.own}
               onName={(name) => show(saveFilter({ name, search }))}
               onEdit={() => setTold(false)}

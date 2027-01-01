@@ -22,8 +22,8 @@ import { declaredAsForms, variantsOf, type Variant } from '../pokemon/variants.j
 export type Flag = { [K in keyof Pokemon]: Pokemon[K] extends boolean ? K : never }[keyof Pokemon];
 
 /**
- * The hunts, in the order the page shows them: what a species can be registered as beyond being caught. `label` is the
- * name the game gives the hunt's tab, and `word` what a sentence calls it.
+ * The hunts, in the order the page shows them: what a species can be registered as that the nearby feed can look for.
+ * `label` is the name the game gives the hunt's tab, and `word` what a sentence calls it.
  */
 export const HUNTS = [
   { id: 'shiny', label: 'Shiny', word: 'shiny' },
@@ -37,6 +37,8 @@ export const HUNTS = [
  * there, and one renamed or dropped there is a compile error at every mode that named it.
  */
 export type HuntId = (typeof HUNTS)[number]['id'];
+
+export const isHunt = (value: unknown): value is HuntId => HUNTS.some(({ id }) => id === value);
 
 /**
  * A Pokédex slot, one thing a hunt registers: a single form for the shiny hunt, and the species whole for the others.

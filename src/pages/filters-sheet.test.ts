@@ -112,6 +112,21 @@ function typing(name: string, from = sheet('g=2&s=pgsharp')) {
 const save = (from: Element) =>
   send(from.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
 
+test('a tab the nearby feed cannot look for is left out of the filter offered from it', () => {
+  const offered = (query: string) => {
+    const [form] = [...sheet(query).getElementsByTagName('form')];
+
+    return form?.getElementsByTagName('input')[0]?.getAttribute('value');
+  };
+
+  expect(offered('m=xxl&g=1&s=pgsharp')).toBe('XXL · Kanto');
+  expect(offered('m=lucky&g=1&s=pgsharp')).toBe('Kanto');
+
+  // So it is one already saved from the Pokémon tab.
+  saveFilter({ name: 'Mine', search: 'g=1' });
+  expect(sheet('m=lucky&g=1&s=pgsharp').textContent).toContain('What the Pokédex shows is saved as Mine.');
+});
+
 test('a switch turns its own filter off and on again, a built-in one or one of the reader’s', () => {
   const { flip } = regions();
   const [first, second, third] = loadChoices().own;

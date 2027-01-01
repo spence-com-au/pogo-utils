@@ -5,7 +5,7 @@
  * `personal.sections.pokemon`'s items.
  */
 
-import { ENTRIES, type HuntId } from '../pokedex/entries.js';
+import { ENTRIES, isHunt, type HuntId } from '../pokedex/entries.js';
 import { watchedFor, type Marks } from '../pokedex/marks.js';
 import { fromFragment, matches } from '../pokedex/state.js';
 import type { Types } from '../pokedex/types.js';
@@ -61,16 +61,16 @@ export interface FeedFilter {
 }
 
 /**
- * What a Pokédex search watches: in a hunt's mode what it finds that is missing from that hunt, and in the Pokémon mode
+ * What a Pokédex search watches: in a hunt's mode what it finds that is missing from that hunt, and in any other
  * everything it finds. Either way only what the wild turns up, since the nearby feed shows nothing else.
  */
 export function watchedBy(search: string, marks: Marks, types: Types): Pick<FeedFilter, 'hunt' | 'watches'> {
   const state = fromFragment(search);
   const found = ENTRIES.filter((entry) => matches(entry, state, marks, types));
 
-  return state.mode === 'pokemon'
-    ? { hunt: null, watches: found.filter(({ spawns }) => spawns).map(({ dex }) => dex) }
-    : { hunt: state.mode, watches: watchedFor(state.mode, marks, found) };
+  return isHunt(state.mode)
+    ? { hunt: state.mode, watches: watchedFor(state.mode, marks, found) }
+    : { hunt: null, watches: found.filter(({ spawns }) => spawns).map(({ dex }) => dex) };
 }
 
 /** Every feed filter there is, the built-in ones first, whether or not it goes in the backup. */

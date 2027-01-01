@@ -105,6 +105,7 @@ test('a filter is offered under what its search says', () => {
   const said = (fragment: string) => describe(fromFragment(fragment));
 
   expect(said('m=xxl&g=1')).toBe('XXL · Kanto');
+  expect(said('m=lucky')).toBe('Lucky');
   expect(said('g=8')).toBe('Galar & Hisui');
   expect(said('m=shiny&q=+pika+&a=in&f=hunt-xxl.wild')).toBe(
     'Shiny · pika · In Pokémon GO · Spawns in the wild · Missing XXL',

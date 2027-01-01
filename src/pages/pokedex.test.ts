@@ -757,12 +757,12 @@ test('a tile is a button while marking', () => {
   expect(marked()).toEqual(['1']);
 });
 
-test('Edit on the Pokémon tab, where there is nothing to mark, says which tabs there is on', () => {
+test('Edit on the Pokémon tab, where there is nothing to mark, says to pick another', () => {
   const { tile, button, status } = grid('');
 
   expect(status()).toBe('');
   press(button('Edit'));
-  expect(status()).toBe('Pick Shiny, XXL, XXS or 100% to edit.');
+  expect(status()).toBe('Pick another tab to edit.');
   expect(tile('0001').tagName).toBe('a');
 
   press(button('XXL'));
@@ -775,6 +775,85 @@ test('Edit on the Pokémon tab, where there is nothing to mark, says which tabs 
 });
 
 const marked = () => JSON.parse(localStorage.getItem(MARK_KEYS.xxl) ?? '[]');
+
+test('the tabs over the round buttons are the game’s, in its order', () => {
+  const [tabs] = [...grid('m=lucky').page.getElementsByTagName('div')].filter(
+    (one) => one.getAttribute('class') === 'modes',
+  );
+  const drawnAs = [...(tabs?.getElementsByTagName('button') ?? [])].map(
+    (one) => `${one.textContent}${one.getAttribute('aria-pressed') === 'true' ? '*' : ''}`,
+  );
+
+  expect(drawnAs).toEqual([
+    'Pokémon',
+    'Shiny',
+    'Lucky*',
+    'XXL',
+    'XXS',
+    'G-Max',
+    'Mega',
+    'Shadow',
+    'Purified',
+    '★ 100%',
+  ]);
+});
+
+test('a tab that is no hunt’s marks what its entry tile does, and only what can be registered', () => {
+  localStorage.setItem(EXPORT_MARK_KEYS.tiles, JSON.stringify(['4/lucky']));
+
+  const { page, tile, button, status } = grid('m=lucky&g=1');
+
+  // Every species in Kanto but Mew, which the game never trades.
+  expect(textOf(page, 'count')).toBe('Lucky registered: 1 / 150');
+
+  press(button('Edit'));
+  press(tile('0001'));
+  expect(textOf(page, 'count')).toBe('Lucky registered: 2 / 150');
+  expect(localStorage.getItem(MARK_KEYS.tiles)).toBe(JSON.stringify(['1/lucky']));
+  expect(tile('0151').hasAttribute('disabled')).toBe(true);
+
+  expect(tile('0004').getAttribute('aria-disabled')).toBe('true');
+  press(tile('0004'));
+  expect(status()).toMatch(/^This one came from/);
+});
+
+test('a tab only the game master can count fills what is marked before it lands, and gives no total', () => {
+  localStorage.setItem(MARK_KEYS.tiles, JSON.stringify(['6/mega-3']));
+
+  const { page, tile } = grid('m=mega');
+
+  expect(textOf(page, 'count')).toBe('Mega registered: 1 / …');
+  expect(tile('0006').getAttribute('class')).toBe('tile');
+  expect(tile('0003').getAttribute('class')).toBe('tile empty');
+  expect([...page.getElementsByTagName('span')].filter((one) => one.getAttribute('class') === 'done')).toEqual([]);
+});
+
+test('an entry opened from the Mega tab is on its first Mega', () => {
+  const dialog = drawn(
+    h(PokedexEntry, {
+      entry: ENTRY_BY_DEX.get(6) as Entry,
+      mode: 'mega',
+      icons: {},
+      types: [],
+      data: DATA,
+      rows: null,
+      madeUp: false,
+      marks: marksOf(),
+      exportMarks: marksOf(),
+      onMark() {},
+      refusal: '',
+      onSay() {},
+      step() {},
+      first: false,
+      last: false,
+    }),
+  );
+
+  expect(picks(dialog, 'case').filter((words) => words.startsWith('Mega'))).toEqual([
+    'Mega X, not registered*',
+    'Mega Y, not registered',
+  ]);
+});
 
 test('a tile marked among the missing ones keeps its place until Done', () => {
   const { tile, button, shown } = grid('m=xxl&q=saur&f=hunt-xxl');
@@ -874,7 +953,7 @@ test('a mark that could not be saved is said until the reader moves on from it',
   press(button('Edit'));
   installFakeStorage().refusesWrites = true;
 
-  for (const next of ['100%', '✨ Has a shiny', 'Done']) {
+  for (const next of ['★ 100%', '✨ Has a shiny', 'Done']) {
     press(tile('0001'));
     expect(status()).toBe(UNSAVED);
 
