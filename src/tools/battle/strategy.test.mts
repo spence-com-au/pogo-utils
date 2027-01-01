@@ -558,6 +558,56 @@ test.each<[(string | null)[], number, number[], string | null, number | undefine
 });
 
 /**
+ * A Mega Mewtwo Y may hold Thunderbolt against Kyogre and Flamethrower against a Zacian, so neither is safe from it,
+ * and Kyogre hits it harder. Which of the two it has thrown decides instead, until both of its own have been seen,
+ * which with its mega move, Future Sight+, are all it has.
+ */
+test.each<[(string | null)[], string[], number, string]>([
+  [['Kyogre', 'Zacian'], [], 0, "none safe from Mega Mewtwo Y's moves; hits hardest (Hydro Pump)"],
+  [
+    ['Kyogre', 'Zacian'],
+    ['Thunderbolt'],
+    1,
+    "none safe from Mega Mewtwo Y's moves; the only one safe from the Thunderbolt it has thrown",
+  ],
+  [['Kyogre', 'Zacian'], ['Psystrike'], 0, "none safe from Mega Mewtwo Y's moves; hits hardest (Hydro Pump)"],
+  [
+    ['Zacian', 'Kyogre'],
+    ['Thunderbolt', 'Flamethrower'],
+    1,
+    "none safe from Mega Mewtwo Y's moves; hits hardest (Hydro Pump)",
+  ],
+  [['Kyogre', 'Zacian'], ['Thunderbolt', 'Psystrike'], 1, "the only one safe from Mega Mewtwo Y's moves"],
+  [
+    ['Kyogre', 'Zacian'],
+    ['Thunderbolt', 'Future Sight+'],
+    1,
+    "none safe from Mega Mewtwo Y's moves; the only one safe from the Thunderbolt it has thrown",
+  ],
+  [
+    [null, 'Zacian'],
+    ['Thunderbolt'],
+    1,
+    "none safe from Mega Mewtwo Y's moves; the only one safe from the Thunderbolt it has thrown",
+  ],
+  [[null, 'Kyogre'], ['Thunderbolt'], 1, "none safe from Mega Mewtwo Y's moves; hits hardest (Hydro Pump)"],
+])('after a faint, of %o against a Mega Mewtwo Y seen to throw %o, sends in slot %s: %s', (party, seen, slot, why) => {
+  const mewtwo = { species: 'Mega Mewtwo Y' };
+
+  expect(nextOut(DATA, cards(party), new Set(), mewtwo, null, undefined, new Set(seen))).toEqual({ slot, why });
+});
+
+/** Water Pulse, all Glaceon's players run in this meta, leaves both safe and Mamoswine, hitting harder, sent in. */
+test('a move seen makes a card unsafe though the opponent’s players do not run it', () => {
+  const pulse = metaOf('Glaceon', ['Water Pulse']);
+  const next = (seen: string[]) =>
+    nextOut(DATA, cards(['Latias', 'Kyogre']), new Set(), { species: 'Glaceon' }, pulse, undefined, new Set(seen))?.why;
+
+  expect(next([])).toMatch(/^safe from Glaceon's moves, and hits hardest/);
+  expect(next(['Avalanche'])).toBe("the only one safe from Glaceon's moves");
+});
+
+/**
  * Kyogre counters Salamence by Blizzard, which its species can hold. Its card's panel read Surf and Thunder, neither
  * super effective against a Dragon, and Giratina, the other benched, is hit by Outrage: nobody counters it.
  */
@@ -678,11 +728,16 @@ test('a counter says why it was switched to', () => {
 test('after a faint, sends in the one whose banked energy finishes the opponent, ahead of the one safe from it', () => {
   const party = ['Tyranitar', 'Giratina', 'Kyogre'];
   const banked = new Map([[1, 'Dragon Pulse']]);
+  const seen = new Set(['Outrage']);
 
   expect(nextOut(DATA, cards(party), new Set([0]), { species: 'Salamence' }, null, banked)).toEqual({
     slot: 1,
     why: 'its banked Dragon Pulse finishes Salamence',
   });
+  expect(
+    nextOut(DATA, cards(party), new Set([0]), { species: 'Salamence' }, null, banked, seen)?.slot,
+    'though seen to throw Outrage, which hits Giratina super effectively',
+  ).toBe(1);
   expect(nextOut(DATA, cards(party), new Set([0, 1]), { species: 'Salamence' }, null, banked)?.slot, 'it fainted').toBe(
     2,
   );
@@ -979,6 +1034,17 @@ test('an opponent’s form is allowed for what its players run, of what it can h
     kantonian && chargedOf(kantonian, metaOf('Marowak', ['Hydro Pump']).movesets.get('Marowak')),
     'nothing it can hold ranked, so as if unranked',
   ).toStrictEqual(['Bone Club', 'Dig', 'Earthquake', 'Rock Slide']);
+  expect(kantonian && chargedOf(kantonian, marowak, new Set(['Dig'])), 'one seen, beside what they run').toStrictEqual([
+    'Dig',
+    'Bone Club',
+    'Earthquake',
+    'Rock Slide',
+    'Return',
+  ]);
+  expect(
+    kantonian && chargedOf(kantonian, marowak, new Set(['Dig', 'Bone Club'])),
+    'two seen, all it has',
+  ).toStrictEqual(['Dig', 'Bone Club']);
 });
 
 test('a threat and who goes in allow for only what the opponent’s players run', () => {

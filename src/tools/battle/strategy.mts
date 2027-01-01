@@ -13,8 +13,8 @@
  *
  * And whom to switch to and send in: ours is threatened unless every charged move the opponent's species can have is
  * known to be no better than neutral against it. Which moves it can have is narrowed, in a league PvPoke ranks, to
- * those its players run. Whether to take a shield is `wouldShield`'s, in `damage.mts`, which weighs the hit rather than
- * only its type.
+ * those its players run, and after a faint by those it has thrown. Whether to take a shield is `wouldShield`'s, in
+ * `damage.mts`, which weighs the hit rather than only its type.
  */
 
 import { type CombatMove, effectiveness, fielded, type Form, type GameData } from '../../core/game-master.mts';
@@ -52,7 +52,7 @@ export const isMegaMove = (data: GameData, move: string) => data.megas.some((for
  * they are all it has but that mega move, which a Mega always holds. Undefined until then, `seen` saying nothing of
  * what else it holds.
  */
-export function heldOf(form: Form, seen: ReadonlySet<string>): string[] | undefined {
+function heldOf(form: Form, seen: ReadonlySet<string>): string[] | undefined {
   const taught = [...seen].filter((move) => move !== form.megaMove);
 
   return taught.length < MOVES_HELD ? undefined : [...taught, ...(form.megaMove === undefined ? [] : [form.megaMove])];
@@ -160,17 +160,19 @@ export function stage(stages = 0): number {
 export const chargedPool = (form: Form): string[] => form.moves.filter((move) => !move.fast).map((move) => move.name);
 
 /**
- * The charged moves an opponent's form is allowed for having. Given its species' moveset out of PvPoke's meta, those of
- * its pool the meta finds plausible, Return among them where players run it. Without one — in Training, or for a
- * species or a league PvPoke does not rank — every one of its pool bar Frustration and Return, which only a shadow or
- * a purified one holds. A form holding none of the plausible moves, as one whose builds PvPoke never ranks can, is
- * allowed for the same as having none.
+ * The charged moves an opponent's form is allowed for having: all `heldOf` says it holds, once it has been `seen` to
+ * throw both of its own, and otherwise any seen, however few run it, and those it may hold. Given its species' moveset
+ * out of PvPoke's meta, those are the ones of its pool the meta finds plausible, Return among them where players run
+ * it. Without one — in Training, or for a species or a league PvPoke does not rank — every one of its pool bar
+ * Frustration and Return, which only a shadow or a purified one holds. A form holding none of the plausible moves, as
+ * one whose builds PvPoke never ranks can, is allowed for the same as having none.
  */
-export function chargedOf(form: Form, moveset?: Moveset): string[] {
+export function chargedOf(form: Form, moveset?: Moveset, seen: ReadonlySet<string> = new Set()): string[] {
   const pool = chargedPool(form);
   const plausible = moveset ? pool.filter((name) => moveset.chargedMoves.includes(name)) : [];
+  const allowed = plausible.length > 0 ? plausible : pool.filter((name) => !SHADOW_AND_PURIFIED.has(name));
 
-  return plausible.length > 0 ? plausible : pool.filter((name) => !SHADOW_AND_PURIFIED.has(name));
+  return heldOf(form, seen) ?? [...new Set([...seen, ...allowed])];
 }
 
 /**
@@ -259,13 +261,16 @@ export function activeOf(
 /**
  * Which slot to send in after a faint, of those not fainted, and why it over the next best: first one whose energy
  * banked on the bench finishes the opponent the moment it lands, by `finishing`'s move for it, then one the opponent
- * cannot hit super effectively, then the one with the hardest hit on it, then the first. A banked finish comes before
- * safety, the opponent gone before it can land what we would be unsafe from: live, a Galarian Moltres at a tenth of its
- * HP went back in with Fly banked and finished a Buzzwole before it could fast-move again. Hardest out of the moves
- * `judgedBy` gives it. A card whose species was not read is never safe, its types unknown, and hits for what its
- * charged moves land without STAB where all were read. Otherwise it is not known to hit either, so it goes in only
- * where its banked energy finishes, where nothing named is left, or where it is first and nothing named is safe or hits
- * at all.
+ * cannot hit super effectively, then one it cannot with any move it has been `seen` to throw, then the one with the
+ * hardest hit on it, then the first. A banked finish comes before safety, the opponent gone before it can land what we
+ * would be unsafe from: live, a Galarian Moltres at a tenth of its HP went back in with Fly banked and finished a
+ * Buzzwole before it could fast-move again. A move seen counts for more than one the opponent only might have: in a
+ * recorded GO Battle League battle, a Kyogre sent in to a Mega Mewtwo Y that had thrown two Thunderbolt fainted to the
+ * third 13s later, a Zacian that Thunderbolt hits neutrally left on the bench. Hardest out of the moves `judgedBy`
+ * gives it. A card whose species was not read is never safe, its types unknown, from the moves seen or the rest, and
+ * hits for what its charged moves land without STAB where all were read. Otherwise it is not known to hit either, so it
+ * goes in only where its banked energy finishes, where nothing named is left, or where it is first and nothing named
+ * hits at all or is safe, if only from the moves seen.
  */
 export function nextOut(
   data: GameData,
@@ -274,16 +279,28 @@ export function nextOut(
   opponent: Shown,
   meta?: Meta | null,
   finishing: ReadonlyMap<number, string> = new Map(),
+  seen: ReadonlySet<string> = new Set(),
 ): { slot: number; why: string } | undefined {
-  const scored = benched(data, party, undefined, fainted, opponent, meta).map((card) => ({
-    ...card,
-    finishes: finishing.get(card.slot),
-  }));
+  const theirs = formsOf(data, opponent);
+  const scored = benched(data, party, undefined, fainted, opponent, meta, seen).map((candidate) => {
+    const typings = typesOf(data, { species: candidate.card.species });
+
+    return {
+      ...candidate,
+      finishes: finishing.get(candidate.slot),
+
+      // The moves seen that it is not safe from.
+      hitBy: [...seen].filter(
+        (name) => typings.length === 0 || thrownBy(data, name, theirs).some((move) => hitsHard(data, move, typings)),
+      ),
+    };
+  });
 
   scored.sort(
     (a, b) =>
       Number(b.finishes !== undefined) - Number(a.finishes !== undefined) ||
       Number(b.safe) - Number(a.safe) ||
+      Number(a.hitBy.length > 0) - Number(b.hitBy.length > 0) ||
       b.hardest - a.hardest ||
       a.slot - b.slot,
   );
@@ -296,15 +313,18 @@ export function nextOut(
 
   // What set it before the next best, which the order of the sort says.
   const safety = `safe from ${opponent.species ?? 'the opponent'}'s moves`;
+  const thrown = [...new Set(scored.flatMap(({ hitBy }) => hitBy))].join(' and ');
   const why = !next
     ? 'the last left'
     : best.finishes !== undefined && next.finishes === undefined
       ? `its banked ${best.finishes} finishes ${opponent.species ?? 'the opponent'}`
       : best.safe !== next.safe
         ? `the only one ${safety}`
-        : best.hardest !== next.hardest
-          ? `${best.safe ? `${safety}, and` : `none ${safety};`} hits hardest (${best.move})`
-          : 'first card, nothing to choose between them';
+        : best.hitBy.length === 0 && next.hitBy.length > 0
+          ? `none ${safety}; the only one safe from the ${thrown} it has thrown`
+          : best.hardest !== next.hardest
+            ? `${best.safe ? `${safety}, and` : `none ${safety};`} hits hardest (${best.move})`
+            : 'first card, nothing to choose between them';
 
   return { slot: best.slot, why };
 }
@@ -341,8 +361,8 @@ interface Benched {
 
 /**
  * The cards not fainted nor `out`, each with whether it is safe from every charged move the opponent is allowed for, as
- * `threatened` judges, and how hard it hits, as `hardestHit` does. A card whose species is not known is never safe, its
- * types unknown.
+ * `threatened` judges by those `seen`, and how hard it hits, as `hardestHit` does. A card whose species is not known is
+ * never safe, its types unknown.
  */
 function benched(
   data: GameData,
@@ -351,6 +371,7 @@ function benched(
   fainted: ReadonlySet<number>,
   opponent: Shown,
   meta?: Meta | null,
+  seen?: ReadonlySet<string>,
 ): Benched[] {
   return party.flatMap((card, slot) =>
     slot === out || fainted.has(slot)
@@ -359,7 +380,7 @@ function benched(
           {
             slot,
             card,
-            safe: card.species !== null && !threatened(data, { species: card.species }, opponent, meta),
+            safe: card.species !== null && !threatened(data, { species: card.species }, opponent, meta, seen),
             ...hardestHit(data, card, opponent),
           },
         ],
@@ -621,7 +642,7 @@ export function resisterOf(
   const moves = heldBy(data, opponent, seen, meta).flatMap((name) =>
     thrownBy(data, name, theirs).flatMap((move) => (move.energy < 0 ? [{ name, ...move }] : [])),
   );
-  const feared = moves.filter((move) => ours.some((types) => effectiveness(data, move.type, types) > 1));
+  const feared = moves.filter((move) => hitsHard(data, move, ours));
   const [cheapest] = [...feared].sort((a, b) => b.energy - a.energy);
 
   if (!cheapest) {
@@ -640,7 +661,7 @@ export function resisterOf(
       const resists =
         typings.length > 0 &&
         feared.every((move) => typings.every((types) => effectiveness(data, move.type, types) < 1));
-      const hit = moves.some((move) => typings.some((types) => effectiveness(data, move.type, types) > 1));
+      const hit = moves.some((move) => hitsHard(data, move, typings));
 
       return resists && !hit ? [{ ...candidate, species }] : [];
     })
@@ -660,13 +681,24 @@ export function resisterOf(
   );
 }
 
+/** Whether `move` is super effective against any of `typings`, the typings one Pokémon could have. */
+const hitsHard = (data: GameData, move: CombatMove, typings: readonly Typing[]): boolean =>
+  typings.some((types) => effectiveness(data, move.type, types) > 1);
+
 /**
  * Whether `opponent` threatens `own`: unless both species are known and none of the opponent's charged moves would be
  * super effective against any typing ours could have. Every move its forms are allowed for by `chargedOf`, since which
- * two this one has is never shown: legacy and elite ones among them, or in a league PvPoke ranks, those its players
- * run. Which switch to make and who to send in turn on it; whether to shield does not, being `wouldShield`'s.
+ * two this one has is shown only as it throws them, which is what `seen` holds: legacy and elite ones among them, or in
+ * a league PvPoke ranks, those its players run. Which switch to make and who to send in turn on it; whether to shield
+ * does not, being `wouldShield`'s.
  */
-export function threatened(data: GameData, own: Shown, opponent: Shown, meta?: Meta | null): boolean {
+export function threatened(
+  data: GameData,
+  own: Shown,
+  opponent: Shown,
+  meta?: Meta | null,
+  seen?: ReadonlySet<string>,
+): boolean {
   const typings = typesOf(data, own);
 
   if (typings.length === 0 || opponent.species === null) {
@@ -675,11 +707,11 @@ export function threatened(data: GameData, own: Shown, opponent: Shown, meta?: M
 
   const moveset = meta?.movesets.get(opponent.species);
   const theirs = formsOf(data, opponent);
-  const moves = [...new Set(theirs.flatMap((form) => chargedOf(form, moveset)))].flatMap((name) =>
+  const moves = [...new Set(theirs.flatMap((form) => chargedOf(form, moveset, seen)))].flatMap((name) =>
     thrownBy(data, name, theirs),
   );
 
-  return moves.length === 0 || moves.some((move) => typings.some((types) => effectiveness(data, move.type, types) > 1));
+  return moves.length === 0 || moves.some((move) => hitsHard(data, move, typings));
 }
 
 /**

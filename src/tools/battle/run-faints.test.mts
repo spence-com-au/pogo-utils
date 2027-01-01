@@ -65,6 +65,44 @@ test('answers a switch prompt that reads as the fight for a frame as it slides i
 });
 
 /**
+ * Charizard faints to a Quaquaval whose banner has named Aqua Jet. Mamoswine and Umbreon are both hit super effectively
+ * by something it may hold and hit it alike, so the first card, Mamoswine, would go in; but Aqua Jet is what hits
+ * Mamoswine, so Umbreon does, off the prompt's second card. Latias's icon stands for Charizard's and Giratina's for
+ * Umbreon's, there being no committed party with them, and our first Poké Ball, grey in the fight, is painted red.
+ */
+test('answers a switch prompt by the move the banner has named', async () => {
+  const red = (image: Image) => painted(image, [200, 60, 60], FIRST_BALL);
+  const { phone, clock, visits } = scripted(
+    {
+      ...battleAndBack(),
+      fight: { frame: red(fixture('battle-one-shield')), swipes: { count: 10, to: 'prompt' } },
+      prompt: { frame: red(fixture('shield-low')), lasts: { ms: 3000, to: 'banner' } },
+      banner: { frame: red(fixture('playing-banner-quaquaval')), lasts: { ms: 2000, to: 'fainted' } },
+      fainted: {
+        frame: fixture('switch-glaceon'),
+        tap: [
+          { at: [0.33, 0.87], to: 'first' },
+          { at: [0.67, 0.87], to: 'second' },
+        ],
+      },
+      first: flyingIn(),
+      second: flyingIn(),
+    },
+    'party',
+  );
+  const icons = withSpecies({ Latias: 'Charizard', Giratina: 'Umbreon' });
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, icons, count: 1 }, clock, report);
+
+  expect(report.events).toContain('opponent: Quaquaval has Aqua Jet');
+  expect(report.events.filter((line) => line.startsWith('own: ') && line.includes('fainted'))).toEqual([
+    "own: Charizard fainted; sending in Umbreon: none safe from Quaquaval's moves; the only one safe from the Aqua Jet it has thrown",
+  ]);
+  expect(visits.map(({ scene }) => scene)).toContain('second');
+});
+
+/**
  * The prompt read as the fight for 0.9s as it slides in, as long as a run held up by its own work has gone between two
  * frames of one. Live, at 0.75s, Mega Mewtwo Y's was taken for gone and went untapped until the game's timer picked.
  */

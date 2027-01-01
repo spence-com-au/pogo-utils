@@ -406,7 +406,7 @@ export class Bench {
           }),
     );
 
-    return nextOut(this.#data, field.party, out, field.facing.opponent, this.#meta, finishing);
+    return nextOut(this.#data, field.party, out, field.facing.opponent, this.#meta, finishing, field.seen);
   }
 
   /** `slot` sent in at a switch prompt: its banked energy spent as it lands, and no slot drawing a shield any more. */
