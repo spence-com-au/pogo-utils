@@ -6,7 +6,7 @@
  * game's screen is the second tab's: the facts and the forms table.
  */
 
-import type { ComponentChildren, Ref } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import type { GameData } from '../core/game-master.mts';
@@ -199,18 +199,16 @@ function Tiles({
   picked,
   stays,
   onPress,
-  list,
 }: {
   tiles: readonly EntryTile[];
   picked: string | undefined;
   stays: ((tile: EntryTile) => boolean) | null;
   onPress: (tile: EntryTile) => void;
-  list?: Ref<HTMLUListElement>;
 }) {
   const lastPressed = useRef<string | null>(null);
 
   return (
-    <ul ref={list} class="cases">
+    <ul class="cases">
       {tiles.map((tile) => {
         const { id, label, icon, mark, registered, picture } = tile;
         const marks = stays !== null && mark !== null;
@@ -458,12 +456,12 @@ export function PokedexEntry({
     }
   }, [entry.dex, first, last]);
 
-  const tilesRef = useRef<HTMLUListElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
 
-  // A costume far down a long list is picked with the tiles it changes off the top of the screen.
+  // A costume far down a long list is picked with the tiles it changes, and Back over them, off the top of the screen.
   useEffect(() => {
     if (picked.costume !== undefined) {
-      tilesRef.current?.scrollIntoView({ block: 'nearest' });
+      barRef.current?.scrollIntoView({ block: 'nearest' });
     }
   }, [picked.costume]);
 
@@ -733,25 +731,42 @@ export function PokedexEntry({
           </div>
         ) : (
           <div class={editing ? 'tiles editing' : 'tiles'} onKeyDown={pressOnce}>
-            {editable && (
-              <div class="editbar">
+            {(editable || costume !== undefined) && (
+              <div ref={barRef} class="editbar">
                 <p role="status">
                   {(amongTiles && refusal) ||
                     (editing && markable && 'Press a tile to mark it as registered or missing.')}
                 </p>
-                <button
-                  type="button"
-                  class="edit"
-                  onClick={(event) => {
-                    // The second press of a double one would turn it back to what it was.
-                    if (!isRepeated(event)) {
-                      onSay('');
-                      setEditingOn(!editing);
-                    }
-                  }}
-                >
-                  {editing ? 'Done' : 'Edit'}
-                </button>
+                {costume !== undefined && (
+                  <button
+                    type="button"
+                    onClick={({ detail }) => {
+                      // This button goes as it is pressed, and the focus with it out of the dialog, where no arrow key
+                      // steps. The picked tile stays, so it takes that first, and is scrolled to only for the keyboard.
+                      document
+                        .querySelector<HTMLElement>('.tiles .cases [aria-pressed="true"]')
+                        ?.focus({ preventScroll: detail > 0 });
+
+                      pick({ form: form.key, costume: undefined, tile: wanted });
+                    }}
+                  >
+                    Back<span class="sr"> to {form.label === '' ? entry.name : form.label}</span>
+                  </button>
+                )}
+                {editable && (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      // The second press of a double one would turn it back to what it was.
+                      if (!isRepeated(event)) {
+                        onSay('');
+                        setEditingOn(!editing);
+                      }
+                    }}
+                  >
+                    {editing ? 'Done' : 'Edit'}
+                  </button>
+                )}
               </div>
             )}
             {tiles.length === 0 ? (
@@ -762,7 +777,6 @@ export function PokedexEntry({
                 picked={tile?.id}
                 stays={editing ? stays : null}
                 onPress={(one) => (editing ? toggle(one, true) : pick({ form: form.key, tile: one.id }))}
-                list={tilesRef}
               />
             )}
             {costumes.length > 0 && (

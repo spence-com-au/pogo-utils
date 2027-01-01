@@ -237,14 +237,21 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
   pick('Doctor');
   expect(picks(dialog, 'case')).toEqual(['Normal*', 'Fall 2018', 'Doctor*']);
 
-  // Pressing it again takes it off, and so does picking the form.
-  for (const words of ['Doctor', 'Pikachu']) {
+  const focus = vi.fn();
+  vi.stubGlobal('document', { querySelector: () => ({ focus }) });
+
+  // Pressing it again takes it off, and so do picking the form and Back, which is there only for that.
+  for (const words of ['Doctor', 'Pikachu', 'Back to Pikachu']) {
     expect(picks(dialog, 'form')).toEqual(['Pikachu']);
     pick(words);
+    expect(buttons(dialog)).not.toContain('Back to Pikachu');
     expect(picks(dialog, 'case')).toEqual(own);
     expect(picks(dialog, 'form')).toEqual(['Pikachu*']);
     pick('Doctor');
   }
+
+  // Back is gone once pressed, and hands on the focus, without a scroll for a mouse or a finger.
+  expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
 });
 
 /** What an entry says over its tiles. */

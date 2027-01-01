@@ -1692,9 +1692,9 @@ body[data-page='pokedex'] {
   }
 
   /**
-   * The button that turns editing on, over the tiles. While it is on, the bar stays in view over however many costumes
-   * there are, for **Done** and for why a press changed nothing. It is two lines high, as what it says is on a phone,
-   * so that no tile moves under a finger as the words change.
+   * The button that turns editing on, over the tiles, and beside it the one that takes a costume off. While editing,
+   * the bar stays in view over however many costumes there are, for **Done** and for why a press changed nothing. It is
+   * two lines high, as what it says is on a phone, so that no tile moves under a finger as the words change.
    */
   .editbar {
     display: flex;
@@ -1703,6 +1703,7 @@ body[data-page='pokedex'] {
     justify-content: flex-end;
     gap: 6px 12px;
     margin: -10px 0 10px;
+    scroll-margin-top: 8px;
   }
 
   .editing .editbar {
@@ -1728,11 +1729,13 @@ body[data-page='pokedex'] {
     font-weight: 600;
   }
 
+  /* Gives back the gap after it, which would wrap the buttons where they just fit. */
   .editbar p:empty {
     flex-basis: 0;
+    margin-right: -12px;
   }
 
-  .edit {
+  .editbar button {
     min-height: 32px;
     padding: 0 16px;
     border: 1.5px solid;
@@ -1743,11 +1746,11 @@ body[data-page='pokedex'] {
     text-transform: uppercase;
   }
 
-  .edit:hover {
+  .editbar button:hover {
     background: rgb(255 255 255 / 12%);
   }
 
-  .editing .edit {
+  .editing .editbar button {
     border-color: var(--on-sky);
     background: var(--on-sky);
     color: var(--sky-foot);
