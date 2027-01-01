@@ -440,6 +440,59 @@ test('a harder move the count does not yet afford takes the shield against one i
 });
 
 /**
+ * Zapdos holding Drill Peck, ~34% of Palkia, and Thunderbolt, ~44%, with 64 energy to throw either. At 65% Palkia
+ * shields for Thunderbolt, which leaves less than the fast moves to come. Once Zapdos has thrown Drill Peck that is the
+ * move weighed, and what it leaves is enough, but only while Thunderbolt would not faint Palkia, were Zapdos a shadow
+ * hitting for 1.2 times as much: ~53%, and the bar's 2 points more.
+ */
+test.each<[string, string[], number, Shielding]>([
+  [
+    'at 65% having thrown neither',
+    [],
+    0.65,
+    {
+      shield: true,
+      why:
+        'Thunderbolt would take ~44%, with 65% left; leaves ~21%, no more than 2 × the ~16% of 8 fast moves before ' +
+        'their next charged move',
+    },
+  ],
+  [
+    'at 65% having thrown Drill Peck',
+    ['Drill Peck'],
+    0.65,
+    {
+      shield: false,
+      why:
+        'Thunderbolt would take ~44%, with 65% left; Drill Peck, which it has thrown, ~34%; leaves ~31%, more than ' +
+        '2 × the ~12% of 6 fast moves before their next charged move',
+    },
+  ],
+  [
+    'at 65% having thrown Thunderbolt',
+    ['Thunderbolt'],
+    0.65,
+    {
+      shield: true,
+      why:
+        'Thunderbolt would take ~44%, with 65% left; leaves ~21%, no more than 2 × the ~16% of 8 fast moves before ' +
+        'their next charged move',
+    },
+  ],
+  [
+    'at 54%, where a shadow’s Thunderbolt would faint it',
+    ['Drill Peck'],
+    0.54,
+    { shield: true, why: 'Thunderbolt would take ~44%, with 54% left; at least 1/1.4 of what is left' },
+  ],
+])('a move Zapdos has thrown is weighed ahead of a harder one it has not: Palkia %s', (_, thrown, hp, shielding) => {
+  const meta = metaOf('Zapdos', ['Drill Peck', 'Thunderbolt']);
+  const verdict = wouldFaint(DATA, PALKIA, ZAPDOS, hp, null, { meta, affordable: 64, seen: new Set(thrown) });
+
+  expect(wouldShield(DATA, verdict, hp, 2, THUNDER_SHOCK)).toEqual(shielding);
+});
+
+/**
  * Drill Peck would faint Palkia at 3% and at 5% alike. Measured taking 2 points a hit, Thunder Shock faints it at 3%
  * too, within the bar's 2 points of wander, and the shield saves nothing; at 5% the shield buys a Thunder Shock more.
  * Unmeasured, the shield is taken as before.

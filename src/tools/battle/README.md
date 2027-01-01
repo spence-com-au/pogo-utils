@@ -622,6 +622,16 @@ simulates, and with these differences:
   tells apart: shielding the first of a run of attack-lowering moves such as Superpower where it takes over 55% of what
   is left, and its exceptions for Aegislash, Minior and Cramorant.
 
+One rule of the bot's own then saves shields PvPoke's would spend. Once the banner has named a move the opponent has
+thrown, the last two rules above weigh that move and not a harder one it has not shown. PvPoke never has to guess, as it
+knows the move coming. It is logged as
+`Meteor Mash would take ~52%, with 81% left; Aura Sphere, which it has thrown, ~26%; leaves ~55%, …`.
+
+It applies only where our Pokémon would live through every charged move the opponent could have, whatever its energy
+affords: even the hardest, and even from a shadow, which hits 1.2× as hard and which nothing on screen gives away. A
+wrong guess then costs HP and not the Pokémon, but for a shadow hitting a shadow of ours, which takes 1.44× what the
+model has.
+
 What goes into "the hardest move the opponent could be throwing":
 
 - **Damage, in HP.** Each side is assumed built rank 1 for the CP the HUD shows: the IV spread with the highest attack ×
