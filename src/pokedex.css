@@ -405,15 +405,16 @@ body[data-page='pokedex'] {
 
   /**
    * The picture itself, as faint, on an empty tile that a press marks, since some species share a silhouette. Only a
-   * button is ever enabled, and a tile is one only while marking.
+   * button is ever enabled, and a tile is one only while marking or, disabled, for a species not in the game.
    */
   .tile.empty:enabled .sprite {
     filter: grayscale(1);
   }
 
+  /* Without the pointer, which would light it as it does a tile that can be pressed. */
   .tile:disabled {
-    cursor: default;
     opacity: 0.5;
+    pointer-events: none;
   }
 
   /* An export mark, which a press says stays on. Still drawn as marked, so it is not faded as a disabled one is. */

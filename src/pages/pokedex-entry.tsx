@@ -437,10 +437,10 @@ export function PokedexEntry({
 
   /**
    * A step can still take away the control that had the focus: the arrow just pressed, disabled at either end of the
-   * list; a form or a tile the next species does not have; the switch or a search link, which a species not yet in the
-   * game does not draw. The focus then falls out of the dialog, and the arrow keys with it, so it is handed to an arrow
-   * — the previous one at the end of the list and the next one anywhere else, which is where a reader stepping through
-   * goes. With one species left both arrows are disabled, and the dialog's close button takes it instead.
+   * list; a form or a tile the next species does not have; a search link, which a name holding a game operator does not
+   * get. The focus then falls out of the dialog, and the arrow keys with it, so it is handed to an arrow — the previous
+   * one at the end of the list and the next one anywhere else, which is where a reader stepping through goes. With one
+   * species left both arrows are disabled, and the dialog's close button takes it instead.
    */
   useEffect(() => {
     const dialog = prevRef.current?.closest('dialog');
