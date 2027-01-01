@@ -94,6 +94,24 @@ for (const [name, species] of Object.entries(classes)) {
   }
 }
 
+// Each picture the game master names, against the blob `pogo_assets` holds it as. The few it names that upstream does
+// not hold have no file to copy, and draw nothing, as they did when a page fetched them from `pogo_assets` itself.
+const wanted = new Map<string, string>();
+
+for (const image of new Set(Object.values(data.backgroundImages))) {
+  const blob = listed.get(`${image}.png`);
+
+  if (blob !== undefined) {
+    wanted.set(image, blob);
+  }
+}
+
+// `vendPictures` removes every picture not wanted, so none wanted is the field renamed or spelt another way rather than
+// every background withdrawn, and publishing that would leave every Search card without its background.
+if (wanted.size === 0) {
+  throw new Error(`no background the game master names is in the listing of ${BACKGROUND_DIR}`);
+}
+
 // Formatted here rather than by a `prettier --write` chained after this in `package.json`, so that running the script
 // on its own cannot leave the tree failing `lint:prettier` — and through Prettier's own config resolution rather than a
 // width written down twice, which is also what keeps the 30,000-line diff of a re-vend readable.
@@ -132,24 +150,6 @@ console.error(
     `${Object.keys(data.backgrounds).length} backgrounds (${data.profileBackgrounds.length} for the profile), ` +
     `${Object.keys(data.costumes).length} numbered costumes`,
 );
-
-// Each picture the game master names, against the blob `pogo_assets` holds it as. The few it names that upstream does
-// not hold have no file to copy, and draw nothing, as they did when a page fetched them from `pogo_assets` itself.
-const wanted = new Map<string, string>();
-
-for (const image of new Set(Object.values(data.backgroundImages))) {
-  const blob = listed.get(`${image}.png`);
-
-  if (blob !== undefined) {
-    wanted.set(image, blob);
-  }
-}
-
-// `vendPictures` removes every picture not wanted, so none wanted is the field renamed or spelt another way rather than
-// every background withdrawn, and publishing that would leave every Search card without its background.
-if (wanted.size === 0) {
-  throw new Error(`no background the game master names is in the listing of ${BACKGROUND_DIR}`);
-}
 
 const pictures = await vendPictures(PICTURES, wanted, async (image) => {
   const url = `${BACKGROUND_BASE}${encodeURIComponent(image)}.png`;
