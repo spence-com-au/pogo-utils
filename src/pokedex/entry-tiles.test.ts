@@ -220,6 +220,48 @@ test('costumes are in the order they were registered, the ones that are forms af
   ]);
 });
 
+test('a costume is registered from the first Pokémon caught in it, evolved since or not', () => {
+  const wearing = (dex: number, species: string, costume: string, over: Partial<Row>) =>
+    held(dex, { species, costume: [costume], costumeEvolves: true, ...over });
+  const order = (rows: readonly Row[], dex: number, label?: string) => worn(dex, rows, label).map(([title]) => title);
+
+  const pikachu = [
+    wearing(25, 'Pikachu', 'Halloween 2017', { caught: Date.UTC(2018, 0) }),
+    wearing(25, 'Pikachu', 'Winter 2018', { caught: Date.UTC(2019, 0) }),
+  ];
+  const raichu = wearing(26, 'Raichu', 'Winter 2018', { caught: Date.UTC(2017, 11) });
+
+  expect(order([...pikachu, raichu], 25)).toEqual(['Winter 2018', 'Halloween 2017']);
+
+  // Which could have been traded as the Raichu it is.
+  expect(order([...pikachu, { ...raichu, tradedAt: Date.UTC(2017, 11) }], 25)).toEqual([
+    'Halloween 2017',
+    'Winter 2018',
+  ]);
+
+  // A Gourgeist is the size its Pumpkaboo was, and each size is a form with costumes of its own.
+  const pumpkaboo = [
+    wearing(710, 'Pumpkaboo', 'Fall 2022', { form: 'Large', caught: Date.UTC(2022, 9) }),
+    wearing(710, 'Pumpkaboo', 'Fall 2023', { form: 'Large', caught: Date.UTC(2023, 9) }),
+  ];
+  const gourgeist = wearing(711, 'Gourgeist', 'Fall 2023', { form: 'Small', caught: Date.UTC(2021, 9) });
+
+  expect(order([...pumpkaboo, gourgeist], 710, 'Large Size')).toEqual(['Fall 2022', 'Fall 2023']);
+  expect(order([...pumpkaboo, { ...gourgeist, form: 'Large' }], 710, 'Large Size')).toEqual(['Fall 2023', 'Fall 2022']);
+});
+
+test('a costume caught before the Pokédex recorded any is registered from the next one caught', () => {
+  const pikachu = (costume: string, caught: number) =>
+    held(25, { species: 'Pikachu', costume: [costume], costumeEvolves: true, caught });
+  const first = [pikachu('Holiday 2016', Date.UTC(2016, 11, 25)), pikachu('Anniversary', Date.UTC(2017, 2))];
+  const order = (rows: readonly Row[]) => worn(25, rows).map(([title]) => title);
+
+  expect(order([...first, pikachu('Holiday 2016', Date.UTC(2017, 11, 25))])).toEqual(['Anniversary', 'Holiday 2016']);
+
+  // With no other held, there is only that one to go by.
+  expect(order(first)).toEqual(['Holiday 2016', 'Anniversary']);
+});
+
 test('a costume whose shiny is not out has no tile for it, unless the export holds one', () => {
   const doctor = held(25, { species: 'Pikachu', costume: ['Doctor'] });
   const plain = '* pm25.fDOCTOR.icon.png';
