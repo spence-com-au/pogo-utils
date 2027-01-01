@@ -15,9 +15,11 @@ import type { GameFavourite } from '../tools/inventory/snapshot.mts';
 import { fitName } from '../tools/search/fit-name.mts';
 import type { Favourites } from '../tools/search/saved.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
-import { allFilters, filterKey, lookup, type OwnFilter } from './filters.js';
+import { allFilters, filterKey, loadOwnFilters, type OwnFilter } from './filters.js';
+import { fromFragment } from './link.js';
 import { read } from './parse.js';
-import { builtInTree, compose, copyable, fromFragment, tooLong } from './query.js';
+import { compose, copyable, tooLong } from './query.js';
+import { builtInTree, lookup } from './references.js';
 import { BUILT_IN_FILTERS } from './terms.js';
 
 /** One search to send: the string the game is to run, and the name its tile is to show. */
@@ -174,12 +176,13 @@ export const tooMany = (count: number, room = MOST_FAVOURITES) => Math.max(0, co
 
 /**
  * A search as Copy would write it, which is how one already in the game is told: `a&b` there is `a & b` here. One the
- * page cannot read, typed into the game by hand, is compared as it stands.
+ * page cannot read, typed into the game by hand, is compared as it stands, and one holding a `filter(…)` by the filter
+ * of that name here.
  */
 export function same(query: string): string {
   const { tree } = read(query);
 
-  return tree === null ? query.trim() : compose({ tree, optimise: false }).query;
+  return tree === null ? query.trim() : compose({ tree, optimise: false }, lookup(loadOwnFilters())).query;
 }
 
 /**

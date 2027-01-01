@@ -37,14 +37,9 @@ import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
 import {
   allFilters,
-  allOpened,
   COLLAPSED_KEY,
-  isReference,
   loadCollapsed,
-  lookup,
-  opened,
   ownPressed,
-  referable,
   relaid,
   saidOpened,
   sayingOf,
@@ -56,22 +51,24 @@ import {
   type OwnFilter,
   type Renames,
 } from '../search/filters.js';
-import { asLayout, laidOut, layoutOf, wordsOf } from '../search/layout.js';
+import { asLayout, layoutOf, wordsOf } from '../search/layout.js';
+import { emptyState, fromFragment, isPartial, toFragment, type Boxed, type State } from '../search/link.js';
 import { current } from '../search/optimise.js';
-import {
-  copyable,
-  emptyState,
-  fromFragment,
-  isPartial,
-  lengthNote,
-  toFragment,
-  tooLong,
-  type Boxed,
-  type State,
-} from '../search/query.js';
+import { copyable, lengthNote, tooLong } from '../search/query.js';
+import { allOpened, isReference, lookup, opened, referable } from '../search/references.js';
 import { forgetStoredSort } from '../search/results.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
-import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
+import {
+  isGroup,
+  laidOut,
+  leafLabel,
+  leafText,
+  update,
+  type Group,
+  type Leaf,
+  type Node,
+  type Path,
+} from '../search/tree.js';
 import { unknownNames } from '../search/unknown-names.js';
 import { keepUnread, keptUnread } from '../search/unread.js';
 import { firstSaid, isDefaultSort, settled, tailParts, withGroup, type View } from '../search/view.js';
@@ -1079,7 +1076,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         />
       </main>
 
-      <SearchHelp dialogRef={helpRef} open={helping} onClose={() => setHelping(false)} />
+      <SearchHelp dialogRef={helpRef} open={helping} filters={known} onClose={() => setHelping(false)} />
       <SavingDialog
         dialogRef={namingRef}
         filters={filters}

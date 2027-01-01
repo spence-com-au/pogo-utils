@@ -6,7 +6,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { PAGE_CHUNKS } from '../page-chunks.js';
 import { PAGES, type Page } from '../page-table.js';
 import { readFragment } from '../router.js';
-import { emptyState, toFragment } from '../search/query.js';
+import { emptyState, toFragment } from '../search/link.js';
 import { drawn } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';

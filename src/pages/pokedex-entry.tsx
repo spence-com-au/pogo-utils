@@ -37,7 +37,7 @@ import { typeIcon } from '../pokemon/pogo-assets.js';
 import { isRepeated } from '../popover.js';
 import { toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
-import { dexFragment, nameFragment } from '../search/query.js';
+import { dexFragment, nameFragment } from '../search/link.js';
 import { writeable } from '../search/species.js';
 import { Sprite } from '../sprite.js';
 import { UNSAVED } from '../stored-list.js';

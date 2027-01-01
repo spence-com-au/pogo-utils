@@ -1,8 +1,8 @@
 /**
  * How the Search page lays out the Pokémon a search finds: the order the cards go in and the fields they are grouped
  * by. Neither changes which Pokémon match or the string Copy writes, but both travel in the link, so a link opens laid
- * out the way its sender left it. Kept apart from `results.ts`, which draws on the game data, because `query.ts` reads
- * and writes these and the Pokédex reaches the Search page through `query.ts`.
+ * out the way its sender left it. Kept apart from `results.ts`, which draws on the game data, because `link.ts` reads
+ * and writes these and the Pokédex reaches the Search page through `link.ts`.
  *
  * The Search box can say them too, at the end of its text: the view tail,
  * `| group by species, form | sort by pokedex, !cp`. What it says is part of the search, so a filter saved from it

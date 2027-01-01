@@ -8,10 +8,10 @@ import { expect, test } from 'vitest';
 
 import { keys, shape, treeOf } from '../testing/search.js';
 import { arrived, differing, linkOf, withRenames } from './carried.js';
-import { lookup, renames, viewIn, views, type OwnFilter } from './filters.js';
-import { laidOut } from './layout.js';
-import { emptyState, isPartial, toFragment, type State } from './query.js';
-import { group, NESTING, type Node } from './tree.js';
+import { renames, viewIn, views, type OwnFilter } from './filters.js';
+import { emptyState, isPartial, toFragment, type State } from './link.js';
+import { lookup } from './references.js';
+import { group, laidOut, NESTING, type Node } from './tree.js';
 
 const holding = (tree: Node) => ({ ...emptyState(), tree });
 

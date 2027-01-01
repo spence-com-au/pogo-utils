@@ -591,7 +591,7 @@ const REGISTRY: readonly Atom[] = [
   ),
 
   /*
-   * One of the filters in the Filters panel, by its name, which `filters.ts` puts the filter's search in place of
+   * One of the filters in the Filters panel, by its name, which `references.ts` puts the filter's search in place of
    * before a search is written out or judged: Copy writes what the filter holds, and the cards are what that finds. So
    * the judge here answers only a reference nothing could be found for, which cannot say.
    */

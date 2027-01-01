@@ -14,12 +14,11 @@
 import { expect, test } from 'vitest';
 
 import { all, any, assignments, holds, named, no, shape, treeOf, yes } from '../testing/search.js';
-import { clausesOf } from './clauses.js';
-import { laidOut } from './layout.js';
+import { clausesOf } from '../testing/with-built-ins.js';
+import { emptyState, fromFragment, toFragment } from './link.js';
 import { read } from './parse.js';
-import { emptyState, fromFragment, toFragment } from './query.js';
 import { CATEGORIES, RANGES, SHORTCUTS, TERMS_BY_ID } from './terms.js';
-import { group, isGroup, NESTING, type Node } from './tree.js';
+import { group, isGroup, laidOut, NESTING, type Node } from './tree.js';
 
 /** What a typed query composes to, which is the whole point of typing one. */
 const stringFor = (text: string) => clausesOf(treeOf(text)).clauses.join('&');

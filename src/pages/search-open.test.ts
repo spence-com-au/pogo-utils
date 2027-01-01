@@ -7,7 +7,7 @@ import { Element as XmlElement } from '@xmldom/xmldom';
 import { h } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { emptyState, toFragment } from '../search/query.js';
+import { emptyState, toFragment } from '../search/link.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';

@@ -46,7 +46,6 @@ import {
 } from './complete.js';
 import { inForm, startsWord, text as textNeedle } from './kinds.js';
 import { PUNCTUATION, read } from './parse.js';
-import { copiesAs } from './query.js';
 import { SPECIES_NAMES } from './species.js';
 import { CATEGORIES, IDS_BY_TERM, RANGES, TERMS_BY_ID } from './terms.js';
 import { arranged, isGroup, leafText, spanned } from './tree.js';
@@ -54,6 +53,7 @@ import { GROUP_FIELDS } from './view.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys as linkSort, treeOf } from '../testing/search.js';
+import { copiesAs } from '../testing/with-built-ins.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 import { NAMES } from '../tools/inventory/country.mts';
 

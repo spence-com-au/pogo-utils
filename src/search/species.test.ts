@@ -14,8 +14,9 @@ import POKEMON, { speciesNamed } from '../pokemon/pokedex.js';
 import { nameOf } from '../pokemon/species.js';
 import Pokemon from '../pokemon/pokemon.js';
 import { all, named } from '../testing/search.js';
+import { compose } from '../testing/with-built-ins.js';
+import { emptyState } from './link.js';
 import { read } from './parse.js';
-import { compose, emptyState } from './query.js';
 import { offerable, suggestions, written } from './species.js';
 
 /** Every released species as the name a row would offer, in dex order — the whole of what the list draws from. */
