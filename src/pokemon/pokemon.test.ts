@@ -121,14 +121,14 @@ test('the coercions split the name from the number, through every level of nesti
   expect(Number(zen)).toBe(555);
 });
 
-test('variants list the regions before the forms, each answering for its own', () => {
+test('variants list the forms before the regions, each answering for its own', () => {
   // `DARMANITAN` is the one of the two that can show the order at all, carrying a region and two forms at the same
   // level. Asked of a species holding only one kind the list reads the same either way round, which is a test named for
   // something its data cannot say.
   expect(speciesNamed('DARMANITAN').variants.map((variant) => [variant.region, variant.form])).toEqual([
-    [GALAR, null],
     [null, 'STANDARD_MODE'],
     [null, 'ZEN_MODE'],
+    [GALAR, null],
   ]);
 
   // A variant that carries variants answers for them in turn, so the species lists Paldean Tauros alone and Paldean

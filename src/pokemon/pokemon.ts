@@ -241,14 +241,17 @@ export default class Pokemon {
   }
 
   /**
-   * The variants hung directly off this one, regions first, each in the order declared — for reading the dex rather
-   * than asking for a form by name. A variant carrying variants answers for them in turn, so Paldean Tauros lists its
-   * three breeds and the species lists only Paldean Tauros.
+   * The variants hung directly off this one, its own forms first, each in the order declared — for reading the dex
+   * rather than asking for a form by name. A variant carrying variants answers for them in turn, so Paldean Tauros
+   * lists its three breeds and the species lists only Paldean Tauros.
+   *
+   * Its own forms go first because a species declared as forms has no plain one ahead of them, and whoever takes the
+   * first for the ordinary one, as its Pokédex entry does, would have Darmanitan as the Galarian one.
    */
   get variants() {
     return [
-      ...[...this.#regions].map(([region, pokemon]) => ({ region, form: null, pokemon })),
       ...[...this.#forms].map(([form, pokemon]) => ({ region: null, form, pokemon })),
+      ...[...this.#regions].map(([region, pokemon]) => ({ region, form: null, pokemon })),
     ];
   }
 
