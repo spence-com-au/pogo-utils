@@ -1219,7 +1219,7 @@ body[data-page='search'] {
   }
 
   /**
-   * A filter, built-in or the reader's own: the button that loads it and the ones that rename, hide or remove it,
+   * A filter, built-in or the reader's own: the button that loads it and the ones that edit, hide or remove it,
    * drawn as one card so those read as part of the search they act on rather than as neighbours of their own. The card
    * carries the border and the hover, and the buttons inside it carry neither, so nothing divides them.
    */
@@ -1248,7 +1248,7 @@ body[data-page='search'] {
     background: var(--accent-soft);
   }
 
-  .filters .saved :is(.rename, .drop) {
+  .filters .saved :is(.edit, .drop) {
     flex: none;
     justify-content: center;
     padding: 0 8px;
@@ -1256,13 +1256,13 @@ body[data-page='search'] {
     font-size: 11px;
   }
 
-  .filters .saved :is(.rename, .drop):hover {
+  .filters .saved :is(.edit, .drop):hover {
     color: var(--accent);
   }
 
   /* The pencil and the eye, sized to the ✕ beside them on a reader's filter rather than to the output's 18px icons. */
 
-  .filters .saved :is(.rename, .drop) svg {
+  .filters .saved :is(.edit, .drop) svg {
     width: 15px;
     height: 15px;
   }

@@ -295,9 +295,9 @@ those still load. A filter keeps a grouping or a sort only where its search says
 below does, and pressing one that says neither leaves the results grouped and sorted as you had them. They are in order
 by name until you move one by its grip, with the mouse, a finger held on it first or the arrow keys; your order is kept
 under `search:order`, a filter saved after it goes on the end, and **Sort by name** puts them back. The pencil on one of
-yours renames it. It keeps its description and its place in your order, and each of your filters that names it, and the
-search in the box, goes on finding it under the new name. A name another of yours has is asked about before that one is
-replaced.
+yours changes its name and its description. One you rename keeps its place in your order, and each of your filters that
+names it, and the search in the box, goes on finding it under the new name. A name another of yours has is asked about
+before that one is replaced.
 
 **Send to phone** in the Filters panel, while a phone is connected with 📱, opens a list of the filters the panel shows,
 and saves each one you tick as one of the game's favourite searches, named as the panel names it, cut to the 12
