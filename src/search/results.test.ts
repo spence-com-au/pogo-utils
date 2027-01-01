@@ -10,6 +10,7 @@ import { DATA } from '../testing/game-master.mts';
 import { keys, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import { rowsOf, type Display, type Mon, type Row } from '../inventory/snapshot.mts';
+import { expanded, lookup } from './references.js';
 import {
   forgetStoredSort,
   resultsOf,
@@ -19,7 +20,6 @@ import {
   tellsApart,
   whyUnchecked,
 } from './results.js';
-import { expanded, lookup } from './filters.js';
 import { leafText } from './tree.js';
 import { SORTS } from './view.js';
 import { expect, test } from 'vitest';

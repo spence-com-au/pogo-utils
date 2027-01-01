@@ -1,4 +1,7 @@
-/** What the Search page has of an open export: its Pokémon with their countries, and the judge once they have them. */
+/**
+ * What the Search page has of an open export: its Pokémon with their countries, the judge once they have them, and
+ * another judge once that one is an hour old.
+ */
 
 import { h, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
@@ -6,15 +9,17 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { loadChunk } from '../chunks.js';
 import { inventoryStore } from '../inventory-store.js';
 import { drawn } from '../testing/drawn.js';
-import { ROWS } from '../testing/export.js';
+import { NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { treeOf } from '../testing/search.js';
+import type { Row } from '../inventory/snapshot.mts';
 import { useExport } from './search-hooks.js';
 
 vi.mock('../chunks.js', () => ({ loadChunk: vi.fn() }));
 vi.mock('../core/browser/fetch.js', () => ({ gameData: () => Promise.resolve(DATA) }));
 
 beforeEach(() => {
-  vi.stubGlobal('document', { addEventListener() {}, removeEventListener() {} });
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false }));
 
   // As the store has them.
   inventoryStore.rows = ROWS.map((row) => ({ ...row, country: null }));
@@ -68,4 +73,74 @@ test('an export is still searched where the borders do not load, with no countri
   await vi.waitFor(() => expect(page()?.judge).not.toBeNull());
   expect(page()?.rows).toBe(inventoryStore.rows);
   expect(error).toHaveBeenCalledExactlyOnceWith('the borders: Failed to fetch — no countries to show');
+});
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+
+/** Takes the page out of view or brings it back, as the browser tells it. */
+function see(hidden: boolean) {
+  Object.assign(document, { hidden });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+/** The page on a clock the test moves on, answering the judge it has now. Its first is made as the clock starts. */
+async function leftOpen() {
+  vi.useFakeTimers({ now: NOW });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+
+  const page = opened(Promise.resolve({ placed: (rows: readonly Row[]) => rows }));
+
+  // Drawn again, so its effects ask for the game data and the borders, which only have to land.
+  page();
+  await vi.advanceTimersByTimeAsync(0);
+
+  const judge = () => page()?.judge;
+
+  expect(judge()).toBeTypeOf('function');
+
+  return judge;
+}
+
+test('a page left open has another judge once its last is an hour old, and no sooner', async () => {
+  const judge = await leftOpen();
+  const first = judge();
+  const row = { ...(ROWS[0] as Row), caught: NOW - 23.5 * HOUR };
+
+  expect(first?.(treeOf('age0'), row)).toBe('yes');
+
+  // Brought back into view just short of it.
+  vi.advanceTimersByTime(HOUR - 1);
+  see(false);
+  expect(judge()).toBe(first);
+
+  vi.advanceTimersByTime(1);
+  expect(judge()).not.toBe(first);
+  expect(judge()?.(treeOf('age0'), row)).toBe('no');
+});
+
+test('a page out of view keeps its judge, and has another as it comes back once an hour has gone by', async () => {
+  const judge = await leftOpen();
+  const first = judge();
+
+  see(true);
+  vi.advanceTimersByTime(90 * MINUTE);
+  expect(judge()).toBe(first);
+
+  see(false);
+
+  const second = judge();
+
+  expect(second).not.toBe(first);
+
+  // The timer goes off two hours in, when this one is half an hour old.
+  vi.advanceTimersByTime(30 * MINUTE);
+  expect(judge()).toBe(second);
+
+  // Out of view again once it is over an hour old, and before the timer next goes off.
+  vi.advanceTimersByTime(35 * MINUTE);
+  see(true);
+  expect(judge()).toBe(second);
 });

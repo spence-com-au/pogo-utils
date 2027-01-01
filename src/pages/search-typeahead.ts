@@ -45,11 +45,11 @@ import {
   type Waiting,
   type Word,
 } from '../search/complete.js';
-import { expanded, type Lookup } from '../search/filters.js';
-import { asLayout, laidOut, layoutOf } from '../search/layout.js';
-import { emptyState } from '../search/query.js';
+import { asLayout, layoutOf } from '../search/layout.js';
+import { emptyState } from '../search/link.js';
+import { expanded } from '../search/references.js';
 import type { Judge } from '../search/stand-in.js';
-import type { Node } from '../search/tree.js';
+import { laidOut, type Lookup, type Node } from '../search/tree.js';
 import { tailOf, writeTail, type View } from '../search/view.js';
 import type { Row } from '../inventory/snapshot.mts';
 

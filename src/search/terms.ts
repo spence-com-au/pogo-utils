@@ -1014,7 +1014,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
   /**
    * No search, only a way of laying every Pokémon out: a card for each way one can look, with how many there are, in
    * Pokédex order. Seven fields picked from the Group list and an order picked from another is a lot to click back
-   * together each time. Its empty query is the empty search (`builtInTree` in `query.ts`).
+   * together each time. Its empty query is the empty search (`builtInTree` in `references.ts`).
    */
   {
     id: 'allpokemon',

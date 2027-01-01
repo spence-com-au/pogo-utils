@@ -7,7 +7,7 @@ import { h, render } from 'preact';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { lastQuery, readFragment, toHash } from '../router.js';
-import { nameFragment } from '../search/query.js';
+import { nameFragment } from '../search/link.js';
 import { keepUnread, keptUnread } from '../search/unread.js';
 import { type SortKey } from '../search/view.js';
 import { drawn, press } from '../testing/drawn.js';

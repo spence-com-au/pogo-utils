@@ -2,10 +2,10 @@
  * The searches a link carries for the reader's own filters it names, so that it finds the same Pokémon in a browser
  * without them.
  *
- * **The reader's own filter wins over the link's.** `filter(Name)` is a reference (`filters.ts`), and nothing in a link
- * tells somebody else's filter from the reader's own as it was before they saved it again. So the page uses theirs,
- * says that the link's is different and offers it. Only where they have none of that name is the link's search put in
- * its place, as opening up the pill would do.
+ * **The reader's own filter wins over the link's.** `filter(Name)` is a reference (`references.ts`), and nothing in a
+ * link tells somebody else's filter from the reader's own as it was before they saved it again. So the page uses
+ * theirs, says that the link's is different and offers it. Only where they have none of that name is the link's search
+ * put in its place, as opening up the pill would do.
  *
  * **A built-in's name with no search beside it means the built-in**, since a link has the search of each filter of the
  * sender's own. So the page tells a filter of the reader's own by that name apart from it as from a carried search, and
@@ -14,24 +14,19 @@
 
 import { atomsIn, unquoted } from './atoms.js';
 import {
-  allOpened,
-  isReference,
-  keyOf,
   loadOwnFilters,
-  lookup,
   ownSearches,
   renamedIn,
   saidInLink,
   sayingOf,
   views,
-  type Lookup,
   type OwnFilter,
   type Renames,
 } from './filters.js';
-import { laidOut } from './layout.js';
+import { carriedIn, fromFragment, isPartial, toFragment, treeText, type State } from './link.js';
 import { levels } from './parse.js';
-import { carriedIn, fromFragment, isPartial, toFragment, treeText, type State } from './query.js';
-import { NESTING, type Node } from './tree.js';
+import { allOpened, isReference, keyOf, lookup } from './references.js';
+import { laidOut, NESTING, type Lookup, type Node } from './tree.js';
 
 /** Each built-in's search by its name, laid out as a carried one is. */
 const BUILT_INS: Lookup = new Map([...lookup([])].map(([name, search]) => [name, laidOut(search)]));

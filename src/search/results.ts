@@ -23,9 +23,9 @@ import { formTitle } from '../pokemon/forms.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { unnamed, withoutHiddenPower, type Verdict } from './judge.js';
 import { ivTotal, MOST_IV, unquoted } from './atoms.js';
-import { expanded, isReference, type Lookup } from './filters.js';
+import { expanded, isReference } from './references.js';
 import { RANGES_BY_ID, TERMS_BY_ID } from './terms.js';
-import { isGroup, leafLabel, leafText, type AtomLeaf, type Leaf, type Node } from './tree.js';
+import { isGroup, leafLabel, leafText, type AtomLeaf, type Leaf, type Lookup, type Node } from './tree.js';
 import { sortOf, type Sort, type SortKey } from './view.js';
 
 /**

@@ -63,6 +63,9 @@ export interface Group {
 
 export type Node = Leaf | Group;
 
+/** Filters' searches, each by its filter's name as `keyOf` in `references.ts` reads it. */
+export type Lookup = ReadonlyMap<string, Node>;
+
 /** Where a node is: the index to take at each level, from the root down. The root itself is the empty path. */
 export type Path = readonly number[];
 
@@ -300,4 +303,37 @@ export function update(root: Node, path: Path, change: (node: Node) => Node | nu
   const parts = changed === null ? root.parts.toSpliced(index, 1) : root.parts.with(index, changed);
 
   return { ...root, parts };
+}
+
+/**
+ * A node with the groups that say nothing taken out, or null where nothing is left. An empty group goes, a group of one
+ * part is that part, and a group joined the way the one holding it is joins its parts into that one, `a & (b & c)`
+ * being `a & b & c`. Each is a shape an edit leaves behind — a removal can empty a group or leave it one pill — and a
+ * link a stranger wrote can carry any of them.
+ */
+function tidy(node: Node): Node | null {
+  if (!isGroup(node)) {
+    return node;
+  }
+
+  const parts = node.parts.flatMap((part) => {
+    const kept = tidy(part);
+
+    if (kept === null) {
+      return [];
+    }
+
+    return isGroup(kept) && kept.junction === node.junction ? kept.parts : [kept];
+  });
+
+  const [only] = parts;
+
+  return only === undefined ? null : parts.length === 1 ? only : { ...node, parts };
+}
+
+/** Any tree as the box lays it out, whether or not it fits a search box. */
+export function laidOut(tree: Node): Group {
+  const kept = tidy(tree);
+
+  return kept === null ? emptyTree() : isGroup(kept) && kept.junction === 'all' ? kept : group('all', [kept]);
 }

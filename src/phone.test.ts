@@ -1,16 +1,24 @@
 /**
- * What the phone panel and the read bar say of the reader's Pokémon, read off them as they are drawn.
+ * What the phone panel and the read bar say of the reader's Pokémon, read off them as they are drawn, and what the
+ * panel's buttons do to the phone and to what is kept of it.
  */
 
+import { IDBFactory } from 'fake-indexeddb';
 import { h, options } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { storeAutoHold } from './auto-hold.js';
+import { keepAwake } from './battle/awake.js';
 import { ReloadHeldOff } from './chunks.js';
 import { DEMO_SERIAL } from './demo-serial.js';
 import { inventoryStore } from './inventory-store.js';
 import { phoneStore } from './phone-store.js';
 import { Phone, ReadBar, Yours } from './phone.js';
+import { markHeld } from './pokedex/held.js';
+import { loadMarks } from './pokedex/marks.js';
 import { drawn, press, send } from './testing/drawn.js';
+import { ROWS } from './testing/export.js';
+import { marksOf } from './testing/marks.js';
 import { FakeStorage } from './testing/storage.js';
 
 vi.mock('preact/hooks', async (original) => ({
@@ -42,16 +50,16 @@ const failures = (part: Element) =>
 
 const yours = () => drawn(h(Yours, { held: null, lent: null, onForget: null }));
 
+/** Runs what the panel drawn since `useEffect` was last reset does for whatever is first among an effect's `deps`. */
+const follow = (first: unknown) =>
+  mocks.useEffect.mock.calls.filter(([, deps]) => deps?.[0] === first).forEach(([effect]) => effect());
+
 /**
  * Has a phone held by itself, as one the site was allowed before is, and the panel do what it does for that. Left
  * unread, there being nothing to read. For a test that has reset `useEffect`, so its calls are this panel's.
  */
 function autoHeld() {
   const phone = { serial: '1', name: 'Pixel 8' };
-
-  /** Runs what the panel does for whatever is first among `deps`. */
-  const follow = (first: unknown) =>
-    mocks.useEffect.mock.calls.filter(([, deps]) => deps?.[0] === first).forEach(([effect]) => effect());
 
   onTestFinished(() => void Object.assign(phoneStore, { phone: null, unread: null }));
   follow(phoneStore);
@@ -135,68 +143,245 @@ test('Forget is offered for the reader’s own Pokémon with the demo phone held
   expect(offered()).toContain('Forget');
 });
 
-test.each([
-  ['the demo phone', 'is', DEMO_SERIAL, 'MADEUPSERIAL'],
-  ['a real phone', 'is not', 'MADEUPSERIAL', undefined],
-])('once %s is disconnected, a real one %s held by itself', async (name, _, serial, held) => {
-  /** A phone held with `serial`, as far as the panel asks of one. */
-  const phone = { name, serial, close: () => Promise.resolve(), disconnected: new Promise(() => {}) };
-  const reconnect = (wanted: string) => Promise.resolve({ ...phone, serial: wanted });
+/** The panel, opened, with what presses a button in it or ticks a box, what it alerts to and what waits for that. */
+function openPanel(Panel = Phone) {
+  const bar = drawn(h(Panel, null));
+  const named = (tag: string, name: string) =>
+    [...bar.getElementsByTagName(tag)].findLast(({ textContent }) => textContent.includes(name)) as Element;
 
-  vi.stubGlobal('navigator', { usb: { getDevices: () => Promise.resolve([{ serialNumber: 'MADEUPSERIAL' }]) } });
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
-  });
-  mocks.loadChunk.mockResolvedValue({ reconnect, phoneRows: () => new Promise(() => {}) });
-  vi.resetModules();
-
-  const { phoneStore: store } = await import('./phone-store.js');
-
-  Object.assign(store, { phone });
-
-  const bar = drawn(h((await import('./phone.js')).Phone, null));
-  const labelled = (tag: string, label: string) =>
-    [...bar.getElementsByTagName(tag)].find(({ textContent }) => textContent.includes(label)) as Element;
-
-  press(labelled('button', '📱'));
-  press(labelled('button', 'Disconnect'));
-  expect(store.phone).toBeNull();
-
-  // The real one has been plugged in all along, so nothing but the press says to look for it.
-  await new Promise((resolve) => setTimeout(resolve));
-  expect(store.phone?.serial).toBe(held);
-
-  // Ticked, it has auto-hold try at once, as a phone plugged in does.
-  const tick = labelled('label', 'Connect automatically').getElementsByTagName('input')[0] as Element;
-
-  send(tick, { type: 'change', currentTarget: { checked: true } });
-  await new Promise((resolve) => setTimeout(resolve));
-  expect(store.phone?.serial).toBe(held);
-});
-
-/** The panel, opened, with what presses a button in it and what waits for it to say `line` and no other. */
-function openPanel() {
-  const bar = drawn(h(Phone, null));
-
-  const pressed = (name: string) =>
-    press([...bar.getElementsByTagName('button')].findLast(({ textContent }) => textContent.includes(name)) as Element);
-
-  const says = async (line: string) => {
+  /** Has the panel drawn again for whatever comes of a press later, which `send` stops. */
+  const live = () => {
     options.debounceRendering = (redraw) => redraw();
-
-    await vi.waitFor(() =>
-      expect(
-        [...bar.getElementsByTagName('p')]
-          .filter((p) => p.getAttribute('role') === 'alert')
-          .map(({ textContent }) => textContent),
-      ).toEqual([line]),
-    );
   };
+
+  const pressed = (name: string) => {
+    press(named('button', name));
+    live();
+  };
+
+  const tick = (name: string, checked = true) => {
+    send(named('label', name).getElementsByTagName('input')[0] as Element, {
+      type: 'change',
+      currentTarget: { checked },
+    });
+    live();
+  };
+
+  const alerts = () =>
+    [...bar.getElementsByTagName('p')]
+      .filter((p) => p.getAttribute('role') === 'alert')
+      .map(({ textContent }) => textContent);
+
+  const says = (line: string) => vi.waitFor(() => expect(alerts()).toEqual([line]));
 
   pressed('📱');
 
-  return { bar, pressed, says };
+  return { bar, pressed, tick, alerts, says };
 }
+
+/** Everything under way done with, but for what a test holds back. */
+const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+/** A phone as far as the panel asks of one. */
+const phoneOf = (serial = 'MADEUPSERIAL') => ({
+  name: 'Pixel 8',
+  serial,
+  transport: { state: vi.fn(), shell: vi.fn(() => Promise.resolve(new Uint8Array())), screencap: vi.fn() },
+  spawn: vi.fn(),
+  close: vi.fn(() => Promise.resolve()),
+  disconnected: new Promise<void>(() => {}),
+});
+
+/**
+ * The panel of a page loaded afresh, opened, with the stores it goes by: for a test of auto-hold, of which the page has
+ * one. `plugged` lists the phones plugged in that this site was allowed before, and `automatic` is whether the reader
+ * left Connect automatically on. The chunk that reaches a phone answers with `webusb`.
+ */
+async function freshPanel({ automatic = true, webusb = {} } = {}) {
+  const plugged = [{ serialNumber: 'MADEUPSERIAL' }];
+  const storage = new FakeStorage();
+
+  vi.stubGlobal('localStorage', storage);
+  vi.stubGlobal('navigator', {
+    usb: { getDevices: () => Promise.resolve(plugged) },
+    userActivation: { isActive: true },
+  });
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  storeAutoHold(automatic);
+  mocks.loadChunk.mockResolvedValue({
+    reconnect: (serial: string) => Promise.resolve(phoneOf(serial)),
+    phoneRows: () => new Promise(() => {}),
+    ...webusb,
+  });
+  vi.resetModules();
+
+  const { phoneStore: store } = await import('./phone-store.js');
+  const { phoneTurn: turn } = await import('./phone-turn.js');
+
+  mocks.useEffect.mockReset();
+
+  const panel = openPanel((await import('./phone.js')).Phone);
+
+  // Has the panel drawn again as the phone comes and goes, here or in another tab.
+  [store, turn].forEach(follow);
+
+  return { ...panel, store, turn, plugged, storage };
+}
+
+test.each([
+  ['the demo phone', 'is', DEMO_SERIAL, 'MADEUPSERIAL'],
+  ['a real phone', 'is not', 'MADEUPSERIAL', undefined],
+])('once %s is disconnected, a real one %s held by itself', async (_, __, serial, held) => {
+  const { bar, store, pressed, tick } = await freshPanel();
+  const phone = phoneOf(serial);
+
+  await store.hold(phone);
+  expect(bar.textContent).not.toContain('No phone connected');
+  pressed('Disconnect');
+  expect(bar.textContent).toContain('No phone connected');
+  expect(store.phone).toBeNull();
+  expect(phone.close).toHaveBeenCalledOnce();
+
+  // The real one has been plugged in all along, so nothing but the press says to look for it.
+  await settled();
+  expect(store.phone?.serial).toBe(held);
+
+  // Ticked, it has auto-hold try at once, as a phone plugged in does.
+  tick('Connect automatically');
+  await settled();
+  expect(store.phone?.serial).toBe(held);
+});
+
+test('Connect automatically holds a phone plugged in already as it is turned on, and leaves it once off', async () => {
+  const { store, tick, alerts, storage } = await freshPanel({ automatic: false });
+
+  tick('Connect automatically');
+  await settled();
+  expect(store.phone?.serial).toBe('MADEUPSERIAL');
+  expect(storage.snapshot()).toEqual({ 'phone:auto-hold': 'true' });
+
+  tick('Connect automatically', false);
+  expect(store.phone?.serial).toBe('MADEUPSERIAL');
+  expect(storage.snapshot()).toEqual({ 'phone:auto-hold': 'false' });
+  expect(alerts()).toEqual([]);
+});
+
+test('Connect automatically works until the page is closed where the browser could not save it, and says so', async () => {
+  const { store, tick, alerts, storage } = await freshPanel({ automatic: false });
+
+  storage.refusesWrites = true;
+  tick('Connect automatically');
+  expect(alerts()).toEqual(['This browser could not save that, so it lasts until you close the page.']);
+  await settled();
+  expect(store.phone?.serial).toBe('MADEUPSERIAL');
+});
+
+test('Connect holds the phone picked and reads its export, one read off that phone before or not', async () => {
+  const phone = phoneOf();
+  const phoneRows = vi.fn(() => Promise.resolve({ reason: 'the phone has no export' }));
+  const { store, pressed, alerts } = await freshPanel({ webusb: { connect: () => Promise.resolve(phone), phoneRows } });
+
+  pressed('Connect');
+  await settled();
+  expect(store.phone).toBe(phone);
+  expect(phoneRows).toHaveBeenCalledExactlyOnceWith(phone);
+  expect(alerts()).toEqual([]);
+
+  // The Pokémon are read by themselves only off a phone they were not read off last, so the press is what reads these.
+  pressed('Disconnect');
+  pressed('Connect');
+  await settled();
+  expect(store.phone).toBe(phone);
+  expect(phoneRows).toHaveBeenCalledTimes(2);
+});
+
+test('Connect puts back the stay-awake setting a battle left changed, and says where it could not', async () => {
+  const phone = phoneOf();
+  const { shell } = phone.transport;
+  const { store, pressed, alerts, says } = await freshPanel({ webusb: { connect: () => Promise.resolve(phone) } });
+
+  // A battle whose tab was closed mid-run, so nothing put back the 1 it found.
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  shell.mockResolvedValueOnce(new TextEncoder().encode('1\n'));
+  await keepAwake(phone.serial, phone.transport, () => {});
+
+  shell.mockClear();
+  shell.mockRejectedValueOnce(new Error('the phone was unplugged'));
+  pressed('Connect');
+  await says('Could not restore the stay-awake setting a battle changed: the phone was unplugged');
+  expect(store.phone).toBe(phone);
+
+  pressed('Disconnect');
+  pressed('Connect');
+  await vi.waitFor(() => expect(shell).toHaveBeenCalledTimes(2));
+  expect(shell).toHaveBeenLastCalledWith(['settings', 'put', 'global', 'stay_on_while_plugged_in', '1']);
+  await settled();
+  expect(alerts()).toEqual([]);
+});
+
+/**
+ * The panel of a tab with Connect automatically off while another tab holds the phone, on a clock the test moves. The
+ * turn comes here as it is claimed, whether or not the phone follows.
+ */
+async function heldElsewhere() {
+  const panel = await freshPanel({ automatic: false });
+  const { turn } = panel;
+  const claim = vi.spyOn(turn, 'claim').mockImplementation(() => {
+    Object.assign(turn, { mine: true, elsewhere: null }).emit();
+
+    return Promise.resolve();
+  });
+
+  Object.assign(turn, { mine: false, elsewhere: { name: 'Pixel 8', lent: false, busy: false, unread: null } }).emit();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+
+  return { ...panel, claim };
+}
+
+test('Use here moves the phone from the tab that holds it, even with Connect automatically off', async () => {
+  const { store, pressed, alerts } = await heldElsewhere();
+
+  pressed('Use here');
+  expect(alerts()).toEqual(['Moving the phone to this tab…']);
+
+  await vi.advanceTimersByTimeAsync(0);
+  expect(store.phone?.serial).toBe('MADEUPSERIAL');
+  expect(alerts()).toEqual([]);
+});
+
+test('Use here says the phone did not come in time, and then leaves it to Connect', async () => {
+  const { store, plugged, pressed, alerts } = await heldElsewhere();
+  const [pixel] = plugged.splice(0);
+
+  pressed('Use here');
+  await vi.advanceTimersByTimeAsync(9_999);
+  expect(alerts()).toEqual(['Moving the phone to this tab…']);
+
+  await vi.advanceTimersByTimeAsync(1);
+  expect(alerts()).toEqual(['Could not move the phone to this tab. Press Connect to pick it.']);
+
+  // Letting the demo phone go looks for a real one, which Connect automatically being off now has it leave alone.
+  plugged.push(pixel as (typeof plugged)[0]);
+  await store.hold(phoneOf(DEMO_SERIAL));
+  pressed('Disconnect');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(store.phone).toBeNull();
+});
+
+test('Use here says why the browser would not let this tab have the phone', async () => {
+  const { store, claim, pressed, alerts } = await heldElsewhere();
+
+  claim.mockRejectedValue(new Error('the browser refused the lock'));
+  pressed('Use here');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(alerts()).toEqual(['Could not move the phone to this tab: the browser refused the lock']);
+  expect(store.phone).toBeNull();
+});
 
 /** What goes to the console, kept off the test's own output. */
 function quiet() {
@@ -299,7 +484,7 @@ test.each([
 ])('%s has its say until a phone is held', async (_, connect, said) => {
   mocks.useEffect.mockReset();
 
-  const { bar, pressed, says } = openPanel();
+  const { bar, pressed, alerts, says } = openPanel();
   const links = [...bar.getElementsByTagName('a')].map((link) => [link.textContent, link.getAttribute('href')]);
 
   expect(links).toEqual([['USB debugging', 'https://developer.android.com/studio/debug/dev-options']]);
@@ -309,11 +494,11 @@ test.each([
   await says(said);
 
   autoHeld();
-  expect([...bar.getElementsByTagName('p')].filter((p) => p.getAttribute('role') === 'alert')).toEqual([]);
+  expect(alerts()).toEqual([]);
 });
 
 test('a phone a battle gave back while the chooser was open leaves nothing to check', async () => {
-  const { bar, pressed, says } = openPanel();
+  const { pressed, alerts, says } = openPanel();
   let dismiss = () => {};
   const chooser = new Promise<null>((resolve) => {
     dismiss = () => resolve(null);
@@ -326,28 +511,96 @@ test('a phone a battle gave back while the chooser was open leaves nothing to ch
 
   Object.assign(phoneStore, { phone: { serial: '1', name: 'Pixel 8' } });
   dismiss();
-  await vi.waitFor(() =>
-    expect([...bar.getElementsByTagName('p')].filter((p) => p.getAttribute('role') === 'alert')).toEqual([]),
-  );
+  await vi.waitFor(() => expect(alerts()).toEqual([]));
 });
 
 test('a Forget whose marks could not be looked up deletes nothing and says what to do, a phone held or not', async () => {
   mocks.useEffect.mockReset();
 
   const cleared = vi.spyOn(inventoryStore, 'clear').mockResolvedValue();
-  const { bar, pressed, says } = openPanel();
-  const question = [...bar.getElementsByTagName('dialog')].at(-1) as Element;
+  const { bar, pressed, tick, says } = openPanel();
 
   quiet();
   onTestFinished(() => cleared.mockRestore());
-  Object.assign(question, { close() {} });
-  send(question.getElementsByTagName('input')[0] as Element, { type: 'change', currentTarget: { checked: true } });
+  Object.assign([...bar.getElementsByTagName('dialog')].at(-1) as Element, { close() {} });
+  tick('Take off the marks');
   pressed('Forget');
   await says('Could not forget these Pokémon. Check your connection and try again.');
   expect(cleared).not.toHaveBeenCalled();
 
   autoHeld();
   await says('Could not forget these Pokémon. Check your connection and try again.');
+});
+
+/** The panel over Pokémon whose marks are on the Pokédex, once Forget has asked its question, with what confirms it. */
+function forgetting() {
+  const storage = new FakeStorage();
+
+  vi.stubGlobal('localStorage', storage);
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  vi.stubGlobal('StorageEvent', Event);
+  vi.stubGlobal('dispatchEvent', () => true);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  mocks.loadChunk.mockImplementation((load: () => unknown) => load());
+  inventoryStore.rows = ROWS;
+  markHeld(ROWS);
+
+  const { bar, pressed, ...panel } = openPanel();
+  const question = { showModal: vi.fn(), close: vi.fn() };
+  const offered = [...bar.getElementsByTagName('button')].find(({ textContent }) => textContent === 'Forget');
+
+  Object.assign([...bar.getElementsByTagName('dialog')].at(-1) as Element, question);
+  press(offered as Element);
+  expect(question.showModal).toHaveBeenCalledOnce();
+  expect(inventoryStore.rows).toBe(ROWS);
+
+  const confirm = async () => {
+    const cleared = vi.spyOn(inventoryStore, 'clear');
+
+    onTestFinished(() => cleared.mockRestore());
+
+    // The question's own Forget, the last of the two.
+    pressed('Forget');
+    expect(question.close).toHaveBeenCalledOnce();
+
+    // The marks go after the Pokémon, where they are to go.
+    await vi.waitFor(() => expect(cleared).toHaveBeenCalledOnce());
+    await cleared.mock.results[0]?.value;
+    await settled();
+    expect(inventoryStore.rows).toBeNull();
+  };
+
+  return { ...panel, storage, confirm };
+}
+
+test('Forget deletes the reader’s Pokémon once they confirm it, and leaves the Pokédex its marks', async () => {
+  const { alerts, confirm } = forgetting();
+  const before = loadMarks();
+
+  expect(before).not.toEqual(marksOf());
+  await confirm();
+  expect(loadMarks()).toEqual(before);
+  expect(alerts()).toEqual([]);
+});
+
+test('Forget takes the marks those Pokémon gave off the Pokédex too where asked', async () => {
+  const { tick, alerts, confirm } = forgetting();
+
+  tick('Take off the marks');
+  await confirm();
+  expect(loadMarks()).toEqual(marksOf());
+  expect(alerts()).toEqual([]);
+});
+
+test('Forget says where the browser could not take the marks off', async () => {
+  const { storage, tick, alerts, confirm } = forgetting();
+
+  storage.refusesWrites = true;
+  tick('Take off the marks');
+  await confirm();
+  expect(alerts()).toEqual(['This browser could not take the marks off the Pokédex.']);
 });
 
 test('Forget asks about one Pokémon as one, whether or not its trainer is known', () => {

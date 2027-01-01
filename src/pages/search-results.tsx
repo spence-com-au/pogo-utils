@@ -42,8 +42,6 @@ import { asOf, NoRows } from './unread-export.js';
 import { useInventory } from '../inventory-store.js';
 import { atomsIn } from '../search/atoms.js';
 import { clausesOf } from '../search/clauses.js';
-import { expanded, type Lookup } from '../search/filters.js';
-import { fromFragment, lengthNote } from '../search/query.js';
 import { drawnBy, groupsOf, hasPicture, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import {
   badgesOf,
@@ -57,8 +55,11 @@ import {
   type Fact,
   type OpenMon,
 } from '../search/detail.js';
+import { fromFragment } from '../search/link.js';
 import { resultsOf, shownName, sorted, sortedBy, tellsApart, whyUnchecked, type Figure } from '../search/results.js';
 import type { PictureCard } from '../search/picture.js';
+import { lengthNote } from '../search/query.js';
+import { expanded } from '../search/references.js';
 import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import {
   changedInGroup,
@@ -77,7 +78,7 @@ import {
   type View,
 } from '../search/view.js';
 import { behindPanel, closeOnBackdrop, isRepeated, useDismiss } from '../popover.js';
-import { leafLabel, type Node } from '../search/tree.js';
+import { leafLabel, type Lookup, type Node } from '../search/tree.js';
 import type { Row } from '../inventory/snapshot.mts';
 import { pressAgain } from './search-filters.js';
 import { useHeld } from './search-hooks.js';
@@ -1871,7 +1872,7 @@ export function Results({
         {local && (
           <p class="empty">
             Neither your export nor the game can run all of this search. To run it in the game, take out{' '}
-            {listedNames(clausesOf(searched).localOnly)}.
+            {listedNames(clausesOf(searched, filters).localOnly)}.
             {atomsIn(searched).some(({ name }) => name === 'caught') && ' Age can take the place of the catch date.'}
           </p>
         )}

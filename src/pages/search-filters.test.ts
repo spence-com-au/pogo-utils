@@ -9,7 +9,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { AGAIN } from '../press.js';
 import { allFilters, loadPicked, storeOwnFilters, storePicked, type OwnFilter } from '../search/filters.js';
-import { emptyState } from '../search/query.js';
+import { emptyState } from '../search/link.js';
 import type { View } from '../search/view.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import { emptyTree } from '../search/tree.js';

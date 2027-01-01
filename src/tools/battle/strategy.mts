@@ -17,7 +17,7 @@
  * only its type.
  */
 
-import { type CombatMove, effectiveness, type Form, type GameData } from '../../core/game-master.mts';
+import { type CombatMove, effectiveness, fielded, type Form, type GameData } from '../../core/game-master.mts';
 import type { Stages } from './damage.mts';
 import type { Meta, Moveset } from './meta.mts';
 import type { Card } from './party.mts';
@@ -42,30 +42,6 @@ export type Typing = readonly string[];
 export interface Shown {
   species: string | null;
   types?: Typing | null;
-}
-
-/** `fielded`'s answer for each `GameData`, which is asked every frame. */
-const FIELDED = new WeakMap<GameData, { forms: readonly Form[]; species: readonly string[] }>();
-
-/**
- * Every form a trainer battle can field, and every name the HUD can give one: the game master's forms, and its Megas
- * and Primals beside them as species of their own, as the HUD names them, `Mega Mewtwo Y`.
- */
-export function fielded(data: GameData): { forms: readonly Form[]; species: readonly string[] } {
-  const known = FIELDED.get(data);
-
-  if (known) {
-    return known;
-  }
-
-  const made = {
-    forms: [...data.forms, ...data.megas],
-    species: [...data.species, ...data.megas.map((mega) => mega.species)],
-  };
-
-  FIELDED.set(data, made);
-
-  return made;
 }
 
 /** Whether `move` is a Mega's mega move, which it holds beside its two charged moves rather than as one of them. */

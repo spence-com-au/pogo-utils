@@ -10,41 +10,8 @@
 
 import { unquoted } from './atoms.js';
 import { fits } from './clauses.js';
-import { isReference, lookup, type Lookup } from './filters.js';
-import { emptyTree, group, isGroup, leafLabel, leafText, type Group, type Node } from './tree.js';
-
-/**
- * A node with the groups that say nothing taken out, or null where nothing is left. An empty group goes, a group of one
- * part is that part, and a group joined the way the one holding it is joins its parts into that one, `a & (b & c)`
- * being `a & b & c`. Each is a shape an edit leaves behind — a removal can empty a group or leave it one pill — and a
- * link a stranger wrote can carry any of them.
- */
-function tidy(node: Node): Node | null {
-  if (!isGroup(node)) {
-    return node;
-  }
-
-  const parts = node.parts.flatMap((part) => {
-    const kept = tidy(part);
-
-    if (kept === null) {
-      return [];
-    }
-
-    return isGroup(kept) && kept.junction === node.junction ? kept.parts : [kept];
-  });
-
-  const [only] = parts;
-
-  return only === undefined ? null : parts.length === 1 ? only : { ...node, parts };
-}
-
-/** Any tree as the box lays it out, whether or not it fits a search box. */
-export function laidOut(tree: Node): Group {
-  const kept = tidy(tree);
-
-  return kept === null ? emptyTree() : isGroup(kept) && kept.junction === 'all' ? kept : group('all', [kept]);
-}
+import { isReference } from './references.js';
+import { emptyTree, isGroup, laidOut, leafLabel, leafText, type Group, type Lookup, type Node } from './tree.js';
 
 /**
  * Any tree as the box lays it out, or null where it multiplies out past what a search box takes.
@@ -57,7 +24,7 @@ export function laidOut(tree: Node): Group {
  * A `filter(…)` is measured by the search `filters` holds under its name, as `clausesOf` writes it, so the box refuses
  * a search the filter's search would spread past the cap rather than accepting it and having Copy refuse it.
  */
-export function asLayout(tree: Node, filters: Lookup = lookup()): Group | null {
+export function asLayout(tree: Node, filters: Lookup): Group | null {
   const laid = laidOut(tree);
 
   return fits(laid, filters) ? laid : null;
@@ -68,7 +35,7 @@ export function asLayout(tree: Node, filters: Lookup = lookup()): Group | null {
  * such a query as it reads what was typed, but a hand-made link can arrive like that, and so can a search naming a
  * filter that has been saved with a wider search since.
  */
-export const layoutOf = (tree: Node, filters: Lookup = lookup()): Group => asLayout(tree, filters) ?? emptyTree();
+export const layoutOf = (tree: Node, filters: Lookup): Group => asLayout(tree, filters) ?? emptyTree();
 
 /**
  * A search in the words the box draws it in, for the title of the browser tab: `Shiny and (pikachu or !Lucky)`. A

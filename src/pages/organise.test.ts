@@ -1,19 +1,21 @@
 /**
- * The Organise page over the fixture export: what it asks the reader to do, in what order, what it copies for a group,
- * and what it does with a tick and a changed setting. What the plan holds is `default-strategy.test.ts`'s to test.
+ * The Organise page over the fixture export: what it asks the reader to do, in what order, what it copies for a group
+ * and says of it, and what it does with a tick and a changed setting. What the plan holds is
+ * `default-strategy.test.ts`'s to test, and which searches find a group `searches.test.ts`'s.
  */
 
 import { h, options, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
+import { LOCALE } from '../locale.js';
 import { loadSettings } from '../organise/saved.js';
 import { read as parse } from '../search/parse.js';
 import { judging } from '../search/judge.js';
 import { shownName } from '../search/results.js';
 import type { Judge } from '../search/stand-in.js';
 import { drawn, press, send } from '../testing/drawn.js';
-import { JUDGE, NOW, ROWS } from '../testing/export.js';
+import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../inventory/snapshot.mts';
@@ -40,16 +42,34 @@ vi.mock('../dom.js', async (original) => ({ ...(await original<object>()), ...do
 vi.mock('../organise/meta.js', () => ({ metaOf: () => meta.isMeta }));
 vi.mock('../pokedex/tables.js', () => ({ useTable: () => ({}) }));
 
-// Drawing the page again runs its effects, which listen to a document and a window there are none of here.
-vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
+// The page listens to other tabs in an effect, and no browser stands behind it here to listen with.
+vi.mock('../saved-elsewhere.js', () => ({ onSavedElsewhere: () => () => {} }));
 
 beforeEach(() => {
   installFakeStorage();
-  vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
   vi.stubGlobal('document', { title: '', activeElement: null });
   vi.stubGlobal('navigator', { userAgent: 'Linux', maxTouchPoints: 0 });
+
+  // A search the browser refuses to copy is selected, which is `copy.test.ts`'s to test.
+  vi.stubGlobal('HTMLTextAreaElement', vi.fn());
+  vi.stubGlobal('getSelection', () => null);
+
   vi.clearAllMocks();
 });
+
+/** Presses a button that goes on working after the press, the page drawn and its effects run as it gets on. */
+function pressOn(button: Element) {
+  press(button);
+  options.debounceRendering = (redraw) => redraw();
+  options.requestAnimationFrame = (run) => run();
+}
+
+/** Presses a button that copies, and waits until it has done saying how that went. */
+async function copied(button: Element) {
+  pressOn(button);
+  await vi.advanceTimersByTimeAsync(2000);
+}
 
 /** The page opened over `rows`, or with no export where they are null. */
 function opened(rows: readonly Row[] | null = ROWS) {
@@ -77,6 +97,19 @@ function opened(rows: readonly Row[] | null = ROWS) {
     return section && classed('panel', section).find((one) => classed('what', one)[0]?.textContent === title);
   };
 
+  const status = (panel: Element) => all('p', panel).find((one) => one.getAttribute('role') === 'status')?.textContent;
+  const copies = (panel: Element) => classed('copy', panel).map((one) => one.textContent);
+
+  /** The card of the group to put that tag on, once its searches have been asked for and have landed. */
+  const searched = async (title: string) => {
+    const panel = card('Add tags', title) as Element;
+
+    pressOn(classed('copy', panel)[0] as Element);
+    await vi.waitFor(() => expect(copies(panel)).not.toContain('Copy search'));
+
+    return panel;
+  };
+
   const tick = (panel: Element, checked: boolean) =>
     send(all('input', panel)[0] as Element, { type: 'change', currentTarget: { checked } });
 
@@ -91,7 +124,9 @@ function opened(rows: readonly Row[] | null = ROWS) {
     render(h(Organise, {}), page);
   };
 
-  return { page, all, classed, card, tick, box, later, headings: () => all('h2').map((one) => one.textContent) };
+  const headings = () => all('h2').map((one) => one.textContent);
+
+  return { page, all, classed, card, status, copies, searched, tick, box, later, headings };
 }
 
 test('with no export open the page says what one is for and asks for nothing', () => {
@@ -190,23 +225,18 @@ test('a number to keep is a whole one, or goes back to what it was', () => {
 });
 
 test('Copy search copies a search that finds the group and says where to paste it', async () => {
-  const { card, classed, all } = opened();
+  const { card, classed, status, copies } = opened();
   const shadow = card('Add tags', 'Shadow') as Element;
   const [copy] = classed('copy', shadow) as [Element];
 
   press(copy);
 
   // Pressed again while it works, it starts nothing more.
-  press(copy);
+  pressOn(copy);
 
-  // The search lands after the press, so what it says is drawn as it does.
-  options.debounceRendering = (redraw) => redraw();
-
-  const status = () => all('p', shadow).find((one) => one.getAttribute('role') === 'status')?.textContent;
-
-  await vi.waitFor(() => expect(status()).toBe('Paste it into the search box in the game.'));
+  await vi.waitFor(() => expect(status(shadow)).toBe('Paste it into the search box in the game.'));
   expect(dom.copyWhenReady).toHaveBeenCalledTimes(1);
-  expect(classed('copy', shadow).map((one) => one.textContent)).toEqual(['Copied']);
+  expect(copies(shadow)).toEqual(['Copied']);
 
   // The fixture has fewer than the page lists before Show all, so the card names each one found.
   const { tree } = parse((await dom.copyWhenReady.mock.calls[0]?.[0]) ?? '');
@@ -223,10 +253,13 @@ test('Copy search copies a search that finds the group and says where to paste i
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-const [MAROWAK, VENUSAUR] = ['Marowak', 'Venusaur'].map((species) => ROWS.find((row) => row.species === species)) as [
-  Row,
-  Row,
-];
+const [MAROWAK, VENUSAUR, CHARMANDER, FLABEBE, SYLVEON] = [
+  'Marowak',
+  'Venusaur',
+  'Charmander',
+  'Flabébé',
+  'Sylveon',
+].map((species) => ROWS.find((row) => row.species === species)) as [Row, Row, Row, Row, Row];
 
 /** `row` as another shiny one, at `index` in the export and caught `ms` ago. */
 const shiny = (row: Row, index: number, ms: number, rest: Partial<Row> = {}): Row => ({
@@ -263,9 +296,8 @@ test.each([
   },
 ])('a search is kept while it finds its group, and goes once it $why', async ({ mons, title, before, after }) => {
   const rows = [...ROWS.filter((row) => row !== MAROWAK), ...mons];
-  const { card, classed, all, later } = opened(rows);
+  const { card, classed, status, copies, later } = opened(rows);
   const group = () => card('Add tags', title) as Element;
-  const status = () => all('p', group()).find((one) => one.getAttribute('role') === 'status')?.textContent;
 
   /** The places of what the search last copied finds by the judge the page has. */
   const finds = async () => {
@@ -275,22 +307,21 @@ test.each([
   };
 
   const search = async () => {
-    expect(classed('copy', group()).map((one) => one.textContent)).toEqual(['Copy search']);
-    press(classed('copy', group())[0] as Element);
-    options.debounceRendering = (redraw) => redraw();
-    await vi.waitFor(() => expect(status()).toMatch(/^Paste it into the search box in the game\./));
+    expect(copies(group())).toEqual(['Copy search']);
+    pressOn(classed('copy', group())[0] as Element);
+    await vi.waitFor(() => expect(status(group())).toMatch(/^Paste it into the search box in the game\./));
   };
 
   await search();
   expect(await finds()).toEqual(before);
 
   later(HOUR);
-  expect(status()).toMatch(/^Paste it/);
+  expect(status(group())).toMatch(/^Paste it/);
   expect(await finds()).toEqual(before);
 
   later(DAY);
   expect(await finds()).not.toEqual(after);
-  expect(status()).toBe('');
+  expect(status(group())).toBe('');
 
   await search();
   expect(await finds()).toEqual(after);
@@ -308,4 +339,98 @@ test('a few of a group’s Pokémon are listed until the reader asks for them al
   expect(count).toBeGreaterThan(3);
   press(more);
   expect(all('li', classed('mons', long)[0])).toHaveLength(3);
+});
+
+test('a group of several searches has a button for each, ticked once copied, and lists what none finds', async () => {
+  // Two alike of each of the last two, which no search tells apart, and the first of each is the best of its form.
+  const { classed, status, copies, searched } = opened([
+    shiny(CHARMANDER, 901, 100 * DAY),
+    shiny(FLABEBE, 902, 100 * DAY),
+    shiny(SYLVEON, 903, 100 * DAY),
+    shiny(VENUSAUR, 904, 100 * DAY),
+    shiny(VENUSAUR, 905, 100 * DAY),
+    shiny(MAROWAK, 906, 100 * DAY),
+    shiny(MAROWAK, 907, 100 * DAY),
+  ]);
+
+  const living = await searched('Living Shiny');
+
+  expect(status(living)).toBe('This takes 2 searches. Copy one, use it in the game, then the next.');
+  expect(copies(living)).toEqual(['Copy Charmander (1)', 'Copy Kalos (2)']);
+  expect(living.textContent).toContain('No search finds these alone, so look by hand.');
+  expect(classed('mon-name', classed('searches', living)[0]).map((one) => one.textContent)).toEqual([
+    'Venusaur',
+    'Alolan Marowak',
+  ]);
+
+  const [charmander, kalos] = classed('copy', living) as [Element, Element];
+
+  dom.copyText.mockResolvedValueOnce(false);
+  await copied(charmander);
+  expect(copies(living), 'refused by the browser').toEqual(['Copy Charmander (1)', 'Copy Kalos (2)']);
+  await copied(kalos);
+  expect(copies(living)).toEqual(['Copy Charmander (1)', 'Copy Kalos (2) ✓']);
+});
+
+test('a group that one search finds has the one button, with no tick, and nothing to find by hand', async () => {
+  const { classed, copies, searched } = opened();
+  const shadow = await searched('Shadow');
+
+  await copied(classed('copy', shadow)[0] as Element);
+  expect(copies(shadow)).toEqual(['Copy search']);
+  expect(shadow.textContent).not.toContain('by hand');
+});
+
+test('a search that goes by when each was caught says to use it today, and another says nothing of it', async () => {
+  // The older is the best, and the two are alike but for their age.
+  const { status, searched } = opened([
+    ...ROWS.filter((row) => row !== MAROWAK),
+    shiny(MAROWAK, 901, 40 * DAY),
+    shiny(MAROWAK, 902, 39 * DAY),
+  ]);
+
+  expect(status(await searched('Living Shiny'))).toBe(
+    'Paste it into the search box in the game. Use it today, as it goes by how long ago each was caught.',
+  );
+  expect(status(await searched('Hundo'))).toBe('Paste it into the search box in the game.');
+});
+
+test('a search the browser refuses to copy is in a box to copy by hand, until it is copied', async () => {
+  const { all, classed, searched } = opened();
+
+  dom.copyWhenReady.mockImplementationOnce(async (text) => (await text) === null);
+
+  const shadow = await searched('Shadow');
+  const query = await dom.copyWhenReady.mock.lastCall?.[0];
+
+  expect(query).toBeTypeOf('string');
+  expect(all('textarea', shadow).map((one) => one.getAttribute('value'))).toEqual([query]);
+  expect(shadow.textContent).toContain('Press Ctrl+C.');
+
+  await copied(classed('copy', shadow)[0] as Element);
+  expect(dom.copyText).toHaveBeenLastCalledWith(query);
+  expect(all('textarea', shadow)).toEqual([]);
+});
+
+test('each Pokémon too new to tag is listed with the day it can be, the soonest first', () => {
+  const day = (date: number) => new Date(2026, 11, date).toLocaleDateString(LOCALE, { month: 'short', day: 'numeric' });
+
+  // The first is the best, so the others are to trade.
+  const old = [shiny(VENUSAUR, 901, 900 * DAY), shiny(VENUSAUR, 902, 800 * DAY)];
+  const late = [shiny(VENUSAUR, 903, 10 * DAY, { cp: 903 }), shiny(VENUSAUR, 904, 20 * DAY, { cp: 904 })];
+  const { all } = opened([...old, ...late]);
+  const waiting = all('section').filter((one) => all('h2', one)[0]?.textContent === 'Too new to tag');
+
+  expect(waiting.flatMap((one) => all('li', one)).map((one) => one.textContent)).toEqual([
+    expect.stringMatching(`CP 904 .*From ${day(11)} `),
+    expect.stringMatching(`CP 903 .*From ${day(21)} `),
+  ]);
+  expect(opened(old).headings()).not.toContain('Too new to tag');
+});
+
+test('the Pokémon the site does not know are counted as not checked, where there are any', () => {
+  const unknown = byForm('MysterymonNormal');
+
+  expect(opened([MAROWAK, unknown]).page.textContent).toContain("Not checked: 1 Pokémon the site doesn't know yet.");
+  expect(opened([MAROWAK]).page.textContent).not.toContain('Not checked');
 });

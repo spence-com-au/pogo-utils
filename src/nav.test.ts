@@ -1,4 +1,7 @@
-/** What a press of the open page's own tab adds to the browser's history, where Back is to leave the page. */
+/**
+ * What a press of the open page's own tab does: what it adds to the browser's history, where Back is to leave the page,
+ * and that it tries a page that failed to load again.
+ */
 
 import { h } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -21,9 +24,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The tab of `page` in the bar as it is drawn with that page open. */
-function tabOf(page: Page) {
-  const tabs = [...drawn(h(Nav, { current: page, retry: undefined })).getElementsByTagName('a')];
+/** The tab of `page` in the bar as it is drawn with that page open, and with `retry` where it failed to load. */
+function tabOf(page: Page, retry?: () => void) {
+  const tabs = [...drawn(h(Nav, { current: page, retry })).getElementsByTagName('a')];
   const own = tabs.find((tab) => tab.getAttribute('aria-current') === 'page');
 
   if (own === undefined) {
@@ -74,4 +77,17 @@ test('the tab of Integrations adds an entry at a tool a link opened where none w
 
 test.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('a press with `%s` held is left to the browser', (held) => {
   expect(pressedAt(tabOf('integrations'), 'integrations', '', { [held]: true })).toBeNull();
+});
+
+/** At an address the page is at already, which alone would have the shell load nothing. */
+test.each([
+  ['map', null],
+  ['integrations', '#/integrations'],
+] as const)('a press of the tab of %s tries that page again where it failed to load', (page, address) => {
+  const retry = vi.fn();
+  const tab = tabOf(page, retry);
+
+  expect(retry).not.toHaveBeenCalled();
+  expect(pressedAt(tab, page, '')).toBe(address);
+  expect(retry).toHaveBeenCalledOnce();
 });

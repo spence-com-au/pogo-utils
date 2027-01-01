@@ -9,14 +9,14 @@ import { DATA } from '../testing/game-master.mts';
 import POKEMON from '../pokemon/pokedex.js';
 import { nameOf } from '../pokemon/species.js';
 import type { Row } from '../inventory/snapshot.mts';
-import { layoutOf } from './layout.js';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
-import { compose, builtInTree } from './query.js';
+import { builtInTree } from './references.js';
 import { dexOf } from './species.js';
 import { LEGACY_MOVES, BUILT_IN_FILTERS } from './terms.js';
 import { isGroup, update, type Leaf, type Node, type Path } from './tree.js';
 import { testEveryZone } from '../testing/zones.js';
+import { compose, layoutOf } from '../testing/with-built-ins.js';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
 const PIKACHU = byForm('PikachuNormal');

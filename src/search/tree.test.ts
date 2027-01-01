@@ -8,8 +8,9 @@
 import { expect, test, vi } from 'vitest';
 
 import { all, any, named, no, range, shape, yes } from '../testing/search.js';
+import { fromFragment } from './link.js';
 import { read } from './parse.js';
-import { builtInTree, fromFragment } from './query.js';
+import { builtInTree } from './references.js';
 import { bounded, BUILT_IN_FILTERS, TERMS_BY_ID } from './terms.js';
 import { arranged, emptyTree, isGroup, leafLabel, leafText, update, type Group, type Leaf } from './tree.js';
 

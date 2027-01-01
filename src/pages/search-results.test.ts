@@ -3,15 +3,17 @@
  * each edge, and never none while it has a row, since a grid drawing no card has none to measure itself by. And that
  * measuring what it drew comes to an end, whatever heights its cards have. And that the card at the reader's place in
  * the grid is found again once its rows change, that a press beside an open list goes no further than shutting it, what
- * a second press on a sort's ✕ does and what a step in the detail dialog says to a screen reader. And that a search
- * typed before there are Pokémon to show has its history entry to itself.
+ * a second press on a sort's ✕ does, where a step in the detail dialog goes and what it says to a screen reader. And
+ * that a search typed before there are Pokémon to show has its history entry to itself.
  */
 
+import { Element as XmlElement } from '@xmldom/xmldom';
 import { h, render } from 'preact';
 import { useState } from 'preact/hooks';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
+import { readFragment } from '../router.js';
 import { judging } from '../search/judge.js';
 import type { SortKey } from '../search/view.js';
 import { drawn, press, send } from '../testing/drawn.js';
@@ -551,4 +553,180 @@ test('with no export open, or none that can be read, Search names the button tha
   inventoryStore.folder = { name: 'PGSharp', asks: true };
   expect(said(null)).toContain('Press Refresh in 📱 ');
   expect(said('corrupt')).toContain('Press Refresh in 📱 ');
+});
+
+/**
+ * Opens the detail of the first of three Pokémon, in a window 300 pixels high over one column of cards 250 pixels
+ * apart. What it returns steps through them and closes the detail, answering with the name then open.
+ */
+function detailOpened() {
+  const rows = ['Ace', 'Bea', 'Cid'].map((nickname, index): Row => ({
+    ...byForm('PikachuNormal'),
+    index,
+    id: nickname,
+    nickname,
+  }));
+
+  const view = { group: [], sort: keys('name') };
+  const judge = judging({ rows, data: DATA, now: NOW });
+  const entries: unknown[] = [null];
+  const frames: (() => void)[] = [];
+
+  /** How far down the window the first card is. */
+  let top = 0;
+
+  // What the page asks of an element that is laid out, and xmldom's has not got.
+  const laidOut = {
+    closest: () => null,
+    getBoundingClientRect: () => ({ top, width: 290, height: 250 }),
+    focus(this: Element) {
+      Object.assign(document, { activeElement: this });
+    },
+    querySelectorAll(this: Element) {
+      return [...this.getElementsByTagName('li')];
+    },
+    querySelector(this: Element, selector: string) {
+      const place = /^li\[aria-posinset="(\d+)"\] button$/.exec(selector)?.[1];
+      const card = [...this.getElementsByTagName('li')].find((one) => one.getAttribute('aria-posinset') === place);
+
+      return (selector.startsWith('ul.mons') ? this.getElementsByTagName('ul')[0] : card?.firstChild) ?? null;
+    },
+  };
+
+  Object.assign(XmlElement.prototype, laidOut);
+  onTestFinished(() => Object.keys(laidOut).forEach((name) => Reflect.deleteProperty(XmlElement.prototype, name)));
+
+  vi.stubGlobal('fetch', () => new Promise(() => {}));
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('document', { activeElement: null, querySelector: () => null });
+  vi.stubGlobal('innerHeight', 300);
+  vi.stubGlobal('getComputedStyle', () => ({ rowGap: '0', gridTemplateColumns: '290px' }));
+  vi.stubGlobal('addEventListener', () => {});
+  vi.stubGlobal('requestAnimationFrame', (frame: () => void) => frames.push(frame));
+  vi.stubGlobal('scrollBy', (by: { top: number }) => {
+    top -= by.top;
+  });
+  vi.stubGlobal('history', {
+    get state() {
+      return entries.at(-1);
+    },
+    pushState: (state: unknown) => entries.push(state),
+    replaceState: (state: unknown) => entries.splice(-1, 1, state),
+    back: () => entries.pop(),
+  });
+
+  const results = () =>
+    h(Results, {
+      query: '',
+      tree: all(),
+      filters: new Map(),
+      view,
+      onGroup() {},
+      onSort() {},
+      folded: false,
+      onFold() {},
+      local: false,
+      canCopy: true,
+      onPast() {},
+      rows,
+      data: DATA,
+      judge,
+    });
+
+  const page = drawn(results());
+  const dialog = [...page.getElementsByTagName('dialog')].at(-1) as Element;
+  const cards = () => [...page.getElementsByTagName('li')].map((card) => card.firstChild as Element);
+
+  Object.assign(dialog, {
+    showModal: () => Object.assign(dialog, { open: true }),
+    close() {
+      Object.assign(dialog, { open: false });
+      send(dialog, { type: 'close' });
+    },
+  });
+
+  /** Draws the page again, which has it do what the drawing before left to do, and then what that left to do. */
+  const redraw = () => {
+    render(results(), page);
+    render(results(), page);
+
+    return dialog.getElementsByTagName('h2')[0]?.textContent;
+  };
+
+  // As the shell does for a page it shows, since a step writes only over the entry of the address last read.
+  readFragment();
+  redraw();
+  press(cards()[0] as Element);
+  expect(redraw()).toBe('Ace');
+
+  return {
+    entries,
+
+    /** Presses a button of the detail, by its words or its label. */
+    choose(label: string) {
+      const button = [...dialog.getElementsByTagName('button')].find((one) =>
+        [one.textContent, one.getAttribute('aria-label')].includes(label),
+      );
+
+      press(button as Element);
+
+      return redraw();
+    },
+
+    key(key: string) {
+      send(dialog, { type: 'keydown', key, target: dialog });
+
+      return redraw();
+    },
+
+    /** How far down the window the card at this place is, counting from 1. */
+    topOf: (place: number) => top + 250 * (place - 1),
+
+    /** The place of the card with the focus, once the page has had the few frames it may ask for. */
+    focused() {
+      for (let turn = 0; turn < 4; turn++) {
+        frames.splice(0).forEach((frame) => frame());
+      }
+
+      return cards().indexOf(document.activeElement as Element) + 1;
+    },
+  };
+}
+
+test('the detail steps to the Pokémon beside by its buttons and the arrow keys, and not past either end', () => {
+  const { choose, key } = detailOpened();
+
+  expect(key('ArrowLeft')).toBe('Ace');
+  expect(choose('Next Pokémon')).toBe('Bea');
+  expect(key('ArrowRight')).toBe('Cid');
+  expect(key('ArrowRight')).toBe('Cid');
+  expect(choose('Previous Pokémon')).toBe('Bea');
+  expect(key('ArrowLeft')).toBe('Ace');
+});
+
+test('a step in the detail takes over the history entry of the last Pokémon, which closing it goes back from', () => {
+  const { entries, choose, key } = detailOpened();
+  const holding = (mon: string) => [null, { mon, group: null, opened: true }];
+
+  expect(entries).toEqual(holding('Ace'));
+  choose('Next Pokémon');
+  expect(entries).toEqual(holding('Bea'));
+  key('ArrowRight');
+  expect(entries).toEqual(holding('Cid'));
+  choose('Close');
+  expect(entries).toEqual([null]);
+});
+
+test('a step scrolls the card of its Pokémon into the window, and closing the detail puts the focus on that', () => {
+  const { choose, topOf, focused } = detailOpened();
+
+  choose('Next Pokémon');
+  expect(topOf(2)).toBe(25);
+  choose('Next Pokémon');
+  expect(topOf(3)).toBe(25);
+  choose('Previous Pokémon');
+  expect(topOf(2)).toBe(25);
+
+  expect(choose('Close')).toBeUndefined();
+  expect(focused()).toBe(2);
 });

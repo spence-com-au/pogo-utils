@@ -8,12 +8,12 @@ import { h, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { COLLAPSED_KEY, loadCollapsed, loadOwnFilters, storeCollapsed, storeOwnFilters } from '../search/filters.js';
-import { layoutOf } from '../search/layout.js';
-import { toFragment, emptyState } from '../search/query.js';
+import { emptyState, toFragment } from '../search/link.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
 import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
+import { layoutOf } from '../testing/with-built-ins.js';
 import SearchPage from './search.js';
 
 // The panels below the box want more of a browser than the tree the page is drawn into, so each is only its fold here.

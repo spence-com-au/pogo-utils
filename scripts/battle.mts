@@ -68,10 +68,9 @@
  */
 
 import { said } from '../src/errors.ts';
-import { formIcons, silhouettesFor, typeIcons, type Download } from '../src/tools/battle/assets.mts';
+import { typeIcons } from '../src/tools/battle/assets.mts';
 import { loadMeta } from '../src/tools/battle/meta.mts';
 import { readOptions } from '../src/tools/battle/options.mts';
-import type { Icon } from '../src/tools/battle/party.mts';
 import { partyMemory } from '../src/tools/battle/party-memory.mts';
 import { together } from '../src/tools/battle/node/downloads.mts';
 import { pictures } from '../src/tools/battle/node/kitty.mts';
@@ -92,7 +91,9 @@ import { phoneDebug, setPhoneLog } from '../src/core/phone-log.mts';
 import { Device } from '../src/core/adb.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
 import { CACHE, cachedAs, loadGameData } from '../src/core/node/download.mts';
+import type { Download } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
+import { formIcons, silhouettesFor, type Icon } from '../src/core/silhouettes.mts';
 import { useEngine } from '../src/core/ocr.mts';
 import { MODEL, MODEL_SHA256, tesseractWasm } from '../src/core/ocr-wasm.mts';
 import { refuse, refuseBlankSerial, usageOf } from '../src/core/node/usage.mts';

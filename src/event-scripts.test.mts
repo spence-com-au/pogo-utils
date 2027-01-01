@@ -605,11 +605,11 @@ const place = (...ids: string[]) =>
     ].join('\n'),
   );
 
-/** The repository the validator runs in: the schema it reads from `resources/` and the two event lists. */
-const validated = (gpxContents: string) =>
+/** The repository the validator runs in: the schema it reads from `resources/`, and `local` beside the event feed. */
+const validated = (gpxContents: string, local = [event('local-2999')]) =>
   repository({
     'resources/gpx.xsd': SCHEMA,
-    'data/events.json': json([event('local-2999')]),
+    'data/events.json': json(local),
     'data/events-feed.json': json([event('vended-2999')]),
     'data/Japan.gpx': gpxContents,
   });
@@ -661,6 +661,19 @@ test('validate writes the paths but refuses the event index when a file does not
   expect(stderr).toContain('Refusing to write data/entries-by-event.json from files that do not validate.');
   expect(JSON.parse(read(directory, 'data/gpx-paths.json'))).toEqual(['data/Japan.gpx']);
   expect(existsSync(join(directory, 'data/entries-by-event.json'))).toBe(false);
+});
+
+test('validate refuses a data/events.json with an ID used twice, naming the file and the problem', async () => {
+  // The GPX file is fine, so the list is all there is to refuse.
+  const directory = validated(place('local-2999'), [event('local-2999'), event('local-2999')]);
+
+  const { code, stdout, stderr } = await run(directory, [VALIDATE]);
+
+  expect(code).toBe(1);
+  expect(stderr).toBe(
+    'data/events.json: local-2999: an earlier entry has this eventID, which this one would silently override\n',
+  );
+  expect(stdout).not.toContain('events carry an eventID of their own');
 });
 
 test('validate writes nothing without --write, and exits 0 on files that pass', async () => {

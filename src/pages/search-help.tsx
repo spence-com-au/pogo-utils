@@ -11,9 +11,8 @@
  * dialog cannot promise a copy the page will not make, and `atoms.test.ts` holds every function the game can copy any
  * value of to an example that shows one.
  *
- * The examples are worked out only while the dialog is open. Each one reads the reader's filters and parses what they
- * hold, which is work the page would otherwise repeat on every keystroke for a dialog that is closed nearly all the
- * time.
+ * The examples are worked out only while the dialog is open. Each one is read and written out as Copy would, which is
+ * work the page would otherwise repeat on every keystroke for a dialog that is closed nearly all the time.
  *
  * The examples are text, not buttons. A press that put one in the box would have to either throw away the search
  * already there or join onto it, and a reader can type the few characters an example takes.
@@ -24,11 +23,12 @@ import { Fragment, type RefObject } from 'preact';
 import { closeOnBackdrop } from '../popover.js';
 import { ATOMS } from '../search/atoms.js';
 import { copiesAs } from '../search/query.js';
+import type { Lookup } from '../search/tree.js';
 import { ticked } from '../ticked.js';
 
 /** One function's example, and what Copy writes for it where it writes anything. */
-function Example({ example }: { example: string }) {
-  const game = copiesAs(example);
+function Example({ example, filters }: { example: string; filters: Lookup }) {
+  const game = copiesAs(example, filters);
 
   return (
     <span class="example">
@@ -52,10 +52,14 @@ export function SearchHelp({
   dialogRef,
   open,
   onClose,
+  filters,
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   open: boolean;
   onClose: () => void;
+
+  /** Each filter's search by its name, for an example that is a `filter(…)`. */
+  filters: Lookup;
 }) {
   return (
     <dialog ref={dialogRef} class="modal syntax" aria-labelledby="syntaxLabel" onClose={onClose} {...closeOnBackdrop}>
@@ -199,7 +203,7 @@ export function SearchHelp({
                 <code>{name}(…)</code>
               </dt>
               <dd>
-                {ticked(description)} {open && <Example example={example} />}
+                {ticked(description)} {open && <Example example={example} filters={filters} />}
               </dd>
             </Fragment>
           ))}

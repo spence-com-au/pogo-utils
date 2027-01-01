@@ -19,7 +19,8 @@
 import { expect, test } from 'vitest';
 
 import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
-import { CLAUSES, clausesOf, PILLS, readsAsSpecies } from './clauses.js';
+import { clausesOf, readsAsSpecies } from '../testing/with-built-ins.js';
+import { CLAUSES, PILLS } from './clauses.js';
 import { RANGES_BY_ID } from './terms.js';
 import { arranged, isGroup, leafText, spanned, type Leaf, type Node } from './tree.js';
 

@@ -13,14 +13,12 @@ import { byForm, JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf } from '../testing/search.js';
 import { testEveryZone } from '../testing/zones.js';
+import { clausesOf, copiesAs, current, layoutOf } from '../testing/with-built-ins.js';
 import type { Row } from '../inventory/snapshot.mts';
 import { atomsIn, ATOMS, isAtomName, NATIVE } from './atoms.js';
-import { layoutOf } from './layout.js';
-import { clausesOf } from './clauses.js';
-import { current } from './optimise.js';
+import { emptyState, fromFragment, toFragment } from './link.js';
 import { read } from './parse.js';
-import { FILTER } from './filters.js';
-import { copiesAs, emptyState, fromFragment, toFragment } from './query.js';
+import { FILTER } from './references.js';
 import { arranged, group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 
 /** What the named atom answers of one row for a value as typed. */

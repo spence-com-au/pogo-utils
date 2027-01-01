@@ -44,8 +44,8 @@ import { classesOf, familiesOf, linesOf } from '../src/core/game-master.mts';
 import { vendPictures } from '../src/core/node/backgrounds.mts';
 import { backgroundBlobs, gameMasterVersion, loadGameData } from '../src/core/node/download.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
+import { formIcons, type Silhouettes } from '../src/core/silhouettes.mts';
 import { BACKGROUND_BASE, BACKGROUND_DIR } from '../src/pokemon/pogo-assets.ts';
-import { formIcons, type Silhouettes } from '../src/tools/battle/assets.mts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -94,6 +94,24 @@ for (const [name, species] of Object.entries(classes)) {
   }
 }
 
+// Each picture the game master names, against the blob `pogo_assets` holds it as. The few it names that upstream does
+// not hold have no file to copy, and draw nothing, as they did when a page fetched them from `pogo_assets` itself.
+const wanted = new Map<string, string>();
+
+for (const image of new Set(Object.values(data.backgroundImages))) {
+  const blob = listed.get(`${image}.png`);
+
+  if (blob !== undefined) {
+    wanted.set(image, blob);
+  }
+}
+
+// `vendPictures` removes every picture not wanted, so none wanted is the field renamed or spelt another way rather than
+// every background withdrawn, and publishing that would leave every Search card without its background.
+if (wanted.size === 0) {
+  throw new Error(`no background the game master names is in the listing of ${BACKGROUND_DIR}`);
+}
+
 // Formatted here rather than by a `prettier --write` chained after this in `package.json`, so that running the script
 // on its own cannot leave the tree failing `lint:prettier` — and through Prettier's own config resolution rather than a
 // width written down twice, which is also what keeps the 30,000-line diff of a re-vend readable.
@@ -106,7 +124,7 @@ writeFileSync(GAME_MASTER_VERSION, `${JSON.stringify(version, null, 2)}\n`);
 // `+charmander` finds — which the Search page's Compact folds `+charmander` into `4-6` with: a file the bundle inlines
 // rather than the whole game master for the page to fetch, and written here so a re-vend cannot leave the two apart.
 // In `src/` rather than beside the game master because `data/` is published whole for the pages to fetch, and nothing
-// fetches this. `families.test.ts` holds the two together all the same, as `assets.test.mts` does the silhouettes.
+// fetches this. `families.test.ts` holds the two together all the same, as `silhouettes.test.mts` does the silhouettes.
 const FAMILIES = 'src/pokemon/evolutions.json';
 
 writeFileSync(
@@ -133,24 +151,6 @@ console.error(
     `${Object.keys(data.costumes).length} numbered costumes`,
 );
 
-// Each picture the game master names, against the blob `pogo_assets` holds it as. The few it names that upstream does
-// not hold have no file to copy, and draw nothing, as they did when a page fetched them from `pogo_assets` itself.
-const wanted = new Map<string, string>();
-
-for (const image of new Set(Object.values(data.backgroundImages))) {
-  const blob = listed.get(`${image}.png`);
-
-  if (blob !== undefined) {
-    wanted.set(image, blob);
-  }
-}
-
-// `vendPictures` removes every picture not wanted, so none wanted is the field renamed or spelt another way rather than
-// every background withdrawn, and publishing that would leave every Search card without its background.
-if (wanted.size === 0) {
-  throw new Error(`no background the game master names is in the listing of ${BACKGROUND_DIR}`);
-}
-
 const pictures = await vendPictures(PICTURES, wanted, async (image) => {
   const url = `${BACKGROUND_BASE}${encodeURIComponent(image)}.png`;
 
@@ -163,8 +163,8 @@ console.error(
   `${PICTURES}: ${wanted.size} pictures, ${pictures.fetched.length} downloaded and ${pictures.removed.length} removed`,
 );
 
-// Whether the silhouettes still cover this file's form icons, by `assets.test.mts`'s own check, which needs only the
-// icons' names. `vend-silhouettes.mts` reads the game master from disk, so it outlines the one just written.
+// Whether the silhouettes still cover this file's form icons, by `silhouettes.test.mts`'s own check, which needs only
+// the icons' names. `vend-silhouettes.mts` reads the game master from disk, so it outlines the one just written.
 const silhouettes = JSON.parse(readFileSync(SILHOUETTES, 'utf8')) as Silhouettes;
 const outlined = Object.entries(silhouettes).map(([icon, [species]]) => [icon, species]);
 

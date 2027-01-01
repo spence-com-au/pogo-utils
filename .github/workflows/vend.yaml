@@ -13,8 +13,6 @@ on:
       - 'src/coin-bag/release.ts'
       - 'src/core/fetch-ok.mts'
       - 'src/core/game-master.mts'
-      - 'src/core/layout.mts'
-      - 'src/core/main-menu.mts'
       - 'src/core/node/backgrounds.mts'
       - 'src/core/node/download.mts'
       - 'src/core/node/flags.mts'
@@ -25,6 +23,7 @@ on:
       - 'src/core/ocr.mts'
       - 'src/core/png.mts'
       - 'src/core/pvpoke.mts'
+      - 'src/core/silhouettes.mts'
       - 'src/errors.ts'
       - 'src/event-feed.ts'
       - 'src/event-files.mts'
@@ -43,12 +42,6 @@ on:
       - 'src/pokemon/regions.ts'
       - 'src/pokemon/species.ts'
       - 'src/release.ts'
-      - 'src/tools/battle/assets.mts'
-      - 'src/tools/battle/menus.mts'
-      - 'src/tools/battle/meta.mts'
-      - 'src/tools/battle/party.mts'
-      - 'src/tools/battle/recognise.mts'
-      - 'src/tools/battle/strategy.mts'
 
   # Hourly, though GitHub runs hours behind and folds the slots it missed into one late run, so the gap between runs
   # follows that lag rather than this cron (#1330). Hourly still gets the most runs whenever the lag is short.
