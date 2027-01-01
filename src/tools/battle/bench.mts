@@ -77,10 +77,11 @@ interface Bank {
 }
 
 /**
- * A switch of ours decided on: where its bench card is, whether it is to draw a shield, and the slot out as it was
- * decided, `from`, which the card's place is reckoned from.
+ * A switch of ours decided on: where its bench card is, whether it is to draw a shield, the slot out as it was decided,
+ * `from`, which the card's place is reckoned from, and, for one made ahead of a charged move of the opponent's, the
+ * energy that move costs.
  */
-export type Chosen = Switch & { at: Point; strip: boolean; from: number };
+export type Chosen = Switch & { at: Point; strip: boolean; from: number; cost?: number };
 
 /**
  * A switch of ours tapped, as `judge` finds it: `early` where the read began too soon after the tap to tell, the next
@@ -525,11 +526,13 @@ export class Bench {
       now >= this.#calmAt
     ) {
       const chosen = resisterOf(data, party, slot, us, fainted, them, field.seen, meta);
-      const due = chosen && affordable >= chosen.cost;
 
-      this.#chosen = due
-        ? benched({ ...chosen, why: `${chosen.move} affordable after one more ${estimate.fast}; ${chosen.why}` }, false)
-        : undefined;
+      if (chosen && affordable >= chosen.cost) {
+        const why = `${chosen.move} affordable after one more ${estimate.fast}; ${chosen.why}`;
+        const card = benched({ ...chosen, why }, false);
+
+        this.#chosen = card && { ...card, cost: chosen.cost };
+      }
     }
 
     // Ours with its attack or defense dropped, by its own throw once it has played or by the opponent's that the
@@ -555,9 +558,15 @@ export class Bench {
 
     // A switch decided on while the opponent's newcomer flies in is tapped once it has, nothing thrown meanwhile: the
     // energy lit is the switch's to bank. Given up where a lit move comes to finish the newcomer, or ours comes to be
-    // doomed, meanwhile, which none of the switches is decided on; doomed, it is told as staying in.
-    if (this.#chosen && now < this.#landing && (finish || doomed)) {
+    // doomed, meanwhile, which none of the switches is decided on; doomed, it is told as staying in. Once it has, the
+    // switch still waits out `Player`'s pause before the tap, a fast move landing in it lighting a move to finish with.
+    if (this.#chosen && (finish || (doomed && now < this.#landing))) {
       this.#chosen = doomed ? stay(this.#chosen) : undefined;
+    }
+
+    // Nor is there anything left to switch ahead of once the charged move feared has been thrown, during that pause.
+    if (this.#chosen?.cost !== undefined && affordable !== undefined && affordable < this.#chosen.cost) {
+      this.#chosen = undefined;
     }
   }
 

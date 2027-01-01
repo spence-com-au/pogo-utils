@@ -857,6 +857,18 @@ test('taps the bench card it is told to in place of a swipe or a lit move, but n
   expect(player.next('playing', 2000, { bench }), 'a charged move under way').toEqual({ kind: 'wait' });
 });
 
+test('swipes nothing for 0.3s before a bench tap, and throws nothing lit meanwhile', () => {
+  const player = new Player(SIZE);
+  const bench = place(BENCH[0], BENCH_ANCHOR, SIZE);
+  const swipe = player.next('battle', 0);
+  const ends = swipe.kind === 'swipe' ? swipe.ms : NaN;
+
+  expect(player.next('battle', ends + 10, { bench })).toEqual({ kind: 'wait' });
+  expect(player.next('charged', ends + 200, { ready: [CENTRE], bench })).toEqual({ kind: 'wait' });
+  expect(player.next('charged', ends + 299, { ready: [CENTRE], bench })).toEqual({ kind: 'wait' });
+  expect(player.next('charged', ends + 300, { ready: [CENTRE], bench })).toMatchObject({ what: 'bench' });
+});
+
 test('leaves a declined shield prompt to run out, and does not swipe at it', () => {
   const player = new Player(SIZE);
   const actions = Array.from({ length: 20 }, (_, i) => player.next('shield', i * 33, { shield: false }));

@@ -98,7 +98,7 @@ test.each([
     const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...ALL_BALLS);
     const mamoswine = painted(red, [224, 161, 238], ...held);
     const bench = place(BENCH[0] ?? [0, 0], BENCH_ANCHOR, mamoswine);
-    const { phone, clock, taps } = scripted(
+    const { phone, clock, taps, strokes, visits } = scripted(
       {
         ...battleAndBack(),
         party: { frame: fixture('menu-party-full'), tap: { at: [0.5, 0.87], to: 'loading' } },
@@ -121,8 +121,54 @@ test.each([
     expect(taps).toContain(spentAfter === undefined ? 'mamoswine' : 'spent');
     expect(report.events.filter((line) => line.startsWith('own: staying'))).toEqual(stayed);
     expect(report.events.filter((line) => line.startsWith('own: switching'))).toEqual(switched);
+
+    // The game ignores a bench tap too soon after a swipe of ours, which each take their 80ms and 30ms in the sending.
+    if (switched.length > 0) {
+      const tapped = (visits.find(({ scene }) => scene === 'won')?.at ?? NaN) - 30;
+
+      expect(tapped - (strokes.filter(({ at }) => at < tapped).at(-1)?.at ?? NaN)).toBeGreaterThanOrEqual(380);
+    }
   },
 );
+
+/**
+ * Giratina is to switch to Umbreon, as above with our shields held, and Mamoswine faints to a fast move still landing
+ * as the swipes stop for the tap: a Poké Ball of its goes grey, Shadow Sneak lit for 300ms more as its button fades
+ * out, and the switch, decided on against it, is given up.
+ */
+test('gives up a switch where the opponent faints before its tap', async () => {
+  const icons = withSpecies({ Zeraora: 'Umbreon', Gyarados: 'Giratina' });
+  const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...ALL_BALLS);
+  const mamoswine = painted(red, [224, 161, 238], ...HELD);
+  const fainted = painted(mamoswine, [105, 65, 68], THEIR_BALLS[0] ?? []);
+  const bench = place(BENCH[0] ?? [0, 0], BENCH_ANCHOR, mamoswine);
+  const { phone, clock, strokes, visits } = scripted(
+    {
+      ...battleAndBack(),
+      party: { frame: fixture('menu-party-full'), tap: { at: [0.5, 0.87], to: 'loading' } },
+      loading: { frame: fixture('other-vs-fade'), lasts: { ms: 4000, to: 'glaceon' } },
+      glaceon: { frame: fixture('battle-latias'), swipes: { count: 10, to: 'coming' } },
+      coming: { frame: fixture('other-vs-fade'), lasts: { ms: 3200, to: 'mamoswine' } },
+      mamoswine: { frame: mamoswine, tap: { at: bench, to: 'switched' }, lasts: { ms: 2250, to: 'fainted' } },
+      fainted: { frame: fainted, tap: { at: bench, to: 'switched' }, lasts: { ms: 300, to: 'picking' } },
+      picking: {
+        frame: painted(fainted, [107, 105, 112], [140 / 360, 635 / 360, 220 / 360, 676 / 360]),
+        tap: { at: bench, to: 'switched' },
+        lasts: { ms: 2000, to: 'won' },
+      },
+      switched: { frame: mamoswine, lasts: { ms: 1500, to: 'won' } },
+    },
+    'party',
+  );
+
+  await play(phone, { mode: ULTRA, icons, count: 1 }, clock);
+
+  const faintedAt = visits.find(({ scene }) => scene === 'fainted')?.at ?? NaN;
+  const last = strokes.filter(({ at }) => at < faintedAt).at(-1)?.at ?? NaN;
+
+  expect(faintedAt - last, 'the swipes stopped for the tap').toBeGreaterThan(150);
+  expect(visits.map(({ scene }) => scene)).not.toContain('switched');
+});
 
 /**
  * Giratina switches to Umbreon to bank Shadow Sneak, as above with our shields held, and the tap is dropped: from the

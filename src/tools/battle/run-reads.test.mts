@@ -938,7 +938,7 @@ test.each([
       glaceon: { frame: fixture('battle-latias'), swipes: { count: 10, to: 'golem' } },
       golem: { frame: fixture('battle-gengar-label-short'), tap: { at: bench, to: 'entei' } },
       entei: { frame: fixture('battle-night'), lasts: { ms: entei, to: 'back' } },
-      back: { frame: fixture('battle-latias'), lasts: { ms: 8000, to: 'won' } },
+      back: { frame: fixture('battle-latias'), lasts: { ms: 9000, to: 'won' } },
     },
     'party',
   );

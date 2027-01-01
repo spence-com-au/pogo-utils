@@ -78,10 +78,11 @@ const FLASH_MS = 600;
 const PRESSED_MS = 200;
 
 /**
- * How long after one of the opponent's Poké Balls goes grey no charged move of ours is thrown, in milliseconds: its
- * faint hides our buttons while it picks its next, and a button tapped as it fades out is a throw that never plays.
- * Live, Metagross's went grey on a frame with Outrage still lit, the next 51ms later showing none, and Outrage tapped
- * on it was told as thrown 3.5s into the pick. Through the rest of the pick nothing is lit to throw.
+ * How long after one of the opponent's Poké Balls goes grey no charged move of ours is thrown, nor a switch of ours
+ * decided on, in milliseconds: its faint hides our buttons while it picks its next, and a button tapped as it fades out
+ * is a throw that never plays. Live, Metagross's went grey on a frame with Outrage still lit, the next 51ms later
+ * showing none, and Outrage tapped on it was told as thrown 3.5s into the pick. Through the rest of the pick nothing is
+ * lit to throw.
  */
 const FADING_MS = 500;
 
@@ -687,6 +688,8 @@ export async function run(
 
       // The battle as this frame shows it, which our switches are decided by. A move is to be thrown now where one is
       // lit to throw and no hold keeps it.
+      const fading = clock.now() - battle.theirFaintAt < FADING_MS;
+
       const field: Field = {
         now: clock.now(),
         party,
@@ -695,7 +698,7 @@ export async function run(
         hp: health,
         shields: { ours: battle.ourShields, theirs: battle.theirShields },
         stages: battle.stages,
-        fighting,
+        fighting: fighting && !fading,
         anchored: battle.anchored,
         screen: frame,
         slot: out.slot,
@@ -719,7 +722,6 @@ export async function run(
       battle.bench.decide(field);
 
       const flying = battle.bench.flying(clock.now());
-      const fading = clock.now() - battle.theirFaintAt < FADING_MS;
       const card = battle.prompt?.card;
 
       const bubbles =

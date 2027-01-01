@@ -100,7 +100,10 @@ test('leaves a newcomer sent in after a faint unanswered', () => {
   expect(bench.chosen).toBe(undefined);
 });
 
-test('gives up a switch decided on while the newcomer flies in, where a lit move comes to finish it', () => {
+test.each([
+  ['the newcomer flies in', 1_000],
+  ['the tap waits for our swipes to stop', 2_100],
+])('gives up a switch decided on, where a lit move comes to finish the newcomer while %s', (_, now) => {
   const { bench } = benchOf();
   const field = fieldOf(['Tyranitar', 'Kyogre', 'Giratina'], 0);
 
@@ -108,7 +111,25 @@ test('gives up a switch decided on while the newcomer flies in, where a lit move
   bench.decide({ ...field, now: 500 });
   expect(bench.chosen?.slot).toBe(1);
 
-  bench.decide({ ...field, now: 1_000, finish: true });
+  bench.decide({ ...field, now, finish: true });
+  expect(bench.chosen).toBe(undefined);
+});
+
+// Charizard's Blast Burn costs 50, named by its banner, and Azumarill resists it.
+test('gives up a switch ahead of a charged move, where it is thrown before the tap', () => {
+  const { bench } = benchOf();
+  const field = fieldOf(['Venusaur', 'Azumarill', 'Giratina'], 0, {
+    facing: { own: { species: 'Venusaur', cp: 2400 }, opponent: { species: 'Charizard', cp: 2480 }, cap: 2500 },
+    anchored: true,
+    seen: new Set(['Blast Burn']),
+    estimate: { energy: 48, fast: 'Fire Spin', gain: 10 },
+    affordable: 58,
+  });
+
+  bench.decide({ ...field, now: 3_000 });
+  expect(bench.chosen?.slot).toBe(1);
+
+  bench.decide({ ...field, now: 13_000, affordable: 8 });
   expect(bench.chosen).toBe(undefined);
 });
 

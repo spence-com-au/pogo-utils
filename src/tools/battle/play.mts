@@ -399,6 +399,14 @@ const HOLD_MS = 700;
  */
 const FIGHT_MS = 300;
 
+/**
+ * How long nothing is swiped before a bench card is tapped, in milliseconds: the game ignores a tap too soon after a
+ * swipe, whatever follows it. Of 61 switches forced in practice battles on the Pixel 11 Pro XL, it took 1 of 28 tapped
+ * within 0.03s of our last swipe's end, 7 of 9 from 0.07s to 0.23s after it and all 24 from 0.32s on, a fast move of
+ * ours still playing under at least 7 of those.
+ */
+const QUIET_MS = 300;
+
 export class Player {
   readonly #taps: { shield: Point; switch: Point };
   readonly #screen: Size;
@@ -406,6 +414,9 @@ export class Player {
   #streak = 0;
   #minigame = false;
   #swipes = 0;
+
+  /** When the last swipe through the fight began, which `QUIET_MS` counts from the end of. */
+  #sweptAt = -Infinity;
 
   /**
    * The last tap, and after a charged move's the last frame since that showed a button lit, which the throw's lead-in
@@ -532,7 +543,7 @@ export class Player {
 
     // Before a lit move is thrown: the switch is made to keep that energy on the bench.
     if (bench && !this.#minigame && (frameKind === 'battle' || frameKind === 'charged')) {
-      return { kind: 'tap', at: bench, what: 'bench' };
+      return now - this.#sweptAt < SWIPE_MS + QUIET_MS ? { kind: 'wait' } : { kind: 'tap', at: bench, what: 'bench' };
     }
 
     if (frameKind === 'battle' || frameKind === 'playing' || (frameKind === 'charged' && throwable.length === 0)) {
@@ -609,6 +620,8 @@ export class Player {
 
       const swipes = this.#minigame ? MINIGAME : FIGHT;
       const swipe = swipes[this.#swipes++ % swipes.length];
+
+      this.#sweptAt = now;
 
       return swipe ? { kind: 'swipe', from: swipe[0], to: swipe[1], ms: SWIPE_MS } : { kind: 'wait' };
     }
