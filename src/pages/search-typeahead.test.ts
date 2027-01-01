@@ -1,11 +1,12 @@
 /**
  * When the Search box turns back into pills after a press leaves it: once the press has clicked, so the taller box
  * does not move the button out from under it, and once another has had time to follow it where it was on a button the
- * box would move. And when text typed in it is read, which waits for a press on Group as well. Played on a bare
- * `EventTarget`, each event sent in the task a browser sends it in.
+ * box would move. When text typed in it is read, which waits for a press on Group as well. And what the keys that
+ * finish a search do. Presses are played on a bare `EventTarget`, each event sent in the task a browser sends it in.
  */
 
 import { h, options, render } from 'preact';
+import { useState } from 'preact/hooks';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { AGAIN } from '../press.js';
@@ -346,19 +347,21 @@ test('the box scrolls to the end of a paste that goes in after a waiting joiner,
   }
 });
 
+/** What the box holds the reader's text in, with nothing in it yet. */
+const emptyField = () => ({ value: '', selectionStart: 0, selectionEnd: 0, focus() {}, setSelectionRange() {} });
+
+/** Types `text` in the box in place of what it holds, which leaves the caret after it. */
+async function typeIn(box: ReturnType<typeof useTypeahead>, text: string) {
+  Object.assign(box.inputRef.current ?? {}, { value: text, selectionStart: text.length, selectionEnd: text.length });
+  box.onInput({} as InputEvent);
+  await nextTask();
+}
+
 /**
  * Puts up a box whose names have yet to load. What it returns types a text in the box, takes the steps a reader does
  * next, and answers with the list and the line under it just before the names load and just after.
  */
 function beforeNames() {
-  const field = {
-    value: '',
-    selectionStart: 0,
-    selectionEnd: 0,
-    focus() {},
-    setSelectionRange() {},
-  } as unknown as HTMLInputElement;
-
   let box = {} as ReturnType<typeof useTypeahead>;
 
   vi.stubGlobal('document', { addEventListener() {}, getElementById: () => null, execCommand() {} });
@@ -374,13 +377,11 @@ function beforeNames() {
   const listed = () => ({ rows: box.offered.map(({ label }) => label), active: box.active, footer: box.footer });
 
   options.debounceRendering = queueMicrotask;
-  box.inputRef.current = field;
+  box.inputRef.current = emptyField() as unknown as HTMLInputElement;
 
   return async (text: string, ...steps: ((now: typeof box) => void)[]) => {
     render(h(Box, { owned: {} }), root);
-    Object.assign(field, { value: text, selectionStart: text.length, selectionEnd: text.length });
-    box.onInput({} as InputEvent);
-    await nextTask();
+    await typeIn(box, text);
 
     for (const step of steps) {
       step(box);
@@ -524,4 +525,127 @@ test('text typed is not read while a press is down on Group or the sort, which t
   send('pointerup');
   vi.advanceTimersByTime(10_000);
   expect(setTree).toHaveBeenCalledOnce();
+});
+
+/**
+ * Puts up a box being typed in. What it returns types a text in it, presses a key there and answers with its list. What
+ * is read from the box goes in `seen`, and so does the box being left and the focus landing on *Type to add*.
+ */
+function keyed() {
+  const owned = {};
+  let box = {} as ReturnType<typeof useTypeahead>;
+
+  const field = {
+    ...emptyField(),
+    blur() {
+      seen.push('left');
+      box.stopTyping({ relatedTarget: null } as FocusEvent);
+    },
+  };
+
+  vi.stubGlobal('Element', EventTarget);
+  vi.stubGlobal('document', { addEventListener() {}, getElementById: () => null, execCommand() {} });
+  onTestFinished(() => void vi.unstubAllGlobals());
+
+  drawn(
+    h(() => {
+      const [editing, setEditing] = useState(true);
+
+      box = useTypeahead({
+        editing,
+        setEditing,
+        setTree: (tree: Node) => seen.push(`read ${arranged(tree)}`),
+        dropTyped() {},
+        known: new Map(),
+        named: [],
+        rows: null,
+        owned,
+      } as unknown as TypeaheadInputs);
+
+      return null;
+    }, {}),
+  );
+
+  options.debounceRendering = queueMicrotask;
+  box.inputRef.current = field as unknown as HTMLInputElement;
+  box.addRef.current = { focus: () => seen.push('Type to add') } as unknown as HTMLButtonElement;
+
+  /** The text in the box, the rows offered and the one the keyboard is on. */
+  const listed = () => ({ text: box.raw, rows: box.offered.map(({ label }) => label), on: box.activeRow?.label });
+
+  return {
+    async type(text: string) {
+      await typeIn(box, text);
+
+      return listed();
+    },
+
+    async press(key: string, shiftKey = false) {
+      let leaves = key === 'Tab';
+
+      const preventDefault = () => {
+        leaves = false;
+      };
+
+      box.onKeyDown({ key, shiftKey, preventDefault } as KeyboardEvent);
+
+      // The browser moves the focus for a Tab that is left to it.
+      if (leaves) {
+        field.blur();
+      }
+
+      await nextTask();
+
+      return listed();
+    },
+  };
+}
+
+test('Enter takes the row the keyboard is on, and with none leaves the box for Type to add', async () => {
+  const { type, press } = keyed();
+
+  expect(await type('shin')).toMatchObject({ rows: ['Shiny', 'Shinx', 'Shinx (family)'], on: undefined });
+  expect(await press('ArrowDown')).toMatchObject({ on: 'Shiny' });
+  expect(await press('Enter')).toEqual({ text: 'shiny', rows: [], on: undefined });
+  expect(seen).toEqual([]);
+
+  expect(await type('shiny & xx')).toMatchObject({ rows: ['XXS', 'XXL'], on: undefined });
+  expect(await press('Enter')).toEqual({ text: 'shiny & xx', rows: [], on: undefined });
+  expect(seen).toEqual(['left', 'read shiny & xx', 'Type to add']);
+});
+
+test('Escape goes back from a kind to the kinds, then shuts the list, then leaves the box for Type to add', async () => {
+  const { type, press } = keyed();
+  const kinds = browse('').map(({ label }) => label);
+
+  await type('region');
+  expect(await press('ArrowDown')).toMatchObject({ on: 'Region' });
+  expect(await press('Enter')).toMatchObject({ on: 'Kanto' });
+
+  expect(await press('Escape')).toEqual({ text: 'region', rows: kinds, on: 'Region' });
+  expect(await press('Escape')).toEqual({ text: 'region', rows: [], on: undefined });
+  expect(seen).toEqual([]);
+
+  await press('Escape');
+  expect(seen).toEqual(['left', 'read region', 'Type to add']);
+});
+
+test('Tab moves down the rows and Shift+Tab up, and past either end the text is read before the box is left', async () => {
+  for (const back of [false, true]) {
+    const { type, press } = keyed();
+
+    await type('xx');
+    expect(await press('Tab')).toMatchObject({ on: 'XXS' });
+    expect(await press('Tab')).toMatchObject({ on: 'XXL' });
+
+    if (back) {
+      expect(await press('Tab', true)).toMatchObject({ on: 'XXS' });
+      expect(await press('Tab', true)).toMatchObject({ rows: ['XXS', 'XXL'], on: undefined });
+    }
+
+    expect(seen).toEqual([]);
+
+    await press('Tab', back);
+    expect(seen.splice(0)).toEqual(['read xx', 'left']);
+  }
 });
