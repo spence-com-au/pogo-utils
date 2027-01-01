@@ -415,7 +415,7 @@ export function judging({ rows, data, now }: Collection) {
   // Whether a move in one of these slots is one no TM teaches the Pokémon's form, which is what `@special` asks:
   // Niantic's help gives "a Mewtwo with Shadowball or a Purified Pokémon with Return", and the community phrase list
   // Elite TM moves, legacy moves, Frustration and Return. A move missing from the form's pool altogether is one no TM
-  // teaches it, as a Pikachu's Grass Knot is.
+  // teaches, as a Pikachu's Grass Knot is.
   //
   // Every move no TM teaches is special, however the Pokémon came by it, which takes in Rayquaza's Dragon Ascent and
   // what a change of form hands over. Checked in the game on 2026-12-11 (#1338): `@special&rayquaza` found both
