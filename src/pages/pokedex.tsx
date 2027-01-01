@@ -55,7 +55,6 @@ import { toHash, writeQuery, writeTitle } from '../router.js';
 import { useInventory } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
 import { MayDelete } from '../may-delete.js';
-import { openPhonePanel } from '../phone.js';
 import { closeOnBackdrop, isRepeated } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { Sprite } from '../sprite.js';
@@ -68,8 +67,11 @@ import { UnreadExport } from './unread-export.js';
 /** The whole dex, as the header names it and the region list draws it: under Pikachu, Eevee and Mew, as in the game. */
 const ALL_REGIONS = { name: 'All regions', starters: [25, 133, 151] } as const;
 
-/** The hunts nothing is missing in, as one choice: `No shiny or XXL is missing`. */
+/** Names hunts as one choice: `No shiny or XXL is missing`. */
 const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
+
+/** The tabs whose tiles can be marked, as one choice: `Shiny, XXL, XXS or 100%`. */
+const HUNT_TABS = EITHER.format(MODES.filter(({ id }) => id !== 'pokemon').map(({ label }) => label));
 
 /** What the page says where a press changed no mark, by what `toggleMark` answered. */
 const REFUSALS = {
@@ -117,14 +119,17 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const lastOpen = useRef<number | null>(null);
 
   /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
-  const { rows, madeUp, status, restoring, unread } = useInventory();
+  const { rows, madeUp, unread } = useInventory();
 
   /** What is marked as registered, and why the press the reader has yet to move on from changed nothing, if it did. */
   const [marks, setMarks] = useState(loadMarks);
   const [exportMarks, setExportMarks] = useState(loadExportMarks);
   const [refusal, setRefusal] = useState('');
 
-  /** Whether pressing a tile marks it, which only a hunt's grid can do: the plain dex is every species in the game. */
+  /**
+   * Whether Edit is on, and whether pressing a tile marks it, which only a hunt's grid can do: the plain dex is every
+   * species in the game. Edit stays on over the plain dex, where the page says which tabs it is for.
+   */
   const [markingOn, setMarkingOn] = useState(false);
   const marking = markingOn && state.mode !== 'pokemon';
 
@@ -169,12 +174,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   /** Those of them that a tile opens and the dialog's arrows step through, which a species not in the game is not. */
   const openable = visible.filter((entry) => entry.released);
 
-  /**
-   * The dex numbers the reader owns one of that fits the mode, and how many of the filtered grid are among them — null
-   * until a read lands.
-   */
+  /** The dex numbers the reader owns one of that fits the mode. */
   const ownedDex = rows !== null ? ownedSpecies(rows, state.mode) : new Set<number>();
-  const mineHeld = rows !== null ? visible.filter((entry) => ownedDex.has(entry.dex)).length : null;
 
   const open = state.open === null ? null : (ENTRIES.find((entry) => entry.dex === state.open) ?? null);
 
@@ -402,28 +403,14 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        * every tile.
        */}
       <nav ref={barRef} class="dexbar" aria-label="Pokédex">
-        {state.mode !== 'pokemon' && (
-          <div class="marking" onKeyDown={pressOnce}>
-            <p role="status">
-              {refusal ||
-                (marking &&
-                  `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}`)}
-            </p>
-            <button
-              type="button"
-              class={marking ? 'ghost done' : 'ghost'}
-              onClick={(event) => {
-                // The second press of a double one would turn marking back to what it was.
-                if (!isRepeated(event)) {
-                  lastMarked.current = null;
-                  setMarkingOn(!marking);
-                }
-              }}
-            >
-              {marking ? 'Done' : 'Mark what you have'}
-            </button>
-          </div>
-        )}
+        {/* What a press on a tile does while Edit is on, or why the last one changed nothing. */}
+        <p class="marking" role="status">
+          {refusal ||
+            (markingOn &&
+              (marking
+                ? `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}`
+                : `Pick ${HUNT_TABS} to edit.`))}
+        </p>
         <div ref={modesRef} class="modes" role="group" aria-label="Mode" onKeyUp={showTabbedTo}>
           {MODES.map(({ id, label }) => (
             <button
@@ -466,25 +453,26 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </svg>
             {searching && <span class="dot" />}
           </button>
-          {/*
-           * Read in the phone panel, which this opens. The tag counts what the grid shows of it once it is read, and
-           * says when a read is under way, as until then no tile has a tick.
-           */}
-          <button type="button" class="round mine" onClick={(event) => openPhonePanel(event.currentTarget)}>
+          <button
+            type="button"
+            class={markingOn ? 'round edit done' : 'round edit'}
+            onKeyDown={pressOnce}
+            onClick={(event) => {
+              // The second press of a double one would turn marking back to what it was.
+              if (!isRepeated(event)) {
+                lastMarked.current = null;
+                setMarkingOn(!markingOn);
+              }
+            }}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-            <span class="tag">
-              {mineHeld !== null ? (
-                `${madeUp ? 'Demo' : 'Yours'} ${mineHeld.toLocaleString(LOCALE)}`
-              ) : restoring || status.state === 'reading' ? (
-                <>
-                  <span class="sr">Yours: </span>Reading…
-                </>
+              {markingOn ? (
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
               ) : (
-                'Yours'
+                <path d="M5 19l1-4.5L16 4.5l3.5 3.5L9.5 18z" stroke-linejoin="round" />
               )}
-            </span>
+            </svg>
+            <span class="tag">{markingOn ? 'Done' : 'Edit'}</span>
           </button>
           {searching && (
             <button
@@ -531,7 +519,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
         {rows === null && unread !== null && (
           <div class="unread">
-            <UnreadExport button="ghost" focus=".dexbar .mine" />
+            <UnreadExport button="ghost" focus=".dexbar .edit" />
           </div>
         )}
 

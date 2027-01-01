@@ -528,25 +528,6 @@ test('a grid with nothing on it says that nothing is missing where all it could 
   expect(said('q=zzz&f=hunt-xxl')).toBe('No species match zzz · Missing XXL.');
 });
 
-test('the button for the reader’s own Pokémon says that they are being read until it can count them', () => {
-  const restoring = vi.spyOn(inventoryStore, 'restoring', 'get').mockReturnValue(true);
-  const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => name?.startsWith('Yours'));
-
-  onTestFinished(() => {
-    restoring.mockRestore();
-    inventoryStore.status = { state: 'idle' };
-  });
-
-  expect(says()).toBe('Yours: Reading…');
-
-  restoring.mockReturnValue(false);
-  inventoryStore.status = { state: 'reading' };
-  expect(says()).toBe('Yours: Reading…');
-
-  inventoryStore.status = { state: 'idle' };
-  expect(says()).toBe('Yours');
-});
-
 test('a kept export that could not be read back is said over the grid, with a way to try again', () => {
   const restoring = vi.spyOn(inventoryStore, 'restoring', 'get').mockReturnValue(false);
   const retry = vi.spyOn(inventoryStore, 'retry').mockResolvedValue();
@@ -587,22 +568,6 @@ test('a kept export that could not be read back is said over the grid, with a wa
   // Pokémon read since are the ones on show, whatever became of the kept ones.
   inventoryStore.rows = ROWS;
   expect(over().says).toBeUndefined();
-});
-
-test('the button for the reader’s own Pokémon counts the demo phone’s as the demo’s', () => {
-  const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(false);
-  const says = () => buttons(drawn(h(PokedexPage, { query: '' }))).find((name) => / \d+$/.test(name ?? ''));
-
-  onTestFinished(() => {
-    madeUp.mockRestore();
-    inventoryStore.rows = null;
-  });
-
-  inventoryStore.rows = ROWS;
-  expect(says()).toMatch(/^Yours \d+$/);
-
-  madeUp.mockReturnValue(true);
-  expect(says()).toMatch(/^Demo \d+$/);
 });
 
 /** The page for `query`: its tiles by number, those on the grid with a star after the marked ones, and its buttons. */
@@ -785,11 +750,28 @@ test('an entry that closes leaves its title in the history, and the grid beneath
 test('a tile is a button while marking', () => {
   const { tile, button } = grid('m=xxl');
 
-  press(button('Mark what you have'));
+  press(button('Edit'));
   expect(tile('0001').tagName).toBe('button');
 
   press(tile('0001'), 1, { ctrlKey: true });
   expect(marked()).toEqual(['1']);
+});
+
+test('Edit on the Pokémon tab, where there is nothing to mark, says which tabs there is on', () => {
+  const { tile, button, status } = grid('');
+
+  expect(status()).toBe('');
+  press(button('Edit'));
+  expect(status()).toBe('Pick Shiny, XXL, XXS or 100% to edit.');
+  expect(tile('0001').tagName).toBe('a');
+
+  press(button('XXL'));
+  expect(status()).toBe('Press each one you have.');
+  expect(tile('0001').tagName).toBe('button');
+
+  press(button('Done'));
+  expect(status()).toBe('');
+  expect(tile('0001').tagName).toBe('a');
 });
 
 const marked = () => JSON.parse(localStorage.getItem(MARK_KEYS.xxl) ?? '[]');
@@ -797,7 +779,7 @@ const marked = () => JSON.parse(localStorage.getItem(MARK_KEYS.xxl) ?? '[]');
 test('a tile marked among the missing ones keeps its place until Done', () => {
   const { tile, button, shown } = grid('m=xxl&q=saur&f=hunt-xxl');
 
-  press(button('Mark what you have'));
+  press(button('Edit'));
   press(tile('0001'));
   expect(shown()).toEqual(['0001*', '0002', '0003']);
 
@@ -829,19 +811,19 @@ test('a species with several shiny forms says how many are marked, while marking
   const shiny = grid('m=shiny');
 
   expect(rapidash(shiny)).toEqual(['0078', '0078 Rapidash']);
-  press(shiny.button('Mark what you have'));
+  press(shiny.button('Edit'));
   expect(rapidash(shiny)).toEqual(counted);
 
   // One with a single form is on the list with nothing marked, which its empty tile says.
   expect(grid('m=shiny&f=hunt-shiny').tile('0001').textContent).toBe('0001');
 });
 
-test('Enter held is one press, on the marking, search and region buttons, a tile, the region list and an entry', () => {
+test('Enter held is one press, on the search, Edit and region buttons, a tile, the region list and an entry', () => {
   const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
 
   for (const name of [
-    'marking',
     'round search',
+    'round edit',
     'round regions',
     'grid',
     'register',
@@ -889,7 +871,7 @@ test('Enter and Escape in the search box close its sheet, but not Enter held sin
 test('a mark that could not be saved is said until the reader moves on from it', () => {
   const { tile, button, status } = grid('m=xxl&q=saur');
 
-  press(button('Mark what you have'));
+  press(button('Edit'));
   installFakeStorage().refusesWrites = true;
 
   for (const next of ['100%', '✨ Has a shiny', 'Done']) {
@@ -910,7 +892,7 @@ test('a mark the export made stays on when its tile or switch is pressed, and th
 
   const { page, tile, button, status, shown } = grid('m=xxl&q=saur');
 
-  press(button('Mark what you have'));
+  press(button('Edit'));
   expect(['0001', '0002', '0003'].map((number) => tile(number).getAttribute('aria-disabled'))).toEqual([
     'true',
     'false',
@@ -945,7 +927,7 @@ test('a mark the export made stays on when its tile or switch is pressed, and th
 
 test('a double press turns marking on or off once, and does nothing to the tile behind the button', () => {
   const { page, tile, button } = grid('m=shiny');
-  const start = button('Mark what you have');
+  const start = button('Edit');
 
   press(start);
   press(start, 2);
@@ -959,13 +941,13 @@ test('a double press turns marking on or off once, and does nothing to the tile 
 
   press(start);
   press(start, 2);
-  expect(start.textContent).toBe('Mark what you have');
+  expect(start.textContent).toBe('Edit');
 });
 
 test('a marked tile goes once the reader changes what the grid shows', () => {
   const { tile, button, shown } = grid('m=xxl&q=saur&f=hunt-xxl');
 
-  press(button('Mark what you have'));
+  press(button('Edit'));
   press(tile('0001'));
   press(button('✨ Has a shiny'));
   expect(shown()).toEqual(['0002', '0003']);
@@ -977,7 +959,7 @@ test('a marked tile goes once the reader changes what the grid shows', () => {
 test('a double tap marks one tile and leaves it marked, and as quick a tap on the next marks that', () => {
   const { tile, button } = grid('m=xxl&q=saur&f=hunt-xxl');
 
-  press(button('Mark what you have'));
+  press(button('Edit'));
   press(tile('0001'));
   press(tile('0001'), 2);
   expect(marked()).toEqual(['1']);
