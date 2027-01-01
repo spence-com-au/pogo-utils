@@ -7,6 +7,7 @@
 import type { GameData } from '../../core/game-master.mts';
 import type { Size } from '../../core/layout.mts';
 import type { Image } from '../../core/png.mts';
+import type { Icon } from '../../core/silhouettes.mts';
 import {
   CAPS,
   carousel,
@@ -19,7 +20,7 @@ import {
   type Outcome,
 } from './menus.mts';
 import type { Meta } from './meta.mts';
-import { cardAt, readCps, readParty, type Card, type Icon } from './party.mts';
+import { cardAt, readCps, readParty, type Card } from './party.mts';
 import { isWhole, type PartyMemory, type Tried } from './party-memory.mts';
 import type { Phone } from './phone.mts';
 import { settle, type Reading } from './read.mts';

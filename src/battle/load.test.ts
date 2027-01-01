@@ -2,15 +2,14 @@
  * The page's loading end to end, against a `fetch` serving a game master of one form and one type: that each piece is
  * asked of the address the site publishes it under or upstream serves it from, and arrives as `run` takes it. Written
  * out rather than read off the vended files, which this project cannot open — its `types` leave out `@types/node`, and
- * with it `node:fs` — and which `assets.test.mts` holds to the icons and the game master instead.
+ * with it `node:fs` — and which `silhouettes.test.mts` holds to the icons and the game master instead.
  */
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { GAME_MASTER, SILHOUETTES } from '../generated.js';
 import { typeIcon } from '../pokemon/pogo-assets.js';
-import { encodeSilhouettes } from '../tools/battle/assets.mts';
-import { GRID } from '../tools/battle/party.mts';
 import { encodePng } from '../core/png.mts';
+import { encodeSilhouettes, GRID } from '../core/silhouettes.mts';
 import { loadBattle, metaOf } from './load.js';
 
 const SILHOUETTE = new Uint8Array(GRID * GRID).map((_, at) => at % 3 && 1);

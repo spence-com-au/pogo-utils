@@ -5,8 +5,9 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
-import type { Download } from './assets.mts';
-import { formatOf, loadMeta, movesetsOf, type PvPokeData, type Ranking } from './meta.mts';
+import type { Download } from '../../core/fetch-ok.mts';
+import type { PvPokeData, Ranking } from '../../core/pvpoke.mts';
+import { formatOf, loadMeta, movesetsOf } from './meta.mts';
 import { DATA } from '../../testing/game-master.mts';
 
 const PVPOKE = JSON.parse(readFileSync(new URL('fixtures/pvpoke.json', import.meta.url), 'utf8')) as PvPokeData & {

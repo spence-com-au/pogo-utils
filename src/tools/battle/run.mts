@@ -8,8 +8,8 @@
 import type { GameData } from '../../core/game-master.mts';
 import { BOTTOM, place } from '../../core/layout.mts';
 import type { Colour, Image } from '../../core/png.mts';
+import type { Icon } from '../../core/silhouettes.mts';
 import type { Mode, Outcome } from './menus.mts';
-import type { Icon } from './party.mts';
 import type { PartyMemory } from './party-memory.mts';
 import { SWITCH_CARDS, type Action } from './play.mts';
 import { bubbleSwipes, typeColour } from './minigame.mts';

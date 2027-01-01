@@ -1,8 +1,8 @@
 /**
  * Writes `data/silhouettes.json`, every form's outline that `pnpm battle` reads a party card against, for a page to
  * fetch once rather than fetching every form icon to outline them itself. The forms are the vended game master's, which
- * is the one a page reads, and `assets.test.mts` fails where the two have drifted apart, so `vend-game-master.mts` runs
- * this when its forms' icons move.
+ * is the one a page reads, and `silhouettes.test.mts` fails where the two have drifted apart, so
+ * `vend-game-master.mts` runs this when its forms' icons move.
  *
  * Vended rather than built, for the reason `build-ics.mts` gives: the build touches nothing on the network, and this
  * would be a download per form icon on every deploy and on every pull request's `lint:types`. As with the game master,
@@ -18,10 +18,11 @@
  */
 
 import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
-import { encodeSilhouettes, formIcons, silhouettesFor, type Download } from '../src/tools/battle/assets.mts';
 import { cachedAs } from '../src/core/node/download.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
+import type { Download } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
+import { encodeSilhouettes, formIcons, silhouettesFor } from '../src/core/silhouettes.mts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

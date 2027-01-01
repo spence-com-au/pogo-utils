@@ -15,6 +15,7 @@ import { around, down, place, tall, type Area, type Size } from '../../core/layo
 import type { Moves } from '../../core/moves.mts';
 import { ocrLine } from '../../core/ocr.mts';
 import { crop, medianRgb, rgb, type Image } from '../../core/png.mts';
+import { CARD_HALF, GRID, offset, type Icon, type Silhouette } from '../../core/silhouettes.mts';
 
 /** The moves a card's panel was read to list. */
 export interface CardMoves extends Moves {
@@ -36,17 +37,8 @@ export interface Card {
   moves?: CardMoves;
 }
 
-/** A form's outline as a card draws it, cell by cell across the card: 1 where the Pokémon is. */
-export type Silhouette = Uint8Array;
-
-export interface Icon {
-  species: string;
-  silhouette: Silhouette;
-}
-
 /**
- * Where the cards are, in the screen's widths: each one's centre across it and down from its anchor, and half its side.
- * The cards are square, so the side is measured across for both.
+ * Where the cards are, in the screen's widths: each one's centre across it and down from its anchor.
  *
  * Down, they are pinned at 0.69 of the height, inside a panel that stretches with the screen, as `layout.mts` places
  * them: on a Pixel 4 XL at 0.7345 of its height, and on a Pixel 8 Pro 5 px above where pinning them at that fraction on
@@ -58,13 +50,6 @@ export interface Icon {
 const CARD_XS = [0.231, 0.5, 0.769];
 const CARD_Y = 0.0939;
 const CARD_ANCHOR = 0.69;
-const HALF = 0.088;
-
-/** How wide the game draws an icon's whole canvas on a card, in screen widths, fitted to the committed cards. */
-const ICON = 0.2;
-
-/** How many cells a card is divided into each way: some 2.6 pixels apiece on a 720-wide screen. */
-export const GRID = 48;
 
 /** The corner the sparkles of a shiny are drawn in, as a fraction of the card each way, which is left out of both. */
 const SPARKLES = 0.3;
@@ -75,26 +60,7 @@ const INK = 40;
 /** How far ahead of every other species the best has to be for the card to be answered rather than declined. */
 const MARGIN = 0.05;
 
-/** Where a cell's centre falls, either way, from the card's centre, in screen widths. */
-const offset = (cell: number) => -HALF + ((cell + 0.5) * 2 * HALF) / GRID;
-
 const sparkles = (i: number, j: number) => i < GRID * SPARKLES && j < GRID * SPARKLES;
-
-export function silhouetteOfIcon(icon: Image): Silhouette {
-  const silhouette = new Uint8Array(GRID * GRID);
-
-  for (let j = 0; j < GRID; j++) {
-    for (let i = 0; i < GRID; i++) {
-      const u = Math.floor((offset(i) / ICON + 0.5) * icon.width);
-      const v = Math.floor((offset(j) / ICON + 0.5) * icon.height);
-      const inside = u >= 0 && v >= 0 && u < icon.width && v < icon.height;
-
-      silhouette[j * GRID + i] = inside && (icon.data[(v * icon.width + u) * 4 + 3] ?? 0) >= 128 ? 1 : 0;
-    }
-  }
-
-  return silhouette;
-}
 
 /**
  * Where the card's own colour is taken, from its centre in halves of its side: under the middle and in both lower
@@ -110,7 +76,7 @@ const CARD_SAMPLES = [
 function silhouetteOfCard(image: Image, x: number): Silhouette {
   const unit = image.width;
   const [cx, cy] = [x * unit, down(CARD_Y, CARD_ANCHOR, image) * image.height];
-  const samples = CARD_SAMPLES.map(([dx, dy]) => rgb(image, cx + dx * HALF * unit, cy + dy * HALF * unit));
+  const samples = CARD_SAMPLES.map(([dx, dy]) => rgb(image, cx + dx * CARD_HALF * unit, cy + dy * CARD_HALF * unit));
   const card = medianRgb(samples);
   const silhouette = new Uint8Array(GRID * GRID);
 
@@ -207,7 +173,7 @@ export function areas(screen: Size): Area[] {
 
     return {
       name: `the party screen's ${SIDES[card] ?? ''} card`,
-      boxes: [around([x, CARD_Y], HALF, CARD_ANCHOR, screen), [x - CP_HALF, cp - reach, x + CP_HALF, cp + reach]],
+      boxes: [around([x, CARD_Y], CARD_HALF, CARD_ANCHOR, screen), [x - CP_HALF, cp - reach, x + CP_HALF, cp + reach]],
     };
   });
 }

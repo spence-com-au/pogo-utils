@@ -44,8 +44,8 @@ import { classesOf, familiesOf, linesOf } from '../src/core/game-master.mts';
 import { vendPictures } from '../src/core/node/backgrounds.mts';
 import { backgroundBlobs, gameMasterVersion, loadGameData } from '../src/core/node/download.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
+import { formIcons, type Silhouettes } from '../src/core/silhouettes.mts';
 import { BACKGROUND_BASE, BACKGROUND_DIR } from '../src/pokemon/pogo-assets.ts';
-import { formIcons, type Silhouettes } from '../src/tools/battle/assets.mts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -106,7 +106,7 @@ writeFileSync(GAME_MASTER_VERSION, `${JSON.stringify(version, null, 2)}\n`);
 // `+charmander` finds — which the Search page's Compact folds `+charmander` into `4-6` with: a file the bundle inlines
 // rather than the whole game master for the page to fetch, and written here so a re-vend cannot leave the two apart.
 // In `src/` rather than beside the game master because `data/` is published whole for the pages to fetch, and nothing
-// fetches this. `families.test.ts` holds the two together all the same, as `assets.test.mts` does the silhouettes.
+// fetches this. `families.test.ts` holds the two together all the same, as `silhouettes.test.mts` does the silhouettes.
 const FAMILIES = 'src/pokemon/evolutions.json';
 
 writeFileSync(
@@ -163,8 +163,8 @@ console.error(
   `${PICTURES}: ${wanted.size} pictures, ${pictures.fetched.length} downloaded and ${pictures.removed.length} removed`,
 );
 
-// Whether the silhouettes still cover this file's form icons, by `assets.test.mts`'s own check, which needs only the
-// icons' names. `vend-silhouettes.mts` reads the game master from disk, so it outlines the one just written.
+// Whether the silhouettes still cover this file's form icons, by `silhouettes.test.mts`'s own check, which needs only
+// the icons' names. `vend-silhouettes.mts` reads the game master from disk, so it outlines the one just written.
 const silhouettes = JSON.parse(readFileSync(SILHOUETTES, 'utf8')) as Silhouettes;
 const outlined = Object.entries(silhouettes).map(([icon, [species]]) => [icon, species]);
 

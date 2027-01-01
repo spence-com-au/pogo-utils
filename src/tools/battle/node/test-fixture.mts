@@ -1,7 +1,7 @@
 /**
  * A committed battle capture, decoded. Kept apart from `test-fixtures.mts`, which decodes every icon and loads the game
  * master as it is imported, so a test that needs only a capture neither pays for that nor reruns under `--changed`
- * whenever `party.mts` or `typing.mts` changes.
+ * whenever `silhouettes.mts` or `typing.mts` changes.
  */
 
 import { readFileSync } from 'node:fs';

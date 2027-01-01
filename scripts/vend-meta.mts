@@ -20,10 +20,9 @@
 import { fetchJson } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
-import { PVPOKE, PVPOKE_GAME_MASTER } from '../src/core/pvpoke.mts';
+import { PVPOKE, PVPOKE_GAME_MASTER, type PvPokeData, type Ranking } from '../src/core/pvpoke.mts';
 import { GAME_MASTER } from '../src/generated.ts';
 import { pvpMetaOf } from '../src/organise/pvp-meta.mts';
-import type { PvPokeData, Ranking } from '../src/tools/battle/meta.mts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import prettier from 'prettier';
 

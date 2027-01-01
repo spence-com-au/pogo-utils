@@ -13,14 +13,14 @@
  * full-size screenshots: the header, search field and grid pinned to the top, CANCEL to the foot.
  */
 
-import { closest, type Form, type GameData, type Move } from '../../core/game-master.mts';
+import { closest, fielded, type Form, type GameData, type Move } from '../../core/game-master.mts';
 import { around, BOTTOM, down, place, tall, TOP, type Area, type Point, type Size } from '../../core/layout.mts';
 import { readMoves, type Moves } from '../../core/moves.mts';
 import { fold, ocr, type Line } from '../../core/ocr.mts';
 import { crop, rgb, type Image } from '../../core/png.mts';
 import { FINGER, onParty, SAMPLE } from './menus.mts';
 import type { CardMoves } from './party.mts';
-import { fielded, formsOf, isMegaMove } from './strategy.mts';
+import { formsOf, isMegaMove } from './strategy.mts';
 
 /** The search field, tapped right of its middle, which is inside it whether or not a search has drawn `<` before it. */
 const SEARCH: Point = [0.556, 0.536];
