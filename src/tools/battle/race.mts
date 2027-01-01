@@ -10,9 +10,11 @@
 
 import type { GameData } from '../../core/game-master.mts';
 import { afterThrow, buildsOf, hit, NO_STAGES, type Battler, type Side, type Stages } from './damage.mts';
-import { BAIT_SAVES, thrownBy } from './strategy.mts';
+import { costOf } from './energy.mts';
+import { LAYOUTS } from './recognise.mts';
+import { bestButton, thrownBy } from './strategy.mts';
 
-/** One side of a race as it starts: who it is, what it throws, and the HP it has left as a fraction of its bar. */
+/** One side of a race as it starts: who it is, what it throws and the HP it has left as a fraction of its bar. */
 export interface Racer {
   side: Side;
   fast: string;
@@ -22,21 +24,17 @@ export interface Racer {
   stages?: Stages;
 }
 
-/** A charged move a racer holds, and the energy it costs. */
-interface Charged {
-  name: string;
-  cost: number;
-}
-
 /** A side of a race under way. */
 interface Running {
   battler: Battler;
   fast: { name: string; gain: number; turns: number };
-  charged: readonly Charged[];
   hp: number;
   energy: number;
   stages: Stages;
   shields: number;
+
+  /** Its charged moves by the button each would be under, as `bestButton` takes them. */
+  buttons: ReadonlyMap<number, string>;
 
   /** The turns left of the fast move under way. */
   left: number;
@@ -51,36 +49,30 @@ function taken(data: GameData, name: string, from: Running, to: Running): number
   return Math.max(0, ...hits);
 }
 
-/**
- * The charged move `from` throws as soon as it can: the one taking the most for its energy, or while `to` has a shield
- * to draw, the cheapest where that saves `BAIT_SAVES`, as `bestButton` has it.
- */
-function chosen(data: GameData, from: Running, to: Running): Charged | undefined {
-  const [cheapest] = [...from.charged].sort((a, b) => a.cost - b.cost);
-  const value = ({ name, cost }: Charged) => taken(data, name, from, to) / cost;
-  const [best] = [...from.charged].sort((a, b) => value(b) - value(a));
+/** The charged move `from` throws as soon as it can: the one the bot holds for, baiting while `to` has a shield. */
+function chosen(data: GameData, from: Running, to: Running): string | undefined {
+  const pick = bestButton(data, from.buttons, [from.battler.form], [to.battler.form.types], { bait: to.shields > 0 });
 
-  return to.shields > 0 && best && cheapest && best.cost - cheapest.cost >= BAIT_SAVES ? cheapest : best;
+  return pick && from.buttons.get(pick.x);
 }
 
-/** `side` as it starts a race, holding `shields`, or undefined where a move of its is not known. */
+/**
+ * `racer` built as `battler` as it starts a race, holding `shields`, or undefined where a move of its is not known or
+ * it holds more or fewer charged moves than any layout of buttons.
+ */
 function starting(data: GameData, battler: Battler, racer: Racer, shields: number): Running | undefined {
   const fast = data.combat[racer.fast];
-  const charged = racer.charged.flatMap((name) => {
-    const cost = -(data.combat[name]?.energy ?? 0);
+  const layout = LAYOUTS.find((xs) => xs.length === racer.charged.length);
 
-    return cost > 0 ? [{ name, cost }] : [];
-  });
-
-  return fast && fast.turns > 0 && charged.length > 0
+  return fast && fast.turns > 0 && layout && racer.charged.every((name) => costOf(data, name) > 0)
     ? {
         battler,
         fast: { name: racer.fast, gain: fast.energy, turns: fast.turns },
-        charged,
         hp: racer.hp * battler.build.hp,
         energy: racer.energy,
         stages: racer.stages ?? NO_STAGES,
         shields,
+        buttons: new Map(racer.charged.map((name, i) => [layout[i] ?? 0, name])),
         left: fast.turns,
       }
     : undefined;
@@ -103,7 +95,7 @@ function outlasts(data: GameData, ours: Running, theirs: Running): boolean {
       .flatMap(([from, to]) => {
         const move = from.left === from.fast.turns ? chosen(data, from, to) : undefined;
 
-        return move && from.energy >= move.cost ? [{ from, to, move }] : [];
+        return move !== undefined && from.energy >= costOf(data, move) ? [{ from, to, move }] : [];
       })
       .sort((a, b) => b.from.battler.build.attack - a.from.battler.build.attack);
 
@@ -112,17 +104,17 @@ function outlasts(data: GameData, ours: Running, theirs: Running): boolean {
         continue;
       }
 
-      from.energy -= move.cost;
+      from.energy -= costOf(data, move);
 
       // A shielded charged move still takes 1 HP.
       if (to.shields > 0) {
         to.shields--;
         to.hp -= 1;
       } else {
-        to.hp -= taken(data, move.name, from, to);
+        to.hp -= taken(data, move, from, to);
       }
 
-      [from.stages, to.stages] = afterThrow(data.combat[move.name], from.stages, to.stages);
+      [from.stages, to.stages] = afterThrow(data.combat[move], from.stages, to.stages);
     }
 
     if (throwing.length > 0) {
@@ -143,9 +135,17 @@ function outlasts(data: GameData, ours: Running, theirs: Running): boolean {
   return ours.hp > 0 && theirs.hp <= 0;
 }
 
-/** Each build `racer` could be, those of forms that fight alike, as a costume's do, taken once. */
-function battlersOf(data: GameData, { side }: Racer, cap: number | null): Battler[] {
-  const alike = ({ form, build }: Battler) => [build.attack, build.defense, build.hp, ...form.types].join();
+/**
+ * Each build `racer` could be, those of forms that fight alike taken once: of the same stats and types, and with each
+ * of its moves of the same type, which Genesect's drives and Morpeko's two modes differ in.
+ */
+function battlersOf(data: GameData, { side, fast, charged }: Racer, cap: number | null): Battler[] {
+  const alike = ({ form, build }: Battler) =>
+    JSON.stringify([
+      [build.attack, build.defense, build.hp],
+      form.types,
+      [fast, ...charged].map((name) => thrownBy(data, name, [form]).map((move) => move.type)),
+    ]);
 
   return [...new Map(buildsOf(data, side, cap).map((battler) => [alike(battler), battler])).values()];
 }

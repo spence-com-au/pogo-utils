@@ -59,6 +59,46 @@ test('a shield is not kept where the one out wins with it, and the bench never m
   expect(kept({ out: { ...CHARIZARD, hp: 1 } })).toBe(undefined);
 });
 
+/** Ancient Power costs 45 and Flamethrower 55, which `bestButton` does not bait for, 10 being all it would save. */
+test('a racer baits only where the bot would', () => {
+  const togekiss = {
+    side: { species: 'Togekiss', cp: 2400 },
+    fast: 'Charm',
+    charged: ['Ancient Power', 'Flamethrower'],
+    hp: 1,
+    energy: 0,
+  };
+  const scizor = {
+    side: { species: 'Scizor', cp: 1500 },
+    fast: 'Bullet Punch',
+    charged: ['Iron Head', 'X-Scissor'],
+    hp: 0.8,
+    energy: 0,
+  };
+
+  expect(
+    kept({
+      out: { ...CHARIZARD, hp: 0.2 },
+      bench: [togekiss],
+      opponent: scizor,
+      shields: { ours: 1, theirs: 1 },
+    }),
+  ).toBe('Togekiss beats Scizor with it and not without');
+});
+
+/** Genesect's drives share their stats and types, and differ in the type of Techno Blast, so some win and some lose. */
+test('a shield is not kept where the forms of one on the bench disagree', () => {
+  const genesect = {
+    side: { species: 'Genesect', cp: 2000 },
+    fast: 'Fury Cutter',
+    charged: ['X-Scissor', 'Techno Blast'],
+    hp: 1,
+    energy: 0,
+  };
+
+  expect(kept({ bench: [genesect], opponent: { ...MAGMAR, hp: 1 }, shields: { ours: 1, theirs: 1 } })).toBe(undefined);
+});
+
 test.each<[string, Partial<Offer>]>([
   ['the CP of the one on the bench', { bench: [{ ...VENUSAUR, side: { species: 'Venusaur', cp: null } }] }],
   ['the opponent’s charged moves', { opponent: { ...MAGMAR, charged: [] } }],
