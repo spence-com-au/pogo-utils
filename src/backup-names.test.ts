@@ -9,7 +9,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { restoreBackup, writeBackup } from './backup.js';
 import { KEYS } from './event-prefs.js';
 import { replaceDatabase } from './indexed-db.js';
-import { loadFolded } from './organise/saved.js';
+import { loadFolded, storeFolded } from './organise/saved.js';
 import { saveFilter } from './pgsharp/own-filters.js';
 import { changeMarks, toggleMark } from './pokedex/marks.js';
 import { storeOwnFilters } from './search/filters.js';
@@ -33,12 +33,11 @@ async function elsewhere() {
   return { names: await restoreBackup(text, () => {}), stored: localStorage.length };
 }
 
-/** What the site keeps on a first visit: the events and releases there are, and that Organise was opened. */
+/** What the site keeps on a first visit: the events and releases there are. */
 function visit() {
   storeChoice(KEYS.seen, { 'a-raid-hour': 1 });
   storeChoice('coin-bag:acknowledged', 'r9');
   storeChoice('pgsharp:acknowledged', '1.200.0');
-  loadFolded();
 }
 
 const NONE = { shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] };
@@ -68,4 +67,12 @@ test('a backup made on a first visit has nothing of the reader’s, and changes 
   visit();
 
   expect(await elsewhere()).toEqual({ names: null, stored: 0 });
+});
+
+test('the Organise settings left open are the reader’s, and come back', async () => {
+  visit();
+  storeFolded(false);
+
+  expect((await elsewhere()).names).toEqual(['settings']);
+  expect(loadFolded()).toBe(false);
 });

@@ -9,7 +9,7 @@ import { REMOTE_TRADE } from '../inventory/snapshot.mts';
  * What a rule's tag says of a Pokémon. A `keep` tag is a reason to hold on to it, so it is neither offered for trade
  * nor listed for transfer. A `label` says only what it is, as `Shadow` does, and is no such reason.
  */
-type Kind = 'keep' | 'label' | 'trade';
+export type Kind = 'keep' | 'label' | 'trade';
 
 /** The rules, in the order their tags are listed in a plan, each with the tag it has until the reader names another. */
 export const RULES = {

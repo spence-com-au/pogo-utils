@@ -46,16 +46,8 @@ export function loadSettings(): Settings {
 
 export const storeSettings = (settings: Settings) => storeChoice(SETTINGS_KEY, settings);
 
-/** Whether the settings are folded away: as the reader left them, or else only from the second visit on. */
-export function loadFolded(): boolean {
-  const folded = loadChoice(FOLDED_KEY, (value): value is boolean => typeof value === 'boolean');
-
-  if (folded === null) {
-    storeFolded(true);
-  }
-
-  return folded ?? false;
-}
+/** Whether the settings are folded away, as they are until the reader opens them. */
+export const loadFolded = () => loadChoice(FOLDED_KEY, (value): value is boolean => typeof value === 'boolean') ?? true;
 
 export const storeFolded = (folded: boolean) => storeChoice(FOLDED_KEY, folded);
 

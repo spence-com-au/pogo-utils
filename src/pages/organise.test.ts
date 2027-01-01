@@ -9,7 +9,8 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
-import { loadSettings } from '../organise/saved.js';
+import { loadSettings, storeSettings } from '../organise/saved.js';
+import { DEFAULTS } from '../organise/settings.js';
 import { read as parse } from '../search/parse.js';
 import { judging } from '../search/judge.js';
 import { shownName } from '../search/results.js';
@@ -91,28 +92,29 @@ function opened(rows: readonly Row[] | null = ROWS) {
   const classed = (name: string, within: Element = page) =>
     all('*', within).filter((one) => one.getAttribute('class')?.split(' ').includes(name));
 
-  /** The card of the group with that title, in the section with that heading. */
-  const card = (heading: string, title: string) => {
+  /** The step of the group with that title, in the section with that heading. */
+  const step = (heading: string, title: string) => {
     const section = all('section').find((one) => all('h2', one)[0]?.textContent.startsWith(heading));
 
-    return section && classed('panel', section).find((one) => classed('what', one)[0]?.textContent === title);
+    return section && classed('step', section).find((one) => classed('what', one)[0]?.textContent === title);
   };
 
-  const status = (panel: Element) => all('p', panel).find((one) => one.getAttribute('role') === 'status')?.textContent;
-  const copies = (panel: Element) => classed('copy', panel).map((one) => one.textContent);
+  const status = (within: Element) =>
+    all('p', within).find((one) => one.getAttribute('role') === 'status')?.textContent;
+  const copies = (within: Element) => classed('copy', within).map((one) => one.textContent);
 
-  /** The card of the group to put that tag on, once its searches have been asked for and have landed. */
+  /** The step of the group to put that tag on, once its searches have been asked for and have landed. */
   const searched = async (title: string) => {
-    const panel = card('Add tags', title) as Element;
+    const group = step('Add tags', title) as Element;
 
-    pressOn(classed('copy', panel)[0] as Element);
-    await vi.waitFor(() => expect(copies(panel)).not.toContain('Copy search'));
+    pressOn(classed('copy', group)[0] as Element);
+    await vi.waitFor(() => expect(copies(group)).not.toContain('Copy search'));
 
-    return panel;
+    return group;
   };
 
-  const tick = (panel: Element, checked: boolean) =>
-    send(all('input', panel)[0] as Element, { type: 'change', currentTarget: { checked } });
+  const tick = (one: Element, checked: boolean) =>
+    send(all('input', one)[0] as Element, { type: 'change', currentTarget: { checked } });
 
   const box = (label: string) => all('input').find((one) => one.getAttribute('aria-label') === label) as Element;
 
@@ -139,7 +141,7 @@ function opened(rows: readonly Row[] | null = ROWS) {
     return currentTarget.value;
   };
 
-  return { page, all, classed, card, status, copies, searched, tick, box, later, headings, pick };
+  return { page, all, classed, step, status, copies, searched, tick, box, later, headings, pick };
 }
 
 test('with no export open the page says what one is for and asks for nothing', () => {
@@ -171,9 +173,9 @@ test('the plan is listed in the order it is worked through, with what could be t
 });
 
 test('a tick folds its group away, lasts to the next visit and goes with the export', () => {
-  const { card, tick, classed } = opened();
-  const hundo = card('Add tags', 'Hundo') as Element;
-  const isDone = (panel: Element | undefined) => panel?.getAttribute('class') === 'panel done';
+  const { step, tick, classed } = opened();
+  const hundo = step('Add tags', 'Hundo') as Element;
+  const isDone = (one: Element | undefined) => one?.getAttribute('class') === 'step done';
 
   expect(isDone(hundo)).toBe(false);
   tick(hundo, true);
@@ -181,32 +183,50 @@ test('a tick folds its group away, lasts to the next visit and goes with the exp
   expect(classed('todo', hundo)[0]?.hasAttribute('hidden')).toBe(true);
 
   // The same export read again, whose Pokémon are other objects.
-  expect(isDone(opened(ROWS.map((row) => ({ ...row }))).card('Add tags', 'Hundo'))).toBe(true);
+  expect(isDone(opened(ROWS.map((row) => ({ ...row }))).step('Add tags', 'Hundo'))).toBe(true);
 
   // One written since a Pokémon was starred, which leaves the group as it was.
   const starred = ROWS.map((row, at) => (at === 0 ? { ...row, favourite: !row.favourite } : row));
 
-  expect(isDone(opened(starred).card('Add tags', 'Hundo'))).toBe(false);
+  expect(isDone(opened(starred).step('Add tags', 'Hundo'))).toBe(false);
 
   const back = opened();
 
-  back.tick(back.card('Add tags', 'Hundo') as Element, false);
-  expect(isDone(opened().card('Add tags', 'Hundo'))).toBe(false);
+  back.tick(back.step('Add tags', 'Hundo') as Element, false);
+  expect(isDone(opened().step('Add tags', 'Hundo'))).toBe(false);
+});
+
+test('the settings are folded at first, and list each tag under what it does', () => {
+  const { all } = opened();
+  const [fold] = all('button').filter((one) => one.getAttribute('aria-controls') === 'settingsBody') as [Element];
+  const columns = (table: Element) => all('th', all('thead', table)[0]).map((one) => one.textContent);
+
+  expect(fold.getAttribute('aria-expanded')).toBe('false');
+  press(fold);
+  expect(fold.getAttribute('aria-expanded')).toBe('true');
+
+  expect(
+    all('table').map((table) => [all('caption', table)[0]?.textContent, columns(table), all('tr', table).length - 1]),
+  ).toEqual([
+    ['Tags that keep a Pokémon', ['Pokémon', 'Tag', 'Favourite'], 7],
+    ['Tags that only say what it is', ['Pokémon', 'Tag'], 4],
+    ['Tag for trades', ['Pokémon', 'Tag'], 1],
+  ]);
 });
 
 test('a cleared tag turns its rule off, and what is ticked under the others stays so', () => {
-  const { card, tick, box } = opened();
+  const { step, tick, box } = opened();
 
-  tick(card('Add tags', 'Shadow') as Element, true);
+  tick(step('Add tags', 'Shadow') as Element, true);
   send(box('Tag for Perfect IVs'), { type: 'change', currentTarget: { value: ' ' } });
 
   expect(loadSettings().tags.perfect).toBe('');
-  expect(card('Add tags', 'Hundo')).toBeUndefined();
-  expect(card('Add tags', 'Shadow')?.getAttribute('class')).toBe('panel done');
+  expect(step('Add tags', 'Hundo')).toBeUndefined();
+  expect(step('Add tags', 'Shadow')?.getAttribute('class')).toBe('step done');
 
   send(box('Tag for Perfect IVs'), { type: 'change', currentTarget: { value: ' Perfect ' } });
   expect(loadSettings().tags.perfect).toBe('Perfect');
-  expect(card('Add tags', 'Perfect')).toBeDefined();
+  expect(step('Add tags', 'Perfect')).toBeDefined();
 });
 
 test('a change of settings asks nothing again of a Pokémon already asked about', () => {
@@ -238,8 +258,8 @@ test('a number to keep is a whole one, or goes back to what it was', () => {
 });
 
 test('Copy search copies a search that finds the group and says where to paste it', async () => {
-  const { card, classed, status, copies } = opened();
-  const shadow = card('Add tags', 'Shadow') as Element;
+  const { step, classed, status, copies } = opened();
+  const shadow = step('Add tags', 'Shadow') as Element;
   const [copy] = classed('copy', shadow) as [Element];
 
   press(copy);
@@ -251,7 +271,7 @@ test('Copy search copies a search that finds the group and says where to paste i
   expect(dom.copyWhenReady).toHaveBeenCalledTimes(1);
   expect(copies(shadow)).toEqual(['Copied']);
 
-  // The fixture has fewer than the page lists before Show all, so the card names each one found.
+  // The fixture has fewer than the page lists before Show all, so the step names each one found.
   const { tree } = parse((await dom.copyWhenReady.mock.calls[0]?.[0]) ?? '');
   const found = ROWS.filter((row) => tree !== null && JUDGE(tree, row) === 'yes');
 
@@ -309,8 +329,8 @@ test.each([
   },
 ])('a search is kept while it finds its group, and goes once it $why', async ({ mons, title, before, after }) => {
   const rows = [...ROWS.filter((row) => row !== MAROWAK), ...mons];
-  const { card, classed, status, copies, later } = opened(rows);
-  const group = () => card('Add tags', title) as Element;
+  const { step, classed, status, copies, later } = opened(rows);
+  const group = () => step('Add tags', title) as Element;
 
   /** The places of what the search last copied finds by the judge the page has. */
   const finds = async () => {
@@ -340,21 +360,49 @@ test.each([
   expect(await finds()).toEqual(after);
 });
 
-test('a few of a group’s Pokémon are listed until the reader asks for them all', () => {
+test('a group of more than a few folds to their pictures, and lists them all once the reader asks', () => {
   const { classed, all } = opened();
-  const long = classed('panel').find((one) => classed('more', one).length > 0) as Element;
+  const long = classed('step').find((one) => classed('more', one).length > 0) as Element;
   const [more] = classed('more', long) as [Element];
-  const count = Number(/\d+$/.exec(more.textContent)?.[0]);
+  const count = Number(/\d+/.exec(classed('count', long)[0]?.textContent ?? '')?.[0]);
+  const listed = () => classed('mon-name', long);
 
-  expect(all('li', classed('mons', long)[0])).toHaveLength(3);
-  press(more);
-  expect(all('li', classed('mons', long)[0])).toHaveLength(count);
   expect(count).toBeGreaterThan(3);
+  expect(more.textContent).toBe(`Show all ${count}`);
+  expect(all('span', classed('pictures', more)[0]).length + all('img', more).length).toBe(Math.min(count, 9));
+  expect(listed()).toEqual([]);
+
   press(more);
-  expect(all('li', classed('mons', long)[0])).toHaveLength(3);
+  expect(listed()).toHaveLength(count);
+  expect(more.textContent).toBe('Show fewer');
+
+  press(more);
+  expect(listed()).toEqual([]);
 });
 
-test('a group of several searches has a button for each, ticked once copied, and lists what none finds', async () => {
+test('how many changes are done is counted, for the species picked alone where there are any', () => {
+  const { all, classed, step, tick, pick } = opened(TWO_SPECIES);
+  const tally = () => classed('tally')[0]?.textContent;
+  const bar = () => all('progress', classed('overview')[0]).map((one) => one.getAttribute('value'));
+
+  // To create the tags, to put on each of three and to make favourites.
+  expect(tally()).toBe('0 of 5 done');
+  tick(step('Add tags', 'Shadow') as Element, true);
+  expect(tally()).toBe('1 of 5 done');
+  expect(bar()).toEqual(['1']);
+
+  // No Charmander is a Shadow, so that one is not among what is left.
+  pick('Charmander');
+  expect(tally()).toBe('0 of 4 done');
+  expect(classed('overview')[0]?.textContent).not.toContain('All done.');
+  classed('step')
+    .filter((one) => classed('what', one)[0]?.textContent !== 'Checked and transferred')
+    .forEach((one) => tick(one, true));
+  expect(tally()).toBe('4 of 4 done');
+  expect(classed('overview')[0]?.textContent).toContain('All done.');
+});
+
+test('a group of several searches has a button for each, marked once copied, and lists what none finds', async () => {
   // Two alike of each of the last two, which no search tells apart, and the first of each is the best of its form.
   const { classed, status, copies, searched } = opened([
     shiny(CHARMANDER, 901, 100 * DAY),
@@ -382,7 +430,7 @@ test('a group of several searches has a button for each, ticked once copied, and
   await copied(charmander);
   expect(copies(living), 'refused by the browser').toEqual(['Copy Charmander (1)', 'Copy Kalos (2)']);
   await copied(kalos);
-  expect(copies(living)).toEqual(['Copy Charmander (1)', 'Copy Kalos (2) ✓']);
+  expect(copies(living)).toEqual(['Copy Charmander (1)', 'Copy Kalos (2), copied']);
 });
 
 test('a group that one search finds has the one button, with no tick, and nothing to find by hand', async () => {
@@ -441,6 +489,23 @@ test('each Pokémon too new to tag is listed with the day it can be, the soonest
   expect(opened(old).headings()).not.toContain('Too new to tag');
 });
 
+test('the Pokémon too new to tag are listed to the first few, with the rest a press away', () => {
+  const old = [shiny(VENUSAUR, 901, 900 * DAY), shiny(VENUSAUR, 902, 800 * DAY)];
+  const late = [903, 904, 905, 906].map((cp, at) => shiny(VENUSAUR, cp, (20 - at) * DAY, { cp }));
+
+  // Enough to trade that none of them is one too many.
+  storeSettings({ ...DEFAULTS, quantities: { high: 9, medium: 9, low: 9 } });
+
+  const { all, classed } = opened([...old, ...late]);
+  const waiting = all('section').find((one) => all('h2', one)[0]?.textContent === 'Too new to tag') as Element;
+  const [more] = classed('more', waiting) as [Element];
+
+  expect(more.textContent).toBe('Show all 4');
+  expect(classed('mon-name', waiting)).toHaveLength(3);
+  press(more);
+  expect(classed('mon-name', waiting)).toHaveLength(4);
+});
+
 test('the Pokémon the site does not know are counted as not checked, where there are any', () => {
   const unknown = byForm('MysterymonNormal');
 
@@ -456,15 +521,15 @@ const TWO_SPECIES = [
 ];
 
 test('the page lists the changes for the species picked alone, and for all again once they are taken out', () => {
-  const { card, classed, headings, pick } = opened(TWO_SPECIES);
+  const { all, step, classed, headings, pick } = opened(TWO_SPECIES);
   const summary = () => classed('summary')[0]?.textContent;
   const named = (title: string) =>
-    classed('mon-name', card('Add tags', title) as Element).map((one) => one.textContent);
+    classed('mon-name', step('Add tags', title) as Element).map((one) => one.textContent);
   const chosen = () => classed('drop').map((one) => one.getAttribute('aria-label'));
-  const created = () => card('Create tags', 'Living Shiny, Shadow');
+  const created = () => all('li', classed('tags')[0]).map((one) => one.textContent);
 
   expect(named('Living Shiny')).toEqual(['Venusaur', 'Charmander']);
-  expect(created()).toBeDefined();
+  expect(created()).toEqual(['Living Shiny', 'Shadow']);
   expect(chosen()).toEqual([]);
 
   const before = headings();
@@ -473,9 +538,9 @@ test('the page lists the changes for the species picked alone, and for all again
   expect(pick('charmander')).toBe('');
   expect(chosen()).toEqual(['Remove Charmander']);
   expect(named('Living Shiny')).toEqual(['Charmander']);
-  expect(card('Add tags', 'Shadow')).toBeUndefined();
-  expect(created()).toBeUndefined();
-  expect(card('Create tags', 'Living Shiny')).toBeDefined();
+  expect(step('Add tags', 'Shadow')).toBeUndefined();
+  expect(created()).toEqual(['Living Shiny']);
+  expect(step('Create tags', '1 new tag')).toBeDefined();
   expect(summary()).toMatch(/^2 of 3 Pokémon/);
 
   pick('Venusaur');
@@ -554,9 +619,9 @@ test('a search for the species picked finds them alone, whatever is done for the
 });
 
 test('what is ticked off for some species stays so for others, and a box is part ticked where some of it is', () => {
-  const { card, classed, pick, tick } = opened(TWO_SPECIES);
-  const living = () => card('Add tags', 'Living Shiny') as Element;
-  const isDone = () => living().getAttribute('class') === 'panel done';
+  const { step, classed, pick, tick } = opened(TWO_SPECIES);
+  const living = () => step('Add tags', 'Living Shiny') as Element;
+  const isDone = () => living().getAttribute('class') === 'step done';
   const isPart = () => living().getElementsByTagName('input')[0]?.getAttribute('indeterminate') === 'true';
   const remove = () => press(classed('drop')[0] as Element, 0);
 
