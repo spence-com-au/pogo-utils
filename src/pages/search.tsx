@@ -21,7 +21,7 @@
  * Nothing here knows how a clause is written. The page asks `compose` what the query says and draws what it answers.
  */
 
-import { Fragment } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { useBrieflySaid, useCopy } from '../copy.js';
@@ -74,6 +74,7 @@ import {
   leafLabel,
   leafText,
   update,
+  type AtomLeaf,
   type Group,
   type Leaf,
   type Node,
@@ -194,6 +195,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /** The Pokémon of the results group that is open, if one is, which the sort shown goes by. */
   const [openRows, setOpenRows] = useState<ResultsGroup['rows'] | null>(null);
+
+  /**
+   * The names of the filters opened up that search for nothing, as All Pokémon does. They are not in `openedUp`, since
+   * there are no pills to put in their place or to find them by: the search keeps their `filter(…)`.
+   */
+  const [emptyOpen, setEmptyOpen] = useState<readonly string[]>([]);
 
   usePinned(outputRef);
 
@@ -403,6 +410,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * go. A pasted link and Clear each want all of it, or the box would go on holding what it held before.
    */
   function resetBoxes() {
+    setEmptyOpen([]);
     bounds.dropTyped();
     typing.reset();
   }
@@ -432,6 +440,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
     pressedRef.current = next;
     setState(arranged);
+    setEmptyOpen([]);
     bounds.dropTyped();
     bounds.dropHeld();
     typing.setRaw(text);
@@ -572,6 +581,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     }
   }
 
+  /** Opens up a filter that searches for nothing, or collapses it. The search is the same either way. */
+  function toggleEmpty(name: string) {
+    keepFocus('.pills :is(.open, .collapse)');
+    setEmptyOpen((was) => toggled(was, name));
+  }
+
   /**
    * One pill. A term and a name say themselves; a range carries its two boxes, because a span is the only pill whose
    * content the reader goes on editing after placing it. A browser translating the page leaves pills alone, as it does
@@ -590,10 +605,23 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const reference = isReference(leaf) ? unquoted(leaf.value) : null;
     const missing = reference !== null && unknown.includes(reference);
 
-    // What it opens up into, where that is anything: one that only lays the finds out, as All Pokémon does, holds no
-    // search to change.
+    // What it opens up into. One that only lays the finds out, as All Pokémon does, holds no pills, so it says that.
     const holds = opened(leaf, known);
-    const opens = reference !== null && holds !== null && !(isGroup(holds) && holds.parts.length === 0);
+    const opens = reference !== null && holds !== null;
+    const empty = opens && isGroup(holds) && holds.parts.length === 0;
+
+    if (empty && isReference(leaf) && emptyOpen.includes(reference)) {
+      const id = `empty-${pathAttribute(path)}`;
+
+      return renderHeld(
+        leaf,
+        <span id={id} class="nothing">
+          Empty search: finds every Pokémon
+        </span>,
+        () => toggleEmpty(reference),
+        id,
+      );
+    }
 
     return (
       <span
@@ -632,6 +660,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               title="Show what this filter holds"
               onClick={(event) => {
                 passOverSecond(event);
+
+                if (empty) {
+                  toggleEmpty(reference);
+
+                  return;
+                }
+
                 bounds.dropHeld();
                 openedUp.add(reference);
                 edit(
@@ -697,59 +732,66 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       return (
         <Fragment key={at}>
           {at > 0 && joint}
-          {place === undefined ? (
-            renderNode(part, [...path, at])
-          ) : (
-            <span key="held" class="held" role="group" aria-label={`What ${leafText(place.pill)} holds`}>
-              {renderCollapse(place)}
-              {parts.slice(at, at + place.count).map((held, index) => (
-                <Fragment key={index}>
-                  {index > 0 && joint}
-                  {renderNode(held, [...path, at + index])}
-                </Fragment>
-              ))}
-            </span>
-          )}
+          {place === undefined
+            ? renderNode(part, [...path, at])
+            : renderHeld(
+                place.pill,
+                parts.slice(at, at + place.count).map((held, index) => (
+                  <Fragment key={index}>
+                    {index > 0 && joint}
+                    {renderNode(held, [...path, at + index])}
+                  </Fragment>
+                )),
+
+                // Greyed while a span box being typed in has one of them other than the filter has it.
+                places.some((one) => JSON.stringify(one) === JSON.stringify(place)) ? () => collapse(place) : null,
+              )}
         </Fragment>
       );
     });
   }
 
-  /**
-   * The press that puts the pills of a filter opened up back into its `filter(…)`, drawn as that pill. Greyed while a
-   * span box being typed in has one of them other than the filter has it.
-   */
-  function renderCollapse(place: Collapsible) {
-    const { pill } = place;
-    const differs = !places.some((one) => JSON.stringify(one) === JSON.stringify(place));
+  /** The pills of a filter opened up put back into its `filter(…)`. */
+  function collapse(place: Collapsible) {
+    bounds.dropHeld();
+    edit(
+      (tree) => putBack(tree, place),
+      ({ said }, tree) => unrepeated({ tree, said }, laidOutBy),
+    );
+  }
 
+  /**
+   * A filter opened up: what it holds on a tint, behind the press that collapses it, which is drawn as its `pill`. The
+   * press is greyed where `onCollapse` is null, and `about` is the `id` of what is said of it.
+   */
+  function renderHeld(pill: AtomLeaf, held: ComponentChildren, onCollapse: (() => void) | null, about?: string) {
     return (
-      <button
-        type="button"
-        class={`collapse ${pill.negated ? 'out' : 'in'}`}
-        translate={false}
-        aria-label={`Collapse ${leafText(pill)}`}
-        title="Collapse this filter"
-        aria-disabled={differs}
-        onClick={(event) => {
-          if (!differs) {
-            passOverSecond(event);
-            bounds.dropHeld();
-            edit(
-              (tree) => putBack(tree, place),
-              ({ said }, tree) => unrepeated({ tree, said }, laidOutBy),
-            );
-          }
-        }}
-      >
-        <span class="state" aria-hidden="true">
-          {pill.negated ? '!' : '✓'}
-        </span>
-        <span class="name">{leafLabel(pill)}</span>
-        <span class="arrow" aria-hidden="true">
-          ▴
-        </span>
-      </button>
+      <span key="held" class="held" role="group" aria-label={`What ${leafText(pill)} holds`}>
+        <button
+          type="button"
+          class={`collapse ${pill.negated ? 'out' : 'in'}`}
+          translate={false}
+          aria-label={`Collapse ${leafText(pill)}`}
+          aria-describedby={about}
+          title="Collapse this filter"
+          aria-disabled={onCollapse === null}
+          onClick={(event) => {
+            if (onCollapse !== null) {
+              passOverSecond(event);
+              onCollapse();
+            }
+          }}
+        >
+          <span class="state" aria-hidden="true">
+            {pill.negated ? '!' : '✓'}
+          </span>
+          <span class="name">{leafLabel(pill)}</span>
+          <span class="arrow" aria-hidden="true">
+            ▴
+          </span>
+        </button>
+        {held}
+      </span>
     );
   }
 

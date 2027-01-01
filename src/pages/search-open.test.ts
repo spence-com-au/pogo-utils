@@ -141,6 +141,29 @@ test('Collapse goes once a pill is changed and comes back once it is changed bac
   expect(nundo.collapses()).toEqual(['Collapse filter(Nundo)']);
 });
 
+test('▾ on a filter that searches for nothing says so on the tint, and Collapse puts its pill back', () => {
+  storeOwnFilters([{ label: 'By CP', fragment: toFragment({ ...emptyState(), said: { sort: keys('cp') } }) }]);
+
+  for (const [typed, pill] of [
+    ['filter(All Pokémon)', '✓filter(All Pokémon)'],
+    ['shiny & filter(All Pokémon)', '✓filter(All Pokémon)'],
+    ['!filter(All Pokémon)', '!filter(All Pokémon)'],
+    ['filter(By CP)', '✓filter(By CP)'],
+  ] as const) {
+    const every = box(linkTo(typed));
+    const before = every.faces();
+
+    every.press('open');
+    expect(every.all('held').map((held) => held.textContent)).toEqual([`${pill}▴Empty search: finds every Pokémon`]);
+    expect(every.faces()).toEqual(before.filter((face) => face !== pill));
+    vi.advanceTimersByTime(AGAIN);
+    every.press('collapse');
+    expect(every.faces()).toEqual(before);
+    expect(every.all('held')).toHaveLength(0);
+    expect(startTyping).not.toHaveBeenCalled();
+  }
+});
+
 test('the tint holds the pills of the filter opened up and no others', () => {
   const nundo = box(linkTo('lucky & filter(Nundo) & shiny'));
 

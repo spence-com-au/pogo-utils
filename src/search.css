@@ -221,8 +221,15 @@ body[data-page='search'] {
 
   /* Darker than off the tint, where the muted grey would be hard to read. */
 
-  .output .held .joint {
+  .output .held .joint,
+  .output .held .nothing {
     color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  }
+
+  /* What is said in place of the pills of a filter that searches for nothing. */
+
+  .output .held .nothing {
+    font-size: 12.5px;
   }
 
   .output button.collapse {
@@ -2804,6 +2811,13 @@ body[data-page='search'] {
 
     .output button.collapse {
       padding: 10px 14px;
+      font-size: 14px;
+    }
+
+    /* Clear of the tint's round corner, where it goes under the pill. */
+
+    .output .held .nothing {
+      padding: 4px 14px;
       font-size: 14px;
     }
 
