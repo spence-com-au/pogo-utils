@@ -318,6 +318,41 @@ test.each([
 });
 
 /**
+ * Suicune's Snarl and Ice Fang take the same of our Mega Mewtwo Y's bar, 13 energy to 6, but Snarl lands every 1.5s and
+ * Ice Fang every 1s. Snarl comes first among its moves, and was taken for every Ice Fang of a recorded battle (#3429).
+ */
+test.each([
+  ['Snarl', 1500, 13, Infinity],
+  ['Ice Fang', 1000, 6, 7],
+])('hits of the same size are told as %s by how often they land', (fast, every, gain, told) => {
+  const energy = new Watched(DATA);
+  const matchup: Matchup = {
+    own: { species: 'Mega Mewtwo Y', cp: 7267 },
+    opponent: { species: 'Suicune', cp: 3576 },
+    cap: null,
+  };
+  const step = 2 / FILL;
+  let at = 0;
+
+  for (let hits = 0; hits <= 12; hits++) {
+    for (; at < (hits + 1) * every; at += 33) {
+      energy.read(at, Math.round((1 - hits * step) * FILL) / FILL, matchup);
+    }
+
+    if (hits > 0) {
+      expect(energy.estimate(matchup), `after ${hits}`).toMatchObject(
+        hits < told ? { fast: 'Snarl', gain: 13 } : { energy: hits * gain, fast, gain },
+      );
+    }
+  }
+
+  // A throw starts the count of its energy again, and not what its fast move is told by.
+  energy.threw(matchup);
+  energy.pause();
+  expect(energy.estimate(matchup)?.fast).toBe(fast);
+});
+
+/**
  * Suicune's Water Gun takes a pixel of our Mega Mewtwo Y's bar, twice a second. Counted only once two of them had made
  * a drop of two pixels, 19 pixels lost were counted as eight hits, each as Snarl's 13 energy to Water Gun's 3 (#3260).
  */
