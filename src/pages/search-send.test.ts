@@ -18,6 +18,7 @@ import { drawn, press, send } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
 import { FakeStorage, installFakeStorage } from '../testing/storage.js';
 import type { GameFavourite } from '../inventory/snapshot.mjs';
+import { MOST_FAVOURITES } from '../tools/search/most-favourites.mjs';
 import { phoneFavourites } from '../tools/search/saved.mjs';
 import { Unnamed } from '../tools/search/unnamed.mjs';
 import { SendToPhone } from './search-send.js';
@@ -539,13 +540,28 @@ describe('a send as it goes', () => {
 
     await next();
     await next(new Error('the game did not save it'));
-    expect(progress(panel)).toMatchObject({ said: BACK, rows: { Apex: 'Failed' } });
+    expect(progress(panel)).toMatchObject({ said: BACK, rows: { Apex: 'Failed', Nundo: 'Not sent' } });
 
     await next();
     expect(progress(panel)).toMatchObject({
       said: 'Sending stopped: the game did not save it',
       rows: { Apex: 'Failed', Nundo: 'Not sent' },
     });
+  });
+
+  test.each([
+    ['the read fails', [], new Error('the game did not open')],
+    ['the game is full', Array.from({ length: MOST_FAVOURITES }, (_, at) => `cp${at}`), undefined],
+  ])('where %s it says at once that none are sent', async (why, held, error) => {
+    const { panel, save, next } = await sending(why, [APEX_KEY, NUNDO_KEY], held);
+    const rows = { Apex: 'Not sent', Nundo: 'Not sent' };
+
+    await next(error);
+    expect(progress(panel)).toMatchObject({ said: BACK, rows });
+
+    await next();
+    expect(progress(panel)).toMatchObject({ said: expect.stringMatching('^Sending stopped: the game'), rows });
+    expect(save).not.toHaveBeenCalled();
   });
 
   test('Hide shuts the dialog and leaves it going, and Send to phone opens on it again', async () => {

@@ -114,14 +114,15 @@ const told = ({ added, already, cancelled }: Sent) =>
 
 /**
  * A send: the serial of the phone it is to, the names of the filters it sends, where each stands, null until the read
- * says which the game holds, whether the reader has asked it to stop, and what it said once it was over, null while it
- * runs.
+ * says which the game holds, whether the reader has asked it to stop, whether it sends nothing more, which leaves only
+ * the walk back to the map, and what it said once back there, null until then.
  */
 interface Run {
   serial: string;
   labels: readonly string[];
   states: readonly SendState[] | null;
   stopping: boolean;
+  over: boolean;
   said: string | null;
 }
 
@@ -310,10 +311,10 @@ const sends = new SendStore();
  * while a battle has the phone.
  */
 async function send(phone: Phone, labels: readonly string[], searches: readonly Outgoing[]) {
-  const begun = { serial: phone.serial, labels, states: null, stopping: false };
+  const begun: Run = { serial: phone.serial, labels, states: null, stopping: false, over: false, said: null };
 
   if (phoneStore.busy > 0) {
-    sends.set({ ...begun, said: 'The phone is busy. Try again once it is free.' });
+    sends.set({ ...begun, over: true, said: 'The phone is busy. Try again once it is free.' });
 
     return;
   }
@@ -321,7 +322,7 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
   const controller = new AbortController();
 
   sends.cancel = controller;
-  sends.set({ ...begun, said: null });
+  sends.set(begun);
 
   await phoneStore.using(async () => {
     let close = () => Promise.resolve();
@@ -340,13 +341,15 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
 
       const sent = await sendSearches(sends.noted(phone.serial, on.favourites), searches, {
         signal: controller.signal,
-        progress: (states) => sends.set({ ...(sends.run ?? { ...begun, said: null }), states }),
+        progress: (states) => sends.set({ ...(sends.run ?? begun), states }),
       });
 
       said = told(sent);
     } catch (error) {
       said = failure('Sending stopped', error);
     }
+
+    sends.set({ ...(sends.run ?? begun), over: true });
 
     // Said only once the game is back on the map, a few seconds on: Send to phone offers a new send with it, and one
     // pressed before then would find the phone still busy.
@@ -357,14 +360,15 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
   });
 }
 
-/**
- * Where a send stands, in a line: reading, which it is saving, stopping, going back to the map, or what it said. A send
- * stopped with no save under way, or whose save failed, is going back to the map, or, stopped during the read, soon
- * will be.
- */
-function standing({ states, stopping, said }: Run): string {
+/** Where a send stands, in a line: reading, which it is saving, stopping, going back to the map, or what it said. */
+function standing({ states, stopping, over, said }: Run): string {
   if (said !== null) {
     return said;
+  }
+
+  // With none left to save it is over in a moment, and there is no next one to count.
+  if (over || states?.every((state) => state === 'already' || state === 'added')) {
+    return 'Going back to the map…';
   }
 
   if (states === null) {
@@ -373,10 +377,6 @@ function standing({ states, stopping, said }: Run): string {
 
   const of = states.filter((state) => state !== 'already').length;
   const done = states.filter((state) => state === 'added').length;
-
-  if (done === of || states.includes('failed') || (stopping && !states.includes('saving'))) {
-    return 'Going back to the map…';
-  }
 
   return stopping ? 'Stopping once this one is saved…' : `Sending ${done + 1} of ${of}…`;
 }
@@ -611,7 +611,7 @@ function Progress({ run, onShut }: { run: Run; onShut: () => void }) {
           return (
             <li key={at} class={`pick ${state}`}>
               <span class="name">{label}</span>
-              <span class="note">{state === 'waiting' && (run.stopping || !running) ? 'Not sent' : STATE[state]}</span>
+              <span class="note">{state === 'waiting' && (run.stopping || run.over) ? 'Not sent' : STATE[state]}</span>
             </li>
           );
         })}
