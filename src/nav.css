@@ -388,7 +388,8 @@
 
 /**
  * A panel's contents, the settings panel's and the phone's: a section per thing it controls, each a line of
- * explanation, its buttons and the line that reports what the last press did, and in settings a title.
+ * explanation, its buttons and the line that reports what the last press did, and in settings a title. The last of the
+ * settings panel's is only a link.
  */
 .menu-section {
   padding: 10px 12px 12px;

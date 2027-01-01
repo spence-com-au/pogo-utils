@@ -20,13 +20,13 @@ application and reached from a shared top tab bar:
 
 **➡️ [Open the site](https://pogo-utils.com/)**
 
-One document, [`index.html`](index.html), and a page per tab under [`src/pages/`](src/pages). The fragment carries both
-where the reader is and the state they left that page in — `#/pokedex?q=pika&n=25` is the Pokédex with a filter typed
-and a species open — so a filtered view is still a link. The fragment rather than a path because GitHub Pages has no
-rewrites: a path would need every deep link served by `404.html`, which answers HTTP 404 while rendering the page.
-[`src/router.ts`](src/router.ts) splits the two halves apart, which is what lets each page keep the state module it
-already had: [`src/pokedex/state.ts`](src/pokedex/state.ts) and [`src/search/link.ts`](src/search/link.ts) parse a query
-string and have no opinion about which page they are on.
+One document for the application, [`index.html`](index.html), and a page per tab under [`src/pages/`](src/pages). The
+fragment carries both where the reader is and the state they left that page in — `#/pokedex?q=pika&n=25` is the Pokédex
+with a filter typed and a species open — so a filtered view is still a link. The fragment rather than a path because
+GitHub Pages has no rewrites: a path would need every deep link served by `404.html`, which answers HTTP 404 while
+rendering the page. [`src/router.ts`](src/router.ts) splits the two halves apart, which is what lets each page keep the
+state module it already had: [`src/pokedex/state.ts`](src/pokedex/state.ts) and
+[`src/search/link.ts`](src/search/link.ts) parse a query string and have no opinion about which page they are on.
 
 Each page is reached through `import()`, so the chunk holding Leaflet is fetched only by the tabs that need it rather
 than by every reader of the events calendar. A battle on a phone fetches the rest as it starts, since a deploy can take
