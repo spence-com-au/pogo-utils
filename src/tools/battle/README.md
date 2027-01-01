@@ -638,10 +638,16 @@ What goes into "the hardest move the opponent could be throwing":
   throws [plays](#the-run-loop), theirs off the banners. Only changes that always happen are counted. A side's stages
   reset when its Pokémon leaves the field. A shield stops the damage, not the stat change.
 
-**Anything unknown takes the shield:** either side's species or CP unread, a CP over the cap (so misread), our HP
-unread, the cap itself not yet known, or the opponent's fast moves neither measured nor modelled or its energy
-uncounted. A shield spent early costs less than a Pokémon lost. Each shield taken or kept is logged with the hit, such
-as `Drill Peck would take ~34%, with 50% left`, and the rule that decided it, such as
+Our CP is the one on its party card until the HUD's is read. For the 2s or so after a switch is tapped, either Pokémon
+may be out: the opponent's charged move can still undo the switch, as it did in most of those recorded. So the hit is
+weighed on both, and the shield taken if either needs it, logged as
+`took shield: for Gengar, Earthquake would take ~155%, with 87% left; that would faint us`. A fast move measured
+meanwhile may have hit either, so what one takes is modelled for each.
+
+**Anything unknown takes the shield:** either side's species or CP unread, ours on its card too, a CP over the cap (so
+misread), our HP unread, the cap itself not yet known, or the opponent's fast moves neither measured nor modelled or its
+energy uncounted. A shield spent early costs less than a Pokémon lost. Each shield taken or kept is logged with the hit,
+such as `Drill Peck would take ~34%, with 50% left`, and the rule that decided it, such as
 `leaves ~16%, no more than 2 × the ~12% of 6 fast moves before their next charged move`.
 
 ### The opponent's energy
@@ -725,20 +731,20 @@ hardest; with none, it stays in. Like `nextOut`, it judges a benched Pokémon by
 were read, and otherwise by every move its species can learn bar Frustration and Return, unless one of those was read.
 Unread species never switch, and nor does one with a lit move that would [finish](#which-charged-move-to-throw) the
 newcomer, since the bench is tapped ahead of a lit move, nor one [doomed](#banking-energy) with a move lit to throw into
-a shield.
+a shield. Nor is a switch answered where the tap would come within 45s of our last switch (`TIMER_MS`, the game master's
+`quickSwapCooldownDurationSeconds`), our own switch timer running meanwhile: the game refuses it, and nothing is thrown
+until the HUD is read again. Live, a tap 17s after our last switch was refused.
 
 The bench's cards run down the right edge, in party order, without the one out or any that fainted. A tap switches at
 once, with nothing to confirm, but does nothing while the opponent's newcomer flies in under `Go, Dragonite!` across the
-field, or while our own switch timer runs. The switch is decided the moment a read names the newcomer, and tapped 2s
-later (`FLY_IN_MS`), with nothing thrown meanwhile, so that it still banks a lit move. Any switch is given up if, before
-the tap, the opponent faints, a lit move comes to finish it or the charged move it was made ahead of is thrown. On
-recordings of both phones the banner was last drawn 1.5–2.0s after the HUD first named the newcomer; the game master's
-fly-in is three turns, 1.5s. The run reads our HUD again 2s after the tap: still naming the Pokémon tapped away from, or
-where a nickname names neither, showing its CP still, means the tap was refused, and that Pokémon is taken to still be
-out. Two cards of the same CP can't be told apart that way, so then our type icons tell, where only one of the two has
-the typing shown, and after them the move labels, by which of the two can hold them. Within 45s of our last switch (the
-game master's `quickSwapCooldownDurationSeconds`), a refusal is logged as
-`Latias not sent in: the switch timer is running`. Otherwise it's taken as dropped, logged as
+field. The switch is decided the moment a read names the newcomer, and tapped 2s later (`FLY_IN_MS`), with nothing
+thrown meanwhile, so that it still banks a lit move. Any switch is given up if, before the tap, the opponent faints, a
+lit move comes to finish it or the charged move it was made ahead of is thrown. On recordings of both phones the banner
+was last drawn 1.5–2.0s after the HUD first named the newcomer; the game master's fly-in is three turns, 1.5s. The run
+reads our HUD again 2s after the tap: still naming the Pokémon tapped away from, or where a nickname names neither,
+showing its CP still, means the tap was dropped, and that Pokémon is taken to still be out. Two cards of the same CP
+can't be told apart that way, so then our type icons tell, where only one of the two has the typing shown, and after
+them the move labels, by which of the two can hold them. A tap dropped is logged as
 `Latias not sent in: taken as dropped, no switch of ours in the last 45s`, and the switch is decided and tapped once
 more; a second drop against the same newcomer is left. Until a read tells, no other switch is decided, a hold to
 [take their hit first](#which-charged-move-to-throw) isn't weighed again, and no lit button whose label is unread is
@@ -786,9 +792,8 @@ ready and threw it on coming back, about seven times in all, taking a shield or 
   drawn without a backdrop over the field, just above the HP bar where `SUPER EFFECTIVE!` shows too. Catching it would
   take OCR on every frame after every throw, so it isn't read.
 
-None of these switches is tried within 45s of a switch of ours, our switch timer running meanwhile. One refused all the
-same gives the bank back. Refused by the timer, or dropped a second time, none is tried again for 10s; dropped the first
-time, it's tried again at once.
+None of these switches is tried within 45s of a switch of ours, our switch timer running meanwhile. One dropped gives
+the bank back. Dropped the first time, it's tried again at once; dropped a second, none is tried again for 10s.
 
 ### Switching to a resister
 

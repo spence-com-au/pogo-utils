@@ -1,7 +1,7 @@
 /**
  * Our switches as a battle plays them out, against the tests' game master: decided on, tapped, judged by the HUD after
- * the tap, refused by the switch timer or dropped, and the energy each leaves banked on the bench, on the pairings the
- * strategy's own tests pin. Tyranitar is threatened by Salamence, which Kyogre counters and is safe from.
+ * the tap, held back by the switch timer or dropped, and the energy each leaves banked on the bench, on the pairings
+ * the strategy's own tests pin. Tyranitar is threatened by Salamence, which Kyogre counters and is safe from.
  */
 
 import { expect, test } from 'vitest';
@@ -196,12 +196,15 @@ test('tries a dropped tap once more, then nothing more for `REFUSED_MS`', () => 
   expect(events).toEqual([switching, dropped, switching, dropped]);
 });
 
-// Kyogre went in, fainted, and Tyranitar was sent back in against Salamence switched in again, the second Kyogre
-// countering it 9s after the first went in.
-test('takes a tap refused within `TIMER_MS` of a switch that went through as the switch timer’s', () => {
-  const { bench, events } = benchOf();
-  const party = ['Tyranitar', 'Kyogre', 'Kyogre'];
-  const field = fieldOf(party, 0);
+// Kyogre went in at 3s, fainted, and Tyranitar was sent back in against Salamence switched in again, which the second
+// Kyogre counters: tapped as Salamence lands, `FLY_IN_MS` after it is first read at `at`.
+test.each([
+  ['7s after Kyogre went in', 10_000, undefined],
+  ['a millisecond short of it', 45_999, undefined],
+  ['as it runs out', 46_000, 2],
+])("counters the opponent's switch only once our switch timer has run: %s", (_, at, slot) => {
+  const { bench } = benchOf();
+  const field = fieldOf(['Tyranitar', 'Kyogre', 'Kyogre'], 0);
 
   bench.newcomer(0, true);
   bench.decide({ ...field, now: 3_000 });
@@ -209,16 +212,35 @@ test('takes a tap refused within `TIMER_MS` of a switch that went through as the
   expect(bench.judge(hud('Kyogre'), 5_000, field.party, 5_000)).toEqual({ kind: 'took' });
 
   bench.sentIn(0);
-  bench.newcomer(10_000, true);
+  bench.newcomer(at, true);
+  bench.decide({ ...field, fainted: new Set([1]), now: at });
 
-  const after = { ...field, fainted: new Set([1]), now: 12_000 };
+  expect(bench.chosen?.slot).toBe(slot);
+});
 
-  bench.decide(after);
-  expect(bench.chosen?.slot).toBe(2);
+test('has either of the two a switch under way is between as the one that may be out', () => {
+  const { bench } = benchOf();
+  const field = fieldOf(['Tyranitar', 'Kyogre', 'Giratina'], 0, {
+    party: [
+      { species: 'Tyranitar', cp: 2410 },
+      { species: 'Kyogre', cp: 2490 },
+      { species: 'Giratina', cp: null },
+    ],
+    stages: { own: { attack: 0, defense: -2 }, their: NO_STAGES },
+  });
 
-  bench.tapped(after, after.moves);
-  expect(bench.judge(hud('Tyranitar'), 14_000, field.party, 14_000)?.kind).toBe('refused');
-  expect(events.at(-1)).toBe('own: Kyogre not sent in: the switch timer is running');
+  bench.newcomer(0, true);
+  bench.decide({ ...field, now: 3_000 });
+  expect(bench.between).toBe(undefined);
+
+  bench.tapped({ ...field, now: 3_000 }, field.moves);
+  expect(bench.between).toEqual([
+    { own: { species: 'Tyranitar', cp: 2400 }, stages: { attack: 0, defense: -2 } },
+    { own: { species: 'Kyogre', cp: 2490 }, stages: NO_STAGES },
+  ]);
+
+  bench.judge(hud('Kyogre'), 5_000, field.party, 5_000);
+  expect(bench.between).toBe(undefined);
 });
 
 // A move label misread as one none of ours holds, as `TIVE` read as Dive, leaves ours out unread as the card is tapped.

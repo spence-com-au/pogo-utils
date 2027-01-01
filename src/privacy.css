@@ -1,0 +1,45 @@
+/**
+ * The privacy policy, `privacy.html`: a column of text to read, in the site's colours. It is a document of its own, so
+ * there is no `data-page` to scope this to, and its one class is what keeps it off every other page.
+ */
+
+.privacy {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 22px 40px;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  h1 {
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.3;
+  }
+
+  h2 {
+    margin: 28px 0 8px;
+    font-size: 18px;
+  }
+
+  p {
+    margin: 0 0 12px;
+  }
+
+  ul {
+    margin: 0 0 12px;
+    padding-left: 22px;
+  }
+
+  li {
+    margin-bottom: 8px;
+  }
+
+  a {
+    color: var(--track);
+  }
+
+  .updated {
+    color: var(--muted);
+  }
+}

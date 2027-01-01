@@ -1,6 +1,7 @@
 /**
  * The Group button and the sort in the card that holds the search on Search: that a press beside an open list goes no
- * further than shutting it, where the list is, and what a grip and a second press on a sort's ✕ do.
+ * further than shutting it, where the list is, which fields each heading of the Group list is over, and what a grip and
+ * a second press on a sort's ✕ do.
  */
 
 import { Element as XmlElement } from '@xmldom/xmldom';
@@ -8,7 +9,7 @@ import { h, render, type ComponentChild } from 'preact';
 import { useState } from 'preact/hooks';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import type { SortKey } from '../search/view.js';
+import { GROUP_FIELDS, type SortKey } from '../search/view.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
 import { keys } from '../testing/search.js';
@@ -85,6 +86,29 @@ test('a list hangs under its button, with what is left of the window, and stays 
   page.dispatchEvent(new Event('resize'));
   render(group(), root);
   expect(place).toEqual({ '--left': '0px', '--top': '80px', '--room': '420px' });
+});
+
+test('each heading of the Group list names the fields under it, and no field is out of its order', () => {
+  const { root } = inCard(h(Grouping, { view: { group: [], sort: [] }, onGroup() {} }));
+  const texts = (within: Element, tag: string) => [...within.getElementsByTagName(tag)].map((one) => one.textContent);
+  const groups = [...root.getElementsByTagName('div')].filter((one) => one.getAttribute('role') === 'group');
+
+  const headings = groups.map((one) => {
+    const titled = one.firstChild as Element;
+
+    expect(one.getAttribute('aria-labelledby')).toBe(titled.getAttribute('id'));
+
+    return [titled.textContent, texts(one, 'label')];
+  });
+
+  expect(headings).toEqual([
+    ['Pokémon', ['Family', 'Species', 'Form', 'Region', 'Costume']],
+    ['Traits', ['Shiny', 'Gender', 'Size', 'Shadow or purified', 'Dynamax or Gigantamax', 'Lucky', 'Stars']],
+    ['Caught', ['Year caught', 'Background', 'Country']],
+  ]);
+
+  // The list is the order a card reads its words in, as `Pikachu · Party Hat`.
+  expect(texts(root, 'label')).toEqual(['(Nothing)', ...GROUP_FIELDS.map(({ label }) => label)]);
 });
 
 test('a sort key is moved by the arrow keys on its grip and runs as it did, and none goes after Recent', () => {

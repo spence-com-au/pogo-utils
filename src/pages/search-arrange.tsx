@@ -18,6 +18,7 @@ import {
   changedInGroup,
   falling,
   GROUP_FIELDS,
+  GROUP_HEADINGS,
   isDefaultSort,
   SORTS,
   sortOf,
@@ -89,9 +90,10 @@ function useHung() {
 }
 
 /**
- * The Group button and the list it opens: the fields to group by, ticked in any order and kept in the list's own, since
- * a group is one card whichever field was picked first. The button names what is picked, so the grouping is on screen
- * while the list is shut. **(Nothing)** is ticked while no field is, and ticking it unticks them all.
+ * The Group button and the list it opens: the fields to group by under their headings, ticked in any order and kept in
+ * the list's own, since a group is one card whichever field was picked first. The button names what is picked, so the
+ * grouping is on screen while the list is shut. **(Nothing)** is ticked while no field is, and ticking it unticks them
+ * all.
  *
  * Each field ticked is handed up with the sort as the list opened, for `withGroup` to keep.
  */
@@ -132,17 +134,24 @@ export function Grouping({
           <input type="checkbox" checked={group.length === 0} onChange={ungroup} />
           (Nothing)
         </label>
-        {GROUP_FIELDS.map(({ id, label }) => (
-          <label key={id}>
-            <input
-              type="checkbox"
-              checked={group.includes(id)}
-              onChange={(event) =>
-                onGroup(event.currentTarget.checked ? [...group, id] : group.filter((field) => field !== id), kept)
-              }
-            />
-            {label}
-          </label>
+        {GROUP_HEADINGS.map(({ id: heading, label: titled, fields }) => (
+          <div key={heading} role="group" aria-labelledby={`${heading}Fields`}>
+            <div id={`${heading}Fields`} class="kind">
+              {titled}
+            </div>
+            {fields.map(({ id, label }) => (
+              <label key={id}>
+                <input
+                  type="checkbox"
+                  checked={group.includes(id)}
+                  onChange={(event) =>
+                    onGroup(event.currentTarget.checked ? [...group, id] : group.filter((field) => field !== id), kept)
+                  }
+                />
+                {label}
+              </label>
+            ))}
+          </div>
         ))}
       </fieldset>
     </div>

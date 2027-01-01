@@ -18,6 +18,7 @@ import {
 } from './energy.mts';
 import type { Meta } from './meta.mts';
 import { DATA } from '../../testing/game-master.mts';
+import type { Card } from './party.mts';
 
 const MATCHUP: Matchup = {
   own: { species: 'Registeel', cp: 1497 },
@@ -702,6 +703,24 @@ test('an opponent CP unread is counted as the cap until it is read', () => {
   expect(estimate(at(null))).toStrictEqual(estimate(at(1500)));
   expect(estimate(at(null), at(400))?.energy, 'at the CP read, five of 1 HP').toBe(45);
   expect(estimate(at(null), at(400))).toStrictEqual(estimate(at(400)));
+});
+
+test('our CP unread is counted as its party card’s, or not at all without one', () => {
+  const unread: Matchup = { ...MATCHUP, own: { ...MATCHUP.own, cp: null } };
+
+  const estimate = (party: readonly Card[], matchup: Matchup) => {
+    const energy = new Watched(DATA, null, party);
+
+    // Read 5s apart, so no clean step: what a hit takes is the model's.
+    energy.read(0, 1, matchup);
+    rest(energy, 5000, 0.96, matchup);
+
+    return energy.estimate(matchup);
+  };
+
+  expect(estimate([MATCHUP.own], unread)).toStrictEqual(estimate([], MATCHUP));
+  expect(estimate([], MATCHUP)?.energy).toBeGreaterThan(0);
+  expect(estimate([{ ...MATCHUP.own, cp: null }], unread)).toBe(null);
 });
 
 test('steps measured before a CP was read do not stop later ones from telling the fast move', () => {

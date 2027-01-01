@@ -544,7 +544,8 @@ const ENTEI_STRONGER: GameData = {
  * Overheat, 55 energy, would take ~42% of a rank-1 Kyogre, fainting us from 46% down; Scorching Sands, 50, ~35%, from
  * 38%. After 4 hits, at 44%, 40 energy and one more for the count afford only Scorching Sands, and Overheat only with
  * one more again; after 5, at 40%, Overheat. Losing CMP, Avalanche goes after 4; winning it, after 5, the throw it
- * saved told after 4.
+ * saved told after 4. With our CP painted out, ours goes by the lower one on its card, which Scorching Sands faints
+ * sooner: Avalanche goes after 3.
  */
 test.each([
   [
@@ -564,7 +565,16 @@ test.each([
       'own: threw Avalanche: Overheat would faint us, 60 energy affords it; not holding for Hydro Pump',
     ],
   ],
-])('where ours %s CMP, a fainting move is feared a fast move sooner', async (_, data, tapped, said) => {
+  [
+    'loses, by its card’s CP with the HUD’s unread,',
+    DATA,
+    'hit3',
+    [
+      'own: threw Avalanche: Entei wins CMP (atk ~211 v ~168), Scorching Sands affordable after one more Fire Spin; not holding for Hydro Pump',
+    ],
+    [0.27, 0.148, 0.315, 0.185],
+  ],
+])('where ours %s CMP, a fainting move is feared a fast move sooner', async (_, data, tapped, said, hidden = []) => {
   const icons = withSpecies({ Giratina: 'Kyogre' });
   const spent = painted(
     fixture('charged-two-both'),
@@ -572,7 +582,8 @@ test.each([
     [0.23, 0.2027, 0.242, 0.2153],
     [0.7, 0.195, 0.78, 0.222],
   );
-  const unlit = painted(spent, [107, 105, 112], [68 / 360, 635 / 360, 152 / 360, 676 / 360]);
+  const named = hidden.length > 0 ? painted(spent, [244, 249, 251], hidden) : spent;
+  const unlit = painted(named, [107, 105, 112], [68 / 360, 635 / 360, 152 / 360, 676 / 360]);
   const ours = (px: number) =>
     painted(
       painted(unlit, [10, 45, 80], [22 / 360, 201 / 360, 122 / 360, 207 / 360]),
@@ -999,15 +1010,15 @@ const DROPPED = 'own: Zeraora not sent in: taken as dropped, no switch of ours i
 
 /**
  * Latias switched in against Golem as above, Entei comes in for `entei` milliseconds, Latias's Psychic read against it,
- * and then Glaceon, its moves super effective against Latias: Zeraora, whose Dynamic Punch is against Glaceon, is
- * tapped once it has flown in. Glaceon's frame names no species of ours, only CP 2458, so the next read judges the tap
- * by that CP, unchanged. Within `TIMER_MS` of Latias's switch, that is the timer refusing the tap. After it, the tap
- * was dropped, and is tapped once more; dropped again, it is left.
+ * and then Glaceon, its moves super effective against Latias: Zeraora, whose Dynamic Punch is against Glaceon, counters
+ * it. Within `TIMER_MS` of Latias's switch nothing is tapped. After it, Zeraora is, once Glaceon has flown in.
+ * Glaceon's frame names no species of ours, only CP 2458, so the next read judges the tap by that CP, unchanged: the
+ * tap was dropped, and is tapped once more; dropped again, it is left.
  */
 test.each([
-  ['running', 10_000, [ZERAORA, 'own: Zeraora not sent in: the switch timer is running']],
+  ['running', 10_000, []],
   ['run out', 50_000, [ZERAORA, DROPPED, ZERAORA, DROPPED]],
-])('tells a switch refused with our switch timer %s', async (_, entei, told) => {
+])('answers a switch with a counter only after our own switch timer, here %s', async (_, entei, told) => {
   const bench: Point = [0.903, 0.608];
   const { phone, clock } = scripted(
     {

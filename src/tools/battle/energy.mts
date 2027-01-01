@@ -46,6 +46,7 @@ import {
 } from './damage.mts';
 import { JUMP, PIXEL } from './health.mts';
 import type { Meta } from './meta.mts';
+import type { Card } from './party.mts';
 import { chargedOf, formsOf, heldOf, lowersDefense, type Shown } from './strategy.mts';
 
 /** As much energy as a Pokémon can hold. */
@@ -384,7 +385,7 @@ export class Energy {
   readonly #tallies = new Map<string, Tally>();
   #stretch: Stretch | undefined;
 
-  /** The CP last read for each species of ours and of the opponent's, for `#withCps`. */
+  /** The CP last read for each species of ours, its party card's before any, and the opponent's, for `#withCps`. */
   readonly #cps = { own: new Map<string | null, number>(), opponent: new Map<string | null, number>() };
 
   /** When `fought` was last told of the fight, since anything it stood still for. */
@@ -393,9 +394,15 @@ export class Energy {
   /** The fight's time with the opponent out unnamed, which goes to the next one named. */
   #unnamed = 0;
 
-  constructor(data: GameData, meta?: Meta | null) {
+  constructor(data: GameData, meta?: Meta | null, party: readonly Card[] = []) {
     this.#data = data;
     this.#meta = meta;
+
+    for (const { species, cp } of party) {
+      if (cp !== null) {
+        this.#cps.own.set(species, cp);
+      }
+    }
   }
 
   /**

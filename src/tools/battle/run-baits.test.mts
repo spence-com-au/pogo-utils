@@ -243,6 +243,19 @@ test.each([
   },
 );
 
+/** Giratina's CP painted out of the HUD throughout: what Ancient Power would take is by the CP on its card. */
+test('a move lowering our defense is held by our card’s CP while the HUD’s is unread', async () => {
+  const unread = (image: Image) => painted(image, [244, 249, 251], [0.27, 0.148, 0.315, 0.185]);
+  const { scenes } = sneaking([96, 92, 88, 84, 80, 76], { lasts: { ms: 500, to: 'won' } }, unread);
+  const { phone, clock } = scripted(scenes, 'party');
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, data: SNEAK_LOWERS, meta: MAMOSWINE_RUN, count: 1 }, clock, report);
+
+  expect(report.fights.at(-1)?.own.cp).toBe(null);
+  expect(holdsOf(report.events)).toEqual([HOLDING, 'own: no longer holding Shadow Sneak: the battle ended']);
+});
+
 /**
  * Thrown at once, as above, where there is no hit to wait for: with our two shields painted held, one left to take
  * Ancient Power; with Mamoswine's painted spent, Shadow Sneak finishing it at 4%; and from 54%, Bulldoze taking 1/1.4
