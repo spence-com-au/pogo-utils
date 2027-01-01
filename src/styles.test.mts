@@ -1337,7 +1337,7 @@ test('the number in an Events heading goes on after its last word on a phone at 
   // At any other width the two stand apart in the heading's row.
   expect(shown).toEqual(['any width: contents', '(width <= 280px): block']);
   expect(breakingSelectors(sheet)).toContain('h2.group .gname');
-  expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toMatch(
+  expect(readFileSync(join(STYLES, 'pages', 'events-cards.tsx'), 'utf8')).toMatch(
     /<span class="gname">\s*\{label\} <span class="gcount">/,
   );
 });
@@ -2194,7 +2194,7 @@ test('the row names and the dates in the Tracks view stay pinned, and off a bar 
   const padding = declared.get('.tracks-scroll scroll-padding-left');
 
   expect(padding).toMatch(/^var\(--[\w-]+\)$/);
-  expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toContain(
+  expect(readFileSync(join(STYLES, 'pages', 'events-tracks.tsx'), 'utf8')).toContain(
     `'${padding?.slice('var('.length, -1)}': \`\${TRACK_LABEL_PX}px\``,
   );
 });
