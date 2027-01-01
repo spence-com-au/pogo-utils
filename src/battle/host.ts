@@ -8,11 +8,13 @@
 import { said } from '../errors.js';
 import { CLOSED } from '../core/adb.mts';
 import type { Phone as Connection } from '../core/browser/webusb.js';
+import { partyMemory } from '../tools/battle/party-memory.mts';
 import { type Reporter } from '../tools/battle/reporter.mts';
 import { run, type Clock, type Tally } from '../tools/battle/run.mts';
 import { useEngine, type Engine } from '../core/ocr.mts';
 import { keepAwake } from './awake.js';
 import { metaOf } from './load.js';
+import { partyShelf } from './party-shelf.js';
 import { battlePhone } from './phone.js';
 import { type Command, type Message, type Play } from './protocol.js';
 
@@ -125,6 +127,8 @@ export function host(
     ]);
     tell({ type: 'engine', ready: true });
 
+    const memory = await partyMemory(battle.mode, serial, partyShelf, (line) => report.event(line));
+
     phone = await battlePhone(connection);
 
     // Heard as it happens rather than at the next frame the page asks for, which may not come for a while.
@@ -134,7 +138,7 @@ export function host(
       port.postMessage({ type: 'started' });
 
       // A run stopped by the page throws as it is, which the stop already under way leaves unsaid.
-      run(phone, { ...battle, metaOf: metaOf(battle.data, pvpoke) }, clock, report).then(
+      run(phone, { ...battle, metaOf: metaOf(battle.data, pvpoke), memory }, clock, report).then(
         (tally) => void stop(undefined, tally),
         (error: unknown) => void stop(error),
       );

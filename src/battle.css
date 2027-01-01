@@ -90,6 +90,33 @@ body[data-page='battle'] {
     opacity: 0.5;
   }
 
+  /* A sentence beside its box, where the labels above are each a word over a field. */
+
+  .recheck {
+    flex: none;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--text);
+  }
+
+  .recheck input {
+    margin: 2px 0 0;
+  }
+
+  .recheck:has(:disabled) {
+    color: var(--muted);
+  }
+
+  .recheck .note {
+    display: block;
+    color: var(--muted);
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;

@@ -15,8 +15,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const TRAINING: Fields = { mode: 'training', leader: 'spark', league: 'great', gblLeague: '', party: '', count: '' };
-const GBL: Fields = { mode: 'gbl', leader: 'spark', league: 'great', gblLeague: 'ultra', party: '', count: '' };
+const TRAINING: Fields = {
+  mode: 'training',
+  leader: 'spark',
+  league: 'great',
+  gblLeague: '',
+  party: '',
+  recheck: 'no',
+  count: '',
+};
+const GBL: Fields = { ...TRAINING, mode: 'gbl', gblLeague: 'ultra' };
 
 test('keeps each mode’s league its own, so switching modes leaves neither holding the other’s', () => {
   const typed: Fields = { ...GBL, league: 'master', gblLeague: 'fantasy cup' };
@@ -40,6 +48,14 @@ test('plays GO Battle League with no leader, a blank party being whichever the s
   });
 });
 
+test('rechecks a party named, and leaves the tick out of a run with none', () => {
+  const ticked: Fields = { ...GBL, party: 'GBL', recheck: 'yes' };
+
+  expect(optionsOf(ticked)).toMatchObject({ mode: { mode: 'gbl', league: 'ultra', party: 'GBL', recheck: true } });
+  expect(optionsOf({ ...ticked, party: ' ' })).toMatchObject({ mode: { mode: 'gbl', league: 'ultra' } });
+  expect(optionsOf({ ...ticked, mode: 'training' })).toMatchObject({ mode: { mode: 'training', league: 'great' } });
+});
+
 test.each<[Fields, string]>([
   [{ ...GBL, gblLeague: ' ' }, 'League is needed for GO Battle League, as ultra or fantasy cup.'],
   [{ ...TRAINING, league: 'fantasy cup' }, 'League takes one of great, ultra, master.'],
@@ -54,16 +70,27 @@ test.each([
   { mode: { mode: 'training', leader: 'candela', league: 'master' }, count: Infinity },
   { mode: { mode: 'gbl', league: 'Fantasy Cup' }, count: 3 },
   { mode: { mode: 'gbl', league: 'ultra', party: 'GBL' }, count: 1 },
+  { mode: { mode: 'gbl', league: 'ultra', party: 'GBL', recheck: true }, count: 1 },
 ] as const)('shows the run %j as the form that asks for it', (play) => {
-  expect(optionsOf(fieldsOf(play, { ...GBL, gblLeague: 'master', party: 'other', count: '9' }))).toEqual(play);
+  const other: Fields = { ...GBL, gblLeague: 'master', party: 'other', recheck: 'yes', count: '9' };
+
+  expect(optionsOf(fieldsOf(play, other))).toEqual(play);
 });
 
 test.each<[Fields, string]>([
   [TRAINING, ''],
   [{ ...TRAINING, league: 'master', count: '5' }, 'league=master&count=5'],
   [
-    { mode: 'gbl', leader: 'candela', league: 'ultra', gblLeague: 'fantasy cup', party: 'Fire & Ice', count: '1.5 ' },
-    'mode=gbl&leader=candela&league=ultra&gblLeague=fantasy+cup&party=Fire+%26+Ice&count=1.5+',
+    {
+      mode: 'gbl',
+      leader: 'candela',
+      league: 'ultra',
+      gblLeague: 'fantasy cup',
+      party: 'Fire & Ice',
+      recheck: 'yes',
+      count: '1.5 ',
+    },
+    'mode=gbl&leader=candela&league=ultra&gblLeague=fantasy+cup&party=Fire+%26+Ice&recheck=yes&count=1.5+',
   ],
 ])('keeps the form %j in the fragment as typed, each mode’s fields and all', (fields, fragment) => {
   expect(toFragment(fields)).toBe(fragment);

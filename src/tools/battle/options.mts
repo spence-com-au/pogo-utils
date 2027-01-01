@@ -12,6 +12,7 @@ export interface Asked {
   league?: string;
   party?: string;
   count?: string;
+  recheck?: boolean;
 }
 
 /**
@@ -42,7 +43,7 @@ function oneOf<T extends string>(option: keyof Asked, value: string | undefined,
 /**
  * The battles `asked` names and how many of them, `Infinity` where no count is given, or an `OptionError` for the first
  * option that cannot be played: Training takes a leader and one of its three leagues, GO Battle League the name of any
- * league on now and, if wanted, a party saved for it, and neither takes the other's.
+ * league on now and, if wanted, a party saved for it, which alone can be rechecked, and neither takes the other's.
  */
 export function readOptions(asked: Asked): { mode: Mode; count: number } {
   const mode: Mode =
@@ -58,6 +59,7 @@ export function readOptions(asked: Asked): { mode: Mode; count: number } {
           ...(asked.party !== undefined && {
             party: required('party', asked.party, 'takes the name of a party saved for the league'),
           }),
+          ...(asked.recheck && { recheck: true }),
         };
 
   if (mode.mode === 'gbl' && asked.leader !== undefined) {
@@ -66,6 +68,10 @@ export function readOptions(asked: Asked): { mode: Mode; count: number } {
 
   if (mode.mode === 'training' && asked.party !== undefined) {
     throw new OptionError('party', 'is for GO Battle League; Training battles with the recommended party');
+  }
+
+  if (asked.recheck && asked.party === undefined) {
+    throw new OptionError('recheck', 'needs the name of the party to recheck');
   }
 
   const count = asked.count === undefined ? Infinity : Number(asked.count);

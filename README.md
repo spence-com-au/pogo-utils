@@ -1046,6 +1046,14 @@ round — the result's ✓, the leader, BATTLE, the league, then USE THIS PARTY 
 the screen awake while it runs and puts the setting back after. Where nothing on screen has been recognised for 20
 seconds it stops rather than tap at a screen it does not know, and `--keep-frames DIR` saves the last few frames it saw.
 
+A GO Battle League party named with `--party` is remembered from one run to the next, so its cards are used without
+being read again, bar one seen to have another species or CP. A changed move shows on neither, so after changing the
+party pass `--recheck`, which reads every card again:
+
+```sh
+pnpm battle run --mode gbl --league master --party GBL --recheck
+```
+
 `--keep-video FILE` keeps the whole of the screen the run watched, battles and the menus between them, as MPEG-TS video
 that `mpv` or `ffplay` plays, so any moment the log names can be looked at afterwards, not only those around a faint or
 a shield prompt. A moment's time in the video is its time in the log, seconds since the run began, across the restarts

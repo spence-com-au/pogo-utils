@@ -50,7 +50,9 @@
  *     --league LEAGUE    great, ultra or master for training; for gbl, how the title of a league on now starts, as
  *                        ultra or fantasy cup
  *     --party NAME       for gbl, a party saved for the league to battle with rather than whichever the screen opens
- *                        on; one not saved stops the run
+ *                        on; one not saved stops the run. Its Pokémon's moves are remembered for the next run, in
+ *                        .cache/inventory/parties, and one is read again only where its species or CP has changed
+ *     --recheck          read every Pokémon in --party again, as after changing one or its moves
  *     --count N          stop once N battles have finished
  *     --keep-frames DIR  save the frames around each faint and shield prompt, and before a stop, to DIR
  *     --keep-video FILE  save everything the run watched to FILE as MPEG-TS video, about 15 MB a minute at most
@@ -70,6 +72,7 @@ import { formIcons, silhouettesFor, typeIcons, type Download } from '../src/tool
 import { loadMeta } from '../src/tools/battle/meta.mts';
 import { readOptions } from '../src/tools/battle/options.mts';
 import type { Icon } from '../src/tools/battle/party.mts';
+import { partyMemory } from '../src/tools/battle/party-memory.mts';
 import { together } from '../src/tools/battle/node/downloads.mts';
 import { pictures } from '../src/tools/battle/node/kitty.mts';
 import { live, plain } from '../src/tools/battle/node/report.mts';
@@ -77,12 +80,13 @@ import { phoneOf } from '../src/tools/battle/phone.mts';
 import { ending, tallied, type Reporter } from '../src/tools/battle/reporter.mts';
 import { keepFrames } from '../src/tools/battle/node/keep-frames.mts';
 import { keepVideo } from '../src/tools/battle/node/keep-video.mts';
+import { partyFiles } from '../src/tools/battle/node/party-files.mts';
 import { Lost, run, type Clock, type Tally } from '../src/tools/battle/run.mts';
 import { RECORD_LIMIT_S, streamSize } from '../src/tools/battle/record-command.mts';
 import { Screen } from '../src/tools/battle/screen.mts';
 import { putStayOn, readStayOn, stayOnUsb } from '../src/tools/battle/stay-on.mts';
 import { feed, ffmpegReady, screenrecord } from '../src/tools/battle/node/stream.mts';
-import { adbCli, adbHeld, usbOnly } from '../src/core/node/adb-cli.mts';
+import { adbCli, adbHeld, serialOf, usbOnly } from '../src/core/node/adb-cli.mts';
 import { stderrLog } from '../src/core/node/debug-log.mts';
 import { phoneDebug, setPhoneLog } from '../src/core/phone-log.mts';
 import { Device } from '../src/core/adb.mts';
@@ -128,6 +132,7 @@ const { values: options, positionals } = parsed({
     'leader': { type: 'string' },
     'league': { type: 'string' },
     'party': { type: 'string' },
+    'recheck': { type: 'boolean', default: false },
     'count': { type: 'string' },
     'keep-frames': { type: 'string' },
     'keep-video': { type: 'string' },
@@ -151,6 +156,7 @@ const HONOURED: Record<string, readonly string[]> = {
     'leader',
     'league',
     'party',
+    'recheck',
     'count',
     'serial',
     'keep-frames',
@@ -427,6 +433,9 @@ if (command === 'run') {
     const touch = await touchscreen({ ...held, shell: held.unlogged });
 
     const phone = phoneOf(recording, device, touch);
+    const memory = await partyMemory(mode, await serialOf(options.serial), partyFiles(join(CACHE, 'parties')), (line) =>
+      report.event(line),
+    );
 
     // Started once the phone has a frame to draw, so the panel's first draw already has the phone beside it.
     await recording.first();
@@ -434,7 +443,7 @@ if (command === 'run') {
 
     const finished = await run(
       phone,
-      { mode, data, icons, typeIcons: types, meta, metaOf, count, ...(frames && { keep: frames.keep }) },
+      { mode, data, icons, typeIcons: types, meta, metaOf, memory, count, ...(frames && { keep: frames.keep }) },
       clock,
       report,
     ).finally(() => panel?.done());
