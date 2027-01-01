@@ -2,8 +2,8 @@
  * The page and the battle's Worker talking over a channel as they would across the Worker's boundary, each message
  * cloned, with stand-ins for the phone over WebUSB, `FakeDecoder` for WebCodecs and an OCR engine that reads nothing,
  * and the battle loop itself playing what the phone's screen shows: who holds the phone when, what the page is told and
- * answered, how the phone is kept awake and put back, and how a run that fails, or is called off before it begins,
- * hands the phone back all the same.
+ * answered, how the phone is kept awake and put back, how the battles of a run that finishes on its own reach the page,
+ * and how a run that fails, or is called off before it begins, hands the phone back all the same.
  */
 
 import { IDBFactory } from 'fake-indexeddb';
@@ -183,6 +183,18 @@ test('plays the battle in the Worker, telling the page what it does, and puts th
   const next = fakeConnection('pixel', H264);
   await putBack(next.connection);
   expect(next.ran).toEqual([]);
+});
+
+test('ends a run that finishes on its own with how its battles went, and takes the phone back', async () => {
+  const there = fakeConnection('pixel', H264);
+  const { store, start, reconnect, back } = await setUp([], () => Promise.resolve(there.connection));
+
+  // No battles to play, which the run has finished as it begins.
+  const play = { ...PLAY, battle: { ...PLAY.battle, count: 0 } };
+  const run = await lend(store, play, told().report, start, reconnect);
+
+  await expect(run.ended).resolves.toEqual({ battles: 0, won: 0, lost: 0 });
+  expect(store.phone).toBe(back.connection);
 });
 
 test('puts the phone back as found at its next connect, where its tab was closed mid-run', async () => {
