@@ -76,6 +76,12 @@ const LEAST = PIXEL / 2;
 const SETTLE_MS = 300;
 
 /**
+ * How many more hits than a fast move could have landed while the fight went on must be counted for it to be ruled out,
+ * as the bar loses a pixel now and again with no hit.
+ */
+const SPARE_COUNT = 1;
+
+/**
  * How long a bar must hold within `WANDER` of one reading after a drop before the drop is counted, in milliseconds. A
  * bar shaken with the Pokémon under it as a hit lands can read short for a frame or three before it rests: in a GO
  * Battle League run on a Pixel 4 XL, our Kyogre's read 42%, 35%, 38%, 38% and then 40% a frame apart against Snorlax.
@@ -104,6 +110,13 @@ const isLarger = (step: number) => step > 1.5 * PIXEL;
 class Steps {
   /** How much of the bar fast moves have taken since this was last settled: of ours, by the opponent's throw. */
   lost = 0;
+
+  /** What they had taken by then. */
+  settled = 0;
+
+  /** For how long the fight has gone on, in milliseconds, and for how long it had as the last of their hits counted. */
+  fought = 0;
+  ms = 0;
 
   /** Every clean step seen, which outlive a throw: they say what one hit takes. */
   steps: readonly number[] = [];
@@ -217,6 +230,7 @@ class Steps {
         hitAt: late ? hitAt : clean ? this.#at : undefined,
       });
       this.lost += low - landing.high;
+      this.ms = this.fought;
 
       if (hitAt !== undefined) {
         this.steps = this.steps.with(-1, late ? previous + step : previous);
@@ -261,6 +275,7 @@ class Steps {
     // low, so a misread counted stalls no hit after it, where a hit landing just before the pause would go uncounted.
     if (this.#low !== null && this.#landing) {
       this.lost += this.#low - this.#landing.high;
+      this.ms = this.fought;
     }
 
     this.#low = null;
@@ -268,6 +283,11 @@ class Steps {
     this.#settling = true;
     this.#landing = undefined;
     this.#resting = [];
+  }
+
+  settle(): void {
+    this.settled += this.lost;
+    this.lost = 0;
   }
 
   /**
@@ -418,13 +438,18 @@ export class Energy {
 
   /**
    * The fight seen at `at` milliseconds with `matchup`'s two out: the time since it was last seen went on the
-   * opponent's fast moves, for `most`. With the opponent unnamed, it goes to the next one named, the newcomer whose
-   * coming in cleared the name.
+   * opponent's fast moves, for `most` and for which they are. With the opponent unnamed, it goes to the next one named,
+   * the newcomer whose coming in cleared the name.
    */
   fought(at: number, matchup: Matchup): void {
     const species = matchup.opponent.species;
-    this.#unnamed += this.#foughtAt === undefined ? 0 : at - this.#foughtAt;
+    const ms = this.#foughtAt === undefined ? 0 : at - this.#foughtAt;
+    this.#unnamed += ms;
     this.#foughtAt = at;
+
+    if (this.#stretch) {
+      this.#stretch.fought += ms;
+    }
 
     if (species !== null) {
       this.#tallyOf(species).most.ms += this.#unnamed;
@@ -561,7 +586,7 @@ export class Energy {
     tally.most = { carried: Math.max(0, most - cost), had: most, ms: 0 };
 
     for (const stretch of tally.stretches) {
-      stretch.lost = 0;
+      stretch.settle();
     }
   }
 
@@ -666,8 +691,10 @@ export class Energy {
 
   /**
    * Which fast move the steps are: of those its forms are allowed for, the one whose hit the damage model puts nearest
-   * the step measured, by ratio, over every stretch that has one. Before any step, PvPoke's recommended one where it
-   * ranks the species, and otherwise the one gaining energy fastest, which counts the most energy.
+   * the step measured, by ratio, over every stretch that has one. Of those whose hits are the same size, the first that
+   * is not `#tooSlow`: a Suicune's Snarl and Ice Fang take the same of our Mega Mewtwo Y's bar, and gain it 13 energy
+   * and 6. Before any step, PvPoke's recommended one where it ranks the species, and otherwise the one gaining energy
+   * fastest, which counts the most energy.
    */
   #fastOf(opponent: Shown & { species: string }, tally: Tally): string | undefined {
     const { species } = opponent;
@@ -692,10 +719,12 @@ export class Energy {
 
           return sum + Math.min(Infinity, ...fractions.map((f) => Math.abs(Math.log(step / f))));
         }, 0);
-      const [nearest] = [...candidates].sort((a, b) => misfit(a) - misfit(b));
+      const [nearest, ...others] = [...candidates].sort((a, b) => misfit(a) - misfit(b));
 
       if (nearest !== undefined && Number.isFinite(misfit(nearest))) {
-        return nearest;
+        const tied = [nearest, ...others.filter((fast) => misfit(fast) === misfit(nearest))];
+
+        return tied.find((fast) => !this.#tooSlow(fast, tally)) ?? nearest;
       }
     }
 
@@ -710,6 +739,21 @@ export class Energy {
     };
 
     return [...candidates].sort((a, b) => rate(b) - rate(a))[0];
+  }
+
+  /**
+   * Whether more hits have landed than `fast` could have, by `SPARE_COUNT`, over every stretch with a step to count
+   * them by. The first hit of each takes none of its time, as it can land just after one of ours comes in. Asked only
+   * between moves whose hits are the same size: a count too high, each hit taken for more than one, would rule out the
+   * right move too.
+   */
+  #tooSlow(fast: string, { stretches }: Tally): boolean {
+    const turns = this.#data.combat[fast]?.turns ?? 0;
+    const over = stretches.map(({ step, settled, lost, ms }) =>
+      step === undefined ? 0 : Math.round((settled + lost) / step) - 1 - ms / (turns * TURN_MS),
+    );
+
+    return total(over) > SPARE_COUNT;
   }
 
   /** Whether both sides of a stretch have a build, which what a hit takes is modelled from. */

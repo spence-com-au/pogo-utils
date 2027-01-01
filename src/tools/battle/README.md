@@ -657,6 +657,11 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
   much energy each hit gains. Before one is measured, the count uses PvPoke's recommended fast move (or, in Training,
   the one gaining energy fastest), at the smallest hit any build would land. That counts the most hits, erring towards
   more energy.
+- **Where two take the same.** A Suicune's Snarl and Ice Fang take the same of our Mega Mewtwo Y's bar, and gain it 13
+  energy and 6. The first of the species' moves is taken, unless more hits have landed than it could have in the time.
+  Two are allowed for: one that lands as soon as ours comes in, each time one does, and one for a pixel lost with no
+  hit. Snarl lands every 1.5s and Ice Fang every 1s, so Ice Fang is told from its seventh hit at the soonest. Only moves
+  that tie are ruled out by this. A faster move cannot be, as the opponent may not have used every turn.
 - **Throws.**
   - A shield prompt that holds for three frames counts as the opponent's throw, once, though our tap dims its shield for
     a frame or two. It's taken to be its cheapest allowed move until the banner names it; then the throw is settled at
