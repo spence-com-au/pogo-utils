@@ -69,6 +69,17 @@ test('an entry opens on a form that can be caught, not on one taken only in batt
   expect(file(formOf(774).picture(false, null))).toBe('pm774.fBLUE.icon.png');
 });
 
+test('a species declared as forms opens on one of its own, ahead of a regional variant', () => {
+  expect(formsOf(entry(555), DATA, {}).map(({ label, main }) => ({ label, main }))).toEqual([
+    { label: 'Standard Mode', main: true },
+    { label: 'Galarian Standard Mode', main: false },
+  ]);
+
+  expect(formOf(555).types).toEqual(['Fire']);
+  expect(tiles(555)).toContain('Lucky');
+  expect(tiles(555, { label: 'Galarian Standard Mode' })).toEqual(['*', 'Shiny']);
+});
+
 test('the types, genders and picture are those of the form', () => {
   const look = (dex: number, label?: string) => {
     const { types, genders, picture } = formOf(dex, label);
