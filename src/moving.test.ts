@@ -1,12 +1,19 @@
 /**
  * Where a card dragged by its grip lands, from where the cards stood as the drag began: beside the card the pointer is
  * over or nearest, or in a column in the place of the nearest, and nowhere while that is its own. A column slides apart
- * to make room for it. And the order of a list once one of its items has moved, and when a drag scrolls the list.
+ * to make room for it. And the order of a list once one of its items has moved, and when a drag scrolls the list. And
+ * what a mouse and a finger do with the grips of the Search page's sort: lift a card, let it go and have it put back.
  */
 
-import { expect, test } from 'vitest';
+import { h, render } from 'preact';
+import { useState } from 'preact/hooks';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { movedTo, scrollFor, slideFor, spotAt, type Place } from './moving.js';
+import { Sorting } from './pages/search-results.js';
+import type { SortKey } from './search/view.js';
+import { drawn, send } from './testing/drawn.js';
+import { keys } from './testing/search.js';
 
 /**
  * Two rows of cards with 8 pixels between them: Apex and Nundo above, and Tradeable below, wider than Apex and
@@ -121,4 +128,181 @@ test('a card lifted at an edge scrolls nothing until it is dragged further that 
   expect(scrollFor(885, 880, view, long)).toBe(1);
   expect(scrollFor(20, 20, view, long)).toBe(0);
   expect(scrollFor(10, 20, view, long)).toBe(-1);
+});
+
+/** How long a finger holds a grip before its card lifts, in milliseconds. */
+const HOLD = 400;
+
+/** How far along the row the card at `place` starts, counting from 0, each 100 pixels wide with 8 between them. */
+const leftOf = (place: number) => place * 108;
+
+/** Where the grip of that card is pressed, and a point past the card's middle, where one let go lands after it. */
+const gripOf = (place: number) => leftOf(place) + 6;
+const pastMiddleOf = (place: number) => leftOf(place) + 90;
+
+/**
+ * The Search page's sort by Pokédex, CP, Shiny and Recent, in a row, and a mouse or a finger on the grips of its keys.
+ */
+function sorting(pointer: 'mouse' | 'finger') {
+  const page = new EventTarget();
+  let sort = keys('number,cp,shiny,recent');
+
+  vi.useFakeTimers();
+  vi.stubGlobal('document', page);
+  vi.stubGlobal('requestAnimationFrame', () => 0);
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const Sorted = () => {
+    const [now, setSort] = useState<readonly SortKey[]>(sort);
+
+    sort = [...now];
+
+    return h(Sorting, { sort: now, orders: () => true, onSort: setSort });
+  };
+
+  const root = drawn(h(Sorted, null));
+  const list = root.firstChild as Element;
+  const cards = () => [...list.getElementsByTagName('span')].filter((one) => one.hasAttribute('data-key'));
+  const keyOf = (card: Element | undefined) => card?.getAttribute('data-key') ?? undefined;
+  const redraw = () => render(h(Sorted, null), root);
+
+  Object.assign(list, {
+    getBoundingClientRect: () => ({ left: 0, top: 0 }),
+    querySelectorAll: () =>
+      cards().map((card, place) => ({
+        dataset: { key: keyOf(card) },
+        getBoundingClientRect: () => ({ left: leftOf(place), right: leftOf(place) + 100, top: 0, bottom: 40 }),
+      })),
+  });
+
+  let grip: Element;
+
+  /** Sends the grip pressed an event of the pointer, this far along the row. */
+  const point = (type: string, clientX: number) => {
+    send(grip, {
+      type,
+      pointerType: pointer === 'finger' ? 'touch' : 'mouse',
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      clientX,
+      clientY: 20,
+      currentTarget: { setPointerCapture() {} },
+      preventDefault() {},
+    });
+    redraw();
+  };
+
+  return {
+    /** Presses the grip of the card at `place`. */
+    press(place: number) {
+      grip = cards()[place]?.getElementsByTagName('button')[0] as Element;
+      point('pointerdown', gripOf(place));
+    },
+    point,
+
+    /** Presses Escape, which the page hears whatever has the focus. */
+    escape() {
+      page.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+      redraw();
+    },
+
+    /** The key of the lifted card, if one is. */
+    lifted() {
+      redraw();
+
+      return keyOf(cards().find((card) => card.getAttribute('class')?.includes('lifted')));
+    },
+
+    /** Whether a finger moving on the sort is left to scroll the page. */
+    scrolls() {
+      const preventDefault = vi.fn();
+
+      send(list, { type: 'touchmove', preventDefault });
+
+      return preventDefault.mock.calls.length === 0;
+    },
+
+    sorted: () => sort.map(({ by }) => by).join(','),
+  };
+}
+
+test('a mouse lifts a card as it presses the grip', () => {
+  const { press, lifted } = sorting('mouse');
+
+  press(1);
+  expect(lifted()).toBe('cp');
+});
+
+test('a finger lifts a card only once it has held the grip, and scrolls the page until then', () => {
+  const { press, lifted, scrolls } = sorting('finger');
+
+  press(1);
+  vi.advanceTimersByTime(HOLD - 1);
+  expect([lifted(), scrolls()]).toEqual([undefined, true]);
+
+  vi.advanceTimersByTime(1);
+  expect([lifted(), scrolls()]).toEqual(['cp', false]);
+});
+
+test('a finger that strays before the card lifts scrolls the page instead, and one that only shakes lifts it', () => {
+  const { press, point, lifted, scrolls, sorted } = sorting('finger');
+
+  // It may stray 10 pixels.
+  press(0);
+  point('pointermove', gripOf(0) + 11);
+  vi.advanceTimersByTime(HOLD);
+  expect([lifted(), scrolls()]).toEqual([undefined, true]);
+
+  point('pointerup', pastMiddleOf(1));
+  expect(sorted()).toBe('number,cp,shiny,recent');
+
+  press(0);
+  point('pointermove', gripOf(0) + 10);
+  vi.advanceTimersByTime(HOLD);
+  expect(lifted()).toBe('number');
+});
+
+test.each(['mouse', 'finger'] as const)('a card let go by a %s lands there, and never past Recent', (pointer) => {
+  const { press, point, lifted, sorted } = sorting(pointer);
+
+  const drag = (from: number, to: number) => {
+    press(from);
+    vi.advanceTimersByTime(HOLD);
+    point('pointermove', pastMiddleOf(to));
+  };
+
+  // Nothing moves until it is let go.
+  drag(0, 1);
+  expect([lifted(), sorted()]).toEqual(['number', 'number,cp,shiny,recent']);
+  point('pointerup', pastMiddleOf(1));
+  expect([lifted(), sorted()]).toEqual([undefined, 'cp,number,shiny,recent']);
+
+  drag(0, 3);
+  point('pointerup', pastMiddleOf(3));
+  expect(sorted()).toBe('number,shiny,cp,recent');
+});
+
+test.each(['Escape', 'pointercancel', 'lostpointercapture'])('%s puts a lifted card back, for good', (calledOff) => {
+  const { press, point, escape, lifted, sorted } = sorting('mouse');
+
+  press(0);
+  point('pointermove', pastMiddleOf(1));
+  expect(lifted()).toBe('number');
+
+  if (calledOff === 'Escape') {
+    escape();
+  } else {
+    point(calledOff, pastMiddleOf(1));
+  }
+
+  expect(lifted()).toBeUndefined();
+
+  point('pointermove', pastMiddleOf(1));
+  point('pointerup', pastMiddleOf(1));
+  expect([lifted(), sorted()]).toEqual([undefined, 'number,cp,shiny,recent']);
 });
