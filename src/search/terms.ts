@@ -1033,13 +1033,13 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
   {
     id: 'legacymoves',
     label: 'Legacy moves',
-    note: 'Moves you can no longer acquire, even with an Elite TM.',
+    note: 'Moves you can no longer get, even with an Elite TM.',
     query: legacySearch(),
   },
   {
     id: 'nundo',
     label: 'Nundo',
-    note: 'Attack, defence and HP IVs all equal to 0.',
+    note: 'Attack, defence and HP IVs all zero.',
     query: '0attack & 0defense & 0hp',
   },
 
