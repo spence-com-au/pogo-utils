@@ -707,7 +707,7 @@ The bench's cards run down the right edge, in party order, without the one out o
 once, with nothing to confirm, but does nothing while the opponent's newcomer flies in under `Go, Dragonite!` across the
 field, or while our own switch timer runs. The switch is decided the moment a read names the newcomer, and tapped 2s
 later (`FLY_IN_MS`), with nothing thrown meanwhile, so that it still banks a lit move. Any switch is given up if, before
-the tap, the opponent faints, a lit move comes to finish it, or the charged move it was made ahead of is thrown. On
+the tap, the opponent faints, a lit move comes to finish it or the charged move it was made ahead of is thrown. On
 recordings of both phones the banner was last drawn 1.5–2.0s after the HUD first named the newcomer; the game master's
 fly-in is three turns, 1.5s. The run reads our HUD again 2s after the tap: still naming the Pokémon tapped away from, or
 where a nickname names neither, showing its CP still, means the tap was refused, and that Pokémon is taken to still be
