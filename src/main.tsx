@@ -32,6 +32,9 @@ import './organise.css';
 import './battle.css';
 import './integrations.css';
 
+// The privacy policy's, which is a document of its own but links the same `main.css`.
+import './privacy.css';
+
 import { coinBagReleaseStore } from './coin-bag/release-store.js';
 import { consoleLog, setPhoneLog } from './core/phone-log.mts';
 import { byId } from './dom.js';

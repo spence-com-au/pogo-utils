@@ -20,13 +20,13 @@ application and reached from a shared top tab bar:
 
 **➡️ [Open the site](https://pogo-utils.com/)**
 
-One document, [`index.html`](index.html), and a page per tab under [`src/pages/`](src/pages). The fragment carries both
-where the reader is and the state they left that page in — `#/pokedex?q=pika&n=25` is the Pokédex with a filter typed
-and a species open — so a filtered view is still a link. The fragment rather than a path because GitHub Pages has no
-rewrites: a path would need every deep link served by `404.html`, which answers HTTP 404 while rendering the page.
-[`src/router.ts`](src/router.ts) splits the two halves apart, which is what lets each page keep the state module it
-already had: [`src/pokedex/state.ts`](src/pokedex/state.ts) and [`src/search/link.ts`](src/search/link.ts) parse a query
-string and have no opinion about which page they are on.
+One document for the application, [`index.html`](index.html), and a page per tab under [`src/pages/`](src/pages). The
+fragment carries both where the reader is and the state they left that page in — `#/pokedex?q=pika&n=25` is the Pokédex
+with a filter typed and a species open — so a filtered view is still a link. The fragment rather than a path because
+GitHub Pages has no rewrites: a path would need every deep link served by `404.html`, which answers HTTP 404 while
+rendering the page. [`src/router.ts`](src/router.ts) splits the two halves apart, which is what lets each page keep the
+state module it already had: [`src/pokedex/state.ts`](src/pokedex/state.ts) and
+[`src/search/link.ts`](src/search/link.ts) parse a query string and have no opinion about which page they are on.
 
 Each page is reached through `import()`, so the chunk holding Leaflet is fetched only by the tabs that need it rather
 than by every reader of the events calendar. A battle on a phone fetches the rest as it starts, since a deploy can take
@@ -71,11 +71,19 @@ Google's script for that window is the one script the site runs from elsewhere, 
 buttons the panel says when this browser last saved or restored, which [`src/drive-used.ts`](src/drive-used.ts) keeps
 out of the backup.
 
+Google asks a site like this for a privacy policy, at an address of its own on the site's domain. That is
+[`privacy.html`](privacy.html), the one page that is not part of the application and runs no script. It says what the
+site stores, sends and loads from other sites, so a change to any of those changes it too. The Events page, which is the
+home page, links to it and says what the site is and what it wants Google Drive for, as Google also asks. Settings links
+to it on every tab.
+
 Google knows the site by a client ID, which is no secret: every sign-in shows it, and Google takes it only from a page
 on an origin that the site's project in the [Google Cloud console](https://console.cloud.google.com/) lists, which are
 `https://pogo-utils.com` and the `http://localhost:8000` of `pnpm serve`. That project needs the **Google Drive API**
 enabled, and a consent screen that asks for that one scope and is published, as only the test users it lists can sign in
-before. The client secret that Google makes beside the ID is a secret, and nothing here uses it.
+before. Its branding names `https://pogo-utils.com/` as the home page and `https://pogo-utils.com/privacy.html` as the
+privacy policy, on a domain that [Search Console](https://search.google.com/search-console) has as verified. The client
+secret that Google makes beside the ID is a secret, and nothing here uses it.
 
 Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads

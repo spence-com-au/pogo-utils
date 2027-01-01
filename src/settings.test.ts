@@ -100,9 +100,9 @@ function openSettings() {
     live();
   };
 
-  /** The panel's last line, where it says what came of a press, with whether that is in the red of a failure. */
+  /** The line where the panel says what came of a press, with whether that is in the red of a failure. */
   const says = () => {
-    const line = [...bar.getElementsByTagName('p')].at(-1);
+    const line = [...bar.getElementsByTagName('p')].find((one) => one.getAttribute('aria-live') === 'polite');
 
     return { said: line?.textContent, failed: line?.getAttribute('class')?.includes('menu-failed') };
   };
