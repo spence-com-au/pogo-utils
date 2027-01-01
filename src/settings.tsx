@@ -10,7 +10,6 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { namesIn, POKEMON } from './backup-names.js';
 import { backupName, parseBackup, restoreBackup, writeBackup } from './backup.js';
 import { download } from './dom.js';
-import { CLIENT_ID } from './drive-client.js';
 import { findCopy, loadSignIn, readCopy, saveCopy, type DriveCopy } from './drive.js';
 import { said, storageRefusal } from './errors.js';
 import { eventStore } from './event-store.js';
@@ -55,7 +54,7 @@ export function Settings() {
       setStatus(null);
     }
 
-    if (open && CLIENT_ID !== '') {
+    if (open) {
       // One that does not load is asked for again by the press that needs it, which says so.
       loadSignIn().catch(() => {});
     }
@@ -219,29 +218,25 @@ export function Settings() {
             </JsonFileButton>
           </div>
 
-          {CLIENT_ID !== '' && (
-            <>
-              <p class="menu-note">
-                Or keep a backup in your Google Drive to use on your other devices. Only this site can open it.
-              </p>
-              <div class="menu-actions">
-                <button
-                  type="button"
-                  title="Save everything to your Google Drive, replacing the backup there"
-                  {...greyed(busy !== null, saveToDrive)}
-                >
-                  {busy === 'save' ? 'Saving…' : 'Save to Drive'}
-                </button>
-                <button
-                  type="button"
-                  title="Restore the backup in your Google Drive, replacing only what it holds"
-                  {...greyed(busy !== null, restoreFromDrive)}
-                >
-                  {busy === 'restore' ? 'Restoring…' : 'Restore from Drive'}
-                </button>
-              </div>
-            </>
-          )}
+          <p class="menu-note">
+            Or keep a backup in your Google Drive to use on your other devices. Only this site can open it.
+          </p>
+          <div class="menu-actions">
+            <button
+              type="button"
+              title="Save everything to your Google Drive, replacing the backup there"
+              {...greyed(busy !== null, saveToDrive)}
+            >
+              {busy === 'save' ? 'Saving…' : 'Save to Drive'}
+            </button>
+            <button
+              type="button"
+              title="Restore the backup in your Google Drive, replacing only what it holds"
+              {...greyed(busy !== null, restoreFromDrive)}
+            >
+              {busy === 'restore' ? 'Restoring…' : 'Restore from Drive'}
+            </button>
+          </div>
 
           {/*
            * Present from the first render even with nothing to say: `hidden` takes an element out of the accessibility

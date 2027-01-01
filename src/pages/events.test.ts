@@ -206,13 +206,13 @@ test('Back shows only the new or dismissed events where they were left so, and a
   expect(opened('c', '1 dismissed').cards()).toEqual(all);
 });
 
-/** Google reads the home page for both before it lets the site offer Google Drive. */
-test('the foot of the home page says what the site is and links to its privacy policy', () => {
+/** Google asks the home page of a site that uses Google Drive for all three. */
+test('the foot of the home page says what the site is and wants Google Drive for, and links to its privacy policy', () => {
   entry = { key: 'foot' };
 
   const [foot] = drawn(h(EventsPage, { query: '' })).getElementsByTagName('footer');
   const policy = [...(foot?.getElementsByTagName('a') ?? [])].find((link) => link.textContent === 'Privacy policy');
 
-  expect(foot?.textContent).toContain('tools for Pokémon GO');
+  expect(foot?.textContent).toMatch(/tools for Pokémon GO.*back up.*Google Drive/);
   expect(policy?.getAttribute('href')).toBe('privacy.html');
 });

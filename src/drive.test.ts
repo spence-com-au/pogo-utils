@@ -5,8 +5,6 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { PATIENCE_MS } from './core/fetch-ok.mts';
 import { installFakeGoogle, type FakeGoogle } from './testing/google.js';
 
-vi.mock('./drive-client.js', () => ({ CLIENT_ID: 'this-site' }));
-
 let google: FakeGoogle;
 
 /** The module as a page just opened has it, with no script loaded and nobody signed in. */

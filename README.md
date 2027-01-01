@@ -69,21 +69,19 @@ for the `drive.appdata` scope, which reaches nothing else in their Drive. Nothin
 with no server gets an hour's access at a time from Google, and only a press may open the sign-in window that gives it.
 Google's script for that window is the one script the site runs from elsewhere, loaded as the panel opens.
 
-Google lets a site ask for that only once it has a privacy policy, at an address of its own on the site's domain. That
-is [`privacy.html`](privacy.html), the one page that is not part of the application and runs no script. It says what the
+Google asks a site like this for a privacy policy, at an address of its own on the site's domain. That is
+[`privacy.html`](privacy.html), the one page that is not part of the application and runs no script. It says what the
 site stores, sends and loads from other sites, so a change to any of those changes it too. The Events page, which is the
-home page, links to it and says what the site is, as Google also asks, and so does Settings on every tab.
+home page, links to it and says what the site is and what it wants Google Drive for, as Google also asks. Settings links
+to it on every tab.
 
-Google knows the site by the client ID in [`src/drive-client.ts`](src/drive-client.ts), and the two buttons are left out
-while that is empty. To make one, in the [Google Cloud console](https://console.cloud.google.com/):
-
-1. Create a project and enable the **Google Drive API** in it.
-2. Set up the OAuth consent screen for **External** users, with the scope
-   `https://www.googleapis.com/auth/drive.appdata`, `https://pogo-utils.com/` as its home page and
-   `https://pogo-utils.com/privacy.html` as its privacy policy, and publish it, as only its listed test users can sign
-   in before. Google checks that the domain is yours in [Search Console](https://search.google.com/search-console).
-3. Create an OAuth client ID of the type **Web application**, with `https://pogo-utils.com` and `http://localhost:8000`
-   as its authorised JavaScript origins. It needs no redirect URI, and the site has no use for its secret.
+Google knows the site by a client ID, which is no secret: every sign-in shows it, and Google takes it only from a page
+on an origin that the site's project in the [Google Cloud console](https://console.cloud.google.com/) lists, which are
+`https://pogo-utils.com` and the `http://localhost:8000` of `pnpm serve`. That project needs the **Google Drive API**
+enabled, and a consent screen that asks for that one scope and is published, as only the test users it lists can sign in
+before. Its branding names `https://pogo-utils.com/` as the home page and `https://pogo-utils.com/privacy.html` as the
+privacy policy, on a domain that [Search Console](https://search.google.com/search-console) has as verified. The client
+secret that Google makes beside the ID is a secret, and nothing here uses it.
 
 Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
