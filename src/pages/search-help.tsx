@@ -51,15 +51,15 @@ function Example({ example, filters }: { example: string; filters: Lookup }) {
 export function SearchHelp({
   dialogRef,
   open,
-  filters,
   onClose,
+  filters,
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   open: boolean;
+  onClose: () => void;
 
   /** Each filter's search by its name, for an example that is a `filter(…)`. */
   filters: Lookup;
-  onClose: () => void;
 }) {
   return (
     <dialog ref={dialogRef} class="modal syntax" aria-labelledby="syntaxLabel" onClose={onClose} {...closeOnBackdrop}>
