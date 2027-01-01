@@ -132,7 +132,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Results picture:** The PNG **Save picture** downloads, every card the results list on one image, or on several where
   each is held to so many.
 - **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo,
-  Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one. The **…** on its
+  Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one. The **▾** on its
   pill _opens it up_ into the pills the filter holds, drawn on a tint, and the **▴** there _collapses_ them back into it
   while they are as the filter has them.
 - **Carried search:** The search of one of the reader's own search filters that a link has beside the filter's name. It

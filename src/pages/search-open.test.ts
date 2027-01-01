@@ -1,5 +1,5 @@
 /**
- * The … on a `filter(…)` pill, which opens it up into the pills it stands for, and the ▴ that collapses them again.
+ * The ▾ on a `filter(…)` pill, which opens it up into the pills it stands for, and the ▴ that collapses them again.
  * A press goes to the button and then to the box, as a browser sends it, with the page drawn again in between.
  */
 
@@ -86,13 +86,28 @@ function box(query: string) {
   };
 }
 
-test('… shows the pills of a filter that starts with a single one, which takes the place of the pill pressed', () => {
+test('▾ shows the pills of a filter that starts with a single one, which takes the place of the pill pressed', () => {
   const nundo = box(linkTo('filter(Nundo)'));
 
   expect(nundo.pills()).toBe(1);
   nundo.press('open');
   expect(nundo.pills()).toBeGreaterThan(1);
   expect(startTyping).not.toHaveBeenCalled();
+});
+
+test('the pill of a filter is drawn the same way before it is opened up as after, ruled out or not', () => {
+  for (const [typed, look] of [
+    ['filter(Nundo) & shiny', 'in'],
+    ['!filter(Nundo) & shiny', 'out'],
+  ] as const) {
+    const nundo = box(linkTo(typed));
+
+    expect(nundo.all('reference').map((pill) => pill.getAttribute('class'))).toEqual([`pill ${look} reference`]);
+    nundo.press('open');
+    vi.advanceTimersByTime(AGAIN);
+    expect(nundo.all('reference')).toHaveLength(0);
+    expect(nundo.all('collapse').map((pill) => pill.getAttribute('class'))).toEqual([`collapse ${look}`]);
+  }
 });
 
 test('a word between two pills opens the box for typing', () => {
@@ -249,7 +264,7 @@ test('the second press of a double click on a pill goes to that pill, though the
   expect(nundo.all('held')).toHaveLength(1);
 });
 
-test('the second press of a double click on … or Collapse does nothing to what has moved under it', () => {
+test('the second press of a double click on ▾ or Collapse does nothing to what has moved under it', () => {
   const nundo = box(linkTo('filter(Nundo)'));
 
   nundo.press('open');
