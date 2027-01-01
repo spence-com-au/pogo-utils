@@ -1,5 +1,7 @@
 /** Two quick presses a reader means as one, where the first moves the page under the pointer. */
 
+import type { TargetedMouseEvent } from 'preact';
+
 /**
  * How long after a press another may be meant for the same place, in milliseconds. #2179 saw the second tap of a pair
  * go astray with up to 400 ms between the two, which this clears.
@@ -47,4 +49,16 @@ export function passOverSecond({ clientX, clientY, detail }: MouseEvent, instead
   addEventListener('mousedown', second, { capture: true });
   addEventListener('click', second, { capture: true });
   setTimeout(stop, AGAIN);
+}
+
+/**
+ * For a press on a ✕ that takes something out of a list, `crosses` being the selector of every ✕ in it: a second press
+ * in the same place takes out what has moved up into the gap, rather than do what the button now there does, and does
+ * nothing after the last.
+ */
+export function pressAgain(event: TargetedMouseEvent<HTMLElement>, crosses: string) {
+  const listed = () => [...document.querySelectorAll<HTMLElement>(crosses)];
+  const place = listed().indexOf(event.currentTarget);
+
+  passOverSecond(event, () => listed()[place]?.click());
 }

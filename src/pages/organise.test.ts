@@ -17,6 +17,7 @@ import type { Judge } from '../search/stand-in.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../inventory/snapshot.mts';
 import Organise from './organise.js';
@@ -48,7 +49,7 @@ vi.mock('../saved-elsewhere.js', () => ({ onSavedElsewhere: () => () => {} }));
 beforeEach(() => {
   installFakeStorage();
   vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
-  vi.stubGlobal('document', { title: '', activeElement: null });
+  vi.stubGlobal('document', { title: '', activeElement: null, querySelectorAll: () => [] });
   vi.stubGlobal('navigator', { userAgent: 'Linux', maxTouchPoints: 0 });
 
   // A search the browser refuses to copy is selected, which is `copy.test.ts`'s to test.
@@ -491,6 +492,24 @@ test('the page lists the changes for the species picked alone, and for all again
   press(next.classed('drop')[0] as Element, 0);
   expect(next.classed('summary')[0]?.textContent).toMatch(/^3 Pokémon/);
   expect(next.headings()).toEqual(before);
+});
+
+test('a ✕ on a species pressed again in the same place takes out the next one, and does nothing after the last', () => {
+  const pressed = windowHeld();
+  const { page, pick } = opened([...TWO_SPECIES, shiny(MAROWAK, 904, 100 * DAY)]);
+  const crosses = crossesOf(() => page);
+  const chosen = () => crosses().map((cross) => cross.getAttribute('aria-label'));
+
+  ['Charmander', 'Venusaur', 'Marowak'].forEach(pick);
+  expect(chosen()).toEqual(['Remove Charmander', 'Remove Venusaur', 'Remove Marowak']);
+  pressCross(crosses()[1] as Element, 100, 200);
+  expect(chosen()).toEqual(['Remove Charmander', 'Remove Marowak']);
+  expect(pressed(104, 210)).toBe(false);
+  expect(chosen()).toEqual(['Remove Charmander']);
+
+  // Nothing has moved up into its place.
+  expect(pressed(100, 200)).toBe(false);
+  expect(chosen()).toEqual(['Remove Charmander']);
 });
 
 test('a name that is no species the reader has is left in the box, with a word about it', () => {

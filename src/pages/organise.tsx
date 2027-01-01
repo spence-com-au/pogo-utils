@@ -47,7 +47,7 @@ import { sprites } from '../pokedex/pictures.js';
 import { useTable } from '../pokedex/tables.js';
 import { wornTitles } from '../pokemon/costumes.js';
 import { foldKeepingSymbols } from '../pokemon/names.js';
-import { passOverSecond } from '../press.js';
+import { pressAgain } from '../press.js';
 import { remembered } from '../remembered.js';
 import { writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
@@ -627,7 +627,7 @@ function SpeciesPanel({
                 class="drop"
                 aria-label={`Remove ${name}`}
                 onClick={(event) => {
-                  passOverSecond(event);
+                  pressAgain(event, '.species .drop');
                   keepFocus('.species :is(input, .drop)');
                   onChange(species.filter((one) => one !== name));
                 }}
