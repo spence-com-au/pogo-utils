@@ -14,11 +14,13 @@ import { drawn, press } from '../testing/drawn.js';
 import { FakeStorage, installFakeStorage } from '../testing/storage.js';
 import SearchPage from './search.js';
 
-// The panels below the box want more of a browser than the tree the page is drawn into. Of the results, the one button
-// here changes the search in the address while the text stays in the box.
+// The panels below the box want more of a browser than the tree the page is drawn into.
 vi.mock('./search-filters.js', async (original) => ({ ...(await original<object>()), FiltersPanel: () => null }));
-vi.mock('./search-results.js', () => ({
-  Results: ({ onSort }: { onSort: (change: () => SortKey[]) => void }) =>
+vi.mock('./search-results.js', () => ({ Results: () => null }));
+
+// Of the sort, the one button here changes the search in the address while the text stays in the box.
+vi.mock('./search-arrange.js', () => ({
+  Arrange: ({ onSort }: { onSort: (change: () => SortKey[]) => void }) =>
     h('button', { class: 'sort', onClick: () => onSort(() => [{ by: 'cp', reversed: false }]) }),
 }));
 

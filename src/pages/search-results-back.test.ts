@@ -3,20 +3,50 @@
  * group is sorted by and has copied for it.
  */
 
-import { h, render } from 'preact';
+import { Element as XmlElement } from '@xmldom/xmldom';
+import { Fragment, h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
+import type { ResultsGroup } from '../search/groups.js';
 import type { Node } from '../search/tree.js';
-import type { SortKey } from '../search/view.js';
+import type { SortKey, View } from '../search/view.js';
 import { drawn, send } from '../testing/drawn.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { all, keys, treeOf } from '../testing/search.js';
+import { installFakeStorage } from '../testing/storage.js';
+import { Arrange } from './search-arrange.js';
 import { Results } from './search-results.js';
+import SearchPage from './search.js';
 
-// They measure the page, which wants a browser.
-vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useLayoutEffect() {} }));
+// The page is drawn whole for one test, over the same export. Its Filters want more of a browser than is here.
+vi.mock('./search-hooks.js', async (original) => ({
+  ...(await original<object>()),
+  useExport() {
+    draws += 1;
+
+    // A page that draws itself over and over would otherwise hang the test rather than fail it.
+    if (draws > 50) {
+      throw new Error('The page is drawn without end');
+    }
+
+    return { rows: ROWS, data: DATA, restoring: false, owned: new Map(), judge: JUDGE };
+  },
+}));
+
+vi.mock('./search-filters.js', async (original) => ({ ...(await original<object>()), FiltersPanel: () => null }));
+
+/** What the results ask of an element as they measure the page, which has nothing laid out. */
+const LAID_OUT = {
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  closest: () => null,
+  getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, width: 0, height: 0 }),
+  focus() {},
+  showModal() {},
+  close() {},
+};
 
 /** The history's entries, and which of them the reader is at. */
 let entries: { state: unknown; hash: string }[];
@@ -26,32 +56,50 @@ let query: string;
 let tree: Node;
 let sort: readonly SortKey[];
 
-const results = () =>
-  h(Results, {
-    query,
-    tree,
-    filters: new Map(),
-    view: { group: ['species'], sort },
-    onGroup() {},
-    onSort(change) {
-      sort = change(sort);
-    },
-    folded: false,
-    onFold() {},
-    local: false,
-    canCopy: true,
-    onPast() {},
-    rows: ROWS,
-    data: DATA,
-    judge: JUDGE,
-  });
+/** How often the whole page has been drawn. */
+let draws = 0;
 
-/** Draws the page again, which runs the effects of the drawing before. */
+/** The Pokémon of the group that is open, as the results last told the page. */
+let opened: ResultsGroup['rows'] | null;
+
+/** The results, under the buttons that the page keeps with the search. */
+function results() {
+  const view: View = { group: ['species'], sort };
+
+  return h(
+    Fragment,
+    null,
+    h(Arrange, {
+      view,
+      opened,
+      onGroup() {},
+      onSort(change) {
+        sort = change(sort);
+      },
+    }),
+    h(Results, {
+      query,
+      tree,
+      filters: new Map(),
+      view,
+      folded: false,
+      onFold() {},
+      local: false,
+      canCopy: true,
+      onOpened(rows) {
+        opened = rows;
+      },
+      onPast() {},
+      rows: ROWS,
+      data: DATA,
+      judge: JUDGE,
+    }),
+  );
+}
+
+/** Draws the page again, twice, as what the results then tell it changes the sort over them. */
 function redraw() {
-  for (const element of page.getElementsByTagName('*')) {
-    Object.assign(element, { querySelector: () => null, closest: () => null, showModal() {}, close() {} });
-  }
-
+  render(results(), page);
   render(results(), page);
 }
 
@@ -69,9 +117,16 @@ beforeEach(() => {
   query = 'g=species';
   tree = all();
   sort = [];
+  opened = null;
   entries = [{ state: null, hash: `#/search?${query}` }];
   at = 0;
   inventoryStore.rows = ROWS;
+  Object.assign(XmlElement.prototype, LAID_OUT);
+  vi.stubGlobal('getComputedStyle', () => ({ rowGap: '', gridTemplateColumns: '' }));
+  vi.stubGlobal('requestAnimationFrame', () => 0);
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  vi.stubGlobal('scrollBy', () => {});
+  vi.stubGlobal('innerHeight', 800);
   vi.stubGlobal('fetch', () => new Promise(() => {}));
   vi.stubGlobal('window', {});
   vi.stubGlobal('document', { activeElement: null, querySelector: () => null });
@@ -109,7 +164,7 @@ const shown = () => [
 ];
 
 /** Presses the card or button whose words start with `words`. */
-function choose(words: string) {
+function pressOn(words: string) {
   const button = [...page.getElementsByTagName('button')].find(({ textContent }) => textContent.startsWith(words));
 
   send(button as Element, {
@@ -117,6 +172,11 @@ function choose(words: string) {
     detail: 1,
     currentTarget: { getBoundingClientRect: () => ({ top: 0 }) },
   });
+}
+
+/** Presses it, and draws the results again. */
+function choose(words: string) {
+  pressOn(words);
   redraw();
 }
 
@@ -130,7 +190,6 @@ function back() {
 function replace(search: string) {
   query = search;
   history.pushState(null, '', `#/search?${query}`);
-  redraw();
   redraw();
 }
 
@@ -205,6 +264,30 @@ test('an open group sorts by what its Pokémon differ by, and a press there leav
   choose('1Charmander');
   expect(pills()).toEqual([]);
   expect(offered()).toEqual([]);
+});
+
+test('the whole page settles once a group is opened, its sort by then the one the group has', () => {
+  installFakeStorage();
+  Object.assign(document, { addEventListener() {}, removeEventListener() {}, getElementById: () => null });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  query = 'vg=species&vo=number';
+  page = drawn(h(SearchPage, { query }));
+  location.hash = `#/search?${query}`;
+  render(h(SearchPage, { query }), page);
+  expect(pills()).toEqual(['Pokédex ↑']);
+
+  pressOn('2Pikachu');
+  expect(shown()[0]).toBe('2 Pokémon');
+  expect(pills()).toEqual(['Recent: newest']);
+
+  pressOn('Recent');
+  expect(pills()).toEqual(['Recent: oldest']);
 });
 
 test('Copy a search for these keeps the search the open group is in', async () => {

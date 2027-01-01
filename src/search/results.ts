@@ -26,7 +26,7 @@ import { ivTotal, MOST_IV, unquoted } from './atoms.js';
 import { expanded, isReference } from './references.js';
 import { RANGES_BY_ID, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafLabel, leafText, type AtomLeaf, type Leaf, type Lookup, type Node } from './tree.js';
-import { sortOf, type Sort, type SortKey } from './view.js';
+import { sortInGroup, sortKeys, sortOf, type Sort, type SortKey, type View } from './view.js';
 
 /**
  * Where the sort was kept before the link carried it. Nothing reads it now: a link without a sort opens in Recent
@@ -143,6 +143,18 @@ export const compare = ({ by, reversed }: SortKey) =>
  */
 export const tellsApart = (rows: readonly [Row, ...Row[]], by: Sort): boolean =>
   rows.some((row) => ORDERS[by](row, rows[0]));
+
+/**
+ * The sort of `view` as the page shows it, and which orders do something there: Count only over results groups. Over
+ * the Pokémon of an open group, `opened`, it goes without a key they are all alike by, as those of one species are by
+ * Pokédex: a press on it would move none of them, and turn round the groups the reader goes back to.
+ */
+export function sortShown({ group, sort }: View, opened: readonly [Row, ...Row[]] | null) {
+  const grouped = group.length > 0;
+  const orders = (by: Sort) => (opened === null ? grouped || by !== 'count' : tellsApart(opened, by));
+
+  return { sort: opened === null ? sortKeys(sort, grouped) : sortInGroup(sort, orders), orders };
+}
 
 /**
  * `rows` in the order `sort` puts them: each key orders only what the keys before it leave level, and Recent orders

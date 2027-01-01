@@ -46,15 +46,25 @@ function placesIn(grid: HTMLElement): Place[] {
   });
 }
 
-/** What `grid` scrolls up and down in: the nearest box around it that does, such as a dialog, or null for the page. */
-function scrollerOf(grid: HTMLElement): Element | null {
+/**
+ * What `grid` scrolls up and down in: the nearest box around it that does, such as a dialog, or else the page. Null
+ * inside a box that stays in the window as the page scrolls, as the Search page's card does, where scrolling the page
+ * would only move what is behind it.
+ */
+function scrollerOf(grid: HTMLElement): Element | Window | null {
   for (let box = grid.parentElement; box !== null && box !== document.body; box = box.parentElement) {
-    if (box.scrollHeight > box.clientHeight && ['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) {
+    const { overflowY, position } = getComputedStyle(box);
+
+    if (box.scrollHeight > box.clientHeight && ['auto', 'scroll'].includes(overflowY)) {
       return box;
+    }
+
+    if (position === 'sticky') {
+      return null;
     }
   }
 
-  return null;
+  return window;
 }
 
 /**
@@ -315,28 +325,34 @@ export function useMoving<List extends HTMLElement = HTMLDivElement>(
       return;
     }
 
+    // On the way down, since a scroll does not bubble up from the box it is in.
+    document.addEventListener('scroll', follow, { capture: true });
+
+    const unfollow = () => document.removeEventListener('scroll', follow, { capture: true });
     const scroller = scrollerOf(list);
+
+    if (scroller === null) {
+      return unfollow;
+    }
+
     let last = performance.now();
 
     let frame = requestAnimationFrame(function scroll(time) {
       const from = held.current;
-      const view = scroller?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
+      const view = scroller instanceof Element ? scroller.getBoundingClientRect() : { top: 0, bottom: innerHeight };
       const way = from === null ? 0 : scrollFor(from.now.y, from.from.y, view, list.getBoundingClientRect());
 
       if (way !== 0) {
-        (scroller ?? window).scrollBy({ top: way * PACE * (time - last), behavior: 'instant' });
+        scroller.scrollBy({ top: way * PACE * (time - last), behavior: 'instant' });
       }
 
       last = time;
       frame = requestAnimationFrame(scroll);
     });
 
-    // On the way down, since a scroll does not bubble up from the box it is in.
-    document.addEventListener('scroll', follow, { capture: true });
-
     return () => {
       cancelAnimationFrame(frame);
-      document.removeEventListener('scroll', follow, { capture: true });
+      unfollow();
     };
   }, [lifting]);
 

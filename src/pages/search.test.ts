@@ -1,12 +1,14 @@
 /**
  * What the Search page says under its box of a search opened from a link, read off the page as it is drawn, what a
  * second press on a pill's ✕ does, what the box holds once a search is saved as a filter it names or has a filter's
- * search from its link put in, what of the view a filter is saved with and whose folds of its panels it goes by.
+ * search from its link put in, what of the view a filter is saved with, what Clear takes and whose folds of its panels
+ * it goes by.
  */
 
 import { h, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { readFragment, toHash } from '../router.js';
 import { COLLAPSED_KEY, loadCollapsed, loadOwnFilters, storeCollapsed, storeOwnFilters } from '../search/filters.js';
 import { emptyState, toFragment } from '../search/link.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
@@ -151,6 +153,47 @@ test('a search saved over a filter it names goes on as what was saved, since the
   ]);
 });
 
+test('Group and the sort are in the card with the search, ahead of Clear, with no export open', () => {
+  const page = drawn(h(SearchPage, { query: 'q=A1_Tshiny&vg=species&vo=-cp' }));
+  const card = [...page.getElementsByTagName('section')].find((one) => one.getAttribute('class')?.includes('output'));
+  const buttons = () => [...(card?.getElementsByTagName('button') ?? [])].map(({ textContent }) => textContent);
+
+  expect(buttons()).toEqual(expect.arrayContaining(['Group: Species', 'CP ↑', 'Clear']));
+  expect(buttons().indexOf('CP ↑')).toBeLessThan(buttons().indexOf('Clear'));
+});
+
+test('Clear takes the grouping and the sort with the search, for Back to return to, and leaves Compact on', () => {
+  const query = 'q=A1_Tshiny&s=1&o=cp&vg=species&vo=number';
+  const pushed: string[] = [];
+
+  windowHeld();
+
+  const page = drawn(h(SearchPage, { query }));
+  const buttons = () => [...page.getElementsByTagName('button')];
+  const turns = () => buttons().filter((one) => one.getAttribute('class') === 'turn');
+
+  vi.stubGlobal('location', { hash: toHash('search', query) });
+  vi.stubGlobal('document', { title: '', getElementById: () => null, addEventListener() {} });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+    },
+  );
+  vi.stubGlobal('history', {
+    state: null,
+    replaceState() {},
+    pushState: (_state: unknown, _title: string, hash: string) => pushed.push(hash),
+  });
+  readFragment();
+  expect(buttons().some(({ textContent }) => textContent === 'Group: Species')).toBe(true);
+
+  press(buttons().find(({ textContent }) => textContent === 'Clear') as Element);
+  expect(pushed).toEqual(['#/search?s=1']);
+  expect(buttons().some(({ textContent }) => textContent === 'Group')).toBe(true);
+  expect(turns().map(({ textContent }) => textContent)).toEqual(['Recent: newest']);
+});
+
 test('a search is saved with the view its tail says, and with what the buttons picked where that is asked for', () => {
   windowHeld();
   vi.stubGlobal(
@@ -162,7 +205,10 @@ test('a search is saved with the view its tail says, and with what the buttons p
 
   // Sorted by its own tail, and grouped with the Group button.
   const page = drawn(h(SearchPage, { query: 'q=A1_Tshiny&o=cp&vg=species' }));
-  const crosses = crossesOf(() => page);
+  const inBox = () => [...page.getElementsByTagName('div')].find((one) => one.getAttribute('class') === 'pills');
+
+  // The box's own, since each key of the sort under it has one as well.
+  const crosses = crossesOf(() => inBox() as Element);
   const saving = [...page.getElementsByTagName('dialog')].at(-1) as Element;
 
   Object.assign(saving, { close() {} });

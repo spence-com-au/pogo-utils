@@ -10,7 +10,7 @@ import { useState } from 'preact/hooks';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { movedTo, scrollFor, slideFor, spotAt, type Place } from './moving.js';
-import { Sorting } from './pages/search-results.js';
+import { Sorting } from './pages/search-arrange.js';
 import type { SortKey } from './search/view.js';
 import { drawn, send } from './testing/drawn.js';
 import { keys } from './testing/search.js';
@@ -142,15 +142,26 @@ const pastMiddleOf = (place: number) => leftOf(place) + 90;
 
 /**
  * The Search page's sort by Pokédex, CP, Shiny and Recent, in a row, and a mouse or a finger on the grips of its keys.
+ * `position` is that of the box around it: `sticky` is the page's card, which stays in the window as the page scrolls.
  */
-function sorting(pointer: 'mouse' | 'finger') {
+function sorting(pointer: 'mouse' | 'finger', position = 'static') {
   const page = new EventTarget();
+  const scrollBy = vi.fn();
+  let frame: (time: number) => void = () => {};
   let sort = keys('number,cp,shiny,recent');
 
   vi.useFakeTimers();
   vi.stubGlobal('document', page);
-  vi.stubGlobal('requestAnimationFrame', () => 0);
+  vi.stubGlobal('requestAnimationFrame', (next: typeof frame) => {
+    frame = next;
+
+    return 0;
+  });
   vi.stubGlobal('cancelAnimationFrame', () => {});
+  vi.stubGlobal('getComputedStyle', () => ({ overflowY: 'visible', position }));
+  vi.stubGlobal('Element', EventTarget);
+  vi.stubGlobal('innerHeight', 800);
+  vi.stubGlobal('window', { scrollBy });
   onTestFinished(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -171,7 +182,7 @@ function sorting(pointer: 'mouse' | 'finger') {
   const redraw = () => render(h(Sorted, null), root);
 
   Object.assign(list, {
-    getBoundingClientRect: () => ({ left: 0, top: 0 }),
+    getBoundingClientRect: () => ({ left: 0, top: 0, bottom: 900 }),
     querySelectorAll: () =>
       cards().map((card, place) => ({
         dataset: { key: keyOf(card) },
@@ -181,8 +192,8 @@ function sorting(pointer: 'mouse' | 'finger') {
 
   let grip: Element;
 
-  /** Sends the grip pressed an event of the pointer, this far along the row. */
-  const point = (type: string, clientX: number) => {
+  /** Sends the grip pressed an event of the pointer, this far along the row and down the window. */
+  const point = (type: string, clientX: number, clientY = 20) => {
     send(grip, {
       type,
       pointerType: pointer === 'finger' ? 'touch' : 'mouse',
@@ -190,7 +201,7 @@ function sorting(pointer: 'mouse' | 'finger') {
       isPrimary: true,
       button: 0,
       clientX,
-      clientY: 20,
+      clientY,
       currentTarget: { setPointerCapture() {} },
       preventDefault() {},
     });
@@ -225,6 +236,13 @@ function sorting(pointer: 'mouse' | 'finger') {
       send(list, { type: 'touchmove', preventDefault });
 
       return preventDefault.mock.calls.length === 0;
+    },
+
+    /** Draws the next frame of the page, answering whether it scrolled under the lifted card. */
+    follows() {
+      frame(performance.now() + 16);
+
+      return scrollBy.mock.calls.length > 0;
     },
 
     sorted: () => sort.map(({ by }) => by).join(','),
@@ -305,4 +323,15 @@ test.each(['Escape', 'pointercancel', 'lostpointercapture'])('%s puts a lifted c
   point('pointermove', pastMiddleOf(1));
   point('pointerup', pastMiddleOf(1));
   expect([lifted(), sorted()]).toEqual([undefined, 'number,cp,shiny,recent']);
+});
+
+test.each([
+  ['static', true],
+  ['sticky', false],
+])('a card held at the foot of the window in a %s box scrolls the page: %s', (position, scrolled) => {
+  const { press, point, follows } = sorting('mouse', position);
+
+  press(0);
+  point('pointermove', gripOf(0), 790);
+  expect(follows()).toBe(scrolled);
 });

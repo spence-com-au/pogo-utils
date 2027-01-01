@@ -2,45 +2,33 @@
  * Which rows of cards the results grid draws for where it sits against the window: the rows in view and a few past
  * each edge, and never none while it has a row, since a grid drawing no card has none to measure itself by. And that
  * measuring what it drew comes to an end, whatever heights its cards have. And that the card at the reader's place in
- * the grid is found again once its rows change, that a press beside an open list goes no further than shutting it, what
- * a second press on a sort's ✕ does, where a step in the detail dialog goes and what it says to a screen reader. And
- * that a search typed before there are Pokémon to show has its history entry to itself.
+ * the grid is found again once its rows change, where a step in the detail dialog goes and what it says to a screen
+ * reader. And that a search typed before there are Pokémon to show has its history entry to itself.
  */
 
 import { Element as XmlElement } from '@xmldom/xmldom';
 import { h, render } from 'preact';
-import { useState } from 'preact/hooks';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
 import { readFragment } from '../router.js';
 import { judging } from '../search/judge.js';
-import type { SortKey } from '../search/view.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
 import { all, keys, treeOf } from '../testing/search.js';
 import type { Row } from '../inventory/snapshot.mts';
 import {
   anchorAt,
   Detail,
   downTo,
-  Grouping,
   hasNeighbours,
   linesInView,
   nextLines,
   Results,
   shapeOf,
-  Sorting,
   StandInCopy,
 } from './search-results.js';
-
-// What else shuts a list listens to more of a page than `drawn` has.
-vi.mock('../popover.js', async (original) => ({
-  ...(await original<typeof import('../popover.js')>()),
-  useDismiss() {},
-}));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -261,121 +249,6 @@ test('Copy a search for these copies one longer than the game allows, and says h
   );
 });
 
-test.each([
-  ['Group', () => h(Grouping, { view: { group: [], sort: [] }, onGroup() {} })],
-  ['+', () => h(Sorting, { sort: [], orders: () => true, onSort() {} })],
-])('the list %s opens has a layer behind it, which a press shuts it on', (name, controls) => {
-  vi.stubGlobal('innerWidth', 390);
-  vi.stubGlobal('addEventListener', () => {});
-  vi.stubGlobal('removeEventListener', () => {});
-
-  const root = drawn(controls());
-  const list = root.getElementsByTagName('fieldset')[0] as Element;
-  const behind = () => list.previousSibling as Element;
-  const opens = [...root.getElementsByTagName('button')].find(({ textContent }) => textContent === name) as Element;
-
-  expect(list.hasAttribute('hidden')).toBe(true);
-  expect(behind()).toBe(opens);
-
-  press(opens);
-  expect(list.hasAttribute('hidden')).toBe(false);
-  expect(behind().getAttribute('class')).toBe('menu-behind');
-
-  press(behind());
-  expect(list.hasAttribute('hidden')).toBe(true);
-  expect(behind()).toBe(opens);
-});
-
-test('a sort key is moved by the arrow keys on its grip and runs as it did, and none goes after Recent', () => {
-  // No card is one here, so the grip's focus, which the page puts back after a move, is not here to test.
-  vi.stubGlobal('HTMLElement', EventTarget);
-
-  let sort = keys('number,-cp,shiny,recent');
-
-  const Sorted = () => {
-    const [now, setSort] = useState<readonly SortKey[]>(sort);
-
-    sort = [...now];
-
-    return h(Sorting, { sort: now, orders: () => true, onSort: setSort });
-  };
-
-  const page = drawn(h(Sorted, null));
-  const grips = () => [...page.getElementsByTagName('button')].filter((one) => one.getAttribute('class') === 'grip');
-  const said = () => [...page.getElementsByTagName('p')].at(-1)?.textContent;
-
-  /** Presses `key` on the grip of the sort key called `label`, answering whether the browser is left to scroll. */
-  function step(label: string, key: string) {
-    let left = true;
-
-    send(grips().find((one) => one.getAttribute('aria-label') === `Move ${label}`) as Element, {
-      type: 'keydown',
-      key,
-      preventDefault() {
-        left = false;
-      },
-    });
-
-    return left;
-  }
-
-  // Recent stays last, so it has no grip.
-  expect(grips().map((one) => one.getAttribute('aria-label'))).toEqual(['Move Pokédex', 'Move CP', 'Move Shiny']);
-
-  expect(step('CP', 'ArrowLeft')).toBe(false);
-  expect(sort).toEqual(keys('-cp,number,shiny,recent'));
-  expect(said()).toBe('CP moved to 1 of 4.');
-
-  step('CP', 'End');
-  expect(sort).toEqual(keys('number,shiny,-cp,recent'));
-  expect(said()).toBe('CP moved to 3 of 4.');
-
-  // There is nowhere further to go, before Recent or before the first.
-  step('CP', 'ArrowRight');
-  step('Pokédex', 'ArrowUp');
-  expect(sort).toEqual(keys('number,shiny,-cp,recent'));
-
-  // Any other key is the browser's.
-  expect(step('CP', 'Tab')).toBe(true);
-});
-
-test.each(['recent', '-recent', 'cp', 'cp,recent'])('a sort of %s has nothing to move, so it has no grip', (sort) => {
-  const page = drawn(h(Sorting, { sort: keys(sort), orders: () => true, onSort() {} }));
-
-  expect([...page.getElementsByTagName('button')].map((one) => one.getAttribute('class'))).not.toContain('grip');
-});
-
-test('a ✕ on a sort pressed again in the same place takes out the next, and turns none round after the last', () => {
-  const pressed = windowHeld();
-
-  function Sorted() {
-    const [sort, setSort] = useState<readonly SortKey[]>([
-      { by: 'cp', reversed: false },
-      { by: 'name', reversed: false },
-      { by: 'hp', reversed: false },
-    ]);
-
-    return h(Sorting, { sort, orders: () => true, onSort: setSort });
-  }
-
-  const page = drawn(h(Sorted, null));
-  const crosses = crossesOf(() => page);
-  const orders = () => crosses().map((cross) => cross.getAttribute('aria-label'));
-
-  expect(orders()).toEqual(['Remove CP', 'Remove Name', 'Remove HP']);
-  pressCross(crosses()[1] as Element, 100, 200);
-  expect(orders()).toEqual(['Remove CP', 'Remove HP']);
-  expect(pressed(104, 210)).toBe(false);
-  expect(orders()).toEqual(['Remove CP']);
-
-  // The page's own press of that ✕ was made nowhere, so one in the window's corner is not taken for a second of it.
-  expect(pressed(10, 10)).toBe(true);
-
-  // Nothing has moved up into its place.
-  expect(pressed(100, 200)).toBe(false);
-  expect(orders()).toEqual(['Remove CP']);
-});
-
 test('a search that neither the export nor the game can run says what to take out of it', () => {
   vi.stubGlobal('window', {});
   vi.stubGlobal('document', { baseURI: 'https://example.invalid/' });
@@ -390,12 +263,11 @@ test('a search that neither the export nor the game can run says what to take ou
         tree: treeOf(typed),
         filters: new Map(),
         view: { group: [], sort: [] },
-        onGroup() {},
-        onSort() {},
         folded: false,
         onFold() {},
         local,
         canCopy: !local,
+        onOpened() {},
         onPast() {},
         rows: ROWS,
         data: DATA,
@@ -489,12 +361,11 @@ test('a search changed with no export to show an opened Pokémon from takes over
       tree: all(),
       filters: new Map(),
       view: { group: [], sort: [] },
-      onGroup() {},
-      onSort() {},
       folded: false,
       onFold() {},
       local: false,
       canCopy: true,
+      onOpened() {},
       onPast() {},
       rows: null,
       data: null,
@@ -528,12 +399,11 @@ test('with no export open, or none that can be read, Search names the button tha
         tree: all(),
         filters: new Map(),
         view: { group: [], sort: [] },
-        onGroup() {},
-        onSort() {},
         folded: false,
         onFold() {},
         local: false,
         canCopy: true,
+        onOpened() {},
         onPast() {},
         rows: null,
         data: null,
@@ -621,12 +491,11 @@ function detailOpened() {
       tree: all(),
       filters: new Map(),
       view,
-      onGroup() {},
-      onSort() {},
       folded: false,
       onFold() {},
       local: false,
       canCopy: true,
+      onOpened() {},
       onPast() {},
       rows,
       data: DATA,
