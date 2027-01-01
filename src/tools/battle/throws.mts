@@ -385,13 +385,6 @@ const UNDERWAY_MS = 600;
 const LEAST_MS = 300;
 
 /**
- * How long before the button lights the swipes stop for what is left of a fast move the opponent's charged move cut
- * off, in milliseconds: as long as `UNDERWAY_MS` leaves of one of two turns, and with half a second left they go on
- * for the first 0.1s of the fight coming back. Should nothing have been left, a swipe then begins another.
- */
-const RESUMED_MS = 400;
-
-/**
  * How long past when that button should light the swipes still wait for it, in milliseconds. The first fast move can
  * begin half a second after the fight comes back, and one drawn as beginning on time landed 0.9s late. Of 130 buttons
  * waited for in six recorded GBL sets, 116 lit by 0.19s past it, 13 from 0.2s to 0.9s and one at 2.3s, as the
@@ -414,6 +407,17 @@ const LATE_MS = 1000;
  * others held up for nothing, 0.04s in all.
  */
 const DRAWN_MS = 150;
+
+/**
+ * How long before a button may light sooner than timed the swipes stop for it, in milliseconds. A fast move of ours can
+ * be read as landing well after it did, the next already under way from when it did land, if we were swiping then: in
+ * a recorded GBL set two Psycho Cuts, of 1s, were read as landing 0.36s apart, and the swipes between began a third,
+ * which the throw waited out. 0.4s is what `UNDERWAY_MS` leaves of a fast move of two turns.
+ *
+ * It is also how long before for what is left of a fast move the opponent's charged move cut off. With half a second
+ * left the swipes go on for the first 0.1s of the fight coming back: one then begins another, should none be left.
+ */
+const SOONER_MS = 400;
 
 /**
  * Whether to take a shield and which of our charged moves to throw on this frame, telling as they begin and end the
@@ -566,11 +570,20 @@ export function choose(
   const lights = mode.mode === 'gbl' && !held && slot !== undefined && ours ? battle.ourEnergy.lights(slot) : undefined;
 
   const from = lights?.resumed
-    ? lights.at - RESUMED_MS
+    ? lights.at - SOONER_MS
     : lights && Math.min(lights.begun + UNDERWAY_MS, lights.at - LEAST_MS);
+
+  // Where the one before was read late, the one under way may have begun as that was due, or as the swipes went on
+  // since, and not as it was read. With a wait on until that read, nothing was swiped and nothing is under way.
+  const sooner =
+    lights?.due !== undefined && battle.swiping !== undefined
+      ? Math.max(lights.due, battle.swiping) + lights.at - lights.begun
+      : Infinity;
 
   if (lights && from !== undefined && clock.now() >= from) {
     battle.lighting = { begun: lights.begun, by: lights.at + LATE_MS };
+  } else if (lights && clock.now() >= sooner - SOONER_MS && lights.begun !== battle.lighting?.begun) {
+    battle.lighting = { begun: lights.begun, by: sooner + DRAWN_MS };
   }
 
   // The one waited on has landed where another has begun since, and with nothing lit it was short.
@@ -583,6 +596,8 @@ export function choose(
 
   // Until it lights and is thrown, or, lit and not to be, until then alone.
   const lighting = !held && (drawing || ((lights !== undefined || going) && by !== undefined && clock.now() < by));
+
+  battle.swiping = lighting ? undefined : (battle.swiping ?? clock.now());
 
   // A bait held in a mirror for the move it stands in for, told as its button lights alone.
   const bait = throwing === pick ? pick?.held : undefined;

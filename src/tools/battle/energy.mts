@@ -1055,6 +1055,9 @@ export class OurEnergy {
   #level: number | undefined;
   #begun: number | undefined;
 
+  // When the one before was due to land, where it was read as landing a turn or more past that.
+  #due: number | undefined;
+
   // What the cheapest move costs whose button was not lit on the frame last read.
   #next: number | undefined;
 
@@ -1159,6 +1162,9 @@ export class OurEnergy {
     this.#held.set(slot, read);
 
     if (Math.abs(read - (this.#level ?? read)) > READ_WITHIN) {
+      const due = landed && this.#begun !== undefined ? this.#begun + this.#takes(slot) : undefined;
+
+      this.#due = due !== undefined && at - due >= TURN_MS ? due : undefined;
       this.#begun = landed ? at : undefined;
       this.#resumed = false;
       this.#level = read;
@@ -1176,10 +1182,10 @@ export class OurEnergy {
 
   /**
    * How many turns of `slot`'s fast move had been played as the opponent's charged move cut it off, the one under way
-   * among them, or 0 where none was cut off or it had none left. The turn under way is played out and the rest waits for
-   * the fight to come back. In five recorded GBL sets our fast moves 0.63s in or more landed during the charged move,
-   * and none 0.41s in or less did. Five buttons in two sets then lit 0.44s to 0.7s after the fight came back, each by a
-   * fast move of two turns, 0.5s apiece.
+   * among them, or 0 where none was cut off or it had none left. The turn under way is played out and the rest waits
+   * for the fight to come back. In five recorded GBL sets our fast moves 0.63s in or more landed during the charged
+   * move, and none 0.41s in or less did. Five buttons in two sets then lit 0.44s to 0.7s after the fight came back,
+   * each by a fast move of two turns, 0.5s apiece.
    */
   #played(slot: number): number {
     const stopped = this.#stopped;
@@ -1214,6 +1220,7 @@ export class OurEnergy {
     this.#pending = undefined;
     this.#level = undefined;
     this.#begun = undefined;
+    this.#due = undefined;
     this.#seen = -Infinity;
   }
 
@@ -1242,17 +1249,18 @@ export class OurEnergy {
   /**
    * When the fast move under way began and when it lights another button, in milliseconds, or undefined where it will
    * not or cannot be told: one lands each time one takes while we swipe without a break. Our energy can read as the
-   * cost, or past it, by `READ_WITHIN` before the button lights. `resumed` is one the opponent's charged move cut off,
-   * begun as long before the fight came back as it had been played for.
+   * cost, or past it, by `READ_WITHIN` before the button lights. It is timed from the one before being read as landing,
+   * and `due` is when that one should have, where it was read a turn or more late. `resumed` is one the opponent's
+   * charged move cut off, begun as long before the fight came back as it had been played for.
    */
-  lights(slot: number): { begun: number; at: number; resumed: boolean } | undefined {
+  lights(slot: number): { begun: number; at: number; due: number | undefined; resumed: boolean } | undefined {
     const estimate = this.estimate(slot);
 
     return estimate &&
       this.#begun !== undefined &&
       this.#next !== undefined &&
       this.#next - estimate.energy <= estimate.gain + READ_WITHIN
-      ? { begun: this.#begun, at: this.#begun + this.#takes(slot), resumed: this.#resumed }
+      ? { begun: this.#begun, at: this.#begun + this.#takes(slot), due: this.#due, resumed: this.#resumed }
       : undefined;
   }
 

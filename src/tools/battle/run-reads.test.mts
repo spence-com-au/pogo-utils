@@ -243,16 +243,20 @@ test('stops swiping for a button about to light that is not the one chosen', asy
 
 /**
  * From 33 a Geomancy that reads as 43 lights neither button, Close Combat costing 45: the swipes begin again for the
- * next, well before the 1s past when the light was due that a late one is given.
+ * next, well before the 1s past when the light was due that a late one is given. However late it is read, nothing was
+ * swiped while it was waited on, so no other is under way to wait for.
  */
-test('swipes on once the fast move waited on has landed and lit nothing', async () => {
+test.each([
+  ['on time', 3, 1300],
+  ['late', 2, 1640],
+])('swipes on once the fast move waited on has landed %s and lit nothing', async (_, turns, ms) => {
   const fought = await fightThen(
     {
       next: { frame: filled(20), lasts: { ms: 1500, to: 'filling' } },
-      filling: { frame: filled(33), lasts: { ms: 1300, to: 'short' } },
+      filling: { frame: filled(33), lasts: { ms, to: 'short' } },
       short: { frame: filled(43), lasts: { ms: 1500, to: 'won' } },
     },
-    { mode: GBL },
+    { mode: GBL, data: geomancyOf(turns) },
   );
 
   expect(Math.max(...swipesAt('filling', fought)), 'waited on').toBeLessThan(900);
@@ -283,8 +287,8 @@ const unshielded = (frame: Image) => painted(frame, [111, 81, 118], [0.228, 0.2,
 
 /**
  * The opponent's charged move cuts a fast move of ours off 0.3s in, a 1s one as Psycho Cut is. The turn it was in is
- * played out, and the one left lights the button half a second after the fight comes back (#3422). Swiped at until then,
- * two of four such throws in a recorded set went a whole fast move late.
+ * played out, and the one left lights the button half a second after the fight comes back (#3422). Swiped at until
+ * then, two of four such throws in the recorded sets went a whole fast move late.
  */
 test.each<[string, string, (frame: Image) => Image]>([
   ['behind a shield prompt', 'shield-pixel8', (frame) => frame],
@@ -303,6 +307,51 @@ test.each<[string, string, (frame: Image) => Image]>([
   expect(Math.max(...swipesAt('filling', fought)), 'one may begin another, were it lost').toBeLessThan(150);
   expect(swipesAt('lit', fought)).toEqual([]);
   expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
+});
+
+/**
+ * A fast move of 1s, as Psycho Cut is, read as landing well past when it was due, and the next lighting the button
+ * sooner after that than one could take (#3454): it was under way from when the first did land, or from when the swipes
+ * went on again after waiting a second for that one.
+ */
+test.each([
+  ['from when the one before was due', { from: 24, late: 1640, lit: 360 }],
+  ['from when the swipes went on again', { from: 31, late: 2400, lit: 600 }],
+])('swipes for no fast move past one under way %s', async (_, { from, late, lit }) => {
+  const fought = await fightThen(
+    {
+      next: { frame: filled(from - 13), lasts: { ms: 1000, to: 'before' } },
+      before: { frame: filled(from), lasts: { ms: late, to: 'filling' } },
+      ...lightsIn(lit),
+      filling: { frame: filled(from + 13), lasts: { ms: lit, to: 'lit' } },
+    },
+    { mode: GBL, data: geomancyOf(2) },
+  );
+
+  const last = Math.max(0, ...swipesAt('filling', fought));
+
+  expect(last, 'until 0.4s before the light').toBeGreaterThan(lit - 600);
+  expect(last, 'and no longer').toBeLessThan(lit - 300);
+  expect(swipesAt('lit', fought)).toEqual([]);
+  expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
+});
+
+/** As above, but the first having landed as late as it was read, the next lights the button a whole second after it. */
+test('swipes on where a fast move read late is not followed sooner', async () => {
+  const fought = await fightThen(
+    {
+      next: { frame: filled(11), lasts: { ms: 1000, to: 'before' } },
+      before: { frame: filled(24), lasts: { ms: 1640, to: 'filling' } },
+      ...lightsIn(1000),
+      filling: { frame: filled(37), lasts: { ms: 1000, to: 'lit' } },
+    },
+    { mode: GBL, data: geomancyOf(2) },
+  );
+  const swipes = swipesAt('filling', fought);
+
+  expect(Math.max(...swipes), 'once none has lit by 0.15s past the sooner').toBeGreaterThan(450);
+  expect(Math.max(...swipes), 'and until the next is surely under way').toBeLessThan(750);
+  expect(swipesAt('lit', fought)).toEqual([]);
 });
 
 /**

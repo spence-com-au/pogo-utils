@@ -387,10 +387,15 @@ nothing lights, the fast move left the button short, and the swipes begin again 
 fast move of one turn lights it sooner than 0.6s, so the swipes stop 0.3s before the light at the latest (`LEAST_MS`).
 The fast move begins as our energy rises, or as the fight comes back. One cut off by the opponent's charged move plays
 out the turn it was in, and the rest of it as the fight comes back, so a fast move of two turns, 1s, that was under 0.5s
-in lights the button 0.5s after. Nothing is swiped from 0.4s before that (`RESUMED_MS`). A fast move's artwork hiding
-the fight for less than 0.25s ([`energy.mts`](energy.mts)'s `HIDDEN_MS`), as Snarl's rings do, is not the fight
-stopping, and leaves that timing as it was. Any unlit button counts, not only that of the throw chosen, as a smaller
-move is thrown as it lights to finish the opponent or before we faint.
+in lights the button 0.5s after. Nothing is swiped from 0.4s before that (`SOONER_MS`). A fast move's artwork hiding the
+fight for less than 0.25s ([`energy.mts`](energy.mts)'s `HIDDEN_MS`), as Snarl's rings do, is not the fight stopping,
+and leaves that timing as it was. Any unlit button counts, not only that of the throw chosen, as a smaller move is
+thrown as it lights to finish the opponent or before we faint.
+
+Our energy can also be read as rising well after the fast move landed. If we were swiping as it landed, the next is
+already under way, and lights the button sooner than one begun at the rise. So where the rise is half a second or more
+late, and the swipes had not stopped for it, they stop 0.4s before the next would light the button had it begun on time
+(`SOONER_MS`), and until 0.15s after. With nothing lit by then, the next is timed from the rise as usual.
 
 As the fight comes back the HUD fades in, and on its first frame a lit button can be too faint to be read as lit. Where
 another button's fill shows the energy for it, nothing is swiped until it is read as lit, or for 0.15s at most.
