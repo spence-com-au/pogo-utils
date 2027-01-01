@@ -3,7 +3,7 @@
  * a blank field means, and each refusal headed by the field it is about. And the form as the fragment carries it, and
  * what the page says of the demo phone in a browser that can play its battle and in one that cannot. And the page as a
  * run plays on it, with the Worker stood in for: when Start begins one, when the phone's picture is asked for, what the
- * panel draws of the battle, and how a run that is over reads.
+ * panel draws of the battle and how a run that is over reads.
  */
 
 import { h, options, render } from 'preact';
@@ -234,7 +234,7 @@ interface End {
 
 /**
  * The page once Start has begun a run on a phone. The run is stood in for: it tells what it does to `report` and ends
- * as `end` has it, `asks` counts the pictures the page has asked it for, `answer` sends the page the last of them, and
+ * as `end` has it, `asks` counts the pictures the page has asked it for, `answer` sends the page the last of them and
  * `drew` is the width of each the page has drawn. `tick` gives the page an animation frame `now` milliseconds in, as a
  * browser does, and answers whether it had asked for one.
  */
@@ -397,7 +397,7 @@ const STATUS: Status = {
 test('draws both sides of the battle as the run last told them, and what is to be done in it', async () => {
   const { page, report, tick } = await playing();
 
-  /** Each side as drawn: its lines, its HP as a screen reader has it, and its shields and Poké Balls dot by dot. */
+  /** Each side as drawn: its lines, its HP as a screen reader has it and its shields and Poké Balls dot by dot. */
   const sides = () =>
     classed(page, 'side').map((side) => ({
       title: says(side, 'h3').join(),
