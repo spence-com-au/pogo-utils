@@ -76,6 +76,7 @@ test('an event renamed while its link has the page to itself stays on it, under 
 
 /** The search box of a page opened on the link, and no more of the page than tells it of each load. */
 function boxOf(store: EventStore) {
+  let fragment = 'event=raid-day';
   let linked: ReturnType<typeof useLinked> | undefined;
   let landing = Promise.resolve();
 
@@ -83,25 +84,34 @@ function boxOf(store: EventStore) {
   const load = (events: Promise<void>) => (landing = events.then(() => linked?.landed()));
 
   const Box = () => {
-    linked = useLinked('event=raid-day', store, load, { unfold() {}, showLinked });
+    linked = useLinked(fragment, store, load, { unfold() {}, showLinked });
 
     return null;
   };
 
   const root = drawn(h(Box, {}));
 
+  /** The box drawn again, which its effects run ahead of. */
+  const box = () => {
+    render(h(Box, {}), root);
+
+    return linked as ReturnType<typeof useLinked>;
+  };
+
   return {
     showLinked,
+    box,
     load: () => load(store.load()),
 
     /** Waits for the load that the page has started. */
     landed: () => landing,
 
-    /** The box drawn again, which its effects run ahead of. */
-    box: () => {
-      render(h(Box, {}), root);
-
-      return linked as ReturnType<typeof useLinked>;
+    /** Sends the page to another address, and waits for the load that starts. */
+    follow: async (to: string) => {
+      fragment = to;
+      box();
+      box();
+      await landing;
     },
   };
 }
@@ -130,4 +140,22 @@ test('a search typed before the event of a link has loaded is what the page goes
   await landed();
   expect(box()).toMatchObject({ search: 'mega', arrived: false, unlisted: false });
   expect(showLinked).not.toHaveBeenCalled();
+});
+
+test('a link to an event no longer listed leaves nothing of the one before it, which a link back lands on', async () => {
+  feed = [feedEvent('raid-day', 'Raid Day'), feedEvent('super-mega', 'Super Mega Raid Day')];
+
+  const store = new EventStore();
+  const { box, follow, landed } = boxOf(store);
+
+  box();
+  await landed();
+  expect(box()).toMatchObject({ search: 'Raid Day', unlisted: false });
+
+  await follow('event=gone');
+  expect(box()).toMatchObject({ search: '', unlisted: true });
+  expect(store.events.map(box().isLinked)).toEqual([true, true]);
+
+  await follow('event=raid-day');
+  expect(box()).toMatchObject({ search: 'Raid Day', unlisted: false });
 });
