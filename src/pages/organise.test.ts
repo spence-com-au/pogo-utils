@@ -385,7 +385,7 @@ test('how many changes are done is counted, for the species picked alone where t
   const tally = () => classed('tally')[0]?.textContent;
   const bar = () => all('progress', classed('overview')[0]).map((one) => one.getAttribute('value'));
 
-  // To create the tags, to put on each of three, and to make favourites.
+  // To create the tags, to put on each of three and to make favourites.
   expect(tally()).toBe('0 of 5 done');
   tick(step('Add tags', 'Shadow') as Element, true);
   expect(tally()).toBe('1 of 5 done');

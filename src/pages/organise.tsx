@@ -339,7 +339,7 @@ const boxOf = ({ key, rows }: Group): Tickable => ({ key, items: rows.map(({ ind
 const isDone = (ticked: Done['ticked'], box: Tickable) => countTicked(ticked, box) === box.items.length;
 
 /**
- * Something to do in the game: the box that ticks it off, its name, how many Pokémon it is for, and what to do it with,
+ * Something to do in the game: the box that ticks it off, its name, how many Pokémon it is for and what to do it with,
  * which is folded away once it is ticked. The box is neither on nor off where only some of its items are, as after
  * ticking a group off for one species and picking another as well. `tag` is set where the name is a tag's.
  */

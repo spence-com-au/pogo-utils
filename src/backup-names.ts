@@ -31,12 +31,7 @@ const NAMES: ReadonlyMap<string, string> = new Map([
 const SETTINGS = 'settings';
 
 /** What the site notes for itself on a first visit, before the reader has saved anything. */
-const NOTES: ReadonlySet<string> = new Set([
-  'events:seen',
-  'coin-bag:acknowledged',
-  'pgsharp:acknowledged',
-  'organise:folded',
-]);
+const NOTES: ReadonlySet<string> = new Set(['events:seen', 'coin-bag:acknowledged', 'pgsharp:acknowledged']);
 
 /** What of the reader's is in `backup`, each name once. A list emptied since, as of filters all removed, is no more. */
 export function namesIn({ keys, databases }: Backup): string[] {
