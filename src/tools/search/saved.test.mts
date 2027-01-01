@@ -4,7 +4,7 @@
  */
 
 import { CLOSED, Device } from '../../core/adb.mts';
-import { crop, decodePng, encodePng, type Image } from '../../core/png.mts';
+import { crop, decodePng, type Image } from '../../core/png.mts';
 import { ocr } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { said } from '../../errors.ts';
@@ -19,13 +19,33 @@ const GAME = 'com.nianticlabs.pokemongo';
 
 const fixture = (file: string) => readFileSync(new URL(`fixtures/${file}`, import.meta.url));
 
+/** `make`'s image for each key, made once. */
+function once<K>(make: (key: K) => Image): (key: K) => Image {
+  const images = new Map<K, Image>();
+
+  return (key) => {
+    const image = images.get(key) ?? make(key);
+    images.set(key, image);
+
+    return image;
+  };
+}
+
+const capture = once((file: string) => decodePng(fixture(file)));
+
+/**
+ * In place of a phone's `screencap`, its `Device.screenshot` answering a capture already decoded: a look at the screen
+ * takes two of them or more, and decoding them is most of what one costs.
+ */
+const undecoded = () => Promise.reject(new Error('the captures are decoded already'));
+
 const panelIn = async (image: Image) => {
   const found = panelOf(await ocr(image), image);
 
   return found && { ...found, tiles: found.tiles.map(([x, y]) => [Math.round(x), Math.round(y)]) };
 };
 
-const panel = (file: string) => panelIn(decodePng(fixture(file)));
+const panel = (file: string) => panelIn(capture(file));
 
 /** How a screen is laid out: the map and the main menu on the foot, and the search panel hung from the top edge. */
 type Hung = 'foot' | 'top';
@@ -134,7 +154,7 @@ test.each([
   ['xl-compact-12.png', 12],
   ['expanded.png', 4],
 ])("the first section on %s ends at the next one's header with a sidebar over its start", async (file, tiles) => {
-  const image = decodePng(fixture(file));
+  const image = capture(file);
   const { width, height } = image;
   const data = Uint8Array.from(image.data);
 
@@ -151,7 +171,7 @@ test.each([
 });
 
 test('a 16:9 screen, the squattest the walk takes, shows all 12 favourites and the header after them', async () => {
-  const found = await panelIn(reshaped(decodePng(fixture('xl-compact-12.png')), 16 / 9, 'top'));
+  const found = await panelIn(reshaped(capture('xl-compact-12.png'), 16 / 9, 'top'));
 
   expect(found?.tiles).toHaveLength(12);
   expect(found?.overflows).toBe(false);
@@ -183,15 +203,24 @@ const BALL: Control = { x: 0.5, foot: 0.1436, reach: 0.052 };
 const POKEMON: Control = { x: 0.222, foot: 0.36, reach: 0.07 };
 const CLOSE: Control = { x: 0.5, foot: 0.131, reach: 0.05 };
 
+const DIALLER = 'com.android.dialer';
+
+/** What has touched a phone, and the app in front of it: the game, until another comes forward as touch `at` lands. */
+function touching(at = Infinity) {
+  const touches: string[] = [];
+
+  return { touches, front: (): string => (touches.length < at ? GAME : DIALLER) };
+}
+
 /**
  * A phone running the game from the map to the search panel and back, showing captures and answering only taps inside
- * the controls drawn on them: any other fails the walk. It holds one favourite.
+ * the controls drawn on them: any other fails the walk. It holds one favourite, or those its `panel` shows.
  */
 function game(
   screens: Readonly<Record<Screen, Image>>,
   { row, tile }: { row: Readonly<Record<'storage' | 'panel', number>>; tile: Control },
+  { touches, front } = touching(),
 ) {
-  const shots = new Map<Screen, Uint8Array>();
   let screen: Screen = 'map';
   let keyboard = false;
 
@@ -227,6 +256,10 @@ function game(
     shell: async (args) => {
       const [command, what, ...rest] = args;
 
+      if (command === 'input') {
+        touches.push(args.join(' '));
+      }
+
       if (command === 'input' && what === 'tap') {
         tapped(rest.map(Number) as [number, number]);
       } else if (command === 'input') {
@@ -238,16 +271,13 @@ function game(
       }
 
       return new TextEncoder().encode(
-        what === 'input_method' ? `mInputShown=${keyboard}` : `mCurrentFocus=Window{81ff99a u0 ${GAME}/.Main}`,
+        what === 'input_method' ? `mInputShown=${keyboard}` : `mCurrentFocus=Window{81ff99a u0 ${front()}/.Main}`,
       );
     },
-    screencap: () => {
-      const shot = shots.get(screen) ?? encodePng(screens[screen]);
-      shots.set(screen, shot);
-
-      return Promise.resolve(shot);
-    },
+    screencap: undecoded,
   });
+
+  device.screenshot = () => Promise.resolve(screens[screen]);
 
   return { device, showing: () => screen };
 }
@@ -285,7 +315,7 @@ test.concurrent.each([
   { timeout: 60_000 },
   async (_, { files, row, tile }, ratio) => {
     const screenOf = (name: Screen) => {
-      const image = decodePng(fixture(files[name]));
+      const image = capture(files[name]);
 
       return ratio === null ? image : reshaped(image, ratio, name === 'map' || name === 'menu' ? 'foot' : 'top');
     };
@@ -312,28 +342,29 @@ const CANCEL = [504, 1381] as const;
  * a Pixel 8 Pro's screen. The capture is of the dialog alone, all around it and the name in its box painted over. Its
  * Cancel is painted over too where `cancel` is false.
  */
-function dialogDown(cancel: boolean): Uint8Array {
-  const down = crop(decodePng(fixture('rename-down.png')), 36, 80, 1008, 2244);
+const dialogDown = once((cancel: boolean) => {
+  const down = crop(capture('rename-down.png'), 36, 80, 1008, 2244);
 
   if (!cancel) {
     down.data.fill(255, (CANCEL[1] - 40) * down.width * 4, (CANCEL[1] + 40) * down.width * 4);
   }
 
-  return encodePng(down);
-}
+  return down;
+});
 
 /**
  * The search panel on a Pixel 8 Pro holding one favourite, which a send saves a second to and names, answering taps on
  * the controls its captures show, and on the way back to the map. Its `views` and `write` stand in for `Views.dex`, and
  * `typed` is what `input text` was sent. `cancel` is whether the dialog's Cancel can be read, and `dropped` whether the
- * game drops the tap on Rename, leaving the Manage sheet up. `corrects` is what the keyboard makes of a text, and
- * `front` the app in front.
+ * game drops the tap on Rename, leaving the Manage sheet up. `corrects` is what the keyboard makes of a text, `front`
+ * the app in front and `touches` what has touched the phone.
  */
 function saving({
   cancel = true,
   dropped = false,
   corrects = (text: string) => text,
   front = (): string => GAME,
+  touches = [] as string[],
 } = {}) {
   const files = {
     compact: 'compact-1.png',
@@ -343,7 +374,6 @@ function saving({
     storage: 'storage.png',
     map: '../../battle/fixtures/menu-pixel8-map.png',
   };
-  const down = dialogDown(cancel);
   const favourites: { query: string; name: string }[] = [];
   const typed: string[] = [];
   let screen: keyof typeof files = 'compact';
@@ -408,7 +438,11 @@ function saving({
   const device = new Device({
     state: () => Promise.resolve('device'),
     shell: (args) => {
-      const [, what, ...rest] = args;
+      const [command, what, ...rest] = args;
+
+      if (command === 'input') {
+        touches.push(args.join(' '));
+      }
 
       if (what === 'tap') {
         tapped(rest.map(Number));
@@ -429,13 +463,15 @@ function saving({
         ),
       );
     },
-    screencap: () =>
-      Promise.resolve(
-        screen === 'rename' && bar === null
-          ? down
-          : fixture(screen === 'compact' && favourites.length === 1 ? 'compact-2.png' : files[screen]),
-      ),
+    screencap: undecoded,
   });
+
+  device.screenshot = () =>
+    Promise.resolve(
+      screen === 'rename' && bar === null
+        ? dialogDown(cancel)
+        : capture(screen === 'compact' && favourites.length === 1 ? 'compact-2.png' : files[screen]),
+    );
 
   const views = () =>
     Promise.resolve(
@@ -448,6 +484,7 @@ function saving({
 
   // The name's box drops emoji where the search's keeps them, as the game's did on a Pixel 4 XL.
   const write = (text: string) => {
+    touches.push(`write ${text}`);
     expect(bar).not.toBeNull();
     bar = screen === 'rename' ? text.replace(/[\u{10000}-\u{10FFFF}]/gu, '') : text;
 
@@ -549,8 +586,6 @@ function stoppedAt(at: string, stop: () => void, front = GAME) {
   });
 }
 
-const DIALLER = 'com.android.dialer';
-
 const unplugged = () => {
   throw new Error(CLOSED);
 };
@@ -629,8 +664,90 @@ test.concurrent.each([
   expect(favourites).toEqual([{ query: 'shiny', name: '' }]);
 });
 
+const NOT_IN_FRONT = /Pokémon GO is no longer in front, so nothing more was sent/;
+
+/**
+ * Another app comes in front as each touch of a save lands in turn, a tap, a key or the search being typed, and that
+ * touch has to be the last, the walk back to the map after the send stops included.
+ */
+test.concurrent(
+  'a save touches nothing more once another app is in front, whichever touch it comes at',
+  { timeout: 60_000 },
+  async () => {
+    const save = async (on: ReturnType<typeof touching>) => {
+      const { device, views, write } = saving({ ...on, corrects: gboard });
+      const walk = phoneFavourites(device, { views, write });
+      const thrown = await walk.save('ho-oh', 'Birds').catch((error: unknown) => error);
+
+      return { walk, thrown };
+    };
+
+    const whole = touching();
+    await save(whole);
+    const { touches } = whole;
+
+    // The search is typed and, the keyboard having corrected it, written over.
+    expect(touches).toEqual(expect.arrayContaining(["input text 'ho-oh'", 'write ho-oh', "input text 'Birds'"]));
+
+    await Promise.all(
+      touches.map(async (_, last) => {
+        const on = touching(last + 1);
+        const { walk, thrown } = await save(on);
+
+        await expect(walk.close()).rejects.toThrow(NOT_IN_FRONT);
+        expect(on.touches).toEqual(touches.slice(0, last + 1));
+
+        // After the last touch the save is done.
+        if (last < touches.length - 1) {
+          expect(said(thrown)).toMatch(NOT_IN_FRONT);
+        }
+      }),
+    );
+  },
+);
+
+test.concurrent('a dialog over the map is not closed with Back once another app is in front', async () => {
+  const dialog = capture('dialog-power-up.png');
+  const screens = { map: dialog, menu: dialog, storage: dialog, panel: dialog };
+  const fronts = [GAME];
+  const on = { touches: [] as string[], front: () => fronts.shift() ?? DIALLER };
+  const { device } = game(screens, PIXEL_4_XL, on);
+
+  await expect(phoneFavourites(device).read()).rejects.toThrow(NOT_IN_FRONT);
+  expect(on.touches).toEqual([]);
+});
+
+/** A Pixel 4 XL whose search panel is `shown`, and what has touched it. */
+function holding(shown: Image) {
+  const [map, menu] = [capture(PIXEL_4_XL.files.map), capture(PIXEL_4_XL.files.menu)];
+  const on = touching();
+
+  return { ...game({ map, menu, storage: shown, panel: shown }, PIXEL_4_XL, on), ...on };
+}
+
+test.concurrent('a save with the game’s favourites full is refused before anything is typed', async () => {
+  const { device, touches } = holding(capture('xl-compact-12.png'));
+
+  await expect(phoneFavourites(device).save('shiny', 'Fairy')).rejects.toThrow(
+    'the game holds 12 favourite searches, the most it keeps, so shiny was not saved. Remove one in the game and send again.',
+  );
+  expect(touches.filter((touch) => !touch.startsWith('input tap '))).toEqual(['input keyevent 111']);
+});
+
+test.concurrent('a list of favourites that runs past the foot of the screen is refused', async () => {
+  const { width, height, data } = capture('xl-compact-12.png');
+
+  // The header that ends the favourites, `Recommended`, painted over in white.
+  const headless = Uint8Array.from(data).fill(255, 2440 * width * 4, 2550 * width * 4);
+  const { device } = holding({ width, height, data: headless });
+
+  await expect(phoneFavourites(device).read()).rejects.toThrow(
+    "the favourite searches run past the foot of the screen, which Send to phone can't read",
+  );
+});
+
 test('an unfolded phone, squatter than 16:9, is refused before a tap, even with storage already open', async () => {
-  const storage = reshaped(decodePng(fixture('xl-compact-1.png')), 2208 / 1840, 'top');
+  const storage = reshaped(capture('xl-compact-1.png'), 2208 / 1840, 'top');
   const { device, showing } = game({ map: storage, menu: storage, storage, panel: storage }, PIXEL_4_XL);
   const favourites = phoneFavourites(device);
 
