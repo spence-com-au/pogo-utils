@@ -53,17 +53,31 @@ export const hudUp = (frameKind: FrameKind) =>
 /**
  * Counts the opponent's charged moves into its energy, each once it has shown for `THROWN` frames: a shield prompt as
  * it goes, or with none of our shields left, the countdown a throw puts up instead, which `countingDown` says this
- * frame shows.
+ * frame shows. Each cuts off the fast move of ours under way.
  */
-export function countThrows(battle: Battle, frameKind: FrameKind, countingDown: boolean, log: Reporter['event']): void {
-  if (frameKind !== 'shield' && battle.prompted >= THROWN && battle.matchup) {
+export function countThrows(
+  battle: Battle,
+  frameKind: FrameKind,
+  countingDown: boolean,
+  clock: Clock,
+  log: Reporter['event'],
+): void {
+  const answered = frameKind !== 'shield' && battle.prompted >= THROWN;
+
+  if (answered && battle.matchup) {
     battle.energy.threw(battle.matchup, battle.theirMoves.get(battle.matchup.opponent.species ?? ''));
   }
 
   battle.prompted = frameKind === 'shield' ? battle.prompted + 1 : 0;
   battle.unprompted = hudUp(frameKind) ? 0 : battle.unprompted + (countingDown ? 1 : 0);
 
-  if (countingDown && battle.unprompted === THROWN) {
+  const unprompted = countingDown && battle.unprompted === THROWN;
+
+  if (answered || unprompted) {
+    battle.ourEnergy.cut(clock.now());
+  }
+
+  if (unprompted) {
     log(`${battle.theirName} threw a charged move`, 'opponent', 'none of our shields left to prompt for');
 
     if (battle.matchup) {
@@ -321,7 +335,7 @@ export function countEnergy(
     if (frameKind === 'playing' && !battle.player.minigame) {
       battle.ourEnergy.hidden(clock.now());
     } else {
-      battle.ourEnergy.pause();
+      battle.ourEnergy.pause(clock.now());
     }
   } else {
     battle.energy.fought(clock.now(), facing);
@@ -339,7 +353,7 @@ export function countEnergy(
 
       battle.ourEnergy.read(slot, frame, clock.now(), buttons, charged ?? [...moves.values()]);
     } else {
-      battle.ourEnergy.pause();
+      battle.ourEnergy.pause(clock.now());
     }
 
     if (theirBar !== null) {

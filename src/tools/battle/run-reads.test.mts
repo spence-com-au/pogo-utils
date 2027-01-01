@@ -282,6 +282,33 @@ test('waits a second for a button that is late to light, and no longer', async (
   expect(Math.min(...late)).toBeLessThan(2750);
 });
 
+/** `frame` of the fight with both our shields spent. */
+const unshielded = (frame: Image) => painted(frame, [111, 81, 118], [0.228, 0.2, 0.289, 0.218]);
+
+/**
+ * The opponent's charged move cuts a fast move of ours off 0.3s in, a 1s one as Psycho Cut is. The turn it was in is
+ * played out, and the one left lights the button half a second after the fight comes back (#3422). Swiped at until
+ * then, three of five such throws in two recorded sets went a whole fast move late.
+ */
+test.each<[string, string, (frame: Image) => Image]>([
+  ['behind a shield prompt', 'shield-pixel8', (frame) => frame],
+  ['with none of our shields left', 'other-pixel8-countdown', unshielded],
+])('swipes for no fast move past one cut off by a charged move %s', async (_, theirs, shown) => {
+  const fought = await fightThen(
+    {
+      next: { frame: shown(filled(26)), lasts: { ms: 1500, to: 'risen' } },
+      risen: { frame: shown(filled(39)), lasts: { ms: 300, to: 'theirs' } },
+      theirs: { frame: fixture(theirs), lasts: { ms: 3000, to: 'filling' } },
+      ...lightsIn(500),
+    },
+    { mode: GBL, data: geomancyOf(2) },
+  );
+
+  expect(Math.max(...swipesAt('filling', fought)), 'one may begin another, were it lost').toBeLessThan(150);
+  expect(swipesAt('lit', fought)).toEqual([]);
+  expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
+});
+
 /**
  * A fast move of 1s, as Psycho Cut is, read as landing well past when it was due, and the next lighting the button
  * sooner after that than one could take (#3454): it was under way from when the first did land, or from when the swipes

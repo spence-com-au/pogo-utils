@@ -413,6 +413,9 @@ const DRAWN_MS = 150;
  * be read as landing well after it did, the next already under way from when it did land, if we were swiping then: in
  * a recorded GBL set two Psycho Cuts, of 1s, were read as landing 0.36s apart, and the swipes between began a third,
  * which the throw waited out. 0.4s is what `UNDERWAY_MS` leaves of a fast move of two turns.
+ *
+ * It is also how long before for what is left of a fast move the opponent's charged move cut off. With half a second
+ * left the swipes go on for the first 0.1s of the fight coming back: one then begins another, should none be left.
  */
 const SOONER_MS = 400;
 
@@ -566,6 +569,10 @@ export function choose(
   // opponent, or where the one chosen would not fill before we faint.
   const lights = mode.mode === 'gbl' && !held && slot !== undefined && ours ? battle.ourEnergy.lights(slot) : undefined;
 
+  const from = lights?.resumed
+    ? lights.at - SOONER_MS
+    : lights && Math.min(lights.begun + UNDERWAY_MS, lights.at - LEAST_MS);
+
   // Where the one before was read late, the one under way may have begun as that was due, or as the swipes went on
   // since, and not as it was read. With a wait on until that read, nothing was swiped and nothing is under way.
   const sooner =
@@ -573,7 +580,7 @@ export function choose(
       ? Math.max(lights.due, battle.swiping) + lights.at - lights.begun
       : Infinity;
 
-  if (lights && clock.now() >= Math.min(lights.begun + UNDERWAY_MS, lights.at - LEAST_MS)) {
+  if (lights && from !== undefined && clock.now() >= from) {
     battle.lighting = { begun: lights.begun, by: lights.at + LATE_MS };
   } else if (lights && clock.now() >= sooner - SOONER_MS && lights.begun !== battle.lighting?.begun) {
     battle.lighting = { begun: lights.begun, by: sooner + DRAWN_MS };

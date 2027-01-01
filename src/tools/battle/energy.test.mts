@@ -1067,11 +1067,11 @@ test('a hold goes on a fear of fainting, whatever weighed it', () => {
 });
 
 /**
- * One of ours out first, `fast` and its charged `moves` read off its card, and the second card's fast move unread. Its
- * labels name each button in turn, as far as `labels` go.
+ * One of ours out first, `fast` and its charged `moves` read off its card, the second card's fast move unread and the
+ * third's the same as the first's. Its labels name each button in turn, as far as `labels` go.
  */
 function oursOut(fast: string, moves: readonly string[], labels: readonly (string | undefined)[]) {
-  const ours = new OurEnergy(DATA, [fast, null]);
+  const ours = new OurEnergy(DATA, [fast, null, fast]);
   let now = 0;
 
   return {
@@ -1191,12 +1191,12 @@ test('tells when the fast move under way began, and when it lights a button', ()
   const rose = at();
 
   show([39 / 45, 39 / 50], 20);
-  expect(ours.lights(0), 'from our energy last rising').toEqual({ begun: rose, at: rose + 1500 });
+  expect(ours.lights(0), 'from our energy last rising').toEqual({ begun: rose, at: rose + 1500, resumed: false });
 
   ours.hidden(at() + 33);
   ours.hidden(at() + 200);
   show([39 / 45, 39 / 50]);
-  expect(ours.lights(0), 'through a fast move’s artwork').toEqual({ begun: rose, at: rose + 1500 });
+  expect(ours.lights(0), 'through a fast move’s artwork').toEqual({ begun: rose, at: rose + 1500, resumed: false });
 
   ours.hidden(at() + 33);
   ours.hidden(at() + 300);
@@ -1206,10 +1206,89 @@ test('tells when the fast move under way began, and when it lights a button', ()
   const back = at();
 
   show([39 / 45, 39 / 50], 20);
-  expect(ours.lights(0), 'from the fight coming back').toEqual({ begun: back, at: back + 1500 });
+  expect(ours.lights(0), 'from the fight coming back').toEqual({ begun: back, at: back + 1500, resumed: false });
 
   show([undefined, 1]);
-  expect(ours.lights(0), 'read as full and yet unlit').toEqual({ begun: at(), at: at() + 1500 });
+  expect(ours.lights(0), 'read as full and yet unlit').toEqual({ begun: at(), at: at() + 1500, resumed: false });
+});
+
+/**
+ * Geomancy, 3 turns of 0.5s, and Psycho Cut, 2: the turn under way as the opponent's charged move begins is played out,
+ * and what is left goes on as the fight comes back.
+ */
+test.each<[string, string, number, number, number]>([
+  ['in its first turn', 'Geomancy', 300, 500, 1000],
+  ['in its second', 'Geomancy', 700, 1000, 500],
+  ['in its last, which lands', 'Geomancy', 1200, 0, 1500],
+  ['in its first turn', 'Psycho Cut', 400, 500, 500],
+  ['in its last, which lands', 'Psycho Cut', 600, 0, 1000],
+])('a fast move cut off %s goes on from there: %s, %ims in', (_, fast, into, played, left) => {
+  const { ours, at, show } = oursOut(fast, ['Moonblast'], ['Moonblast']);
+
+  show([(40 - (DATA.combat[fast]?.energy ?? 0)) / 50], 11);
+  show([40 / 50]);
+  ours.hidden(at() + into);
+  ours.cut(at() + into + 100);
+  ours.pause(at() + into + 3000);
+  show([40 / 50], 1);
+
+  const back = at();
+
+  expect(ours.lights(0)).toEqual({ begun: back - played, at: back + left, resumed: played > 0 });
+});
+
+test.each<[string, (watched: ReturnType<typeof xerneasOut>) => void, number?, number?]>([
+  ['the fight stands still for something else', () => {}],
+  ['our energy has risen since, the fast move having landed', ({ ours }) => ours.cut(2000), 44],
+  ['another of ours is out', ({ ours }) => ours.cut(2000), 39, 2],
+])('times a whole fast move from the fight coming back where %s', (_, stopped, energy = 39, slot = 0) => {
+  const watched = xerneasOut();
+  const { ours, at, show } = watched;
+
+  show([39 / 45, 39 / 50], 11, 2);
+  show([26 / 45, 26 / 50], 11);
+  show([39 / 45, 39 / 50]);
+  ours.pause(at() + 300);
+  stopped(watched);
+  show([energy / 45, energy / 50], 1, slot);
+
+  const back = at();
+
+  show([energy / 45, energy / 50], 11, slot);
+  expect(ours.lights(slot)).toEqual({ begun: back, at: back + 1500, resumed: false });
+});
+
+test('times a whole fast move from the fight coming back where ours throws after their charged move', () => {
+  const moves = ['Power-Up Punch', 'Close Combat', 'Focus Blast'];
+  const { ours, at, show } = oursOut('Geomancy', moves, moves);
+
+  show(['lit', 'lit', 57 / 75], 11);
+  show(['lit', 'lit', 70 / 75]);
+  ours.cut(at() + 300);
+  ours.threw(0, 'Power-Up Punch');
+  show(['lit', 35 / 45, 35 / 75], 1);
+  expect(ours.lights(0)).toEqual({ begun: at(), at: at() + 1500, resumed: false });
+});
+
+test('goes on with a fast move cut off though a frame reads as the fight, and by each charged move afresh', () => {
+  const { ours, at, show } = oursOut('Geomancy', ['Moonblast'], ['Moonblast']);
+
+  show([27 / 50], 11);
+  show([40 / 50]);
+  ours.pause(at() + 700);
+  show([40 / 50], 1);
+  ours.cut(at() + 33);
+  show([40 / 50], 1);
+
+  const back = at();
+
+  show([40 / 50], 1);
+  expect(ours.lights(0), 'in its second turn').toEqual({ begun: back - 1000, at: back + 500, resumed: true });
+
+  show([49 / 50]);
+  ours.cut(at() + 300);
+  show([49 / 50], 1);
+  expect(ours.lights(0), 'the next in its first').toEqual({ begun: at() - 500, at: at() + 1000, resumed: true });
 });
 
 test.each([
@@ -1225,7 +1304,7 @@ test.each([
 
   show([26 / 45, 26 / 50], 45 + late);
   show([39 / 45, 39 / 50]);
-  expect(ours.lights(0)).toEqual({ begun: at(), at: at() + 1500, due: after && rose + after });
+  expect(ours.lights(0)).toEqual({ begun: at(), at: at() + 1500, due: after && rose + after, resumed: false });
 
   show([39 / 45, 39 / 50], 45);
   show([44 / 45, 44 / 50]);
@@ -1292,7 +1371,7 @@ test('reads our energy and what it lights by which button is the fuller before t
   show([26 / 45, 26 / 50]);
   show([39 / 45, 39 / 50]);
   expect(energy()).toBe(39);
-  expect(ours.lights(0)).toEqual({ begun: at(), at: at() + 1500 });
+  expect(ours.lights(0)).toEqual({ begun: at(), at: at() + 1500, resumed: false });
   show(['lit', 48 / 50]);
   expect(energy(), 'the cheaper lit').toBe(48);
 });
