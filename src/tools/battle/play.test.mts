@@ -848,6 +848,7 @@ test('taps the bench card it is told to in place of a swipe or a lit move, but n
   const player = new Player(SIZE);
   const bench = place(BENCH[0], BENCH_ANCHOR, SIZE);
 
+  player.next('battle', -300, { bench });
   expect(player.next('battle', 0, { bench })).toEqual({ kind: 'tap', at: bench, what: 'bench' });
   player.next('charged', 33, { ready: [CENTRE], bench });
   expect(player.next('charged', 66, { ready: [CENTRE], bench }), 'the energy kept').toMatchObject({ what: 'bench' });
@@ -867,6 +868,17 @@ test('swipes nothing for 0.3s before a bench tap, and throws nothing lit meanwhi
   expect(player.next('charged', ends + 200, { ready: [CENTRE], bench })).toEqual({ kind: 'wait' });
   expect(player.next('charged', ends + 299, { ready: [CENTRE], bench })).toEqual({ kind: 'wait' });
   expect(player.next('charged', ends + 300, { ready: [CENTRE], bench })).toMatchObject({ what: 'bench' });
+});
+
+test('taps no bench card, and throws nothing lit, until the fight has been back for 0.3s', () => {
+  const player = new Player(SIZE);
+  const bench = place(BENCH[0], BENCH_ANCHOR, SIZE);
+
+  player.next('battle', 0);
+  player.next('other', 1000, { bench });
+  expect(player.next('battle', 5000, { bench })).toEqual({ kind: 'wait' });
+  expect(player.next('charged', 5299, { ready: [CENTRE], bench })).toEqual({ kind: 'wait' });
+  expect(player.next('charged', 5300, { ready: [CENTRE], bench })).toMatchObject({ what: 'bench' });
 });
 
 test('leaves a declined shield prompt to run out, and does not swipe at it', () => {
