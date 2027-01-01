@@ -47,7 +47,7 @@
   at 1280 and 390 wide in en-AU, and stops the server and the browser however the run ends:
   `pnpm shot search --demo --search 'shiny & 4*'` for the branch, the same with `--before` for `master` as deployed.
   `--demo` holds the demo phone, so there are Pokémon to show and no account to cover, `--search` types into the Search
-  box and `--open filters` presses open the Filters panel a first visit draws folded. Files are named
+  box and `--open filters` presses open the Filters panel where it is folded. Files are named
   `NAME-before|after-desktop|phone.png`, so a pair never overwrites itself, and go to `--out`, a temporary directory by
   default rather than the checkout. `--name`, `--dark` and `--full` cover the rest, and `--help` says it all. A Claude
   Code cloud session has a Chromium but not the build Playwright looks for, so name it there:

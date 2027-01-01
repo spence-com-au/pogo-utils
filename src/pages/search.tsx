@@ -86,14 +86,6 @@ const SAVE_ICON = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25
 /** A question mark in a ring, for the help dialog. */
 const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01';
 
-/**
- * The ids of the panels a first-time reader arrives with folded. The box at the top does enough on its own for someone
- * who has a search in mind, and the filters take the whole viewport on a phone — so the first visit answers "what is
- * this page" with the box rather than with a scroll past everything else it also lets them do. A reader who opens the
- * panel keeps it that way: the next render reads storage, which the press has written.
- */
-const DEFAULT_COLLAPSED: readonly string[] = ['filters'];
-
 /** The text of the box with each word wrapped in a tint, the spaces and punctuation between them left as they are. */
 function tinted(text: string, rows: readonly Row[]) {
   const parts = [];
@@ -151,13 +143,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * The ids of the panels the reader has folded shut. State, not storage-every-render as the filters and the hidden
-   * ones are: storage that will not answer, as Safari private mode's does, answers every `loadCollapsed`
-   * the same, so a panel started folded could never be opened again. The list is seeded off the first `loadCollapsed`
-   * read — or off `DEFAULT_COLLAPSED` on a first visit — and each toggle writes through to storage so the next visit
-   * arrives on what the reader left. A refused write is silently ignored: the state carries the press for this visit,
-   * and the next one arrives on the default where storage is still refusing.
+   * ones are: storage that will not answer, as Safari private mode's does, answers every `loadCollapsed` the same, so a
+   * panel could never be folded. The list is seeded off the first `loadCollapsed` read, every panel being open on a
+   * first visit, and each toggle writes through to storage so the next visit arrives on what the reader left. A refused
+   * write is silently ignored: the state carries the press for this visit, and the next one arrives with every panel
+   * open where storage is still refusing.
    */
-  const [collapsed, setCollapsed] = useState<readonly string[]>(() => loadCollapsed() ?? DEFAULT_COLLAPSED);
+  const [collapsed, setCollapsed] = useState<readonly string[]>(() => loadCollapsed() ?? []);
 
   // A fold made in another tab or by an import is followed, or the next one here would write the old list over it. The
   // folds stay as they are where storage has none to read.

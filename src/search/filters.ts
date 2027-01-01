@@ -137,8 +137,8 @@ const RENAMED_PANELS: ReadonlyMap<string, string> = new Map([['favourites', 'fil
 /**
  * The folded panels, or `null` when storage holds no choice the Search page can read: an absent key, malformed JSON, a
  * value that is not an array, or storage that will not answer. `null` is what the page reads as "no choice to go on",
- * to arrive on `DEFAULT_COLLAPSED` rather than on an empty list that would wrongly say the reader opened everything.
- * On a well-formed array the ids are kept as the strings they must be; anything else in it is dropped.
+ * to leave the folds as they stand rather than take an empty list as the reader having opened everything. On a
+ * well-formed array the ids are kept as the strings they must be; anything else in it is dropped.
  */
 export const loadCollapsed = (): string[] | null => {
   const stored = loadChoice(COLLAPSED_KEY, (value): value is unknown[] => Array.isArray(value));

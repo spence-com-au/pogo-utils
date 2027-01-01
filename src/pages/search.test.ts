@@ -271,7 +271,7 @@ test('a panel folded in another tab is folded here too, and stays so as one is f
 
   // Drawn again, which runs the effects of the first drawing, for the page to listen.
   render(search(), page);
-  expect(said()).toEqual(['Filters folded', 'Results open']);
+  expect(said()).toEqual(['Filters open', 'Results open']);
 
   storeCollapsed(['results']);
   expect(saidAfter(COLLAPSED_KEY)).toEqual(['Filters open', 'Results folded']);
