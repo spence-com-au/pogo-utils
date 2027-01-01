@@ -1055,6 +1055,9 @@ export class OurEnergy {
   #level: number | undefined;
   #begun: number | undefined;
 
+  // When the one before was due to land, where it was read as landing a turn or more past that.
+  #due: number | undefined;
+
   // What the cheapest move costs whose button was not lit on the frame last read.
   #next: number | undefined;
 
@@ -1146,6 +1149,9 @@ export class OurEnergy {
     this.#held.set(slot, read);
 
     if (Math.abs(read - (this.#level ?? read)) > READ_WITHIN) {
+      const due = landed && this.#begun !== undefined ? this.#begun + this.#takes(slot) : undefined;
+
+      this.#due = due !== undefined && at - due >= TURN_MS ? due : undefined;
       this.#begun = landed ? at : undefined;
       this.#level = read;
     }
@@ -1167,6 +1173,7 @@ export class OurEnergy {
     this.#pending = undefined;
     this.#level = undefined;
     this.#begun = undefined;
+    this.#due = undefined;
     this.#seen = -Infinity;
   }
 
@@ -1188,17 +1195,23 @@ export class OurEnergy {
   /**
    * When the fast move under way began and when it lights another button, in milliseconds, or undefined where it will
    * not or cannot be told: one lands each time one takes while we swipe without a break. Our energy can read as the
-   * cost, or past it, by `READ_WITHIN` before the button lights.
+   * cost, or past it, by `READ_WITHIN` before the button lights. It is timed from the one before being read as landing,
+   * and `due` is when that one should have, where it was read a turn or more late.
    */
-  lights(slot: number): { begun: number; at: number } | undefined {
+  lights(slot: number): { begun: number; at: number; due: number | undefined } | undefined {
     const estimate = this.estimate(slot);
 
     return estimate &&
       this.#begun !== undefined &&
       this.#next !== undefined &&
       this.#next - estimate.energy <= estimate.gain + READ_WITHIN
-      ? { begun: this.#begun, at: this.#begun + (this.#data.combat[estimate.fast]?.turns ?? 0) * TURN_MS }
+      ? { begun: this.#begun, at: this.#begun + this.#takes(slot), due: this.#due }
       : undefined;
+  }
+
+  /** How long `slot`'s fast move takes, in milliseconds. */
+  #takes(slot: number): number {
+    return (this.#data.combat[this.#fast[slot] ?? '']?.turns ?? 0) * TURN_MS;
   }
 }
 
