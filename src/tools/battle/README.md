@@ -108,7 +108,8 @@ for text and done every few seconds.
   move's throw waits for the fast move under way, its button lit meanwhile, but a dropped tap looks the same, and a
   Pokémon low on HP can faint while it waits. Nothing is swiped for 0.7s after a charged-move tap, since a swipe
   straight after one could cost the throw. A bench card to switch to is tapped ahead of a lit move, since the switch is
-  made to keep that move's energy.
+  made to keep that move's energy, and 0.3s after the last swipe (`QUIET_MS`), since the game ignores a tap on one too
+  soon after a swipe.
 - **Sending them** goes through one `adb shell` held open for the run ([`adbHeld`](../../core/node/adb-cli.mts), over
   the marker protocol in [`held-shell.mts`](../../core/held-shell.mts) that a page's shell over WebUSB shares), not a
   fresh `adb` process for each tap and swipe, and to a touchscreen of the run's own
@@ -705,18 +706,20 @@ a shield.
 The bench's cards run down the right edge, in party order, without the one out or any that fainted. A tap switches at
 once, with nothing to confirm, but does nothing while the opponent's newcomer flies in under `Go, Dragonite!` across the
 field, or while our own switch timer runs. The switch is decided the moment a read names the newcomer, and tapped 2s
-later (`FLY_IN_MS`), with nothing thrown meanwhile, so that it still banks a lit move. On recordings of both phones the
-banner was last drawn 1.5–2.0s after the HUD first named the newcomer; the game master's fly-in is three turns, 1.5s.
-The run reads our HUD again 2s after the tap: still naming the Pokémon tapped away from, or where a nickname names
-neither, showing its CP still, means the tap was refused, and that Pokémon is taken to still be out. Two cards of the
-same CP can't be told apart that way, so then our type icons tell, where only one of the two has the typing shown, and
-after them the move labels, by which of the two can hold them. Within 45s of our last switch (the game master's
-`quickSwapCooldownDurationSeconds`), a refusal is logged as `Latias not sent in: the switch timer is running`. Otherwise
-it's taken as dropped, logged as `Latias not sent in: taken as dropped, no switch of ours in the last 45s`, and the
-switch is decided and tapped once more; a second drop against the same newcomer is left. Until a read tells, no other
-switch is decided, a hold to [take their hit first](#which-charged-move-to-throw) isn't weighed again, and no lit button
-whose label is unread is thrown. So after three reads that tell nothing, as for a nicknamed Pokémon switched to one of
-the same CP and typing with no label read, the switch is taken to have gone through, as the tap took it, logged as
+later (`FLY_IN_MS`), with nothing thrown meanwhile, so that it still banks a lit move. Any switch is given up if, before
+the tap, the opponent faints, a lit move comes to finish it or the charged move it was made ahead of is thrown. On
+recordings of both phones the banner was last drawn 1.5–2.0s after the HUD first named the newcomer; the game master's
+fly-in is three turns, 1.5s. The run reads our HUD again 2s after the tap: still naming the Pokémon tapped away from, or
+where a nickname names neither, showing its CP still, means the tap was refused, and that Pokémon is taken to still be
+out. Two cards of the same CP can't be told apart that way, so then our type icons tell, where only one of the two has
+the typing shown, and after them the move labels, by which of the two can hold them. Within 45s of our last switch (the
+game master's `quickSwapCooldownDurationSeconds`), a refusal is logged as
+`Latias not sent in: the switch timer is running`. Otherwise it's taken as dropped, logged as
+`Latias not sent in: taken as dropped, no switch of ours in the last 45s`, and the switch is decided and tapped once
+more; a second drop against the same newcomer is left. Until a read tells, no other switch is decided, a hold to
+[take their hit first](#which-charged-move-to-throw) isn't weighed again, and no lit button whose label is unread is
+thrown. So after three reads that tell nothing, as for a nicknamed Pokémon switched to one of the same CP and typing
+with no label read, the switch is taken to have gone through, as the tap took it, logged as
 `Latias taken as sent in: none of 3 reads told whether it was`.
 
 ### Banking energy

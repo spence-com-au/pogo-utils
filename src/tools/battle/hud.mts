@@ -120,6 +120,9 @@ export function countHud(
   if ((ballsLeft.opponent ?? Infinity) < (battle.left.opponent ?? -Infinity)) {
     battle.theirFaintAt = clock.now();
 
+    // A switch of ours waiting to be tapped was decided on against the one fainted.
+    battle.bench.forget();
+
     if (battle.pending) {
       battle.drop(`${battle.theirName} fainted first`);
       battle.player.forget();
