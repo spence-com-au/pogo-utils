@@ -126,6 +126,25 @@ test('a search the game holds is compared as Copy would write it', () => {
   expect(same('pikachu | sort by cp')).not.toBe(same('pikachu'));
 });
 
+test('one of this page’s functions typed into the game is not the search it stands for here', async () => {
+  const others = EVERY_BUILT_IN.filter((id) => id !== 'nundo');
+  const offered = offers([own('To keep', 'tag(Keep)')], others);
+  const held = ['filter(Nundo)', 'tag(Keep)'];
+  const searches = [
+    { query: '0attack & 0defense & 0hp', name: 'Nundo' },
+    { query: '#Keep', name: 'To keep' },
+  ];
+
+  expect(picked(offered, ['builtin:nundo', ownKey('To keep')]).searches).toEqual(searches);
+  expect(
+    heldAs(offered, [
+      { name: 'One', query: 'filter(Nundo)' },
+      { name: 'Two', query: 'tag(Keep)' },
+    ]).size,
+  ).toBe(0);
+  expect(await sendSearches(game(held), searches)).toEqual({ added: 2, already: 0, cancelled: false });
+});
+
 test('a filter the game has is told by its search, however it is named or spelt there', () => {
   const offered = offers([own('Big ones', 'xxl&shiny'), own('Small ones', 'xxs')], []);
 
