@@ -486,10 +486,11 @@ export function PokedexEntry({
 
   const gender = form.genders?.find((one) => one === picked.gender) ?? form.genders?.[0] ?? null;
   const costumes = costumesOf({ entry, form, gender, data, rows, pictureOf });
-  const own = tilesOf({ entry, form, gender, data, marks });
-  const markable = own.some(({ mark }) => mark !== null);
+  const every = tilesOf({ entry, form, gender, data, marks });
+  const markable = every.some(({ mark }) => mark !== null);
   const editable = markable || costumes.length > 1;
   const editing = editingOn && editable;
+  const own = editing ? every : every.filter(({ hidden }) => !hidden);
 
   // Neither of a costume's tiles takes a mark, so editing is of the form's own, whatever was picked before it.
   const costume = editing ? undefined : costumes.find(({ title }) => title === picked.costume);
@@ -504,7 +505,7 @@ export function PokedexEntry({
   // Of every form, not only the one picked, so that the count is the species'.
   const registrable = forms
     .flatMap((one) => tilesOf({ entry, form: one, gender, data, marks }))
-    .filter(({ mark }) => mark !== null);
+    .filter(({ mark, hidden }) => mark !== null && !hidden);
 
   const mine = rows?.filter(({ dex }) => dex === entry.dex).length;
 

@@ -82,9 +82,10 @@ export function registered(entry: Entry, mode: Mode, marks: Marks) {
 
 /**
  * Whether a mode counts a species among those there are to register: every one in the plain dex, as the game does, and
- * in a hunt's only what can be marked there, so that a region with nothing left to find is complete.
+ * in a hunt's only what is registered or missing there, so that a region with nothing left to find is complete.
  */
-export const counted = (entry: Entry, mode: Mode) => mode === 'pokemon' || entry.slots[mode].length > 0;
+export const counted = (entry: Entry, mode: Mode, marks: Marks) =>
+  mode === 'pokemon' || registered(entry, mode, marks) || missingOf(entry, mode, marks).length > 0;
 
 export function emptyState(): State {
   return { mode: 'pokemon', q: '', generation: null, availability: '', flags: new Set(), open: null, pgsharp: false };
@@ -207,7 +208,9 @@ export function completed(state: State, marks: Marks, types: Types) {
   const rest: State = { ...state, flags };
 
   const slots = ENTRIES.filter((entry) => matches(entry, rest, marks, types)).flatMap((entry) =>
-    hunts.flatMap(({ id }) => entry.slots[id].map(({ key }) => marks[id].has(key))),
+    hunts
+      .filter(({ id }) => counted(entry, id, marks))
+      .flatMap(({ id }) => entry.slots[id].map(({ key }) => marks[id].has(key))),
   );
 
   return slots.length > 0 && slots.every((marked) => marked) ? { hunts, rest } : null;

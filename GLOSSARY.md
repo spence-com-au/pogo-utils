@@ -290,7 +290,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Availability:** Whether a species or regional variant is released, and whether it has a shiny. Vended.
 - **Dex number:** A species' National Pokédex number.
 - **Edit mode:** What **Edit** turns on in a Pokédex entry: a press on an entry tile marks it, or takes its mark off,
-  rather than picks it, and the costumes can be moved.
+  rather than picks it, the tiles that are left out are there as well, and the costumes can be moved.
 - **Empty tile:** One on the Pokédex grid for a species that is not registered in the open Pokédex mode, drawn as a
   silhouette of its picture over its number. Not a battle silhouette.
 - **Entry form:** One in the row under the name in a Pokédex entry: the species itself, a regional variant or a form it
@@ -309,12 +309,14 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Hunt:** Shiny, XXL, XXS or 100%: what a species can be registered as beyond being caught. Each has a Pokédex mode
   and a built-in feed filter.
 - **In the wild:** Spawns in the wild.
+- **Left out:** Not on a species' Pokédex entry until it is registered, as the game has a Mythical's 100%, XXL and XXS,
+  and Eternatus's. Zygarde is taken to be the same. What is left out is not missing, except Meltan's, which spawns.
 - **Meta-relevant:** Worth keeping for GO Battle League or for raids: in PvPoke's top 50 for Great, Ultra or Master
   League, or a raid attacker. So is a Pokémon that can still evolve into one of those, or be fused or crowned into one.
   It says nothing of a Pokémon's IVs. Not the _meta_ of a battle, PvPoke's rankings read for the moves an opponent may
   have.
-- **Missing:** A Pokédex slot with no Pokédex mark, which the built-in feed filters and the display filter watch for
-  where it spawns.
+- **Missing:** A Pokédex slot with no Pokédex mark, unless it is left out and does not spawn. The built-in feed filters
+  and the display filter watch for the ones that spawn.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
 - **Pokédex entry:** A species' page in the Pokédex, opened from its tile on the grid. Not an entry on the Map.

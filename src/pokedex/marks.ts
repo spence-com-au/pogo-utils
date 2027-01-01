@@ -8,7 +8,7 @@
  * other choice this app keeps, so `src/backup.ts`'s sweep carries them without being told they exist.
  */
 
-import { ENTRIES, HUNTS, type Entry, type HuntId, type Slot } from './entries.js';
+import { ENTRIES, HUNTS, isLeftOut, type Entry, type HuntId, type Slot } from './entries.js';
 import { applyBackup } from '../backup.js';
 import { load, toggle } from '../stored-list.js';
 
@@ -107,9 +107,12 @@ export function changeMarks(adds: MarkChanges, removes?: MarkChanges): Marks | n
   }
 }
 
-/** What a hunt has yet to register of a species. */
+/**
+ * What a hunt has yet to register of a species. Where the game leaves the species out until then, that is only what
+ * spawns, so Meltan's 100% is missing and Mew's is not.
+ */
 export const missingOf = (entry: Entry, hunt: HuntId, marks: Marks): readonly Slot[] =>
-  entry.slots[hunt].filter(({ key }) => !marks[hunt].has(key));
+  entry.slots[hunt].filter(({ key, spawns }) => !marks[hunt].has(key) && (spawns || !isLeftOut(entry, hunt)));
 
 /**
  * The dex numbers of the species a hunt is missing something of that the wild turns up, out of `among`. Numbers because
