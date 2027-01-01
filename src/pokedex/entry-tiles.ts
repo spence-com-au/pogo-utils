@@ -15,7 +15,7 @@ import { SHINYLESS_COSTUMES } from '../pokemon/pokedex.js';
 import { NEVER_TRADED, TRADED_MYTHICALS } from '../pokemon/trades.js';
 import { declaredAsForms, placeOf } from '../pokemon/variants.js';
 import type { Row } from '../inventory/snapshot.mts';
-import { HUNTS, isLeftOut, type Entry, type HuntId } from './entries.js';
+import { ENTRIES, HUNTS, isLeftOut, type Entry, type HuntId } from './entries.js';
 import { spriteOf, type Icons } from './icons.js';
 import { tileKey, type MarkList, type Marks, type TileId } from './marks.js';
 import { pictureFrom, sprites } from './pictures.js';
@@ -261,6 +261,37 @@ export function tilesOf({
     ...(form.hasShadow ? [other('shadow', 'shadow', 'Shadow'), other('purified', 'purified', 'Purified')] : []),
   ];
 }
+
+/** An entry tile that takes a mark, as the grid's tile for its species stands for it. */
+export interface Markable extends Pick<EntryTile, 'icon'> {
+  mark: NonNullable<EntryTile['mark']>;
+
+  /** What the species is drawn as in its place, for a tile that is not of the species as it always looks. */
+  picture: string | null;
+}
+
+/** What nobody has marked, for asking what there is to mark. */
+const NONE: ReadonlySet<string> = new Set();
+const UNMARKED: Marks = { shiny: NONE, xxl: NONE, xxs: NONE, perfect: NONE, tiles: NONE };
+
+/**
+ * The entry tiles of each species that are no hunt's, by dex number: what the grid has to register in the modes that
+ * are none either. They are Lucky alone until the game master lands.
+ */
+export const otherTiles = (data: GameData | null, icons: Icons): ReadonlyMap<number, readonly Markable[]> =>
+  new Map(
+    ENTRIES.map((entry) => {
+      const tiles = formsOf(entry, data, icons)
+        .filter(({ main }) => main)
+        .flatMap((form) => tilesOf({ entry, form, gender: null, data, marks: UNMARKED }));
+
+      const markable = tiles.flatMap(({ icon, mark, picture }) =>
+        mark?.list === 'tiles' ? [{ icon, mark, picture: picture === tiles[0]?.picture ? null : picture }] : [],
+      );
+
+      return [entry.dex, markable];
+    }),
+  );
 
 /** A costume the export holds, by the title Search has for it. */
 export interface EntryCostume {

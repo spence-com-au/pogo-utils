@@ -1,21 +1,25 @@
 import { expect, test } from 'vitest';
 
 import { ENTRIES, GENERATION_NUMBERS, isLeftOut, type Entry } from './entries.js';
+import { formsOf, otherTiles, tilesOf } from './entry-tiles.js';
 import {
   availabilityOf,
   completed,
   counted,
   emptyState,
   fromFragment,
+  markableIn,
   matches,
   MODES,
   registered,
   matchesQuery,
   toFragment,
   TOGGLES,
+  type Mode,
   type State,
 } from './state.js';
 import type { Types } from './types.js';
+import { DATA } from '../testing/game-master.mts';
 import { marksOf } from '../testing/marks.js';
 
 const state = (over: Partial<State>): State => ({ ...emptyState(), ...over });
@@ -99,7 +103,7 @@ test('a query carrying the fragment’s own punctuation round-trips', () => {
  * was.
  */
 test('a hand-edited fragment can only produce a state the controls could have', () => {
-  const read = fromFragment('m=lucky&q=pika&g=99&a=sideways&f=shiny.nonsense.hunt-xxs.legendary-ish&n=99999');
+  const read = fromFragment('m=nundo&q=pika&g=99&a=sideways&f=shiny.nonsense.hunt-xxs.legendary-ish&n=99999');
 
   expect(read).toEqual(
     state({ q: 'pika', generation: null, availability: '', flags: new Set(['shiny', 'hunt-xxs']), open: null }),
@@ -360,7 +364,74 @@ test.for([
   expect(admits).toEqual(ENTRIES.filter(holds));
 });
 
-/** The plain dex fills whatever is in the game, and a hunt's only what is marked in it. */
+test('the modes are the tabs of the game’s Pokédex, in its order, each with a link of its own', () => {
+  expect(MODES.map(({ label }) => label)).toEqual([
+    'Pokémon',
+    'Shiny',
+    'Lucky',
+    'XXL',
+    'XXS',
+    'G-Max',
+    'Mega',
+    'Shadow',
+    'Purified',
+    '100%',
+  ]);
+
+  for (const { id } of MODES) {
+    expect(fromFragment(toFragment(state({ mode: id }))).mode, id).toBe(id);
+  }
+});
+
+/** So that no tab has something to mark that the entry does not, and no tile of an entry is left out of its tab. */
+test('a mode has to register what the entries have tiles for, and each mark of those fills its tile there', () => {
+  const others = otherTiles(DATA, {});
+
+  for (const { id } of MODES.filter((mode) => mode.id !== 'pokemon')) {
+    let found = 0;
+
+    for (const entry of ENTRIES) {
+      const inEntry = formsOf(entry, DATA, {})
+        .flatMap((form) => tilesOf({ entry, form, gender: null, data: DATA, marks: marksOf() }))
+        .filter(({ icon }) => icon === id)
+        .flatMap(({ mark }) => mark ?? []);
+
+      expect(
+        markableIn(entry, id, others).map(({ mark }) => mark),
+        `${id} ${entry.name}`,
+      ).toEqual(inEntry);
+
+      for (const { list, key } of inEntry) {
+        found += 1;
+        expect(registered(entry, id, marksOf({ [list]: [key] })), `${id} ${key}`).toBe(true);
+      }
+    }
+
+    expect(found, id).toBeGreaterThan(0);
+  }
+});
+
+test('a mode no feed filter looks for counts what can be registered there, and a mark whatever can be', () => {
+  const others = otherTiles(DATA, {});
+  const counts = (dex: number, tiles: string[] = []) =>
+    (['lucky', 'gigantamax', 'mega', 'shadow'] as const).filter((id) =>
+      counted(entryAt(dex), id, marksOf({ tiles }), others),
+    );
+
+  expect(counts(6)).toEqual(['lucky', 'gigantamax', 'mega', 'shadow']);
+
+  // Mew, which the game never trades, and which has none of the rest.
+  expect(counts(151)).toEqual([]);
+  expect(counts(151, ['151/lucky'])).toEqual(['lucky']);
+
+  // A Mega is drawn as itself on its tab, and a Lucky one as any other.
+  const drawnAs = (id: Mode) => markableIn(entryAt(3), id, others).map(({ picture }) => picture);
+
+  expect(drawnAs('mega')).toEqual([expect.stringMatching(/pm3\.fMEGA\.icon\.png$/)]);
+  expect(drawnAs('lucky')).toEqual([null]);
+});
+
+/** The plain dex fills whatever is in the game, and any other mode only what is marked in it. */
 test('a mode fills the tiles of what is marked in it', () => {
   const pikachu = entryAt(25);
   const filled = (entry: Entry, marks = marksOf()) =>
@@ -371,10 +442,13 @@ test('a mode fills the tiles of what is marked in it', () => {
 
   // One form is enough, as it is in the game.
   expect(filled(entryAt(79), marksOf({ shiny: ['79/Galarian'] }))).toEqual(['pokemon', 'shiny']);
+  expect(filled(entryAt(6), marksOf({ tiles: ['6/mega-3', '6/purified'] }))).toEqual(['pokemon', 'mega', 'purified']);
 
   // Not yet in the game is empty in every mode, whatever a site backup edited by hand says is marked.
   const unreleased = ENTRIES.find((entry) => !entry.released);
 
   expect(unreleased).toBeDefined();
-  expect(unreleased && filled(unreleased, marksOf({ xxl: [String(unreleased.dex)] }))).toEqual([]);
+  expect(
+    unreleased && filled(unreleased, marksOf({ xxl: [String(unreleased.dex)], tiles: [`${unreleased.dex}/lucky`] })),
+  ).toEqual([]);
 });

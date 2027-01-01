@@ -7,8 +7,8 @@
  * once marked.
  */
 
-import { HUNTS, type HuntId } from '../pokedex/entries.js';
-import { narrowing, toFragment, type State } from '../pokedex/state.js';
+import { isHunt, type HuntId } from '../pokedex/entries.js';
+import { MODES, narrowing, toFragment, type State } from '../pokedex/state.js';
 import { load, store, toggle } from '../stored-list.js';
 
 /** One of the reader's own feed filters, with the search as `searchOf` writes it. */
@@ -33,8 +33,6 @@ const OWN_KEY = 'pgsharp:filters';
 
 /** Where the choices are stored, for an open page to hear when something else writes them. */
 export const CHOICE_KEYS: readonly string[] = [OFF_KEY, OWN_KEY];
-
-const isHunt = (value: unknown): value is HuntId => HUNTS.some(({ id }) => id === value);
 
 const isOwnFilter = (value: unknown): value is OwnFilter => {
   const { name, search, off } = (value ?? {}) as Record<string, unknown>;
@@ -84,4 +82,7 @@ export const searchOf = (state: State): string => toFragment({ ...state, open: n
 
 /** A search in a few words, which is the name one is offered under: `XXL · Kanto`. */
 export const describe = (state: State): string =>
-  [...HUNTS.filter(({ id }) => id === state.mode).map(({ label }) => label), ...narrowing(state)].join(' · ');
+  [
+    ...MODES.filter(({ id }) => id === state.mode && id !== 'pokemon').map(({ label }) => label),
+    ...narrowing(state),
+  ].join(' · ');

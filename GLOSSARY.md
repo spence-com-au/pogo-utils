@@ -316,8 +316,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Unknown move:** One the bundled game data does not know yet. A Pokémon's card and details say so in its move slot.
 - **Unknown Pokémon:** One of a species the bundled game data does not know yet, in an unknown form, in an unknown
   costume or with an unknown move. Search sets it aside rather than judge it.
-- **Hunt:** Shiny, XXL, XXS or 100%: what a species can be registered as beyond being caught. Each has a Pokédex mode
-  and a built-in feed filter.
+- **Hunt:** Shiny, XXL, XXS or 100%: what a species can be registered as that the nearby feed can look for. Each has a
+  Pokédex mode and a built-in feed filter.
 - **In the wild:** Spawns in the wild.
 - **Left out:** Not on a species' Pokédex entry until it is registered, as the game has a Mythical's 100%, XXL and XXS,
   and Eternatus's. Zygarde is taken to be the same. What is left out is not missing, except Meltan's, which spawns.
@@ -334,7 +334,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
   kept in the browser. **Marking** is making Pokédex marks by hand. An **export mark** is one that reading the export
   makes for what is held, whether or not it was marked by hand first. The reader cannot take it off by hand, though
   forgetting the export can.
-- **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
+- **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, Lucky, XXL, XXS, G-Max, Mega, Shadow, Purified, 100%.
 - **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
   what is in the game is one.
 - **Raid attacker:** A Pokémon worth having several of for raids, by the list kept by hand in
