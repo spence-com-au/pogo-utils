@@ -262,12 +262,16 @@ test('counts a faint off our Poké Balls where the moves read fit none of ours',
  * HUD naming Gengar on for a second, as live it named Palkia through the switch prompt after Palkia fainted. Then one
  * nicknamed `##` comes in, a name matching no species, as Xerneas's `Xemeas` matched none. Merged as read, Gengar's
  * name stood for the one sent in for as long as it fought. Latias's icon stands for Gengar's, there being no committed
- * party with it.
+ * party with it. Once with the Poké Ball the grey the game draws it, and once with the red tint the Pixel 11 Pro XL's
+ * video left on one for 2.8s, through which Mega Mewtwo Y was played as the fainted Kyogre.
  */
-test('takes no read naming one of ours that has fainted for the one sent in', async () => {
+test.each([
+  ['grey', [105, 65, 68]],
+  ['tinted red', [126, 76, 74]],
+])('takes no read naming one of ours that has fainted for the one sent in: Poké Ball %s', async (_, colour) => {
   const icons = withSpecies({ Latias: 'Gengar' });
   const gengar = fixture('battle-gengar-label-short');
-  const grey = (image: Image) => painted(image, [105, 65, 68], FIRST_BALL);
+  const grey = (image: Image) => painted(image, colour, FIRST_BALL);
   const { phone, clock } = scripted(
     {
       ...battleAndBack(),
