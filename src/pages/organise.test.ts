@@ -126,7 +126,19 @@ function opened(rows: readonly Row[] | null = ROWS) {
 
   const headings = () => all('h2').map((one) => one.textContent);
 
-  return { page, all, classed, card, status, copies, searched, tick, box, later, headings };
+  /** What is typed for a species to show, or one of its suggestions picked. */
+  const pick = (value: string) => {
+    const currentTarget = { value };
+
+    send(all('input').find((one) => one.getAttribute('list') === 'ownSpecies') as Element, {
+      type: 'change',
+      currentTarget,
+    });
+
+    return currentTarget.value;
+  };
+
+  return { page, all, classed, card, status, copies, searched, tick, box, later, headings, pick };
 }
 
 test('with no export open the page says what one is for and asks for nothing', () => {
@@ -433,4 +445,116 @@ test('the Pokémon the site does not know are counted as not checked, where ther
 
   expect(opened([MAROWAK, unknown]).page.textContent).toContain("Not checked: 1 Pokémon the site doesn't know yet.");
   expect(opened([MAROWAK]).page.textContent).not.toContain('Not checked');
+});
+
+/** Two shiny Charmander, of which the first is the best, and a shiny Shadow Venusaur. */
+const TWO_SPECIES = [
+  shiny(CHARMANDER, 901, 100 * DAY, { max: null, shadow: false }),
+  shiny(CHARMANDER, 902, 90 * DAY, { max: null, shadow: false, iv: { attack: 1, defense: 2, stamina: 3 } }),
+  shiny(VENUSAUR, 903, 100 * DAY, { max: null, shadow: true }),
+];
+
+test('the page lists the changes for the species picked alone, and for all again once they are taken out', () => {
+  const { card, classed, headings, pick } = opened(TWO_SPECIES);
+  const summary = () => classed('summary')[0]?.textContent;
+  const named = (title: string) =>
+    classed('mon-name', card('Add tags', title) as Element).map((one) => one.textContent);
+  const chosen = () => classed('drop').map((one) => one.getAttribute('aria-label'));
+  const created = () => card('Create tags', 'Living Shiny, Shadow');
+
+  expect(named('Living Shiny')).toEqual(['Venusaur', 'Charmander']);
+  expect(created()).toBeDefined();
+  expect(chosen()).toEqual([]);
+
+  const before = headings();
+
+  // Typed without the capital, which the box takes and is then empty for another.
+  expect(pick('charmander')).toBe('');
+  expect(chosen()).toEqual(['Remove Charmander']);
+  expect(named('Living Shiny')).toEqual(['Charmander']);
+  expect(card('Add tags', 'Shadow')).toBeUndefined();
+  expect(created()).toBeUndefined();
+  expect(card('Create tags', 'Living Shiny')).toBeDefined();
+  expect(summary()).toMatch(/^2 of 3 Pokémon/);
+
+  pick('Venusaur');
+  expect(named('Living Shiny')).toEqual(['Venusaur', 'Charmander']);
+
+  press(classed('drop')[0] as Element, 0);
+  expect(chosen()).toEqual(['Remove Venusaur']);
+  expect(named('Living Shiny')).toEqual(['Venusaur']);
+
+  // Kept for the next visit.
+  const next = opened(TWO_SPECIES);
+
+  expect(next.classed('summary')[0]?.textContent).toMatch(/^1 of 3 Pokémon/);
+  press(next.classed('drop')[0] as Element, 0);
+  expect(next.classed('summary')[0]?.textContent).toMatch(/^3 Pokémon/);
+  expect(next.headings()).toEqual(before);
+});
+
+test('a name that is no species the reader has is left in the box, with a word about it', () => {
+  const { classed, status, pick } = opened(TWO_SPECIES);
+  const panel = classed('species')[0] as Element;
+
+  expect(pick('char')).toBe('char');
+  expect(status(panel)).toBe('You have no species called char.');
+  expect(classed('drop')).toEqual([]);
+
+  pick('Charmander');
+  expect(status(panel)).toBe('');
+});
+
+test('a search for the species picked finds them alone, whatever is done for the others', async () => {
+  const perfect = { max: null, shadow: false, iv: { attack: 15, defense: 15, stamina: 15 } };
+
+  // `#hundo` would find the two to tag and no other, until the Marowak the page is not showing has that tag as well.
+  const rows = [
+    shiny(CHARMANDER, 901, 100 * DAY, { ...perfect, tags: ['Hundo'] }),
+    shiny(CHARMANDER, 902, 100 * DAY, { max: null, shadow: false }),
+    shiny(MAROWAK, 903, 100 * DAY, perfect),
+    shiny(SYLVEON, 904, 100 * DAY, { ...perfect, tags: ['Hundo'] }),
+  ];
+
+  const { pick, searched } = opened(rows);
+
+  pick('Charmander');
+  pick('Sylveon');
+  await searched('Living Shiny');
+
+  const { tree } = parse((await dom.copyWhenReady.mock.lastCall?.[0]) ?? '');
+
+  const finds = (some: readonly Row[]) => {
+    const judge = judging({ rows: some, data: DATA, now: NOW });
+
+    return some.filter((row) => tree !== null && judge(tree, row) === 'yes').map(({ index }) => index);
+  };
+
+  expect(finds(rows)).toEqual([901, 904]);
+  expect(finds(rows.map((row) => (row.index === 903 ? { ...row, tags: ['Hundo'] } : row)))).toEqual([901, 904]);
+});
+
+test('what is ticked off for some species stays so for others, and a box is part ticked where some of it is', () => {
+  const { card, classed, pick, tick } = opened(TWO_SPECIES);
+  const living = () => card('Add tags', 'Living Shiny') as Element;
+  const isDone = () => living().getAttribute('class') === 'panel done';
+  const isPart = () => living().getElementsByTagName('input')[0]?.getAttribute('indeterminate') === 'true';
+  const remove = () => press(classed('drop')[0] as Element, 0);
+
+  pick('Charmander');
+  tick(living(), true);
+  expect([isDone(), isPart()]).toEqual([true, false]);
+
+  remove();
+  expect([isDone(), isPart()]).toEqual([false, true]);
+
+  pick('Venusaur');
+  expect([isDone(), isPart()]).toEqual([false, false]);
+  tick(living(), true);
+
+  remove();
+  expect([isDone(), isPart()]).toEqual([true, false]);
+
+  pick('Charmander');
+  expect(isDone()).toBe(true);
 });

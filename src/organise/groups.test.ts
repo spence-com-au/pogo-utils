@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest';
 
 import type { Plan } from './default-strategy.js';
-import { sectionsOf, transferOf } from './groups.js';
+import { narrowed, sectionsOf, transferOf } from './groups.js';
 import { ROWS } from '../testing/export.js';
 
 const [ONE, TWO] = [ROWS.slice(0, 1), ROWS.slice(1, 2)];
@@ -72,4 +72,36 @@ test('what could be transferred is not among the changes', () => {
 
   expect(sectionsOf(plan)).toEqual([]);
   expect(transferOf(plan).rows).toBe(ONE);
+});
+
+test('a plan narrowed to some Pokémon has those alone in every part, and creates only the tags that go on them', () => {
+  const BOTH = [...ONE, ...TWO];
+  const tooNew = BOTH.map((row, from) => ({ row, from }));
+
+  const parts = ['favourite', 'unfavourite', 'name', 'sparePerfect', 'unvalued', 'transfer', 'unknown'] as const;
+  const each = (rows: typeof ROWS) => Object.fromEntries(parts.map((part) => [part, rows]));
+
+  const plan = {
+    ...NOTHING,
+    ...each(BOTH),
+    create: ['Hundo', 'Shadow'],
+    remove: [{ tag: 'Purified', rows: TWO }],
+    add: [
+      { tag: 'Hundo', rows: BOTH },
+      { tag: 'Shadow', rows: TWO },
+      { tag: 'Dynamax', rows: ONE },
+    ],
+    tooNew,
+  };
+
+  expect(narrowed(plan, (row) => ONE.includes(row))).toEqual({
+    ...each(ONE),
+    create: ['Hundo'],
+    remove: [],
+    add: [
+      { tag: 'Hundo', rows: ONE },
+      { tag: 'Dynamax', rows: ONE },
+    ],
+    tooNew: tooNew.slice(0, 1),
+  });
 });

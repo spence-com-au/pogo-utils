@@ -76,6 +76,29 @@ export const sectionsOf = (plan: Plan): Section[] =>
     .map((section: Section) => ({ ...section, groups: section.groups.filter(({ rows }) => rows.length > 0) }))
     .filter(({ groups }) => groups.length > 0);
 
+/** `plan` with only the Pokémon that `isShown` picks, and only the tags to create that go on any of those. */
+export function narrowed(plan: Plan, isShown: (row: Row) => boolean): Plan {
+  const only = (rows: readonly Row[]) => rows.filter(isShown);
+  const changes = (all: readonly TagChange[]) =>
+    all.map(({ tag, rows }) => ({ tag, rows: only(rows) })).filter(({ rows }) => rows.length > 0);
+
+  const add = changes(plan.add);
+
+  return {
+    add,
+    remove: changes(plan.remove),
+    create: plan.create.filter((created) => add.some(({ tag }) => tag === created)),
+    favourite: only(plan.favourite),
+    unfavourite: only(plan.unfavourite),
+    name: only(plan.name),
+    sparePerfect: only(plan.sparePerfect),
+    unvalued: only(plan.unvalued),
+    tooNew: plan.tooNew.filter(({ row }) => isShown(row)),
+    transfer: only(plan.transfer),
+    unknown: only(plan.unknown),
+  };
+}
+
 /** What could be transferred, which is a list of what no rule keeps rather than something to do. */
 export const transferOf = ({ transfer }: Plan): Group => ({
   key: 'transfer',
