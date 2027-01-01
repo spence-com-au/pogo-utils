@@ -217,6 +217,10 @@ export function useMoving<List extends HTMLElement = HTMLDivElement>(
   const grid = useRef<List>(null);
   const held = useRef<Held | null>(null);
   const refocus = useRef<string | null>(null);
+
+  /** Whether the grip pressed last has been dragged since, for telling a click that ends a drag from a press. */
+  const dragged = useRef(false);
+
   const [lift, setLift] = useState<Lift | null>(null);
   const [said, setSaid] = useState('');
 
@@ -390,6 +394,7 @@ export function useMoving<List extends HTMLElement = HTMLDivElement>(
 
       event.currentTarget.setPointerCapture(event.pointerId);
       held.current = from;
+      dragged.current = false;
 
       if (event.pointerType === 'mouse') {
         // Not the press's own default, which would start selecting the page's text in place of the drag.
@@ -409,10 +414,11 @@ export function useMoving<List extends HTMLElement = HTMLDivElement>(
       }
 
       from.now = { x: event.clientX, y: event.clientY };
+      dragged.current ||= Math.hypot(from.now.x - from.from.x, from.now.y - from.from.y) > STRAY;
 
       if (from.lifted) {
         follow();
-      } else if (Math.hypot(from.now.x - from.from.x, from.now.y - from.from.y) > STRAY) {
+      } else if (dragged.current) {
         letGo();
       }
     },
@@ -432,10 +438,14 @@ export function useMoving<List extends HTMLElement = HTMLDivElement>(
         letGo();
 
         if (to !== null) {
+          dragged.current = true;
           land(from.key, label, to);
         }
       }
     },
+
+    /** Whether a click on a grip is a press of it, by a key or a pointer, and not a drag let go. */
+    isPress: ({ detail }: MouseEvent) => detail === 0 || !dragged.current,
 
     /**
      * Where the card under `key` stands aside for the lifted one: how far it has slid along a column to open the gap
@@ -524,17 +534,22 @@ export function useMoving<List extends HTMLElement = HTMLDivElement>(
 /** What `useMoving` hands the list and its grips. */
 type Moving = ReturnType<typeof useMoving>;
 
-/** The grip of the card under `key`, called `label`. `describedBy` is the id of what says how it is moved. */
+/**
+ * The grip of the card under `key`, called `label`. `describedBy` is the id of what says how it is moved, and `onPress`
+ * is for one pressed and not dragged, where that does something.
+ */
 export function Grip({
   moving,
   of: key,
   label,
   describedBy,
+  onPress,
 }: {
   moving: Moving;
   of: string;
   label: string;
   describedBy: string;
+  onPress?: () => void;
 }) {
   return (
     <button
@@ -550,6 +565,7 @@ export function Grip({
       onLostPointerCapture={moving.cancel}
       onContextMenu={moving.menu}
       onKeyDown={(event) => moving.step(key, label, event)}
+      onClick={onPress && ((event) => moving.isPress(event) && onPress())}
     >
       {icon(GRIP_ICON)}
     </button>

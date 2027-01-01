@@ -1691,32 +1691,66 @@ body[data-page='pokedex'] {
     text-align: center;
   }
 
-  /* The heading stays in the middle, with the button that rearranges the costumes at the end of its line. */
-  .costumes {
+  /**
+   * The button that turns editing on, over the tiles. While it is on, the bar stays in view over however many costumes
+   * there are, for **Done** and for why a press changed nothing. It is two lines high, as what it says is on a phone,
+   * so that no tile moves under a finger as the words change.
+   */
+  .editbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 0 8px;
+    gap: 6px 12px;
+    margin: -10px 0 10px;
   }
 
-  .costumes > .small {
-    flex: 1 0 0;
+  .editing .editbar {
+    position: sticky;
+    z-index: 3;
+    top: 8px;
+    min-height: 2lh;
+    padding: 8px 8px 8px 14px;
+    border-radius: 12px;
+    background: var(--sky-foot);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
   }
 
-  .costumes:has(.small)::before {
-    flex: 1 0 0;
-    content: '';
+  /* What Tab reaches stops short of the bar, and so does what the page scrolls to. */
+  .detail:has(.editing) {
+    scroll-padding-top: 76px;
   }
 
-  .small {
+  /* With a line of its own where the button leaves it under 8em. */
+  .editbar p {
+    flex: 1 1 8em;
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .editbar p:empty {
+    flex-basis: 0;
+  }
+
+  .edit {
     min-height: 32px;
-    padding: 0 4px;
+    padding: 0 16px;
+    border: 1.5px solid;
+    border-radius: 999px;
     font-size: 13px;
     font-weight: 700;
-    text-align: right;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .edit:hover {
+    background: rgb(255 255 255 / 12%);
+  }
+
+  .editing .edit {
+    border-color: var(--on-sky);
+    background: var(--on-sky);
+    color: var(--sky-foot);
   }
 
   .arrange {
@@ -1732,9 +1766,13 @@ body[data-page='pokedex'] {
     margin: 0;
   }
 
-  .tiles .broken {
-    margin: 0 0 12px;
-    font-weight: 600;
+  .reset {
+    min-height: 32px;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   /* Four to a row, as the grid's tiles are on a phone, and fewer for the same reason: larger text. */
@@ -1773,12 +1811,17 @@ body[data-page='pokedex'] {
     color: var(--on-case);
   }
 
-  .case[aria-pressed='true'] {
+  /* The tile picked, where one pressed while editing is one registered. */
+  .tiles:not(.editing) .case[aria-pressed='true'] {
     box-shadow: 0 0 0 3px #fff;
   }
 
-  .case:hover {
+  .case:hover:not([aria-disabled='true']) {
     background: color-mix(in srgb, #fff 14%, var(--case));
+  }
+
+  .case[aria-disabled='true'] {
+    cursor: default;
   }
 
   .case .sprite {
@@ -1815,7 +1858,7 @@ body[data-page='pokedex'] {
   }
 
   /**
-   * The costumes being rearranged, each tile the grip it is moved by. A drag under way is drawn as the Search page's
+   * The costumes while editing, each tile the grip it is moved by. A drag under way is drawn as the Search page's
    * is: the tile lifted follows the pointer over the rest, and a bar in the gap beside one of them marks where it would
    * land, or in one column they slide apart.
    */
@@ -2275,11 +2318,6 @@ body[data-page='pokedex'] {
 
   /* A phone at 200% page zoom, which lays the page out some 180 to 215px wide. */
   @media (width <= 280px) {
-    /* No room is kept ahead of the heading, which leaves the button on its line. */
-    .costumes:has(.small)::before {
-      display: none;
-    }
-
     .dexhead h1 {
       font-size: 18px;
       overflow-wrap: anywhere;
