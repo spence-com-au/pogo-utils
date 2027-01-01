@@ -476,15 +476,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * Back to the blank page, which is the box's text as well as the pills: a typed query left behind would come back
    * full over a search that says nothing.
    *
-   * The Compact toggle is not cleared, and nor are the grouping and the sort picked with the buttons. Each is a setting
-   * for whatever the reader does next rather than a leftover of what they did last, and each says on screen which way
-   * it is set. What the search said of them goes with it.
+   * The grouping and the sort go too, as part of the search they are beside. The Compact toggle is not cleared: it says
+   * how this reader likes their strings rather than what they look for, and shows which way it is set.
    *
-   * The search cleared is left for Back to return to, the button being easy to hit by mistake. A box with no search in
-   * it is written the same cleared, and leaves nothing.
+   * What was cleared is left for Back to return to, the button being easy to hit by mistake. A page with nothing to
+   * clear is written the same cleared, and leaves nothing.
    */
   function clear() {
-    const cleared = { ...emptyState(), optimise: state.optimise, chosen: state.chosen };
+    const cleared = { ...emptyState(), optimise: state.optimise };
     const next = toFragment(cleared);
 
     if (next !== mine) {

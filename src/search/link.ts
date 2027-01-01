@@ -24,7 +24,7 @@ export interface State {
 
   /**
    * The view picked with the Group list and the sort's buttons, for each part the search says nothing of. It stays as
-   * one search takes the place of another. A link carries it and a saved filter does not.
+   * one search takes the place of another, until Clear. A link carries it and a saved filter does not.
    */
   chosen: View;
 }
