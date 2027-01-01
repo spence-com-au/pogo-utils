@@ -1,6 +1,7 @@
 /** GO Battle League sets, PGSharp's toolbar over what the run reads, and how soon the run plays on. */
 
 import { readFileSync } from 'node:fs';
+import type { Image } from '../../core/png.mts';
 import { recognise } from './recognise.mts';
 import { Lost } from './run.mts';
 import {
@@ -36,24 +37,45 @@ test('plays GO Battle League battles from the map, waiting out matchmaking', asy
   ]);
 });
 
+/** `screen` with its rows from `top` down moved up by `by`, both in widths, as it shows scrolled down that far. */
+function scrolled(screen: Image, top: number, by: number): Image {
+  const row = screen.width * 4;
+  const [to, from] = [top, top + by].map((y) => Math.round(y * screen.width) * row) as [number, number];
+
+  return { ...screen, data: screen.data.slice().copyWithin(to, from) };
+}
+
 /**
- * A phone's notification partway down over the Battle tab, for the 8 frames in a row one read as the HUD with no button
- * drawn (#3250). None was kept, so its pale card and a line of its grey text are painted on, the text where the HUD has
- * its names.
+ * A phone's notification over a menu, its pale card and a line of its grey text painted on, the text where the HUD has
+ * its names. Sliding down over the Battle tab, one read as the HUD with no button drawn for 8 frames in a row (#3250).
+ * At rest over the reward tiers for 5s, another read as the fight (#3564): on a Pixel 11 Pro XL their line `Battle
+ * entry good for 5 rounds.` is 20 rows of 360 further up than on the fixture, where a charged move's name would be.
  */
-test('takes no notification sliding over the Battle tab for a battle', async () => {
+test.each([
+  {
+    over: 'sliding over the Battle tab',
+    menu: fixture('menu-gbl-battle-tab'),
+    kind: 'playing',
+    lasts: { ms: 8 * FRAME_MS, to: 'tab' },
+    first: ['tab', 'welcome'],
+  },
+  {
+    over: 'at rest over the reward tiers',
+    menu: scrolled(fixture('menu-gbl-new-set'), 1, 20 / 360),
+    kind: 'battle',
+    lasts: { ms: 5000, to: 'welcome' },
+    first: ['welcome'],
+  },
+])('takes no notification $over for a battle', async ({ menu, kind, lasts, first }) => {
   const strokes = Array.from({ length: 54 }, (_, i) => [(18 + 6 * i) / 360, 56 / 360, (20 + 6 * i) / 360, 64 / 360]);
-  const card = painted(fixture('menu-gbl-battle-tab'), [240, 240, 246], [0.02, 0.05, 0.98, 0.3]);
-  const sliding = painted(card, [95, 95, 100], ...strokes);
-  const { phone, clock, taps } = scripted(
-    { ...league(), sliding: { frame: sliding, lasts: { ms: 8 * FRAME_MS, to: 'tab' } } },
-    'sliding',
-  );
+  const card = painted(menu, [240, 240, 246], [0.02, 0.05, 0.98, 0.3]);
+  const notified = painted(card, [95, 95, 100], ...strokes);
+  const { phone, clock, taps } = scripted({ ...league(), notified: { frame: notified, lasts } }, 'notified');
   const report = recorder();
 
-  expect(recognise(sliding)).toBe('playing');
+  expect(recognise(notified)).toBe(kind);
   expect(await play(phone, { mode: GBL, count: 1 }, clock, report)).toEqual({ battles: 1, won: 0, lost: 1 });
-  expect(taps).toEqual(['tab', 'welcome', 'league', 'party', 'party', 'charged', 'result']);
+  expect(taps).toEqual([...first, 'league', 'party', 'party', 'charged', 'result']);
   expect(report.events.filter((line) => /^run: battle \d/.test(line))).toEqual([
     'run: battle 1 started',
     'run: battle 1 lost',

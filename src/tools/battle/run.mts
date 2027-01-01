@@ -565,10 +565,12 @@ export async function run(
     const pressed = recognised === 'other' && clock.now() - shieldAt < PRESSED_MS;
     const unowed = recognised === 'switch' && !owed;
 
-    // The HUD with no button drawn begins no battle, the countdown to one drawing them before it can be fought: a
-    // phone's notification sliding down over GO Battle League's menu read as it for 8 frames in a row, and was counted
-    // as a battle played (#3250).
-    const unbegun = recognised === 'playing' && !battling;
+    // The HUD begins no battle until our Poké Balls are read on it, the countdown to one drawing them before it can be
+    // fought. A phone's notification over a menu passes for the HUD's panels: one sliding down over GO Battle League's
+    // Battle tab read as `playing` for 8 frames in a row (#3250), and one at rest over its reward tiers as `battle`,
+    // a line of theirs passing for a move's name (#3564), each counted as a battle played. One slid down every menu
+    // among the fixtures a row at a time read as the HUD on 2,340 of 5,976 pictures, and our balls on none.
+    const unbegun = !battling && hudUp(recognised) && reads.pokemonLeft(frame).own === null;
     const frameKind = unowed || unbegun ? 'other' : flash ? 'battle' : pressed ? 'shield' : recognised;
 
     // A battle begins afresh on its first frame, before anything that frame shows is counted to it.
