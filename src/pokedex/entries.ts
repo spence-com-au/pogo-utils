@@ -56,7 +56,6 @@ export interface Slot {
  * filter these and have no other source for what an entry carries.
  */
 export interface Entry {
-  constant: string;
   dex: number;
   name: string;
   generation: number | null;
@@ -125,7 +124,6 @@ export function entryOf(constant: string, species: Pokemon): Entry {
   const released = all.filter((pokemon) => pokemon.released);
 
   return {
-    constant,
     dex: species.dex,
     name,
     generation: generationOf(species.dex),
