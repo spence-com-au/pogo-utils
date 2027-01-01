@@ -260,10 +260,24 @@ export interface EntryCostume {
   tiles: readonly [EntryTile, ...EntryTile[]];
 }
 
+/** When a Pokémon became the reader's: a traded one still has the day its first trainer caught it as `caught`. */
+const gotAt = ({ caught, tradedAt }: Row) => tradedAt ?? caught;
+
 /**
- * The costumes the export holds on `form`, oldest catch first: the game lists a costume only once it is registered.
- * Each has its plain tile, and its shiny's where that is out or the export holds one, which is out whatever the
- * checklist says. `pictureOf` is `sprites` over `data`, and both are null until the game master lands.
+ * Sorts Pokémon as the game's entry has their costumes: in the order the account registered them, but with every one
+ * that is a form after the ones the game's enum numbers, whose `costumeEvolves` is not null. Its `PokedexEntryProto`
+ * lists the two apart, as `captured_costumes` and `captured_forms`. Two accounts looked at have Bulbasaur's `Jan 2020`
+ * and `Spring 2020` in opposite orders, and both have `Fall 2019`, a form and the first of the three to come out, last.
+ *
+ * The export does not say when a costume was registered, so the first of it still held stands in for that.
+ */
+const byRegistration = (a: Row, b: Row) =>
+  Number(a.costumeEvolves === null) - Number(b.costumeEvolves === null) || gotAt(a) - gotAt(b);
+
+/**
+ * The costumes the export holds on `form`, in the game's order, as it lists a costume only once it is registered. Each
+ * has its plain tile, and its shiny's where that is out or the export holds one, which is out whatever the checklist
+ * says. `pictureOf` is `sprites` over `data`, and both are null until the game master lands.
  */
 export function costumesOf({
   entry,
@@ -295,7 +309,7 @@ export function costumesOf({
 
       return place === null ? form.main : place === form.key;
     })
-    .sort((a, b) => a.caught - b.caught);
+    .sort(byRegistration);
 
   for (const row of wearing) {
     const [title = ''] = wornTitles(row);
