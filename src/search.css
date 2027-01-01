@@ -2161,26 +2161,28 @@ body[data-page='search'] {
   }
 
   /**
-   * A background's art fills the stage behind the Pokémon, cropped from the top: the bottom sixth of every picture is
-   * clear, and a stage is wider than it is tall, so the crop takes the clear strip off.
+   * A background's art is a square picture, of which the game shows the top: a Pokémon's details there cover the rest,
+   * and many a picture is clear or black at the bottom. So the top five sixths are drawn, as tall as the stage and
+   * whole across, where filling a stage twice as wide as it is tall would lose half the picture. They reach past each
+   * side of the portrait, which is square, and lie under the marks.
    */
 
   .mon .stage.art {
+    isolation: isolate;
+  }
+
+  .mon .stage.art .portrait::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 -10%;
     border-radius: 8px;
     background: var(--art) center top / cover no-repeat;
+    content: '';
   }
 
-  /**
-   * Over the art, the marks sit in from its corners on a disc, so a busy picture cannot hide them. It is the card's own
-   * colour, which is what the marks are inked to be read on in either theme.
-   */
-
-  .mon .stage.art .overlays {
-    margin: 4px;
-  }
+  /* Two marks in a corner of a narrow card reach over the art, so a disc of the card's colour keeps a mark clear. */
 
   .mon .stage.art .overlay {
-    padding: 2px;
     border-radius: 50%;
     background: color-mix(in srgb, var(--panel) 85%, transparent);
   }
@@ -2305,6 +2307,18 @@ body[data-page='search'] {
     @media (forced-colors: active) {
       outline: 2px solid;
     }
+  }
+
+  /* Over a background's art the shimmer would hide most of the picture, so the gold goes round its edge instead. */
+
+  .mon.lucky .stage.art .portrait {
+    background: none;
+  }
+
+  .mon.lucky .stage.art .portrait::before {
+    box-shadow:
+      0 0 0 2px #f6cf5a,
+      0 0 10px 3px #f6cf5a;
   }
 
   .mon .name {

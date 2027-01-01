@@ -86,6 +86,9 @@ export const SIZES = {
   sprite: 84,
 } as const;
 
+/** How much of a background's art is drawn, from its top down, as `search.css` draws it on the page's cards. */
+export const ART_SHOWN = 5 / 6;
+
 /** How wide a line of a card's text can be. */
 export const TEXT_WIDTH = SIZES.card - 2 * SIZES.padding;
 

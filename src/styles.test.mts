@@ -20,7 +20,7 @@ import { expect, test } from 'vitest';
 
 import { PAGES } from './page-table.ts';
 import { DEFAULT_BACKUP_PASSWORD } from './pgsharp/password.ts';
-import { COLOURS } from './search/picture.ts';
+import { ART_SHOWN, COLOURS } from './search/picture.ts';
 import { contrast } from './testing/contrast.mts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -1857,6 +1857,17 @@ test('the results picture is in the light theme’s colours, its marks inked as 
     Object.fromEntries(Object.keys(marks).map((kind) => [kind, declared.get(`.mon .overlay.${kind} color`)])),
   );
   expect(lucky).toEqual(declared.get('.mon.lucky .portrait background')?.match(/#[\da-f]+|rgb\([^)]+\)/g));
+});
+
+test('a background’s art is drawn whole across on Search’s cards, as much of it as on the results picture', () => {
+  // Filling a stage twice as wide as it is tall, it lost half the picture: of the GO Lab, all but its ceiling.
+  const declared = declaredIn('search');
+  const [, past] = /^0 -(\d+)%$/.exec(declared.get('.mon .stage.art .portrait::before inset') ?? '') ?? [];
+
+  // The portrait it lies behind is square, and it reaches `past` each side of that.
+  expect(declared.get('.mon .portrait aspect-ratio')).toBe('1');
+  expect(100 / (100 + 2 * Number(past))).toBe(ART_SHOWN);
+  expect(declared.get('.mon .stage.art background')).toBeUndefined();
 });
 
 /** The red, green and blue of `#rrggbb`. */

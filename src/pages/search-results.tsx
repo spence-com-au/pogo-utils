@@ -132,10 +132,10 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
  * which has no one Pokémon to draw and leaves the portrait empty. The picture is keyed by what it shows, since an
  * `<img>` given a new one goes on drawing the last until it has loaded: in the details, that of the Pokémon before.
  *
- * The art is what `backgroundArt` makes of the background's `image` and `effect`, and the stage's own background rather
- * than an image of its own: a picture `pogo_assets` lacks, of which the site has no copy, draws nothing, where an image
- * would draw a broken one, and a stage the grid has not drawn fetches none. The art's path is resolved against the page
- * here, since a `url()` reached through a custom property is resolved against the stylesheet that reads it.
+ * The art is what `backgroundArt` makes of the background's `image` and `effect`, and a CSS background in the stage
+ * rather than an image of its own: a picture `pogo_assets` lacks, of which the site has no copy, draws nothing, where
+ * an image would draw a broken one, and a stage the grid has not drawn fetches none. The art's path is resolved against
+ * the page here, since a `url()` reached through a custom property is resolved against the stylesheet that reads it.
  */
 function Stage({
   marks,
