@@ -32,6 +32,7 @@ import {
 import { streamSize } from './record-command.mts';
 import { decodeFrames } from './node/stream.mts';
 import { fixture, lowered } from './node/test-fixture.mts';
+import { FIRST_BALL, painted } from './node/test-run.mts';
 
 const FIXTURES = fileURLToPath(new URL('fixtures/', import.meta.url));
 
@@ -369,4 +370,17 @@ test.each<[string, number | null, number | null]>([
   ['shield-pixel8', null, null],
 ])('%s: we have %s Pokémon left and the opponent %s', (name, own, opponent) => {
   expect(pokemonLeft(fixture(name))).toEqual({ own, opponent });
+});
+
+/**
+ * Our first Poké Ball painted the colours one gone grey showed in recordings of the Pixel 11 Pro XL, whose video can
+ * keep some of the red it was, and the colour of one still red under a notification, which is no faint.
+ */
+test.each<[string, number[], number | null]>([
+  ['as the game draws it', [105, 65, 68], 2],
+  ['tinted red', [126, 76, 74], 2],
+  ['tinted orange', [114, 66, 40], 2],
+  ['under a notification', [95, 98, 75], null],
+])('a Poké Ball %s, %j, leaves %s Pokémon', (_, colour, own) => {
+  expect(pokemonLeft(painted(fixture('battle-latias'), colour, FIRST_BALL)).own).toBe(own);
 });

@@ -702,7 +702,15 @@ export const BALLS = {
 
 const ball = (x: number): AnchoredBox => [x - 0.006, 0.1963, x + 0.006, 0.209];
 const redBall = ([r, g, b]: Colour) => r > 150 && r - g > 60 && r - b > 60;
-const greyBall = ([r, g, b]: Colour) => r < 130 && Math.abs(r - g) < 45 && Math.abs(g - b) < 20;
+
+/**
+ * The Pixel 11 Pro XL's video can leave a ball gone grey some of its red, for up to 2.8s: 126/76/74, or 114/66/39 with
+ * the opponent's. Taken for neither colour, it held back 54 of 237 faints by over 0.25s in 30 recordings of that phone,
+ * and 8 as it stands, none by a second. A faint counted is for good, so a ball greener than it is red is left unread,
+ * as no tint makes it: one still red read 95/98/75 under a notification sliding over the HUD. In those and 30
+ * recordings of two other phones, 478,000 frames in all, no ball still red reads as grey.
+ */
+const greyBall = ([r, g, b]: Colour) => r < 130 && r > g && r - g < 60 && Math.abs(g - b) < 30;
 
 /**
  * How many Pokémon each side has left able to battle, or null for a side where a ball reads as neither colour, as
