@@ -686,10 +686,10 @@ export async function run(
       status();
       menus.leave();
 
-      // The battle as this frame shows it, which our switches are decided by. A move is to be thrown now where one is
-      // lit to throw and no hold keeps it.
       const fading = clock.now() - battle.theirFaintAt < FADING_MS;
 
+      // The battle as this frame shows it, which our switches are decided by. A move is to be thrown now where one is
+      // lit to throw and no hold keeps it.
       const field: Field = {
         now: clock.now(),
         party,
