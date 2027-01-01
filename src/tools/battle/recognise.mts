@@ -163,14 +163,17 @@ export function hudTop(image: Image): number {
     side.slice(from - first, to - first).reduce((sum, grey) => sum + grey, 0) / (to - from);
 
   // How much more grey text the letters' rows hold than those beside them, at each drop: none where those beside hold
-  // more than half as much, as at the edge of a night sky's own grey with the panel.
+  // more than half as much, as at the edge of a night sky's own grey with the panel. Letters are grey over all their
+  // rows, so the fullest is left out: where a blue sky meets the panel, the stream can blend one row grey all along it,
+  // as on `battle-pixel11-panel-edge`.
   const text = Array.from({ length: DROP.most + 1 }, (_, drop) => {
     const [above, over, below, under] = DROP.beside.map((row) => row + drop) as [number, number, number, number];
     const [from, to] = DROP.letters.map((row) => row + drop) as [number, number];
 
     return Math.min(
       ...sides.map((side) => {
-        const letters = average(side, from, to);
+        const within = side.slice(from - first, to - first);
+        const letters = (within.reduce((sum, grey) => sum + grey, 0) - Math.max(...within)) / (within.length - 1);
         const beside = average(side, above, over) + average(side, below, under);
 
         return beside <= letters / 2 ? letters - beside : 0;
