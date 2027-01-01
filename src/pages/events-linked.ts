@@ -88,16 +88,13 @@ export function useLinked(
   }
 
   // The fragment's `?event=` is read before the first fetch, so the arrival is applied as soon as there is a feed to
-  // find the event in. A link followed from this page changes only the fragment, so this lands that too.
+  // find the event in. A link followed from this page changes only the fragment, so this lands that too, and what the
+  // last one filled in goes first, as the event this one names may not be listed.
   useEffect(() => {
     pending.current = new URLSearchParams(fragment).get('event');
     setUnlisted(false);
-
-    if (pending.current === null) {
-      searchFor(searchIn(fragment));
-      setLinked(null);
-    }
-
+    searchFor(searchIn(fragment));
+    setLinked(null);
     applyPending(events);
 
     // The events here may be from before the link's was added, so a fresh load is what says whether it is listed.
