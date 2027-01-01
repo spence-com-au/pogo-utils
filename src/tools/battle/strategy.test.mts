@@ -597,14 +597,17 @@ test.each<[(string | null)[], string[], number, string]>([
   expect(nextOut(DATA, cards(party), new Set(), mewtwo, null, undefined, new Set(seen))).toEqual({ slot, why });
 });
 
-/** Water Pulse, all Glaceon's players run in this meta, leaves both safe and Mamoswine, hitting harder, sent in. */
+/**
+ * Water Pulse, all that Glaceon's players run in this meta, is super effective against neither, and Dragonite hits
+ * Glaceon harder. Avalanche, once seen, is super effective against Dragonite.
+ */
 test('a move seen makes a card unsafe though the opponent’s players do not run it', () => {
   const pulse = metaOf('Glaceon', ['Water Pulse']);
   const next = (seen: string[]) =>
-    nextOut(DATA, cards(['Latias', 'Kyogre']), new Set(), { species: 'Glaceon' }, pulse, undefined, new Set(seen))?.why;
+    nextOut(DATA, cards(['Dragonite', 'Kyogre']), new Set(), { species: 'Glaceon' }, pulse, undefined, new Set(seen));
 
-  expect(next([])).toMatch(/^safe from Glaceon's moves, and hits hardest/);
-  expect(next(['Avalanche'])).toBe("the only one safe from Glaceon's moves");
+  expect(next([])).toEqual({ slot: 0, why: "safe from Glaceon's moves, and hits hardest (Draco Meteor)" });
+  expect(next(['Avalanche'])).toEqual({ slot: 1, why: "the only one safe from Glaceon's moves" });
 });
 
 /**
