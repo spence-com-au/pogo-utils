@@ -82,7 +82,8 @@ Work through all six. Each ends when every row on both sides is accounted for â€
      the other, so a charged row that needs qualifying is reported rather than proposed. So is a row whose term starts
      another move in the same slot, which no qualifier can tell apart.
    - **Read the doc comment above `LEGACY_MOVES`** before proposing a row for a species with forms or dropping one p337
-     does not list: it covers the forms the search cannot name and the rows that come from another source.
+     does not list: it covers the forms the search cannot name, the rows that come from another source and the event
+     moves p337 lists that are left out.
 5. **The caveats.** Compare what `phraseData` says the game does with a negated IV, mega level or buddy level term with
    `MISHANDLED`, both ways. A caveat the source no longer gives, or one it now gives that `MISHANDLED` lacks, is a
    defect: the page warns of a bug Niantic has fixed, or writes a negation the game misreads without a word.
