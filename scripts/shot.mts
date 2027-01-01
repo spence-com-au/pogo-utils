@@ -54,6 +54,12 @@ const SERVE = fileURLToPath(new URL('serve.mts', import.meta.url));
 /** How long the server and each page get to come up before the run gives up on them. */
 const WAIT = 30_000;
 
+/**
+ * How long a panel to be opened gets to be drawn before the page is taken to have none of it: short of `WAIT`, since a
+ * panel's name typed wrong waits it out.
+ */
+const PANEL_WAIT = 10_000;
+
 /** The local server while one is running. */
 let server: ChildProcess | undefined;
 
@@ -138,10 +144,13 @@ const PANELS = `[...document.querySelectorAll('button.fold[aria-controls$="Body"
 
 /**
  * Open `panel` by pressing its fold button, as a reader would, unless it is open already, when a press would fold it.
- * A page drawn without the panel is refused rather than shot folded.
+ * It is waited for, since a page draws some panels only once it has read what the phone holds. A page that never draws
+ * it is refused rather than shot folded.
  */
 async function open(page: Page, panel: string) {
   const fold = page.locator(foldOf(panel));
+
+  await fold.waitFor({ state: 'attached', timeout: PANEL_WAIT }).catch(() => undefined);
 
   if ((await fold.count()) === 0) {
     const panels = (await page.evaluate(PANELS)) as string[];
