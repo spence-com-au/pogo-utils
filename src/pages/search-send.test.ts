@@ -1,6 +1,7 @@
 /**
- * What Send to phone says beside its button of the last send, what its dialog says while Send is off and of what the
- * game already has, and whether the browser asks before a reload or a closed tab ends a send partway.
+ * What Send to phone says beside its button of the last send, what its dialog says as a send goes, while Send is off
+ * and of what the game already has, what Stop and Hide do, and whether the browser asks before a reload or a closed tab
+ * ends a send partway.
  */
 
 import { IDBFactory } from 'fake-indexeddb';
@@ -112,6 +113,42 @@ function holding(serial: string, own: readonly OwnFilter[] = []) {
   phoneStore.phone = { serial, name: serial } as Phone;
 
   return drawn(h(SendToPhone, { folded: false, own, hidden: [], order: [] }));
+}
+
+/**
+ * Send to phone for the phone `serial` names, drawn again as anything it goes by changes, as on an open page, with what
+ * presses a button in it and what sends the filters ticked.
+ */
+async function live(serial: string) {
+  const { useEffect } = await vi.importActual<typeof import('preact/hooks')>('preact/hooks');
+
+  mocks.useEffect.mockImplementation(useEffect);
+
+  const panel = holding(serial);
+
+  onTestFinished(() => {
+    render(null, panel);
+    mocks.useEffect.mockReset();
+    options.debounceRendering = () => {};
+    phoneStore.phone = null;
+  });
+
+  /** Draws it again for whatever comes of a press later, which `send` stops. */
+  const follow = () => {
+    options.debounceRendering = (redraw) => redraw();
+  };
+
+  const pressed = (name: string) => {
+    press([...panel.getElementsByTagName('button')].find(({ textContent }) => textContent.includes(name)) as Element);
+    follow();
+  };
+
+  const submit = () => {
+    send(panel.getElementsByTagName('form')[0] as Element, { type: 'submit', preventDefault() {} });
+    follow();
+  };
+
+  return { panel, pressed, submit };
 }
 
 /** The line beside the button. */
@@ -350,6 +387,216 @@ test('a filter says the name it would get in the game where that is not its own'
   });
 });
 
+describe('a send as it goes', () => {
+  const BACK = 'Going back to the map…';
+
+  /** Everything under way done with, but for what a test holds back. */
+  const settled = () => new Promise<void>((resolve) => setTimeout(resolve));
+
+  /**
+   * A send of these filters to the phone with this `serial`, whose game holds `held`, as it starts to read the game.
+   * The read, each save and the walk back to the map are done with as the test calls `next`, or fail with what it
+   * gives.
+   */
+  async function sending(serial: string, ticked: string[], held: readonly string[] = []) {
+    let next: (error?: Error) => Promise<void> = settled;
+
+    const step = () =>
+      new Promise<void>((resolve, reject) => {
+        next = (error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+
+          return settled();
+        };
+      });
+
+    const read = vi.fn(async (signal?: AbortSignal) => {
+      await step();
+      signal?.throwIfAborted();
+
+      return [...held];
+    });
+    const save = vi.fn(step);
+
+    vi.mocked(phoneFavourites).mockReturnValue({ read, save, close: step });
+    storePicked(ticked);
+
+    // One that a failed test leaves partway would keep the phone busy for every test after it.
+    onTestFinished(async () => {
+      for (let left = ticked.length + 2; left > 0; left--) {
+        await next();
+      }
+    });
+
+    const { panel, pressed, submit } = await live(serial);
+
+    pressed('Send to phone');
+    submit();
+    await vi.waitFor(() => expect(read).toHaveBeenCalled());
+
+    return { panel, pressed, save, next: (error?: Error) => next(error) };
+  }
+
+  /** What the dialog open in `panel` says of a send, which is said beside the button too, and the buttons it has. */
+  function progress(panel: Element) {
+    const form = panel.getElementsByTagName('form')[0] as Element;
+    const said = form.getElementsByTagName('p')[0]?.textContent;
+    const rows = [...form.getElementsByTagName('li')].map((row) =>
+      [...row.getElementsByTagName('span')].map(({ textContent }) => textContent),
+    );
+
+    expect(line(panel)).toBe(said);
+
+    return {
+      said,
+      rows: Object.fromEntries(rows),
+      buttons: [...form.getElementsByTagName('button')].map(({ textContent }) => textContent),
+    };
+  }
+
+  /** Whether the dialog's **Stop** is greyed out, as it is once pressed. */
+  const isStopGreyed = (panel: Element) =>
+    [...panel.getElementsByTagName('button')]
+      .find(({ textContent }) => textContent === 'Stop')
+      ?.getAttribute('aria-disabled') === 'true';
+
+  test('one left alone says where it stands and where each filter does, from the read to the map', async () => {
+    const { panel, next } = await sending('alone', [APEX_KEY, NUNDO_KEY, TRADEABLE_KEY], [APEX.query]);
+    const buttons = ['Hide', 'Stop'];
+
+    expect(progress(panel)).toEqual({
+      said: 'Reading the game’s favourite searches…',
+      rows: { Apex: 'Waiting', Nundo: 'Waiting', Tradeable: 'Waiting' },
+      buttons,
+    });
+
+    await next();
+    expect(progress(panel)).toEqual({
+      said: 'Sending 1 of 2…',
+      rows: { Apex: 'Already there', Nundo: 'Saving…', Tradeable: 'Waiting' },
+      buttons,
+    });
+
+    await next();
+    expect(progress(panel)).toEqual({
+      said: 'Sending 2 of 2…',
+      rows: { Apex: 'Already there', Nundo: 'Added', Tradeable: 'Saving…' },
+      buttons,
+    });
+
+    const rows = { Apex: 'Already there', Nundo: 'Added', Tradeable: 'Added' };
+
+    await next();
+    expect(progress(panel)).toEqual({ said: BACK, rows, buttons });
+
+    await next();
+    expect(progress(panel)).toEqual({ said: '2 added, 1 already there.', rows, buttons: ['Close'] });
+  });
+
+  test('Stop lets the save under way finish, and sends nothing after it', async () => {
+    const { panel, pressed, save, next } = await sending('stop', [APEX_KEY, NUNDO_KEY]);
+
+    await next();
+    expect(isStopGreyed(panel)).toBe(false);
+
+    pressed('Stop');
+    await settled();
+    expect(progress(panel)).toMatchObject({
+      said: 'Stopping once this one is saved…',
+      rows: { Apex: 'Saving…', Nundo: 'Not sent' },
+    });
+    expect(isStopGreyed(panel)).toBe(true);
+
+    const rows = { Apex: 'Added', Nundo: 'Not sent' };
+
+    await next();
+    expect(progress(panel)).toMatchObject({ said: BACK, rows });
+
+    await next();
+    expect(progress(panel)).toMatchObject({ said: 'Stopped: 1 added, 0 already there.', rows });
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  test('Stop during the read sends nothing', async () => {
+    const { panel, pressed, save, next } = await sending('stop early', [APEX_KEY, NUNDO_KEY]);
+    const rows = { Apex: 'Not sent', Nundo: 'Not sent' };
+
+    pressed('Stop');
+    expect(progress(panel)).toMatchObject({ said: 'Stopping…', rows });
+
+    await next();
+    await next();
+    expect(progress(panel)).toMatchObject({ said: 'Stopped: 0 added, 0 already there.', rows });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  test('a save that fails ends it, with the filters after it not sent', async () => {
+    const { panel, next } = await sending('failing', [APEX_KEY, NUNDO_KEY]);
+
+    await next();
+    await next(new Error('the game did not save it'));
+    expect(progress(panel)).toMatchObject({ said: BACK, rows: { Apex: 'Failed' } });
+
+    await next();
+    expect(progress(panel)).toMatchObject({
+      said: 'Sending stopped: the game did not save it',
+      rows: { Apex: 'Failed', Nundo: 'Not sent' },
+    });
+  });
+
+  test('Hide shuts the dialog and leaves it going, and Send to phone opens on it again', async () => {
+    const { panel, pressed, next } = await sending('hide', [APEX_KEY, NUNDO_KEY]);
+
+    await next();
+    pressed('Hide');
+    expect(panel.getElementsByTagName('form')).toHaveLength(0);
+
+    await next();
+    expect(line(panel)).toBe('Sending 2 of 2…');
+
+    pressed('Send to phone');
+    expect(progress(panel)).toEqual({
+      said: 'Sending 2 of 2…',
+      rows: { Apex: 'Added', Nundo: 'Saving…' },
+      buttons: ['Hide', 'Stop'],
+    });
+
+    await next();
+    await next();
+    expect(progress(panel).said).toBe('2 added, 0 already there.');
+  });
+
+  test('none begins while the phone is busy, and the dialog says to try again', async () => {
+    let free = () => {};
+    const using = phoneStore.using(() => new Promise<void>((resolve) => (free = resolve)));
+
+    onTestFinished(() => {
+      free();
+
+      return using;
+    });
+
+    vi.mocked(phoneFavourites).mockClear();
+    storePicked([APEX_KEY]);
+
+    const { panel, pressed, submit } = await live('busy');
+
+    pressed('Send to phone');
+    submit();
+    await settled();
+    expect(progress(panel)).toEqual({
+      said: 'The phone is busy. Try again once it is free.',
+      rows: { Apex: 'Not sent' },
+      buttons: ['Close'],
+    });
+    expect(phoneFavourites).not.toHaveBeenCalled();
+  });
+});
+
 describe('what the game already has', () => {
   beforeEach(() => {
     // Only the day, since a send waits on what the timers do, and one long after any test above sent on.
@@ -471,23 +718,13 @@ describe('what the game already has', () => {
   });
 
   test('a dialog that is open follows an export as it lands', async () => {
-    const { useEffect } = await vi.importActual<typeof import('preact/hooks')>('preact/hooks');
-
-    mocks.useEffect.mockImplementation(useEffect);
     storePicked([APEX_KEY]);
 
-    const panel = holding('landing');
+    const { panel, pressed } = await live('landing');
 
-    onTestFinished(() => {
-      render(null, panel);
-      mocks.useEffect.mockReset();
-      options.debounceRendering = () => {};
-    });
-
-    press(panel.getElementsByTagName('button')[0] as Element);
+    pressed('Send to phone');
     expect(told(panel).rows.Apex).toBeUndefined();
 
-    options.debounceRendering = (redraw) => redraw();
     exported('landing', [APEX], 0);
     expect(told(panel)).toMatchObject({
       help: expect.stringMatching(/ The game has 1 favourite search and keeps up to 12\.$/),
