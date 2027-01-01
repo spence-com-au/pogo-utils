@@ -15,7 +15,7 @@ import { SHINYLESS_COSTUMES } from '../pokemon/pokedex.js';
 import { NEVER_TRADED, TRADED_MYTHICALS } from '../pokemon/trades.js';
 import { declaredAsForms, placeOf } from '../pokemon/variants.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { HUNTS, type Entry, type HuntId } from './entries.js';
+import { HUNTS, isLeftOut, type Entry, type HuntId } from './entries.js';
 import { spriteOf, type Icons } from './icons.js';
 import { tileKey, type MarkList, type Marks, type TileId } from './marks.js';
 import { pictureFrom, sprites } from './pictures.js';
@@ -144,6 +144,9 @@ export interface EntryTile {
 
   /** Whether it is of the shiny, which turns the entry gold. */
   shiny: boolean;
+
+  /** Whether the entry has it only while editing, as the game leaves it out until it is registered. */
+  hidden: boolean;
 }
 
 /** The plain tile, which the game gives no name, called as the game master calls an ordinary form. */
@@ -168,12 +171,13 @@ const plainTile = (picture: string | null): EntryTile => ({
   registered: true,
   picture,
   shiny: false,
+  hidden: false,
 });
 
 /**
  * The tiles of `form`, in the game's order. The species' main form has them all and every other its plain and shiny
  * ones alone, as Alolan Meowth has. A shiny that is not out has no tile, nor has a Mega with no artwork, which
- * `pogo_assets` gets as the Mega comes out.
+ * `pogo_assets` gets as the Mega comes out. One that is `hidden` is among them, for the page to leave out.
  */
 export function tilesOf({
   entry,
@@ -199,19 +203,24 @@ export function tilesOf({
     const slot = entry.slots[hunt].find(({ key }) => hunt !== 'shiny' || key === form.key);
     const shiny = hunt === 'shiny';
 
-    return slot === undefined
-      ? []
-      : [
-          {
-            id: hunt,
-            label: huntLabel(hunt),
-            icon: hunt,
-            mark: { list: hunt, key: slot.key },
-            registered: marks[hunt].has(slot.key),
-            picture: form.picture(shiny, gender),
-            shiny,
-          },
-        ];
+    if (slot === undefined) {
+      return [];
+    }
+
+    const registered = marks[hunt].has(slot.key);
+
+    return [
+      {
+        id: hunt,
+        label: huntLabel(hunt),
+        icon: hunt,
+        mark: { list: hunt, key: slot.key },
+        registered,
+        picture: form.picture(shiny, gender),
+        shiny,
+        hidden: !registered && isLeftOut(entry, hunt),
+      },
+    ];
   };
 
   if (!form.main) {
@@ -229,6 +238,7 @@ export function tilesOf({
       registered: marks.tiles.has(key),
       picture,
       shiny: false,
+      hidden: false,
     };
   };
 
@@ -395,6 +405,7 @@ export function costumesOf({
       registered,
       picture: picture(true),
       shiny: true,
+      hidden: false,
     };
 
     return {

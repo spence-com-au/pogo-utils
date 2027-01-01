@@ -675,8 +675,8 @@ for every species in the game; each of the others fills a tile once any form of 
 the game does once any form is registered. The rest are empty tiles: the species' silhouette over its number, as the
 game shows one seen but not yet registered, with its name under a mouse. The Shiny dex turns the page gold. The card
 heading the grid counts what is registered in the open mode against what the filters leave, with the counts for the four
-hunt modes — Shiny, XXL, XXS and 100% — beneath. In those four only a species with something to mark there counts, on
-the card and in the Regions sheet alike, so a region with nothing left to find says **Complete!**. While a search or a
+hunt modes — Shiny, XXL, XXS and 100% — beneath. In those four only a species registered or missing there counts, on the
+card and in the Regions sheet alike, so a region with nothing left to find says **Complete!**. While a search or a
 filter is on, its words are under the region's name. A grid of the missing with nothing on it says that nothing is
 missing, not that nothing matched.
 
@@ -685,16 +685,18 @@ which is laid out as the game's: the picture on the sky, the number and the name
 genders and types, a switch saying **Registered** or **Missing**, and how many of the tiles that take a Pokédex mark are
 registered, over all its forms. Under **Caught** is a tile for each thing there is to register: the plain one, Shiny,
 100%, Lucky, XXL, XXS, each Mega, G-Max, Shadow and Purified, then a tile for each costume the reader has. One not
-registered is a silhouette. Picking a tile draws it large and has the switch be about it, and picking the shiny turns
-the entry gold. Mew has its plain and shiny tiles alone, as in the game, and so has a form after the first. So does a
-costume while it is picked, less the shiny where that is not out, and pressing it again or picking the form takes it
-off. An entry opens on the tile of the mode it was opened from. Under **Info** is what the game does not say: whether
-the species is in the game, has a shiny and spawns in the wild, and the same for each of its forms. Both end in a link
-into the **Search** page, for the species or its family.
+registered is a silhouette, but for a Mythical's 100%, XXL and XXS, which are left out until they are registered, as in
+the game, and are not missing before then. So are Eternatus's and Zygarde's. The game leaves out a Mythical's shiny as
+well, where the page has its silhouette once it is out. Picking a tile draws it large and has the switch be about it,
+and picking the shiny turns the entry gold. A form after the first has its plain and shiny tiles alone, as in the game.
+So does a costume while it is picked, less the shiny where that is not out, and pressing it again or picking the form
+takes it off. An entry opens on the tile of the mode it was opened from. Under **Info** is what the game does not say:
+whether the species is in the game, has a shiny and spawns in the wild, and the same for each of its forms. Both end in
+a link into the **Search** page, for the species or its family.
 
 **Edit**, over the tiles, has a press on one mark it as registered or missing in place of picking it, until **Done**,
-and has the costumes moved. It stays on from one species to the next, and why a press changed nothing is said beside
-**Done**, which stays in view over a long list.
+and has the costumes moved. The tiles that are left out are there to mark meanwhile. It stays on from one species to the
+next, and why a press changed nothing is said beside **Done**, which stays in view over a long list.
 
 The costumes are in the order the account registered them, as in the game, with the ones the game has as forms after the
 rest. The export does not give that order, so it is worked out from when the first Pokémon still held in each was

@@ -140,4 +140,8 @@ test('with nothing marked every species that spawns is watched, and with everyth
   expect(spawning.length).toBeGreaterThan(0);
   expect(watchedFor('xxl', marksOf())).toEqual(spawning);
   expect(watchedFor('xxl', allMarked('xxl'))).toEqual([]);
+
+  // Meltan among them, which is not missing its XXL but can have one.
+  expect(missingOf(entry('Meltan'), 'xxl', marksOf())).toEqual([]);
+  expect(spawning).toContain(808);
 });

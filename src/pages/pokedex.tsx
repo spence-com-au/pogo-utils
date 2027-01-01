@@ -295,7 +295,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const generation = GENERATIONS.find(({ number }) => number === state.generation);
   const region = generation === undefined ? ALL_REGIONS.name : regionsOf(generation);
   const held = visible.filter((entry) => registered(entry, state.mode, marks)).length;
-  const total = visible.filter((entry) => counted(entry, state.mode)).length;
+  const total = visible.filter((entry) => counted(entry, state.mode, marks)).length;
 
   /** The species the search picks from: those of the region chosen, or every one. */
   const searched =
@@ -771,7 +771,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           {[null, ...GENERATIONS].map((row) => {
             const number = row?.number ?? null;
             const of = ENTRIES.filter(
-              (entry) => (number === null || entry.generation === number) && counted(entry, state.mode),
+              (entry) => (number === null || entry.generation === number) && counted(entry, state.mode, marks),
             );
             const got = of.filter((entry) => registered(entry, state.mode, marks)).length;
             const starters = row?.starters ?? ALL_REGIONS.starters;

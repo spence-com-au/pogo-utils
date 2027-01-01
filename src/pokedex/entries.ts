@@ -10,6 +10,7 @@ import POKEMON from '../pokemon/pokedex.js';
 import { nameOf } from '../pokemon/species.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import type Pokemon from '../pokemon/pokemon.js';
+import { NEVER_TRADED } from '../pokemon/trades.js';
 import { declaredAsForms, variantsOf, type Variant } from '../pokemon/variants.js';
 
 /**
@@ -91,12 +92,6 @@ export const generationOf = (dex: number) => GENERATIONS.find(({ last }) => dex 
 export const GENERATION_NUMBERS = GENERATIONS.map(({ number }) => number);
 
 /**
- * The species the game registers nothing of but the shiny, by dex number: Mew, whose entry there has a plain and a
- * shiny tile and no 100%, XXL or XXS. Kept by hand, as the game master does not say.
- */
-const SHINY_ALONE: ReadonlySet<number> = new Set([151]);
-
-/**
  * What each hunt has to register of a species. A species declared as forms is those forms, Unown being its letters and
  * no plain Unown beside them, where one with a regional variant is itself and the variant both.
  */
@@ -108,8 +103,7 @@ function slotsOf(parts: readonly Pick<Variant, 'key' | 'name' | 'pokemon'>[]): E
     .map(({ key, name, pokemon }) => ({ key, name, spawns: pokemon.spawns }));
 
   const spawns = released.some(({ pokemon }) => pokemon.spawns);
-  const inEveryHunt = released.some(({ pokemon }) => !SHINY_ALONE.has(pokemon.dex));
-  const whole = inEveryHunt ? parts.slice(0, 1).map(({ key, name }) => ({ key, name, spawns })) : [];
+  const whole = released.length > 0 ? parts.slice(0, 1).map(({ key, name }) => ({ key, name, spawns })) : [];
 
   return { shiny, xxl: whole, xxs: whole, perfect: whole };
 }
@@ -143,6 +137,15 @@ export function entryOf(constant: string, species: Pokemon): Entry {
     slots: slotsOf([{ key, name, pokemon: species }, ...variants]),
   };
 }
+
+/**
+ * Whether the game leaves a species out of a hunt until it is registered there, where it draws any other species'
+ * tile as a silhouette. It does so in the 100%, XXL and XXS hunts for the Mythicals, Meltan among them, and for
+ * Eternatus, which it never trades. Zygarde is the one other species that is no Mythical and never traded, and is taken
+ * to be the same. The game does it with a Mythical's shiny too, which the page shows all the same, as one to look for.
+ */
+export const isLeftOut = ({ name, categories }: Entry, hunt: HuntId) =>
+  hunt !== 'shiny' && (categories.includes('mythical') || NEVER_TRADED.includes(name.toLowerCase()));
 
 /** One row per species, in dex order. */
 export const ENTRIES: readonly Entry[] = Object.entries(POKEMON).map(([constant, species]) =>

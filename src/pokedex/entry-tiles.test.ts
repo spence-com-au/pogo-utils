@@ -130,16 +130,44 @@ test('the main form has every tile, in the game’s order, and another its plain
   expect(tiles(52, { label: 'Alolan' })).toEqual(['*', 'Shiny']);
   expect(tiles(382)).toContain('Primal');
 
-  // Unown has no Shadow, and Zygarde is never traded where Meltan is.
+  // Unown has no Shadow, and Mew and Zygarde are never traded where Meltan is.
   expect(tiles(201)).toEqual(['*', 'Shiny', '100%', 'Lucky', 'XXL', 'XXS']);
+  expect(tiles(151)).not.toContain('Lucky');
   expect(tiles(718)).not.toContain('Lucky');
   expect(tiles(808)).toContain('Lucky');
 
   expect(tiles(1017)).toEqual([]);
 });
 
-test('Mew has its plain and shiny tiles alone', () => {
-  expect(tiles(151)).toEqual(['*', 'Shiny']);
+/** The tiles of a species' main form that are there without editing, each as `tiles` has it. */
+const seen = (dex: number, marks = marksOf()) =>
+  tilesOf({ entry: entry(dex), form: formOf(dex), gender: null, data: DATA, marks })
+    .filter(({ hidden }) => !hidden)
+    .map(({ label, registered }) => `${label}${registered ? '*' : ''}`);
+
+test('a Mythical, or a species never traded, has its 100%, XXL and XXS tiles once they are registered', () => {
+  // Mew, Meltan, which is traded, Zygarde and Eternatus.
+  expect(seen(151)).toEqual(['*', 'Shiny']);
+  expect(seen(808)).toEqual(['*', 'Shiny', 'Lucky']);
+  expect(seen(718)).toEqual(['*']);
+  expect(seen(890)).toEqual(['*']);
+
+  // Each comes with its own mark, and not with another's.
+  expect(seen(893, marksOf({ xxs: ['893'] }))).toEqual(['*', 'XXS*']);
+  expect(seen(386, marksOf({ perfect: ['386'], xxs: ['386'], xxl: ['151'] }))).toEqual(['*', 'Shiny', '100%*', 'XXS*']);
+
+  // Any other species has them from the start, one that is Legendary included.
+  expect(seen(150)).toEqual(expect.arrayContaining(['100%', 'XXL', 'XXS']));
+});
+
+test('a Mythical has a tile for its shiny before it is registered, where the shiny is out', () => {
+  const mythicals = ENTRIES.filter(({ released, categories }) => released && categories.includes('mythical'));
+
+  expect(mythicals.some(({ shiny }) => shiny)).toBe(true);
+
+  for (const { dex, name, shiny } of mythicals) {
+    expect(seen(dex).includes('Shiny'), name).toBe(shiny);
+  }
 });
 
 test('every Pokédex slot of a species is one tile of one of its forms', () => {
