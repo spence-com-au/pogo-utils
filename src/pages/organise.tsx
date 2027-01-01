@@ -1,7 +1,8 @@
 /**
  * The Organise page: the changes that would put the reader's storage in order, worked out from their export by the
  * Default strategy and the settings at the top, for them to make by hand in the game. Each group of changes has a
- * search to copy that finds its Pokémon there, and a box to tick it off by.
+ * search to copy that finds its Pokémon there, and a box to tick it off by. Under the settings the reader can pick
+ * species to see the changes for those alone.
  */
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -16,21 +17,26 @@ import { useInventory } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
 import { dayOf } from '../notices.js';
 import { defaultStrategy, type Inputs } from '../organise/default-strategy.js';
-import { sectionsOf, transferOf, type Group } from '../organise/groups.js';
+import { narrowed, sectionsOf, transferOf, type Group } from '../organise/groups.js';
 import { metaOf } from '../organise/meta.js';
 import {
+  countTicked,
   DONE_KEY,
   exportPrint,
   isQuantity,
   loadDone,
   loadFolded,
   loadSettings,
-  printOf,
+  loadSpecies,
   SETTINGS_KEY,
+  SPECIES_KEY,
   storeDone,
   storeFolded,
   storeSettings,
+  storeSpecies,
+  withTick,
   type Done,
+  type Tickable,
 } from '../organise/saved.js';
 import { searchesFor, stillFind, type Found, type Searches } from '../organise/searches.js';
 import { RULE_IDS, type FavouriteRuleId, type RuleId, type Settings } from '../organise/settings.js';
@@ -40,6 +46,8 @@ import type { Icons } from '../pokedex/icons.js';
 import { sprites } from '../pokedex/pictures.js';
 import { useTable } from '../pokedex/tables.js';
 import { wornTitles } from '../pokemon/costumes.js';
+import { foldKeepingSymbols } from '../pokemon/names.js';
+import { pressAgain } from '../press.js';
 import { remembered } from '../remembered.js';
 import { writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
@@ -177,7 +185,8 @@ function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } 
   // How far it has got, once it has taken longer than a slice.
   const [share, setShare] = useState<number | null>(null);
 
-  const besides = others.filter((other) => other !== group);
+  // By key, since the group can be the part of one of them that is of the species picked.
+  const besides = others.filter(({ key }) => key !== group.key);
 
   useEffect(() => () => working.current?.abort(), []);
 
@@ -260,28 +269,37 @@ interface Context {
   rows: readonly Row[];
   judge: Judge;
   pictures: Pictures;
-  ticked: (group: Pick<Group, 'key' | 'rows'>) => boolean;
-  onTick: (group: Pick<Group, 'key' | 'rows'>, on: boolean) => void;
+  ticked: Done['ticked'];
+  onTick: (box: Tickable, on: boolean) => void;
 
-  /** Every group on the page. A search for one goes by nothing that doing the rest changes. */
+  /**
+   * Every group of the whole plan, whichever species are picked. A search for one goes by nothing that doing the rest
+   * changes.
+   */
   others: readonly Group[];
 }
 
-/** The heading of a group with the box that ticks it off, which `count` follows. */
+/**
+ * The heading of a group with the box that ticks it off, which `count` follows. The box is neither on nor off where
+ * only some of its items are, as after ticking a group off for one species and picking another as well.
+ */
 function Tick({
-  group,
+  box,
   title,
   count,
   ticked,
   onTick,
-}: { group: Pick<Group, 'key' | 'rows'>; title: string; count?: string } & Pick<Context, 'ticked' | 'onTick'>) {
+}: { box: Tickable; title: string; count?: string } & Pick<Context, 'ticked' | 'onTick'>) {
+  const done = countTicked(ticked, box);
+
   return (
     <h3>
       <label class="tick">
         <input
           type="checkbox"
-          checked={ticked(group)}
-          onChange={(event) => onTick(group, event.currentTarget.checked)}
+          checked={done === box.items.length}
+          indeterminate={done > 0 && done < box.items.length}
+          onChange={(event) => onTick(box, event.currentTarget.checked)}
         />
         <span class="what">{title}</span>
         {count !== undefined && <span class="count">{count}</span>}
@@ -292,12 +310,13 @@ function Tick({
 
 /** A group to do: its box, the button for a search that finds it and its Pokémon, folded away once it is ticked. */
 function GroupCard({ group, ...context }: { group: Group } & Context) {
-  const done = context.ticked(group);
+  const box = { key: group.key, items: group.rows.map(({ index }) => index) };
+  const done = countTicked(context.ticked, box) === box.items.length;
   const ordered = useMemo(() => sorted(group.rows, ORDER), [group.rows]);
 
   return (
     <div class={done ? 'panel done' : 'panel'}>
-      <Tick group={group} title={group.title} count={counted(group.rows.length)} {...context} />
+      <Tick box={box} title={group.title} count={counted(group.rows.length)} {...context} />
       <div class="todo" hidden={done}>
         {group.help !== undefined && <p class="help">{group.help}</p>}
         <GroupSearch group={group} {...context} />
@@ -311,6 +330,9 @@ function GroupCard({ group, ...context }: { group: Group } & Context) {
  * The changes the reader is to make, from their export and `settings`, which the page draws afresh for a change of
  * either. A judge made since for its age is no such change: it has the plan worked out again, and each group keeps the
  * searches found by the one before while they still find it.
+ *
+ * The plan is worked out from every Pokémon whichever `species` are picked, and only those are shown, since a search
+ * looks through all of them in the game and a change done for another species still counts.
  */
 function Changes({
   rows,
@@ -319,28 +341,34 @@ function Changes({
   isMeta,
   tradeValue,
   settings,
-  prints,
-  onPrints,
+  species,
+  ticked,
+  onTicked,
 }: Pick<Inputs, 'rows' | 'isMeta' | 'tradeValue' | 'settings'> & {
   data: GameData;
   judge: Judge;
-  onPrints: (prints: Done['prints']) => void;
+  ticked: Done['ticked'];
+  onTicked: (ticked: Done['ticked']) => void;
 
-  /** The print of each group that is ticked off, by its key. */
-  prints: Done['prints'];
+  /** The names of the species to show the changes for, or none for them all. */
+  species: readonly string[];
 }) {
   const { exportedOn, madeUp, tagNames } = useInventory();
   const icons = useTable<Icons>(POKEMON_ICONS, 'some Pokémon will show no picture');
   const [folded, setFolded] = useState(true);
   const pictures = useMemo(() => sprites(data, icons), [data, icons]);
 
-  const plan = useMemo(
+  const whole = useMemo(
     () => defaultStrategy({ rows, settings, tags: tagNames, now: Date.now(), isMeta, tradeValue }),
     [rows, settings, tagNames, isMeta, tradeValue],
   );
 
+  const isShown = (row: Row) => species.length === 0 || (row.species !== null && species.includes(row.species));
+  const shown = useMemo(() => rows.filter(isShown).length, [rows, species]);
+  const plan = useMemo(() => narrowed(whole, isShown), [whole, species]);
+
   const sections = useMemo(() => sectionsOf(plan), [plan]);
-  const others = useMemo(() => sections.flatMap(({ groups }) => groups), [sections]);
+  const others = useMemo(() => sectionsOf(whole).flatMap(({ groups }) => groups), [whole]);
   const transfer = useMemo(() => transferOf(plan), [plan]);
 
   const context: Context = {
@@ -348,16 +376,14 @@ function Changes({
     judge,
     pictures,
     others,
-    ticked: (group) => prints[group.key] === printOf(group),
-    onTick: (group, on) => {
-      const kept = Object.entries(prints).filter(([key]) => key !== group.key);
-
-      onPrints(Object.fromEntries(on ? [...kept, [group.key, printOf(group)]] : kept));
-    },
+    ticked,
+    onTick: (box, on) => onTicked(withTick(ticked, box, on)),
   };
 
-  // The names are in its key, so that it is no longer ticked once there is another to create.
-  const create = { key: `create ${plan.create.join()}`, rows: [] };
+  // A card is drawn afresh for other species, which stops a search it was finding for the ones before.
+  const cardKey = ({ key }: Group) => [key, ...species].join('\n');
+
+  const create: Tickable = { key: 'create', items: plan.create };
 
   const from = new Map(plan.tooNew.map(({ row, from: day }) => [row, day]));
   const waiting = useMemo(
@@ -367,7 +393,8 @@ function Changes({
 
   return (
     <>
-      <p class="summary">
+      <p class="summary" aria-live="polite" aria-atomic="true">
+        {species.length > 0 && `${shown.toLocaleString(LOCALE)} of `}
         {counted(rows.length)}
         {asOf(exportedOn)}
         {madeUp ? ', from the demo' : ''}.{' '}
@@ -379,8 +406,8 @@ function Changes({
       {plan.create.length > 0 && (
         <section aria-labelledby="createLabel">
           <h2 id="createLabel">Create tags</h2>
-          <div class={context.ticked(create) ? 'panel done' : 'panel'}>
-            <Tick group={create} title={plan.create.join(', ')} {...context} />
+          <div class={countTicked(ticked, create) === create.items.length ? 'panel done' : 'panel'}>
+            <Tick box={create} title={plan.create.join(', ')} {...context} />
           </div>
         </section>
       )}
@@ -390,7 +417,7 @@ function Changes({
           <h2 id={`section${at}`}>{title}</h2>
           {help !== undefined && <p class="help">{help}</p>}
           {groups.map((group) => (
-            <GroupCard key={group.key} group={group} {...context} />
+            <GroupCard key={cardKey(group)} group={group} {...context} />
           ))}
         </section>
       ))}
@@ -427,7 +454,7 @@ function Changes({
               Check each one before you transfer it. This is everything the settings give no reason to keep, so it can
               hold the only one you have of a form, Lucky Pokémon and ones with a legacy move.
             </p>
-            <GroupCard group={{ ...transfer, title: 'Checked and transferred' }} {...context} />
+            <GroupCard key={cardKey(transfer)} group={{ ...transfer, title: 'Checked and transferred' }} {...context} />
           </div>
         </section>
       )}
@@ -534,17 +561,114 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
   );
 }
 
+/**
+ * The species the page is narrowed to, each with a ✕, and a box to add another by its name. The box offers the species
+ * the reader has, and takes one as its suggestion is picked or once the reader presses Enter or leaves it.
+ */
+function SpeciesPanel({
+  rows,
+  species,
+  onChange,
+}: {
+  rows: readonly Row[];
+  species: readonly string[];
+  onChange: (species: readonly string[]) => void;
+}) {
+  // What was typed that names no species the reader has.
+  const [unheld, setUnheld] = useState<string | null>(null);
+
+  const held = useMemo(
+    () => [...new Set(rows.toSorted((one, two) => one.number - two.number).flatMap((row) => row.species ?? []))],
+    [rows],
+  );
+
+  function add(box: HTMLInputElement) {
+    const typed = box.value.trim();
+    const name = held.find((one) => foldKeepingSymbols(one) === foldKeepingSymbols(typed));
+
+    setUnheld(typed === '' || name !== undefined ? null : typed);
+
+    if (name !== undefined) {
+      box.value = '';
+
+      if (!species.includes(name)) {
+        onChange([...species, name]);
+      }
+    }
+  }
+
+  return (
+    <div class="panel species">
+      <label>
+        Show only these species
+        <input
+          type="text"
+          list="ownSpecies"
+          placeholder={species.length === 0 ? 'All species' : 'Add another'}
+          autocomplete="off"
+          spellcheck={false}
+          onChange={({ currentTarget }) => add(currentTarget)}
+        />
+      </label>
+      <datalist id="ownSpecies">
+        {held
+          .filter((name) => !species.includes(name))
+          .map((name) => (
+            <option key={name} value={name} />
+          ))}
+      </datalist>
+      <p role="status">{unheld !== null && `You have no species called ${unheld}.`}</p>
+      {species.length > 0 && (
+        <ul>
+          {species.map((name) => (
+            <li key={name}>
+              <button
+                type="button"
+                class="drop"
+                aria-label={`Remove ${name}`}
+                onClick={(event) => {
+                  pressAgain(event, '.species .drop');
+                  keepFocus('.species :is(input, .drop)');
+                  onChange(species.filter((one) => one !== name));
+                }}
+              >
+                {name} <span aria-hidden="true">✕</span>
+              </button>
+            </li>
+          ))}
+          {species.length > 1 && (
+            <li>
+              <button
+                type="button"
+                class="more"
+                onClick={() => {
+                  keepFocus('.species input');
+                  onChange([]);
+                }}
+              >
+                Show all species
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function Organise() {
   const { rows, data, judge } = useExport(false);
   const [settings, setSettings] = useState(loadSettings);
+  const [species, setSpecies] = useState<readonly string[]>(loadSpecies);
   const [done, setDone] = useState(loadDone);
 
   useLayoutEffect(() => writeTitle('organise'), []);
 
   useEffect(
     () =>
-      onSavedElsewhere([SETTINGS_KEY, DONE_KEY], () => {
+      onSavedElsewhere([SETTINGS_KEY, SPECIES_KEY, DONE_KEY], () => {
         setSettings(loadSettings());
+        setSpecies(loadSpecies());
         setDone(loadDone());
       }),
     [],
@@ -557,10 +681,10 @@ export default function Organise() {
 
   // What was ticked off of another export's plan says nothing of this one's.
   const print = useMemo(() => exportPrint(rows ?? []), [rows]);
-  const prints = done?.export === print ? done.prints : {};
+  const ticked = done?.export === print ? done.ticked : {};
 
-  const tick = (ticked: Done['prints']) => {
-    const next = { export: print, prints: ticked };
+  const tick = (now: Done['ticked']) => {
+    const next = { export: print, ticked: now };
 
     setDone(next);
     storeDone(next);
@@ -587,6 +711,14 @@ export default function Organise() {
                 storeSettings(changed);
               }}
             />
+            <SpeciesPanel
+              rows={rows}
+              species={species}
+              onChange={(changed) => {
+                setSpecies(changed);
+                storeSpecies(changed);
+              }}
+            />
             <Changes
               key={`${print} ${JSON.stringify(settings)}`}
               rows={rows}
@@ -595,8 +727,9 @@ export default function Organise() {
               isMeta={isMeta}
               tradeValue={tradeValue}
               settings={settings}
-              prints={prints}
-              onPrints={tick}
+              species={species}
+              ticked={ticked}
+              onTicked={tick}
             />
           </>
         )}

@@ -3,16 +3,20 @@
 import { beforeEach, expect, test } from 'vitest';
 
 import {
+  countTicked,
   DONE_KEY,
   exportPrint,
   loadDone,
   loadFolded,
   loadSettings,
-  printOf,
+  loadSpecies,
   SETTINGS_KEY,
+  SPECIES_KEY,
   storeDone,
   storeFolded,
   storeSettings,
+  storeSpecies,
+  withTick,
 } from './saved.js';
 import { DEFAULTS } from './settings.js';
 import { ROWS } from '../testing/export.js';
@@ -71,21 +75,39 @@ test('the settings are open on the first visit and folded from the second, or as
 test('what is ticked off is kept with the export it is of', () => {
   expect(loadDone()).toBeNull();
 
-  storeDone({ export: 5, prints: { 'add Hundo': 9 } });
-  expect(loadDone()).toEqual({ export: 5, prints: { 'add Hundo': 9 } });
+  const done = { export: 5, ticked: { 'add Hundo': [1, 9], 'create': ['Hundo'] } };
 
-  storage.setItem(DONE_KEY, '{"export":"5","prints":{}}');
-  expect(loadDone()).toBeNull();
+  storeDone(done);
+  expect(loadDone()).toEqual(done);
+
+  for (const other of ['{"export":"5","ticked":{}}', '{"export":5}', '{"export":5,"ticked":{"add Hundo":9}}']) {
+    storage.setItem(DONE_KEY, other);
+    expect(loadDone(), other).toBeNull();
+  }
 });
 
-test('a group’s print tells it from one with other Pokémon', () => {
-  const some = ROWS.slice(0, 5);
+test('a tick is of the items in its box, and leaves the others under its key as they were', () => {
+  const box = (...items: number[]) => ({ key: 'add Hundo', items });
+  const first = withTick({ favourite: [1] }, box(1, 2), true);
+  const both = withTick(first, box(2, 3), true);
 
-  expect(printOf({ rows: some })).toBe(printOf({ rows: [...some] }));
+  expect([box(1, 2), box(2, 3), box(3)].map((one) => countTicked(first, one))).toEqual([2, 1, 0]);
+  expect(countTicked(both, box(1, 2, 3))).toBe(3);
 
-  const others = [ROWS.slice(0, 4), ROWS.slice(1, 6), ROWS.slice(0, 6), []];
+  const left = withTick(both, box(2, 3), false);
 
-  expect(others.map((rows) => printOf({ rows }))).not.toContain(printOf({ rows: some }));
+  expect(countTicked(left, box(1, 2, 3))).toBe(1);
+  expect(left['favourite']).toEqual([1]);
+});
+
+test('the species the page is narrowed to are kept, less anything in storage that is no name', () => {
+  expect(loadSpecies()).toEqual([]);
+
+  storeSpecies(['Pikachu', 'Eevee']);
+  expect(loadSpecies()).toEqual(['Pikachu', 'Eevee']);
+
+  storage.setItem(SPECIES_KEY, '["Pikachu",25,null]');
+  expect(loadSpecies()).toEqual(['Pikachu']);
 });
 
 test('an export read again has the print it had, and one written after a change has another', () => {

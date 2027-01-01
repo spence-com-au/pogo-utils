@@ -78,9 +78,9 @@ import {
   type View,
 } from '../search/view.js';
 import { behindPanel, closeOnBackdrop, isRepeated, useDismiss } from '../popover.js';
+import { pressAgain } from '../press.js';
 import { leafLabel, type Lookup, type Node } from '../search/tree.js';
 import type { Row } from '../inventory/snapshot.mts';
-import { pressAgain } from './search-filters.js';
 import { useHeld } from './search-hooks.js';
 import { SavePicture } from './search-picture.js';
 

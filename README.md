@@ -977,8 +977,13 @@ out. It goes by no tag or favourite that another group changes, so the groups ca
 for one search is split by region and then further, and a Pokémon that no search finds alone is listed to look for by
 hand.
 
-The settings and the ticks are kept in the browser and go in the site backup. The ticks are of one export: opening the
-same one again keeps them, and opening one written after a change clears them.
+**Show only these species** narrows the page to the species you pick, so you can work through your storage a few at a
+time. The plan is still worked out from every Pokémon you have, and a search finds the species picked and no others.
+
+The settings, the species picked and the ticks are kept in the browser and go in the site backup. A tick is of the
+Pokémon in its group, so one made for some species stays when you pick others, and a group only part done has a dash in
+its box. The ticks are of one export: opening the same one again keeps them, and opening one written after a change
+clears them.
 
 ### Meta-relevant Pokémon
 

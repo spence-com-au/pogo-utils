@@ -5,7 +5,7 @@
  * They read and write the same two lists, so `useFilters` holds what they share and the page hands it to each.
  */
 
-import { Fragment, type ComponentChildren, type RefObject, type TargetedMouseEvent } from 'preact';
+import { Fragment, type ComponentChildren, type RefObject } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 
 import { keepFocus, pressOnce } from '../focus.js';
@@ -65,18 +65,6 @@ interface Removed {
   own: OwnFilter[];
   order: string[];
   picked: boolean;
-}
-
-/**
- * For a press on a ✕ that takes something out of a list, `crosses` being the selector of every ✕ in it: a second press
- * in the same place takes out what has moved up into the gap, rather than do what the button now there does, and does
- * nothing after the last.
- */
-export function pressAgain(event: TargetedMouseEvent<HTMLElement>, crosses: string) {
-  const listed = () => [...document.querySelectorAll<HTMLElement>(crosses)];
-  const place = listed().indexOf(event.currentTarget);
-
-  passOverSecond(event, () => listed()[place]?.click());
 }
 
 /**

@@ -142,7 +142,8 @@ body[data-page='organise'] {
   }
 
   .copy,
-  .more {
+  .more,
+  .drop {
     min-height: 36px;
     padding: 0 14px;
     border: 1px solid var(--border);
@@ -170,12 +171,14 @@ body[data-page='organise'] {
   }
 
   .copy:hover:not([aria-disabled='true']),
-  .more:hover {
+  .more:hover,
+  .drop:hover {
     background: var(--bg);
   }
 
   .copy:focus-visible,
   .more:focus-visible,
+  .drop:focus-visible,
   .by-hand textarea:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
@@ -238,6 +241,34 @@ body[data-page='organise'] {
     font-weight: 600;
   }
 
+  /* The species the page is narrowed to, each a button that takes it out, and the box that adds one. */
+
+  .species {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+
+  .species label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    align-items: center;
+  }
+
+  .species input {
+    width: 180px;
+  }
+
+  .species ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .species p:empty {
+    display: none;
+  }
+
   /* The settings. */
 
   .folds table {
@@ -278,6 +309,7 @@ body[data-page='organise'] {
   }
 
   td input[type='text'],
+  .species input,
   fieldset input {
     min-height: 34px;
     padding: 4px 8px;
@@ -288,13 +320,14 @@ body[data-page='organise'] {
     font: inherit;
   }
 
-  /* The reader's own tags are offered as they type, so Chrome's arrow for the list only takes a long one's room. */
+  /* What the reader has is offered as they type, so Chrome's arrow for the list only takes a long name's room. */
 
-  td input::-webkit-calendar-picker-indicator {
+  :is(td, .species) input::-webkit-calendar-picker-indicator {
     display: none !important;
   }
 
   td input:focus-visible,
+  .species input:focus-visible,
   fieldset input:focus-visible,
   .tick input:focus-visible {
     outline: 2px solid var(--track);

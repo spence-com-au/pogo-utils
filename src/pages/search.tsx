@@ -28,7 +28,7 @@ import { useBrieflySaid, useCopy } from '../copy.js';
 import { greyed, keepFocus, usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { copyHint } from '../platform.js';
-import { passOverSecond } from '../press.js';
+import { passOverSecond, pressAgain } from '../press.js';
 import { lastQuery, pushQuery, replaceQuery, writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { unquoted } from '../search/atoms.js';
@@ -75,7 +75,7 @@ import { firstSaid, isDefaultSort, settled, tailParts, withGroup, type View } fr
 import { listed, ticked } from '../ticked.js';
 import type { Row } from '../inventory/snapshot.mts';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
-import { FiltersPanel, pressAgain, SavingDialog, useFilters } from './search-filters.js';
+import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
 import { useExport, useHeld } from './search-hooks.js';
 import { Results } from './search-results.js';

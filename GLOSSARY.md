@@ -197,10 +197,11 @@ _event feed_ and _nearby feed_ rather than _feed_.
   trade nor listed for transfer. A tag of the reader's own is one too. A **label** says only what a Pokémon is, as
   `Shadow` does, and is no such reason.
 - **Organise plan:** The changes a strategy asks the reader to make by hand in the game: tags, favourites and nicknames,
-  then what is theirs to decide and what could be transferred.
+  then what is theirs to decide and what could be transferred. It is always of the whole export, and **narrowed** to the
+  species the reader picks for the page to show.
 - **Plan group:** Pokémon that want the same one thing done, as those to put `Hundo` on, found by one search or a few
   and ticked off together. Not a results group.
-- **Print:** The number an export or a plan group is told by, which says whether what was ticked off still stands.
+- **Print:** The number an export is told by, which says whether what was ticked off still stands.
 - **Remote Trade tag:** The tag the game makes itself for what the reader offers in a Remote Trade. The export marks it
   apart from the reader's own tags.
 - **Reserved:** Promised to a trainer, whose name is its nickname. The reader puts the tag on by hand.
