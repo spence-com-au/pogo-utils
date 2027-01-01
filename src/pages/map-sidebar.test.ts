@@ -3,6 +3,7 @@
 import { h, render } from 'preact';
 import { beforeEach, expect, test, vi } from 'vitest';
 
+import { eventStore } from '../event-store.js';
 import { drawn, press } from '../testing/drawn.js';
 import { grouped, type Loaded, type Row } from './map-entries.js';
 import { useList, useListUpdates } from './map-list.js';
@@ -100,6 +101,38 @@ test('the filter opens the groups of what it finds, and emptied leaves open thos
 
   press(having(root, 'button', 'data-country', 'Australia')[0] as Element);
   expect(open()).toEqual(['Oceania']);
+});
+
+test('the row selected is scrolled to again as the events load, unless the reader has scrolled since', () => {
+  vi.stubGlobal('requestAnimationFrame', (run: () => void) => run());
+
+  const root = drawn(h(Page, { typed: '', selected: [] }));
+  const scrollIntoView = vi.fn();
+  let top = 700;
+
+  Object.assign(having(root, 'div', 'data-entry', 'w0')[0] as Element, {
+    scrollIntoView,
+    getBoundingClientRect: () => ({ top }),
+  });
+
+  const selected = ['w0'];
+  const draw = () => render(h(Page, { typed: '', selected }), root);
+
+  draw();
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+
+  // Drawn again for something else, which leaves the list as it is.
+  draw();
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+
+  eventStore.events = [];
+  draw();
+  expect(scrollIntoView).toHaveBeenCalledTimes(2);
+
+  top = 400;
+  eventStore.events = [];
+  draw();
+  expect(scrollIntoView).toHaveBeenCalledTimes(2);
 });
 
 test('a press on a row selects its entry, and one on the eye in it only hides the entry', () => {

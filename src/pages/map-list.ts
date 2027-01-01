@@ -12,6 +12,7 @@ import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 
 import { continentOf } from '../countries.js';
+import { eventStore } from '../event-store.js';
 import { useKept, useKeptScroll } from '../kept.js';
 import type { Groups, Loaded, Row } from './map-entries.js';
 import type { Selection } from './map-selection.js';
@@ -74,6 +75,9 @@ export function useList(loadedRef: RefObject<Loaded | null>) {
 
 export type List = ReturnType<typeof useList>;
 
+/** How far down the window an element is, or null for none. */
+const topOf = (element: Element | undefined) => element?.getBoundingClientRect().top ?? null;
+
 /** Has the list follow what is `loaded`, what is `selected` and the `term` in the filter. */
 export function useListUpdates(
   { opened, setOpened, left, keepPlace, returning, rows, groupKeys }: Omit<List, 'openAbove' | 'toggle'>,
@@ -94,22 +98,45 @@ export function useListUpdates(
     }
   }, [loaded]);
 
+  const first = selected[0] ?? '';
+
+  /** Where in the window the row last scrolled to was put, which it has left once the reader scrolls. */
+  const putAt = useRef<number | null>(null);
+
+  // Read before the rows are drawn again, since what is drawn can move them too.
+  const stayed = putAt.current !== null && topOf(rows.current.get(first)) === putAt.current;
+
+  function scrollToFirst() {
+    const row = rows.current.get(first);
+
+    row?.scrollIntoView({ block: 'nearest' });
+    putAt.current = topOf(row);
+  }
+
   /**
    * The first of a selection, scrolled to once the groups above it are open, which is the render this runs after. A
    * frame later still, since a press that empties the filter then has every other group closed, moving the row. Not for
    * one the address had as the reader came back, who may have scrolled on from it.
    */
   useEffect(() => {
-    const first = selected[0];
-
-    if (first !== undefined && !returning.current) {
-      requestAnimationFrame(() => rows.current.get(first)?.scrollIntoView({ block: 'nearest' }));
+    if (first !== '' && !returning.current) {
+      requestAnimationFrame(scrollToFirst);
     }
 
     if (loaded !== null) {
       returning.current = false;
     }
   }, [selected, loaded]);
+
+  /**
+   * Scrolled to again as the events load, unless the reader has scrolled since. The rows then say their events' names
+   * rather than their IDs, and one that wraps onto another line pushes those below it down.
+   */
+  useLayoutEffect(() => {
+    if (stayed) {
+      scrollToFirst();
+    }
+  }, [eventStore.events]);
 
   /** The rows the filter leaves, by their ids, or nothing while it is empty and leaves them all. */
   const found = term === '' ? '' : all.flatMap(({ id, hit }) => (hit ? [id] : [])).join(' ');
