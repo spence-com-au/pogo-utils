@@ -73,7 +73,6 @@ test('an ordinary Pokémon reads straight off the export', () => {
     hp: 86,
     level: 20,
     iv: { attack: 1, defense: 2, stamina: 3 },
-    moves: { fast: 'Quick Attack', charged: ['Discharge'] },
     weight: 6,
     height: 0.41,
     types: ['Electric'],
@@ -184,12 +183,6 @@ test('a Best Buddy is the one Pokémon the export badges', () => {
 test('Normal and Unset fall back to the ordinary form', () => {
   expect(byDex(3)?.form).toBeNull();
   expect(byDex(700)).toMatchObject({ species: 'Sylveon', form: null });
-});
-
-test('moves resolve through the real game master, a second charged move kept and an unknown number left out', () => {
-  // 219 is Quick Attack, 35 Discharge, 247 Focus Blast — the game master's own numbers.
-  expect(byDex(105)?.moves).toEqual({ fast: 'Quick Attack', charged: ['Discharge', 'Focus Blast'] });
-  expect(byDex(9999)?.moves).toEqual({ fast: 'Quick Attack', charged: [] });
 });
 
 test('shadow, purified, Dynamax and Gigantamax come off their enums', () => {
@@ -752,6 +745,7 @@ test('the origins are numbered as the protocol package numbers `PokemonCreateDet
 });
 
 test('the moves keep their slots, an empty one null and one the game master does not number by its number', () => {
+  // 219 is Quick Attack, 35 Discharge, 247 Focus Blast — the game master's own numbers.
   expect(byDex(105)?.slots).toEqual(['Quick Attack', 'Discharge', 'Focus Blast']);
   expect(byDex(25)?.slots).toEqual(['Quick Attack', 'Discharge', null]);
   expect(byDex(9999)?.slots).toEqual(['Quick Attack', 99999, null]);
