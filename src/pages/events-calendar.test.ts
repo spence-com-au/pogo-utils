@@ -1,13 +1,16 @@
 /** What the Calendar view lists under each day, read off the page as it is drawn. */
 
-import { h } from 'preact';
+import { Fragment, h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import EventsPage from './events.js';
 import { KEYS } from '../event-prefs.js';
-import { eventStore } from '../event-store.js';
+import { eventStore, type EventStore } from '../event-store.js';
+import { readFragment } from '../router.js';
 import { drawn, press } from '../testing/drawn.js';
+import { feedEvent as eventOf, shownIn, storeOf } from '../testing/events.js';
 import { installFakeStorage } from '../testing/storage.js';
+import { calendarView, useCalendar } from './events-calendar.js';
 
 // The page's effects want a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
@@ -90,4 +93,63 @@ test('a row says what type of event it is, in its tip and for a screen reader', 
 
   expect(said).toEqual([expect.stringContaining('National Trust'), 'Regional Event', expect.stringContaining('10')]);
   expect(row?.getAttribute('title')).toMatch(/^Regional Event · /);
+});
+
+/** The view without the page, with `search` in the box: what its count says, its buttons and the history entry. */
+function calendarOf(store: EventStore, search = '') {
+  // Nothing is kept from one of these to the next.
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('document', { activeElement: null });
+
+  const history = { state: null as unknown, replaceState: (state: unknown) => (history.state = state) };
+
+  vi.stubGlobal('history', history);
+
+  const Calendar = ({ now }: { now: Date }) => {
+    const calendar = useCalendar(now, () => {});
+    const { count, body } = calendarView(store, shownIn(store, 'calendar', { now, search }), calendar);
+
+    return h(Fragment, {}, h('p', {}, count), body);
+  };
+
+  const root = drawn(h(Calendar, { now: new Date() }));
+
+  // The calendar writes over the entry only at an address the shell has read.
+  readFragment();
+
+  return {
+    history,
+    count: () => root.getElementsByTagName('p')[0]?.textContent,
+    button: (label: string) =>
+      [...root.getElementsByTagName('button')].find((one) =>
+        [one.getAttribute('aria-label'), one.textContent].includes(label),
+      ) as Element,
+    drawnAt: (now: Date) => render(h(Calendar, { now }), root),
+  };
+}
+
+test('a search that finds nothing this month leads to the next month that has a match', async () => {
+  const store = await storeOf(
+    eventOf('Kanto'),
+    eventOf('Johto', { start: '2099-03-03T10:00:00.000', end: '2099-03-04T10:00:00.000' }),
+  );
+
+  const { button, count } = calendarOf(store, 'johto');
+
+  expect(count()).toBe('January 2099 · 0 events');
+  press(button('Next match: March'));
+  expect(count()).toBe('March 2099 · 1 event');
+  expect(button('Next match: March')).toBeUndefined();
+});
+
+test('the month today is in is held as no month, so that the calendar follows the date into the next', async () => {
+  const { button, count, drawnAt, history } = calendarOf(await storeOf());
+
+  press(button('Next month'));
+  expect(history.state).toEqual({ month: 2099 * 12 + 1 });
+  press(button('Previous month'));
+  expect(history.state).toEqual({ month: null });
+
+  drawnAt(new Date(2099, 1, 1));
+  expect(count()).toBe('February 2099 · 0 events');
 });

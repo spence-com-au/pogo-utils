@@ -1,13 +1,15 @@
-/** What a bar on the Events page's Tracks view is called, read off the page as it is drawn. */
+/** What the Events page's Tracks view calls its bars and its rows, and where a search scrolls it to. */
 
-import { h } from 'preact';
+import { Fragment, h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import EventsPage from './events.js';
 import { KEYS } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
 import { drawn, send } from '../testing/drawn.js';
+import { feedEvent as eventOf, shownIn, storeOf } from '../testing/events.js';
 import { installFakeStorage } from '../testing/storage.js';
+import { tracksView, useTimeline } from './events-tracks.js';
 
 // The page's effects load the events and watch the window, which want a browser, and drawing it again would run them.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useEffect() {} }));
@@ -99,4 +101,68 @@ test('a name that larger text makes longer than its bar goes beside it', async (
   // The first date at twice the 11px a letter is wide here, so a name is 256px wide on a bar of 160px.
   send(date as Element, { type: 'resize', width: (date as Element).textContent.length * 22 });
   expect(places()).toEqual(['name', 'beside']);
+});
+
+/** What `useTimeline` is given while the view is open with `search` in the box. */
+const opened = { open: true, generation: 1, unhidden: new Set<string>() };
+
+test('an event goes in the row of its type, and one of a type with no row is counted as in Cards', async () => {
+  const store = await storeOf(
+    eventOf('Kanto'),
+    eventOf('Mewtwo', { eventType: 'raid-day' }),
+    eventOf('Johto'),
+    eventOf('Hoenn', { eventType: 'meetup' }),
+  );
+
+  const view = drawn(
+    h(() => {
+      const timeline = useTimeline({ ...opened, search: '' });
+      const { count, body } = tracksView(store, shownIn(store, 'tracks'), timeline);
+
+      return h(Fragment, {}, h('p', {}, count), body);
+    }, {}),
+  );
+
+  const rows = [...view.getElementsByTagName('div')].filter((one) =>
+    /^track-(label|lane)$/.test(one.getAttribute('class') ?? ''),
+  );
+
+  expect(view.getElementsByTagName('p')[0]?.textContent).toBe('3 events · 1 more in Cards');
+  expect(rows.map((row) => [...row.childNodes].map(({ textContent }) => textContent))).toEqual([
+    ['Events'],
+    ['Kanto', 'Johto'],
+    ['Raid Day'],
+    ['Mewtwo'],
+  ]);
+});
+
+test('a search scrolls to its first bar, and clearing it scrolls back unless the reader has scrolled since', () => {
+  /** The bars there are to find, and the timeline, which shows 400px of them beside the names of the rows. */
+  let bars = [1400, 1000].map((offsetLeft) => ({ offsetLeft, offsetWidth: 80 }));
+  const timeline = { scrollLeft: 200, clientWidth: 532, querySelectorAll: () => bars };
+
+  const Timeline = ({ search }: { search: string }) => {
+    useTimeline({ ...opened, search }).timelineRef.current = timeline as never;
+
+    return null;
+  };
+
+  const root = drawn(h(Timeline, { search: '' }));
+
+  const scrolled = (search: string) => {
+    render(h(Timeline, { search }), root);
+
+    return timeline.scrollLeft;
+  };
+
+  expect(scrolled('kanto')).toBe(1000);
+  expect(scrolled('')).toBe(200);
+
+  expect(scrolled('kanto')).toBe(1000);
+  timeline.scrollLeft = 700;
+  expect(scrolled('')).toBe(700);
+
+  // One of them is in view already.
+  bars = [{ offsetLeft: 1000, offsetWidth: 80 }, ...bars];
+  expect(scrolled('johto')).toBe(700);
 });
