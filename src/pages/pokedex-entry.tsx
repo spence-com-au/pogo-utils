@@ -190,60 +190,85 @@ function Facts({ entry, marks }: { entry: Entry; marks: Marks }) {
   );
 }
 
-/** The tiles of one list, each a button that picks it. */
-const Tiles = ({
+/**
+ * The tiles of one list, each a button. A press picks it or, while editing, marks it or takes its mark off. `stays` is
+ * null but while editing, and then says which tiles no press changes.
+ */
+function Tiles({
   tiles,
   picked,
-  onPick,
+  stays,
+  onPress,
   list,
 }: {
   tiles: readonly EntryTile[];
   picked: string | undefined;
-  onPick: (id: string) => void;
+  stays: ((tile: EntryTile) => boolean) | null;
+  onPress: (tile: EntryTile) => void;
   list?: Ref<HTMLUListElement>;
-}) => (
-  <ul ref={list} class="cases">
-    {tiles.map(({ id, label, icon, registered, picture }) => (
-      <li key={id}>
-        <button
-          type="button"
-          class={registered ? 'case' : 'case unmet'}
-          aria-pressed={id === picked}
-          title={icon === null && label !== '' ? label : undefined}
-          onClick={() => onPick(id)}
-        >
-          {icon !== null && <span class="corner">{TILE_ICONS[icon]}</span>}
-          {picture !== null && <Sprite key={picture} src={picture} size={112} />}
+}) {
+  const lastPressed = useRef<string | null>(null);
 
-          {/* The game writes nothing on the plain tile or a costume, which leaves them no name to be read out by. */}
-          <span class={icon === null ? 'sr' : 'label'}>
-            {icon === 'perfect' && <span aria-hidden="true">★ </span>}
-            {label === '' ? 'Normal' : label}
-          </span>
-          {!registered && <span class="sr">, not registered</span>}
-        </button>
-      </li>
-    ))}
-  </ul>
-);
+  return (
+    <ul ref={list} class="cases">
+      {tiles.map((tile) => {
+        const { id, label, icon, mark, registered, picture } = tile;
+        const marks = stays !== null && mark !== null;
+
+        return (
+          <li key={id}>
+            <button
+              type="button"
+              class={registered ? 'case' : 'case unmet'}
+              aria-pressed={stays === null ? id === picked : marks ? registered : undefined}
+              aria-disabled={stays?.(tile)}
+              title={icon === null && label !== '' ? label : undefined}
+              onClick={(event) => {
+                // The second press of a double one would undo the first. On another tile it counts, since a phone
+                // counts quick taps on two neighbours as a double one too.
+                if (stays === null || !isRepeated(event) || lastPressed.current !== id) {
+                  lastPressed.current = id;
+                  onPress(tile);
+                }
+              }}
+            >
+              {icon !== null && <span class="corner">{TILE_ICONS[icon]}</span>}
+              {picture !== null && <Sprite key={picture} src={picture} size={112} />}
+
+              {/* The game writes nothing on the plain tile or a costume, which leaves no name to read them out by. */}
+              <span class={icon === null ? 'sr' : 'label'}>
+                {icon === 'perfect' && <span aria-hidden="true">★ </span>}
+                {label === '' ? 'Normal' : label}
+              </span>
+              {!registered && !marks && <span class="sr">, not registered</span>}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /**
- * The costumes of the entry form under `form`, which **Rearrange** has the reader put in an order of their own. A tile
- * is then the grip it is moved by, all of it, so none is picked until **Done**.
+ * The costumes of the entry form under `form`, which the reader can put in an order of their own while `editing`. A
+ * tile is then the grip it is moved by, all of it. `onPress` has the title of one pressed, and `onSay` is told what
+ * came of a move: why it was not kept, or nothing where it was.
  */
 function Costumes({
   form,
   costumes,
   picked,
-  onPick,
+  editing,
+  onPress,
+  onSay,
 }: {
   form: string;
   costumes: readonly EntryCostume[];
   picked: string | undefined;
-  onPick: (title: string) => void;
+  editing: boolean;
+  onPress: (title: string) => void;
+  onSay: (words: string) => void;
 }) {
-  const [arranging, setArranging] = useState(false);
-  const [unsaved, setUnsaved] = useState(false);
   const [, redraw] = useState(0);
 
   useEffect(() => onSavedElsewhere([COSTUME_ORDER_KEY], () => redraw((count) => count + 1)), []);
@@ -258,7 +283,7 @@ function Costumes({
     const asWorkedOut = keys.length === workedOut.length && keys.every((key, at) => key === workedOut[at]);
     const kept = storeCostumeOrder(form, asWorkedOut ? [] : keys);
 
-    setUnsaved(!kept);
+    onSay(kept ? '' : UNSAVED);
     redraw((count) => count + 1);
 
     return kept;
@@ -269,79 +294,65 @@ function Costumes({
     (key, spot) => rearrange(movedTo(every, (one) => one, key, spot)),
   );
 
-  return (
-    <>
-      <div class="costumes" onKeyDown={pressOnce}>
+  if (!editing || costumes.length === 1) {
+    return (
+      <>
         <h3>Costume</h3>
-        {costumes.length > 1 && (
-          <button
-            type="button"
-            class="small"
-            onClick={(event) => {
-              // The second press of a double one would turn it back to what it was.
-              if (!isRepeated(event)) {
-                setUnsaved(false);
-                setArranging(!arranging);
-              }
-            }}
-          >
-            {arranging ? 'Done' : 'Rearrange'}
-          </button>
-        )}
-      </div>
-
-      {arranging && (
-        <div class="arrange">
-          <p>Hold a costume and drag it to its place.</p>
-          {order.length > 0 && (
-            <button
-              type="button"
-              class="small"
-              onClick={() => {
-                keepFocus('.cases .grip');
-                rearrange([]);
-              }}
-            >
-              Reset order
-            </button>
-          )}
-        </div>
-      )}
-      {unsaved && (
-        <p class="broken" role="alert">
-          {UNSAVED}
-        </p>
-      )}
-
-      {arranging ? (
-        <ul
-          ref={moving.grid}
-          class={moving.lift === null ? 'cases arranging' : 'cases arranging moving'}
-          onTouchMove={moving.still}
-        >
-          {shown.map(({ title, key, tiles: [{ picture }] }) => {
-            const { classes, transform } = standing(moving, key);
-
-            return (
-              <li
-                key={key}
-                data-key={key}
-                class={classes.join(' ')}
-                style={transform === undefined ? undefined : { transform }}
-              >
-                <span class="case">{picture !== null && <Sprite key={picture} src={picture} size={112} />}</span>
-                <Grip moving={moving} of={key} label={title} describedBy="costumesMoving" />
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
         <Tiles
           tiles={shown.map(({ title, tiles: [plain] }) => ({ ...plain, id: title, label: title }))}
           picked={picked}
-          onPick={onPick}
+          stays={editing ? () => true : null}
+          onPress={({ id }) => onPress(id)}
         />
-      )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h3>Costume</h3>
+      <div class="arrange">
+        <p>Hold a costume and drag it to its place.</p>
+        {order.length > 0 && (
+          <button
+            type="button"
+            class="reset"
+            onClick={() => {
+              keepFocus('.cases .grip');
+              rearrange([]);
+            }}
+          >
+            Reset order
+          </button>
+        )}
+      </div>
+      <ul
+        ref={moving.grid}
+        class={moving.lift === null ? 'cases arranging' : 'cases arranging moving'}
+        onTouchMove={moving.still}
+      >
+        {shown.map(({ title, key, tiles: [{ picture }] }) => {
+          const { classes, transform } = standing(moving, key);
+
+          return (
+            <li
+              key={key}
+              data-key={key}
+              class={classes.join(' ')}
+              style={transform === undefined ? undefined : { transform }}
+            >
+              <span class="case">{picture !== null && <Sprite key={picture} src={picture} size={112} />}</span>
+              <Grip
+                moving={moving}
+                of={key}
+                label={title}
+                describedBy="costumesMoving"
+                onPress={() => onPress(title)}
+              />
+            </li>
+          );
+        })}
+      </ul>
       <p id="costumesMoving" class="sr">
         Drag it, or use the arrow keys.
       </p>
@@ -414,6 +425,15 @@ export function PokedexEntry({
   /** Kept from one species to the next, for a reader stepping through to read the facts of each. */
   const [informing, setInforming] = useState(false);
 
+  /**
+   * Whether a press on a tile marks it and the costumes can be moved, where the form has either. Kept from one species
+   * to the next too, for a reader stepping through to mark what they have of each.
+   */
+  const [editingOn, setEditingOn] = useState(false);
+
+  /** Whether `refusal` is about the tiles, and so said among them rather than under the switch. */
+  const [amongTiles, setAmongTiles] = useState(false);
+
   const prevRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
 
@@ -466,8 +486,14 @@ export function PokedexEntry({
 
   const gender = form.genders?.find((one) => one === picked.gender) ?? form.genders?.[0] ?? null;
   const costumes = costumesOf({ entry, form, gender, data, rows, pictureOf });
-  const costume = costumes.find(({ title }) => title === picked.costume);
-  const tiles = costume?.tiles ?? tilesOf({ entry, form, gender, data, marks });
+  const own = tilesOf({ entry, form, gender, data, marks });
+  const markable = own.some(({ mark }) => mark !== null);
+  const editable = markable || costumes.length > 1;
+  const editing = editingOn && editable;
+
+  // Neither of a costume's tiles takes a mark, so editing is of the form's own, whatever was picked before it.
+  const costume = editing ? undefined : costumes.find(({ title }) => title === picked.costume);
+  const tiles = costume?.tiles ?? own;
   const wanted = picked.tile ?? (mode === 'pokemon' ? PLAIN : mode);
   const tile = tiles.find(({ id }) => id === wanted) ?? tiles[0];
   const picture = tile?.picture ?? form.picture(false, gender);
@@ -476,7 +502,7 @@ export function PokedexEntry({
   const shownTypes = form.types.length > 0 ? form.types : types;
 
   // Of every form, not only the one picked, so that the count is the species'.
-  const markable = forms
+  const registrable = forms
     .flatMap((one) => tilesOf({ entry, form: one, gender, data, marks }))
     .filter(({ mark }) => mark !== null);
 
@@ -484,12 +510,12 @@ export function PokedexEntry({
 
   const counts = [
     ...(mine === undefined ? [] : [{ name: madeUp ? 'Demo' : 'Yours', value: mine.toLocaleString(LOCALE) }]),
-    ...(markable.length === 0
+    ...(registrable.length === 0
       ? []
       : [
           {
             name: 'Registered',
-            value: `${markable.filter(({ registered }) => registered).length} / ${markable.length}`,
+            value: `${registrable.filter(({ registered }) => registered).length} / ${registrable.length}`,
           },
         ]),
   ];
@@ -497,6 +523,24 @@ export function PokedexEntry({
   const pick = (change: Partial<Picked>) => {
     onSay('');
     setKept({ ...picked, ...change });
+  };
+
+  const stays = ({ mark }: EntryTile) => mark === null || exportMarks[mark.list].has(mark.key);
+
+  /** Marks a tile, or takes its mark off, or says why neither was done: under the switch, or `among` the tiles. */
+  const toggle = (one: EntryTile, among: boolean) => {
+    setAmongTiles(among);
+
+    if (one.mark === null) {
+      onSay(UNMARKED[costume === undefined ? 'plain' : one.shiny ? 'costumeShiny' : 'costume']);
+    } else {
+      onMark(one.mark.list, one.mark.key);
+    }
+  };
+
+  const sayAmongTiles = (words: string) => {
+    setAmongTiles(true);
+    onSay(words);
   };
 
   const formRow = (battleOnly: boolean) => {
@@ -624,14 +668,8 @@ export function PokedexEntry({
                 class="switch"
                 role="switch"
                 aria-checked={tile.registered}
-                aria-disabled={tile.mark === null || exportMarks[tile.mark.list].has(tile.mark.key)}
-                onClick={() => {
-                  if (tile.mark === null) {
-                    onSay(UNMARKED[costume === undefined ? 'plain' : tile.shiny ? 'costumeShiny' : 'costume']);
-                  } else {
-                    onMark(tile.mark.list, tile.mark.key);
-                  }
-                }}
+                aria-disabled={stays(tile)}
+                onClick={() => toggle(tile, false)}
               >
                 <span class="track" aria-hidden="true">
                   <span class="knob">
@@ -659,7 +697,7 @@ export function PokedexEntry({
         )}
 
         <p class="refusal" role="status">
-          {refusal}
+          {!amongTiles && refusal}
         </p>
 
         <div class="views" role="group" aria-label="Show">
@@ -693,14 +731,36 @@ export function PokedexEntry({
             )}
           </div>
         ) : (
-          <div class="tiles">
+          <div class={editing ? 'tiles editing' : 'tiles'} onKeyDown={pressOnce}>
+            {editable && (
+              <div class="editbar">
+                <p role="status">
+                  {(amongTiles && refusal) ||
+                    (editing && markable && 'Press a tile to mark it as registered or missing.')}
+                </p>
+                <button
+                  type="button"
+                  class="edit"
+                  onClick={(event) => {
+                    // The second press of a double one would turn it back to what it was.
+                    if (!isRepeated(event)) {
+                      onSay('');
+                      setEditingOn(!editing);
+                    }
+                  }}
+                >
+                  {editing ? 'Done' : 'Edit'}
+                </button>
+              </div>
+            )}
             {tiles.length === 0 ? (
               <p>Nothing to catch yet.</p>
             ) : (
               <Tiles
                 tiles={tiles}
                 picked={tile?.id}
-                onPick={(id) => pick({ form: form.key, tile: id })}
+                stays={editing ? stays : null}
+                onPress={(one) => (editing ? toggle(one, true) : pick({ form: form.key, tile: one.id }))}
                 list={tilesRef}
               />
             )}
@@ -710,9 +770,13 @@ export function PokedexEntry({
                 form={form.key}
                 costumes={costumes}
                 picked={costume?.title}
-                onPick={(title) =>
-                  pick({ form: form.key, costume: title === costume?.title ? undefined : title, tile: PLAIN })
+                editing={editing}
+                onPress={(title) =>
+                  editing
+                    ? sayAmongTiles(UNMARKED.costume)
+                    : pick({ form: form.key, costume: title === costume?.title ? undefined : title, tile: PLAIN })
                 }
+                onSay={sayAmongTiles}
               />
             )}
             {entry.released && writeable(entry.name) && (

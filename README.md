@@ -692,13 +692,17 @@ on the tile of the mode it was opened from. Under **Info** is what the game does
 game, has a shiny and spawns in the wild, and the same for each of its forms. Both end in a link into the **Search**
 page, for the species or its family.
 
+**Edit**, over the tiles, has a press on one mark it as registered or missing in place of picking it, until **Done**,
+and has the costumes moved. It stays on from one species to the next, and why a press changed nothing is said beside
+**Done**, which stays in view over a long list.
+
 The costumes are in the order the account registered them, as in the game, with the ones the game has as forms after the
 rest. The export does not give that order, so it is worked out from when the first Pokémon still held in each was
 caught, or traded to the reader, and can be off where the first one caught has been transferred. One that has evolved
-since counts as well. So **Rearrange**, beside their heading, has each tile dragged to its place, with the mouse, a
-finger held on it first or the arrow keys, until **Done**. Your order is kept for each form under
-`pokedex:costume-order` by [`src/pokedex/costume-order.ts`](src/pokedex/costume-order.ts), a costume registered after it
-goes on the end of those the game has with it, as forms or not, and **Reset order** goes back to the one worked out.
+since counts as well. So each is dragged to its place while editing, with the mouse, a finger held on it first or the
+arrow keys. Your order is kept for each form under `pokedex:costume-order` by
+[`src/pokedex/costume-order.ts`](src/pokedex/costume-order.ts), a costume registered after it goes on the end of those
+the game has with it, as forms or not, and **Reset order** goes back to the one worked out.
 
 [`src/pokedex/entry-tiles.ts`](src/pokedex/entry-tiles.ts) works the tiles out from the dex, the bundled game data and
 the Pokédex marks. The plain tile takes no mark, being registered for every species in the game, nor do a costume's,
@@ -708,15 +712,15 @@ The arrows step through the species the filters left, and the address carries th
 species. A tile on the grid is a link to that address, so it opens in a new tab as any link does, except while a press
 on it marks it.
 
-A **Pokédex mark** says the reader has a species registered, and is made with that switch or, for many at once, with
-**Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it and another take the
-mark off. A tile marked on a grid of the missing ones keeps its place until **Done** or a change to what the grid shows,
-so the next press lands on the tile it was meant for. A shiny is marked a form at a time, so in the Shiny dex a species
-with several opens on its entry rather than guess at one, and its tile says how many of them are marked, as `1/2`, while
-marking or with **Missing shiny** on. The other three are marked for the species whole, as the game registers them:
-Alolan Meowth's entry has a SHINY tile and no other. So are Lucky, Mega, G-Max, Shadow and Purified, each with its
-tile's switch alone, and no feed filter watches for those. What is not in the game, a shiny that is not out included,
-cannot be marked and is never missing.
+A **Pokédex mark** says the reader has a species registered, and is made with that switch, with **Edit** for several of
+one entry's tiles or, for many species at once, with **Mark what you have** over the tabs, which has a press on a tile
+mark it instead of opening it and another take the mark off. A tile marked on a grid of the missing ones keeps its place
+until **Done** or a change to what the grid shows, so the next press lands on the tile it was meant for. A shiny is
+marked a form at a time, so in the Shiny dex a species with several opens on its entry rather than guess at one, and its
+tile says how many of them are marked, as `1/2`, while marking or with **Missing shiny** on. The other three are marked
+for the species whole, as the game registers them: Alolan Meowth's entry has a SHINY tile and no other. So are Lucky,
+Mega, G-Max, Shadow and Purified, each from its entry alone, and no feed filter watches for those. What is not in the
+game, a shiny that is not out included, cannot be marked and is never missing.
 
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
 [`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS, 100%, Lucky, Mega, G-Max, Shadow and Purified

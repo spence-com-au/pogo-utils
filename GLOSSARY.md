@@ -111,10 +111,10 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Detail dialog:** Everything the export holds for one Pokémon, opened from its result card, and the figures worked
   out from it.
 - **Grip:** The dots at the start of a filter's card in the Filters panel, and of a sort key where the sort has another
-  to move it past, or the whole tile of a costume while a Pokédex entry's are being rearranged. Dragged (held first,
-  with a finger) or pressed with the arrow keys, it moves the filter, the key or the costume. The order the reader
-  leaves the filters or the costumes in is kept; until they move one, the filters are in order by name, and the costumes
-  in the one worked out from the export.
+  to move it past, or the whole tile of a costume in a Pokédex entry's edit mode. Dragged (held first, with a finger) or
+  pressed with the arrow keys, it moves the filter, the key or the costume. The order the reader leaves the filters or
+  the costumes in is kept; until they move one, the filters are in order by name, and the costumes in the one worked out
+  from the export.
 - **Guise:** One way the game has for a Pokémon to look, as the game master lists them: a species in one form, wearing
   one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query
   allows.
@@ -289,6 +289,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 - **Availability:** Whether a species or regional variant is released, and whether it has a shiny. Vended.
 - **Dex number:** A species' National Pokédex number.
+- **Edit mode:** What **Edit** turns on in a Pokédex entry: a press on an entry tile marks it, or takes its mark off,
+  rather than picks it, and the costumes can be moved.
 - **Empty tile:** One on the Pokédex grid for a species that is not registered in the open Pokédex mode, drawn as a
   silhouette of its picture over its number. Not a battle silhouette.
 - **Entry form:** One in the row under the name in a Pokédex entry: the species itself, a regional variant or a form it

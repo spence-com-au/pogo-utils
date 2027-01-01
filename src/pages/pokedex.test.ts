@@ -229,13 +229,69 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
   }
 });
 
-test('Rearrange has the costumes moved by the arrow keys into an order that is kept, until it is reset', () => {
+/** What an entry says over its tiles. */
+const overTiles = (dialog: Element) =>
+  [...dialog.getElementsByTagName('div')]
+    .find((one) => one.getAttribute('class') === 'editbar')
+    ?.getElementsByTagName('p')[0]?.textContent;
+
+test('a press while editing marks a tile or takes its mark off, and leaves the one picked as it was', () => {
+  localStorage.setItem(EXPORT_MARK_KEYS.xxl, JSON.stringify(['1']));
+
+  const dialog = entry('n=1');
+  const button = (words: string) =>
+    [...dialog.getElementsByTagName('button')].find((one) => one.textContent === words) as Element;
+  const hint = 'Press a tile to mark it as registered or missing.';
+
+  expect(overTiles(dialog)).toBe('');
+  press(button('Edit'));
+  press(button('Done'), 2);
+  expect(overTiles(dialog)).toBe(hint);
+
+  // Each says whether it is marked in place of which is picked.
+  expect(picks(dialog, 'case')).toEqual(['Normal', 'Shiny', '★ 100%', 'Lucky', 'XXL*', 'XXS']);
+
+  press(button('Lucky'));
+  press(button('Lucky'), 2);
+  press(button('Shiny'), 2);
+  expect(picks(dialog, 'case')).toEqual(['Normal', 'Shiny*', '★ 100%', 'Lucky*', 'XXL*', 'XXS']);
+  expect(localStorage.getItem(MARK_KEYS.tiles)).toBe(JSON.stringify(['1/lucky']));
+  expect(localStorage.getItem(MARK_KEYS.shiny)).toBe(JSON.stringify(['1']));
+
+  press(button('Lucky'));
+  expect(picks(dialog, 'case')).toEqual(['Normal', 'Shiny*', '★ 100%', 'Lucky', 'XXL*', 'XXS']);
+
+  // What no press changes says why among the tiles, and the switch says so under itself.
+  expect(['Normal', 'XXL', 'XXS'].map((words) => button(words).getAttribute('aria-disabled'))).toEqual([
+    'true',
+    'true',
+    'false',
+  ]);
+  press(button('XXL'));
+  expect(overTiles(dialog)).toBe('This one came from PGSStats.json, so it stays marked.');
+  expect(textOf(dialog, 'refusal')).toBe('');
+
+  press(switchOf(dialog).one);
+  expect(overTiles(dialog)).toBe(hint);
+  expect(textOf(dialog, 'refusal')).toBe('Every species in Pokémon GO counts as registered.');
+
+  press(button('Done'));
+  expect(overTiles(dialog)).toBe('');
+  expect(textOf(dialog, 'refusal')).toBe('');
+  expect(picks(dialog, 'case').slice(0, 3)).toEqual(['Normal*', 'Shiny', '★ 100%, not registered']);
+
+  // Terapagos, which is not in the game, has nothing to edit.
+  expect(buttons(entry('n=1024'))).not.toContain('Edit');
+});
+
+test('the costumes are moved by the arrow keys while editing, into an order that is kept until it is reset', () => {
   // As for the sort on the Search page, no tile is one here, so the grip's focus is not here to test.
   vi.stubGlobal('HTMLElement', EventTarget);
   vi.stubGlobal('document', { activeElement: null });
 
   const storage = installFakeStorage();
   const pikachu = { ...(ROWS[0] as Row), dex: 25, species: 'Pikachu', form: null, max: null, shiny: false };
+  const said: string[] = [];
   const open = (...costumes: string[]) =>
     drawn(
       h(PokedexEntry, {
@@ -250,7 +306,7 @@ test('Rearrange has the costumes moved by the arrow keys into an order that is k
         exportMarks: marksOf(),
         onMark() {},
         refusal: '',
-        onSay() {},
+        onSay: (words) => said.push(words),
         step() {},
         first: false,
         last: false,
@@ -265,7 +321,7 @@ test('Rearrange has the costumes moved by the arrow keys into an order that is k
   const dialog = open('Fall 2018', 'Doctor', 'Holiday 2016');
 
   expect(names(dialog)).toEqual([]);
-  press(button(dialog, 'Rearrange') as Element);
+  press(button(dialog, 'Edit') as Element);
   expect(names(dialog)).toEqual(['Move Fall 2018', 'Move Doctor', 'Move Holiday 2016']);
 
   // There is an order to reset only once one has been moved.
@@ -280,6 +336,10 @@ test('Rearrange has the costumes moved by the arrow keys into an order that is k
   expect(button(dialog, 'Reset order')).toBeUndefined();
   send(grips(dialog)[2] as Element, { type: 'keydown', key: 'ArrowLeft', preventDefault() {} });
 
+  // One pressed and not moved is there for the export, and takes no mark.
+  press(grips(dialog)[0] as Element);
+  expect(said.at(-1)).toBe('This costume is here because PGSStats.json has one.');
+
   press(button(dialog, 'Done') as Element);
   expect(names(dialog)).toEqual([]);
   expect(picks(dialog, 'case').slice(-3)).toEqual(['Fall 2018', 'Holiday 2016', 'Doctor']);
@@ -289,19 +349,24 @@ test('Rearrange has the costumes moved by the arrow keys into an order that is k
 
   expect(picks(again, 'case').slice(-4)).toEqual(['Fall 2018', 'Holiday 2016', 'Doctor', 'Anniversary']);
 
-  press(button(again, 'Rearrange') as Element);
+  press(button(again, 'Edit') as Element);
   storage.refusesWrites = true;
   press(button(again, 'Reset order') as Element);
   expect(names(again)[1]).toBe('Move Holiday 2016');
-  expect(textOf(again, 'broken')).toBe(UNSAVED);
+  expect(said.at(-1)).toBe(UNSAVED);
 
   storage.refusesWrites = false;
   press(button(again, 'Reset order') as Element);
   expect(names(again)).toEqual(['Move Fall 2018', 'Move Doctor', 'Move Holiday 2016', 'Move Anniversary']);
   expect(button(again, 'Reset order')).toBeUndefined();
 
-  // With one alone there is nothing to move.
-  expect(button(open('Doctor'), 'Rearrange')).toBeUndefined();
+  // One alone has nowhere to go, so it is no grip, but says the same.
+  const alone = open('Doctor');
+
+  press(button(alone, 'Edit') as Element);
+  expect(names(alone)).toEqual([]);
+  press(button(alone, 'Doctor') as Element);
+  expect(said.at(-1)).toBe('This costume is here because PGSStats.json has one.');
 });
 
 test('the Info tab of an entry has what is true of the species, and says what the nearby feed cannot find', () => {
@@ -705,7 +770,16 @@ test('a species with several shiny forms says how many are marked, while marking
 test('Enter held is one press, on the marking, search and region buttons, a tile, the region list and an entry', () => {
   const everything = [...drawn(h(PokedexPage, { query: 'm=xxl&n=1' })).getElementsByTagName('*')];
 
-  for (const name of ['marking', 'round search', 'round regions', 'grid', 'register', 'sheet regionlist', 'close']) {
+  for (const name of [
+    'marking',
+    'round search',
+    'round regions',
+    'grid',
+    'register',
+    'tiles',
+    'sheet regionlist',
+    'close',
+  ]) {
     // The last, as the region list has a Close of its own before the entry's, which its dialog answers for.
     const box = everything.findLast((one) => one.getAttribute('class') === name);
     const preventDefault = vi.fn();
