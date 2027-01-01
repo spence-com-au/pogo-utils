@@ -19,6 +19,7 @@ import { closeOnBackdrop } from '../popover.js';
 import { passOverSecond } from '../press.js';
 import { dayOf } from '../search/detail.js';
 import {
+  ART_SHOWN,
   COLOURS,
   GRIDS,
   layOut,
@@ -142,19 +143,24 @@ function drawCard(
   context.strokeStyle = COLOURS.border;
   context.stroke();
 
-  // The art fills the stage, cropped to its shape from the top, as the page's cards have it.
+  // The art is as tall as the stage and whole across, with a lucky one's gold round its edge, as on the page's cards.
   if (art !== undefined) {
-    const share = Math.min(art.width / TEXT_WIDTH, art.height / stage);
-    const [width, tall] = [TEXT_WIDTH * share, stage * share];
+    const shown = art.height * ART_SHOWN;
+    const width = (stage * art.width) / shown;
 
     context.save();
-    box(left, stageY, TEXT_WIDTH, stage, 6);
-    context.clip();
-    context.drawImage(art, (art.width - width) / 2, 0, width, tall, left, stageY, TEXT_WIDTH, stage);
-    context.restore();
-  }
+    box(middle - width / 2, stageY, width, stage, 6);
 
-  if (card.lucky) {
+    if (card.lucky) {
+      context.strokeStyle = COLOURS.lucky[1];
+      context.lineWidth = 4;
+      context.stroke();
+    }
+
+    context.clip();
+    context.drawImage(art, 0, 0, art.width, shown, middle - width / 2, stageY, width, stage);
+    context.restore();
+  } else if (card.lucky) {
     const glow = context.createRadialGradient(middle, stageY + stage / 2, 0, middle, stageY + stage / 2, stage / 2);
     const [inner, gold, edge] = COLOURS.lucky;
 

@@ -11,7 +11,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { download } from '../dom.js';
 import { inventoryStore } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
-import { MOST_CARDS } from '../search/picture.js';
+import { ART_SHOWN, MOST_CARDS } from '../search/picture.js';
 import type { GroupField } from '../search/view.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
 import { byForm, NOW } from '../testing/export.js';
@@ -41,6 +41,7 @@ function results(
 ) {
   const words: string[] = [];
   const pictures: string[] = [];
+  const cropped: number[][] = [];
   const asked: { url: string; signal: AbortSignal }[] = [];
   const gradient = { addColorStop() {} };
 
@@ -49,7 +50,15 @@ function results(
       ({
         measureText: (text: string) => ({ width: text.length * 7 }),
         fillText: (text: string) => void words.push(text),
-        drawImage: ({ url }: { url?: string }) => void (url !== undefined && pictures.push(url)),
+        drawImage: ({ url }: { url?: string }, ...at: number[]) => {
+          if (url !== undefined) {
+            pictures.push(url);
+          }
+
+          if (at.length > 4) {
+            cropped.push(at);
+          }
+        },
         createRadialGradient: () => gradient,
       })[String(name)] ??
       set[String(name)] ??
@@ -65,6 +74,7 @@ function results(
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.mocked(download).mockClear();
   vi.stubGlobal('window', {});
+  vi.stubGlobal('document', { baseURI: 'https://pogo-utils.com/' });
   vi.stubGlobal('history', { state: null });
   vi.stubGlobal('XMLSerializer', XMLSerializer);
   vi.stubGlobal('requestAnimationFrame', () => {});
@@ -118,6 +128,7 @@ function results(
 
   vi.stubGlobal('document', {
     body: null,
+    baseURI: 'https://pogo-utils.com/',
     createElement: (tag: string) => (tag === 'canvas' ? canvas : ownerDocument.createElement(tag)),
   });
 
@@ -149,6 +160,7 @@ function results(
     page,
     words,
     pictures,
+    cropped,
     asked,
     png,
     button,
@@ -191,6 +203,18 @@ test('saves the groups with how many each holds where the results are grouped', 
   await vi.waitFor(() => expect(download).toHaveBeenCalled());
   expect(words[0]).toBe('3 Pokémon · 2 groups');
   expect(words.slice(2)).toEqual(['×1', 'Charmander', '×2', 'Pikachu']);
+});
+
+test('draws a background’s art whole across and in its own shape', async () => {
+  const { cropped, save } = results([{ ...pikachu, background: 'location', backgroundImage: 'lc_GoFest2024_madrid' }]);
+
+  save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+
+  const [[left, top, width, height, , , across, down] = []] = cropped;
+
+  expect([left, top, width, height]).toEqual([0, 0, 256, 256 * ART_SHOWN]);
+  expect(Number(across) / Number(down)).toBeCloseTo(Number(width) / Number(height));
 });
 
 test('leaves out how many each group holds where that is unticked, which only groups have to untick', async () => {
