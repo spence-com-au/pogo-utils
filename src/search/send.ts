@@ -15,7 +15,8 @@ import type { GameFavourite } from '../inventory/snapshot.mts';
 import { fitName } from '../tools/search/fit-name.mts';
 import type { Favourites } from '../tools/search/saved.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
-import { allFilters, filterKey, loadOwnFilters, type OwnFilter } from './filters.js';
+import { atomsIn } from './atoms.js';
+import { allFilters, filterKey, type OwnFilter } from './filters.js';
 import { fromFragment } from './link.js';
 import { read } from './parse.js';
 import { compose, copyable, tooLong } from './query.js';
@@ -175,14 +176,14 @@ export const roomBeside = (held: number) => Math.max(0, MOST_FAVOURITES - held);
 export const tooMany = (count: number, room = MOST_FAVOURITES) => Math.max(0, count - room);
 
 /**
- * A search as Copy would write it, which is how one already in the game is told: `a&b` there is `a & b` here. One the
- * page cannot read, typed into the game by hand, is compared as it stands, and one holding a `filter(…)` by the filter
- * of that name here.
+ * A search as Copy would write it, which is how one already in the game is told: `a&b` there is `a & b` here. One typed
+ * into the game by hand that the page cannot read is compared as it stands. So is one with any of this page's own
+ * functions, such as `filter(Nundo)` or `tag(Keep)`: the game has none of them, so there it is another search.
  */
 export function same(query: string): string {
   const { tree } = read(query);
 
-  return tree === null ? query.trim() : compose({ tree, optimise: false }, lookup(loadOwnFilters())).query;
+  return tree === null || atomsIn(tree).length > 0 ? query.trim() : compose({ tree, optimise: false }, new Map()).query;
 }
 
 /**
