@@ -152,7 +152,7 @@ async function opened(query = '') {
     [...root.getElementsByTagName(tag)].filter((one) => one.getAttribute('class')?.split(' ').includes(name));
 
   const nameOf = (row: Element) =>
-    `${row.getElementsByTagName('a')[0]?.textContent} ${withClass('div', 'city').includes(row) ? 'waypoint' : 'route'}`;
+    `${row.getElementsByTagName('a')[0]?.textContent} ${withClass('div', 'waypoint').includes(row) ? 'waypoint' : 'route'}`;
 
   return {
     count: () => withClass('div', 'sub')[0]?.textContent,

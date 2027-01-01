@@ -711,9 +711,9 @@ body[data-page='search'] {
   .output .caveat {
     margin: 0;
     padding: 8px 10px;
-    border-left: 3px solid var(--city);
+    border-left: 3px solid var(--waypoint);
     border-radius: 4px;
-    background: color-mix(in srgb, var(--city) 12%, var(--panel));
+    background: color-mix(in srgb, var(--waypoint) 12%, var(--panel));
     font-size: 11.5px;
     line-height: 1.5;
   }
@@ -738,7 +738,7 @@ body[data-page='search'] {
 
   .caveat button.ghost {
     margin-block: 2px;
-    border-color: var(--city);
+    border-color: var(--waypoint);
     color: inherit;
   }
 
