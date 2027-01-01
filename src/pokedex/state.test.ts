@@ -298,8 +298,9 @@ test('a missing toggle admits what the hunt can register and the reader has not 
   const marks = marksOf({ xxs: ['25'] });
   const missing = (id: string) => admitted({ flags: new Set([`hunt-${id}`]) }, marks);
 
-  expect(missing('xxs')).toEqual(ENTRIES.filter((entry) => entry.released && entry.dex !== 25));
-  expect(missing('xxl')).toEqual(ENTRIES.filter((entry) => entry.released));
+  // Mew has no XXS or XXL to register.
+  expect(missing('xxs')).toEqual(ENTRIES.filter(({ released, dex }) => released && dex !== 25 && dex !== 151));
+  expect(missing('xxl')).toEqual(ENTRIES.filter(({ released, dex }) => released && dex !== 151));
 });
 
 /** A species with one form's shiny marked is still missing the other's, as the filters built from it go on watching. */

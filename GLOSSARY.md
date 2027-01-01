@@ -324,7 +324,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
   forgetting the export can.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
 - **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
-  what is in the game is one.
+  what is in the game is one, and Mew has none but its shiny.
 - **Raid attacker:** A Pokémon worth having several of for raids, by the list kept by hand in
   `src/organise/raid-attackers.ts`. A Shadow is listed as such, and a Mega not at all.
 - **Region:** A generation's region (Kanto, Johto, …).

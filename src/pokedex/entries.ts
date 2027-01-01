@@ -91,6 +91,12 @@ export const generationOf = (dex: number) => GENERATIONS.find(({ last }) => dex 
 export const GENERATION_NUMBERS = GENERATIONS.map(({ number }) => number);
 
 /**
+ * The species the game registers nothing of but the shiny, by dex number: Mew, whose entry there has a plain and a
+ * shiny tile and no 100%, XXL or XXS. Kept by hand, as the game master does not say.
+ */
+const SHINY_ALONE: ReadonlySet<number> = new Set([151]);
+
+/**
  * What each hunt has to register of a species. A species declared as forms is those forms, Unown being its letters and
  * no plain Unown beside them, where one with a regional variant is itself and the variant both.
  */
@@ -102,7 +108,8 @@ function slotsOf(parts: readonly Pick<Variant, 'key' | 'name' | 'pokemon'>[]): E
     .map(({ key, name, pokemon }) => ({ key, name, spawns: pokemon.spawns }));
 
   const spawns = released.some(({ pokemon }) => pokemon.spawns);
-  const whole = released.length > 0 ? parts.slice(0, 1).map(({ key, name }) => ({ key, name, spawns })) : [];
+  const inEveryHunt = released.some(({ pokemon }) => !SHINY_ALONE.has(pokemon.dex));
+  const whole = inEveryHunt ? parts.slice(0, 1).map(({ key, name }) => ({ key, name, spawns })) : [];
 
   return { shiny, xxl: whole, xxs: whole, perfect: whole };
 }

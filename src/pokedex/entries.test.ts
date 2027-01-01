@@ -116,6 +116,13 @@ test('the shiny hunt registers a form at a time, and the others the species whol
   }
 });
 
+test('Mew has its shiny to register and nothing in the other hunts', () => {
+  const { slots } = entry('Mew');
+
+  expect(slots.shiny.map(({ key }) => key)).toEqual(['151']);
+  expect([slots.xxl, slots.xxs, slots.perfect]).toEqual([[], [], []]);
+});
+
 test('a species declared as forms is those forms, with no plain one beside them to mark', () => {
   const keys = (species: Pokemon) => entryOf('SPECIES', species).slots.shiny.map(({ key }) => key);
 

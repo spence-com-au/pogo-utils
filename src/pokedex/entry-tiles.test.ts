@@ -130,13 +130,16 @@ test('the main form has every tile, in the game’s order, and another its plain
   expect(tiles(52, { label: 'Alolan' })).toEqual(['*', 'Shiny']);
   expect(tiles(382)).toContain('Primal');
 
-  // Unown has no Shadow, and Mew and Zygarde are never traded where Meltan is.
+  // Unown has no Shadow, and Zygarde is never traded where Meltan is.
   expect(tiles(201)).toEqual(['*', 'Shiny', '100%', 'Lucky', 'XXL', 'XXS']);
-  expect(tiles(151)).not.toContain('Lucky');
   expect(tiles(718)).not.toContain('Lucky');
   expect(tiles(808)).toContain('Lucky');
 
   expect(tiles(1017)).toEqual([]);
+});
+
+test('Mew has its plain and shiny tiles alone', () => {
+  expect(tiles(151)).toEqual(['*', 'Shiny']);
 });
 
 test('every Pokédex slot of a species is one tile of one of its forms', () => {

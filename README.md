@@ -686,11 +686,11 @@ genders and types, a switch saying **Registered** or **Missing**, and how many o
 registered, over all its forms. Under **Caught** is a tile for each thing there is to register: the plain one, Shiny,
 100%, Lucky, XXL, XXS, each Mega, G-Max, Shadow and Purified, then a tile for each costume the reader has. One not
 registered is a silhouette. Picking a tile draws it large and has the switch be about it, and picking the shiny turns
-the entry gold. A form after the first has its plain and shiny tiles alone, as in the game. So does a costume while it
-is picked, less the shiny where that is not out, and pressing it again or picking the form takes it off. An entry opens
-on the tile of the mode it was opened from. Under **Info** is what the game does not say: whether the species is in the
-game, has a shiny and spawns in the wild, and the same for each of its forms. Both end in a link into the **Search**
-page, for the species or its family.
+the entry gold. Mew has its plain and shiny tiles alone, as in the game, and so has a form after the first. So does a
+costume while it is picked, less the shiny where that is not out, and pressing it again or picking the form takes it
+off. An entry opens on the tile of the mode it was opened from. Under **Info** is what the game does not say: whether
+the species is in the game, has a shiny and spawns in the wild, and the same for each of its forms. Both end in a link
+into the **Search** page, for the species or its family.
 
 **Edit**, over the tiles, has a press on one mark it as registered or missing in place of picking it, until **Done**,
 and has the costumes moved. It stays on from one species to the next, and why a press changed nothing is said beside
