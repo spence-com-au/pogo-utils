@@ -460,10 +460,13 @@ export function PokedexEntry({
 
   const tilesRef = useRef<HTMLUListElement>(null);
 
-  // A costume far down a long list is picked with the tiles it changes off the top of the screen.
+  // A costume far down a long list is picked with the tiles it changes off the top of the screen. Back goes as it is
+  // pressed, and the focus with it, so the tile then picked takes that, for the arrow keys still to step.
   useEffect(() => {
     if (picked.costume !== undefined) {
       tilesRef.current?.scrollIntoView({ block: 'nearest' });
+    } else if (isFocusLost()) {
+      tilesRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
     }
   }, [picked.costume]);
 
@@ -732,25 +735,31 @@ export function PokedexEntry({
           </div>
         ) : (
           <div class={editing ? 'tiles editing' : 'tiles'} onKeyDown={pressOnce}>
-            {editable && (
+            {(editable || costume !== undefined) && (
               <div class="editbar">
                 <p role="status">
                   {(amongTiles && refusal) ||
                     (editing && markable && 'Press a tile to mark it as registered or missing.')}
                 </p>
-                <button
-                  type="button"
-                  class="edit"
-                  onClick={(event) => {
-                    // The second press of a double one would turn it back to what it was.
-                    if (!isRepeated(event)) {
-                      onSay('');
-                      setEditingOn(!editing);
-                    }
-                  }}
-                >
-                  {editing ? 'Done' : 'Edit'}
-                </button>
+                {costume !== undefined && (
+                  <button type="button" onClick={() => pick({ form: form.key, costume: undefined, tile: wanted })}>
+                    Back<span class="sr"> to {form.label === '' ? entry.name : form.label}</span>
+                  </button>
+                )}
+                {editable && (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      // The second press of a double one would turn it back to what it was.
+                      if (!isRepeated(event)) {
+                        onSay('');
+                        setEditingOn(!editing);
+                      }
+                    }}
+                  >
+                    {editing ? 'Done' : 'Edit'}
+                  </button>
+                )}
               </div>
             )}
             {tiles.length === 0 ? (
