@@ -34,9 +34,9 @@ const PVPOKE = {
     species('mimikyu', 778, [177, 199, 146], ['ghost', 'fairy']),
     species('slowpoke', 79, [109, 98, 207], ['water', 'psychic']),
     species('slowbro_mega', 80, [224, 259, 216], ['water', 'psychic'], ['shadoweligible', 'mega']),
+    species('slowking', 199, [177, 180, 216], ['water', 'psychic'], ['shadoweligible']),
     species('mewtwo', 150, [300, 182, 214], ['psychic', 'none'], ['legendary', 'shadoweligible']),
     species('mewtwo_armored', 150, [182, 278, 214], ['psychic', 'none'], ['legendary']),
-    species('clodsire', 980, [1, 1, 1], ['poison', 'ground']),
   ],
 };
 
@@ -54,6 +54,7 @@ test.each([
   ['lugia_shadow', [listing(249, null, true), listing(249, 'S', true)], 'the Apex Lugia among them'],
   ['mimikyu', [listing(778, 'Disguised')], 'less the form it takes only in battle'],
   ['slowpoke', [listing(79)], 'and less its costumes'],
+  ['slowking', [listing(199)], 'its dex number tells it from Slowbro, alike in stats and types'],
   ['mewtwo_armored', [listing(150, 'A')], 'but for a costume with stats of its own'],
   ['mewtwo', [listing(150)], 'which the form under it is listed without'],
   ['slowbro_mega', [listing(80)], 'a Mega is the form that takes it, not the Galarian one'],
@@ -81,10 +82,19 @@ test('rankings that would leave the meta short are refused, with the reason', ()
   );
   expect(() => pvpMetaOf(DATA, PVPOKE, { Great: great }), 'the top 50 unless told otherwise').toThrow('the 50 taken');
   expect(() => read('marowak', 'not_a_species')).toThrow('PvPoke ranks not_a_species, which no form');
-  expect(() => read('marowak', 'clodsire'), 'stats that are not the game’s').toThrow('PvPoke ranks clodsire, which');
   expect(() => pvpMetaOf(DATA, {}, { Great: great }, 2), 'its game master in another layout').toThrow(
     'PvPoke ranks marowak, jellicent, which no form',
   );
+});
+
+test.each([
+  ['attack', [126, 151, 277]],
+  ['defence', [127, 150, 277]],
+  ['HP', [127, 151, 276]],
+])('a species is no form of the game’s where its %s alone is another', (_stat, stats) => {
+  const pokemon = [species('clodsire', 980, stats, ['poison', 'ground'])];
+
+  expect(() => pvpMetaOf(DATA, { pokemon }, { Great: ranked('clodsire') }, 1)).toThrow('PvPoke ranks clodsire, which');
 });
 
 /** The vend in a directory of its own, holding an empty list, with every league ranked as `rankings`. */
