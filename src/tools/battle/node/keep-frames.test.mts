@@ -1,16 +1,22 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
+import * as fflate from 'fflate';
 import { afterEach, expect, test, vi } from 'vitest';
+import { decodePng } from '../../../core/png.mts';
 import { keepFrames } from './keep-frames.mts';
 
-const frame = { width: 2, height: 2, data: new Uint8Array(2 * 2 * 4) };
+// Spied on, which an ES module's exports cannot be as they are: `encodePng` deflates with it.
+vi.mock('fflate', { spy: true });
+
+const frame = { width: 2, height: 2, data: new Uint8Array(2 * 2 * 4).map((_, i) => i) };
 
 const made: string[] = [];
 
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.useRealTimers();
+  vi.mocked(fflate.zlibSync).mockClear();
 
   for (const dir of made.splice(0)) {
     rmSync(dir, { recursive: true, force: true });
@@ -44,18 +50,35 @@ test('names a frame by when it was seen and says how many it kept once, however 
   expect(told.mock.calls).toEqual([[`kept 2 frames around faints and shield prompts in ${dir}`]]);
 });
 
-test('stops keeping frames at a write that fails, throwing nothing from the event loop and saying so once', () => {
-  vi.useFakeTimers({ toFake: ['setImmediate'] });
+/**
+ * Deflated where the battle is read, a 360x802 frame took 28ms, and a second's worth of them held its turns up to 0.6s:
+ * live, a switch prompt coming up among them went untapped.
+ */
+test('writes each frame without deflating it on the thread the battle is read on', async () => {
+  const { dir, keep } = keeper();
 
+  keep(frame, 2000, 'shield');
+  keep(frame, 3000, 'faint');
+
+  await vi.waitFor(() => {
+    expect(readdirSync(dir).sort()).toEqual(['0001.000s-shield.png', '0002.000s-faint.png']);
+  });
+
+  expect(fflate.zlibSync).not.toHaveBeenCalled();
+  expect([...decodePng(readFileSync(join(dir, '0002.000s-faint.png'))).data]).toEqual([...frame.data]);
+});
+
+test('stops keeping frames at a write that fails, throwing nothing from the event loop and saying so once', async () => {
   const { dir, told, keep, last, flush } = keeper();
 
   keep(frame, 2000, 'shield');
-  vi.runAllTimers();
+  await vi.waitFor(() => expect(readdirSync(dir)).toHaveLength(1));
   rmSync(dir, { recursive: true });
   keep(frame, 3000, 'faint');
   keep(frame, 4000, 'faint');
 
-  expect(() => vi.runAllTimers()).not.toThrow();
+  // Longer than the two take to deflate one after the other: a throw from there fails the run as uncaught.
+  await setTimeout(100);
 
   // With `dir` back, only the stop keeps a later frame out, and says nothing of it.
   mkdirSync(dir);

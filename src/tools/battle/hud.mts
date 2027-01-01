@@ -35,10 +35,12 @@ const THROWN = 3;
  * live run's video, Palkia's prompt showed for a frame, read as the fight for the next 113ms, showed for half a second,
  * read as the fight for 90ms and showed for a last frame, its frames 152ms apart at the most, at a frame each 25–40ms.
  * Ended by the first frame of the fight, its later frames were owed nothing: none was tapped, and none forgot our side.
- * About three times that gap leaves room for a run slower to take frames than the video. Held past the prompt's end it
- * costs nothing, the fight played meanwhile and no faint coming so soon after one, the newcomer taking 1.5s to fly in.
+ *
+ * A run whose turns are held up sees them further apart: of 38 live runs kept with `--keep-frames`, up to 0.85s. Held
+ * past the prompt's end it costs nothing, the fight played meanwhile and no faint coming so soon after one, the
+ * newcomer taking 1.5s to fly in.
  */
-const FLICKER_MS = 500;
+const FLICKER_MS = 1_500;
 
 /** Pokémon left by the Poké Balls, a faint being for good: the lower of the count before and a read, either if null. */
 export const fewer = (was: number | null, read: number | null) =>
