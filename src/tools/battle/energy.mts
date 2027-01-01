@@ -114,12 +114,9 @@ class Steps {
   /** What they had taken by then. */
   settled = 0;
 
-  /** For how long the bar had been read as the last of their hits was counted, in milliseconds, the pauses left out. */
+  /** For how long the fight has gone on, in milliseconds, and for how long it had as the last of their hits counted. */
+  fought = 0;
   ms = 0;
-
-  /** The same as the bar was last read, and when that was, unless the fight has paused since. */
-  #ms = 0;
-  #readAt: number | undefined;
 
   /** Every clean step seen, which outlive a throw: they say what one hit takes. */
   steps: readonly number[] = [];
@@ -151,9 +148,6 @@ class Steps {
   #landing: { hp: number; since: number; high: number } | undefined;
 
   read(at: number, hp: number): void {
-    this.#ms += at - (this.#readAt ?? at);
-    this.#readAt = at;
-
     if (this.#low === null) {
       this.#low = hp;
       this.#at = at;
@@ -236,7 +230,7 @@ class Steps {
         hitAt: late ? hitAt : clean ? this.#at : undefined,
       });
       this.lost += low - landing.high;
-      this.ms = this.#ms;
+      this.ms = this.fought;
 
       if (hitAt !== undefined) {
         this.steps = this.steps.with(-1, late ? previous + step : previous);
@@ -281,11 +275,10 @@ class Steps {
     // low, so a misread counted stalls no hit after it, where a hit landing just before the pause would go uncounted.
     if (this.#low !== null && this.#landing) {
       this.lost += this.#low - this.#landing.high;
-      this.ms = this.#ms;
+      this.ms = this.fought;
     }
 
     this.#low = null;
-    this.#readAt = undefined;
     this.#before = [];
     this.#settling = true;
     this.#landing = undefined;
@@ -445,13 +438,18 @@ export class Energy {
 
   /**
    * The fight seen at `at` milliseconds with `matchup`'s two out: the time since it was last seen went on the
-   * opponent's fast moves, for `most`. With the opponent unnamed, it goes to the next one named, the newcomer whose
-   * coming in cleared the name.
+   * opponent's fast moves, for `most` and for which they are. With the opponent unnamed, it goes to the next one named,
+   * the newcomer whose coming in cleared the name.
    */
   fought(at: number, matchup: Matchup): void {
     const species = matchup.opponent.species;
-    this.#unnamed += this.#foughtAt === undefined ? 0 : at - this.#foughtAt;
+    const ms = this.#foughtAt === undefined ? 0 : at - this.#foughtAt;
+    this.#unnamed += ms;
     this.#foughtAt = at;
+
+    if (this.#stretch) {
+      this.#stretch.fought += ms;
+    }
 
     if (species !== null) {
       this.#tallyOf(species).most.ms += this.#unnamed;

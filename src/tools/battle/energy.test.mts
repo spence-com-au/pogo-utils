@@ -325,18 +325,33 @@ test.each([
   ['Snarl', 1500, 13, Infinity],
   ['Ice Fang', 1000, 6, 7],
 ])('hits of the same size are told as %s by how often they land', (fast, every, gain, told) => {
-  const energy = new Watched(DATA);
+  const energy = new Energy(DATA);
   const matchup: Matchup = {
     own: { species: 'Mega Mewtwo Y', cp: 7267 },
     opponent: { species: 'Suicune', cp: 3576 },
     cap: null,
   };
-  const step = 2 / FILL;
   let at = 0;
 
+  // Our bar with two pixels gone for each of `hits`, read for `ms` while the fight goes on or a charged move plays.
+  const read = (hits: number, ms: number, fighting = true) => {
+    for (const until = at + ms; at < until; at += 33) {
+      energy.read(at, 1 - (2 * hits) / FILL, matchup);
+
+      if (fighting) {
+        energy.fought(at, matchup);
+      } else {
+        energy.stood();
+      }
+    }
+  };
+
   for (let hits = 0; hits <= 12; hits++) {
-    for (; at < (hits + 1) * every; at += 33) {
-      energy.read(at, Math.round((1 - hits * step) * FILL) / FILL, matchup);
+    read(hits, every);
+
+    // No fast move lands while the opponent's charged move plays out, our bar in view.
+    if (hits === 3) {
+      read(hits, 5000, false);
     }
 
     if (hits > 0) {
