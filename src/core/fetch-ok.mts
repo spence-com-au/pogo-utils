@@ -1,6 +1,7 @@
 /**
- * Fetching as the pages and the Node scripts alike do it, and naming the status of a response that failed. In
- * `src/core/` because it runs in a browser as well as under Node: both projects check it, each against its own `fetch`.
+ * Fetching as the pages and the Node scripts alike do it, naming the status of a response that failed, and the type of
+ * the `Download` each hands a module with files to read. In `src/core/` because it runs in a browser as well as under
+ * Node: both projects check it, each against its own `fetch`.
  */
 
 import { messageOf } from '../errors.ts';
@@ -37,6 +38,14 @@ export async function fetchJson(url: string): Promise<unknown> {
     throw new Error(`${url}: ${messageOf(error)}`, { cause: error });
   }
 }
+
+/**
+ * `url` fetched and read by `decode`, `file` being the name a cache keeps it under. Handed over by the caller, because
+ * the callers fetch differently: `pnpm battle` keeps a week's copy under `.cache`, and a page has `fetch` and nothing
+ * to keep a copy on. Decoded inside rather than after, so the CLI's `cachedAs` can drop a copy that will not decode
+ * rather than read it back for the rest of the week.
+ */
+export type Download = <T>(file: string, url: string, decode: (bytes: Uint8Array) => T) => Promise<T>;
 
 /**
  * How long a page that has nothing to show until a file has arrived or failed gives that file. All of the Map's files

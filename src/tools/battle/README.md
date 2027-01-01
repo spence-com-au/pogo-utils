@@ -156,8 +156,9 @@ for text and done every few seconds.
   - **How it reads:** colour where that settles it, as for the leaders' portraits and the green buttons, and OCR for
     screens told apart by their words. GO Battle League's party screen also states the league's CP cap.
 - **[`party.mts`](party.mts)** says which species each party card holds by silhouette, by laying each form icon's
-  outline over the card. The card's own name is no help, since it may be a nickname. Silhouettes rather than colours,
-  because a shiny is drawn in colours its icon doesn't have. It also reads the CP over each card.
+  outline, from [`../../core/silhouettes.mts`](../../core/silhouettes.mts), over the card. The card's own name is no
+  help, since it may be a nickname. Silhouettes rather than colours, because a shiny is drawn in colours its icon
+  doesn't have. It also reads the CP over each card.
 - **[`selection.mts`](selection.mts)** reads each card's moves before USE THIS PARTY is tapped. Tapping a card opens the
   Pokémon selection screen, to swap it for another, and holding a Pokémon there shows a panel of its types, HP, fast
   move and charged moves until it is let go. Neither the hold nor CANCEL changes the party.
@@ -323,22 +324,23 @@ nothing measurable. `--no-graphics` rules the picture out when chasing a timing 
   [`../../testing/game-master.json`](../../testing/game-master.json), rather than the site's
   [`../../../data/game-master.json`](../../../data/game-master.json), which follows upstream. Megas and Primals are
   species of their own, named as the HUD names them, `Mega Mewtwo Y`, with their own stats and types, and the mega move
-  a Mega holds as a third charged move, `Future Sight+`: `fielded` in [`strategy.mts`](strategy.mts) puts them beside
-  the game master's forms.
+  a Mega holds as a third charged move, `Future Sight+`: `fielded` in
+  [`../../core/game-master.mts`](../../core/game-master.mts) puts them beside the game master's forms.
 - **[`meta.mts`](meta.mts)** reads [PvPoke](https://pvpoke.com)'s rankings for the league being played in GO Battle
   League. It matches `--league` to PvPoke's cup by title before the run, then the title of the league card the run taps,
   which can be a different cup: `--league master` taps Master League: Mega Edition while it is on. A cup PvPoke doesn't
   list falls back to its league's open rankings. For each species it gives the moves its players run and the recommended
   fast move. A species' forms and shadow are merged, since the HUD names only the species; the type icons narrow the
   forms afterwards, but nothing on screen tells a shadow apart. If nothing matches, or PvPoke can't be reached, every
-  move stays allowed for. Training never uses it.
-- **[`assets.mts`](assets.mts)** reads the type icons and outlines the form icons, and `meta.mts` reads PvPoke's files,
-  each with whatever `Download` its caller hands it: the CLI's week-long cache, or `fetch` in a page
-  ([`src/battle/load.ts`](../../battle/load.ts)).
+  move stays allowed for. Training never uses it. What PvPoke's files hold, and which Mega a species of its is, is in
+  [`../../core/pvpoke.mts`](../../core/pvpoke.mts), which the vend scripts read as well.
+- **[`assets.mts`](assets.mts)** reads the type icons, [`../../core/silhouettes.mts`](../../core/silhouettes.mts)
+  outlines the form icons and `meta.mts` reads PvPoke's files, each with whatever `Download` its caller hands it: the
+  CLI's week-long cache, or `fetch` in a page ([`src/battle/load.ts`](../../battle/load.ts)).
 - **The silhouettes** the party screen is read against are outlined from every form icon, some 40 MB in all. The CLI
   downloads and outlines them itself, so a form newer than the last vend is still read. A page fetches
   [`data/silhouettes.json`](../../../data/silhouettes.json) instead: every outline packed to a bit a cell, under 100 KB
-  gzipped, written by `pnpm vend:silhouettes` out of the vended game master. `assets.test.mts` fails when
+  gzipped, written by `pnpm vend:silhouettes` out of the vended game master. `silhouettes.test.mts` fails when
   `data/silhouettes.json` and the vended game master name different forms, so a re-vend of the game master that adds one
   is followed by `pnpm vend:silhouettes`.
 

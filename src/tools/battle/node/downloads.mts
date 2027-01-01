@@ -4,7 +4,7 @@
  */
 
 import { cachedAs, type Telling } from '../../../core/node/download.mts';
-import type { Download } from '../assets.mts';
+import type { Download } from '../../../core/fetch-ok.mts';
 
 /** Where progress is told, which is stderr but in a test. */
 export type Output = Pick<NodeJS.WriteStream, 'isTTY' | 'write'>;

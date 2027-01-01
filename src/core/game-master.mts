@@ -438,6 +438,30 @@ export function effectiveness(data: Pick<GameData, 'effectiveness'>, type: strin
 export const takersOf = ({ forms }: Pick<GameData, 'forms'>, { dex, tempEvolution = 0 }: Form): Form[] =>
   forms.filter((form) => form.dex === dex && !form.costume && form.tempEvolutions?.includes(tempEvolution));
 
+/** `fielded`'s answer for each `GameData`, which is asked every frame. */
+const FIELDED = new WeakMap<GameData, { forms: readonly Form[]; species: readonly string[] }>();
+
+/**
+ * Every form a trainer battle can field, and every name the HUD can give one: the game master's forms, and its Megas
+ * and Primals beside them as species of their own, as the HUD names them, `Mega Mewtwo Y`.
+ */
+export function fielded(data: GameData): { forms: readonly Form[]; species: readonly string[] } {
+  const known = FIELDED.get(data);
+
+  if (known) {
+    return known;
+  }
+
+  const made = {
+    forms: [...data.forms, ...data.megas],
+    species: [...data.species, ...data.megas.map((mega) => mega.species)],
+  };
+
+  FIELDED.set(data, made);
+
+  return made;
+}
+
 /**
  * Every family the forms fall into, as the dex numbers of its species in order, each family placed by its first:
  * `[4, 5, 6]` is Charmander's and `[25, 26, 172]` Pikachu's. Every form of a species shares one family, so a species

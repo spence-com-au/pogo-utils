@@ -14,10 +14,18 @@
  */
 
 import { said } from '../../errors.ts';
-import type { Form, GameData } from '../../core/game-master.mts';
+import type { Download } from '../../core/fetch-ok.mts';
+import type { GameData } from '../../core/game-master.mts';
 import { fold } from '../../core/ocr.mts';
-import { PVPOKE, PVPOKE_GAME_MASTER, type PvPokeSpecies } from '../../core/pvpoke.mts';
-import type { Download } from './assets.mts';
+import {
+  megaOf,
+  PVPOKE,
+  PVPOKE_GAME_MASTER,
+  type Format,
+  type PvPokeData,
+  type RankedMove,
+  type Ranking,
+} from '../../core/pvpoke.mts';
 import { CAPS, LEAGUES } from './menus.mts';
 
 /**
@@ -49,32 +57,6 @@ export interface Meta {
 
   /** By species, as the game master names it. */
   movesets: ReadonlyMap<string, Moveset>;
-}
-
-/** A league or cup as PvPoke's `formats` lists it, `cp` being 10000 for no cap. */
-export interface Format {
-  title: string;
-  cup: string;
-  cp: number;
-}
-
-/** One species' entry in a rankings file, as much of it as is read. */
-export interface Ranking {
-  speciesId: string;
-  moves: { fastMoves: readonly RankedMove[]; chargedMoves: readonly RankedMove[] };
-  moveset: readonly string[];
-}
-
-interface RankedMove {
-  moveId: string;
-  uses: number;
-}
-
-/** As much of PvPoke's game master as matches its ids to the game's. */
-export interface PvPokeData {
-  formats: readonly Format[];
-  pokemon: readonly PvPokeSpecies[];
-  moves: readonly { moveId: string; name: string }[];
 }
 
 /** What PvPoke's CP of 10000 stands for: no cap. */
@@ -129,18 +111,6 @@ export function formatOf(league: string, formats: readonly Format[]): { cup: str
 
   return open === undefined ? null : { cup: 'all', cp: OPEN[open] ?? NO_CAP };
 }
-
-/** Whether a form of the game master's is of the dex number and base stats that PvPoke gives a species. */
-export const sharesStats = (form: Form, { dex, baseStats }: PvPokeSpecies): boolean =>
-  form.dex === dex && form.attack === baseStats?.atk && form.defense === baseStats.def && form.stamina === baseStats.hp;
-
-/**
- * The game master's Mega that a species of PvPoke's is, and undefined for one that is no Mega. It is told from the rest
- * of its dex by its stats: each of the 63 PvPoke tags `mega`, the Primals among them, has the stats of one of the game
- * master's.
- */
-export const megaOf = (data: Pick<GameData, 'megas'>, species: PvPokeSpecies): Form | undefined =>
-  species.tags?.includes('mega') ? data.megas.find((form) => sharesStats(form, species)) : undefined;
 
 /**
  * Each species' moveset out of a rankings file, a species PvPoke ranks several forms of — Alolan Marowak beside

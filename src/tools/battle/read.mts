@@ -8,12 +8,12 @@
  * frame.
  */
 
-import { closest, distance, type GameData } from '../../core/game-master.mts';
+import { closest, distance, fielded, type GameData } from '../../core/game-master.mts';
 import { BOTTOM, down, spanning, TOP, type Area, type Size } from '../../core/layout.mts';
 import { centre, fold, ocr, ocrLine, type Line } from '../../core/ocr.mts';
 import { crop, scale, type Image } from '../../core/png.mts';
 import { BANNER_ANCHOR, BANNERS, BUTTON_XS, dropping, hudTop, LAYOUTS, layoutsOf, namesLine } from './recognise.mts';
-import { chargedPool, fielded, formsOf, type Typing } from './strategy.mts';
+import { chargedPool, formsOf, type Typing } from './strategy.mts';
 
 export interface Sighting {
   /** Our species, or null where a nickname stands in its place. */

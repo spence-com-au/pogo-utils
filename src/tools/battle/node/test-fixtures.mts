@@ -4,7 +4,7 @@
  */
 
 import { readdirSync } from 'node:fs';
-import { silhouetteOfIcon } from '../party.mts';
+import { silhouetteOfIcon } from '../../../core/silhouettes.mts';
 import { iconColour } from '../typing.mts';
 import { DATA } from '../../../testing/game-master.mts';
 import { fixture } from './test-fixture.mts';

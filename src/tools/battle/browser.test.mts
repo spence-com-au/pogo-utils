@@ -22,7 +22,7 @@ const ROOT = join(import.meta.dirname, '../../..');
  * the shell held open, and the `Device` built on the same `Transport` the touchscreen takes. Then the Worker itself,
  * which runs the loop through `src/battle/host.ts`, and the page's half of it. And what a page loads before a run:
  * PvPoke's meta in `meta.mts` and the type icons in `assets.mts`, each fetched through the `Download` it is handed
- * rather than through `cachedAs`, the decoding of the vended `data/silhouettes.json` beside them, and
+ * rather than through `cachedAs`, the decoding of the vended `data/silhouettes.json` in `src/core/silhouettes.mts`, and
  * `src/battle/load.ts`, which fetches that file and hands the others `fetch`. And the Battle tab: what the run tells of
  * itself, the options the CLI's flags and the tab's form are both read by, the setting that keeps the phone awake, kept
  * where page and Worker share it, the run held for the document, and the page.
@@ -35,6 +35,7 @@ const ENTRIES = [
   'src/core/held-shell.mts',
   'src/tools/battle/meta.mts',
   'src/tools/battle/assets.mts',
+  'src/core/silhouettes.mts',
   'src/battle/load.ts',
   'src/core/touchscreen.mts',
   'src/core/adb.mts',

@@ -149,6 +149,16 @@ export default defineConfig([
     ),
   },
 
+  // `vend.yaml` runs on a push that changes any module the vend loads, so with one of the battle tool's among them it
+  // would run, and commit to `master`, for a change to how the bot plays.
+  {
+    files: ['scripts/vend-*.mts', 'src/organise/**'],
+    rules: importsNone(
+      '(^|\\/)tools\\/battle\\/',
+      'The vend and Organise reach what they share with the battle tool through `src/core/`.',
+    ),
+  },
+
   // `rowsOf` decodes PGSharp's export once, and Search reads what it decoded: a `row.raw` read here would decode the
   // export's enums a second time, in a module nothing ties to `snapshot.mts`. The tests still find a fixture's row by
   // its `raw.formName`, and `String.raw` is a template tag, not a row.
@@ -171,9 +181,9 @@ export default defineConfig([
 /**
  * The rules refusing an import whose specifier `regex` matches. The phone, its screen and the game master are reached
  * through `src/core/`, which every tool stands on and so imports none of them, and the battle tool reaches none of them
- * through the inventory tool or Send to phone, nor Send to phone through the battle tool. The Pokédex stands on
- * `src/core/` and `src/pokemon/` in the same way. `no-restricted-imports` sees a static import alone, so an `import()`
- * is refused by its specifier too.
+ * through the inventory tool or Send to phone, nor Send to phone, the vend or Organise through the battle tool. The
+ * Pokédex stands on `src/core/` and `src/pokemon/` in the same way. `no-restricted-imports` sees a static import alone,
+ * so an `import()` is refused by its specifier too.
  */
 function importsNone(regex: string, message: string): Linter.RulesRecord {
   return {

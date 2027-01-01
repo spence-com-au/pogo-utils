@@ -5,10 +5,12 @@
  */
 
 import { fetchBytes, gameData } from '../core/browser/fetch.js';
+import { type Download } from '../core/fetch-ok.mts';
 import { type GameData } from '../core/game-master.mts';
+import { decodeSilhouettes, type Silhouettes } from '../core/silhouettes.mts';
 import { said } from '../errors.js';
 import { SILHOUETTES } from '../generated.js';
-import { decodeSilhouettes, typeIcons, type Download, type Silhouettes } from '../tools/battle/assets.mts';
+import { typeIcons } from '../tools/battle/assets.mts';
 import { loadMeta } from '../tools/battle/meta.mts';
 import { type Options } from '../tools/battle/run.mts';
 
