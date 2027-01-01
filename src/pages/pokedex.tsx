@@ -154,7 +154,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   );
 
   /**
-   * The entries the filters leave, in dex order — what the grid shows and what the dialog's arrows step through.
+   * The entries the filters leave, in dex order — what the grid shows.
    *
    * Derived on every render rather than kept, so the dialog's arrows are always decided against the current list: a
    * link that changes the query and the open species together would otherwise place the entry in the list it is
@@ -166,6 +166,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   );
   const shown = new Set(visible.map((entry) => entry.dex));
 
+  /** Those of them that a tile opens and the dialog's arrows step through, which a species not in the game is not. */
+  const openable = visible.filter((entry) => entry.released);
+
   /**
    * The dex numbers the reader owns one of that fits the mode, and how many of the filtered grid are among them — null
    * until a read lands.
@@ -176,12 +179,12 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const open = state.open === null ? null : (ENTRIES.find((entry) => entry.dex === state.open) ?? null);
 
   /**
-   * The species either side of the open one among those the filters leave. By number rather than by its own place among
-   * them, which it can lose while it is open: marking its XXL takes it out of a grid showing what is missing one,
-   * unless the reader is marking.
+   * The species either side of the open one among those. By number rather than by its own place among them, which it
+   * can lose while it is open: marking its XXL takes it out of a grid showing what is missing one, unless the reader is
+   * marking. One not in the game, which only a link opens, never had a place.
    */
-  const previous = open === null ? undefined : visible.findLast((entry) => entry.dex < open.dex);
-  const next = open === null ? undefined : visible.find((entry) => entry.dex > open.dex);
+  const previous = open === null ? undefined : openable.findLast((entry) => entry.dex < open.dex);
+  const next = open === null ? undefined : openable.find((entry) => entry.dex > open.dex);
 
   const mine = toFragment(state);
 
@@ -237,7 +240,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     }
   }, [open]);
 
-  /** Step to the neighbouring species among those the filters leave, so the arrows walk the list the reader sees. */
+  /** Step to the neighbouring species a tile opens, so the arrows walk the list the reader sees. */
   function step(by: number) {
     const target = by < 0 ? previous : next;
 
@@ -552,8 +555,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             // The plain picture where no shiny is out, since some species have no other and the shape is the same.
             const picture = spriteOf(entry.dex, state.mode === 'shiny' && slots.length > 0, icons);
 
-            // A link, so that the browser can open it in a new tab, but for while a press marks.
-            const Tile = marking ? 'button' : 'a';
+            // A link, so that the browser can open it in a new tab, but for while a press marks. A species not in the
+            // game is a button too, for a link cannot be disabled.
+            const isButton = marking || !entry.released;
+            const Tile = isButton ? 'button' : 'a';
 
             // An empty tile's name for a mouse. On the item, since a title on the tile itself would be read out after
             // its label, which has the name already.
@@ -562,13 +567,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             return (
               <li key={entry.dex} hidden={!shown.has(entry.dex)} title={title}>
                 <Tile
-                  type={marking ? 'button' : undefined}
-                  href={marking ? undefined : addressOf(entry)}
+                  type={isButton ? 'button' : undefined}
+                  href={isButton ? undefined : addressOf(entry)}
                   class={filled ? 'tile' : 'tile empty'}
                   aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${tally}${yours}`}
                   aria-pressed={only && filled}
                   aria-disabled={only && state.mode !== 'pokemon' && exportMarks[state.mode].has(only.key)}
-                  disabled={marking && slots.length === 0}
+                  disabled={!entry.released || (marking && slots.length === 0)}
                   ref={(node: HTMLElement | null) => {
                     if (node === null) {
                       tiles.current.delete(entry.dex);
@@ -840,7 +845,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           const last = lastOpen.current;
 
           if (last !== null) {
-            const nearest = visible.find(({ dex }) => dex >= last) ?? visible.at(-1);
+            const nearest = openable.find(({ dex }) => dex >= last) ?? openable.at(-1);
 
             (nearest ? tiles.current.get(nearest.dex) : searchButtonRef.current)?.focus();
           }

@@ -9,7 +9,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { PokedexEntry } from './pokedex-entry.js';
 import PokedexPage from './pokedex.js';
 import { inventoryStore } from '../inventory-store.js';
-import { ENTRIES, ENTRY_BY_DEX, HUNTS, type Entry } from '../pokedex/entries.js';
+import { ENTRIES, ENTRY_BY_DEX, HUNTS, tileNumber, type Entry } from '../pokedex/entries.js';
 import { EXPORT_MARK_KEYS, MARK_KEYS } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import { readFragment } from '../router.js';
@@ -637,6 +637,51 @@ test('a tile is a link to its species under the search that is on, which only a 
 
   expect(press(tile('0001'))).toBe(false);
   expect(opened()).toBe(true);
+});
+
+test('the tile of a species not in the game cannot be pressed in any mode, and the arrows pass over it', () => {
+  for (const mode of ['pokemon', ...HUNTS.map(({ id }) => id)]) {
+    const inMode = grid(`m=${mode}`);
+
+    for (const { dex, released } of ENTRIES) {
+      const drawnAs = inMode.tile(tileNumber(dex));
+
+      expect(
+        [drawnAs.tagName, drawnAs.hasAttribute('disabled'), drawnAs.hasAttribute('href')],
+        `${mode} ${dex}`,
+      ).toEqual(released ? ['a', false, true] : ['button', true, false]);
+    }
+  }
+
+  // Two in the game with one or more that are not between them, as Phione is between Cresselia and Darkrai.
+  const gap = ENTRIES.findIndex(({ released }, at) => !released && ENTRIES[at - 1]?.released);
+  const [before, out] = ENTRIES.slice(gap - 1) as [Entry, Entry];
+  const after = ENTRIES.slice(gap).find(({ released }) => released) as Entry;
+
+  const { page, tile } = grid(`n=${before.dex}`);
+  const all = [...page.getElementsByTagName('*')];
+  const step = (label: string) => press(all.find((one) => one.getAttribute('aria-label') === label) as Element);
+  const opened = () => all.find((one) => one.getAttribute('id') === 'detailName')?.textContent;
+
+  for (const { dex } of [before, after]) {
+    Object.assign(tile(tileNumber(dex)), { scrollIntoView() {} });
+  }
+
+  step('Next species');
+  expect(opened()).toBe(after.name);
+  step('Previous species');
+  expect(opened()).toBe(before.name);
+
+  // A link still opens one, whose own tile could not take the focus as it closes.
+  const linked = grid(`n=${out.dex}`);
+  const [dialog] = [...linked.page.getElementsByTagName('dialog')].filter(
+    (one) => one.getAttribute('class') === 'detail',
+  );
+  const focus = vi.fn();
+
+  Object.assign(linked.tile(tileNumber(after.dex)), { focus });
+  send(dialog as Element, { type: 'close' });
+  expect(focus).toHaveBeenCalledOnce();
 });
 
 test('an empty tile names its species under a mouse, and is announced as before', () => {

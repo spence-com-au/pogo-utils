@@ -738,7 +738,7 @@ which are there only while the export holds one. Its shiny fills in once the exp
 
 The arrows step through the species the filters left, and the address carries the mode, the filters and the open
 species. A tile on the grid is a link to that address, so it opens in a new tab as any link does, except while a press
-on it marks it.
+on it marks it. The tile of a species not in the game yet is faded and opens nothing, and the arrows pass over it.
 
 A **Pokédex mark** says the reader has a species registered, and is made with that switch, with **Edit** for several of
 one entry's tiles or, for many species at once, with **Mark what you have** over the tabs, which has a press on a tile
