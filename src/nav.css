@@ -420,6 +420,11 @@
   gap: 8px;
 }
 
+/* A note on more buttons below the first, as the settings panel has for Google Drive's. */
+.menu-actions + .menu-note {
+  margin-top: 12px;
+}
+
 .menu-actions button,
 .read-bar button {
   padding: 6px 14px;

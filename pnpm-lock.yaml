@@ -26,6 +26,9 @@ importers:
       '@stylistic/eslint-plugin':
         specifier: 6.1.1
         version: 6.1.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
+      '@types/google.accounts':
+        specifier: ^0.0.18
+        version: 0.0.18
       '@types/leaflet':
         specifier: ^1.9.23
         version: 1.9.23
@@ -708,6 +711,9 @@ packages:
 
   '@types/geojson@7946.0.16':
     resolution: {integrity: sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==}
+
+  '@types/google.accounts@0.0.18':
+    resolution: {integrity: sha512-yHaPznll97ZnMJlPABHyeiIlLn3u6gQaUjA5k/O9lrrpgFB9VT10CKPLuKM0qTHMl50uXpW5sIcG+utm8jMOHw==}
 
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
@@ -2415,6 +2421,8 @@ snapshots:
   '@types/estree@1.0.11': {}
 
   '@types/geojson@7946.0.16': {}
+
+  '@types/google.accounts@0.0.18': {}
 
   '@types/json-schema@7.0.15': {}
 

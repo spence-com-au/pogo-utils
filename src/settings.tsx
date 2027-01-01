@@ -1,48 +1,63 @@
 /**
  * The settings control at the end of the top bar, after the notifications and the phone, on every tab: a gear that
  * opens a panel for what belongs to the browser rather than to any one page. So far that is the site backup of
- * everything this app keeps in `localStorage` and IndexedDB — export it as a file, or import one back. The phone held
- * over WebUSB has a control of its own in the bar, in `phone.tsx`.
+ * everything this app keeps in `localStorage` and IndexedDB — export it as a file or import one back, or keep a copy in
+ * the reader's Google Drive. The phone held over WebUSB has a control of its own in the bar, in `phone.tsx`.
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import { POKEMON } from './backup-names.js';
-import { backupName, restoreBackup, writeBackup } from './backup.js';
+import { namesIn, POKEMON } from './backup-names.js';
+import { backupName, parseBackup, restoreBackup, writeBackup } from './backup.js';
 import { download } from './dom.js';
+import { CLIENT_ID } from './drive-client.js';
+import { findCopy, loadSignIn, readCopy, saveCopy, type DriveCopy } from './drive.js';
 import { said, storageRefusal } from './errors.js';
 import { eventStore } from './event-store.js';
+import { greyed } from './focus.js';
 import { inventoryStore } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
+import { dateFormat } from './locale.js';
 import { MayDelete } from './may-delete.js';
 import { behindPanel, useDismiss } from './popover.js';
 import { announceImport } from './saved-elsewhere.js';
 
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
+const savedFmt = dateFormat({ day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export function Settings() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
   /**
-   * What the last import or failed export had to say, and whether it failed, or null with nothing to say. A line of its
-   * own rather than a toast, since a refusal is the one thing here a reader may need to read twice and act on.
+   * What the last press had to say, and whether it failed, or null with nothing to say. A line of its own rather than a
+   * toast, since a refusal is the one thing here a reader may need to read twice and act on.
+   *
+   * `found` is the copy in Drive that the message asks about, which the next press of Restore from Drive restores. Kept
+   * with the message, so that the press restores nothing once the reader can no longer see what it would do.
    */
-  const [status, setStatus] = useState<{ message: string; failed?: boolean } | null>(null);
+  const [status, setStatus] = useState<{ message: string; failed?: boolean; found?: DriveCopy } | null>(null);
 
   /**
-   * Whether an import is waiting on another tab that has a database open. Only then does Import look busy: one that is
-   * not blocked finishes before a reader could see it, so it draws nothing new.
+   * What is under way, its button saying so and the rest that save or restore greyed out. An import is only once it
+   * waits on another tab that has a database open: one that is not blocked finishes before a reader could see it, so it
+   * draws nothing new.
    */
-  const [waiting, setWaiting] = useState(false);
+  const [busy, setBusy] = useState<'import' | 'save' | 'restore' | null>(null);
 
   useDismiss(open, () => setOpen(false), root);
 
-  // What was said goes with the panel, unless an import is waiting for the reader to close another tab. Not in the
-  // callback above, since `useDismiss` keeps the one from the draw the panel opened in, before any import could wait.
+  // What was said goes with the panel, unless something is still under way, as an import is while it waits for the
+  // reader to close another tab. Not in the callback above, since `useDismiss` keeps the one from the draw the panel
+  // opened in, before anything could be.
   useEffect(() => {
-    if (!open && !waiting) {
+    if (!open && busy === null) {
       setStatus(null);
+    }
+
+    if (open && CLIENT_ID !== '') {
+      // One that does not load is asked for again by the press that needs it, which says so.
+      loadSignIn().catch(() => {});
     }
   }, [open]);
 
@@ -68,33 +83,99 @@ export function Settings() {
    * A database another tab has open holds the restore until that tab lets it go, which cannot be hurried from here, so
    * the reader is told what to close.
    */
+  async function restore(text: string, by: 'import' | 'restore') {
+    const names = await restoreBackup(
+      text,
+      (brought) => {
+        eventStore.restored();
+        void inventoryStore.restored(brought.includes(POKEMON));
+        announceImport();
+      },
+      () => {
+        setBusy(by);
+        setStatus({ message: 'Another tab of this site is using its saved data. Close it and this will finish.' });
+      },
+    );
+
+    setStatus({
+      message:
+        names === null ? 'That backup has nothing saved, so nothing changed.' : `Restored your ${LIST.format(names)}.`,
+    });
+  }
+
   async function importPrefs(file: File) {
     try {
-      const names = await restoreBackup(
-        await file.text(),
-        (brought) => {
-          eventStore.restored();
-          void inventoryStore.restored(brought.includes(POKEMON));
-          announceImport();
-        },
-        () => {
-          setWaiting(true);
-          setStatus({
-            message: 'Another tab of this site is using its saved data. Close it and the import will finish.',
-          });
-        },
-      );
-
-      setStatus({
-        message:
-          names === null
-            ? 'That backup has nothing saved, so nothing changed.'
-            : `Restored your ${LIST.format(names)}.`,
-      });
+      await restore(await file.text(), 'import');
     } catch (e) {
       setStatus({ message: storageRefusal(e) ?? `Could not restore that file: ${said(e)}`, failed: true });
     } finally {
-      setWaiting(false);
+      setBusy(null);
+    }
+  }
+
+  /**
+   * Save over the copy in Drive, but for a browser with nothing of the reader's saved: that is a new device, where the
+   * copy is what they came for, and Save is beside Restore.
+   */
+  async function saveToDrive() {
+    setBusy('save');
+    setStatus(null);
+
+    try {
+      const text = await writeBackup();
+
+      if (namesIn(parseBackup(text)).length === 0) {
+        setStatus({ message: 'This browser has nothing saved yet, so your Google Drive was left as it was.' });
+
+        return;
+      }
+
+      const before = await saveCopy(text);
+
+      setStatus({
+        message:
+          before === null
+            ? 'Saved to your Google Drive.'
+            : `Saved to your Google Drive, replacing the backup from ${savedFmt.format(before.saved)}.`,
+      });
+    } catch (e) {
+      setStatus({ message: storageRefusal(e) ?? `Could not save to Google Drive: ${said(e)}`, failed: true });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /**
+   * Restore the copy in Drive, in two presses: the first finds it and says when it was saved, and the second writes it
+   * over what is here. An import has the file picker to say which file, and to back out of.
+   */
+  async function restoreFromDrive() {
+    const found = status?.found;
+
+    setBusy('restore');
+    setStatus(null);
+
+    try {
+      if (found) {
+        await restore(await readCopy(found), 'restore');
+
+        return;
+      }
+
+      const copy = await findCopy();
+
+      setStatus(
+        copy === null
+          ? { message: 'Your Google Drive has no backup from this site yet.' }
+          : {
+              message: `Your Google Drive has a backup from ${savedFmt.format(copy.saved)}. Press Restore from Drive again to replace what is saved here.`,
+              found: copy,
+            },
+      );
+    } catch (e) {
+      setStatus({ message: storageRefusal(e) ?? `Could not restore from Google Drive: ${said(e)}`, failed: true });
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -131,12 +212,36 @@ export function Settings() {
             </button>
             <JsonFileButton
               title="Restore a saved file, replacing only what it holds"
-              disabled={waiting}
+              disabled={busy !== null}
               onFile={(file) => void importPrefs(file)}
             >
-              {waiting ? 'Waiting…' : 'Import'}
+              {busy === 'import' ? 'Waiting…' : 'Import'}
             </JsonFileButton>
           </div>
+
+          {CLIENT_ID !== '' && (
+            <>
+              <p class="menu-note">
+                Or keep a backup in your Google Drive to use on your other devices. Only this site can open it.
+              </p>
+              <div class="menu-actions">
+                <button
+                  type="button"
+                  title="Save everything to your Google Drive, replacing the backup there"
+                  {...greyed(busy !== null, saveToDrive)}
+                >
+                  {busy === 'save' ? 'Saving…' : 'Save to Drive'}
+                </button>
+                <button
+                  type="button"
+                  title="Restore the backup in your Google Drive, replacing only what it holds"
+                  {...greyed(busy !== null, restoreFromDrive)}
+                >
+                  {busy === 'restore' ? 'Restoring…' : 'Restore from Drive'}
+                </button>
+              </div>
+            </>
+          )}
 
           {/*
            * Present from the first render even with nothing to say: `hidden` takes an element out of the accessibility
