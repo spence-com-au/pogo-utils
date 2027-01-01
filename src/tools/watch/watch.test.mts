@@ -428,7 +428,9 @@ test('a spawn is remembered until its despawn and forgotten after', () => {
   seen.remember('a', NOW + 60_000);
   expect(seen.has('a', NOW + 59_999)).toBe(true);
   expect(seen.has('a', NOW + 60_000)).toBe(false);
-  expect(seen.size).toBe(0);
+
+  // Dropped rather than only past its despawn: one still held would be remembered at this earlier time.
+  expect(seen.has('a', NOW)).toBe(false);
 });
 
 /** `messageOf` drops a cause the message above it already quotes, which is how `LoginRefused` composes its own. */
