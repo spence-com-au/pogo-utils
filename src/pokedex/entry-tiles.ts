@@ -264,20 +264,51 @@ export interface EntryCostume {
 const gotAt = ({ caught, tradedAt }: Row) => tradedAt ?? caught;
 
 /**
- * Sorts Pokémon as the game's entry has their costumes: in the order the account registered them, but with every one
- * that is a form after the ones the game's enum numbers, whose `costumeEvolves` is not null. Its `PokedexEntryProto`
- * lists the two apart, as `captured_costumes` and `captured_forms`. Two accounts looked at have Bulbasaur's `Jan 2020`
- * and `Spring 2020` in opposite orders, and both have `Fall 2019`, a form and the first of the three to come out, last.
- *
- * The export does not say when a costume was registered, so the first of it still held stands in for that.
+ * About when the Pokédex began to record costumes. One account still has a `Holiday 2016` from that event, the first
+ * with a costume, and the game lists it behind `Halloween 2017`, as of one caught later. `Anniversary`, the next to
+ * come out, in late February 2017, is listed as of its own event. So this could be any day between the two.
  */
-const byRegistration = (a: Row, b: Row) =>
-  Number(a.costumeEvolves === null) - Number(b.costumeEvolves === null) || gotAt(a) - gotAt(b);
+const COSTUMES_RECORDED = Date.UTC(2017, 1);
+
+/**
+ * When a costume was registered, as near as the Pokémon caught in it tell. The export does not say, its `pokedex`
+ * having an empty object for each species, so this is too late where the first one has been transferred.
+ */
+function registeredAt(wore: readonly Row[]): number {
+  const got = wore.map(gotAt);
+  const recorded = got.filter((at) => at >= COSTUMES_RECORDED);
+
+  return Math.min(...(recorded.length > 0 ? recorded : got));
+}
+
+/** The species `dex` is and every one it can become, by the name a row has for each. */
+function lineFrom(dex: number, { forms }: GameData): ReadonlySet<string | null> {
+  const line = new Set<string | null>(forms.filter((form) => form.dex === dex).map(({ species }) => species));
+
+  // This goes on to each species it adds.
+  for (const from of line) {
+    for (const { species, evolutions } of forms) {
+      if (species === from) {
+        evolutions.forEach((into) => line.add(into.species));
+      }
+    }
+  }
+
+  return line;
+}
 
 /**
  * The costumes the export holds on `form`, in the game's order, as it lists a costume only once it is registered. Each
  * has its plain tile, and its shiny's where that is out or the export holds one, which is out whatever the checklist
  * says. `pictureOf` is `sprites` over `data`, and both are null until the game master lands.
+ *
+ * The game's order is the one the account registered them in, but with every one that is a form after the ones its enum
+ * numbers, whose `costumeEvolves` is not null. Its `PokedexEntryProto` lists the two apart, as `captured_costumes` and
+ * `captured_forms`. Two accounts looked at have Bulbasaur's `Jan 2020` and `Spring 2020` in opposite orders, and both
+ * have `Fall 2019`, a form and the first of the three to come out, last.
+ *
+ * A Pokémon keeps its costume and the day it was caught as it evolves, so a Raichu counts towards when Pikachu's
+ * costume was registered. One that was traded does not, since it may have evolved before the trade.
  */
 export function costumesOf({
   entry,
@@ -309,13 +340,34 @@ export function costumesOf({
 
       return place === null ? form.main : place === form.key;
     })
-    .sort(byRegistration);
+    .sort((a, b) => gotAt(a) - gotAt(b));
 
   for (const row of wearing) {
     const [title = ''] = wornTitles(row);
 
     worn.set(title, [...(worn.get(title) ?? []), row]);
   }
+
+  const line = lineFrom(entry.dex, data);
+  const evolved = rows.filter(
+    ({ dex, species, costume, tradedAt }) =>
+      dex !== entry.dex && costume?.length === 1 && tradedAt === null && line.has(species),
+  );
+
+  const inOrder = [...worn]
+    .map(([title, held]) => {
+      const [first] = held as [Row, ...Row[]];
+      const isForm = first.costumeEvolves === null;
+      const grown = evolved.filter(
+        (row) =>
+          row.form === first.form &&
+          row.costume?.[0] === first.costume?.[0] &&
+          (row.costumeEvolves === null) === isForm,
+      );
+
+      return { title, held, first, isForm, at: registeredAt([...held, ...grown]) };
+    })
+    .sort((a, b) => Number(a.isForm) - Number(b.isForm) || a.at - b.at);
 
   // By the picture both genders share, which is the one `costumeIcons` names. A costume with none yet is drawn as the
   // form without it, so it matches nothing there and its shiny is not taken to be out.
@@ -325,8 +377,7 @@ export function costumesOf({
     return data.costumeIcons.some(({ icon }) => picture === ICON_BASE + icon && !SHINYLESS_COSTUMES.includes(icon));
   };
 
-  return [...worn].map(([title, held]) => {
-    const [first] = held as [Row, ...Row[]];
+  return inOrder.map(({ title, held, first }) => {
     const registered = held.some(({ shiny }) => shiny);
     const picture = (shiny: boolean) => pictureOf({ ...first, shiny, max: null, gender });
 

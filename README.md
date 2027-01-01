@@ -686,11 +686,12 @@ genders and types, a switch saying **Registered** or **Missing**, and how many o
 registered, over all its forms. Under **Caught** is a tile for each thing there is to register: the plain one, Shiny,
 100%, Lucky, XXL, XXS, each Mega, G-Max, Shadow and Purified, then a tile for each costume the reader has. One not
 registered is a silhouette. The costumes are in the order the account registered them, as in the game, with the ones the
-game has as forms after the rest. The export does not give that order, so it is worked out from when the first of each
-still held was caught, or traded to the reader. Picking a tile draws it large and has the switch be about it, and
-picking the shiny turns the entry gold. A form after the first has its plain and shiny tiles alone, as in the game. So
-does a costume while it is picked, less the shiny where that is not out, and pressing it again or picking the form takes
-it off. An entry opens on the tile of the mode it was opened from. Under **Info** is what the game does not say: whether
+game has as forms after the rest. The export does not give that order, so it is worked out from when the first Pokémon
+still held in each was caught, or traded to the reader, and can be off where the first one caught has been transferred.
+One that has evolved since counts as well. Picking a tile draws it large and has the switch be about it, and picking the
+shiny turns the entry gold. A form after the first has its plain and shiny tiles alone, as in the game. So does a
+costume while it is picked, less the shiny where that is not out, and pressing it again or picking the form takes it
+off. An entry opens on the tile of the mode it was opened from. Under **Info** is what the game does not say: whether
 the species is in the game, has a shiny and spawns in the wild, and the same for each of its forms. Both end in a link
 into the **Search** page, for the species or its family.
 

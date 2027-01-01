@@ -18,7 +18,7 @@
  * | `gifting`  | no                 | Null on every export seen so far                                    |
  * | `items`    | no                 | Bag contents, item by item                                          |
  * | `player`   | no                 | Trainer nickname, team, join date, codename                         |
- * | `pokedex`  | no                 | Per-species caught/seen counts; the Pokédex page has its own feed   |
+ * | `pokedex`  | no                 | An empty object for each species, on every export seen so far       |
  * | `pokemons` | **yes**, each Mon  | Every stored Pokémon, as `Mon` — every field `rowsOf` touches       |
  * | `tags`     | **yes**, each tag  | Each custom tag's `{id, name}`, as `Tag`                            |
  * | `time`     | no                 | When PGSharp wrote the export, e.g. `2026-12-04 10:15:00 AEDT`      |
