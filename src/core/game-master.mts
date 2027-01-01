@@ -88,13 +88,6 @@ export interface Form {
   allowNoEvolve?: readonly string[];
 
   /**
-   * Whether the game hands this form out only as a shadow, which purifying one keeps: Lugia's and Ho-Oh's Apex forms,
-   * `LUGIA_S` and `HO_OH_S`, from the Apex event. They share every number the ordinary form has, so a Pokémon that is
-   * neither shadow nor purified is the one thing that can rule them out.
-   */
-  shadowOnly: boolean;
-
-  /**
    * Which kind of Mega this is, by the number a stored Pokémon's `currentTempEvolution` names it by: 1 Mega, 2 Mega X,
    * 3 Mega Y and 4 Primal, so a Mewtwo at 3 is Mega Mewtwo Y. Absent on every form that is not a Mega.
    */

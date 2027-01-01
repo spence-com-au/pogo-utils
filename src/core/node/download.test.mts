@@ -1018,7 +1018,7 @@ test("a Mega is built off its ordinary form's overrides, named and holding its m
   expect(data.species).toStrictEqual(['Mewtwo']);
 });
 
-test('a form carries its size bands and whether only a shadow has it', async () => {
+test('a form carries its size bands', async () => {
   const bands = {
     xxsLowerBound: 1,
     xsLowerBound: 2,
@@ -1031,23 +1031,11 @@ test('a form carries its size bands and whether only a shadow has it', async () 
     { templateId: 'EXTENDED_V0001_POKEMON_FOO_NORMAL', data: { pokemonExtendedSettings: { sizeSettings: bands } } },
     species('V0001_POKEMON_FOO_NORMAL', {}),
     species('V0002_POKEMON_BAR_NORMAL', { pokemonId: 'BAR', form: 'BAR_NORMAL' }),
-    species('V0003_POKEMON_APEX_NORMAL', {
-      pokemonId: 'APEX',
-      form: 'APEX_NORMAL',
-      shadow: { shadowChargeMove: 'AEROBLAST_PLUS' },
-    }),
-    species('V0004_POKEMON_RAIKOU_NORMAL', {
-      pokemonId: 'RAIKOU',
-      form: 'RAIKOU_NORMAL',
-      shadow: { shadowChargeMove: 'FRUSTRATION' },
-    }),
   ]);
 
-  expect(forms.map(({ dex, heights, shadowOnly }) => ({ dex, heights, shadowOnly }))).toStrictEqual([
-    { dex: 1, heights: [1, 2, 3, 4, 5, 6], shadowOnly: false },
-    { dex: 2, heights: null, shadowOnly: false },
-    { dex: 3, heights: null, shadowOnly: true },
-    { dex: 4, heights: null, shadowOnly: false },
+  expect(forms.map(({ dex, heights }) => ({ dex, heights }))).toStrictEqual([
+    { dex: 1, heights: [1, 2, 3, 4, 5, 6] },
+    { dex: 2, heights: null },
   ]);
 });
 
