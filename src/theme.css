@@ -23,7 +23,7 @@
   --accent-soft: #fdecea;
   --start: #16a34a;
   --end: #ce2f0b;
-  --city: #d97706;
+  --waypoint: #d97706;
 
   /**
    * Poké-red, deep enough to read at 4.5:1 as words on `--accent-soft`, the darkest ground it is on, and under white
@@ -41,8 +41,8 @@
   --done: #15803d;
 
   /**
-   * An entry added for an event takes this instead of --track or --city, so which of the map's lines and dots came from
-   * a real-world event reads without clicking any of them. Far enough round the wheel from both to tell a 2px line
+   * An entry added for an event takes this instead of --track or --waypoint, so which of the map's lines and dots came
+   * from a real-world event reads without clicking any of them. Far enough round the wheel from both to tell a 2px line
    * apart from a --track one, and from --accent so that "belongs to an event" cannot be mistaken for "selected".
    */
   --event: #a21caf;
@@ -84,7 +84,7 @@
     --start: #34d17b;
     --done: #34d17b;
     --end: #ff5a3c;
-    --city: #f59e0b;
+    --waypoint: #f59e0b;
     --event: #e879f9;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%);
     --shadow-lift: 0 8px 20px rgb(0 0 0 / 55%);

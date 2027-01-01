@@ -265,18 +265,18 @@ body[data-page='map'] {
     background: var(--track);
   }
 
-  .route.city::before {
+  .route.waypoint::before {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--city);
+    background: var(--waypoint);
   }
 
   /**
    * An entry added for an event is drawn in --event on the map, whichever of the two kinds it is, so its marker
    * follows: the shape still says line or dot, and the colour says where it came from. Keyed off the event line the row
-   * already carries rather than a second class saying the same thing, and placed after `.route.city` because the two
-   * selectors have equal specificity and a waypoint's row matches both.
+   * already carries rather than a second class saying the same thing, and placed after `.route.waypoint` because the
+   * two selectors have equal specificity and a waypoint's row matches both.
    */
 
   .route:has(.eventline)::before {

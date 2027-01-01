@@ -54,12 +54,12 @@ import { goStraight } from '../still-map.js';
 type RouteEntry = Route & { id: string; line: L.Polyline; mark: L.CircleMarker; reach: number; distance: number };
 
 /** A waypoint once the page has it. No distance: the dot is the entry, so selecting it restyles the one layer. */
-type CityEntry = Waypoint & { id: string; marker: L.CircleMarker };
+type WaypointEntry = Waypoint & { id: string; marker: L.CircleMarker };
 
 /** Everything read off the files. */
 interface Loaded {
   routes: readonly RouteEntry[];
-  cities: readonly CityEntry[];
+  waypoints: readonly WaypointEntry[];
 }
 
 /** One file that could not be read, and why. */
@@ -127,7 +127,8 @@ function dotStyle(radius: number, fillColor: string, faded: boolean): L.CircleMa
   return { radius, color: '#fff', weight: 2, opacity, fillColor, fillOpacity: opacity };
 }
 
-const cityStyle = (place: Waypoint, faded = false) => dotStyle(5, place.event ? 'var(--event)' : 'var(--city)', faded);
+const waypointStyle = (place: Waypoint, faded = false) =>
+  dotStyle(5, place.event ? 'var(--event)' : 'var(--waypoint)', faded);
 
 /** A route mark, in its line's colour and smaller than a waypoint's dot, as most routes start beside one. */
 const markStyle = (route: Route, faded = false) => dotStyle(4, routeColour(route), faded);
@@ -706,7 +707,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
       }
 
       const routes: RouteEntry[] = [];
-      const cities: CityEntry[] = [];
+      const waypoints: WaypointEntry[] = [];
       const missing: string[] = [];
       const bad: Failure[] = [];
 
@@ -759,8 +760,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
         }
 
         for (const place of gpx.waypoints) {
-          const marker = makeDot(place.coords, cityStyle(place), place.name);
-          const entry: CityEntry = { ...place, id: `w${cities.length}`, marker };
+          const marker = makeDot(place.coords, waypointStyle(place), place.name);
+          const entry: WaypointEntry = { ...place, id: `w${waypoints.length}`, marker };
 
           marker.bindPopup(() =>
             buildPopup(place.name, `${place.country} · ${place.coordStr}`, 'Copy coordinates', place.coordStr, (ok) =>
@@ -768,7 +769,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
             ),
           );
           marker.on('click', ({ latlng }) => press(entry, 'waypoints', marker, latlng));
-          cities.push(entry);
+          waypoints.push(entry);
         }
       }
 
@@ -778,7 +779,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         return;
       }
 
-      const read: Loaded = { routes, cities };
+      const read: Loaded = { routes, waypoints };
 
       // Only now, so that the button that asked again keeps the focus until it has worked.
       keepFocus('#sidebar input');
@@ -810,7 +811,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * Whether an entry is on the map. One selected is even while it is hidden, so a link to it has something to land on
    * and whatever is selected can always be seen.
    */
-  const isDrawn = (kind: Kind, entry: RouteEntry | CityEntry) =>
+  const isDrawn = (kind: Kind, entry: RouteEntry | WaypointEntry) =>
     showHidden || chosen.has(entry.id) || !isHidden(kind, entry);
 
   /**
@@ -835,7 +836,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     // Ahead of the dots at a selected route's ends, as the last layer added is drawn over the rest.
     for (const [layer, isShown] of [
       ...loaded.routes.map((route) => [route.line, isDrawn('routes', route)] as const),
-      ...loaded.cities.map((city) => [city.marker, isDrawn('waypoints', city)] as const),
+      ...loaded.waypoints.map((waypoint) => [waypoint.marker, isDrawn('waypoints', waypoint)] as const),
     ]) {
       if (isShown) {
         layer.addTo(map);
@@ -884,14 +885,14 @@ export default function MapPage({ query: fragment }: { query: string }) {
       markers.current.set(route.id, [dot(a, 'var(--start)', 'Start'), dot(b, 'var(--end)', 'End')]);
     }
 
-    for (const city of loaded.cities) {
-      if (!chosen.has(city.id)) {
-        city.marker.setStyle(cityStyle(city, isHidden('waypoints', city)));
+    for (const waypoint of loaded.waypoints) {
+      if (!chosen.has(waypoint.id)) {
+        waypoint.marker.setStyle(waypointStyle(waypoint, isHidden('waypoints', waypoint)));
         continue;
       }
 
-      city.marker.setStyle({ ...cityStyle(city), radius: 8, fillColor: 'var(--accent)' });
-      city.marker.bringToFront();
+      waypoint.marker.setStyle({ ...waypointStyle(waypoint), radius: 8, fillColor: 'var(--accent)' });
+      waypoint.marker.bringToFront();
     }
 
     /**
@@ -972,8 +973,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * or where every entry is hidden, which the list does.
    */
   function fitAll(map: L.Map) {
-    const { routes = [], cities = [] } = loadedRef.current ?? {};
-    const layers = [...routes.map(({ line }) => line), ...cities.map(({ marker }) => marker)];
+    const { routes = [], waypoints = [] } = loadedRef.current ?? {};
+    const layers = [...routes.map(({ line }) => line), ...waypoints.map(({ marker }) => marker)];
     const bounds = L.featureGroup(layers.filter((layer) => map.hasLayer(layer))).getBounds();
 
     if (bounds.isValid()) {
@@ -1014,12 +1015,12 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return;
     }
 
-    const city = held?.cities.find((candidate) => candidate.id === id);
+    const waypoint = held?.waypoints.find((candidate) => candidate.id === id);
 
-    if (city) {
+    if (waypoint) {
       const zoom = Math.max(map.getZoom(), 12);
 
-      show(map, city.marker, (size, popup) => placeView(flat(map, city.coords), zoom, size, popup));
+      show(map, waypoint.marker, (size, popup) => placeView(flat(map, waypoint.coords), zoom, size, popup));
     }
   }
 
@@ -1038,7 +1039,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * Select an entry pressed on the map itself, whose popup Leaflet has opened where it was pressed. The map takes no
    * notice of what is typed, so one the filter leaves out empties it, to have its row in the list.
    */
-  function press(entry: RouteEntry | CityEntry, kind: Kind, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
+  function press(entry: RouteEntry | WaypointEntry, kind: Kind, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
     const ids = [entry.id];
 
     // The page's query rather than `filter`, which is still as it was when the layers were drawn.
@@ -1088,7 +1089,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
   /** The continent and country group keys an entry's row sits under, so selecting it can open both. */
   function groupKeys(id: string): readonly string[] {
     const held = loadedRef.current;
-    const country = [...(held?.routes ?? []), ...(held?.cities ?? [])].find((entry) => entry.id === id)?.country;
+    const country = [...(held?.routes ?? []), ...(held?.waypoints ?? [])].find((entry) => entry.id === id)?.country;
 
     if (country === undefined) {
       return [];
@@ -1119,7 +1120,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
 
     if ('kind' in asked) {
-      const held = asked.kind === 'routes' ? against.routes : against.cities;
+      const held = asked.kind === 'routes' ? against.routes : against.waypoints;
       const entry = held.find(({ fullName }) => fullName === asked.fullName);
 
       pending.current = null;
@@ -1137,7 +1138,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     const id = eventFor(asked.event)?.eventID ?? asked.event;
     const routes = against.routes.filter((route) => route.event === id);
-    const places = against.cities.filter((city) => city.event === id);
+    const places = against.waypoints.filter((waypoint) => waypoint.event === id);
     const none = routes.length === 0 && places.length === 0;
 
     // An ID from before a rename finds nothing until the events have loaded.
@@ -1158,7 +1159,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return false;
     }
 
-    const ids = [...routes.map((route) => route.id), ...places.map((city) => city.id)];
+    const ids = [...routes.map((route) => route.id), ...places.map((waypoint) => waypoint.id)];
 
     // A lone entry is selected exactly as clicking its row would, tight fit and popup included. Only a set needs what
     // follows, where no one of them can own the view or be the one the popup names.
@@ -1170,7 +1171,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     select(ids, { pan: false });
 
-    const layers = [...routes.map((route) => route.line), ...places.map((city) => city.marker)];
+    const layers = [...routes.map((route) => route.line), ...places.map((waypoint) => waypoint.marker)];
 
     moveTo(ids, (map) => map.fitBounds(L.featureGroup(layers).getBounds(), { padding: [24, 24], maxZoom: 16 }));
 
@@ -1228,21 +1229,21 @@ export default function MapPage({ query: fragment }: { query: string }) {
       gpx: route.gpx,
       coordStr: null,
     })),
-    ...(loaded?.cities ?? []).map((city) => ({
-      id: city.id,
+    ...(loaded?.waypoints ?? []).map((waypoint) => ({
+      id: waypoint.id,
       kind: 'waypoints' as const,
-      name: city.name,
-      title: city.name,
-      fullName: city.fullName,
-      country: city.country,
+      name: waypoint.name,
+      title: waypoint.name,
+      fullName: waypoint.fullName,
+      country: waypoint.country,
       dist: 0,
-      event: city.event,
-      hidden: isHidden('waypoints', city),
-      dismissed: isDismissed(city),
-      drawn: isDrawn('waypoints', city),
-      hit: matchesFilter(city, term, eventShown(city)),
+      event: waypoint.event,
+      hidden: isHidden('waypoints', waypoint),
+      dismissed: isDismissed(waypoint),
+      drawn: isDrawn('waypoints', waypoint),
+      hit: matchesFilter(waypoint, term, eventShown(waypoint)),
       gpx: null,
-      coordStr: city.coordStr,
+      coordStr: waypoint.coordStr,
     })),
   ];
 
@@ -1468,7 +1469,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                             const place = row.coordStr !== null;
 
                             if (place) {
-                              routeClasses.push('city');
+                              routeClasses.push('waypoint');
                             }
 
                             if (!isListed(row)) {
