@@ -649,13 +649,18 @@ export async function run(
 
       const out = outOf(battle, data, party, cap);
       battle.matchup = out.facing;
+
+      if (out.slot !== undefined && battle.steady.health.own !== null && !battle.bench.switching) {
+        battle.ourHp.set(out.slot, battle.steady.health.own);
+      }
+
       const ready = frameKind === 'charged' ? reads.readyButtons(frame) : [];
       const fighting = countEnergy(battle, frameKind, bars, out, data, frame, ready, clock);
       const choice = choose(
         battle,
         data,
         menus.meta,
-        { mode, frameKind, out, ready, cap, fighting, frames },
+        { mode, frameKind, party, out, ready, cap, fighting, frames },
         clock,
         log,
       );

@@ -493,6 +493,31 @@ test.each<[string, string[], number, Shielding]>([
 });
 
 /**
+ * Palkia's shields against Drill Peck as above, with one on the bench that needs them. At 90% none would be taken
+ * anyway; at 40% a shadow's Drill Peck, ~41%, would faint it.
+ */
+test.each<[string, number, number, boolean, string | undefined]>([
+  ['a shield it would take at 50% is kept', 0.5, 2, false, 'Drill Peck'],
+  ['one it would keep at 90% anyway is not asked about', 0.9, 2, false, undefined],
+  ['one it might faint without at 40% is not', 0.4, 2, true, undefined],
+  ['none is, with none left', 0.5, 0, false, undefined],
+])('for the bench, %s', (_, hp, shields, shield, asked) => {
+  const weighed: string[] = [];
+  const verdict = wouldFaint(DATA, PALKIA, ZAPDOS, hp, null, { meta: DRILL_PECK, affordable: 41 });
+  const shielding = wouldShield(DATA, verdict, hp, shields, THUNDER_SHOCK, ({ name }) => {
+    weighed.push(name);
+
+    return 'Kyogre beats Zapdos with it and not without';
+  });
+
+  expect(shielding.shield).toBe(shield);
+  expect(weighed).toEqual(asked === undefined ? [] : [asked]);
+  expect(shielding.why.endsWith('; kept for the bench: Kyogre beats Zapdos with it and not without')).toBe(
+    asked !== undefined,
+  );
+});
+
+/**
  * Drill Peck would faint Palkia at 3% and at 5% alike. Measured taking 2 points a hit, Thunder Shock faints it at 3%
  * too, within the bar's 2 points of wander, and the shield saves nothing; at 5% the shield buys a Thunder Shock more.
  * Unmeasured, the shield is taken as before.

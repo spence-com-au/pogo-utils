@@ -78,6 +78,9 @@ export class Battle {
   // on most frames.
   readonly steady = new Steady();
 
+  // Our HP as last decided on for each slot that has been out, which it keeps on the bench. One never out is at full.
+  readonly ourHp = new Map<number, number>();
+
   // The opponent's energy, counted off the hits on our bar, and the matchup as last read and how many frames the shield
   // prompt has shown for: a prompt gone is their charged move thrown, once it held as long as `Player` waits to answer
   // one, a prompt sliding past matching for a frame or two on its own. With none of our shields left a throw puts up no
