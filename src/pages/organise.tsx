@@ -5,6 +5,7 @@
  * species to see the changes for those alone.
  */
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import type { GameData } from '../core/game-master.mts';
@@ -13,6 +14,7 @@ import { copyWhenReady } from '../dom.js';
 import { said } from '../errors.js';
 import { keepFocus } from '../focus.js';
 import { POKEMON_ICONS } from '../generated.js';
+import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { useInventory } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
 import { dayOf } from '../notices.js';
@@ -39,7 +41,7 @@ import {
   type Tickable,
 } from '../organise/saved.js';
 import { searchesFor, stillFind, type Found, type Searches } from '../organise/searches.js';
-import { RULE_IDS, type FavouriteRuleId, type RuleId, type Settings } from '../organise/settings.js';
+import { RULE_IDS, RULES, type FavouriteRuleId, type Kind, type RuleId, type Settings } from '../organise/settings.js';
 import { tradeValueOf } from '../organise/trade-values.js';
 import { copyHint } from '../platform.js';
 import type { Icons } from '../pokedex/icons.js';
@@ -76,14 +78,24 @@ const RULE_NAMES: Record<RuleId, string> = {
   gigantamax: 'Gigantamax',
 };
 
+/** What a tag does for a Pokémon, as the settings name each kind of rule, in the order they list them. */
+const KIND_NAMES: Record<Kind, string> = {
+  keep: 'Tags that keep a Pokémon',
+  label: 'Tags that only say what it is',
+  trade: 'Tag for trades',
+};
+
 const VALUE_NAMES: Record<keyof Settings['quantities'], string> = {
   high: 'High value',
   medium: 'Medium value',
   low: 'Low value',
 };
 
-/** How many of a group's Pokémon are drawn until the reader asks for them all: a row of them on a wide window. */
+/** How many Pokémon are listed until the reader asks for them all: a row of them on a wide window. */
 const FEW = 3;
+
+/** How many pictures a folded group draws at most: what its line has room for on a wide window. */
+const LINE = 9;
 
 /** The order a group's Pokémon are listed in: the Pokédex's, the strongest first of each species. */
 const ORDER: readonly SortKey[] = (['number', 'cp'] as const).map((by) => ({ by, reversed: false }));
@@ -105,19 +117,53 @@ function wordsOf(row: Row): string {
 
 type Pictures = (row: Row) => string | null;
 
-/** Some Pokémon, a few of them until the rest are asked for. `says` goes ahead of what is said of each. */
-function Mons({ rows, pictures, says }: { rows: readonly Row[]; pictures: Pictures; says?: (row: Row) => string }) {
+/** A Pokémon's picture, or the room for it where there is none. */
+function Picture({ row, pictures }: { row: Row; pictures: Pictures }) {
+  const picture = pictures(row);
+
+  return picture === null ? <span class="unknown" /> : <Sprite src={picture} size={48} />;
+}
+
+/**
+ * Some Pokémon, folded until the rest are asked for: to the first few, or to a line of pictures where `line` is set,
+ * which is on the button that lists them. `says` goes ahead of what is said of each.
+ */
+function Mons({
+  rows,
+  pictures,
+  line = false,
+  says,
+}: {
+  rows: readonly Row[];
+  pictures: Pictures;
+  line?: boolean;
+  says?: (row: Row) => string;
+}) {
   const [all, setAll] = useState(false);
+  const folds = rows.length > FEW;
+  const listed = all || !folds ? rows : rows.slice(0, line ? 0 : FEW);
+
+  const more = folds && (
+    <button type="button" class={line ? 'more line' : 'more'} aria-expanded={all} onClick={() => setAll(!all)}>
+      {line && !all && (
+        <span class="pictures">
+          {rows.slice(0, LINE).map((row) => (
+            <Picture key={row.index} row={row} pictures={pictures} />
+          ))}
+        </span>
+      )}
+      <span>{all ? 'Show fewer' : `Show all ${rows.length.toLocaleString(LOCALE)}`}</span>
+    </button>
+  );
 
   return (
     <>
-      <ul class={all ? 'mons all' : 'mons'}>
-        {rows.slice(0, all ? undefined : FEW).map((row) => {
-          const picture = pictures(row);
-
-          return (
+      {line && more}
+      {listed.length > 0 && (
+        <ul class={all ? 'mons all' : 'mons'}>
+          {listed.map((row) => (
             <li key={row.index}>
-              {picture === null ? <span class="unknown" /> : <Sprite src={picture} size={48} />}
+              <Picture row={row} pictures={pictures} />
               <span class="about">
                 <span class="mon-name">{shownName(row)}</span>
                 <span>
@@ -126,14 +172,10 @@ function Mons({ rows, pictures, says }: { rows: readonly Row[]; pictures: Pictur
                 <span>{[says?.(row), wordsOf(row)].filter(Boolean).join(' · ')}</span>
               </span>
             </li>
-          );
-        })}
-      </ul>
-      {rows.length > FEW && (
-        <button type="button" class="more" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? 'Show fewer' : `Show all ${rows.length.toLocaleString(LOCALE)}`}
-        </button>
+          ))}
+        </ul>
       )}
+      {!line && more}
     </>
   );
 }
@@ -142,13 +184,15 @@ function Mons({ rows, pictures, says }: { rows: readonly Row[]; pictures: Pictur
 function SearchCopy({ found, already }: { found: Found; already: boolean | undefined }) {
   const { label, refused, ref, copy } = useCopy<HTMLTextAreaElement>(found.query, already);
   const [ever, setEver] = useState(already === true);
-  const name = found.name === null ? 'Copy search' : `Copy ${found.name} (${found.rows.length.toLocaleString(LOCALE)})`;
+
+  // One of several stays marked once it is copied, as the reader goes to the game and back for each.
+  const marked = ever && found.name !== null;
 
   return (
     <li>
       <button
         type="button"
-        class="copy"
+        class={marked ? 'copy used' : 'copy'}
         aria-live="polite"
         onClick={async () => {
           if (await copy()) {
@@ -156,8 +200,17 @@ function SearchCopy({ found, already }: { found: Found; already: boolean | undef
           }
         }}
       >
-        {label === 'Copy' ? name : label}
-        {ever && label === 'Copy' && found.name !== null && ' ✓'}
+        {icon(marked || label === 'Copied' ? DONE_ICON : COPY_ICON)}
+        {label !== 'Copy' ? (
+          label
+        ) : found.name === null ? (
+          'Copy search'
+        ) : (
+          <span>
+            <span class="sr">Copy </span>
+            {found.name} ({found.rows.length.toLocaleString(LOCALE)}){marked && <span class="sr">, copied</span>}
+          </span>
+        )}
       </button>
       {refused && (
         <label class="by-hand">
@@ -241,6 +294,7 @@ function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } 
         {searches === null ? (
           <li>
             <button type="button" class="copy" aria-disabled={busy} onClick={find}>
+              {icon(COPY_ICON)}
               Copy search
             </button>
           </li>
@@ -279,50 +333,72 @@ interface Context {
   others: readonly Group[];
 }
 
+/** What ticks a group off. */
+const boxOf = ({ key, rows }: Group): Tickable => ({ key, items: rows.map(({ index }) => index) });
+
+const isDone = (ticked: Done['ticked'], box: Tickable) => countTicked(ticked, box) === box.items.length;
+
 /**
- * The heading of a group with the box that ticks it off, which `count` follows. The box is neither on nor off where
- * only some of its items are, as after ticking a group off for one species and picking another as well.
+ * Something to do in the game: the box that ticks it off, its name, how many Pokémon it is for, and what to do it with,
+ * which is folded away once it is ticked. The box is neither on nor off where only some of its items are, as after
+ * ticking a group off for one species and picking another as well. `tag` is set where the name is a tag's.
  */
-function Tick({
+function Step({
   box,
   title,
+  tag = false,
   count,
   ticked,
   onTick,
-}: { box: Tickable; title: string; count?: string } & Pick<Context, 'ticked' | 'onTick'>) {
-  const done = countTicked(ticked, box);
+  children,
+}: {
+  box: Tickable;
+  title: string;
+  tag?: boolean;
+  count?: string;
+  children: ComponentChildren;
+} & Pick<Context, 'ticked' | 'onTick'>) {
+  const done = isDone(ticked, box);
 
   return (
-    <h3>
-      <label class="tick">
-        <input
-          type="checkbox"
-          checked={done === box.items.length}
-          indeterminate={done > 0 && done < box.items.length}
-          onChange={(event) => onTick(box, event.currentTarget.checked)}
-        />
-        <span class="what">{title}</span>
-        {count !== undefined && <span class="count">{count}</span>}
-      </label>
-    </h3>
+    <li class={done ? 'step done' : 'step'}>
+      <h3>
+        <label class="tick">
+          <input
+            type="checkbox"
+            checked={done}
+            indeterminate={!done && countTicked(ticked, box) > 0}
+            onChange={(event) => onTick(box, event.currentTarget.checked)}
+          />
+          <span class="names">
+            <span class={tag ? 'what tag' : 'what'}>{title}</span>
+            {count !== undefined && <span class="count">{count}</span>}
+          </span>
+        </label>
+      </h3>
+      <div class="todo" hidden={done}>
+        {children}
+      </div>
+    </li>
   );
 }
 
-/** A group to do: its box, the button for a search that finds it and its Pokémon, folded away once it is ticked. */
-function GroupCard({ group, ...context }: { group: Group } & Context) {
-  const box = { key: group.key, items: group.rows.map(({ index }) => index) };
-  const done = countTicked(context.ticked, box) === box.items.length;
+/** A group to do, with the button for a search that finds it and its Pokémon. */
+function GroupStep({ group, ...context }: { group: Group } & Context) {
   const ordered = useMemo(() => sorted(group.rows, ORDER), [group.rows]);
 
   return (
-    <div class={done ? 'panel done' : 'panel'}>
-      <Tick box={box} title={group.title} count={counted(group.rows.length)} {...context} />
-      <div class="todo" hidden={done}>
-        {group.help !== undefined && <p class="help">{group.help}</p>}
-        <GroupSearch group={group} {...context} />
-        <Mons rows={ordered} pictures={context.pictures} />
-      </div>
-    </div>
+    <Step
+      box={boxOf(group)}
+      title={group.title}
+      tag={group.change?.tag !== undefined}
+      count={counted(group.rows.length)}
+      {...context}
+    >
+      {group.help !== undefined && <p class="help">{group.help}</p>}
+      <GroupSearch group={group} {...context} />
+      <Mons line rows={ordered} pictures={context.pictures} />
+    </Step>
   );
 }
 
@@ -380,10 +456,14 @@ function Changes({
     onTick: (box, on) => onTicked(withTick(ticked, box, on)),
   };
 
-  // A card is drawn afresh for other species, which stops a search it was finding for the ones before.
-  const cardKey = ({ key }: Group) => [key, ...species].join('\n');
+  // A group is drawn afresh for other species, which stops a search it was finding for the ones before.
+  const stepKey = ({ key }: Group) => [key, ...species].join('\n');
 
   const create: Tickable = { key: 'create', items: plan.create };
+  const boxes = [create, ...sections.flatMap(({ groups }) => groups.map(boxOf))].filter(
+    ({ items }) => items.length > 0,
+  );
+  const done = boxes.filter((box) => isDone(ticked, box)).length;
 
   const from = new Map(plan.tooNew.map(({ row, from: day }) => [row, day]));
   const waiting = useMemo(
@@ -393,22 +473,50 @@ function Changes({
 
   return (
     <>
-      <p class="summary" aria-live="polite" aria-atomic="true">
-        {species.length > 0 && `${shown.toLocaleString(LOCALE)} of `}
-        {counted(rows.length)}
-        {asOf(exportedOn)}
-        {madeUp ? ', from the demo' : ''}.{' '}
-        {plan.create.length + sections.length === 0
-          ? 'Nothing to change.'
-          : 'Make these changes in the game, then tick them off here.'}
-      </p>
+      <div class="panel overview">
+        <p class="summary" aria-live="polite" aria-atomic="true">
+          {species.length > 0 && `${shown.toLocaleString(LOCALE)} of `}
+          {counted(rows.length)}
+          {asOf(exportedOn)}
+          {madeUp && ', from the demo'}
+          {boxes.length === 0 && '. Nothing to change.'}
+        </p>
+        {boxes.length > 0 && (
+          <>
+            <p class="tally">
+              {done} of {boxes.length} done
+            </p>
+            <progress max={boxes.length} value={done} aria-label="Changes done" />
+            <p class="help">
+              {done === boxes.length
+                ? 'All done. Open a new export with 📱 in the top bar to check that nothing is left.'
+                : 'Copy a search, paste it into the search box in the game and change every Pokémon it finds. Then tick it off here.'}
+            </p>
+          </>
+        )}
+      </div>
 
       {plan.create.length > 0 && (
         <section aria-labelledby="createLabel">
           <h2 id="createLabel">Create tags</h2>
-          <div class={countTicked(ticked, create) === create.items.length ? 'panel done' : 'panel'}>
-            <Tick box={create} title={plan.create.join(', ')} {...context} />
-          </div>
+          <p class="help">
+            You don't have these tags yet. To use one of your own instead, change its name in Settings.
+          </p>
+          <ul class="panel steps">
+            <Step
+              box={create}
+              title={`${plan.create.length} new ${plan.create.length === 1 ? 'tag' : 'tags'}`}
+              {...context}
+            >
+              <ul class="tags">
+                {plan.create.map((tag) => (
+                  <li key={tag} class="tag">
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            </Step>
+          </ul>
         </section>
       )}
 
@@ -416,9 +524,11 @@ function Changes({
         <section key={title} aria-labelledby={`section${at}`}>
           <h2 id={`section${at}`}>{title}</h2>
           {help !== undefined && <p class="help">{help}</p>}
-          {groups.map((group) => (
-            <GroupCard key={cardKey(group)} group={group} {...context} />
-          ))}
+          <ul class="panel steps">
+            {groups.map((group) => (
+              <GroupStep key={stepKey(group)} group={group} {...context} />
+            ))}
+          </ul>
         </section>
       ))}
 
@@ -437,7 +547,7 @@ function Changes({
       )}
 
       {transfer.rows.length > 0 && (
-        <section aria-labelledby="transferLabel">
+        <section class="panel" aria-labelledby="transferLabel">
           <h2 id="transferLabel">
             <button
               type="button"
@@ -450,11 +560,17 @@ function Changes({
             </button>
           </h2>
           <div id="transferBody" class="folds" hidden={folded}>
-            <p class="help">
+            <p class="caution">
               Check each one before you transfer it. This is everything the settings give no reason to keep, so it can
               hold the only one you have of a form, Lucky Pokémon and ones with a legacy move.
             </p>
-            <GroupCard key={cardKey(transfer)} group={{ ...transfer, title: 'Checked and transferred' }} {...context} />
+            <ul class="steps">
+              <GroupStep
+                key={stepKey(transfer)}
+                group={{ ...transfer, title: 'Checked and transferred' }}
+                {...context}
+              />
+            </ul>
           </div>
         </section>
       )}
@@ -466,7 +582,7 @@ function Changes({
   );
 }
 
-/** The settings, folded away after the first visit. A box is read once the reader leaves it, not at each letter. */
+/** The settings, folded away until the reader opens them. A box is read as the reader leaves it, not at each letter. */
 function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (settings: Settings) => void }) {
   const { tagNames } = useInventory();
   const [folded, setFolded] = useState(loadFolded);
@@ -483,6 +599,9 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
           Settings
         </button>
       </h2>
+      <p class="help" hidden={!folded}>
+        Choose your tags, what to favourite and how many to keep for trade.
+      </p>
       <div id="settingsBody" class="folds" hidden={folded}>
         <p class="help">
           Only these tags are added and removed. Clear a tag to turn it off. A Pokémon with any other tag of yours is
@@ -493,69 +612,76 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
             <option key={tag} value={tag} />
           ))}
         </datalist>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Pokémon</th>
-              <th scope="col">Tag</th>
-              <th scope="col">Favourite</th>
-            </tr>
-          </thead>
-          <tbody>
-            {RULE_IDS.map((rule) => (
-              <tr key={rule}>
-                <th scope="row">{RULE_NAMES[rule]}</th>
-                <td>
-                  <input
-                    type="text"
-                    list="ownTags"
-                    placeholder="Off"
-                    aria-label={`Tag for ${RULE_NAMES[rule]}`}
-                    value={settings.tags[rule]}
-                    onChange={({ currentTarget: { value } }) =>
-                      onChange({ ...settings, tags: { ...settings.tags, [rule]: value.trim() } })
-                    }
-                  />
-                </td>
-                <td>
-                  {rule in settings.favourites && (
-                    <input
-                      type="checkbox"
-                      aria-label={`Favourite for ${RULE_NAMES[rule]}`}
-                      checked={settings.favourites[rule as FavouriteRuleId]}
-                      onChange={({ currentTarget: { checked } }) =>
-                        onChange({ ...settings, favourites: { ...settings.favourites, [rule]: checked } })
-                      }
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <fieldset>
-          <legend>How many of each to keep for trade</legend>
-          {(Object.keys(VALUE_NAMES) as (keyof Settings['quantities'])[]).map((value) => (
-            <label key={value}>
-              {VALUE_NAMES[value]}
-              <input
-                type="number"
-                min={0}
-                value={settings.quantities[value]}
-                onChange={({ currentTarget }) => {
-                  if (currentTarget.value !== '' && isQuantity(currentTarget.valueAsNumber)) {
-                    onChange({
-                      ...settings,
-                      quantities: { ...settings.quantities, [value]: currentTarget.valueAsNumber },
-                    });
-                  } else {
-                    currentTarget.value = String(settings.quantities[value]);
-                  }
-                }}
-              />
-            </label>
+        <div class="rules">
+          {(Object.keys(KIND_NAMES) as Kind[]).map((kind) => (
+            <table key={kind}>
+              <caption>{KIND_NAMES[kind]}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pokémon</th>
+                  <th scope="col">Tag</th>
+                  {kind === 'keep' && <th scope="col">Favourite</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {RULE_IDS.filter((rule) => RULES[rule].kind === kind).map((rule) => (
+                  <tr key={rule}>
+                    <th scope="row">{RULE_NAMES[rule]}</th>
+                    <td>
+                      <input
+                        type="text"
+                        list="ownTags"
+                        placeholder="Off"
+                        aria-label={`Tag for ${RULE_NAMES[rule]}`}
+                        value={settings.tags[rule]}
+                        onChange={({ currentTarget: { value } }) =>
+                          onChange({ ...settings, tags: { ...settings.tags, [rule]: value.trim() } })
+                        }
+                      />
+                    </td>
+                    {kind === 'keep' && (
+                      <td>
+                        {rule in settings.favourites && (
+                          <input
+                            type="checkbox"
+                            aria-label={`Favourite for ${RULE_NAMES[rule]}`}
+                            checked={settings.favourites[rule as FavouriteRuleId]}
+                            onChange={({ currentTarget: { checked } }) =>
+                              onChange({ ...settings, favourites: { ...settings.favourites, [rule]: checked } })
+                            }
+                          />
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ))}
-        </fieldset>
+          <fieldset>
+            <legend>How many of each to keep for trade</legend>
+            {(Object.keys(VALUE_NAMES) as (keyof Settings['quantities'])[]).map((value) => (
+              <label key={value}>
+                {VALUE_NAMES[value]}
+                <input
+                  type="number"
+                  min={0}
+                  value={settings.quantities[value]}
+                  onChange={({ currentTarget }) => {
+                    if (currentTarget.value !== '' && isQuantity(currentTarget.valueAsNumber)) {
+                      onChange({
+                        ...settings,
+                        quantities: { ...settings.quantities, [value]: currentTarget.valueAsNumber },
+                      });
+                    } else {
+                      currentTarget.value = String(settings.quantities[value]);
+                    }
+                  }}
+                />
+              </label>
+            ))}
+          </fieldset>
+        </div>
       </div>
     </section>
   );

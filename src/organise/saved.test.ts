@@ -63,13 +63,14 @@ test('a setting that storage has none of, or one of the wrong kind for, is its d
   }
 });
 
-test('the settings are open on the first visit and folded from the second, or as the reader left them', () => {
-  expect(loadFolded()).toBe(false);
+test('the settings are folded until the reader opens them, and then as the reader left them', () => {
   expect(loadFolded()).toBe(true);
 
   storeFolded(false);
   expect(loadFolded()).toBe(false);
-  expect(loadFolded()).toBe(false);
+
+  storeFolded(true);
+  expect(loadFolded()).toBe(true);
 });
 
 test('what is ticked off is kept with the export it is of', () => {
