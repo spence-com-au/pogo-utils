@@ -999,15 +999,15 @@ const DROPPED = 'own: Zeraora not sent in: taken as dropped, no switch of ours i
 
 /**
  * Latias switched in against Golem as above, Entei comes in for `entei` milliseconds, Latias's Psychic read against it,
- * and then Glaceon, its moves super effective against Latias: Zeraora, whose Dynamic Punch is against Glaceon, is
- * tapped once it has flown in. Glaceon's frame names no species of ours, only CP 2458, so the next read judges the tap
- * by that CP, unchanged. Within `TIMER_MS` of Latias's switch, that is the timer refusing the tap. After it, the tap
- * was dropped, and is tapped once more; dropped again, it is left.
+ * and then Glaceon, its moves super effective against Latias: Zeraora, whose Dynamic Punch is against Glaceon, counters
+ * it. Within `TIMER_MS` of Latias's switch nothing is tapped. After it, Zeraora is, once Glaceon has flown in.
+ * Glaceon's frame names no species of ours, only CP 2458, so the next read judges the tap by that CP, unchanged: the
+ * tap was dropped, and is tapped once more; dropped again, it is left.
  */
 test.each([
-  ['running', 10_000, [ZERAORA, 'own: Zeraora not sent in: the switch timer is running']],
+  ['running', 10_000, []],
   ['run out', 50_000, [ZERAORA, DROPPED, ZERAORA, DROPPED]],
-])('tells a switch refused with our switch timer %s', async (_, entei, told) => {
+])('answers a switch with a counter only after our own switch timer, here %s', async (_, entei, told) => {
   const bench: Point = [0.903, 0.608];
   const { phone, clock } = scripted(
     {

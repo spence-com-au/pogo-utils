@@ -56,18 +56,16 @@ const UNTOLD_READS = 3;
 const FLY_IN_MS = 2_000;
 
 /**
- * How long after a switch of ours another to bank energy is not tried, and a tap refused is taken as the switch timer's
- * rather than dropped, in milliseconds: our switch timer, which is not read off the screen, and a tap it refuses costs
- * the turn it is made in. The game master's `quickSwapCooldownDurationSeconds` is 45. Live, the bench's cards were
- * still half dark with it 40s after a switch, so it may stand still through charged moves; a timer running longer has
- * its refusal taken as a dropped tap, tried once more at the cost of a turn, after which `REFUSED_MS` more go by.
+ * How long after a switch of ours another is not tried, in milliseconds: our switch timer, which is not read off the
+ * screen, and a tap it refuses costs the 2s until the HUD is next read, no lit button being thrown meanwhile. The game
+ * master's `quickSwapCooldownDurationSeconds` is 45, and of 139 switches tapped over the recorded runs none went in
+ * less than 46s after the one before. Live, the bench's cards were still half dark with it 40s after a switch, so it
+ * may stand still through charged moves; a timer running longer has its refusal taken as a dropped tap, tried once more
+ * at the cost of a turn, after which `REFUSED_MS` more go by.
  */
 const TIMER_MS = 45_000;
 
-/**
- * How long after the switch timer refused a switch of ours, or a second tap was dropped against the same newcomer,
- * another to bank energy is not tried, in milliseconds.
- */
+/** How long after a second tap was dropped against the same newcomer another is not tried, in milliseconds. */
 const REFUSED_MS = 10_000;
 
 /** Energy of ours on the bench: the charged moves lit as it left the field, and the Pokémon as then read. */
@@ -182,9 +180,9 @@ export class Bench {
   // The energy each of ours left the field with by a switch, as the charged moves lit as it went, and the Pokémon as it
   // was then read, which a finish is judged by: it keeps the energy on the bench, and throws as it comes back in. The
   // slot sent in to draw a shield with its own, which is not switched away again to draw another. And how soon another
-  // switch to bank energy may be tried, by our switch timer and its refusals, and when a switch of ours last went
-  // through, which alone starts the timer: a tap refused more than `TIMER_MS` after one, or with none, is taken as
-  // dropped.
+  // switch to bank energy may be tried, by our switch timer and the taps dropped, and when a switch of ours last went
+  // through, which alone starts the timer: a counter waits for the timer and not for the taps dropped, its newcomer
+  // being another.
   readonly #banked = new Map<number, Bank>();
   #stripping: number | undefined;
   #calmAt = -Infinity;
@@ -325,19 +323,18 @@ export class Bench {
       this.#banked.set(switching.slot, switching.bank);
     }
 
-    // Refused by the timer, the next switch to bank energy waits `REFUSED_MS`, as it does after a second tap dropped
-    // against the same newcomer, something besides its flying in being in the way. The first dropped, the switch is
-    // decided again as though never tapped, an opponent switched in answered afresh.
-    const timer = switching.at - this.#swappedAt < TIMER_MS;
-    const retry = !timer && !this.#dropped;
+    // No switch is tapped inside our switch timer, so the tap was dropped. The first dropped, the switch is decided
+    // again as though never tapped, an opponent switched in answered afresh. After a second against the same newcomer,
+    // something besides its flying in being in the way, the next switch to bank energy waits `REFUSED_MS`.
+    const retry = !this.#dropped;
 
-    this.#dropped ||= !timer;
+    this.#dropped = true;
     this.#calmAt = retry ? switching.calm : now + REFUSED_MS;
     this.#answer ||= retry && this.#switchedIn;
     this.#log(
       `${switching.to} not sent in`,
       'own',
-      timer ? 'the switch timer is running' : `taken as dropped, no switch of ours in the last ${TIMER_MS / 1_000}s`,
+      `taken as dropped, no switch of ours in the last ${TIMER_MS / 1_000}s`,
     );
 
     return { kind: 'refused', from: switching.from, stages: switching.stages, moves: switching.moves };
@@ -441,7 +438,8 @@ export class Bench {
     // dropped, by a counter of ours where one is benched; and for as long as the newcomer stays out, its switch timer
     // spent, ours threatened by it banks a move lit by switching to one safe from it, whenever one lights. Neither
     // where a lit move would finish the newcomer, the bench tap going ahead of the throw, nor where ours is doomed,
-    // which is logged once per opponent.
+    // which is logged once per opponent. Nor is it answered at all where the tap, made once the newcomer has flown in,
+    // would come inside our switch timer.
     const stay = (chosen: Switch | undefined) => {
       if (chosen && doomed) {
         if (this.#stayedFor !== theirName) {
@@ -460,9 +458,13 @@ export class Bench {
     };
 
     if (this.#answer && slot !== undefined && fighting && !this.#switching) {
+      const timed = Math.max(now, this.#landing) - this.#swappedAt < TIMER_MS;
+
       this.#answer = false;
       this.#chosen =
-        finish || slot === this.#stripping ? undefined : stay(counterOf(data, party, slot, us, fainted, them, meta));
+        finish || timed || slot === this.#stripping
+          ? undefined
+          : stay(counterOf(data, party, slot, us, fainted, them, meta));
     }
 
     if (
