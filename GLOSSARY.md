@@ -10,6 +10,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 ## Shared
 
 - **Demo phone:** A pretend phone that answers with a made-up export and a recorded battle.
+- **Drive copy:** The one site backup kept in the reader's Google Drive, in a folder only this site can open. Each save
+  replaces it.
 - **Export:** PGSharp's whole-account dump, `PGSStats.json`, read off the phone or opened as a file. Everything local
   search and the Pokédex know about the reader's Pokémon comes from it. Not the site backup, though its code also calls
   that an export.

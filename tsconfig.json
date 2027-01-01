@@ -43,9 +43,10 @@
     // `@types/leaflet` and `@types/tz-lookup` are unaffected, being found through their packages rather than as
     // globals.
     //
-    // WebUSB is the one exception, being a browser API `lib.dom` does not carry: the pages drive a phone over
-    // it, and Tango's declarations name `USBDevice` and the rest as the globals `@types/w3c-web-usb` declares.
-    "types": ["w3c-web-usb"],
+    // WebUSB is one exception, being a browser API `lib.dom` does not carry: the pages drive a phone over it, and
+    // Tango's declarations name `USBDevice` and the rest as the globals `@types/w3c-web-usb` declares. Google's sign-in
+    // is the other, a script `src/drive.ts` loads from Google, which leaves what it does in a global `google`.
+    "types": ["google.accounts", "w3c-web-usb"],
 
     // tesseract.js ships one declaration file for its Node and browser builds alike, which names Node's `Buffer` among
     // the images it takes, and `scripts/tsconfig.json` meets the same file missing the DOM. Declaration files are

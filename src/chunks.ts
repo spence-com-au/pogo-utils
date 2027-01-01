@@ -74,7 +74,8 @@ const wouldAsk = () => !dispatchEvent(new Event('beforeunload', { cancelable: tr
 
 /**
  * Fetches what the document names past the cache, and answers which build it is of: the `ETag` Pages sends with
- * `main.js`, which each deploy changes, empty where a server sends none, or null where `main.js` does not arrive.
+ * `main.js`, which each deploy changes, empty where a server sends none, or null where `main.js` does not arrive. That
+ * is the page's one module script, where Google's for signing in, which `drive.ts` loads, is none.
  *
  * A plain reload revalidates only the document, and the entries it names are not named for their contents: Pages serves
  * them with `max-age=600`, so for ten minutes after this tab fetched them the reload would run the same `main.js`
@@ -82,7 +83,7 @@ const wouldAsk = () => !dispatchEvent(new Event('beforeunload', { cancelable: tr
  */
 async function latestBuild(): Promise<string | null> {
   const entries = [
-    ...[...document.querySelectorAll<HTMLScriptElement>('script[src]')].map((script) => script.src),
+    ...[...document.querySelectorAll<HTMLScriptElement>('script[type="module"][src]')].map((script) => script.src),
     ...[...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((link) => link.href),
   ];
 

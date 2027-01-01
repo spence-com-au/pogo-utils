@@ -5,7 +5,7 @@
  * starts, so the Pokédex is marked before a phone is connected; only Forget, or restoring a site backup, deletes it.
  * Letting the demo phone go drops the demo's made-up rows, which are kept nowhere, and brings back the kept copy. An
  * export the browser would not keep stands in for the kept copy until the page is closed. Never published — the export
- * is the account itself, so it stays in the browser.
+ * is the account itself, so it stays in the browser but for a site backup the reader makes.
  *
  * What reads an export is fetched only as one is read, so an update since the page loaded can have taken it away, and
  * the page then loads itself again, as `chunks.ts` says. An export opened from a file or a folder is carried over that

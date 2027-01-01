@@ -678,7 +678,7 @@ test('a phone is offered its Pokémon and the demo phone, and no phone to connec
     name: 'Your Pokémon',
     dot: false,
     panel: expect.stringMatching(
-      /^Your Pokémon *Choose the folder PGSharp saves PGSStats.json in\. ?The file stays in this browser and is sent nowhere\.Turn on the inventory export .*Choose folderTry the demo phone$/,
+      /^Your Pokémon *Choose the folder PGSharp saves PGSStats.json in\. ?The file stays in this browser unless you back it up\.Turn on the inventory export .*Choose folderTry the demo phone$/,
     ) as unknown,
   });
 });
@@ -704,7 +704,7 @@ test('how to get the export is said until there is one, or a read says what went
 });
 
 test('where the file goes is said before one is opened and after', () => {
-  const STAYS = 'The file stays in this browser and is sent nowhere.';
+  const STAYS = 'The file stays in this browser unless you back it up.';
 
   expect(yours().textContent).toContain(STAYS);
 

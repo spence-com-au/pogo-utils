@@ -63,6 +63,21 @@ written a key it reads, or may have while the browser had the page put away. The
 reads, beside PGSharp's export, each at a button of its own. [`src/site-files.ts`](src/site-files.ts) tells them apart
 by what is in them, so a button given the other says which button takes it.
 
+The same panel saves that backup to the reader's Google Drive and restores it from there, which is how it gets from one
+device to another. [`src/drive.ts`](src/drive.ts) keeps one copy, in the hidden folder Drive gives each app, and asks
+for the `drive.appdata` scope, which reaches nothing else in their Drive. Nothing saves or restores by itself: a site
+with no server gets an hour's access at a time from Google, and only a press may open the sign-in window that gives it.
+Google's script for that window is the one script the site runs from elsewhere, loaded as the panel opens.
+
+Google knows the site by the client ID in [`src/drive-client.ts`](src/drive-client.ts), and the two buttons are left out
+while that is empty. To make one, in the [Google Cloud console](https://console.cloud.google.com/):
+
+1. Create a project and enable the **Google Drive API** in it.
+2. Set up the OAuth consent screen for **External** users, with the scope
+   `https://www.googleapis.com/auth/drive.appdata`, and publish it, as only its listed test users can sign in before.
+3. Create an OAuth client ID of the type **Web application**, with `https://pogo-utils.com` and `http://localhost:8000`
+   as its authorised JavaScript origins. It needs no redirect URI, and the site has no use for its secret.
+
 Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
 them directly, so to run it locally build the site and serve `dist/` over HTTP (the files are loaded via `fetch`). The

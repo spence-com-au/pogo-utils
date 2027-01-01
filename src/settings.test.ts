@@ -1,6 +1,6 @@
 /**
- * The site backup as a reader has it in Settings: what Export saves and Import brings back, what the panel says came of
- * either, and what the rest of the page is told once an import has written over what it read.
+ * The site backup as a reader has it in Settings: what Export saves and Import brings back, the copy in Google Drive,
+ * what the panel says came of each, and what the rest of the page is told once one has written over what it read.
  */
 
 import { IDBFactory } from 'fake-indexeddb';
@@ -14,11 +14,21 @@ import { inventoryStore } from './inventory-store.js';
 import { onSavedElsewhere } from './saved-elsewhere.js';
 import { Settings } from './settings.js';
 import { drawn, press, send } from './testing/drawn.js';
+import { installFakeGoogle, type FakeGoogle } from './testing/google.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
-const mocks = vi.hoisted(() => ({ download: vi.fn<(text: string, name: string, type: string) => void>() }));
+const mocks = vi.hoisted(() => ({
+  download: vi.fn<(text: string, name: string, type: string) => void>(),
+  clientId: 'this-site',
+}));
 
 vi.mock('./dom.js', async (original) => ({ ...(await original<object>()), download: mocks.download }));
+
+vi.mock('./drive-client.js', () => ({
+  get CLIENT_ID() {
+    return mocks.clientId;
+  },
+}));
 
 // Nowhere else on the page to press, which would close the panel.
 vi.mock('./popover.js', async (original) => ({ ...(await original<object>()), useDismiss() {} }));
@@ -31,6 +41,7 @@ const KEPT = { export: { latest: 'kept' } };
 const BROUGHT = { export: { latest: 'brought' } };
 
 let storage: FakeStorage;
+let google: FakeGoogle;
 
 /** What goes by the reader's filters on the open page, told once they may have changed. */
 let changed: () => void;
@@ -49,8 +60,14 @@ beforeEach(() => {
   );
   vi.stubGlobal('indexedDB', new IDBFactory());
   storage = installFakeStorage();
+  google = installFakeGoogle();
+
+  // Each sign-in is over as it is given, so that none is left for the next test.
+  google.seconds = 0;
+
   eventStore.reloadPrefs();
   mocks.download.mockReset();
+  mocks.clientId = 'this-site';
   changed = vi.fn();
   onSavedElsewhere([FILTERS], changed);
 
@@ -99,16 +116,15 @@ function openSettings() {
     return { said: line?.textContent, failed: line?.getAttribute('class')?.includes('menu-failed') };
   };
 
-  /** The button to import, by what it reads and whether it is greyed out. */
-  const importing = () => {
-    const button = buttons().at(-1);
-
-    return { reads: button?.textContent, greyed: button?.getAttribute('aria-disabled') === 'true' };
-  };
+  /** What the buttons that save and restore read, and whether each is greyed out. */
+  const reads = () =>
+    buttons()
+      .slice(1)
+      .map((button) => `${button.textContent}${button.getAttribute('aria-disabled') === 'true' ? ' (greyed)' : ''}`);
 
   pressed('⚙️');
 
-  return { pressed, pick, says, importing };
+  return { pressed, pick, says, reads };
 }
 
 test('what Export saves Import brings back, and the page is told to read it again', async () => {
@@ -211,22 +227,24 @@ test('an import another tab holds up says what to close, and what came of it tho
 
   const opening = indexedDB.open('inventory');
   const elsewhere = await new Promise<IDBDatabase>((resolve) => (opening.onsuccess = () => resolve(opening.result)));
-  const { pressed, pick, says, importing } = openSettings();
+  const { pressed, pick, says, reads } = openSettings();
   const held = {
-    said: 'Another tab of this site is using its saved data. Close it and the import will finish.',
+    said: 'Another tab of this site is using its saved data. Close it and this will finish.',
     failed: false,
   };
 
-  expect(importing()).toEqual({ reads: 'Import', greyed: false });
+  expect(reads()).toEqual(['Export', 'Import', 'Save to Drive', 'Restore from Drive']);
   pick(backupOf({}, { inventory: BROUGHT }));
-  await vi.waitFor(() => expect(importing()).toEqual({ reads: 'Waiting…', greyed: true }));
+  await vi.waitFor(() =>
+    expect(reads()).toEqual(['Export', 'Waiting… (greyed)', 'Save to Drive (greyed)', 'Restore from Drive (greyed)']),
+  );
   expect(says()).toEqual(held);
 
   pressed('⚙️');
   expect(says()).toEqual(held);
 
   elsewhere.close();
-  await vi.waitFor(() => expect(importing()).toEqual({ reads: 'Import', greyed: false }));
+  await vi.waitFor(() => expect(reads()).toEqual(['Export', 'Import', 'Save to Drive', 'Restore from Drive']));
   pressed('⚙️');
   expect(says()).toEqual({ said: 'Restored your Pokémon.', failed: false });
   expect(await readDatabase('inventory')).toEqual(BROUGHT);
@@ -235,4 +253,144 @@ test('an import another tab holds up says what to close, and what came of it tho
   pressed('⚙️');
   pressed('⚙️');
   expect(says().said).toBe('');
+});
+
+test('a site Google does not know leaves Drive out, and asks Google for nothing', () => {
+  mocks.clientId = '';
+
+  const { pressed, reads } = openSettings();
+
+  // Opened again, now that the panel's effects run.
+  pressed('⚙️');
+  pressed('⚙️');
+  expect(reads()).toEqual(['Export', 'Import']);
+  expect(google.scripts).toBe(0);
+});
+
+/** When the fake Drive's first copy was saved, as the panel writes it. */
+const SAVED = /\b23 Nov 2099\b|\bNov 23, 2099\b/;
+
+test('what one browser saves to Drive another restores, on a second press, and the page is told', async () => {
+  storage.setItem(KEYS.filterScope, '"view"');
+  storage.setItem(FILTERS, '[{"label":"Mine"}]');
+  await replaceDatabase('inventory', KEPT);
+
+  const { pressed, says, reads } = openSettings();
+  const saved = storage.snapshot();
+
+  pressed('Save to Drive');
+  expect(reads()).toEqual(['Export', 'Import (greyed)', 'Saving… (greyed)', 'Restore from Drive (greyed)']);
+  await vi.waitFor(() => expect(says()).toEqual({ said: 'Saved to your Google Drive.', failed: false }));
+  expect(reads()).toEqual(['Export', 'Import', 'Save to Drive', 'Restore from Drive']);
+
+  // Another browser, with nothing saved.
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  storage = installFakeStorage();
+  pressed('Restore from Drive');
+  await vi.waitFor(() =>
+    expect(says().said).toMatch(/Press Restore from Drive again to replace what is saved here\.$/),
+  );
+  expect(says().said).toMatch(SAVED);
+  expect(storage.snapshot()).toEqual({});
+  expect(changed).not.toHaveBeenCalled();
+
+  pressed('Restore from Drive');
+  await vi.waitFor(() =>
+    expect(says()).toEqual({ said: 'Restored your Pokémon, filters and settings.', failed: false }),
+  );
+  expect(storage.snapshot()).toEqual(saved);
+  expect(await readDatabase('inventory')).toEqual(KEPT);
+  expect(inventoryStore.restored).toHaveBeenCalledExactlyOnceWith(true);
+  expect(changed).toHaveBeenCalledOnce();
+});
+
+test('a copy in Drive is asked about again once the panel has been shut', async () => {
+  google.save(backupOf({ search: { favourites: [{ label: 'Theirs' }] } }));
+
+  const { pressed, says } = openSettings();
+
+  pressed('Restore from Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/again/));
+  pressed('⚙️');
+  pressed('⚙️');
+  expect(says().said).toBe('');
+
+  pressed('Restore from Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/again/));
+  expect(storage.snapshot()).toEqual({});
+});
+
+test('a save says which copy in Drive it replaced', async () => {
+  google.save(backupOf({}));
+  storage.setItem(FILTERS, '[{"label":"Mine"}]');
+
+  const { pressed, says } = openSettings();
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/^Saved to your Google Drive, replacing the backup from /));
+  expect(says().said).toMatch(SAVED);
+  expect([...google.copies.values()].map(({ text }) => JSON.parse(text).keys)).toEqual([
+    { search: { favourites: [{ label: 'Mine' }] } },
+  ]);
+});
+
+test('a browser with nothing of the reader’s saved leaves the copy in Drive alone', async () => {
+  google.save('theirs');
+
+  // What the site notes for itself on a first visit.
+  storage.setItem(KEYS.seen, '{}');
+
+  const { pressed, says } = openSettings();
+
+  pressed('Save to Drive');
+  await vi.waitFor(() =>
+    expect(says()).toEqual({
+      said: 'This browser has nothing saved yet, so your Google Drive was left as it was.',
+      failed: false,
+    }),
+  );
+  expect([...google.copies.values()].map(({ text }) => text)).toEqual(['theirs']);
+  expect(google.signIns).toBe(0);
+});
+
+test('a Drive with no copy in it says so', async () => {
+  const { pressed, says } = openSettings();
+
+  pressed('Restore from Drive');
+  await vi.waitFor(() =>
+    expect(says()).toEqual({ said: 'Your Google Drive has no backup from this site yet.', failed: false }),
+  );
+});
+
+test('a save or a restore that fails says why, and can be pressed again', async () => {
+  storage.setItem(FILTERS, '[{"label":"Mine"}]');
+
+  const { pressed, says, reads } = openSettings();
+
+  google.refuses = { window: 'popup_closed' };
+  pressed('Save to Drive');
+  await vi.waitFor(() =>
+    expect(says()).toEqual({
+      said: 'Could not save to Google Drive: the Google sign-in was not finished',
+      failed: true,
+    }),
+  );
+  pressed('Restore from Drive');
+  await vi.waitFor(() =>
+    expect(says()).toEqual({
+      said: 'Could not restore from Google Drive: the Google sign-in was not finished',
+      failed: true,
+    }),
+  );
+  expect(reads()).toEqual(['Export', 'Import', 'Save to Drive', 'Restore from Drive']);
+
+  google.refuses = null;
+  google.save('Milk, eggs');
+  pressed('Restore from Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/again/));
+  pressed('Restore from Drive');
+  await vi.waitFor(() =>
+    expect(says()).toEqual({ said: 'Could not restore from Google Drive: it is not a backup file', failed: true }),
+  );
+  expect(storage.snapshot()).toEqual({ [FILTERS]: '[{"label":"Mine"}]' });
 });

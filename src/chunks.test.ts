@@ -40,7 +40,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('document', {
     querySelectorAll: (selector: string) =>
-      selector === 'script[src]'
+      selector === 'script[type="module"][src]'
         ? [{ src: 'https://pogo-utils.com/src/main.js' }]
         : [{ href: 'https://pogo-utils.com/src/main.css' }],
   });
