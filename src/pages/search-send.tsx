@@ -13,7 +13,7 @@ import { leave, leftAt } from '../chunks.js';
 import { startOfDay } from '../event-schedule.js';
 import { greyed } from '../focus.js';
 import { inventoryStore, useInventory, type InventoryStore } from '../inventory-store.js';
-import type { GameFavourite, Trainer } from '../tools/inventory/snapshot.mts';
+import type { GameFavourite, Trainer } from '../inventory/snapshot.mts';
 import { fitName } from '../tools/search/fit-name.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import type { Favourites } from '../tools/search/saved.mts';

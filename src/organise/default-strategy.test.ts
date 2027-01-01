@@ -13,14 +13,7 @@ import { isUnknown } from '../search/results.js';
 import { NOW, SNAPSHOT } from '../testing/export.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
-import {
-  parseSnapshot,
-  rowsOf,
-  type Display,
-  type Mon,
-  type Row,
-  type Snapshot,
-} from '../tools/inventory/snapshot.mts';
+import { parseSnapshot, rowsOf, type Display, type Mon, type Row, type Snapshot } from '../inventory/snapshot.mts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const PERFECT = { individualAttack: 15, individualDefense: 15, individualStamina: 15 };

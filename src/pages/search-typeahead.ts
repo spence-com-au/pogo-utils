@@ -51,7 +51,7 @@ import { emptyState } from '../search/query.js';
 import type { Judge } from '../search/stand-in.js';
 import type { Node } from '../search/tree.js';
 import { tailOf, writeTail, type View } from '../search/view.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 
 /**
  * How long a reader has to stop typing in the box before what is there is read, in milliseconds. Long enough to sit

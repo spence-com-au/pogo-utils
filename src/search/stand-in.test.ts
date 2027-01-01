@@ -6,7 +6,7 @@
 import { JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf } from '../testing/search.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { groupsOf } from './groups.js';
 import { judging } from './judge.js';
 import { resultsOf } from './results.js';

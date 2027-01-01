@@ -12,7 +12,7 @@ import { said } from '../errors.js';
 import { useInventory } from '../inventory-store.js';
 import { ownedBy, possible } from '../search/complete.js';
 import { judging } from '../search/judge.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 
 /**
  * How old the judge may grow before another takes its place, in milliseconds. `age` counts whole days, so an hour is
@@ -78,7 +78,7 @@ export function useExport(editing: boolean) {
     if (held) {
       // Never reloaded for, since the export can be one that is nowhere but in this document.
       loadChunk(
-        () => import('../tools/inventory/country.mts'),
+        () => import('../inventory/country.mts'),
         () => Promise.resolve(false),
       ).then(
         ({ placed }) => setPlace(() => placed),

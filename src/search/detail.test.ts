@@ -6,7 +6,7 @@
 import type { GameData } from '../core/game-master.mts';
 import { holding, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { cardLabel, dayOf, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
 import { expect, test } from 'vitest';
 

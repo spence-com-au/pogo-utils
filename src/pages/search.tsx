@@ -76,7 +76,7 @@ import { unknownNames } from '../search/unknown-names.js';
 import { keepUnread, keptUnread } from '../search/unread.js';
 import { firstSaid, isDefaultSort, settled, tailParts, withGroup, type View } from '../search/view.js';
 import { listed, ticked } from '../ticked.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
 import { FiltersPanel, pressAgain, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';

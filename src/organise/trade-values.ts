@@ -24,7 +24,7 @@
 import type { Verdict } from '../search/judge.js';
 import { read } from '../search/parse.js';
 import { group, type Node } from '../search/tree.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 
 export type TradeValue = 'high' | 'medium' | 'low';
 

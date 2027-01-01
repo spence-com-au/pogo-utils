@@ -59,7 +59,7 @@ test.each([
   'src/pages/search.test.ts',
   'src/testing/storage.ts',
   'src/battle/test-phone.ts',
-  'src/tools/inventory/fixtures/snapshot.json',
+  'src/inventory/fixtures/snapshot.json',
   'src/core/node/download.mts',
   'src/tools/adb/screen-power/ScreenPower.dex',
   'src/tools/shot/plan.mts',

@@ -54,7 +54,7 @@ test('nothing is judged until every Pokémon has its country, though the box has
   await vi.waitFor(() => expect(page()?.data).toBe(DATA));
   expect(page()).toMatchObject({ rows: inventoryStore.rows, judge: null });
 
-  land(await import('../tools/inventory/country.mts'));
+  land(await import('../inventory/country.mts'));
 
   await vi.waitFor(() => expect(page()?.judge).not.toBeNull());
   expect(page()?.rows).toEqual(ROWS);

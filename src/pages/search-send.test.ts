@@ -16,7 +16,7 @@ import { emptyState, toFragment } from '../search/query.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
 import { FakeStorage, installFakeStorage } from '../testing/storage.js';
-import type { GameFavourite } from '../tools/inventory/snapshot.mjs';
+import type { GameFavourite } from '../inventory/snapshot.mjs';
 import { phoneFavourites } from '../tools/search/saved.mjs';
 import { Unnamed } from '../tools/search/unnamed.mjs';
 import { SendToPhone } from './search-send.js';

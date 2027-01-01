@@ -60,7 +60,7 @@ import { closeOnBackdrop, isRepeated } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { Sprite } from '../sprite.js';
 import { UNSAVED } from '../stored-list.js';
-import { PGSTATS } from '../tools/inventory/pgstats.mts';
+import { PGSTATS } from '../inventory/pgstats.mts';
 import { FiltersSheet } from './filters-sheet.js';
 import { PokedexEntry } from './pokedex-entry.js';
 import { UnreadExport } from './unread-export.js';

@@ -41,8 +41,8 @@ import { dexFragment, nameFragment } from '../search/query.js';
 import { writeable } from '../search/species.js';
 import { Sprite } from '../sprite.js';
 import { UNSAVED } from '../stored-list.js';
-import { PGSTATS } from '../tools/inventory/pgstats.mts';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import { PGSTATS } from '../inventory/pgstats.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { GENDER_ICONS, POKE_BALL, TILE_ICONS } from './entry-icons.js';
 
 const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));

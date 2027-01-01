@@ -13,7 +13,7 @@ import { byForm, JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf } from '../testing/search.js';
 import { testEveryZone } from '../testing/zones.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { atomsIn, ATOMS, isAtomName, NATIVE } from './atoms.js';
 import { layoutOf } from './layout.js';
 import { clausesOf } from './clauses.js';

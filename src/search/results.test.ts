@@ -9,7 +9,7 @@ import { byForm, holding, JUDGE as judge, ROWS, SNAPSHOT } from '../testing/expo
 import { DATA } from '../testing/game-master.mts';
 import { keys, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
-import { rowsOf, type Display, type Mon, type Row } from '../tools/inventory/snapshot.mts';
+import { rowsOf, type Display, type Mon, type Row } from '../inventory/snapshot.mts';
 import {
   forgetStoredSort,
   resultsOf,

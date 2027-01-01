@@ -18,7 +18,7 @@
  *   which has no other fast move, would otherwise hide the list behind nearly every search for a move's type.
  */
 
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { formTitle } from '../pokemon/forms.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { unnamed, withoutHiddenPower, type Verdict } from './judge.js';

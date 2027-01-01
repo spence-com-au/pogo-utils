@@ -7,7 +7,7 @@
  */
 
 import { claimantsOf, declaredAsForms, type Variant } from '../pokemon/variants.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import type { Entry } from './entries.js';
 import { type Mode } from './state.js';
 

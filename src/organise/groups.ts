@@ -3,7 +3,7 @@
  * worked through by.
  */
 
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import type { Plan, TagChange } from './default-strategy.js';
 
 /** What doing a group changes in the game: a `tag`, or the star where it names none, put `on` its Pokémon or off. */

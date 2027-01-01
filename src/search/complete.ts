@@ -73,7 +73,7 @@ import {
   type View,
 } from './view.js';
 import type { Form, GameData } from '../core/game-master.mts';
-import { BALLS, baseForm, type Row } from '../tools/inventory/snapshot.mts';
+import { BALLS, baseForm, type Row } from '../inventory/snapshot.mts';
 
 /** One row the box offers. */
 export interface Completion {

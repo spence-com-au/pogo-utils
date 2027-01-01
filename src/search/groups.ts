@@ -15,7 +15,7 @@
  * background's group says it is one.
  */
 
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { maybeCostumed, wornTitles } from '../pokemon/costumes.js';
 import { formTitle, formWords } from '../pokemon/forms.js';
 import { regionIn, UNIDENTIFIED } from '../pokemon/generations.js';

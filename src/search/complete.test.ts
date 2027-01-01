@@ -54,8 +54,8 @@ import { GROUP_FIELDS } from './view.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys as linkSort, treeOf } from '../testing/search.js';
-import { type Row } from '../tools/inventory/snapshot.mts';
-import { NAMES } from '../tools/inventory/country.mts';
+import { type Row } from '../inventory/snapshot.mts';
+import { NAMES } from '../inventory/country.mts';
 
 /** The rows a word is offered, as what each writes. */
 const writes = (typed: string) => completions(typed).map((row) => row.writes);

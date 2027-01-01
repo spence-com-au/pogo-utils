@@ -4,14 +4,14 @@
  * species against.
  */
 
-import { DEMO_STATS } from '../../generated.ts';
-import { Device } from '../../core/adb.mts';
-import { demoTransport } from '../../core/demo.mts';
+import { DEMO_STATS } from '../generated.ts';
+import { Device } from '../core/adb.mts';
+import { demoTransport } from '../core/demo.mts';
 import { readExport } from './pgstats.mts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
-const ROOT = new URL('../../../', import.meta.url);
+const ROOT = new URL('../../', import.meta.url);
 
 const read = (path: string) => Promise.resolve(new Uint8Array(readFileSync(new URL(path, ROOT))));
 

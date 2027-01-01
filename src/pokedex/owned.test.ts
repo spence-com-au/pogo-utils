@@ -10,7 +10,7 @@ import { expect, test } from 'vitest';
 import { ENTRIES } from './entries.js';
 import { ownedForms, ownedSpecies } from './owned.js';
 import { MODES } from './state.js';
-import { type Row } from '../tools/inventory/snapshot.mts';
+import { type Row } from '../inventory/snapshot.mts';
 
 const row = (dex: number | null, form: string | null = null) => ({ dex, form }) as unknown as Row;
 

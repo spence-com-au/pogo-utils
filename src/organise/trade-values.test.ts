@@ -15,7 +15,7 @@ import { group, isGroup, leafText, type Leaf, type Node } from '../search/tree.j
 import { byForm, holding, JUDGE as judge, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf } from '../testing/search.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { expect, test } from 'vitest';
 
 /** One of the fixture's Pokémon with nothing about it that a search in the list looks for. */

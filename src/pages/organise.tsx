@@ -48,7 +48,7 @@ import { levelText, shownName, sorted, withForm } from '../search/results.js';
 import { bySlices, type Judge } from '../search/stand-in.js';
 import type { SortKey } from '../search/view.js';
 import { Sprite } from '../sprite.js';
-import { REMOTE_TRADE, type Row } from '../tools/inventory/snapshot.mts';
+import { REMOTE_TRADE, type Row } from '../inventory/snapshot.mts';
 import { useExport } from './search-hooks.js';
 import { asOf, NoRows } from './unread-export.js';
 
