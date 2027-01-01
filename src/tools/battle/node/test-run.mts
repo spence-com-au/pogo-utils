@@ -32,9 +32,9 @@ export const OCR_MS = 35;
 
 /**
  * Started as the module is imported, so each test file importing it has an engine of its own. Its reads are remembered
- * for the run, the scripted battles reading the same few fixture frames over and over — 1316 reads of 74 distinct
- * bands over all the `run-*.test.mts` — and a remembered read still takes `ocrMs` on the scripted clock, which is the
- * only time a run sees.
+ * for the run, the scripted battles reading the same few fixture frames over and over — some 8,500 reads of 256
+ * distinct crops over all the `run-*.test.mts` — and a remembered read still takes `ocrMs` on the scripted clock, which
+ * is the only time a run sees.
  */
 const engine = wasmEngine();
 afterAll(() => engine.terminate());
@@ -105,15 +105,16 @@ const near = (target: Point, at: Point) => Math.abs(target[0] - at[0]) < 0.05 &&
 
 /**
  * A phone playing `scenes` from `start`, and the clock it runs on. Each OCR read takes `ocrMs` of it, given the time
- * the read began: `OCR_MS` unless a test slows it. A read fails where `fails` says so, given its page segmentation mode
- * and the scene on show: `ocrLine`'s reads are mode 7 and `ocr`'s mode 11.
+ * the read began: `OCR_MS` unless a test slows it. A read fails where `fails` says so, given its page segmentation
+ * mode, the scene on show and the image read: `ocrLine`'s reads are mode 7 and `ocr`'s mode 11, and a CP's image is
+ * under 100 pixels wide, as no other is.
  */
 export function scripted(
   scenes: Record<string, Scene>,
   start: string,
   ocrMs: (at: number) => number = () => OCR_MS,
   viewsMs = 0,
-  fails: (psm: number, scene: string) => boolean = () => false,
+  fails: (psm: number, scene: string, image: Image) => boolean = () => false,
 ): {
   phone: Phone;
   clock: Clock;
@@ -153,8 +154,15 @@ export function scripted(
     advancing = true;
     time += ms;
 
-    for (const work of developing.filter(({ due }) => due <= time).sort((a, b) => a.due - b.due)) {
+    const ready = developing.filter(({ due }) => due <= time).sort((a, b) => a.due - b.due);
+
+    // All off the list before any is handed back: the clock can move again meanwhile, and would hand back twice one of
+    // several due together, as the reads of the names and the two CPs are.
+    for (const work of ready) {
       developing.splice(developing.indexOf(work), 1);
+    }
+
+    for (const work of ready) {
       await work.deliver();
     }
 
@@ -178,7 +186,7 @@ export function scripted(
 
   useEngine({
     tsv: (...args) => {
-      const read = fails(args[1], current) ? Promise.reject(new Error('OCR failed')) : engine.tsv(...args);
+      const read = fails(args[1], current, args[0]) ? Promise.reject(new Error('OCR failed')) : engine.tsv(...args);
       const due = time + ocrMs(time);
 
       // Failing before it is due, a read fails where it is handed back rather than as a rejection nothing handles.

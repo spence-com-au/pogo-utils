@@ -16,6 +16,7 @@ import {
   decodeScreencap,
   difference,
   encodePng,
+  enlarge,
   pad,
   rgb,
   scale,
@@ -445,6 +446,25 @@ test('a scale repeats each pixel, nearest neighbour and no blending', () => {
     for (let x = 0; x < 6; x++) {
       expect(rgb(bigger, x, y), `${x},${y} is not the pixel it was enlarged from`).toStrictEqual(
         rgb(image, Math.floor(x / 2), Math.floor(y / 2)),
+      );
+    }
+  }
+});
+
+// Twice as large, each pixel's middle is a quarter of the way from one of the image's to the next, and past the outer
+// ones' middles there is nothing to blend with.
+test('an enlargement blends each pixel from the four nearest it, and keeps the edges as they are', () => {
+  const image = ramp(3, 2);
+  const bigger = enlarge(image, 2);
+  const columns = [0, 0.25, 0.75, 1.25, 1.75, 2];
+  const rows = [0, 0.25, 0.75, 1];
+
+  expect([bigger.width, bigger.height]).toStrictEqual([6, 4]);
+
+  for (const [y, row] of rows.entries()) {
+    for (const [x, column] of columns.entries()) {
+      expect([...bigger.data.subarray((y * 6 + x) * 4, (y * 6 + x + 1) * 4)], `${x},${y}`).toStrictEqual(
+        [column * 10, row * 10, column + row, 255].map(Math.round),
       );
     }
   }

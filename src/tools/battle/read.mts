@@ -5,13 +5,13 @@
  * Read off a stream frame, 360 wide, by cropping each band and scaling it up for Tesseract. Measured on the committed
  * frames, each name and each move comes out whole, lit buttons and unlit alike, where OCR of the whole frame drops
  * most of them into the artwork around them. About 35ms a band, so it is done every few seconds rather than every
- * frame.
+ * frame. Each CP is read from a crop of its own, in about 7ms while the names are.
  */
 
 import { closest, distance, fielded, type GameData } from '../../core/game-master.mts';
 import { BOTTOM, down, spanning, TOP, type Area, type Size } from '../../core/layout.mts';
 import { centre, fold, ocr, ocrLine, type Line } from '../../core/ocr.mts';
-import { crop, scale, type Image } from '../../core/png.mts';
+import { crop, enlarge, scale, type Image } from '../../core/png.mts';
 import { BANNER_ANCHOR, BANNERS, BUTTON_XS, dropping, hudTop, LAYOUTS, layoutsOf, namesLine } from './recognise.mts';
 import { chargedPool, formsOf, type Typing } from './strategy.mts';
 
@@ -64,6 +64,13 @@ const NAMES = { top: 0.1393, bottom: 0.19 } as const;
 const LABELS = { left: 0.05, right: 0.95, top: -0.1583, bottom: -0.0317 } as const;
 
 /**
+ * Where each side's CP is across the line of names: ours ends where our panel does and theirs begins where theirs does,
+ * whatever the names. On a Pixel 4 XL, a Pixel 8 Pro and a Pixel 11 Pro XL alike, one of four digits is from 0.278 to
+ * 0.395 across for ours and from 0.606 to 0.722 for theirs.
+ */
+const CPS = { own: { left: 0.267, right: 0.4 }, opponent: { left: 0.6, right: 0.733 } } as const;
+
+/**
  * The label of a Mega's mega move, under its button raised between the other two: `FUTURE SIGHT+` at 713 to 719 of 802
  * on a Pixel 8 Pro and how effective it is at 727 to 733, between 0.39 and 0.61 across, clear of the outer buttons'
  * rims. Never seen lit, so taken down as far again as a lit label falls below an unlit one under the other buttons.
@@ -78,9 +85,10 @@ const RAISED = { left: 0.32, right: 0.68, top: -0.26, bottom: -0.165 } as const;
 const LABEL_REACH = 0.12;
 
 /**
- * A CP as the HUD prints it, `CP 2495`, which OCR can run into the names beside it or into the other side's CP when the
- * sky between the panels is dark: `cP 4139 ne CP 4163` at night. Read off the names' band of the committed frames, it
- * gave 52 of the 60 CPs right; three were one digit out, 4143 for 4163 twice and 1397 for 1387, and five were missing.
+ * A CP as the HUD prints it, `CP 2495`. OCR can run it into the name beside it, or into the other side's CP when the
+ * sky between the panels is dark, `cP 4139 ne CP 4163` at night. It is read from `CPS` and only left out of the names
+ * here: of the 196 CPs on the committed frames, the names' band gives 10 wrong, such as 3612 for 3812, and 17 not at
+ * all, where the crops give every one right.
  */
 const CP = /c\s*p\s*(\d{2,4})\b/gi;
 
@@ -116,6 +124,13 @@ function speciesNamed(text: string, data: GameData): string | null {
 const standing = (read: string | null, seen: string | null) =>
   read !== null && seen?.split(' ').includes(read) ? seen : (read ?? seen);
 
+/** The CP that `image` is a crop of, or null where it shows none. */
+async function cpIn(image: Image): Promise<number | null> {
+  const [cp] = ((await ocrLine(image)) ?? '').matchAll(CP);
+
+  return cp ? Number(cp[1]) : null;
+}
+
 /**
  * How wide a label's letter is, as a fraction of the screen's width: 0.019 to 0.023 across Hydro Pump, Avalanche,
  * Shadow Sneak and Crunch on the committed frames. A label's line can run on past it at either end: Crunch's from 0.42
@@ -138,13 +153,14 @@ const band = (
   box: { left?: number; right?: number; top: number; bottom: number },
   anchor: number,
   factor: number,
+  larger = scale,
 ) => {
   const left = Math.round((box.left ?? 0) * image.width);
   const top = Math.round(down(box.top, anchor, image) * image.height);
   const width = Math.round((box.right ?? 1) * image.width) - left;
   const height = Math.round(down(box.bottom, anchor, image) * image.height) - top;
 
-  return { image: scale(crop(image, left, top, width, height), factor), left, width, factor };
+  return { image: larger(crop(image, left, top, width, height), factor), left, width, factor };
 };
 
 /** Where a line's centre falls across the screen, as a fraction of its width. */
@@ -165,34 +181,32 @@ export async function readBattle(
   species: string | null = null,
 ): Promise<Sighting> {
   // Every band is cropped before the first read, since `stream.mts` frees the frame two frames on, while OCR runs.
-  const names = band(image, NAMES, hudTop(image), 2);
+  const top = hudTop(image);
+  const names = band(image, NAMES, top, 2);
+  const ownCpBand = band(image, { ...NAMES, ...CPS.own }, top, 2, enlarge);
+  const opponentCpBand = band(image, { ...NAMES, ...CPS.opponent }, top, 2, enlarge);
   const labels = band(image, LABELS, BOTTOM, 3);
   const raised = band(image, RAISED, BOTTOM, 3);
-  const sighting = unseen();
+
+  const [nameLines, ownCp, opponentCp] = await Promise.all([
+    read(names.image),
+    cpIn(ownCpBand.image),
+    cpIn(opponentCpBand.image),
+  ]);
+  const sighting = { ...unseen(), ownCp, opponentCp };
 
   // The names share their band with each side's CP, which `speciesNamed` leaves out of a name. A line holding both CPs
   // runs the sides together, ours first, as in `B Mega MewtwoY CP 7267 A CP 7267 Mega Mewtwo ¥`: the HUD draws our name
   // before our CP and theirs after theirs, so what is read between the CPs is no part of either. Any other line's name
-  // is placed by its centre, and its CP by the CP's own, as such a line can hold both sides too, one CP unread. OCR can
-  // begin the opponent's line in the sky left of the middle, `CP 5987 Mega Garchomp` at 0.45 across, so by where the CP
-  // starts it would be ours.
-  for (const line of await read(names.image)) {
+  // is placed by its centre.
+  for (const line of nameLines) {
     const [cp, theirs] = line.text.matchAll(CP);
 
     if (cp && theirs) {
       sighting.own ??= speciesNamed(line.text.slice(0, cp.index), data);
-      sighting.ownCp ??= Number(cp[1]);
       sighting.opponent ??= speciesNamed(line.text.slice(theirs.index), data);
-      sighting.opponentCp ??= Number(theirs[1]);
-      continue;
-    }
-
-    sighting[across(line, names, image) < 0.5 ? 'own' : 'opponent'] ??= speciesNamed(line.text, data);
-
-    if (cp) {
-      const along = (cp.index + cp[0].length / 2) / line.text.length;
-      const at = (names.left + (line.left + along * line.width) / names.factor) / image.width;
-      sighting[at < 0.5 ? 'ownCp' : 'opponentCp'] ??= Number(cp[1]);
+    } else {
+      sighting[across(line, names, image) < 0.5 ? 'own' : 'opponent'] ??= speciesNamed(line.text, data);
     }
   }
 

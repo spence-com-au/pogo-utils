@@ -503,6 +503,43 @@ export function scale(image: Image, factor: number): Image {
 }
 
 /**
+ * A bilinear enlargement, each pixel blended from the four nearest it, for print a few pixels tall. `scale`'s blocks
+ * leave steps where a digit curves, which Tesseract takes for the strokes of another: each side's CP cropped off 98
+ * battle frames and enlarged twice came out right 196 times of 196 this way, and 181 in blocks.
+ */
+export function enlarge(image: Image, factor: number): Image {
+  const width = image.width * factor;
+  const height = image.height * factor;
+  const data = new Uint8Array(width * height * 4);
+
+  // The two pixels of `size` that the one at `at` of the enlargement lies between, and how far from the first it is.
+  const between = (at: number, size: number) => {
+    const from = Math.min(Math.max((at + 0.5) / factor - 0.5, 0), size - 1);
+    const first = Math.floor(from);
+
+    return [first, Math.min(first + 1, size - 1), from - first] as const;
+  };
+
+  for (let y = 0; y < height; y++) {
+    const [above, below, down] = between(y, image.height);
+
+    for (let x = 0; x < width; x++) {
+      const [left, right, along] = between(x, image.width);
+
+      for (let channel = 0; channel < 4; channel++) {
+        const at = (column: number, row: number) => image.data[(row * image.width + column) * 4 + channel] ?? 0;
+        const top = at(left, above) * (1 - along) + at(right, above) * along;
+        const bottom = at(left, below) * (1 - along) + at(right, below) * along;
+
+        data[(y * width + x) * 4 + channel] = Math.round(top * (1 - down) + bottom * down);
+      }
+    }
+  }
+
+  return { width, height, data };
+}
+
+/**
  * An image centred on an opaque canvas, which is what a launcher's maskable icon is. Composited rather than laid over,
  * because an anti-aliased edge carries alpha that has to meet the colour it will really sit on. Refuses a margin that
  * is not a whole pixel rather than centring the image half a pixel off.
