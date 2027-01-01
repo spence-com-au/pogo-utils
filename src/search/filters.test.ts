@@ -53,7 +53,18 @@ import {
 } from './filters.js';
 import { emptyState, fromFragment, toFragment, type Boxed, type State } from './link.js';
 import { compose, copiesAs, copyable } from './query.js';
-import { allOpened, builtInTree, expanded, lookup, opened, referable, sameName } from './references.js';
+import {
+  allOpened,
+  builtInTree,
+  collapsible,
+  expanded,
+  lookup,
+  opened,
+  putBack,
+  referable,
+  references,
+  sameName,
+} from './references.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
 import { arranged, emptyTree, update, type Node } from './tree.js';
 import { emptyView, writeTail, type View } from './view.js';
@@ -983,4 +994,60 @@ test('a filter(…) pill opens up into the search it names, ruled out where it w
   expect(opened(pill('filter(Mine)'), known)).toEqual(treeOf('filter(Nundo) & shiny'));
   expect(opened(pill('filter(Gone)'), known)).toBeNull();
   expect(opened(pill('shiny'), known)).toBeNull();
+});
+
+/** A search with every filter in `names` that can be collapsed in it put back, written as the box writes it. */
+function collapsedIn(typed: string, names: readonly string[], known = stored()) {
+  const tree = layoutOf(treeOf(typed), known);
+
+  return arranged(collapsible(tree, names, known).reduceRight<Node>(putBack, tree));
+}
+
+test('a filter opened up collapses back into its pill wherever it was', () => {
+  storeOwnFilters([own('Either', 'fire,water'), own('One', 'shiny')]);
+
+  const known = stored();
+
+  for (const typed of [
+    'filter(Tradeable)',
+    'lucky & filter(Tradeable) & pikachu',
+    '!filter(Nundo) & pikachu',
+    'filter(Nundo),pikachu',
+    '!filter(Nundo),pikachu',
+    'filter(Either) & pikachu',
+    'filter(Either),pikachu',
+    'filter(One) & pikachu',
+    'filter(Nundo) & filter(Tradeable)',
+  ]) {
+    const tree = layoutOf(treeOf(typed), known);
+    const names = references(tree).map(({ value }) => value);
+
+    expect(collapsedIn(arranged(layoutOf(allOpened(tree, known), known)), names), typed).toBe(arranged(tree));
+  }
+});
+
+test('a filter collapses only once opened up, and only while its pills are as it has them', () => {
+  const nundo = '0attack & 0defense & 0hp';
+
+  expect(collapsedIn(`${nundo} & shiny`, ['Nundo'])).toBe('filter(Nundo) & shiny');
+
+  for (const [typed, names] of [
+    [nundo, []],
+    [nundo, ['Gone', 'All Pokémon', 'Tradeable']],
+    ['0attack & 0hp', ['Nundo']],
+    ['0attack & !0defense & 0hp', ['Nundo']],
+    ['0attack & 0defense & shiny & 0hp', ['Nundo']],
+    ['0attack,0defense,0hp', ['Nundo']],
+  ] as const) {
+    expect(collapsedIn(typed, names), typed).toBe(typed);
+  }
+});
+
+test('a filter opened up inside another collapses first, and pills two filters start with go to the longer one', () => {
+  storeOwnFilters([own('Short', '0attack'), own('Outer', 'filter(Nundo) & shiny')]);
+
+  const names = ['Short', 'Outer', 'Nundo'];
+
+  expect(collapsedIn('0attack & 0defense & 0hp & shiny', names)).toBe('filter(Nundo) & shiny');
+  expect(collapsedIn('filter(Nundo) & shiny', names)).toBe('filter(Outer)');
 });

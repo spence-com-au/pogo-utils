@@ -956,6 +956,15 @@ body[data-page='search'] {
     margin-inline-start: 0;
   }
 
+  /* **Collapse** goes straight ahead of the pills it acts on, and breaks a filter's name too long for the box. */
+
+  .output button.collapse {
+    max-width: 100%;
+    margin-inline-start: 0;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
   .output button.ghost:hover,
   .tools button.ghost:hover {
     border-color: var(--accent);
