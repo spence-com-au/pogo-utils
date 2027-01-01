@@ -409,6 +409,14 @@ const LATE_MS = 1000;
 const DRAWN_MS = 150;
 
 /**
+ * How long before a button may light sooner than timed the swipes stop for it, in milliseconds. A fast move of ours can
+ * be read as landing well after it did, the next already under way from when it did land, if we were swiping then: in
+ * a recorded GBL set two Psycho Cuts, of 1s, were read as landing 0.36s apart, and the swipes between began a third,
+ * which the throw waited out. 0.4s is what `UNDERWAY_MS` leaves of a fast move of two turns.
+ */
+const SOONER_MS = 400;
+
+/**
  * Whether to take a shield and which of our charged moves to throw on this frame, telling as they begin and end the
  * holds and the throws held back.
  */
@@ -558,8 +566,17 @@ export function choose(
   // opponent, or where the one chosen would not fill before we faint.
   const lights = mode.mode === 'gbl' && !held && slot !== undefined && ours ? battle.ourEnergy.lights(slot) : undefined;
 
+  // Where the one before was read late, the one under way may have begun as that was due, or as the swipes went on
+  // since, and not as it was read. With a wait on until that read, nothing was swiped and nothing is under way.
+  const sooner =
+    lights?.due !== undefined && battle.swiping !== undefined
+      ? Math.max(lights.due, battle.swiping) + lights.at - lights.begun
+      : Infinity;
+
   if (lights && clock.now() >= Math.min(lights.begun + UNDERWAY_MS, lights.at - LEAST_MS)) {
     battle.lighting = { begun: lights.begun, by: lights.at + LATE_MS };
+  } else if (lights && clock.now() >= sooner - SOONER_MS && lights.begun !== battle.lighting?.begun) {
+    battle.lighting = { begun: lights.begun, by: sooner + DRAWN_MS };
   }
 
   // The one waited on has landed where another has begun since, and with nothing lit it was short.
@@ -572,6 +589,8 @@ export function choose(
 
   // Until it lights and is thrown, or, lit and not to be, until then alone.
   const lighting = !held && (drawing || ((lights !== undefined || going) && by !== undefined && clock.now() < by));
+
+  battle.swiping = lighting ? undefined : (battle.swiping ?? clock.now());
 
   // A bait held in a mirror for the move it stands in for, told as its button lights alone.
   const bait = throwing === pick ? pick?.held : undefined;
