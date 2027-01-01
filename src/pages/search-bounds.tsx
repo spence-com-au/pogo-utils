@@ -242,6 +242,9 @@ export function useSpanBounds() {
   return {
     renderBounds,
 
+    /** Whether the focus is in a span, or has just left one for a press that has yet to click. */
+    held: heldSpan !== null || leftSpan !== null,
+
     /** The digits being typed let go, for an arrangement that has replaced the tree they named a path in. */
     dropTyped: () => setTypedBound(null),
 

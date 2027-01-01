@@ -88,7 +88,7 @@ import { Arrange } from './search-arrange.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
 import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
-import { useExport, useHeld } from './search-hooks.js';
+import { useExport, useHeld, useKeptFocus } from './search-hooks.js';
 import { Results } from './search-results.js';
 import { useTypeahead } from './search-typeahead.js';
 
@@ -201,6 +201,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const { query, unshortened } = read;
   const root = layoutOf(state.tree, known);
   const places = collapsible(root, [...openedUp], known);
+
+  /**
+   * The places the box tints, kept while a span box has the focus. A pill is drawn afresh as it goes into the tint or
+   * out of it, and the box being typed in would lose the caret.
+   */
+  const tintedPlaces = useHeld(places, bounds.held);
+
+  // Tab out of a span box is on the next button by the time the tint goes.
+  useKeptFocus('.pill :is(button, input, select)', JSON.stringify(tintedPlaces));
 
   const typing = useTypeahead({
     editing,
@@ -458,7 +467,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    *
    * An edit can take the button that made it off the page. The focus then goes to the pill now in that place, or to
    * *Type to add* after the last, rather than to the page: to its ✕ after a removal, so a reader can go on removing,
-   * and to its face where a `filter(…)` was opened up or collapsed.
+   * and to its face otherwise, as where a `filter(…)` was opened up or collapsed.
    *
    * `saying` is what the view tail says of the tree edited, which is what it said before but for a `filter(…)` opened
    * up, collapsed or saved over.
@@ -469,12 +478,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   ) => {
     const pressed = document.activeElement;
 
-    // The pills **Collapse** acts on start with the one after it, or with the first in the group after it.
+    // The pills that the press on a tint collapses start with the one after it, or the first in the group after it.
     const after = pressed?.matches('.collapse') ? pressed.nextElementSibling : null;
     const place = [...document.querySelectorAll('.pills .pill')].findIndex(
       (pill) => pill.contains(pressed) || after?.contains(pill),
     );
-    const next = `.pills ${pressed?.matches('.open, .collapse') ? '.face' : '.drop'}, .pills .add`;
+    const next = `.pills ${pressed?.matches('.drop') ? '.drop' : '.face'}, .pills .add`;
 
     setTimeout(() => {
       if (place !== -1 && document.activeElement === document.body) {
@@ -598,9 +607,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           type="button"
           class="face"
           aria-label={`${leafLabel(leaf)}${missing ? ', an unknown filter' : ''} — ${press}`}
-          onClick={() =>
-            edit((tree) => update(tree, path, (node) => (isGroup(node) ? node : { ...node, negated: !node.negated })))
-          }
+          onClick={(event) => {
+            // The first can take the tint off a filter opened up, or put it on, which moves the pills.
+            pressAgain(event, '.pills .face');
+            edit((tree) => update(tree, path, (node) => (isGroup(node) ? node : { ...node, negated: !node.negated })));
+          }}
         >
           <span class="state" aria-hidden="true">
             {leaf.negated ? '!' : '✓'}
@@ -669,46 +680,74 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * The parts of a group, with the word that joins them between, and **Collapse** in front of the pills of a filter
-   * opened up. Beside those pills rather than around them: an edit to one takes it away, and a pill moved out of an
-   * element that went with it would be drawn afresh, its box losing the caret.
+   * The parts of a group, with the word that joins them between. The pills of a filter opened up are drawn together on
+   * a tint, behind the press that collapses them.
    */
   function renderParts({ junction, parts }: Group, path: Path) {
-    return parts.map((part, index) => {
-      const place = places.find((one) => one.at === index && pathAttribute(one.path) === pathAttribute(path));
+    const joint = <span class="joint">{junction === 'any' ? 'or' : 'and'}</span>;
+    const here = tintedPlaces.filter((one) => pathAttribute(one.path) === pathAttribute(path));
+
+    return parts.map((part, at) => {
+      const place = here.find((one) => one.at <= at && at < one.at + one.count);
+
+      if (place !== undefined && place.at !== at) {
+        return null;
+      }
 
       return (
-        <Fragment key={index}>
-          {index > 0 && <span class="joint">{junction === 'any' ? 'or' : 'and'}</span>}
-          {place && renderCollapse(place)}
-          {renderNode(part, [...path, index])}
+        <Fragment key={at}>
+          {at > 0 && joint}
+          {place === undefined ? (
+            renderNode(part, [...path, at])
+          ) : (
+            <span key="held" class="held" role="group" aria-label={`What ${leafText(place.pill)} holds`}>
+              {renderCollapse(place)}
+              {parts.slice(at, at + place.count).map((held, index) => (
+                <Fragment key={index}>
+                  {index > 0 && joint}
+                  {renderNode(held, [...path, at + index])}
+                </Fragment>
+              ))}
+            </span>
+          )}
         </Fragment>
       );
     });
   }
 
-  /** The press that puts the pills of a filter opened up back into its `filter(…)`. */
+  /**
+   * The press that puts the pills of a filter opened up back into its `filter(…)`, drawn as that pill. Greyed while a
+   * span box being typed in has one of them other than the filter has it.
+   */
   function renderCollapse(place: Collapsible) {
     const { pill } = place;
+    const differs = !places.some((one) => JSON.stringify(one) === JSON.stringify(place));
 
     return (
       <button
         type="button"
-        class="ghost collapse"
-        title={`Turn these pills back into ${leafText(pill)}`}
+        class="collapse"
+        translate={false}
+        aria-label={`Collapse ${leafText(pill)}`}
+        title="Collapse this filter"
+        aria-disabled={differs}
         onClick={(event) => {
-          passOverSecond(event);
-          bounds.dropHeld();
-          edit(
-            (tree) => putBack(tree, place),
-            ({ said }, tree) => unrepeated({ tree, said }, laidOutBy),
-          );
+          if (!differs) {
+            passOverSecond(event);
+            bounds.dropHeld();
+            edit(
+              (tree) => putBack(tree, place),
+              ({ said }, tree) => unrepeated({ tree, said }, laidOutBy),
+            );
+          }
         }}
       >
-        Collapse{' '}
-        <span translate={false}>
-          {pill.negated && '!'}
-          {unquoted(pill.value)}
+        <span class="state" aria-hidden="true">
+          {pill.negated ? '!' : '✓'}
+        </span>
+        <span class="name">{leafLabel(pill)}</span>
+        <span class="arrow" aria-hidden="true">
+          ▴
         </span>
       </button>
     );
@@ -847,9 +886,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class="pills"
                 onClick={(event) => {
                   // The words between the pills and a group's outline are the box's too. A pill's presses are its own,
-                  // and **Collapse** and *Type to add* each hear their own. The path is the one the press went down, as
-                  // a pill's button can be out of its pill by now: the pills are drawn again before the box hears of a
-                  // press on one.
+                  // and the ▴ on a tint and *Type to add* each hear their own. The path is the one the press went down,
+                  // as a pill's button can be out of its pill by now: the pills are drawn again before the box hears of
+                  // a press on one.
                   const own = '.pill, .collapse, .add';
 
                   if (!event.composedPath().some((one) => one instanceof Element && one.matches(own))) {

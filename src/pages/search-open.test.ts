@@ -1,5 +1,5 @@
 /**
- * The … on a `filter(…)` pill, which opens it up into the pills it stands for, and **Collapse**, which puts them back.
+ * The … on a `filter(…)` pill, which opens it up into the pills it stands for, and the ▴ that collapses them again.
  * A press goes to the button and then to the box, as a browser sends it, with the page drawn again in between.
  */
 
@@ -69,7 +69,8 @@ function box(query: string) {
     pressedAgain,
     pills: () => all('pill').length,
     faces: () => all('face').map((face) => face.textContent),
-    collapses: () => all('collapse').map((button) => button.textContent),
+    collapses: () => all('collapse').map((button) => button.getAttribute('aria-label')),
+    all,
 
     press(pressed: string) {
       const [target] = all(pressed);
@@ -108,7 +109,7 @@ test('Collapse puts the pills of a filter opened up back into its pill, and goes
 
   expect(nundo.collapses()).toEqual([]);
   nundo.press('open');
-  expect(nundo.collapses()).toEqual(['Collapse Nundo']);
+  expect(nundo.collapses()).toEqual(['Collapse filter(Nundo)']);
   nundo.press('collapse');
   expect(nundo.faces()).toEqual(before);
   expect(nundo.collapses()).toEqual([]);
@@ -122,7 +123,92 @@ test('Collapse goes once a pill is changed and comes back once it is changed bac
   nundo.press('face');
   expect(nundo.collapses()).toEqual([]);
   nundo.press('face');
-  expect(nundo.collapses()).toEqual(['Collapse Nundo']);
+  expect(nundo.collapses()).toEqual(['Collapse filter(Nundo)']);
+});
+
+test('the tint holds the pills of the filter opened up and no others', () => {
+  const nundo = box(linkTo('lucky & filter(Nundo) & shiny'));
+
+  expect(nundo.all('held')).toHaveLength(0);
+  nundo.press('open');
+
+  const [held, ...others] = nundo.all('held');
+
+  expect(others).toHaveLength(0);
+  expect(held?.textContent).toMatch(/^✓filter\(Nundo\)▴✓Attack .*✓Defence .*✓HP /);
+  expect(held?.textContent).not.toMatch(/Lucky|Shiny/);
+});
+
+test('the tint stays while a span on it is typed in, with Collapse greyed, so the box keeps the caret', () => {
+  storeOwnFilters([{ label: 'Strong', fragment: linkTo('cp1500- & shiny') }]);
+
+  const strong = box(linkTo('filter(Strong)'));
+
+  strong.press('open');
+
+  const span = strong.all('bounds')[0] as Element;
+  const typing = span.getElementsByTagName('input')[0] as Element;
+  const greyed = () => strong.all('collapse').map((button) => button.getAttribute('aria-disabled'));
+
+  const type = (value: string) => {
+    send(typing, { type: 'input', currentTarget: { value } });
+  };
+
+  vi.stubGlobal('document', { ...document, hasFocus: () => true });
+  send(span, { type: 'focusin', currentTarget: span, target: { closest: () => null } });
+  type('2000');
+
+  // Compared here, as a failure would print the whole page.
+  expect(strong.all('bounds')[0] === span).toBe(true);
+  expect(greyed()).toEqual(['true']);
+  strong.press('collapse');
+  expect(strong.faces()).toHaveLength(2);
+  type('1500');
+  expect(greyed()).toEqual(['false']);
+  type('2000');
+  send(span, { type: 'focusout', currentTarget: { contains: () => false }, relatedTarget: null });
+  expect(strong.all('held')).toHaveLength(0);
+});
+
+test('Tab out of a span box that takes the tint away leaves the focus on the button it reached', () => {
+  storeOwnFilters([{ label: 'Strong', fragment: linkTo('cp1500- & shiny') }]);
+
+  const strong = box(linkTo('filter(Strong)'));
+
+  strong.press('open');
+
+  const body = { matches: () => false };
+  let focused: unknown = body;
+
+  const crosses = () =>
+    strong.all('drop').map((cross) => Object.assign(cross, { focus: () => (focused = cross) }) as unknown as Element);
+
+  vi.stubGlobal('document', {
+    body,
+    hasFocus: () => true,
+    querySelectorAll: (selector: string) => (selector.startsWith('.pill ') ? crosses() : []),
+
+    // A browser moves the focus to the body as the button it is on goes.
+    get activeElement() {
+      return crosses().find((cross) => cross === focused) ?? body;
+    },
+  });
+
+  const [span] = strong.all('bounds');
+  const typing = (span as Element).getElementsByTagName('input')[0] as Element;
+  const [reached] = crosses();
+
+  send(span as Element, { type: 'focusin', currentTarget: span, target: { closest: () => null } });
+  send(typing, { type: 'input', currentTarget: { value: '2000' } });
+  focused = reached;
+  send(span as Element, { type: 'focusout', currentTarget: { contains: () => false }, relatedTarget: reached });
+
+  expect(strong.all('held')).toHaveLength(0);
+
+  const [now] = crosses();
+
+  expect(now === reached).toBe(false);
+  expect(focused === now).toBe(true);
 });
 
 test('Collapse takes off the sort that opening the filter up put in the box', () => {
@@ -138,6 +224,29 @@ test('Collapse takes off the sort that opening the filter up put in the box', ()
   best.press('collapse');
   expect(best.faces()).toEqual(before);
   expect(before).not.toContain('sort by !cp');
+});
+
+test('the second press of a double click on a pill goes to that pill, though the tint going has moved it', () => {
+  const nundo = box(linkTo('filter(Nundo)'));
+
+  nundo.press('open');
+  vi.advanceTimersByTime(AGAIN);
+
+  const before = nundo.faces();
+  const faces = () => nundo.all('face').map((one) => Object.assign(one, { click: () => press(one, 0) }));
+
+  vi.stubGlobal('document', {
+    ...document,
+    querySelectorAll: (selector: string) => (selector === '.pills .face' ? faces() : []),
+  });
+
+  const [face] = faces();
+
+  send(face as Element, { type: 'click', currentTarget: face, clientX: 100, clientY: 200, detail: 1 });
+  expect(nundo.all('held')).toHaveLength(0);
+  expect(nundo.pressedAgain(100, 200, 2)).toBe(false);
+  expect(nundo.faces()).toEqual(before);
+  expect(nundo.all('held')).toHaveLength(1);
 });
 
 test('the second press of a double click on … or Collapse does nothing to what has moved under it', () => {

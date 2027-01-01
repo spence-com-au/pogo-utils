@@ -133,8 +133,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   each is held to so many.
 - **Search filter:** A saved query with a name, either a built-in filter (All Pokémon, Apex, Legacy moves, Nundo,
   Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one. The **…** on its
-  pill _opens it up_ into the pills the filter holds, and **Collapse** puts those back while they are as the filter has
-  them.
+  pill _opens it up_ into the pills the filter holds, drawn on a tint, and the **▴** there _collapses_ them back into it
+  while they are as the filter has them.
 - **Carried search:** The search of one of the reader's own search filters that a link has beside the filter's name. It
   is put in place of the name in a browser with no filter of that name, and offered in one with another. A link has none
   for a built-in filter, whose name alone means it, but the page offers its search in the same way.
