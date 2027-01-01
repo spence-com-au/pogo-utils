@@ -1691,6 +1691,52 @@ body[data-page='pokedex'] {
     text-align: center;
   }
 
+  /* The heading stays in the middle, with the button that rearranges the costumes at the end of its line. */
+  .costumes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0 8px;
+  }
+
+  .costumes > .small {
+    flex: 1 0 0;
+  }
+
+  .costumes:has(.small)::before {
+    flex: 1 0 0;
+    content: '';
+  }
+
+  .small {
+    min-height: 32px;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .arrange {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 12px;
+    margin: -6px 0 10px;
+  }
+
+  .arrange p {
+    margin: 0;
+  }
+
+  .tiles .broken {
+    margin: 0 0 12px;
+    font-weight: 600;
+  }
+
   /* Four to a row, as the grid's tiles are on a phone, and fewer for the same reason: larger text. */
   .cases {
     display: flex;
@@ -1766,6 +1812,78 @@ body[data-page='pokedex'] {
   .corner svg {
     width: 11px;
     height: 11px;
+  }
+
+  /**
+   * The costumes being rearranged, each tile the grip it is moved by. A drag under way is drawn as the Search page's
+   * is: the tile lifted follows the pointer over the rest, and a bar in the gap beside one of them marks where it would
+   * land, or in one column they slide apart.
+   */
+
+  .arranging {
+    user-select: none;
+  }
+
+  .arranging li {
+    position: relative;
+  }
+
+  .arranging .grip {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: start end;
+    padding: 7px;
+    border-radius: 7px;
+    color: var(--on-case);
+    cursor: grab;
+  }
+
+  .arranging .grip:hover {
+    background: rgb(255 255 255 / 14%);
+  }
+
+  .arranging .grip svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 3.5;
+  }
+
+  .arranging.moving,
+  .arranging.moving .grip {
+    cursor: grabbing;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .arranging.moving li:not(.lifted) {
+      transition: transform 0.15s ease;
+    }
+  }
+
+  .arranging .lifted {
+    z-index: 1;
+    border-radius: 7px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
+  }
+
+  .arranging .before::before,
+  .arranging .after::after {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    border-radius: 2px;
+    background: #fff;
+    content: '';
+  }
+
+  .arranging .before::before {
+    left: -4px;
+  }
+
+  .arranging .after::after {
+    right: -4px;
   }
 
   #shade feFlood {
@@ -2157,6 +2275,11 @@ body[data-page='pokedex'] {
 
   /* A phone at 200% page zoom, which lays the page out some 180 to 215px wide. */
   @media (width <= 280px) {
+    /* No room is kept ahead of the heading, which leaves the button on its line. */
+    .costumes:has(.small)::before {
+      display: none;
+    }
+
     .dexhead h1 {
       font-size: 18px;
       overflow-wrap: anywhere;

@@ -256,6 +256,12 @@ export function tilesOf({
 export interface EntryCostume {
   title: string;
 
+  /**
+   * What tells it from the entry form's others in the reader's order: the game master's name for it, which a title
+   * given to it later leaves be, behind `form/` where it is a form. Pikachu has two called `Gofest 2022`, one of each.
+   */
+  key: string;
+
   /** What the entry has in place of the form's tiles once it is picked: its plain tile, then its shiny's. */
   tiles: readonly [EntryTile, ...EntryTile[]];
 }
@@ -377,7 +383,7 @@ export function costumesOf({
     return data.costumeIcons.some(({ icon }) => picture === ICON_BASE + icon && !SHINYLESS_COSTUMES.includes(icon));
   };
 
-  return inOrder.map(({ title, held, first }) => {
+  return inOrder.map(({ title, held, first, isForm }) => {
     const registered = held.some(({ shiny }) => shiny);
     const picture = (shiny: boolean) => pictureOf({ ...first, shiny, max: null, gender });
 
@@ -393,6 +399,7 @@ export function costumesOf({
 
     return {
       title,
+      key: `${isForm ? 'form/' : ''}${first.costume?.[0]}`,
       tiles: [plainTile(picture(false)), ...(registered || shinyIsOut(first) ? [shinyTile] : [])],
     };
   });

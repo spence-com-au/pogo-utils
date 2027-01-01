@@ -10,15 +10,18 @@ import type { ComponentChildren, Ref } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import type { GameData } from '../core/game-master.mts';
-import { isFocusLost, pressOnce } from '../focus.js';
+import { isFocusLost, keepFocus, pressOnce } from '../focus.js';
 import { LOCALE } from '../locale.js';
+import { Grip, movedTo, standing, useMoving } from '../moving.js';
 import { usePicture } from '../picture.js';
+import { COSTUME_ORDER_KEY, inReadersOrder, loadCostumeOrder, storeCostumeOrder } from '../pokedex/costume-order.js';
 import { CATEGORIES, HUNTS, tileNumber, type Entry } from '../pokedex/entries.js';
 import {
   costumesOf,
   formsOf,
   PLAIN,
   tilesOf,
+  type EntryCostume,
   type EntryForm,
   type EntryTile,
   type Gender,
@@ -31,10 +34,13 @@ import type { Mode } from '../pokedex/state.js';
 import { colourOf } from '../pokedex/types.js';
 import { regionOf } from '../pokemon/generations.js';
 import { typeIcon } from '../pokemon/pogo-assets.js';
+import { isRepeated } from '../popover.js';
 import { toHash } from '../router.js';
+import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { dexFragment, nameFragment } from '../search/query.js';
 import { writeable } from '../search/species.js';
 import { Sprite } from '../sprite.js';
+import { UNSAVED } from '../stored-list.js';
 import { PGSTATS } from '../tools/inventory/pgstats.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { GENDER_ICONS, POKE_BALL, TILE_ICONS } from './entry-icons.js';
@@ -220,6 +226,131 @@ const Tiles = ({
     ))}
   </ul>
 );
+
+/**
+ * The costumes of the entry form under `form`, which **Rearrange** has the reader put in an order of their own. A tile
+ * is then the grip it is moved by, all of it, so none is picked until **Done**.
+ */
+function Costumes({
+  form,
+  costumes,
+  picked,
+  onPick,
+}: {
+  form: string;
+  costumes: readonly EntryCostume[];
+  picked: string | undefined;
+  onPick: (title: string) => void;
+}) {
+  const [arranging, setArranging] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
+  const [, redraw] = useState(0);
+
+  useEffect(() => onSavedElsewhere([COSTUME_ORDER_KEY], () => redraw((count) => count + 1)), []);
+
+  const order = loadCostumeOrder(form);
+  const workedOut = costumes.map(({ key }) => key);
+  const every = inReadersOrder(workedOut, order);
+  const shown = every.flatMap((key) => costumes.find((one) => one.key === key) ?? []);
+
+  /** Keeps an order, or none where it is the one worked out, which can change with the next export. */
+  function rearrange(keys: readonly string[]) {
+    const asWorkedOut = keys.length === workedOut.length && keys.every((key, at) => key === workedOut[at]);
+    const kept = storeCostumeOrder(form, asWorkedOut ? [] : keys);
+
+    setUnsaved(!kept);
+    redraw((count) => count + 1);
+
+    return kept;
+  }
+
+  const moving = useMoving<HTMLUListElement>(
+    shown.map(({ key }) => key),
+    (key, spot) => rearrange(movedTo(every, (one) => one, key, spot)),
+  );
+
+  return (
+    <>
+      <div class="costumes" onKeyDown={pressOnce}>
+        <h3>Costume</h3>
+        {costumes.length > 1 && (
+          <button
+            type="button"
+            class="small"
+            onClick={(event) => {
+              // The second press of a double one would turn it back to what it was.
+              if (!isRepeated(event)) {
+                setUnsaved(false);
+                setArranging(!arranging);
+              }
+            }}
+          >
+            {arranging ? 'Done' : 'Rearrange'}
+          </button>
+        )}
+      </div>
+
+      {arranging && (
+        <div class="arrange">
+          <p>Hold a costume and drag it to its place.</p>
+          {order.length > 0 && (
+            <button
+              type="button"
+              class="small"
+              onClick={() => {
+                keepFocus('.cases .grip');
+                rearrange([]);
+              }}
+            >
+              Reset order
+            </button>
+          )}
+        </div>
+      )}
+      {unsaved && (
+        <p class="broken" role="alert">
+          {UNSAVED}
+        </p>
+      )}
+
+      {arranging ? (
+        <ul
+          ref={moving.grid}
+          class={moving.lift === null ? 'cases arranging' : 'cases arranging moving'}
+          onTouchMove={moving.still}
+        >
+          {shown.map(({ title, key, tiles: [{ picture }] }) => {
+            const { classes, transform } = standing(moving, key);
+
+            return (
+              <li
+                key={key}
+                data-key={key}
+                class={classes.join(' ')}
+                style={transform === undefined ? undefined : { transform }}
+              >
+                <span class="case">{picture !== null && <Sprite key={picture} src={picture} size={112} />}</span>
+                <Grip moving={moving} of={key} label={title} describedBy="costumesMoving" />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <Tiles
+          tiles={shown.map(({ title, tiles: [plain] }) => ({ ...plain, id: title, label: title }))}
+          picked={picked}
+          onPick={onPick}
+        />
+      )}
+      <p id="costumesMoving" class="sr">
+        Drag it, or use the arrow keys.
+      </p>
+      <p class="sr" aria-live="polite">
+        {moving.said}
+      </p>
+    </>
+  );
+}
 
 /** What the reader last picked in an entry. Each part is absent until they pick one. */
 interface Picked {
@@ -574,16 +705,15 @@ export function PokedexEntry({
               />
             )}
             {costumes.length > 0 && (
-              <>
-                <h3>Costume</h3>
-                <Tiles
-                  tiles={costumes.map(({ title, tiles: [plain] }) => ({ ...plain, id: title, label: title }))}
-                  picked={costume?.title}
-                  onPick={(title) =>
-                    pick({ form: form.key, costume: title === costume?.title ? undefined : title, tile: PLAIN })
-                  }
-                />
-              </>
+              <Costumes
+                key={form.key}
+                form={form.key}
+                costumes={costumes}
+                picked={costume?.title}
+                onPick={(title) =>
+                  pick({ form: form.key, costume: title === costume?.title ? undefined : title, tile: PLAIN })
+                }
+              />
             )}
             {entry.released && writeable(entry.name) && (
               <a class="outlined" href={toHash('search', dexFragment(entry.dex))}>
