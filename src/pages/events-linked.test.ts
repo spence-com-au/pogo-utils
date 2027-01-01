@@ -142,7 +142,7 @@ test('a search typed before the event of a link has loaded is what the page goes
   expect(showLinked).not.toHaveBeenCalled();
 });
 
-test('a link to an event no longer listed leaves nothing of the one before it, which a link back lands on', async () => {
+test('a link to an event no longer listed leaves nothing of the one before it, which a link back finds', async () => {
   feed = [feedEvent('raid-day', 'Raid Day'), feedEvent('super-mega', 'Super Mega Raid Day')];
 
   const store = new EventStore();
