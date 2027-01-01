@@ -152,6 +152,19 @@ test('with no export open the page says what one is for and asks for nothing', (
   expect(headings()).toEqual([]);
 });
 
+test('the count says how many days ago it is from, where that is more than one', () => {
+  onTestFinished(() => {
+    inventoryStore.exportedOn = null;
+  });
+
+  // `NOW` is on 1 December.
+  inventoryStore.exportedOn = new Date(2026, 10, 30);
+  expect(opened().classed('summary')[0]?.textContent).toBe(`${ROWS.length} Pokémon`);
+
+  inventoryStore.exportedOn = new Date(2026, 10, 29);
+  expect(opened().classed('summary')[0]?.textContent).toBe(`${ROWS.length} Pokémon (as of 2 days ago)`);
+});
+
 test('the plan is listed in the order it is worked through, with what could be transferred last and folded', () => {
   const { page, all, headings, classed } = opened();
   const said = headings();

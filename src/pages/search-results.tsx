@@ -38,7 +38,7 @@ import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } fr
 import { Sprite } from '../sprite.js';
 import { listed as listedNames } from '../ticked.js';
 import { CLOUDS, CORNERS, OVERLAYS, STAR } from './search-icons.js';
-import { asOf, NoRows } from './unread-export.js';
+import { AsOf, NoRows } from './unread-export.js';
 import { useInventory } from '../inventory-store.js';
 import { atomsIn } from '../search/atoms.js';
 import { clausesOf } from '../search/clauses.js';
@@ -1881,7 +1881,6 @@ export function Results({
   }
 
   const matching = `${found.matches.length.toLocaleString(LOCALE)} of ${rows.length.toLocaleString(LOCALE)} match`;
-  const total = `${matching}${madeUp ? ', from the demo' : asOf(exportedOn)}`;
 
   // A stand-in is offered for the Pokémon of an open group, which no search Copy writes finds alone, and for those of a
   // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.
@@ -1889,11 +1888,8 @@ export function Results({
   const offered = !folded && (local || opened !== null) && wanted.length > 0 && wanted.length < rows.length;
   const groupCount =
     groups === null ? null : `${groups.length.toLocaleString(LOCALE)} ${groups.length === 1 ? 'group' : 'groups'}`;
-  const headingOf = (count: string) =>
-    opened === null
-      ? [count, groupCount].filter(Boolean).join(' · ')
-      : `${textOf(opened.label)} · ${counted(opened.rows.length)}`;
-  const heading = headingOf(total);
+  const inGroups = groupCount === null ? '' : ` · ${groupCount}`;
+  const openedHeading = opened === null ? null : `${textOf(opened.label)} · ${counted(opened.rows.length)}`;
   const listed: readonly (Row | ResultsGroup)[] = opened?.rows ?? groups ?? ungrouped;
 
   // Over the Pokémon of an open group the sort goes without a key they are all alike by, as those of one species are by
@@ -1912,9 +1908,15 @@ export function Results({
          * above. `aria-live` stays on the `<h2>`, so a screen reader still reads the new count out even while the grid
          * is folded — a reader editing the query can tell what a change does without unfolding.
          */}
-        <h2 id="resultsLabel" aria-live="polite">
+        <h2 id="resultsLabel" aria-live="polite" aria-atomic="true">
           <button type="button" class="fold" aria-controls="resultsBody" aria-expanded={!folded} onClick={onFold}>
-            {heading}
+            {openedHeading ?? (
+              <>
+                {matching}
+                {madeUp ? ', from the demo' : exportedOn !== null && <AsOf exportedOn={exportedOn} />}
+                {inGroups}
+              </>
+            )}
           </button>
         </h2>
         {/*
@@ -1952,7 +1954,7 @@ export function Results({
                     extra: textOf(rest),
                   });
                 }}
-                title={headingOf(counted(matches.length))}
+                title={openedHeading ?? `${counted(matches.length)}${inGroups}`}
                 uncounted={opened === null ? groupCount : null}
                 exportedOn={exportedOn}
               />

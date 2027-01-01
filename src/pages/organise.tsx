@@ -60,7 +60,7 @@ import type { SortKey } from '../search/view.js';
 import { Sprite } from '../sprite.js';
 import { REMOTE_TRADE, type Row } from '../inventory/snapshot.mts';
 import { useExport } from './search-hooks.js';
-import { asOf, NoRows } from './unread-export.js';
+import { AsOf, NoRows } from './unread-export.js';
 
 /** What each rule asks of a Pokémon, as the settings name it. */
 const RULE_NAMES: Record<RuleId, string> = {
@@ -477,7 +477,7 @@ function Changes({
         <p class="summary" aria-live="polite" aria-atomic="true">
           {species.length > 0 && `${shown.toLocaleString(LOCALE)} of `}
           {counted(rows.length)}
-          {asOf(exportedOn)}
+          {exportedOn !== null && <AsOf exportedOn={exportedOn} />}
           {madeUp && ', from the demo'}
           {boxes.length === 0 && '. Nothing to change.'}
         </p>
