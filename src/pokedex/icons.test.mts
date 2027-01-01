@@ -206,6 +206,7 @@ test("a background draws its effect's still, else its picture, unless the pictur
   expect(backgroundArt('sb_GoTour2026_mega', 'bgfx_MegaPlus')).toBe(`${STILL_DIR}sb-go-tour-2026-mega.webp`);
   expect(backgroundArt('sb_PTR_001', 'bgfx_Duolingo')).toBe(`${STILL_DIR}sb-duolingo-2026.webp`);
   expect(backgroundArt('sb_GoTour2025_black', 'bgfx_10thAnniGlobe')).toBe(`${STILL_DIR}sb-10th-anniversary-globe.webp`);
+  expect(backgroundArt('sb_black', 'bgfx_Diwali_2026')).toBe(`${STILL_DIR}sb-festival-of-lights-2026.webp`);
 
   // The site's copy of the picture where the effect has no still, or there is no effect, its name encoded as a path
   // segment.
@@ -216,7 +217,6 @@ test("a background draws its effect's still, else its picture, unless the pictur
   expect(backgroundArt('a b', null)).toBe(`${PICTURES}a%20b.png`);
 
   // Nothing where the picture is black without the effect the site has no still of, or there is no picture.
-  expect(backgroundArt('sb_black', 'bgfx_Diwali_2026')).toBeNull();
   expect(backgroundArt('sb_GoTour2025_black', 'bgfx_Black')).toBeNull();
   expect(backgroundArt(null, null)).toBeNull();
   expect(backgroundArt(null, 'bgfx_Gold')).toBe(`${STILL_DIR}sb-go-tour-2026-gold.webp`);

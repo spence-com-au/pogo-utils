@@ -16,7 +16,7 @@ export const STILL_DIR = 'backgrounds/';
  * A still of a background as the game draws it, its effect over its picture, by the effect's name in the game master's
  * `vfxAddress`. The effect is a Unity animation in the game's own files, which `pogo_assets` does not hold, and the
  * picture under it is sometimes all but black: `bgfx_Mega` plays over `sb_GoTour2026_mega`, whose brightest pixel is
- * 44 of 255. So each still but one is Dittobase's (`dittobase.com/pokemon-go/backgrounds/<name>`), copied into
+ * 44 of 255. So each still but two is Dittobase's (`dittobase.com/pokemon-go/backgrounds/<name>`), copied into
  * `STILL_DIR` on 2026-12-13 as 512×512 WebP under the name of its Dittobase page.
  *
  * Only Dittobase's stills that show more than the picture are here: half of its special backgrounds are the picture
@@ -24,10 +24,15 @@ export const STILL_DIR = 'backgrounds/';
  * `bgfx_MegaPlus` and the two Mewtwo cards'. `bgfx_Champions_2026` and `bgfx_Duolingo` are here although nothing was
  * measured against them, their pictures being missing from `pogo_assets`.
  *
- * The one that is not is `bgfx_10thAnniGlobe`'s, the 10th Anniversary's globe over a `DARK` picture, which Dittobase
- * has no still of. It is Bulbagarden Archives' `GO 10th Anniversary Celebration Mewtwo background.png`, a screenshot of
- * the game's preview, saved by hand on 2026-12-16 since the site blocks automated downloads, and copied with the game's
- * logo and the preview's close button painted out.
+ * The two that are not play over a `DARK` picture:
+ *
+ * - `bgfx_10thAnniGlobe`'s, the 10th Anniversary's globe, which Dittobase has no still of. It is Bulbagarden
+ *   Archives' `GO 10th Anniversary Celebration Mewtwo background.png`, a screenshot of the game's preview, saved by
+ *   hand on 2026-12-16 since the site blocks automated downloads, and copied with the game's logo and the preview's
+ *   close button painted out.
+ * - `bgfx_Diwali_2026`'s, the 2026 Festival of Lights. It is Serebii's
+ *   `www.serebii.net/pokemongo/locationcard/festivaloflights.jpg`, 512×512 with neither logo nor button on it, copied
+ *   on 2027-01-01.
  */
 export const STILLS: Readonly<Record<string, string>> = {
   bgfx_Mega: 'sb-go-tour-2026-mega',
@@ -57,6 +62,7 @@ export const STILLS: Readonly<Record<string, string>> = {
   bgfx_Champions_2026: 'sb-champions-2026',
   bgfx_Duolingo: 'sb-duolingo-2026',
   bgfx_10thAnniGlobe: 'sb-10th-anniversary-globe',
+  bgfx_Diwali_2026: 'sb-festival-of-lights-2026',
 };
 
 /**

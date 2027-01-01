@@ -1226,8 +1226,8 @@ came from somebody else is not, and stays under its owner's terms:
   [`data/game-master.json`](data/game-master.json), [`data/silhouettes.json`](data/silhouettes.json), the pictures in
   [`data/backgrounds/`](data/backgrounds), the lists made from the game master in [`src/pokemon/`](src/pokemon) and the
   screenshots, recordings and icons in the test fixtures.
-- **[Dittobase](https://dittobase.com/pokemon-go/backgrounds) and
-  [Bulbagarden Archives](https://archives.bulbagarden.net)** — the stills in [`backgrounds/`](backgrounds).
+- **[Dittobase](https://dittobase.com/pokemon-go/backgrounds), [Bulbagarden Archives](https://archives.bulbagarden.net)
+  and [Serebii](https://www.serebii.net/pokemongo/backgrounds.shtml)** — the stills in [`backgrounds/`](backgrounds).
 - **[Leek Duck](https://leekduck.com)** — the events in [`data/events-feed.json`](data/events-feed.json), by way of
   [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck), and the shinies in
   [`src/pokemon/availability.json`](src/pokemon/availability.json).
