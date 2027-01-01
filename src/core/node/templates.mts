@@ -685,7 +685,6 @@ function megaOf(
     moves: megaMove ? [...form.moves, megaMove] : form.moves,
     family: form.family,
     evolutions: [],
-    shadowOnly: false,
     tempEvolution: Number(kind.number),
     ...(megaMove && { megaMove: megaMove.name }),
   };
@@ -776,10 +775,6 @@ export function formsOf(templates: Template[], tables: FormTables): { forms: For
         allowNoEvolve: settings.allowNoevolveEvolution.map((costume) => titleise(costume.replace(/_NOEVOLVE$/, ''))),
       }),
 
-      // No field says a form exists only as a shadow. What says it is the move shadowing one teaches: Frustration on
-      // every form that has a shadow at all but the two Apex forms, whose `shadowChargeMove` is their own Aeroblast+
-      // and Sacred Fire+. `RAIKOU_S` and its kind keep Frustration, and nothing in the data says they are shadows.
-      shadowOnly: (settings.shadow?.shadowChargeMove ?? 'FRUSTRATION') !== 'FRUSTRATION',
       ...(battleOnly.has(name ?? '') && { battleOnly: true }),
 
       // A fused form carries the change that splits it as surely as the unfused one carries the change that fuses it.
