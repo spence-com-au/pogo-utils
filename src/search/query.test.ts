@@ -113,10 +113,6 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
       '@bite',
       'beldum',
       '@struggle',
-      'dialga',
-      '@roar of time',
-      'palkia',
-      '@spacial rend',
       'tornadus',
       '@bleakwind storm',
       'thundurus',
@@ -136,8 +132,7 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
    * species it names, then each of them ruled out unless it holds its move. Pinned to the character, so a string the
    * reader pastes cannot grow for nothing.
    */
-  const species =
-    'pikachu,grimer,muk,koffing,weezing,chansey,staryu,starmie,porygon,pichu,shedinja,beldum,dialga,palkia';
+  const species = 'pikachu,grimer,muk,koffing,weezing,chansey,staryu,starmie,porygon,pichu,shedinja,beldum';
   const sent: Record<string, string> = {
     legacymoves: [
       `${species},tornadus,thundurus,landorus,pawmi`,
@@ -153,8 +148,6 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
       '!pichu,@quick attack',
       '!shedinja,@bite',
       '!beldum,@struggle',
-      '!dialga,@roar of time',
-      '!palkia,@spacial rend',
       '!tornadus,@bleakwind storm',
       '!thundurus,@wildbolt storm',
       '!landorus,@sandsear storm',
@@ -180,7 +173,7 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
     allpokemon: '',
     apex: '249-250&shadow,purified&research',
     legacymoves: [
-      '25,88,109-110,muk,113,120-121,172,pory,292,374,483,484,641,642,645,921',
+      '25,88,109-110,muk,113,120-121,172,pory,292,374,641,642,645,921',
       '!25,@grass knot',
       '!88-110,@1acid',
       '!muk,@1acid',
@@ -189,8 +182,6 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
       '!pory,@quick attack',
       '!292,@bite',
       '!374,@struggle',
-      '!483,@roar of time',
-      '!484,@spacial rend',
       '!641,@bleakwind storm',
       '!642,@wildbolt storm',
       '!645,@sandsear storm',

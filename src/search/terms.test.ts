@@ -269,4 +269,8 @@ test('a legacy move is one LEGACY_MOVES names for the species, but for the storm
   expect(isLegacyMove(speciesNamed('TORNADUS').dex, 'Incarnate', 'Bleakwind Storm')).toBe(true);
   expect(isLegacyMove(speciesNamed('TORNADUS').dex, 'Therian', 'Bleakwind Storm')).toBe(false);
   expect(isLegacyMove(null, null, 'Grass Knot')).toBe(false);
+
+  // No TM teaches these either, but events bring them back.
+  expect(isLegacyMove(speciesNamed('DIALGA').dex, 'Origin', 'Roar of Time')).toBe(false);
+  expect(isLegacyMove(speciesNamed('PALKIA').dex, 'Origin', 'Spacial Rend')).toBe(false);
 });

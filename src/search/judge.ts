@@ -414,8 +414,8 @@ export function judging({ rows, data, now }: Collection) {
 
   // Whether a move in one of these slots is one no TM teaches the Pokémon's form, which is what `@special` asks:
   // Niantic's help gives "a Mewtwo with Shadowball or a Purified Pokémon with Return", and the community phrase list
-  // Elite TM moves, legacy moves, Frustration and Return. A move missing from the form's pool altogether is legacy, as
-  // an Altered Forme Dialga's Roar of Time is.
+  // Elite TM moves, legacy moves, Frustration and Return. A move missing from the form's pool altogether is one no TM
+  // teaches, as a Pikachu's Grass Knot is.
   //
   // Every move no TM teaches is special, however the Pokémon came by it, which takes in Rayquaza's Dragon Ascent and
   // what a change of form hands over. Checked in the game on 2026-12-11 (#1338): `@special&rayquaza` found both
@@ -825,8 +825,8 @@ export function judging({ rows, data, now }: Collection) {
 
       // A move it holds with an Adventure Effect, or a Mega it has ever taken whose mega move has one. In the game on
       // 2026-12-11 (#1338), `adventureeffect&mewtwo` found the 48 Mewtwo that have been Mega Mewtwo X or Y, whether or
-      // not one is now, and none of the rest, Psystrike or not. Whether an Altered Forme Dialga's legacy Roar of Time
-      // counts as an Origin Forme's is unchecked, since the account holds none.
+      // not one is now, and none of the rest, Psystrike or not. Whether an Altered Forme Dialga's Roar of Time counts
+      // as an Origin Forme's is unchecked, since the account holds none.
       case 'adventureeffect': {
         const megaMoves = row.megaEvolved.map((kind) => megaMoveBy(row, kind));
 

@@ -926,11 +926,13 @@ export const bounded = (value: number, range: Range) => Math.min(Math.max(value,
  * `@1acid` rather than `@acid`, because the game completes a move's name: `@acid` takes in Acid Spray, which Muk learns
  * now. `@1` is the fast slot, which holds Acid and never Acid Spray.
  *
- * No form is named, the search having no way to ask for one. That costs nothing for Dialga and Palkia: the game master
- * teaches no form of either Roar of Time or Spacial Rend, by a TM, an Elite TM or a change of form, so every one that
- * holds it is legacy. `data/game-master.json` lists both on the Origin Formes only because `GRANTED` in
- * `src/core/node/templates.mts` adds what those in storage hold. But a Therian Tornadus, Thundurus or Landorus taught
- * its storm by an Elite TM shows beside the Incarnate ones that are legacy.
+ * p337 also lists Origin Forme Dialga's Roar of Time and Origin Forme Palkia's Spacial Rend, which are left out. No TM
+ * teaches either, but they are event moves rather than legacy ones: an Origin Forme caught in a raid during an event
+ * can know its move, as at Pokémon GO Tour: Sinnoh in February 2024 and again on
+ * [the Raid Day of 2025-08-10](https://pokemongo.com/en/news/ultra-unlock-origin-forme-raid-day-2025).
+ *
+ * No form is named, the search having no way to ask for one, so a Therian Tornadus, Thundurus or Landorus taught its
+ * storm by an Elite TM shows beside the Incarnate ones that are legacy.
  */
 export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
   [speciesNamed('PIKACHU'), '@grass knot'],
@@ -945,8 +947,6 @@ export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
   [speciesNamed('PICHU'), '@quick attack'],
   [speciesNamed('SHEDINJA'), '@bite'],
   [speciesNamed('BELDUM'), '@struggle'],
-  [speciesNamed('DIALGA'), '@roar of time'],
-  [speciesNamed('PALKIA'), '@spacial rend'],
   [speciesNamed('TORNADUS'), '@bleakwind storm'],
   [speciesNamed('THUNDURUS'), '@wildbolt storm'],
   [speciesNamed('LANDORUS'), '@sandsear storm'],
