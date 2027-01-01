@@ -641,7 +641,8 @@ What goes into "the hardest move the opponent could be throwing":
 Our CP is the one on its party card until the HUD's is read. For the 2s or so after a switch is tapped, either Pokémon
 may be out: the opponent's charged move can still undo the switch, as it did in most of those recorded. So the hit is
 weighed on both, and the shield taken if either needs it, logged as
-`took shield: for Gengar, Earthquake would take ~155%, with 87% left; that would faint us`.
+`took shield: for Gengar, Earthquake would take ~155%, with 87% left; that would faint us`. A fast move measured
+meanwhile may have hit either, so what one takes is modelled for each.
 
 **Anything unknown takes the shield:** either side's species or CP unread, ours on its card too, a CP over the cap (so
 misread), our HP unread, the cap itself not yet known, or the opponent's fast moves neither measured nor modelled or its

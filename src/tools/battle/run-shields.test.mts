@@ -143,9 +143,52 @@ const weakened = (share: number): GameData => ({
 
 /**
  * Gengar switched out for Latias against Golem as in `run-reads.test.mts`, and Golem's charged move coming before the
- * HUD has said which is out, our bar at 87% and Golem's painted down to where it was. At its own power Earthquake would
- * faint Gengar, should the switch be undone, and the shield is taken for it. With every move at a tenth of its power,
- * neither needs one, by the CP read before the tap and the one on Latias's card, and it is kept.
+ * HUD has said which is out, every move at `share` of its power. Golem's bar on the prompt is painted down to where it
+ * was. With `struck`, one of Golem's fast moves first takes our bar from 38% to 17%, where the prompt finds it, and
+ * without it the prompt's bar is at 87%. Answers the scenes tapped and what was said of the shield.
+ */
+async function betweenTwo(share: number, struck = false) {
+  const golem = fixture('battle-gengar-label-short');
+  const prompt = painted(fixture('shield-charizard-high'), [36, 58, 66], [232 / 360, 291 / 360, 300 / 360, 298 / 360]);
+  const { phone, clock, taps } = scripted(
+    {
+      ...battleAndBack(),
+      party: { frame: fixture('menu-party-full'), tap: { at: [0.5, 0.87], to: 'loading' } },
+      loading: { frame: fixture('other-vs-fade'), lasts: { ms: 4000, to: 'glaceon' } },
+      glaceon: { frame: fixture('battle-latias'), swipes: { count: 10, to: 'golem' } },
+      golem: { frame: golem, tap: { at: [0.903, 0.608], to: 'coming' } },
+      coming: { frame: golem, lasts: { ms: 600, to: struck ? 'struck' : 'prompt' } },
+      struck: {
+        frame: painted(golem, [42, 36, 60], [41 / 360, 455 / 360, 66 / 360, 463 / 360]),
+        lasts: { ms: 600, to: 'prompt' },
+      },
+      prompt: {
+        frame: struck ? painted(prompt, [46, 76, 91], [40 / 360, 239 / 360, 110 / 360, 246 / 360]) : prompt,
+        tap: { at: [0.5, 0.82], to: 'won' },
+        lasts: { ms: 3000, to: 'won' },
+      },
+    },
+    'party',
+  );
+  const report = recorder();
+
+  await play(
+    phone,
+    { mode: ULTRA, data: weakened(share), icons: withSpecies({ Zeraora: 'Gengar' }), typeIcons: {}, count: 1 },
+    clock,
+    report,
+  );
+
+  return {
+    tapped: taps.filter((scene) => scene === 'prompt'),
+    said: report.events.filter((line) => line.includes(' shield')),
+  };
+}
+
+/**
+ * At its own power Earthquake would faint Gengar, should the switch be undone, and the shield is taken for it. With
+ * every move at a tenth of its power, neither needs one, by the CP read before the tap and the one on Latias's card,
+ * and it is kept.
  */
 test.each([
   [1, ['prompt'], 'own: took shield: for Gengar, Earthquake would take ~155%, with 87% left; that would faint us'],
@@ -156,37 +199,15 @@ test.each([
       'fast moves before their next charged move, Mud Shot modelled at ~1% a hit',
   ],
 ])('weighs a charged move, at %d of its power, on both a switch is between', async (share, tapped, said) => {
-  const golem = fixture('battle-gengar-label-short');
-  const prompt = painted(fixture('shield-charizard-high'), [36, 58, 66], [232 / 360, 291 / 360, 300 / 360, 298 / 360]);
-  const { phone, clock, taps } = scripted(
-    {
-      ...battleAndBack(),
-      party: { frame: fixture('menu-party-full'), tap: { at: [0.5, 0.87], to: 'loading' } },
-      loading: { frame: fixture('other-vs-fade'), lasts: { ms: 4000, to: 'glaceon' } },
-      glaceon: { frame: fixture('battle-latias'), swipes: { count: 10, to: 'golem' } },
-      golem: { frame: golem, tap: { at: [0.903, 0.608], to: 'coming' } },
-      coming: { frame: golem, lasts: { ms: 1000, to: 'prompt' } },
-      prompt: { frame: prompt, tap: { at: [0.5, 0.82], to: 'won' }, lasts: { ms: 3000, to: 'won' } },
-    },
-    'party',
-  );
-  const report = recorder();
+  expect(await betweenTwo(share)).toEqual({ tapped, said: [said] });
+});
 
-  await play(
-    phone,
-    {
-      mode: ULTRA,
-      data: weakened(share),
-      icons: withSpecies({ Zeraora: 'Gengar' }),
-      typeIcons: {},
-      count: 1,
-    },
-    clock,
-    report,
-  );
-
-  expect(taps.filter((scene) => scene === 'prompt')).toEqual(tapped);
-  expect(report.events.filter((line) => line.includes(' shield'))).toEqual([said]);
+/** Nothing says which of the two the hit was measured on, so a faint by the next does not keep the shield. */
+test('keeps no shield for a fast move measured while a switch is under way', async () => {
+  expect(await betweenTwo(1, true)).toEqual({
+    tapped: ['prompt'],
+    said: ['own: took shield: for Gengar, Earthquake would take ~155%, with 18% left; that would faint us'],
+  });
 });
 
 /**

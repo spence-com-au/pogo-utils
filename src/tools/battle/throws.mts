@@ -96,7 +96,7 @@ function threatOf(
   battle: Battle,
   data: GameData,
   meta: Meta | null | undefined,
-  { facing, defenders }: Out,
+  { us, facing, defenders }: Out,
   cap: number | null | undefined,
 ): Threat {
   const health = battle.steady.health;
@@ -124,22 +124,24 @@ function threatOf(
           affordable,
           stages,
         });
-  const verdict = judged(facing.own, battle.stages);
+  const verdict = judged(us, battle.stages);
 
   // Taken where any of ours that may be out needs it, named where there are two, as a hit one resists may be super
   // effective on the other. Kept, whatever the verdict, where the hit measured off our bar says their next fast move
-  // faints us anyway.
+  // faints us anyway. Not between two, when nothing says which of them it was measured on: each is then weighed by what
+  // the model has a fast move take of it.
+  const told = defenders.length === 1;
   const shielding = defenders
     .map(({ own, stages: ours }) => {
       const stages = { ...battle.stages, own: ours };
       const answer = wouldShield(data, judged(own, stages), health.own, battle.ourShields, {
-        step: battle.energy.step,
-        hit: battle.energy.measured(facing, stages),
+        step: told ? battle.energy.step : undefined,
+        hit: told ? battle.energy.measured(facing, stages) : undefined,
         modelled: battle.energy.modelled({ ...facing, own }, stages),
         estimate,
       });
 
-      return defenders.length > 1 ? { ...answer, why: `for ${own.species ?? 'ours'}, ${answer.why}` } : answer;
+      return told ? answer : { ...answer, why: `for ${own.species ?? 'ours'}, ${answer.why}` };
     })
     .reduce((first, second) => (first.shield ? first : second));
   const shield = battle.ourShields > 0 && shielding.shield;
@@ -153,14 +155,14 @@ function threatOf(
   // opponent's fast moves would afford the move, so that ours lands before a tie can arise. Asked only where that fear
   // is not already in force, and only on the count's word, as it is. Where ours wins, nothing changes, and the fast
   // move it saved is told.
-  const priority = cap === undefined ? undefined : chargePriority(data, facing.own, facing.opponent, cap);
+  const priority = cap === undefined ? undefined : chargePriority(data, us, facing.opponent, cap);
   const sooner =
     priority &&
     estimate &&
     affordable !== undefined &&
     battle.ourShields === 0 &&
     !(verdict.faints && verdict.afforded !== undefined)
-      ? wouldFaint(data, facing.own, facing.opponent, health.own, cap ?? null, {
+      ? wouldFaint(data, us, facing.opponent, health.own, cap ?? null, {
           meta,
           seen: battle.theirSeenMoves,
           affordable: affordable + estimate.gain,

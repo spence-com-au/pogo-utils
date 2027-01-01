@@ -10,6 +10,7 @@ import type { Point } from '../../core/layout.mts';
 import type { Image } from '../../core/png.mts';
 import type { Battle } from './battle.mts';
 import type { Defender } from './bench.mts';
+import type { Side } from './damage.mts';
 import type { Matchup } from './energy.mts';
 import type { Health } from './health.mts';
 import type { Card } from './party.mts';
@@ -257,15 +258,17 @@ export interface Out {
    */
   moves: ReadonlyMap<number, string>;
 
-  /** Each side's species and the types its icons show, and with their CPs and the league's cap, the matchup. */
-  us: Shown;
+  /** Each side's species and the types its icons show, and with their CPs as read and the league's cap, the matchup. */
   them: Shown;
   facing: Matchup;
 
   /**
-   * Ours as a shield is weighed for: the one out, by its card's CP while the HUD's is unread, or both of ours a switch
-   * still to be judged is between.
+   * Ours by its card's CP while the HUD's is unread. Not while a switch of ours is still to be judged, when the one out
+   * may yet be the one before: its CP is then left unread.
    */
+  us: Side;
+
+  /** Ours as a shield is weighed for: the one out, or both of ours a switch still to be judged is between. */
   defenders: readonly Defender[];
 }
 
@@ -293,7 +296,8 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
   const ours = card?.moves;
   const charged = ours && card && !battle.bench.switching ? ownMoves(data, card) : undefined;
   const moves = charged ? lastNamed(battle.seen.moves, charged) : battle.seen.moves;
-  const us = { species: own, types: battle.seen.ownTypes };
+  const cardCp = battle.bench.switching ? null : (card?.cp ?? null);
+  const us = { species: own, types: battle.seen.ownTypes, cp: battle.seen.ownCp ?? cardCp };
   const them = { species: battle.seen.opponent, types: battle.seen.opponentTypes };
   const facing: Matchup = {
     own: { ...us, cp: battle.seen.ownCp },
@@ -301,9 +305,7 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
     cap: cap ?? null,
   };
 
-  const defenders = battle.bench.between ?? [
-    { own: { ...us, cp: battle.seen.ownCp ?? card?.cp ?? null }, stages: battle.stages.own },
-  ];
+  const defenders = battle.bench.between ?? [{ own: us, stages: battle.stages.own }];
 
   return { slot, ours, charged, moves, us, them, facing, defenders };
 }
