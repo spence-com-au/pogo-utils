@@ -1,4 +1,4 @@
-/** What the heading over the results on Search counts, and which day or phone it says the count is from. */
+/** What the heading over the results on Search counts, and how old or from which phone it says the count is. */
 
 import { h } from 'preact';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -44,7 +44,7 @@ function heading(now: string, group: GroupField[] = []) {
   return drawn(results).getElementsByTagName('h2')[0]?.textContent;
 }
 
-test('the count says which day it is from once the export is over a day old', () => {
+test('the count says how many days ago it is from once that is more than one', () => {
   inventoryStore.rows = ROWS;
   inventoryStore.exportedOn = new Date(2026, 11, 24);
 
@@ -54,8 +54,8 @@ test('the count says which day it is from once the export is over a day old', ()
 
   // It may have been written an hour before.
   expect(heading('2026-12-25T23:59:00')).toBe(count);
-  expect(heading('2026-12-26T00:00:00')).toMatch(new RegExp(`^${count}, as of (24 Dec|Dec 24)$`));
-  expect(heading('2027-12-24T12:00:00', ['lucky'])).toMatch(/ match, as of .* 2026 · 2 groups$/);
+  expect(heading('2026-12-26T00:00:00')).toBe(`${count} (as of 2 days ago)`);
+  expect(heading('2027-12-24T12:00:00', ['lucky'])).toBe(`${count} (as of 365 days ago) · 2 groups`);
 
   // An older export does not say when it was written.
   inventoryStore.exportedOn = null;

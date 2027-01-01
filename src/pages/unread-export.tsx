@@ -1,15 +1,15 @@
 /**
  * What the pages that show the reader's Pokémon say of the export: that none is open yet, that the one kept from an
- * earlier visit could not be read back, or which day it is from.
+ * earlier visit could not be read back, or how many days ago it is from.
  */
 
 import { useEffect, useRef } from 'preact/hooks';
 
-import { addDays } from '../event-schedule.js';
+import { useEachMinute } from '../each-minute.js';
+import { addDays, relativeDay } from '../event-schedule.js';
 import { canKeep } from '../export-file.js';
 import { greyed, keepFocus } from '../focus.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
-import { dayOf } from '../notices.js';
 import { usePhone } from '../phone-store.js';
 import { useCanConnect } from '../phone-turn.js';
 
@@ -103,11 +103,14 @@ export function NoRows({ held, to, button, focus }: { held: boolean; to: string;
 }
 
 /**
- * The day the count is from, once that is over a day ago: the Pokémon caught since are not in the export, so a search
- * for recent ones finds fewer each day. Only the day of an export is known, and one from yesterday may be an hour old.
+ * How many days ago the count is from, once that is more than one: the Pokémon caught since are not in the export, so a
+ * search for recent ones finds fewer each day. Only the day of an export is known, and one from yesterday may be an
+ * hour old.
  */
-export function asOf(exportedOn: Date | null) {
+export function AsOf({ exportedOn }: { exportedOn: Date }) {
+  useEachMinute();
+
   const now = new Date();
 
-  return exportedOn !== null && addDays(exportedOn, 2) <= now ? `, as of ${dayOf(exportedOn, now)}` : '';
+  return addDays(exportedOn, 2) <= now ? <> (as of {relativeDay(exportedOn, now)})</> : null;
 }
