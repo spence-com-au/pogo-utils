@@ -259,9 +259,9 @@
 }
 
 /**
- * Opened from a control down the page, where the bar may be out of view: held to the window in the place the panel has
- * under a bar of one row at the top of the page, so the reader keeps theirs. It lies over the second row of a bar that
- * has two, whose controls the layer behind the panel covers anyway, and so keeps the height of a small window.
+ * Open again after a reload, which can leave the bar out of view: held to the window in the place the panel has under a
+ * bar of one row at the top of the page, so the reader keeps theirs. It lies over the second row of a bar that has two,
+ * whose controls the layer behind the panel covers anyway, and so keeps the height of a small window.
  */
 .menu-panel.floating {
   position: fixed;

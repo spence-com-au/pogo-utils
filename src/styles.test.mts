@@ -803,7 +803,6 @@ test('a pill keeps to the box it is in at every width, so its ✕ stays in sight
 test('a row of buttons takes another line where a phone zoomed in to 200% has no room for them all', () => {
   // Those that did not went past the edge of the window, where the last of them could not be reached (#2778).
   for (const [sheet, row] of [
-    ['pokedex', '.marking'],
     ['events', '.viewtoggle'],
     ['nav', '.menu-actions'],
     ['nav', '.read-bar-actions'],
@@ -1509,20 +1508,22 @@ function dexPalette({ theme, dex }: (typeof DEXES)[number]) {
   return palette;
 }
 
-test.each(DEXES)('the marking row reads at 4.5:1 over any tile, on the $dex Pokédex in the $theme theme', (shown) => {
-  // The tiles scroll under it, so what it is drawn on has to be a solid colour of its own rather than glass.
-  const palette = dexPalette(shown);
-  const declared = declaredIn('pokedex');
-  const drawn = (property: string) => colourOf(declared.get(property) ?? `missing ${property}`, palette);
+test.each(DEXES)(
+  'the words of marking read at 4.5:1 over any tile, on the $dex Pokédex in the $theme theme',
+  (shown) => {
+    // The tiles scroll under it, so what it is drawn on has to be a solid colour of its own rather than glass.
+    const palette = dexPalette(shown);
+    const declared = declaredIn('pokedex');
+    const drawn = (property: string) => colourOf(declared.get(property) ?? `missing ${property}`, palette);
 
-  for (const [ink, ground] of [
-    ['.marking p color', '.marking p background'],
-    ['.ghost color', '.marking .ghost background'],
-    ['.ghost.done color', '.ghost.done background'],
-  ] as const) {
-    expect(contrast(drawn(ink), drawn(ground)), ground).toBeGreaterThanOrEqual(4.5);
-  }
-});
+    for (const [ink, ground] of [
+      ['.marking color', '.marking background'],
+      ['.round.done color', '.round.done background'],
+    ] as const) {
+      expect(contrast(drawn(ink), drawn(ground)), ground).toBeGreaterThanOrEqual(4.5);
+    }
+  },
+);
 
 test.each(DEXES)('the small words on the sky and on a tile read at 4.5:1 on the $dex Pokédex, $theme', (shown) => {
   const palette = dexPalette(shown);

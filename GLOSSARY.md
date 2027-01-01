@@ -300,7 +300,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Availability:** Whether a species or regional variant is released, and whether it has a shiny. Vended.
 - **Dex number:** A species' National Pokédex number.
 - **Edit mode:** What **Edit** turns on in a Pokédex entry: a press on an entry tile marks it, or takes its mark off,
-  rather than picks it, the tiles that are left out are there as well, and the costumes can be moved.
+  rather than picks it, the tiles that are left out are there as well, and the costumes can be moved. Not what the
+  **Edit** under the grid turns on, which is marking.
 - **Empty tile:** One on the Pokédex grid for a species that is not registered in the open Pokédex mode, drawn as a
   silhouette of its picture over its number. Not a battle silhouette.
 - **Entry form:** One in the row under the name in a Pokédex entry: the species itself, a regional variant or a form it
@@ -331,9 +332,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
 - **Pokédex entry:** A species' page in the Pokédex, opened from its tile on the grid. Not an entry on the Map.
 - **Pokédex mark:** Says that a Pokédex slot, or an entry tile that is not one, such as Lucky, is registered, and is
-  kept in the browser. **Marking** is making Pokédex marks by hand. An **export mark** is one that reading the export
-  makes for what is held, whether or not it was marked by hand first. The reader cannot take it off by hand, though
-  forgetting the export can.
+  kept in the browser. **Marking** is making them by hand, as **Edit** under the grid has a press on a tile do. An
+  **export mark** is one that reading the export makes for what is held, whether or not it was marked by hand first. The
+  reader cannot take it off by hand, though forgetting the export can.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
 - **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
   what is in the game is one.
