@@ -58,14 +58,6 @@ import { UsbDebugging } from './usb-debugging.js';
 /** Why this browser cannot connect a phone, or null where it can: fixed for the page's life, so asked once. */
 const unsupported = noWebUsb();
 
-/** Opens the panel from elsewhere on the page, with the focus on its button; nothing until the panel is drawn. */
-let show: (from: HTMLElement) => void = () => {};
-
-/** Opens the phone panel, where the reader's Pokémon are read, from a control outside the bar. */
-export function openPhonePanel(from: HTMLElement) {
-  show(from);
-}
-
 /**
  * How long Use here waits for the phone to come over from the tab that held it, which lets it go at once, before
  * saying it did not.
@@ -540,7 +532,6 @@ function usePluggedIn(open: boolean, connecting: boolean) {
 
 export function Phone() {
   const root = useRef<HTMLDivElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
 
   const { phone, lent } = useStore(phoneStore);
   const demo = phone?.serial === DEMO_SERIAL;
@@ -608,50 +599,24 @@ export function Phone() {
   const [about, setAbout] = useState<{ phone: Held; about?: About; failed?: string } | null>(null);
   const known = about?.phone === phone ? about : null;
 
-  /**
-   * The control outside the bar the panel was last opened from, the page itself where a reload had it open again, which
-   * can leave the bar out of view, or null where its own button opened it.
-   */
-  const [opener, setOpener] = useState<HTMLElement | null>(() => (pressed === null ? null : document.body));
+  /** Whether a reload had the panel open again, which can leave the bar out of view, rather than its own button. */
+  const [floating, setFloating] = useState(pressed !== null);
 
   /** Closes the panel and what the last press said with it, the connection going on without them. */
   function close() {
     setOpen(false);
     setStatus(null);
-
-    const focused = document.activeElement;
-
-    // The focus goes back to where it came from, unless it has moved on, which is one way the panel closes. It is on
-    // the body where the button last pressed in the panel, with a mouse or a finger, has gone, as Try the demo phone
-    // goes once it has worked.
-    if (focused === document.body || root.current?.contains(focused)) {
-      opener?.focus();
-    }
   }
 
   // The chooser is the browser's own and modal, so nothing outside it reaches the page to close the panel while it is
   // up.
   useDismiss(open, close, root);
 
-  // The focus moved to the button rather than left where the press was, which would close the panel on the reader's
-  // next Tab. Without a scroll to it, since the panel opens where the reader is.
-  useEffect(() => {
-    show = (from) => {
-      setOpener(from);
-      setOpen(true);
-      toggle.current?.focus({ preventScroll: true });
-    };
-
-    return () => {
-      show = () => {};
-    };
-  }, []);
-
   // The panel is where an export carried over a reload was opened, and where what comes of it is said. It is held to
   // the window, since the reload leaves the reader where they were on the page, which can be far below the bar.
   useEffect(() => {
     if (inventory.resumed) {
-      setOpener(document.body);
+      setFloating(true);
       setOpen(true);
     }
   }, [inventory.resumed]);
@@ -963,14 +928,13 @@ export function Phone() {
   return (
     <div class="menu phone" ref={root}>
       <button
-        ref={toggle}
         type="button"
         class="menu-toggle"
         aria-expanded={open}
         aria-label={label}
         title={label}
         onClick={() => {
-          setOpener(null);
+          setFloating(false);
 
           if (open) {
             close();
@@ -995,7 +959,7 @@ export function Phone() {
 
       {open && <div {...behindPanel(close)} />}
       {open && (
-        <div class={opener === null ? 'menu-panel' : 'menu-panel floating'}>
+        <div class={floating ? 'menu-panel floating' : 'menu-panel'}>
           {heading !== null && (
             <div class="menu-head">
               <span>{heading}</span>

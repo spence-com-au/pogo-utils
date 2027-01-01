@@ -500,20 +500,12 @@ body[data-page='pokedex'] {
     pointer-events: auto;
   }
 
-  /* The switch into marking, at the far end over the tabs, and beside it what a press on a tile then does. */
+  /**
+   * What a press on a tile does while marking, over the tabs and as wide as its words. On a solid ground, since the
+   * tiles scroll under it and a pill lets them through.
+   */
   .marking {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
-    pointer-events: none;
-  }
-
-  /* As wide as its words, or as the room beside the buttons, with a line of its own where that is under 8em. */
-  .marking p {
-    flex: 1 1 8em;
-    max-width: max-content;
+    align-self: center;
     margin: 0;
     padding: 8px 16px;
     border-radius: 16px;
@@ -522,22 +514,17 @@ body[data-page='pokedex'] {
     font-size: 13px;
     font-weight: 600;
     box-shadow: 0 1px 4px rgb(0 0 0 / 10%);
+    pointer-events: none;
   }
 
   /**
    * Drawn as nothing rather than taken out, since a live region that comes with its first message goes unannounced. The
-   * margin takes back the gap after it, which would put the two buttons on lines of their own sooner.
+   * margin takes back the gap after it, which would have the bar stand higher over the grid.
    */
-  .marking p:empty {
-    margin-inline-end: -10px;
+  .marking:empty {
+    margin-bottom: -10px;
     padding: 0;
     box-shadow: none;
-  }
-
-  /* On a solid ground, as the words beside it are, since the tiles scroll under it and a pill lets them through. */
-  .marking .ghost {
-    background: var(--card);
-    pointer-events: auto;
   }
 
   /**
@@ -637,6 +624,12 @@ body[data-page='pokedex'] {
     pointer-events: auto;
   }
 
+  /* Edit while it is on, in the colours of the tab that is. */
+  .round.done {
+    background: var(--go);
+    color: var(--on-go);
+  }
+
   /* No wider than its button, or on a small phone at 200% page zoom it would stretch that into an oval. */
 
   .round svg {
@@ -666,7 +659,7 @@ body[data-page='pokedex'] {
     bottom: -12px;
     padding: 2px 12px;
     border-radius: 999px;
-    background: #fff;
+    background: inherit;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -2114,12 +2107,11 @@ body[data-page='pokedex'] {
 
     .mode,
     .round,
-    .round .tag,
-    .marking .ghost {
+    .round .tag {
       background: ButtonFace;
     }
 
-    .marking p:not(:empty) {
+    .marking:not(:empty) {
       border: 1px solid;
     }
 
