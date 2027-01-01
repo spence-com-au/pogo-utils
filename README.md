@@ -67,7 +67,9 @@ The same panel saves that backup to the reader's Google Drive and restores it fr
 device to another. [`src/drive.ts`](src/drive.ts) keeps one copy, in the hidden folder Drive gives each app, and asks
 for the `drive.appdata` scope, which reaches nothing else in their Drive. Nothing saves or restores by itself: a site
 with no server gets an hour's access at a time from Google, and only a press may open the sign-in window that gives it.
-Google's script for that window is the one script the site runs from elsewhere, loaded as the panel opens.
+Google's script for that window is the one script the site runs from elsewhere, loaded as the panel opens. Under the
+buttons the panel says when this browser last saved or restored, which [`src/drive-used.ts`](src/drive-used.ts) keeps
+out of the backup.
 
 Google knows the site by a client ID, which is no secret: every sign-in shows it, and Google takes it only from a page
 on an origin that the site's project in the [Google Cloud console](https://console.cloud.google.com/) lists, which are

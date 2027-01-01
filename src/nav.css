@@ -489,6 +489,11 @@
   margin: 0;
 }
 
+/** When a panel's buttons were last used, as settings says of Google Drive's, in the grey of the notes above them. */
+.menu-when {
+  color: var(--muted);
+}
+
 /** What failed, in a panel or on the read bar, in the red a page's `.status.err` has, so it is not taken for done. */
 .menu-failed {
   color: var(--accent);

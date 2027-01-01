@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { namesIn, POKEMON } from './backup-names.js';
 import { backupName, parseBackup, restoreBackup, writeBackup } from './backup.js';
 import { download } from './dom.js';
+import { keepUse, lastUse, type DriveUse } from './drive-used.js';
 import { findCopy, loadSignIn, readCopy, saveCopy, type DriveCopy } from './drive.js';
 import { said, storageRefusal } from './errors.js';
 import { eventStore } from './event-store.js';
@@ -44,6 +45,9 @@ export function Settings() {
    */
   const [busy, setBusy] = useState<'import' | 'save' | 'restore' | null>(null);
 
+  /** When this browser last saved to Drive or restored from it, or null where it never has. */
+  const [used, setUsed] = useState<DriveUse | null>(null);
+
   useDismiss(open, () => setOpen(false), root);
 
   // What was said goes with the panel, unless something is still under way, as an import is while it waits for the
@@ -57,6 +61,10 @@ export function Settings() {
     if (open) {
       // One that does not load is asked for again by the press that needs it, which says so.
       loadSignIn().catch(() => {});
+
+      // Each time rather than once, since another tab may have saved or restored since. The later of the two stays, as
+      // a press here can be done before this is read.
+      void lastUse().then((kept) => setUsed((here) => (here && (!kept || kept.at < here.at) ? here : kept)));
     }
   }, [open]);
 
@@ -81,8 +89,10 @@ export function Settings() {
    *
    * A database another tab has open holds the restore until that tab lets it go, which cannot be hurried from here, so
    * the reader is told what to close.
+   *
+   * Answers whether there was anything in it to restore.
    */
-  async function restore(text: string, by: 'import' | 'restore') {
+  async function restore(text: string, by: 'import' | 'restore'): Promise<boolean> {
     const names = await restoreBackup(
       text,
       (brought) => {
@@ -100,6 +110,8 @@ export function Settings() {
       message:
         names === null ? 'That backup has nothing saved, so nothing changed.' : `Restored your ${LIST.format(names)}.`,
     });
+
+    return names !== null;
   }
 
   async function importPrefs(file: File) {
@@ -110,6 +122,14 @@ export function Settings() {
     } finally {
       setBusy(null);
     }
+  }
+
+  /** Say that Drive has just been saved to or restored from, here and on the next visit. */
+  function usedDrive(did: DriveUse['did']) {
+    const use = { did, at: new Date() };
+
+    setUsed(use);
+    void keepUse(use);
   }
 
   /**
@@ -130,6 +150,8 @@ export function Settings() {
       }
 
       const before = await saveCopy(text);
+
+      usedDrive('saved');
 
       setStatus({
         message:
@@ -156,7 +178,9 @@ export function Settings() {
 
     try {
       if (found) {
-        await restore(await readCopy(found), 'restore');
+        if (await restore(await readCopy(found), 'restore')) {
+          usedDrive('restored');
+        }
 
         return;
       }
@@ -237,6 +261,12 @@ export function Settings() {
               {busy === 'restore' ? 'Restoring…' : 'Restore from Drive'}
             </button>
           </div>
+          {used && (
+            <p class="menu-status menu-when">
+              This browser last {used.did === 'saved' ? 'saved to' : 'restored from'} Drive on{' '}
+              {savedFmt.format(used.at)}.
+            </p>
+          )}
 
           {/*
            * Present from the first render even with nothing to say: `hidden` takes an element out of the accessibility

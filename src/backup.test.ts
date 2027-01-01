@@ -543,11 +543,11 @@ test('a database round-trips', async () => {
 
 /**
  * What belongs to this browser alone: the private key a phone trusts it by, which Tango keeps, the model tesseract.js
- * keeps, a phone's setting kept through a battle, the folder the reader picked and where on a phone the export is. In a
- * file, the first would let whoever has the file onto the phone, and from one it would put someone else's key in place
- * of the reader's.
+ * keeps, a phone's setting kept through a battle, the folder the reader picked, where on a phone the export is and when
+ * this browser last used Google Drive. In a file, the first would let whoever has the file onto the phone, and from one
+ * it would put someone else's key in place of the reader's.
  */
-const STAYS = ['Tango', 'keyval-store', 'battle', 'export-file', 'export-path'];
+const STAYS = ['Tango', 'keyval-store', 'battle', 'export-file', 'export-path', 'drive-used'];
 
 test.for(STAYS)('the database `%s` is neither carried nor written', async (name) => {
   const mine = { s: { k: 'mine' } };

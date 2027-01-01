@@ -14,6 +14,6 @@ export const INVENTORY = 'inventory';
  * carried, because IndexedDB is not the site's alone: Tango keeps there the private key that a phone trusts this
  * browser by, which has no place in a file a reader may hand on, and tesseract.js its model. The site's own `battle`,
  * `export-file` and `export-path` are not listed either, since what they hold is of a phone or a folder that another
- * browser may not reach, and is read or picked again there.
+ * browser may not reach, and is read or picked again there. Nor is `drive-used`, which is of what this browser did.
  */
 export const BACKED_UP: readonly string[] = [INVENTORY];

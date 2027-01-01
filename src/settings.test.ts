@@ -7,6 +7,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { h, options } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { lastUse } from './drive-used.js';
 import { KEYS } from './event-prefs.js';
 import { eventStore } from './event-store.js';
 import { readDatabase, replaceDatabase } from './indexed-db.js';
@@ -106,15 +107,22 @@ function openSettings() {
     return { said: line?.textContent, failed: line?.getAttribute('class')?.includes('menu-failed') };
   };
 
+  /** What the panel says of when this browser last used Drive, or undefined where it says nothing. */
+  const last = () =>
+    [...bar.getElementsByTagName('p')].find(({ textContent }) => textContent?.startsWith('This browser last'))
+      ?.textContent;
+
   /** What the buttons that save and restore read, and whether each is greyed out. */
   const reads = () =>
     buttons()
       .slice(1)
       .map((button) => `${button.textContent}${button.getAttribute('aria-disabled') === 'true' ? ' (greyed)' : ''}`);
 
+  // Before the press, so that what the panel does as it opens is done.
+  live();
   pressed('⚙️');
 
-  return { pressed, pick, says, reads };
+  return { pressed, pick, says, last, reads };
 }
 
 test('what Export saves Import brings back, and the page is told to read it again', async () => {
@@ -280,6 +288,55 @@ test('what one browser saves to Drive another restores, on a second press, and t
   expect(await readDatabase('inventory')).toEqual(KEPT);
   expect(inventoryStore.restored).toHaveBeenCalledExactlyOnceWith(true);
   expect(changed).toHaveBeenCalledOnce();
+});
+
+test('the panel says when this browser last saved to Drive or restored from it, on the next visit too', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2099, 11, 24, 9) });
+  storage.setItem(FILTERS, '[{"label":"Mine"}]');
+
+  const { pressed, says, last } = openSettings();
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toBe('Saved to your Google Drive.'));
+  expect(last()).toMatch(/^This browser last saved to Drive on (24 Dec|Dec 24,) 2099,/);
+  await vi.waitFor(async () => expect((await lastUse())?.did).toBe('saved'));
+
+  // The next visit, a day later, when finding the copy is not yet restoring it.
+  vi.setSystemTime(new Date(2099, 11, 25, 9));
+
+  const next = openSettings();
+
+  await vi.waitFor(() => expect(next.last()).toMatch(/saved to Drive on (24 Dec|Dec 24,) 2099,/));
+  next.pressed('Restore from Drive');
+  await vi.waitFor(() => expect(next.says().said).toMatch(/again/));
+  expect(next.last()).toMatch(/saved to Drive on (24 Dec|Dec 24,) 2099,/);
+
+  next.pressed('Restore from Drive');
+  await vi.waitFor(() => expect(next.says().said).toBe('Restored your filters.'));
+  expect(next.last()).toMatch(/^This browser last restored from Drive on (25 Dec|Dec 25,) 2099,/);
+});
+
+test('a save or a restore that changes nothing is not said to be the last', async () => {
+  google.save(backupOf({}));
+
+  const { pressed, says, last } = openSettings();
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/nothing saved yet/));
+
+  storage.setItem(FILTERS, '[{"label":"Mine"}]');
+  google.refuses = { window: 'popup_closed' };
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().failed).toBe(true));
+  google.refuses = null;
+
+  pressed('Restore from Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/again/));
+  pressed('Restore from Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/so nothing changed/));
+
+  expect(last()).toBeUndefined();
+  expect(await lastUse()).toBeNull();
 });
 
 test('a copy in Drive is asked about again once the panel has been shut', async () => {
