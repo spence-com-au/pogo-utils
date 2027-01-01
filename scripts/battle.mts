@@ -321,7 +321,7 @@ if (command === 'run') {
   // from a redraw it would be uncaught and leave the phone's setting unrestored.
   const frame = () => {
     try {
-      return screen?.latest()?.image;
+      return screen?.latest();
     } catch {
       return undefined;
     }

@@ -56,7 +56,7 @@ const starting = { timeout: 10_000, interval: 10 };
 const showsBlue = (screen: Screen): boolean => {
   const latest = screen.latest();
 
-  return latest !== undefined && rgb(latest.image, 10, 10)[2] > 200;
+  return latest !== undefined && rgb(latest, 10, 10)[2] > 200;
 };
 
 test.each([
@@ -166,7 +166,7 @@ test('hands the screen to the next recording without going back to the last', as
   }, 1000);
 
   try {
-    expect(rgb((await screen.first()).image, 10, 10)[0]).toBeGreaterThan(200);
+    expect(rgb(await screen.first(), 10, 10)[0]).toBeGreaterThan(200);
 
     await vi.waitUntil(() => showsBlue(screen), starting);
 
