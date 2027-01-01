@@ -1,13 +1,13 @@
 /**
- * What the Search page's detail dialog says about one Pokémon from the made-up export, where its arrows step and which
- * Pokémon it stays on.
+ * What the Search page's detail dialog says about one Pokémon from the made-up export, where its arrows step, which
+ * Pokémon it stays on and which marks its card has.
  */
 
 import type { GameData } from '../core/game-master.mts';
 import { holding, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { cardLabel, dayOf, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
+import { badgesOf, cardLabel, dayOf, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
 import { expect, test } from 'vitest';
 
 function row(index: number): Row {
@@ -353,6 +353,37 @@ test('opens the row pressed where the export gives several one id, and stays on 
 
 test('links the species’ Pokédex entry', () => {
   expect(pokedexLink(105)).toBe('#/pokedex?n=105');
+});
+
+test('marks a card for each thing its Pokémon is, and for nothing it is not', () => {
+  const marks = (over: Partial<Row>) => badgesOf({ ...row(1), ...over });
+
+  expect(marks({})).toEqual([]);
+  expect(marks({ shiny: true })).toEqual([{ kind: 'shiny', label: 'Shiny' }]);
+  expect(marks({ shadow: true })).toEqual([{ kind: 'shadow', label: 'Shadow' }]);
+  expect(marks({ purified: true })).toEqual([{ kind: 'purified', label: 'Purified' }]);
+  expect(marks({ max: 'dynamax' })).toEqual([{ kind: 'dynamax', label: 'Dynamax' }]);
+  expect(marks({ max: 'gigantamax' })).toEqual([{ kind: 'gigantamax', label: 'Gigantamax' }]);
+
+  // Lucky is the gold ring round the picture instead.
+  expect(marks({ lucky: true })).toEqual([]);
+
+  // The fixture's Charmander, which is two things at once.
+  expect(badgesOf(row(5)).map(({ label }) => label)).toEqual(['Shadow', 'Dynamax']);
+});
+
+test('names the background in its mark, and marks one the game data has no name for too', () => {
+  const background = (over: Partial<Row>) => badgesOf({ ...row(1), ...over });
+
+  expect(background({ background: 'special', backgroundName: 'Season 19 2025' })).toEqual([
+    { kind: 'background', label: 'Background: Season 19 2025' },
+  ]);
+  expect(background({ background: 'location', backgroundName: null })).toEqual([
+    { kind: 'background', label: 'Background' },
+  ]);
+
+  // A card too new for the game data to know.
+  expect(background({ background: null, backgroundName: null })).toEqual([{ kind: 'background', label: 'Background' }]);
 });
 
 test('tells a screen reader what the card shows, the marks included', () => {
