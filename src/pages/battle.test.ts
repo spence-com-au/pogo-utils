@@ -226,7 +226,7 @@ async function pressStart(page: Element) {
   await settle();
 }
 
-/** Ends a run, with how its battles went, nothing where it was stopped, or why it failed. */
+/** Ends a run, with how its battles went, nothing where it was stopped or why it failed. */
 interface End {
   resolve: (tally: Tally | undefined) => void;
   reject: (error: Error) => void;
