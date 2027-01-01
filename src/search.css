@@ -200,6 +200,68 @@ body[data-page='search'] {
     border-radius: 14px;
   }
 
+  /**
+   * A filter opened up: its pills on a tint, behind its own pill, which collapses them. In a colour of its own, blue
+   * and red being what a pill asks for and what it rules out.
+   */
+
+  .output .held {
+    --filter: hsl(265deg var(--chip-s) var(--chip-l));
+
+    display: inline-flex;
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 4px 8px 4px 4px;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--filter) 12%, var(--panel));
+  }
+
+  /* Darker than off the tint, where the muted grey would be hard to read. */
+
+  .output .held .joint {
+    color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  }
+
+  .output button.collapse {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--filter);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--filter) 22%, var(--panel));
+    color: var(--text);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .output button.collapse .arrow {
+    color: var(--filter);
+  }
+
+  .output button.collapse:hover:not([aria-disabled='true']) {
+    background: color-mix(in srgb, var(--filter) 34%, var(--panel));
+  }
+
+  .output button.collapse:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 1px;
+  }
+
+  .output button.collapse[aria-disabled='true'] {
+    border-color: var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: default;
+  }
+
   /** The press to type, which takes the rest of the line so the space after the last pill is a place to press too. */
 
   .output button.add {
@@ -1732,7 +1794,8 @@ body[data-page='search'] {
     border-style: dashed;
   }
 
-  .pill .state {
+  .pill .state,
+  .output .collapse .state {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11px;
     text-decoration: none;
@@ -2712,8 +2775,18 @@ body[data-page='search'] {
      * where they are too wide for the column by themselves, as enlarged text makes them.
      */
 
-    .pill {
+    .pill,
+    .output button.collapse {
       border-radius: 22px;
+    }
+
+    .output .held {
+      border-radius: 26px;
+    }
+
+    .output button.collapse {
+      padding: 10px 14px;
+      font-size: 14px;
     }
 
     .pill .face {

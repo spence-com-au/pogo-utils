@@ -3,7 +3,7 @@
  * results are judged against, which the Organise page works its plan out from too.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { loadChunk } from '../chunks.js';
 import { gameData } from '../core/browser/fetch.js';
@@ -125,4 +125,27 @@ export function useHeld<T>(value: T, still: boolean): T {
   }
 
   return ref.current;
+}
+
+/**
+ * Keeps the focus where it is among the buttons and boxes `controls` selects when `drawn` changes, which draws them
+ * afresh. Only where there are as many as before: an edit that adds or takes out a pill says itself where it goes.
+ */
+export function useKeptFocus(controls: string, drawn: string) {
+  const listed = () => [...document.querySelectorAll<HTMLElement>(controls)];
+  const drawnRef = useRef(drawn);
+  const before = drawn === drawnRef.current ? [] : listed();
+  const place = before.findIndex((one) => one === document.activeElement);
+
+  useLayoutEffect(() => {
+    drawnRef.current = drawn;
+
+    if (place !== -1 && document.activeElement === document.body) {
+      const after = listed();
+
+      if (after.length === before.length) {
+        after[place]?.focus();
+      }
+    }
+  }, [drawn]);
 }

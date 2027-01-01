@@ -7,10 +7,24 @@
 
 import { fold, foldKeepingSymbols } from '../pokemon/names.js';
 import { atomsIn, unquoted } from './atoms.js';
-import { fromFragment } from './link.js';
+import { fromFragment, treeText } from './link.js';
 import { read } from './parse.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
-import { type AtomLeaf, emptyTree, group, isGroup, leafText, type Leaf, type Lookup, type Node } from './tree.js';
+import {
+  type AtomLeaf,
+  emptyTree,
+  group,
+  type Group,
+  isGroup,
+  type Junction,
+  laidOut,
+  leafText,
+  type Leaf,
+  type Lookup,
+  type Node,
+  type Path,
+  update,
+} from './tree.js';
 
 /** The name a function atom referring to a filter goes by. */
 export const FILTER = 'filter';
@@ -210,6 +224,74 @@ export const allOpened = (node: Node, filters: Lookup): Node =>
   isGroup(node)
     ? { ...node, parts: node.parts.map((part) => allOpened(part, filters)) }
     : (opened(node, filters) ?? node);
+
+/** A place in a search where a filter's pills stand as the filter has them, and the `filter(…)` they collapse into. */
+export interface Collapsible {
+  pill: AtomLeaf;
+
+  /** The group they are in, `count` of its parts from the one at `at`. */
+  path: Path;
+  at: number;
+  count: number;
+}
+
+/**
+ * Where the filters called `names` can be collapsed in a laid-out tree, which is the way back from `opened`. Told by
+ * the pills alone, since laying a tree out joins a filter's to the ones beside them, with no group left to say which
+ * are its. So a filter can be collapsed for as long as its pills are side by side and as it has them, and once one is
+ * changed it cannot, as collapsing it would lose the change.
+ *
+ * No pill is in two of them. Where the pills of one filter start with those of another, they are the longer one's.
+ */
+export function collapsible(tree: Group, names: readonly string[], filters: Lookup): Collapsible[] {
+  const searches = names.flatMap((value) =>
+    [false, true].flatMap((ruledOut) => {
+      const pill: AtomLeaf = { kind: 'atom', name: FILTER, value, negated: ruledOut };
+      const search = laidOut(opened(pill, filters) ?? emptyTree());
+      const [only, ...others] = search.parts;
+
+      return only === undefined ? [] : [{ pill, search: others.length === 0 ? only : search }];
+    }),
+  );
+
+  /** Each filter's search as the parts it is of a group joined by `junction`, the most first. */
+  const partsIn = (junction: Junction) =>
+    searches
+      .map(({ pill, search }) => ({
+        pill,
+        parts: (isGroup(search) && search.junction === junction ? search.parts : [search]).map(treeText),
+      }))
+      .sort((one, other) => other.parts.length - one.parts.length);
+
+  const held = { all: partsIn('all'), any: partsIn('any') };
+
+  const within = ({ junction, parts }: Group, path: Path): Collapsible[] => {
+    const texts = parts.map(treeText);
+    let next = 0;
+
+    return parts.flatMap((part, at) => {
+      if (at < next) {
+        return [];
+      }
+
+      const found = held[junction].find((one) => one.parts.every((text, index) => text === texts[at + index]));
+
+      if (found === undefined) {
+        return isGroup(part) ? within(part, [...path, at]) : [];
+      }
+
+      next = at + found.parts.length;
+
+      return [{ path, at, count: found.parts.length, pill: found.pill }];
+    });
+  };
+
+  return searches.length === 0 ? [] : within(tree, []);
+}
+
+/** The tree with the pills at a place `collapsible` found put back into their filter's. */
+export const putBack = (tree: Node, { path, at, count, pill }: Collapsible): Node =>
+  update(tree, path, (node) => (isGroup(node) ? { ...node, parts: node.parts.toSpliced(at, count, pill) } : node));
 
 /** The references left in an expanded tree, each named once by its value: the filters that could not be found. */
 export const unknown = (node: Node): string[] => [...new Set(references(node).map(({ value }) => unquoted(value)))];
