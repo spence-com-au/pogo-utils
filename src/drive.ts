@@ -11,10 +11,15 @@
  */
 
 import { httpStatus, PATIENCE_MS } from './core/fetch-ok.mts';
-import { CLIENT_ID } from './drive-client.js';
 
 /** Google's own script for signing in, which Google asks sites to load from there rather than keep a copy of. */
 const SIGN_IN = 'https://accounts.google.com/gsi/client';
+
+/**
+ * What Google knows this site by. No secret, since every sign-in shows it: Google takes it only from a page on one of
+ * the origins that the site's project in the Google Cloud console lists.
+ */
+const CLIENT_ID = '410226361897-ns2phlrq1pe9q3q1gs679esrfvf0h4gd.apps.googleusercontent.com';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 

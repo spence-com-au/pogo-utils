@@ -17,18 +17,9 @@ import { drawn, press, send } from './testing/drawn.js';
 import { installFakeGoogle, type FakeGoogle } from './testing/google.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
-const mocks = vi.hoisted(() => ({
-  download: vi.fn<(text: string, name: string, type: string) => void>(),
-  clientId: 'this-site',
-}));
+const mocks = vi.hoisted(() => ({ download: vi.fn<(text: string, name: string, type: string) => void>() }));
 
 vi.mock('./dom.js', async (original) => ({ ...(await original<object>()), download: mocks.download }));
-
-vi.mock('./drive-client.js', () => ({
-  get CLIENT_ID() {
-    return mocks.clientId;
-  },
-}));
 
 // Nowhere else on the page to press, which would close the panel.
 vi.mock('./popover.js', async (original) => ({ ...(await original<object>()), useDismiss() {} }));
@@ -67,7 +58,6 @@ beforeEach(() => {
 
   eventStore.reloadPrefs();
   mocks.download.mockReset();
-  mocks.clientId = 'this-site';
   changed = vi.fn();
   onSavedElsewhere([FILTERS], changed);
 
@@ -253,18 +243,6 @@ test('an import another tab holds up says what to close, and what came of it tho
   pressed('⚙️');
   pressed('⚙️');
   expect(says().said).toBe('');
-});
-
-test('a site Google does not know leaves Drive out, and asks Google for nothing', () => {
-  mocks.clientId = '';
-
-  const { pressed, reads } = openSettings();
-
-  // Opened again, now that the panel's effects run.
-  pressed('⚙️');
-  pressed('⚙️');
-  expect(reads()).toEqual(['Export', 'Import']);
-  expect(google.scripts).toBe(0);
 });
 
 /** When the fake Drive's first copy was saved, as the panel writes it. */
