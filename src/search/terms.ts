@@ -1019,7 +1019,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
   {
     id: 'allpokemon',
     label: 'All Pokémon',
-    note: 'Every Pokémon, one card for each variant, in Pokédex order.',
+    note: 'Every Pokémon, grouped by variant, in Pokédex order.',
     query: '',
     group: ['species', 'form', 'costume', 'shiny', 'alignment', 'max', 'background'],
     sort: [{ by: 'number', reversed: false }],
@@ -1039,7 +1039,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
   {
     id: 'nundo',
     label: 'Nundo',
-    note: 'Attack, defence and HP IVs all 0.',
+    note: 'Attack, defence and HP IVs all zero.',
     query: '0attack & 0defense & 0hp',
   },
 
