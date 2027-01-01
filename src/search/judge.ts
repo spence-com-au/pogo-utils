@@ -825,8 +825,8 @@ export function judging({ rows, data, now }: Collection) {
 
       // A move it holds with an Adventure Effect, or a Mega it has ever taken whose mega move has one. In the game on
       // 2026-12-11 (#1338), `adventureeffect&mewtwo` found the 48 Mewtwo that have been Mega Mewtwo X or Y, whether or
-      // not one is now, and none of the rest, Psystrike or not. Whether an Altered Forme Dialga's Roar of Time
-      // counts as an Origin Forme's is unchecked, since the account holds none.
+      // not one is now, and none of the rest, Psystrike or not. Whether an Altered Forme Dialga's Roar of Time counts
+      // as an Origin Forme's is unchecked, since the account holds none.
       case 'adventureeffect': {
         const megaMoves = row.megaEvolved.map((kind) => megaMoveBy(row, kind));
 
