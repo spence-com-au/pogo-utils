@@ -9,6 +9,7 @@ import type { GameData } from '../../core/game-master.mts';
 import type { Point } from '../../core/layout.mts';
 import type { Image } from '../../core/png.mts';
 import type { Battle } from './battle.mts';
+import type { Defender } from './bench.mts';
 import type { Matchup } from './energy.mts';
 import type { Health } from './health.mts';
 import type { Card } from './party.mts';
@@ -260,6 +261,12 @@ export interface Out {
   us: Shown;
   them: Shown;
   facing: Matchup;
+
+  /**
+   * Ours as a shield is weighed for: the one out, by its card's CP while the HUD's is unread, or both of ours a switch
+   * still to be judged is between.
+   */
+  defenders: readonly Defender[];
 }
 
 /**
@@ -282,8 +289,9 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
   const slot = activeOf(data, party, battle.fainted, battle.seen.moves.values(), battle.sent);
   const ourCard = slot === undefined ? undefined : party[slot];
   const own = battle.seen.own ?? ourCard?.species ?? null;
-  const ours = ourCard && (battle.seen.own === null || battle.seen.own === ourCard.species) ? ourCard.moves : undefined;
-  const charged = ours && ourCard && !battle.bench.switching ? ownMoves(data, ourCard) : undefined;
+  const card = ourCard && (battle.seen.own === null || battle.seen.own === ourCard.species) ? ourCard : undefined;
+  const ours = card?.moves;
+  const charged = ours && card && !battle.bench.switching ? ownMoves(data, card) : undefined;
   const moves = charged ? lastNamed(battle.seen.moves, charged) : battle.seen.moves;
   const us = { species: own, types: battle.seen.ownTypes };
   const them = { species: battle.seen.opponent, types: battle.seen.opponentTypes };
@@ -293,7 +301,11 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
     cap: cap ?? null,
   };
 
-  return { slot, ours, charged, moves, us, them, facing };
+  const defenders = battle.bench.between ?? [
+    { own: { ...us, cp: battle.seen.ownCp ?? card?.cp ?? null }, stages: battle.stages.own },
+  ];
+
+  return { slot, ours, charged, moves, us, them, facing, defenders };
 }
 
 /**

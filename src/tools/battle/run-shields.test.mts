@@ -1,5 +1,7 @@
 /** The hits counted off our bar, and when the run takes a shield or keeps it. */
 
+import type { GameData } from '../../core/game-master.mts';
+import { DATA } from '../../testing/game-master.mts';
 import type { Phone } from './phone.mts';
 import {
   battleAndBack,
@@ -15,6 +17,7 @@ import {
   scripted,
   sneaking,
   ULTRA,
+  withSpecies,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
@@ -128,6 +131,87 @@ test.each([
 
   expect(taps.filter((scene) => scene === 'prompt')).toEqual(tapped);
   expect(report.events.filter((line) => line.includes(' shield'))).toEqual([said]);
+});
+
+/** The game master with every move at `share` of its power. */
+const weakened = (share: number): GameData => ({
+  ...DATA,
+  combat: Object.fromEntries(
+    Object.entries(DATA.combat).map(([name, move]) => [name, { ...move, power: move.power * share }]),
+  ),
+});
+
+/**
+ * Gengar switched out for Latias against Golem as in `run-reads.test.mts`, and Golem's charged move coming before the
+ * HUD has said which is out, our bar at 87% and Golem's painted down to where it was. At its own power Earthquake would
+ * faint Gengar, should the switch be undone, and the shield is taken for it. With every move at a tenth of its power,
+ * neither needs one, by the CP read before the tap and the one on Latias's card, and it is kept.
+ */
+test.each([
+  [1, ['prompt'], 'own: took shield: for Gengar, Earthquake would take ~155%, with 87% left; that would faint us'],
+  [
+    0.1,
+    [],
+    'own: kept shield: for Latias, Earthquake would take ~10%, with 87% left; leaves ~77%, more than the ~8% of 9 ' +
+      'fast moves before their next charged move, Mud Shot modelled at ~1% a hit',
+  ],
+])('weighs a charged move, at %d of its power, on both a switch is between', async (share, tapped, said) => {
+  const golem = fixture('battle-gengar-label-short');
+  const prompt = painted(fixture('shield-charizard-high'), [36, 58, 66], [232 / 360, 291 / 360, 300 / 360, 298 / 360]);
+  const { phone, clock, taps } = scripted(
+    {
+      ...battleAndBack(),
+      party: { frame: fixture('menu-party-full'), tap: { at: [0.5, 0.87], to: 'loading' } },
+      loading: { frame: fixture('other-vs-fade'), lasts: { ms: 4000, to: 'glaceon' } },
+      glaceon: { frame: fixture('battle-latias'), swipes: { count: 10, to: 'golem' } },
+      golem: { frame: golem, tap: { at: [0.903, 0.608], to: 'coming' } },
+      coming: { frame: golem, lasts: { ms: 1000, to: 'prompt' } },
+      prompt: { frame: prompt, tap: { at: [0.5, 0.82], to: 'won' }, lasts: { ms: 3000, to: 'won' } },
+    },
+    'party',
+  );
+  const report = recorder();
+
+  await play(
+    phone,
+    {
+      mode: ULTRA,
+      data: weakened(share),
+      icons: withSpecies({ Zeraora: 'Gengar' }),
+      typeIcons: {},
+      count: 1,
+    },
+    clock,
+    report,
+  );
+
+  expect(taps.filter((scene) => scene === 'prompt')).toEqual(tapped);
+  expect(report.events.filter((line) => line.includes(' shield'))).toEqual([said]);
+});
+
+/**
+ * Gengar leading against Glaceon with its CP painted out of the HUD, which names it by a nickname: the hit is weighed
+ * by the CP on its card.
+ */
+test('weighs a charged move by our card’s CP while the HUD’s is unread', async () => {
+  const fight = painted(fixture('battle-latias'), [244, 249, 251], [0.27, 0.148, 0.315, 0.185]);
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      party: { frame: fixture('menu-party-full'), tap: { at: [0.5, 0.87], to: 'loading' } },
+      fight: { frame: fight, lasts: { ms: 4000, to: 'prompt' } },
+      prompt: { frame: fixture('shield-glaceon'), lasts: { ms: 3000, to: 'won' } },
+    },
+    'party',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, icons: withSpecies({ Zeraora: 'Gengar' }), count: 1 }, clock, report);
+
+  expect(report.fights.at(-1)?.own.cp).toBe(null);
+  expect(report.events.filter((line) => line.includes(' shield'))).toEqual([
+    'own: took shield: Avalanche would take ~133%, with 33% left; that would faint us',
+  ]);
 });
 
 /**

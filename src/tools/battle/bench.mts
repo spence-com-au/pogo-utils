@@ -95,6 +95,12 @@ export type Judged =
   | { kind: 'refused'; from: number; stages: Stages; moves: ReadonlyMap<number, string> }
   | undefined;
 
+/** One of ours that may be out to take a hit, as last read, and its stages. */
+export interface Defender {
+  own: Side;
+  stages: Stages;
+}
+
 /** The battle as one frame shows it, which a switch of ours is decided by. */
 export interface Field {
   now: number;
@@ -165,6 +171,9 @@ export class Bench {
         stages: Stages;
         moves: ReadonlyMap<number, string>;
 
+        /** The one tapped away from and the one tapped, either of which may be out until the switch is judged. */
+        between: readonly Defender[];
+
         /** What the slot switched to had banked, given back to it where the switch is refused. */
         bank: Bank | undefined;
 
@@ -207,6 +216,15 @@ export class Bench {
    */
   get switching(): boolean {
     return this.#switching !== undefined;
+  }
+
+  /**
+   * The two of ours a switch under way is between, or undefined where none is. Either may be out: of ten shield prompts
+   * that came within 5s of a switch's tap in the recorded GO Battle League runs, the one tapped away from was still out
+   * at seven, the opponent's charged move having undone the switch or the tap never having taken.
+   */
+  get between(): readonly Defender[] | undefined {
+    return this.#switching?.between;
   }
 
   /** Whether the switch decided on waits at `now` for the opponent's newcomer to fly in, nothing thrown meanwhile. */
@@ -587,7 +605,9 @@ export class Bench {
     // switch was decided from: the card tapped is placed from that slot, so it is the one the tap leaves.
     const from = field.slot ?? chosen.from;
 
-    const to = field.party[chosen.slot]?.species ?? '?';
+    const left = field.facing.own;
+    const card = field.party[chosen.slot];
+    const to = card?.species ?? '?';
     const banking = field.lit.flatMap((x) => field.moves.get(x) ?? []);
     const banks = banking.length > 0 ? `, banking ${banking.join(' and ')}` : '';
 
@@ -600,17 +620,21 @@ export class Bench {
       from,
       slot: chosen.slot,
       to,
-      cp: field.facing.own.cp,
+      cp: left.cp,
       at: field.now,
       stages: field.stages.own,
       moves: read,
+      between: [
+        { own: { ...left, cp: left.cp ?? field.party[from]?.cp ?? null }, stages: field.stages.own },
+        { own: { species: card?.species ?? null, cp: card?.cp ?? null }, stages: NO_STAGES },
+      ],
       bank: this.#banked.get(chosen.slot),
       stripping: this.#stripping,
       calm: this.#calmAt,
       untold: 0,
     };
     this.#banked.delete(chosen.slot);
-    this.#banked.set(from, { moves: banking, own: field.facing.own });
+    this.#banked.set(from, { moves: banking, own: left });
     this.#stripping = chosen.strip ? chosen.slot : undefined;
     this.#calmAt = field.now + TIMER_MS;
     this.#chosen = undefined;
