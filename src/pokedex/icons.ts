@@ -7,7 +7,7 @@ import { PICTURES } from '../generated.ts';
 import { ICON_BASE, ordinaryIcon, shinyIcon } from '../pokemon/pogo-assets.ts';
 
 /**
- * Where this site keeps its stills of the backgrounds whose effect `pogo_assets` cannot give, relative to the page.
+ * Where this site keeps the background art `pogo_assets` cannot give, relative to the page: the `STILLS` and `FOUND`.
  * `PUBLISHED` in `artifact.mts` copies the directory into the site as it stands.
  */
 export const STILL_DIR = 'backgrounds/';
@@ -60,6 +60,17 @@ export const STILLS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * A picture `pogo_assets` lacks, by the name the game master gives it, kept in `STILL_DIR` since the vend removes what
+ * `pogo_assets` lacks from `PICTURES`. Each goes once `pogo_assets` has it.
+ *
+ * The Blue Pokémon Jet's is ポケらく's (`pokemongo-raku.com/post166783`), copied on 2027-01-01 as it stood, a 256×256
+ * WebP. Its copy of the Red Jet's is the picture `pogo_assets` has, `lc_2026_jp_red`.
+ */
+export const FOUND: Readonly<Record<string, string>> = {
+  lc_2026_jp_blue: 'lc-japan-blue-2026',
+};
+
+/**
  * The pictures too dark to draw without their effect, which a card with no still for its effect leaves out rather than
  * draw black. Each is a picture `pogo_assets` held on 2026-12-13 whose mean brightness was under 20 of 255; the next
  * darkest, `sb_GoTour2026_y`, measured 35 and shows its shapes. Kyurem Black, the crowned Sword and Shield and the 10th
@@ -79,7 +90,7 @@ const DARK = new Set([
  * but the bottom sixth, which is clear — unless it is one of the `DARK` few. Null where there is nothing to draw.
  */
 export function backgroundArt(image: string | null, effect: string | null): string | null {
-  const still = effect === null ? undefined : STILLS[effect];
+  const still = (effect === null ? undefined : STILLS[effect]) ?? (image === null ? undefined : FOUND[image]);
 
   if (still !== undefined) {
     return `${STILL_DIR}${still}.webp`;
