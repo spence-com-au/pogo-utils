@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest';
 
-import { ENTRIES, GENERATION_NUMBERS, type Entry } from './entries.js';
+import { ENTRIES, GENERATION_NUMBERS, isLeftOut, type Entry } from './entries.js';
 import {
   availabilityOf,
+  completed,
+  counted,
   emptyState,
   fromFragment,
   matches,
@@ -298,8 +300,25 @@ test('a missing toggle admits what the hunt can register and the reader has not 
   const marks = marksOf({ xxs: ['25'] });
   const missing = (id: string) => admitted({ flags: new Set([`hunt-${id}`]) }, marks);
 
-  expect(missing('xxs')).toEqual(ENTRIES.filter((entry) => entry.released && entry.dex !== 25));
-  expect(missing('xxl')).toEqual(ENTRIES.filter((entry) => entry.released));
+  const listed = ENTRIES.filter((entry) => entry.released && (entry.spawns || !isLeftOut(entry, 'xxl')));
+
+  expect(missing('xxs')).toEqual(listed.filter(({ dex }) => dex !== 25));
+  expect(missing('xxl')).toEqual(listed);
+});
+
+test('a species the game leaves out of a hunt is counted there once it is registered, and not missing before', () => {
+  const mew = entryAt(151);
+  const marks = marksOf({ xxl: ['151'] });
+
+  expect([counted(mew, 'xxl', marksOf()), counted(mew, 'xxl', marks)]).toEqual([false, true]);
+  expect([counted(mew, 'pokemon', marksOf()), counted(mew, 'shiny', marksOf())]).toEqual([true, true]);
+
+  // So a search for it alone has nothing missing to find, and is finished only once there is one registered.
+  const search = state({ q: '151', flags: new Set(['hunt-xxl']) });
+
+  expect(matches(mew, search, marksOf(), {})).toBe(false);
+  expect(completed(search, marksOf(), {})).toBeNull();
+  expect(completed(search, marks, {})).not.toBeNull();
 });
 
 /** A species with one form's shiny marked is still missing the other's, as the filters built from it go on watching. */

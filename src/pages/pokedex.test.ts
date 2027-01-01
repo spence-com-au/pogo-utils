@@ -93,6 +93,24 @@ test('an entry opens on the tile of the tab it was opened from, and in gold on a
   expect(opensOn('m=shiny&n=721')).toEqual(['Normal*', 'Registered', false]);
 });
 
+test('a Mythical’s 100%, XXL and XXS can be marked while editing, and have tiles after only where they are', () => {
+  // Victini, whose shiny is not out.
+  const dialog = entry('m=xxl&n=494');
+  const button = (words: string) =>
+    [...dialog.getElementsByTagName('button')].find((one) => one.textContent === words) as Element;
+
+  expect(picks(dialog, 'case')).toEqual(['Normal*']);
+  expect(answers(dialog)).toEqual([]);
+
+  press(button('Edit'));
+  expect(picks(dialog, 'case')).toEqual(['Normal', '★ 100%', 'XXL', 'XXS']);
+
+  press(button('XXS'));
+  press(button('Done'));
+  expect(picks(dialog, 'case')).toEqual(['Normal*', 'XXS']);
+  expect(answers(dialog)).toEqual(['Registered: 1 / 1']);
+});
+
 test('the switch of an entry marks the tile picked, of the form picked', () => {
   const dialog = entry('n=52');
   const [, , galarian] = [...dialog.getElementsByTagName('button')].filter(
