@@ -199,8 +199,8 @@ body[data-page='map'] {
   /**
    * How many entries the group holds. Every group starts collapsed, so without this the page is five bare continent
    * names and no hint of what is behind them. Right-aligned to line up with the distance each route row already shows
-   * there, and the count follows the filter (see `setFilter` in `map.tsx`) so it never contradicts what is on screen.
-   * The ring is faded and the number not, since a country's grey has no contrast to spare.
+   * there, and the count follows the filter (see `isListed` in `map-sidebar.tsx`) so it never contradicts what is on
+   * screen. The ring is faded and the number not, since a country's grey has no contrast to spare.
    */
 
   .continent .gcount,
@@ -251,8 +251,9 @@ body[data-page='map'] {
   }
 
   /**
-   * The map draws a route as a blue line and a waypoint as an orange dot, and these are the very tokens `map.tsx` hands
-   * Leaflet for them, so each row wears its own marker instead of leaving the reader to click and find out which it is.
+   * The map draws a route as a blue line and a waypoint as an orange dot, and these are the very tokens `map-layers.ts`
+   * hands Leaflet for them, so each row wears its own marker instead of leaving the reader to click and find out which
+   * it is.
    */
 
   .route::before {
@@ -584,8 +585,8 @@ body[data-page='map'] {
 
   /**
    * A pressed dot can keep the focus, and Chrome rings an SVG element in focus however it came by it, where anything
-   * else is ringed only for a keyboard. Tab passes over the dots (see `makeDot` in `map.tsx`), but a key pressed while
-   * one has the focus still rings it, as Enter opens a waypoint's popup from there.
+   * else is ringed only for a keyboard. Tab passes over the dots (see `makeDot` in `map-layers.ts`), but a key pressed
+   * while one has the focus still rings it, as Enter opens a waypoint's popup from there.
    */
   .leaflet-interactive:focus:not(:focus-visible) {
     outline: none;
