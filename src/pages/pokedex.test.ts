@@ -229,6 +229,75 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
   }
 });
 
+test('Rearrange has the costumes moved by the arrow keys into an order that is kept, until it is reset', () => {
+  // As for the sort on the Search page, no tile is one here, so the grip's focus is not here to test.
+  vi.stubGlobal('HTMLElement', EventTarget);
+  vi.stubGlobal('document', { activeElement: null });
+
+  const storage = installFakeStorage();
+  const pikachu = { ...(ROWS[0] as Row), dex: 25, species: 'Pikachu', form: null, max: null, shiny: false };
+  const open = (...costumes: string[]) =>
+    drawn(
+      h(PokedexEntry, {
+        entry: ENTRY_BY_DEX.get(25) as Entry,
+        mode: 'pokemon',
+        icons: {},
+        types: [],
+        data: DATA,
+        rows: costumes.map((costume, caught) => ({ ...pikachu, costume: [costume], costumeEvolves: true, caught })),
+        madeUp: false,
+        marks: marksOf(),
+        exportMarks: marksOf(),
+        onMark() {},
+        refusal: '',
+        onSay() {},
+        step() {},
+        first: false,
+        last: false,
+      }),
+    );
+  const button = (within: Element, words: string) =>
+    [...within.getElementsByTagName('button')].find((one) => one.textContent === words);
+  const grips = (within: Element) =>
+    [...within.getElementsByTagName('button')].filter((one) => one.getAttribute('class') === 'grip');
+  const names = (within: Element) => grips(within).map((one) => one.getAttribute('aria-label'));
+
+  const dialog = open('Fall 2018', 'Doctor', 'Holiday 2016');
+
+  expect(names(dialog)).toEqual([]);
+  press(button(dialog, 'Rearrange') as Element);
+  expect(names(dialog)).toEqual(['Move Fall 2018', 'Move Doctor', 'Move Holiday 2016']);
+
+  // There is an order to reset only once one has been moved.
+  expect(button(dialog, 'Reset order')).toBeUndefined();
+  send(grips(dialog)[2] as Element, { type: 'keydown', key: 'ArrowLeft', preventDefault() {} });
+  expect(names(dialog)).toEqual(['Move Fall 2018', 'Move Holiday 2016', 'Move Doctor']);
+  expect([...dialog.getElementsByTagName('p')].at(-1)?.textContent).toBe('Holiday 2016 moved to 2 of 3.');
+
+  press(button(dialog, 'Done') as Element);
+  expect(names(dialog)).toEqual([]);
+  expect(picks(dialog, 'case').slice(-3)).toEqual(['Fall 2018', 'Holiday 2016', 'Doctor']);
+
+  // One registered since goes after the rest.
+  const again = open('Fall 2018', 'Doctor', 'Holiday 2016', 'Anniversary');
+
+  expect(picks(again, 'case').slice(-4)).toEqual(['Fall 2018', 'Holiday 2016', 'Doctor', 'Anniversary']);
+
+  press(button(again, 'Rearrange') as Element);
+  storage.refusesWrites = true;
+  press(button(again, 'Reset order') as Element);
+  expect(names(again)[1]).toBe('Move Holiday 2016');
+  expect(textOf(again, 'broken')).toBe(UNSAVED);
+
+  storage.refusesWrites = false;
+  press(button(again, 'Reset order') as Element);
+  expect(names(again)).toEqual(['Move Fall 2018', 'Move Doctor', 'Move Holiday 2016', 'Move Anniversary']);
+  expect(button(again, 'Reset order')).toBeUndefined();
+
+  // With one alone there is nothing to move.
+  expect(button(open('Doctor'), 'Rearrange')).toBeUndefined();
+});
+
 test('the Info tab of an entry has what is true of the species, and says what the nearby feed cannot find', () => {
   const infoOf = (query: string) => {
     const dialog = entry(query);

@@ -197,6 +197,10 @@ test('an arrow pressed in a box that scrolls is left to scroll it', () => {
   expect(steps('ArrowRight', {}, '.scroll')).toEqual([]);
 });
 
+test('an arrow that something in the dialog has answered takes no step', () => {
+  expect(steps('ArrowRight', { defaultPrevented: true })).toEqual([]);
+});
+
 /**
  * How far a strip 300 pixels wide is scrolled once it shows the tab at `left`, 100 pixels wide, having been scrolled
  * `from` there and keeping `padding` beside what it scrolls to.

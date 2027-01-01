@@ -110,12 +110,13 @@ export const isModified = ({ altKey, ctrlKey, metaKey, shiftKey }: KeyboardEvent
 
 /**
  * Steps an open dialog to the one before on the left arrow key and to the next on the right. An arrow with a modifier
- * held is the browser's, as Alt and left goes back a page, and one pressed in a `.scroll` box scrolls it sideways.
+ * held is the browser's, as Alt and left goes back a page, and one pressed in a `.scroll` box scrolls it sideways. One
+ * that something in the dialog has answered is that thing's, as on the grip a costume is moved by.
  */
 export function stepByArrow(event: KeyboardEvent, step: (by: number) => void) {
   const { key, target } = event;
 
-  if (isModified(event) || (target as Element).closest('.scroll')) {
+  if (event.defaultPrevented || isModified(event) || (target as Element).closest('.scroll')) {
     return;
   }
 

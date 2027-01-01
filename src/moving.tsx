@@ -1,7 +1,7 @@
 /**
- * Moving the cards of a list by their grips, as the Search page does its filters and the keys of its sort. `useMoving`
- * holds a drag and answers the arrow keys, `Grip` is the dots a card is moved by, and `standing` says how each card is
- * drawn during a drag.
+ * Moving the cards of a list by their grips, as the Search page does its filters and the keys of its sort and a Pokédex
+ * entry its costumes. `useMoving` holds a drag and answers the arrow keys, `Grip` is the dots a card is moved by, and
+ * `standing` says how each card is drawn during a drag.
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -17,7 +17,10 @@ export interface Spot {
   after: boolean;
 }
 
-/** A card where it stood as a drag began, in the page's coordinates, which a scroll meanwhile leaves be. */
+/**
+ * A card where it stood as a drag began, measured from the corner of its list, which a scroll meanwhile leaves be
+ * whether it is the page that scrolls or a dialog the list is in.
+ */
 export interface Place {
   key: string;
   left: number;
@@ -27,18 +30,54 @@ export interface Place {
 }
 
 /** Where each card in `grid` stands now. */
-const placesIn = (grid: HTMLElement): Place[] =>
-  [...grid.querySelectorAll<HTMLElement>('[data-key]')].map((card) => {
+function placesIn(grid: HTMLElement): Place[] {
+  const list = grid.getBoundingClientRect();
+
+  return [...grid.querySelectorAll<HTMLElement>('[data-key]')].map((card) => {
     const { left, right, top, bottom } = card.getBoundingClientRect();
 
     return {
       key: card.dataset['key'] ?? '',
-      left: left + scrollX,
-      right: right + scrollX,
-      top: top + scrollY,
-      bottom: bottom + scrollY,
+      left: left - list.left,
+      right: right - list.left,
+      top: top - list.top,
+      bottom: bottom - list.top,
     };
   });
+}
+
+/** What `grid` scrolls up and down in: the nearest box around it that does, such as a dialog, or null for the page. */
+function scrollerOf(grid: HTMLElement): Element | null {
+  for (let box = grid.parentElement; box !== null && box !== document.body; box = box.parentElement) {
+    if (box.scrollHeight > box.clientHeight && ['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) {
+      return box;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * How near in pixels the top or the foot of what the list scrolls in the pointer scrolls it, and by how many pixels a
+ * millisecond. Near enough to take in the close button pinned to the foot of a Pokédex entry.
+ */
+const EDGE = 80;
+const PACE = 0.6;
+
+/** The top and the foot of something on the screen. */
+type Span = Pick<DOMRect, 'top' | 'bottom'>;
+
+/**
+ * Which way a lifted card scrolls `list` with the pointer `y` down the screen: up at the top of the `view` it scrolls
+ * in, down at the foot, and neither anywhere else. Nor does it until the pointer is past `from`, where it went down, as
+ * that can be at an edge already, or once the list's own end is in view, past which there is nowhere to land.
+ */
+export function scrollFor(y: number, from: number, view: Span, list: Span): -1 | 0 | 1 {
+  const top = view.top + EDGE;
+  const bottom = view.bottom - EDGE;
+
+  return y < Math.min(top, from) && list.top < top ? -1 : y > Math.max(bottom, from) && list.bottom > bottom ? 1 : 0;
+}
 
 /** Whether the cards are in one column, as on a phone, each with its row to itself. */
 const inColumn = (places: readonly Place[]) =>
@@ -47,7 +86,7 @@ const inColumn = (places: readonly Place[]) =>
   );
 
 /**
- * Where the card under `key` would land with the pointer at a point on the page. In a column, that is the place of
+ * Where the card under `key` would land with the pointer at a point in the list. In a column, that is the place of
  * the card whose middle is nearest the point, as the rest slide along to make room: the finger on a grip is at the left
  * of every card, so which side of a card's middle it is on would say nothing. Its own card counts as nearest wherever
  * the point is over it, as near its top a shorter card's middle can be nearer than its own. Elsewhere it is beside
@@ -118,15 +157,19 @@ interface Lift {
 const HOLD = 400;
 const STRAY = 10;
 
+/** A point on the screen, or in the list from its corner. */
+type Point = Pick<DOMPoint, 'x' | 'y'>;
+
 /**
- * A grip pressed: the card, the pointer and where it went down, the cards' places and how far the others slide to make
- * room for it, and whether the card has lifted.
+ * A grip pressed: the card, the pointer and where in the list it went down, where on the screen it did and is now, the
+ * cards' places and how far the others slide to make room for it, and whether the card has lifted.
  */
 interface Held {
   key: string;
   pointer: number;
-  x: number;
-  y: number;
+  at: Point;
+  from: Point;
+  now: Point;
   places: Place[];
   slide: number;
   lifted: boolean;
@@ -162,9 +205,16 @@ export function movedTo<T>(
  * rest of a column slide apart where it would land, and the rest of a grid stand still with a bar there. The keys move
  * it at once, a step at a time, and the grip it was moved by keeps the focus wherever the card lands. However it was
  * moved, a screen reader is told where that is.
+ *
+ * A lifted card held at the top or the foot of what the list scrolls in scrolls it, as a finger dragging one has no
+ * other way to, and a mouse's wheel scrolls it as ever.
  */
-export function useMoving(keys: readonly string[], place: (key: string, spot: Spot) => boolean, count = keys.length) {
-  const grid = useRef<HTMLDivElement>(null);
+export function useMoving<List extends HTMLElement = HTMLDivElement>(
+  keys: readonly string[],
+  place: (key: string, spot: Spot) => boolean,
+  count = keys.length,
+) {
+  const grid = useRef<List>(null);
   const held = useRef<Held | null>(null);
   const refocus = useRef<string | null>(null);
   const [lift, setLift] = useState<Lift | null>(null);
@@ -173,12 +223,25 @@ export function useMoving(keys: readonly string[], place: (key: string, spot: Sp
   /** The keys in the order they would be drawn in with `key` at `spot`. */
   const orderWith = (key: string, spot: Spot) => movedTo(keys, (one) => one, key, spot);
 
-  /** Where the card held would land with the pointer at a point on the page, if anywhere new. */
-  function landingAt(x: number, y: number): Spot | null {
-    const from = held.current;
-    const over = from === null ? null : spotAt(from.places, from.key, x, y);
+  /** Where in the list a point on the screen is now, by how far the list has been scrolled. */
+  function pointIn({ x, y }: Point): Point {
+    const { left = 0, top = 0 } = grid.current?.getBoundingClientRect() ?? {};
 
-    if (from === null || over === null) {
+    return { x: x - left, y: y - top };
+  }
+
+  /** Where the card held would land with the pointer where it is, if anywhere new. */
+  function landing(): Spot | null {
+    const from = held.current;
+
+    if (from === null) {
+      return null;
+    }
+
+    const { x, y } = pointIn(from.now);
+    const over = spotAt(from.places, from.key, x, y);
+
+    if (over === null) {
       return null;
     }
 
@@ -209,6 +272,17 @@ export function useMoving(keys: readonly string[], place: (key: string, spot: Sp
     setLift({ key: from.key, x: 0, y: 0, to: null });
   }
 
+  /** Draws the lifted card under the pointer, which has moved or had the list scroll beneath it. */
+  function follow() {
+    const from = held.current;
+
+    if (from?.lifted === true) {
+      const { x, y } = pointIn(from.now);
+
+      setLift({ key: from.key, x: x - from.at.x, y: y - from.at.y, to: landing() });
+    }
+  }
+
   // Escape puts a lifted card back wherever the focus is, which a press of the grip leaves where it was rather than
   // ringing the grip as if the keyboard had moved it there.
   const lifting = lift !== null;
@@ -228,6 +302,38 @@ export function useMoving(keys: readonly string[], place: (key: string, spot: Sp
     document.addEventListener('keydown', escape);
 
     return () => document.removeEventListener('keydown', escape);
+  }, [lifting]);
+
+  useEffect(() => {
+    const list = grid.current;
+
+    if (!lifting || list === null) {
+      return;
+    }
+
+    const scroller = scrollerOf(list);
+    let last = performance.now();
+
+    let frame = requestAnimationFrame(function scroll(time) {
+      const from = held.current;
+      const view = scroller?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
+      const way = from === null ? 0 : scrollFor(from.now.y, from.from.y, view, list.getBoundingClientRect());
+
+      if (way !== 0) {
+        (scroller ?? window).scrollBy({ top: way * PACE * (time - last), behavior: 'instant' });
+      }
+
+      last = time;
+      frame = requestAnimationFrame(scroll);
+    });
+
+    // On the way down, since a scroll does not bubble up from the box it is in.
+    document.addEventListener('scroll', follow, { capture: true });
+
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('scroll', follow, { capture: true });
+    };
   }, [lifting]);
 
   // Moving a card in the DOM takes the focus off whatever was focused in it, so the grip it was moved by is focused
@@ -270,11 +376,13 @@ export function useMoving(keys: readonly string[], place: (key: string, spot: Sp
       }
 
       const places = placesIn(grid.current);
+      const now = { x: event.clientX, y: event.clientY };
       const from: Held = {
         key,
         pointer: event.pointerId,
-        x: event.pageX,
-        y: event.pageY,
+        at: pointIn(now),
+        from: now,
+        now,
         places,
         slide: slideFor(places, key),
         lifted: false,
@@ -300,12 +408,11 @@ export function useMoving(keys: readonly string[], place: (key: string, spot: Sp
         return;
       }
 
-      const x = event.pageX - from.x;
-      const y = event.pageY - from.y;
+      from.now = { x: event.clientX, y: event.clientY };
 
       if (from.lifted) {
-        setLift({ key: from.key, x, y, to: landingAt(event.pageX, event.pageY) });
-      } else if (Math.hypot(x, y) > STRAY) {
+        follow();
+      } else if (Math.hypot(from.now.x - from.from.x, from.now.y - from.from.y) > STRAY) {
         letGo();
       }
     },
@@ -318,7 +425,9 @@ export function useMoving(keys: readonly string[], place: (key: string, spot: Sp
       const from = held.current;
 
       if (from?.pointer === event.pointerId) {
-        const to = from.lifted ? landingAt(event.pageX, event.pageY) : null;
+        from.now = { x: event.clientX, y: event.clientY };
+
+        const to = from.lifted ? landing() : null;
 
         letGo();
 

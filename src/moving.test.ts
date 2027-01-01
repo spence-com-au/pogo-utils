@@ -1,12 +1,12 @@
 /**
  * Where a card dragged by its grip lands, from where the cards stood as the drag began: beside the card the pointer is
  * over or nearest, or in a column in the place of the nearest, and nowhere while that is its own. A column slides apart
- * to make room for it. And the order of a list once one of its items has moved.
+ * to make room for it. And the order of a list once one of its items has moved, and when a drag scrolls the list.
  */
 
 import { expect, test } from 'vitest';
 
-import { movedTo, slideFor, spotAt, type Place } from './moving.js';
+import { movedTo, scrollFor, slideFor, spotAt, type Place } from './moving.js';
 
 /**
  * Two rows of cards with 8 pixels between them: Apex and Nundo above, and Tradeable below, wider than Apex and
@@ -94,4 +94,31 @@ test('an item moved beside itself or beside one not there, or that is not there,
   expect(beside('b', 'b', true)).toBe('abcd');
   expect(beside('b', 'z', true)).toBe('abcd');
   expect(beside('z', 'b', true)).toBe('abcd');
+});
+
+test('a card held at the top or the foot of the view scrolls a list that goes on past it', () => {
+  const view = { top: 100, bottom: 900 };
+  const long = { top: -500, bottom: 2000 };
+
+  expect(scrollFor(500, 500, view, long)).toBe(0);
+  expect(scrollFor(890, 500, view, long)).toBe(1);
+  expect(scrollFor(110, 500, view, long)).toBe(-1);
+
+  // Off the view altogether, as a mouse can go.
+  expect(scrollFor(1200, 500, view, long)).toBe(1);
+
+  // An end of the list in view has nowhere further to land.
+  expect(scrollFor(890, 500, view, { top: -500, bottom: 700 })).toBe(0);
+  expect(scrollFor(110, 500, view, { top: 300, bottom: 2000 })).toBe(0);
+});
+
+test('a card lifted at an edge scrolls nothing until it is dragged further that way', () => {
+  const view = { top: 0, bottom: 900 };
+  const long = { top: -500, bottom: 2000 };
+
+  expect(scrollFor(880, 880, view, long)).toBe(0);
+  expect(scrollFor(870, 880, view, long)).toBe(0);
+  expect(scrollFor(885, 880, view, long)).toBe(1);
+  expect(scrollFor(20, 20, view, long)).toBe(0);
+  expect(scrollFor(10, 20, view, long)).toBe(-1);
 });
