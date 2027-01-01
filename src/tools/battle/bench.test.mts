@@ -357,6 +357,17 @@ test('sends in after a faint the slot whose banked energy finishes the opponent'
   });
 });
 
+// Neither is safe from every move a Mega Mewtwo Y may hold, and Kyogre hits it harder.
+test('sends in after a faint by the moves the banner has named', () => {
+  const { bench } = benchOf();
+  const party = ['Latias', 'Kyogre', 'Zacian'];
+  const facing = { ...fieldOf(party, 0).facing, opponent: { species: 'Mega Mewtwo Y', cp: 2480 } };
+  const next = (seen?: Set<string>) => bench.next(fieldOf(party, 0, { facing, seen }), new Set([0]))?.slot;
+
+  expect(next()).toBe(1);
+  expect(next(new Set(['Thunderbolt']))).toBe(2);
+});
+
 // Nicknamed with no CP, type icon or label read, the switch is taken to have gone through, so Giratina is on the bench
 // as the tap left it, with Dragon Pulse banked.
 test('keeps what a switch taken to have gone through banked', () => {

@@ -631,7 +631,8 @@ What goes into "the hardest move the opponent could be throwing":
   - In Training, every charged move its species can learn, except Frustration and Return.
   - In GO Battle League, only the moves PvPoke finds its players run: those used at least a fifth as often as the most
     used one.
-  - Once the banner has shown both of its moves, only those two, and a Mega's mega move.
+  - Any move the banner has shown, however few players run it. Once it has shown both of its moves, only those two, and
+    a Mega's mega move.
 - **What it can afford.** Only moves costing no more than its counted energy, plus one fast move's worth for a hit the
   count missed ([below](#the-opponents-energy)).
 - **Stat stages.** Their attack and our defense, as the charged moves thrown so far have moved them: ours as each of our
@@ -712,14 +713,20 @@ the count must be short, and every move is allowed for again.
 
 Of the Pokémon left, it prefers one whose [banked](#banking-energy) charged move would finish the opponent the moment it
 lands, judged as [finishing](#which-charged-move-to-throw) is, which comes before safety: the opponent gone, nothing of
-its lands. It's logged as `its banked Fly finishes Buzzwole`. Otherwise it prefers one that none of the opponent's
-allowed moves can hit super effectively. Among those, or among all of them if none is safe, it picks the one whose
-hardest move hits the opponent hardest, and between equals, the first card ([`strategy.mts`](strategy.mts)'s `nextOut`).
-Its hardest move is of its own charged moves where all of them were read, both or the one it has with its second locked,
-and otherwise of every one its species can learn bar Frustration and Return, unless one of those was read. The reason is
-logged, such as `the only one safe from Glaceon's moves`. A card whose species wasn't read is never safe; where all its
-charged moves were read it hits for what they land without STAB, and otherwise it goes in only when its banked energy
-finishes the opponent, when nothing named is left, or when it is first and nothing named is safe or hits at all.
+its lands. It's logged as `its banked Fly finishes Buzzwole`. Otherwise it prefers one that no move the opponent
+[could have](#when-to-shield) hits super effectively. With none safe from all of those, it prefers one that no move the
+banner has named hits super effectively, since a move the opponent has thrown counts for more than one it only might
+have. In a recorded GO Battle League battle, a Mega Mewtwo Y had thrown two Thunderbolt when ours fainted; Kyogre, sent
+in over Zacian for hitting harder, fainted to the third 13s later, where Zacian takes Thunderbolt neutrally.
+
+Among those left equal, it picks the one whose hardest move hits the opponent hardest, and between equals, the first
+card ([`strategy.mts`](strategy.mts)'s `nextOut`). Its hardest move is of its own charged moves where all of them were
+read, both or the one it has with its second locked, and otherwise of every one its species can learn bar Frustration
+and Return, unless one of those was read. The reason is logged, such as `the only one safe from Glaceon's moves` or
+`none safe from Mega Mewtwo Y's moves; the only one safe from the Thunderbolt it has thrown`. A card whose species
+wasn't read is never safe; where all its charged moves were read it hits for what they land without STAB, and otherwise
+it goes in only when its banked energy finishes the opponent, when nothing named is left, or when it is first and
+nothing named hits at all or is safe, if only from the moves named.
 
 ### When the opponent switches
 

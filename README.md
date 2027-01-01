@@ -1057,22 +1057,23 @@ uses a party it reads each card's moves off the game, once for each card it has 
 selection screen, searches for it by species and CP, holds it to show its moves, then clears the search and cancels,
 leaving the party as it was. The moves name a nicknamed Pokémon its picture did not, and judge each benched one by the
 charged moves it has rather than all its species can learn. After a faint it sends in one the opponent cannot hit super
-effectively, then the one that hits it hardest. In the minigame it finds the bubbles by the thrown move's type colour,
-read off the game's icon for the type, and swipes along each chain of them, sweeping rows only where none are found. The
-shield prompt never says which move is coming, so it judges by the hardest the opponent could have — of those its
-players run, or both of its own once the banners after earlier prompts have named them, and of those the energy it is
-counted as having off the hits on our bar affords — with each side built as the strongest spread for the CP its HUD
-shows, and takes a shield where that hit would take nine tenths of the HP left, where any move it could have would take
-1/1.4 of it, or where the hit, or any move it could have, would leave no more than the opponent's fast moves take before
-it can throw its next charged move, once for each shield we hold, as PvPoke's battle AI would judge it; or where it does
-not know enough to tell. A charged move that always raises or drops attack or defense, such as Close Combat or Icy Wind,
-moves the hit too, shielded or not: ours as it throws them, the opponent's off those banners, each side's undone when
-its Pokémon leaves the field. With none of our shields left, a move that drops our own defense waits while the
-opponent's counted energy affords a charged move we would survive, and none it could have would take 1/1.4 of the HP
-left, until that lands or our energy could have filled. Training has no rematch, so between battles it taps its way back
-round — the result's ✓, the leader, BATTLE, the league, then USE THIS PARTY on the game's recommended party. It keeps
-the screen awake while it runs and puts the setting back after. Where nothing on screen has been recognised for 20
-seconds it stops rather than tap at a screen it does not know, and `--keep-frames DIR` saves the last few frames it saw.
+effectively, or failing that one it cannot with the moves it has thrown, then the one that hits it hardest. In the
+minigame it finds the bubbles by the thrown move's type colour, read off the game's icon for the type, and swipes along
+each chain of them, sweeping rows only where none are found. The shield prompt never says which move is coming, so it
+judges by the hardest the opponent could have — of those its players run, or both of its own once the banners after
+earlier prompts have named them, and of those the energy it is counted as having off the hits on our bar affords — with
+each side built as the strongest spread for the CP its HUD shows, and takes a shield where that hit would take nine
+tenths of the HP left, where any move it could have would take 1/1.4 of it, or where the hit, or any move it could have,
+would leave no more than the opponent's fast moves take before it can throw its next charged move, once for each shield
+we hold, as PvPoke's battle AI would judge it; or where it does not know enough to tell. A charged move that always
+raises or drops attack or defense, such as Close Combat or Icy Wind, moves the hit too, shielded or not: ours as it
+throws them, the opponent's off those banners, each side's undone when its Pokémon leaves the field. With none of our
+shields left, a move that drops our own defense waits while the opponent's counted energy affords a charged move we
+would survive, and none it could have would take 1/1.4 of the HP left, until that lands or our energy could have filled.
+Training has no rematch, so between battles it taps its way back round — the result's ✓, the leader, BATTLE, the league,
+then USE THIS PARTY on the game's recommended party. It keeps the screen awake while it runs and puts the setting back
+after. Where nothing on screen has been recognised for 20 seconds it stops rather than tap at a screen it does not know,
+and `--keep-frames DIR` saves the last few frames it saw.
 
 A GO Battle League party named with `--party` is remembered from one run to the next, so its cards are used without
 being read again, bar one seen to have another species or CP. A changed move shows on neither, so after changing the
