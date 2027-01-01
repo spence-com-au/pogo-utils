@@ -1860,7 +1860,7 @@ test('the results picture is in the light theme’s colours, its marks inked as 
 });
 
 test('a background’s art is drawn whole across on Search’s cards, as much of it as on the results picture', () => {
-  // Filling a stage twice as wide as it is tall, it lost half the picture: of the GO Lab, all but its ceiling.
+  // The stage is about twice as wide as it is tall, so art that filled it would show only half of a square picture.
   const declared = declaredIn('search');
   const [, past] = /^0 -(\d+)%$/.exec(declared.get('.mon .stage.art .portrait::before inset') ?? '') ?? [];
 
