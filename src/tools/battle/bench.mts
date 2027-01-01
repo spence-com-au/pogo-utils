@@ -482,7 +482,7 @@ export class Bench {
       this.#chosen =
         finish || timed || slot === this.#stripping
           ? undefined
-          : stay(counterOf(data, party, slot, us, fainted, them, meta));
+          : stay(counterOf(data, party, slot, us, fainted, them, meta, field.seen));
     }
 
     if (
@@ -496,7 +496,7 @@ export class Bench {
       slot !== this.#stripping &&
       now >= this.#calmAt
     ) {
-      this.#chosen = stay(refugeOf(data, party, slot, us, fainted, them, meta));
+      this.#chosen = stay(refugeOf(data, party, slot, us, fainted, them, meta, field.seen));
     }
 
     // A lit move that would finish the opponent but for its shield is kept, and a benched slot with energy banked
@@ -516,7 +516,7 @@ export class Bench {
     ) {
       const blocked = finisher(data, moves, lit, us, them, hp.opponent, 0, cap, stages);
       const banked = new Map([...this.#banked].map(([waiting, bank]) => [waiting, bank.moves]));
-      const chosen = blocked && stripperOf(data, party, slot, fainted, banked, them, meta);
+      const chosen = blocked && stripperOf(data, party, slot, fainted, banked, them, meta, field.seen);
       const held = blocked && moves.get(blocked.x);
 
       this.#chosen = benched(chosen && { ...chosen, why: `${chosen.why}; ${held ?? 'ours'} ${blocked.why}` }, true);
@@ -573,7 +573,7 @@ export class Bench {
       slot !== this.#stripping &&
       now >= this.#calmAt
     ) {
-      this.#chosen = stay(clearerOf(data, party, slot, us, stages.own, fainted, them, meta));
+      this.#chosen = stay(clearerOf(data, party, slot, us, stages.own, fainted, them, meta, field.seen));
     }
 
     // A switch decided on while the opponent's newcomer flies in is tapped once it has, nothing thrown meanwhile: the
