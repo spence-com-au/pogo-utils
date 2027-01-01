@@ -171,20 +171,19 @@ test('the switch marks a tile that is no hunt’s, which the export’s mark the
   press(switchOf(held).one);
   expect(switchOf(held)).toMatchObject({ says: 'Lucky Registered', on: true });
   expect(textOf(held, 'refusal')).toBe('This one came from PGSStats.json, so it stays marked.');
+
+  // Which goes once another tile is picked.
+  press([...held.getElementsByTagName('button')].find((one) => one.textContent.startsWith('XXS')) as Element);
+  expect(textOf(held, 'refusal')).toBe('');
 });
 
-test('the switch of a tile that takes no mark says why, until another is picked', () => {
+test('the switch of the plain tile does nothing and says nothing', () => {
   const dialog = entry('n=6');
-  const pick = (words: string) =>
-    press([...dialog.getElementsByTagName('button')].find((one) => one.textContent.startsWith(words)) as Element);
 
   expect(switchOf(dialog).one.getAttribute('aria-disabled')).toBe('true');
   press(switchOf(dialog).one);
-  expect(textOf(dialog, 'refusal')).toBe('Every species in Pokémon GO counts as registered.');
-
-  pick('XXS');
+  expect(switchOf(dialog)).toMatchObject({ says: 'Registered', on: true });
   expect(textOf(dialog, 'refusal')).toBe('');
-  expect(switchOf(dialog).one.getAttribute('aria-disabled')).toBe('false');
 });
 
 test('a costume picked has a plain and a shiny tile in place of its form’s, until it is taken off', () => {
@@ -286,7 +285,7 @@ test('a press while editing marks a tile or takes its mark off, and leaves the o
   press(button('Lucky'));
   expect(picks(dialog, 'case')).toEqual(['Normal', 'Shiny*', '★ 100%', 'Lucky', 'XXL*', 'XXS']);
 
-  // What no press changes says why among the tiles, and the switch says so under itself.
+  // What the export marked says why it stays among the tiles, until the plain tile's switch, which says nothing.
   expect(['Normal', 'XXL', 'XXS'].map((words) => button(words).getAttribute('aria-disabled'))).toEqual([
     'true',
     'true',
@@ -298,7 +297,7 @@ test('a press while editing marks a tile or takes its mark off, and leaves the o
 
   press(switchOf(dialog).one);
   expect(overTiles(dialog)).toBe(hint);
-  expect(textOf(dialog, 'refusal')).toBe('Every species in Pokémon GO counts as registered.');
+  expect(textOf(dialog, 'refusal')).toBe('');
 
   press(button('Done'));
   expect(overTiles(dialog)).toBe('');

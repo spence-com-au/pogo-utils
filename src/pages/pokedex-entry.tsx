@@ -49,9 +49,8 @@ const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
 
 const GENDER_WORDS: Readonly<Record<Gender, string>> = { male: 'Male', female: 'Female' };
 
-/** Why the switch changes nothing for a tile that takes no mark. */
+/** Why the switch changes nothing for a costume's tile, neither of which takes a mark. */
 const UNMARKED = {
-  plain: 'Every species in Pokémon GO counts as registered.',
   costume: `This costume is here because ${PGSTATS} has one.`,
   costumeShiny: `This tile fills in by itself once ${PGSTATS} has one.`,
 } as const;
@@ -531,7 +530,8 @@ export function PokedexEntry({
     setAmongTiles(among);
 
     if (one.mark === null) {
-      onSay(UNMARKED[costume === undefined ? 'plain' : one.shiny ? 'costumeShiny' : 'costume']);
+      // The form's plain tile takes no mark either and has nothing to say, so it only clears what was said before.
+      onSay(costume === undefined ? '' : UNMARKED[one.shiny ? 'costumeShiny' : 'costume']);
     } else {
       onMark(one.mark.list, one.mark.key);
     }
