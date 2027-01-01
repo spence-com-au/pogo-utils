@@ -460,13 +460,10 @@ export function PokedexEntry({
 
   const tilesRef = useRef<HTMLUListElement>(null);
 
-  // A costume far down a long list is picked with the tiles it changes off the top of the screen. Back goes as it is
-  // pressed, and the focus with it, so the tile then picked takes that, for the arrow keys still to step.
+  // A costume far down a long list is picked with the tiles it changes off the top of the screen.
   useEffect(() => {
     if (picked.costume !== undefined) {
       tilesRef.current?.scrollIntoView({ block: 'nearest' });
-    } else if (isFocusLost()) {
-      tilesRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
     }
   }, [picked.costume]);
 
@@ -742,7 +739,18 @@ export function PokedexEntry({
                     (editing && markable && 'Press a tile to mark it as registered or missing.')}
                 </p>
                 {costume !== undefined && (
-                  <button type="button" onClick={() => pick({ form: form.key, costume: undefined, tile: wanted })}>
+                  <button
+                    type="button"
+                    onClick={({ detail }) => {
+                      // This button goes as it is pressed, and the focus with it out of the dialog, where no arrow key
+                      // steps. The picked tile stays, so it takes that first, and is scrolled to only for the keyboard.
+                      document
+                        .querySelector<HTMLElement>('.tiles .cases [aria-pressed="true"]')
+                        ?.focus({ preventScroll: detail > 0 });
+
+                      pick({ form: form.key, costume: undefined, tile: wanted });
+                    }}
+                  >
                     Back<span class="sr"> to {form.label === '' ? entry.name : form.label}</span>
                   </button>
                 )}
