@@ -288,7 +288,7 @@ const unshielded = (frame: Image) => painted(frame, [111, 81, 118], [0.228, 0.2,
 /**
  * The opponent's charged move cuts a fast move of ours off 0.3s in, a 1s one as Psycho Cut is. The turn it was in is
  * played out, and the one left lights the button half a second after the fight comes back (#3422). Swiped at until
- * then, two of four such throws in the recorded sets went a whole fast move late.
+ * then, three of five such throws in two recorded sets went a whole fast move late.
  */
 test.each<[string, string, (frame: Image) => Image]>([
   ['behind a shield prompt', 'shield-pixel8', (frame) => frame],
