@@ -25,8 +25,8 @@ export const PUBLISHED = [
   // The backgrounds' pictures under it are in Git LFS, as the battle below is.
   'data',
 
-  // The backgrounds' stills `STILLS` in `pokedex/icons.ts` names, which the Search page draws behind a Pokémon. They
-  // are in Git LFS, as the pictures are.
+  // The backgrounds' art that `STILLS` and `FOUND` in `pokedex/icons.ts` name, which the Search page draws behind a
+  // Pokémon. It is in Git LFS, as the pictures are.
   'backgrounds',
 
   // What the demo phone shows, out of the corpus for the same reason. The battle is in Git LFS, which a checkout leaves
