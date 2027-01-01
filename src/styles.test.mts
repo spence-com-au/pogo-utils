@@ -1269,7 +1269,7 @@ function breakingSelectors(css: string) {
 }
 
 test('the filters on the Search page are four to a row in the widest panel, each pressed anywhere on its card', () => {
-  // Each was as wide as its own words, so the six built-in ones took three uneven rows.
+  // One width keeps the rows even. A short filter leaves part of its card blank, which has to take a press too.
   const declared = declaredIn('search');
   const px = (value: string | undefined) => Number(value?.match(/^(\d+)px$/)?.[1]);
   const side = (selector: string) => px(declared.get(`${selector} padding`)?.split(' ')[1]);
