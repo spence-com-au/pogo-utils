@@ -601,7 +601,7 @@ export async function run(
     // what was recognised as `other`, not of a switch prompt taken for `other` above, which carries one of its own.
     const countingDown = battling && recognised === 'other' && battle.ourShields === 0 && reads.countdown(frame);
 
-    countThrows(battle, frameKind, countingDown, log);
+    countThrows(battle, frameKind, countingDown, clock, log);
 
     // The countdown hides the HUD, so it and the animation after it read as `other`: it is the battle going on, however
     // many throws in a row, and each of its frames holds off `LOST_MS` as the fight's do.

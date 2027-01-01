@@ -385,6 +385,13 @@ const UNDERWAY_MS = 600;
 const LEAST_MS = 300;
 
 /**
+ * How long before the button lights the swipes stop for what is left of a fast move the opponent's charged move cut
+ * off, in milliseconds: as long as `UNDERWAY_MS` leaves of one of two turns, and with half a second left they go on
+ * for the first 0.1s of the fight coming back. Should nothing have been left, a swipe then begins another.
+ */
+const RESUMED_MS = 400;
+
+/**
  * How long past when that button should light the swipes still wait for it, in milliseconds. The first fast move can
  * begin half a second after the fight comes back, and one drawn as beginning on time landed 0.9s late. Of 130 buttons
  * waited for in six recorded GBL sets, 116 lit by 0.19s past it, 13 from 0.2s to 0.9s and one at 2.3s, as the
@@ -558,7 +565,11 @@ export function choose(
   // opponent, or where the one chosen would not fill before we faint.
   const lights = mode.mode === 'gbl' && !held && slot !== undefined && ours ? battle.ourEnergy.lights(slot) : undefined;
 
-  if (lights && clock.now() >= Math.min(lights.begun + UNDERWAY_MS, lights.at - LEAST_MS)) {
+  const from = lights?.resumed
+    ? lights.at - RESUMED_MS
+    : lights && Math.min(lights.begun + UNDERWAY_MS, lights.at - LEAST_MS);
+
+  if (lights && from !== undefined && clock.now() >= from) {
     battle.lighting = { begun: lights.begun, by: lights.at + LATE_MS };
   }
 

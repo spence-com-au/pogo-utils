@@ -1064,6 +1064,14 @@ export class OurEnergy {
   // Since when the fight has been hidden, while it is.
   #hidden: number | undefined;
 
+  // The fast move under way as the fight last stood still, until our energy is next read: whose it was, when it began,
+  // when it stopped and whether the opponent's charged move is what stopped it.
+  #stopped: { slot: number; begun: number; at: number; cut: boolean } | undefined;
+
+  // The slot last read, and whether the fast move under way is what was left of one cut off.
+  #slot = NaN;
+  #resumed = false;
+
   /** `fast` is each slot's fast move, as its card's panel was read, in party order. */
   constructor(data: GameData, fast: readonly (string | null | undefined)[]) {
     this.#data = data;
@@ -1083,8 +1091,13 @@ export class OurEnergy {
 
     this.#from = frame;
 
-    if (this.#level === undefined) {
-      this.#begun ??= at;
+    this.#slot = slot;
+
+    if (this.#begun === undefined && this.#level === undefined) {
+      const played = this.#played(slot);
+
+      this.#begun = at - played * TURN_MS;
+      this.#resumed = played > 0;
     }
 
     const costs = moves
@@ -1147,10 +1160,37 @@ export class OurEnergy {
 
     if (Math.abs(read - (this.#level ?? read)) > READ_WITHIN) {
       this.#begun = landed ? at : undefined;
+      this.#resumed = false;
       this.#level = read;
     }
 
+    // Risen while the fight stood still, the one cut off did land, and another began as it came back.
+    if (this.#level === undefined && this.#resumed && step > READ_WITHIN) {
+      this.#begun = this.back;
+      this.#resumed = false;
+    }
+
     this.#level ??= read;
+    this.#stopped = undefined;
+  }
+
+  /**
+   * How many turns of `slot`'s fast move had been played as the opponent's charged move cut it off, the one under way
+   * among them, or 0 where none was cut off or it had none left. The turn under way is played out and the rest waits for
+   * the fight to come back. In five recorded GBL sets our fast moves 0.63s in or more landed during the charged move,
+   * and none 0.41s in or less did. Five buttons in two sets then lit 0.44s to 0.7s after the fight came back, each by a
+   * fast move of two turns, 0.5s apiece.
+   */
+  #played(slot: number): number {
+    const stopped = this.#stopped;
+
+    if (!stopped?.cut || stopped.slot !== slot) {
+      return 0;
+    }
+
+    const played = Math.floor((stopped.at - stopped.begun) / TURN_MS) + 1;
+
+    return played * TURN_MS < this.#takes(slot) ? played : 0;
   }
 
   /** The fight hidden at `at` milliseconds by what may be a fast move's artwork: it stands still past `HIDDEN_MS`. */
@@ -1158,20 +1198,34 @@ export class OurEnergy {
     this.#hidden ??= at;
 
     if (at - this.#hidden >= HIDDEN_MS) {
-      this.pause();
+      this.pause(at);
     }
   }
 
-  /** Anything the fight stands still for: no fast move lands in it, and none is timed across it. */
-  pause(): void {
+  /**
+   * Anything the fight stands still for, seen at `at` milliseconds: no fast move lands in it, and none is timed across
+   * it but one the opponent's charged move cuts off.
+   */
+  pause(at: number): void {
+    if (this.#begun !== undefined) {
+      this.#stopped ??= { slot: this.#slot, begun: this.#begun, at: this.#hidden ?? at, cut: false };
+    }
+
     this.#pending = undefined;
     this.#level = undefined;
     this.#begun = undefined;
     this.#seen = -Infinity;
   }
 
-  /** `slot` threw `move`: what it had, less the move's cost. */
+  /** What the fight stands still for is the opponent's charged move, told by `at` milliseconds. */
+  cut(at: number): void {
+    this.pause(at);
+    this.#stopped = this.#stopped && { ...this.#stopped, cut: true };
+  }
+
+  /** `slot` threw `move`: what it had, less the move's cost. No fast move is under way as one is thrown. */
   threw(slot: number, move: string): void {
+    this.#stopped = undefined;
     this.#held.set(slot, Math.max(0, (this.#held.get(slot) ?? 0) - costOf(this.#data, move)));
   }
 
@@ -1188,17 +1242,23 @@ export class OurEnergy {
   /**
    * When the fast move under way began and when it lights another button, in milliseconds, or undefined where it will
    * not or cannot be told: one lands each time one takes while we swipe without a break. Our energy can read as the
-   * cost, or past it, by `READ_WITHIN` before the button lights.
+   * cost, or past it, by `READ_WITHIN` before the button lights. `resumed` is one the opponent's charged move cut off,
+   * begun as long before the fight came back as it had been played for.
    */
-  lights(slot: number): { begun: number; at: number } | undefined {
+  lights(slot: number): { begun: number; at: number; resumed: boolean } | undefined {
     const estimate = this.estimate(slot);
 
     return estimate &&
       this.#begun !== undefined &&
       this.#next !== undefined &&
       this.#next - estimate.energy <= estimate.gain + READ_WITHIN
-      ? { begun: this.#begun, at: this.#begun + (this.#data.combat[estimate.fast]?.turns ?? 0) * TURN_MS }
+      ? { begun: this.#begun, at: this.#begun + this.#takes(slot), resumed: this.#resumed }
       : undefined;
+  }
+
+  /** How long `slot`'s fast move takes, in milliseconds. */
+  #takes(slot: number): number {
+    return (this.#data.combat[this.#fast[slot] ?? '']?.turns ?? 0) * TURN_MS;
   }
 }
 

@@ -199,11 +199,14 @@ test('times the fast move about to light a button through artwork that hides the
   expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
 });
 
-/** The game master with Geomancy a fast move of one turn, 0.5s, as Dragon Breath and Water Gun are. */
-const QUICK_GEOMANCY: GameData = {
+/** The game master with Geomancy a fast move of `turns`, each 0.5s. */
+const geomancyOf = (turns: number): GameData => ({
   ...DATA,
-  combat: { ...DATA.combat, Geomancy: { ...DATA.combat.Geomancy, turns: 1 } } as GameData['combat'],
-};
+  combat: { ...DATA.combat, Geomancy: { ...DATA.combat.Geomancy, turns } } as GameData['combat'],
+});
+
+/** One turn, as Dragon Breath and Water Gun are. */
+const QUICK_GEOMANCY = geomancyOf(1);
 
 test('stops swiping before a fast move of one turn lights a button', async () => {
   const fought = await fightThen(
@@ -273,6 +276,33 @@ test('waits a second for a button that is late to light, and no longer', async (
 
   expect(Math.min(...late)).toBeGreaterThan(2400);
   expect(Math.min(...late)).toBeLessThan(2750);
+});
+
+/** `frame` of the fight with both our shields spent. */
+const unshielded = (frame: Image) => painted(frame, [111, 81, 118], [0.228, 0.2, 0.289, 0.218]);
+
+/**
+ * The opponent's charged move cuts a fast move of ours off 0.3s in, a 1s one as Psycho Cut is. The turn it was in is
+ * played out, and the one left lights the button half a second after the fight comes back (#3422). Swiped at until then,
+ * two of four such throws in a recorded set went a whole fast move late.
+ */
+test.each<[string, string, (frame: Image) => Image]>([
+  ['behind a shield prompt', 'shield-pixel8', (frame) => frame],
+  ['with none of our shields left', 'other-pixel8-countdown', unshielded],
+])('swipes for no fast move past one cut off by a charged move %s', async (_, theirs, shown) => {
+  const fought = await fightThen(
+    {
+      next: { frame: shown(filled(26)), lasts: { ms: 1500, to: 'risen' } },
+      risen: { frame: shown(filled(39)), lasts: { ms: 300, to: 'theirs' } },
+      theirs: { frame: fixture(theirs), lasts: { ms: 3000, to: 'filling' } },
+      ...lightsIn(500),
+    },
+    { mode: GBL, data: geomancyOf(2) },
+  );
+
+  expect(Math.max(...swipesAt('filling', fought)), 'one may begin another, were it lost').toBeLessThan(150);
+  expect(swipesAt('lit', fought)).toEqual([]);
+  expect(fought.visits.map(({ scene }) => scene)).toContain('minigame');
 });
 
 /**
