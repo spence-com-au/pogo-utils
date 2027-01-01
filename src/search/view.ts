@@ -140,28 +140,49 @@ export function changedInGroup(
 }
 
 /**
- * The fields the cards can be grouped by, in the order the Group list shows them and a group's label reads them. Each
- * is one a Pokémon has exactly one value of, so no Pokémon is ever in two groups: tags and types are left out for that
- * reason. A family is the game master's family id, which every species in an evolutionary line shares, so an Eevee and
- * each Eeveelution are one family, as the game's `+` reads it.
+ * The fields the cards can be grouped by, under the headings the Group list puts them under. Each is one a Pokémon has
+ * exactly one value of, so no Pokémon is ever in two groups: tags and types are left out for that reason. A family is
+ * the game master's family id, which every species in an evolutionary line shares, so an Eevee and each Eeveelution are
+ * one family, as the game's `+` reads it.
  */
-export const GROUP_FIELDS = [
-  { id: 'family', label: 'Family' },
-  { id: 'species', label: 'Species' },
-  { id: 'form', label: 'Form' },
-  { id: 'region', label: 'Region' },
-  { id: 'costume', label: 'Costume' },
-  { id: 'shiny', label: 'Shiny' },
-  { id: 'gender', label: 'Gender' },
-  { id: 'size', label: 'Size' },
-  { id: 'alignment', label: 'Shadow or purified' },
-  { id: 'max', label: 'Dynamax or Gigantamax' },
-  { id: 'lucky', label: 'Lucky' },
-  { id: 'stars', label: 'Stars' },
-  { id: 'year', label: 'Year caught' },
-  { id: 'background', label: 'Background' },
-  { id: 'country', label: 'Country' },
+export const GROUP_HEADINGS = [
+  {
+    id: 'pokemon',
+    label: 'Pokémon',
+    fields: [
+      { id: 'family', label: 'Family' },
+      { id: 'species', label: 'Species' },
+      { id: 'form', label: 'Form' },
+      { id: 'region', label: 'Region' },
+      { id: 'costume', label: 'Costume' },
+    ],
+  },
+  {
+    id: 'traits',
+    label: 'Traits',
+    fields: [
+      { id: 'shiny', label: 'Shiny' },
+      { id: 'gender', label: 'Gender' },
+      { id: 'size', label: 'Size' },
+      { id: 'alignment', label: 'Shadow or purified' },
+      { id: 'max', label: 'Dynamax or Gigantamax' },
+      { id: 'lucky', label: 'Lucky' },
+      { id: 'stars', label: 'Stars' },
+    ],
+  },
+  {
+    id: 'caught',
+    label: 'Caught',
+    fields: [
+      { id: 'year', label: 'Year caught' },
+      { id: 'background', label: 'Background' },
+      { id: 'country', label: 'Country' },
+    ],
+  },
 ] as const;
+
+/** The fields alone, in the order the Group list shows them, which is the order a group's label reads them in. */
+export const GROUP_FIELDS = GROUP_HEADINGS.flatMap(({ fields }) => [...fields]);
 
 export type GroupField = (typeof GROUP_FIELDS)[number]['id'];
 

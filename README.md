@@ -579,10 +579,11 @@ its group as ordinary cards, and **← All groups** or the browser's Back return
 
 The fields are the ones a Pokémon has exactly one value of — family, species, form, region, costume, shiny, gender,
 size, shadow or purified, Dynamax or Gigantamax, lucky, stars, year caught, background and country — which is what keeps
-a Pokémon out of two groups at once, and why tags and types are not among them. Stars and year caught go by the game's
-search, so a group holds what `0*` or `year2020` finds. A regional form is in the region it is named for and any other
-Pokémon in the one its species is from, so Hisuian Decidueye is in Hisui alone, though the game finds it under `alola`
-too. Meltan and Melmetal, which no region's search finds, are in none.
+a Pokémon out of two groups at once, and why tags and types are not among them. The list has them under three headings,
+**Pokémon**, **Traits** and **Caught**, and a card reads its words in the same order. Stars and year caught go by the
+game's search, so a group holds what `0*` or `year2020` finds. A regional form is in the region it is named for and any
+other Pokémon in the one its species is from, so Hisuian Decidueye is in Hisui alone, though the game finds it under
+`alola` too. Meltan and Melmetal, which no region's search finds, are in none.
 
 [`src/search/groups.ts`](src/search/groups.ts) builds the groups and says what each card reads: an ordinary value says
 nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless nothing else would be said; a family reads
