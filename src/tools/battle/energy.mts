@@ -76,10 +76,10 @@ const LEAST = PIXEL / 2;
 const SETTLE_MS = 300;
 
 /**
- * How many more hits than a fast move could have landed in the time the bar was read must be counted for it to be ruled
- * out. A hit can land just as the bar is first read, and the bar loses a pixel now and again with no hit.
+ * How many more hits than a fast move could have landed while the fight went on must be counted for it to be ruled out,
+ * as the bar loses a pixel now and again with no hit.
  */
-const SPARE_COUNT = 2;
+const SPARE_COUNT = 1;
 
 /**
  * How long a bar must hold within `WANDER` of one reading after a drop before the drop is counted, in milliseconds. A
@@ -743,13 +743,14 @@ export class Energy {
 
   /**
    * Whether more hits have landed than `fast` could have, by `SPARE_COUNT`, over every stretch with a step to count
-   * them by. Asked only between moves whose hits are the same size: a count too high, each hit taken for more than one,
-   * would rule out the right move too.
+   * them by. The first hit of each takes none of its time, as it can land just after one of ours comes in. Asked only
+   * between moves whose hits are the same size: a count too high, each hit taken for more than one, would rule out the
+   * right move too.
    */
   #tooSlow(fast: string, { stretches }: Tally): boolean {
     const turns = this.#data.combat[fast]?.turns ?? 0;
     const over = stretches.map(({ step, settled, lost, ms }) =>
-      step === undefined ? 0 : Math.round((settled + lost) / step) - ms / (turns * TURN_MS),
+      step === undefined ? 0 : Math.round((settled + lost) / step) - 1 - ms / (turns * TURN_MS),
     );
 
     return total(over) > SPARE_COUNT;

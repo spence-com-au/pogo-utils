@@ -367,6 +367,27 @@ test.each([
   expect(energy.estimate(matchup)?.fast).toBe(fast);
 });
 
+test.each([
+  ['Snarl', 1500],
+  ['Ice Fang', 1000],
+])('hits of the same size are told as %s over several of our switches, each just before one lands', (fast, every) => {
+  const energy = new Watched(DATA);
+  const out = (cp: number): Matchup => ({
+    own: { species: 'Mega Mewtwo Y', cp },
+    opponent: { species: 'Suicune', cp: 3576 },
+    cap: null,
+  });
+
+  // Each of ours takes three hits, the first 0.2s after it comes in.
+  for (let at = every - 200; at < 18 * every; at += 33) {
+    const sent = Math.floor((at + 200 - every) / (3 * every));
+
+    energy.read(at, 1 - (2 * Math.floor(at / every)) / FILL, out(sent % 2 === 0 ? 7267 : 7200));
+  }
+
+  expect(energy.estimate(out(7267))?.fast).toBe(fast);
+});
+
 /**
  * Suicune's Water Gun takes a pixel of our Mega Mewtwo Y's bar, twice a second. Counted only once two of them had made
  * a drop of two pixels, 19 pixels lost were counted as eight hits, each as Snarl's 13 energy to Water Gun's 3 (#3260).
