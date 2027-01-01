@@ -111,7 +111,8 @@ for text and done every few seconds.
   Pokémon low on HP can faint while it waits. Nothing is swiped for 0.7s after a charged-move tap, since a swipe
   straight after one could cost the throw. A bench card to switch to is tapped ahead of a lit move, since the switch is
   made to keep that move's energy, and 0.3s after the last swipe (`QUIET_MS`), since the game ignores a tap on one too
-  soon after a swipe.
+  soon after a swipe. It also waits until the fight has been back for 0.3s (`FIGHT_MS`), since the game can cancel a
+  switch tapped as it comes back from a charged move.
 - **Sending them** goes through one `adb shell` held open for the run ([`adbHeld`](../../core/node/adb-cli.mts), over
   the marker protocol in [`held-shell.mts`](../../core/held-shell.mts) that a page's shell over WebUSB shares), not a
   fresh `adb` process for each tap and swipe, and to a touchscreen of the run's own

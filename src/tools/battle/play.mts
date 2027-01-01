@@ -391,11 +391,16 @@ const RETAP_MS = 1000;
 const HOLD_MS = 700;
 
 /**
- * How long the fight's own frames must run unbroken to end a minigame, in milliseconds. A move can play out with the
- * HUD up throughout: live, after Close Combat the fight came back with nothing hiding it, and the minigame, still
- * waited on, left 2.6s of it unplayed. Over 20 kept runs, a frame of a charged move under way read as the fight for 4
- * frames at a time at most, the white of Kyogre's jaw through its own minigame among them, and a button tapped dims for
- * 3.
+ * How long the fight's own frames must run unbroken to end a minigame, and before a bench card is tapped, in
+ * milliseconds. A move can play out with the HUD up throughout: live, after Close Combat the fight came back with
+ * nothing hiding it, and the minigame, still waited on, left 2.6s of it unplayed. Over 20 kept runs, a frame of a
+ * charged move under way read as the fight for 4 frames at a time at most, the white of Kyogre's jaw through its own
+ * minigame among them, and a button tapped dims for 3.
+ *
+ * The game can take a switch tapped as the fight comes back and then cancel it, its cards going grey for about a second
+ * and lighting again. Of the switches it took in the recordings since 2026-12-30, it cancelled 4 of the 32 tapped
+ * within 0.15s of the fight coming back, and none of the 58 tapped later. Only one of those came within 0.5s, so that
+ * this is long enough is a guess.
  */
 const FIGHT_MS = 300;
 
@@ -543,7 +548,9 @@ export class Player {
 
     // Before a lit move is thrown: the switch is made to keep that energy on the bench.
     if (bench && !this.#minigame && (frameKind === 'battle' || frameKind === 'charged')) {
-      return now - this.#sweptAt < SWIPE_MS + QUIET_MS ? { kind: 'wait' } : { kind: 'tap', at: bench, what: 'bench' };
+      const quiet = now - this.#sweptAt >= SWIPE_MS + QUIET_MS;
+
+      return resumed && quiet ? { kind: 'tap', at: bench, what: 'bench' } : { kind: 'wait' };
     }
 
     if (frameKind === 'battle' || frameKind === 'playing' || (frameKind === 'charged' && throwable.length === 0)) {
