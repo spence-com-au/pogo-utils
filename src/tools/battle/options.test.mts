@@ -15,6 +15,16 @@ test('reads GO Battle League by any league’s name and a party, trimmed, and a 
   });
 });
 
+test('reads a recheck of the party named', () => {
+  expect(readOptions({ mode: 'gbl', league: 'ultra', party: 'GBL', recheck: true }).mode).toEqual({
+    mode: 'gbl',
+    league: 'ultra',
+    party: 'GBL',
+    recheck: true,
+  });
+  expect(readOptions({ mode: 'gbl', league: 'ultra', recheck: false }).mode).toEqual({ mode: 'gbl', league: 'ultra' });
+});
+
 test.each<[Asked, keyof Asked, string]>([
   [{ league: 'great' }, 'leader', 'takes one of blanche, candela, spark'],
   [{ leader: 'arlo', league: 'great' }, 'leader', 'takes one of blanche, candela, spark'],
@@ -28,6 +38,8 @@ test.each<[Asked, keyof Asked, string]>([
     'party',
     'is for GO Battle League; Training battles with the recommended party',
   ],
+  [{ mode: 'gbl', league: 'ultra', recheck: true }, 'recheck', 'needs the name of the party to recheck'],
+  [{ leader: 'spark', league: 'great', recheck: true }, 'recheck', 'needs the name of the party to recheck'],
   [{ leader: 'spark', league: 'great', count: '0' }, 'count', 'takes a whole number of battles, 1 or more'],
   [{ leader: 'spark', league: 'great', count: '2.5' }, 'count', 'takes a whole number of battles, 1 or more'],
   [{ leader: 'spark', league: 'great', count: '' }, 'count', 'takes a whole number of battles, 1 or more'],

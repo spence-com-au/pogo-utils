@@ -130,6 +130,7 @@ test.each([
   [['--mode', 'gbl', '--league', 'ultra', '--leader', 'spark'], '--leader is for training'],
   [['--leader', 'spark', '--league', 'great', '--party', 'GBL'], '--party is for GO Battle League'],
   [['--mode', 'gbl', '--league', 'ultra', '--party', ' '], '--party takes the name of a party'],
+  [['--mode', 'gbl', '--league', 'ultra', '--recheck'], '--recheck needs the name of the party to recheck'],
 ])('refuses run %j', async (args, message) => {
   const { code, stderr } = await battle('run', ...args);
 

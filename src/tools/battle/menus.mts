@@ -48,7 +48,8 @@ export type Mode =
   | { mode: 'training'; leader: Leader; league: League }
 
   // `party` is the name of a party saved for the league, as its card is titled; none is whichever the screen opens on.
-  | { mode: 'gbl'; league: string; party?: string };
+  // `recheck` has its cards read afresh, whatever an earlier run remembers of them.
+  | { mode: 'gbl'; league: string; party?: string; recheck?: boolean };
 
 /** Each Training league's CP cap, none being Master League's. */
 export const CAPS: Readonly<Record<League, number | null>> = { great: 1500, ultra: 2500, master: null };

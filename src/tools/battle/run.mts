@@ -10,6 +10,7 @@ import { BOTTOM, place } from '../../core/layout.mts';
 import type { Colour, Image } from '../../core/png.mts';
 import type { Mode, Outcome } from './menus.mts';
 import type { Icon } from './party.mts';
+import type { PartyMemory } from './party-memory.mts';
 import { SWITCH_CARDS, type Action } from './play.mts';
 import { bubbleSwipes, typeColour } from './minigame.mts';
 import { readHealth } from './health.mts';
@@ -188,6 +189,9 @@ export interface Options {
    * Edition while it is on, which PvPoke ranks apart from the open league. Absent, `meta` is kept whatever is tapped.
    */
   metaOf?: (league: string, warn: (line: string) => void) => Promise<Meta | null>;
+
+  /** What earlier runs read of the party `mode` names, as `partyMemory` loads it. Absent, every card is read. */
+  memory?: PartyMemory | undefined;
   count?: number;
 
   /**
@@ -438,7 +442,7 @@ async function tap(
  */
 export async function run(
   phone: Phone,
-  { mode, data, icons, typeIcons, meta, metaOf, count = Infinity, keep }: Options,
+  { mode, data, icons, typeIcons, meta, metaOf, memory, count = Infinity, keep }: Options,
   clock: Clock,
   report: Reporter = { event: () => {}, status: () => {} },
 ): Promise<Tally> {
@@ -483,7 +487,7 @@ export async function run(
   const keeping = keeper(keep, clock);
 
   // The menus between battles, which tell of progress through them as the battle's frames do.
-  const menus = new MenuReader(phone, clock, { mode, data, icons, meta, metaOf }, log, {
+  const menus = new MenuReader(phone, clock, { mode, data, icons, meta, metaOf, memory }, log, {
     progress: () => {
       known = clock.now();
     },

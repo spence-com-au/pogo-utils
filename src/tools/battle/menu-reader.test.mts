@@ -12,6 +12,7 @@ import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { MENU_AFTER_MS, MenuReader, type Read } from './menu-reader.mts';
 import type { Menu, Mode } from './menus.mts';
 import { cardAt } from './party.mts';
+import type { PartyMemory, Remembered } from './party-memory.mts';
 import type { Phone } from './phone.mts';
 import type { Options } from './run.mts';
 import { DATA } from '../../testing/game-master.mts';
@@ -25,12 +26,12 @@ const TRAINING: Mode = { mode: 'training', leader: 'blanche', league: 'ultra' };
 const GBL: Mode = { mode: 'gbl', league: 'ultra' };
 
 /**
- * A reader in `mode` of a phone whose every screenshot is `screen`, loading a league's meta by `metaOf`, and what it
- * was told and did: the events it told, each tap and swipe, how many screenshots it took and how often it told of
- * progress. `lost` is what the run answers when asked whether it is lost, and `time` the clock, which moves only as the
- * reader waits or a test moves it.
+ * A reader in `mode` of a phone whose every screenshot is `screen`, loading a league's meta by `metaOf` and going by
+ * what `memory` has of the party, and what it was told and did: the events it told, each tap and swipe, how many
+ * screenshots it took and how often it told of progress. `lost` is what the run answers when asked whether it is lost,
+ * and `time` the clock, which moves only as the reader waits or a test moves it.
  */
-function readerOf(screen: Image, mode: Mode = TRAINING, metaOf?: Options['metaOf']) {
+function readerOf(screen: Image, mode: Mode = TRAINING, metaOf?: Options['metaOf'], memory?: PartyMemory) {
   const told = {
     events: [] as string[],
     taps: [] as Point[],
@@ -68,7 +69,7 @@ function readerOf(screen: Image, mode: Mode = TRAINING, metaOf?: Options['metaOf
   const reader = new MenuReader(
     phone,
     clock,
-    { mode, data: DATA, icons: ICONS, metaOf },
+    { mode, data: DATA, icons: ICONS, metaOf, memory },
     (line, _, why) => told.events.push(why ? `${line}: ${why}` : line),
     { progress: () => told.progress++, lost: () => told.lost },
   );
@@ -234,6 +235,52 @@ test('tells which party is in front of the carousel once while it stays there', 
   await reader.act(menu);
 
   expect(told.events.filter((line) => line.includes('in front'))).toEqual(['party: gbl in front, looking for GBL']);
+});
+
+/** The Master League fixture's party as remembered, each card with moves of its own. */
+const REMEMBERED: Remembered = [
+  ['Palkia', 4673, 'Dragon Breath', ['Spacial Rend', 'Aqua Tail']] as const,
+  ['Metagross', 3986, 'Bullet Punch', ['Meteor Mash', 'Earthquake']] as const,
+  ['Xerneas', 4275, 'Geomancy', ['Moonblast', 'Close Combat']] as const,
+].map(([species, cp, fast, charged]) => ({
+  species,
+  cp,
+  card: { species, cp, moves: { fast, charged: [...charged] } },
+}));
+
+/** `act` on the Master League fixture's party screen, reading `cps`, by a reader that remembers `known` of it. */
+async function remembering(known: Remembered, cps: (number | null)[]) {
+  const party = fixture('menu-pixel8-party-master');
+  const kept: Remembered[] = [];
+  const { reader, told } = readerOf(party, GBL, undefined, { known, keep: (cards) => kept.push(cards) });
+
+  await reader.act(reading(party, { screen: 'party', tap: [0.5, 0.87], cps }));
+
+  return { party, kept, taps: told.taps, read: reader.party };
+}
+
+test('goes by the party remembered, a CP unread matching any, and only taps USE THIS PARTY', async () => {
+  const { kept, taps, read } = await remembering(REMEMBERED, [4673, null, 4275]);
+
+  expect(taps).toEqual([[0.5, 0.87]]);
+  expect(read).toEqual(REMEMBERED.map((one) => one?.card));
+  expect(kept, 'nothing new to keep').toEqual([]);
+});
+
+// Metagross powered up, and then Metagross's place taken by another: its card alone is tapped, for a selection screen
+// that never opens, so what was remembered of it is left as it was.
+test.each([
+  ['CP', REMEMBERED, [4673, 4001, 4275]],
+  [
+    'species',
+    REMEMBERED.map((one) => one && { ...one, species: one.species === 'Metagross' ? 'Mewtwo' : one.species }),
+    [4673, 3986, 4275],
+  ],
+])('reads again a card remembered under another %s', async (_, known, cps) => {
+  const { party, kept, taps } = await remembering(known, cps);
+
+  expect(taps).toEqual([cardAt(1, party)]);
+  expect(kept).toEqual([known]);
 });
 
 // The cap is the meta's until GO Battle League's party screen states its own. The same card tapped again is not loaded

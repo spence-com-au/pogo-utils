@@ -20,6 +20,7 @@ import {
 } from './menus.mts';
 import type { Meta } from './meta.mts';
 import { cardAt, readCps, readParty, type Card, type Icon } from './party.mts';
+import { isWhole, type PartyMemory, type Tried } from './party-memory.mts';
 import type { Phone } from './phone.mts';
 import { settle, type Reading } from './read.mts';
 import type { Reporter } from './reporter.mts';
@@ -99,14 +100,16 @@ export class MenuReader {
   // the party of each battle is told, whether or not it is the last one's.
   #toldParty: { cards?: string; front?: string } = {};
 
-  // Each card as the party screen showed it when it was last tried on the selection screen, by silhouette and CP, of
-  // which `party` holds what was read: a GO Battle League set comes back to the party screen before every battle, and
-  // reading three cards takes 33s or more. A card is the one tried before where its silhouette names the same species
-  // and its CP is the same or went unread this time, OCR having missed one CP of 24. One tried and not read is not
-  // tried again, a search or a panel that failed once being likely to fail again at some 11s a battle; nor are those
-  // after one that stopped the reading, the selection screen not opening or not closing being what they would meet too.
-  // One passed over for its CP going unread was never tried, and is tried once its CP is read, so each held has its CP.
-  #lastTried: ({ species: string | null; cp: number } | undefined)[] = [];
+  // Each card as the party screen showed it when it was last tried on the selection screen, by silhouette and CP, with
+  // what was read: a GO Battle League set comes back to the party screen before every battle, and reading three cards
+  // takes 33s or more. To begin with it is what an earlier run remembers of the party named. A card is the one tried
+  // before where its silhouette names the same species and its CP is the same or went unread this time, OCR having
+  // missed one CP of 24. One tried and not read is not tried again, a search or a panel that failed once being likely
+  // to fail again at some 11s a battle; nor are those after one that stopped the reading, the selection screen not
+  // opening or not closing being what they would meet too. One passed over for its CP going unread was never tried, and
+  // is tried once its CP is read, so each held has its CP.
+  #tried: (Tried | null)[];
+  readonly #memory: PartyMemory | undefined;
 
   // The league's CP cap, which a CP read over it is a misread of: Training's by its league, GO Battle League's as its
   // party screen states it, and until then as PvPoke has the league tapped, or `--league` before one is. `undefined`
@@ -120,7 +123,14 @@ export class MenuReader {
   constructor(
     phone: Phone,
     clock: Clock,
-    { mode, data, icons, meta, metaOf }: Pick<Options, 'mode' | 'data' | 'icons' | 'meta' | 'metaOf'>,
+    {
+      mode,
+      data,
+      icons,
+      meta,
+      metaOf,
+      memory,
+    }: Pick<Options, 'mode' | 'data' | 'icons' | 'meta' | 'metaOf' | 'memory'>,
     log: Reporter['event'],
     watch: Watch,
   ) {
@@ -134,6 +144,8 @@ export class MenuReader {
     this.#watch = watch;
     this.#cap = mode.mode === 'training' ? CAPS[mode.league] : meta?.cap;
     this.#meta = meta;
+    this.#memory = memory;
+    this.#tried = [...(memory?.known ?? [])];
   }
 
   /** The party as last read, each card with its moves where the selection screen showed them. */
@@ -292,20 +304,40 @@ export class MenuReader {
     if (menu.screen === 'party' && 'tap' in menu) {
       const cps = menu.cps ?? (await readCps(screenshot));
       const cards = silhouettes.map((species, slot) => ({ species, cp: cps[slot] ?? null }));
-      const tried = cards.map((card, slot) => (sameCard(this.#lastTried[slot], card) ? this.#party[slot] : undefined));
+      const tried = cards.map((card, slot) => {
+        const was = this.#tried[slot];
+
+        return was && sameCard(was, card) ? was : null;
+      });
       const stale = cards.flatMap((_, slot) => (tried[slot] ? [] : [slot]));
 
-      this.#lastTried = cards.map((card, slot) => {
-        const was = tried[slot] && this.#lastTried[slot];
+      // The first party of the run can only have been tried by an earlier one.
+      if (this.#party.length === 0) {
+        tried.forEach((was) => was && this.#log(`remembered ${movesOf(was.card)}`));
+      }
 
-        return was ? { ...card, cp: card.cp ?? was.cp } : card.cp === null ? undefined : { ...card, cp: card.cp };
-      });
-      this.#party = cards.map((card, slot) => tried[slot] ?? card);
+      this.#party = cards.map((card, slot) => tried[slot]?.card ?? card);
 
       if (stale.length > 0) {
         const selection = await this.#readCards(this.#party, stale, screenshot);
         this.#party = selection.cards;
         menu = selection.back ? menu : { screen: 'unknown' };
+      }
+
+      this.#tried = cards.map((card, slot) => {
+        const { species, cp } = card;
+
+        return tried[slot] ?? (cp === null ? null : { species, cp, card: this.#party[slot] ?? card });
+      });
+
+      // A card not read whole leaves what was remembered of its place: its CP may only have been misread, and if it
+      // did change, it is not taken for the one remembered next time either.
+      const memory = this.#memory;
+
+      if (memory && stale.length > 0) {
+        memory.keep(
+          this.#tried.map((one, slot) => (one && isWhole(this.#data, one) ? one : (memory.known[slot] ?? null))),
+        );
       }
     }
 
@@ -397,9 +429,9 @@ export class MenuReader {
 
       if (panel) {
         const { species: name, ...moves } = panel;
-        read[slot] = { ...card, species: name, moves };
-        const charged = moves.charged.join(', ') || 'charged moves not read';
-        this.#log(`${name ?? '?'} CP ${cp}: ${moves.fast ?? '?'} / ${charged}`);
+        const named = { ...card, species: name, moves };
+        read[slot] = named;
+        this.#log(movesOf(named));
       } else {
         this.#log(`card ${slot + 1} unread: ${why ?? '?'}`, undefined, undefined, true);
       }
@@ -417,6 +449,9 @@ export class MenuReader {
 export const ranking = (meta: Meta) =>
   `opponents' moves as PvPoke ranks ${meta.cup} at ${meta.cap ?? 'any'} CP: ${meta.movesets.size} species`;
 
+/** How a card is told with its moves: `Palkia CP 4673: Dragon Breath / Spacial Rend, Aqua Tail`. */
+const movesOf = ({ species, cp, moves }: Card) =>
+  `${species ?? '?'} CP ${cp ?? '?'}: ${moves?.fast ?? '?'} / ${moves?.charged.join(', ') || 'charged moves not read'}`;
+
 /** Whether `card` is the one tried before as `was`: the same species, and the same CP unless this one's went unread. */
-const sameCard = (was: { species: string | null; cp: number } | undefined, card: Card) =>
-  was !== undefined && was.species === card.species && (card.cp === null || was.cp === card.cp);
+const sameCard = (was: Tried, card: Card) => was.species === card.species && (card.cp === null || was.cp === card.cp);

@@ -31,7 +31,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Shot:** A screenshot `pnpm shot` takes of the site for a pull request: _before_ off `master` as deployed, _after_
   off the branch's build. Development tooling only.
 - **Site backup:** Settings' file of what the site keeps in storage, less what belongs to this one browser: the folder
-  PGSharp's export is read from, and what a battle changed on a phone.
+  PGSharp's export is read from, what a battle changed on a phone, and the parties remembered off one.
 - **Vend:** To fetch something on a schedule and commit it under `data/` (`pnpm vend:*`), so the site serves it rather
   than fetching it at runtime. What it writes is _vended_.
 
@@ -240,6 +240,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   _meta-relevant_.
 - **Overlay:** PGSharp's star, toolbar and timer drawn over the game, which readers must ignore.
 - **Party card:** One of the three Pokémon on the party screen.
+- **Remembered party:** What a run read of each card of the GBL party it was given by name, kept for the next run on the
+  same phone. To **recheck** it is to read every card again all the same.
 - **Run:** One invocation of the battle bot, playing battle after battle until stopped.
 - **Set:** A GBL set of battles.
 - **Stat stages:** How far charged moves have moved a Pokémon's attack or defense, until it leaves the field.

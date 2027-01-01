@@ -6,6 +6,7 @@
 import type { Point } from '../../core/layout.mts';
 import type { Image } from '../../core/png.mts';
 import { readCps } from './party.mts';
+import { partyMemory, type Shelf } from './party-memory.mts';
 import { GAME_ALONE } from './overlay.mts';
 import { Lost, LOST_MS } from './run.mts';
 import {
@@ -256,6 +257,51 @@ test('reads each card’s moves off the selection screen before using the party,
     ...['party', 'party', 'party', 'party'],
     'again',
   ]);
+});
+
+/**
+ * The same three cards as a party named `GBL`, over runs that share a shelf. Palkia is remembered under the Mamoswine
+ * its card reads as, and Metagross, whose search finds nothing, is not remembered, so each run tries it again.
+ */
+test('remembers what a run read of the party named for the next, until told to recheck it', async () => {
+  const stored = new Map<string, string>();
+  const shelf: Shelf = {
+    get: (key) => Promise.resolve(JSON.parse(stored.get(key) ?? 'null') as unknown),
+    put: (key, party) => Promise.resolve(stored.set(key, JSON.stringify(party))),
+  };
+
+  const played = async (recheck: boolean) => {
+    const mode = { mode: 'gbl', league: 'master', party: 'GBL', recheck } as const;
+    const { phone, clock, searches } = scripted(masterParty(), 'party');
+    const report = recorder();
+    const memory = await partyMemory(mode, 'pixel', shelf, () => {});
+
+    await play(phone, { mode, icons: MISREAD, memory, count: 1 }, clock, report);
+
+    return { searches, events: report.events.filter((line) => /^run: .*( CP \d|unread)/.test(line)) };
+  };
+
+  const palkia = ['473&cp4673-4790', 'cp4673'];
+  const metagross = ['376&cp3986-4086', 'cp3986'];
+  const first = {
+    searches: [...palkia, ...metagross, '716&cp4275-4382'],
+    events: [
+      'run: Palkia CP 4673: Dragon Breath / Spacial Rend, Aqua Tail',
+      'run: card 2 unread: no pink cell for 376&cp3986-4086 or cp3986',
+      'run: Xerneas CP 4275: Geomancy / Moonblast, Close Combat',
+    ],
+  };
+
+  expect(await played(false)).toEqual(first);
+  expect(await played(false)).toEqual({
+    searches: metagross,
+    events: [
+      'run: remembered Palkia CP 4673: Dragon Breath / Spacial Rend, Aqua Tail',
+      'run: remembered Xerneas CP 4275: Geomancy / Moonblast, Close Combat',
+      'run: card 2 unread: no pink cell for 376&cp3986-4086 or cp3986',
+    ],
+  });
+  expect(await played(true)).toEqual(first);
 });
 
 // Palkia's card, its silhouette read as Mamoswine, found by its CP alone, and its panel with Water painted out: no

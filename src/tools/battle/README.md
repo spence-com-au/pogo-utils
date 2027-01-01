@@ -188,6 +188,14 @@ for text and done every few seconds.
     a CP OCR missed matching any, and the moves read of the others are kept. One tried and not read is not tried again,
     what failed once being likely to fail again, nor are the cards after one that stopped the reading, the selection
     screen not opening or not closing. One passed over for its CP going unread is tried once its CP is read.
+  - **Once per party named:** [`party-memory.mts`](party-memory.mts) remembers the cards of a party `--party` names for
+    the next run, apart for each phone, league and party, and the same test of species and CP tells whether each is
+    still the one remembered. Only a card read whole, its species, fast move and every charged move, is remembered, so
+    one read in part is tried again by the next run. A move changed shows on neither species nor CP, nor does one
+    Pokémon swapped for another at the league's cap where neither's silhouette names it, so `--recheck` starts a run
+    with nothing remembered, and what it reads takes the old one's place. The CLI keeps a JSON file a party in
+    `.cache/inventory/parties` ([`party-files.mts`](node/party-files.mts)) and the Battle tab keeps them in IndexedDB
+    ([`src/battle/party-shelf.ts`](../../battle/party-shelf.ts)).
   - **Judging it:** a card read with both charged moves is judged by those two, and one whose second is locked by the
     one it has. One read alone could also be a row OCR missed, and the panel tells which: every move on it has its
     type's icon at the left, so the second is locked where there are only as many icons as the fast move and what was
@@ -352,7 +360,7 @@ gaps safely.
 - **The HUD:** each side's species and CP, its types, HP bar, shields and Pokémon left.
 - **Our side:** which of our charged-move buttons are lit, and the moves under them.
 - **Our party:** each card's fast and charged moves, read off the selection screen before the party is used
-  ([`selection.mts`](selection.mts)), where they could be.
+  ([`selection.mts`](selection.mts)), where they could be, or remembered of a party named.
 - **Banners:** the opponent's charged moves as they land.
 - **Our energy,** by [how full our buttons are](#our-energy).
 

@@ -45,11 +45,20 @@ export interface Fields {
   league: string;
   gblLeague: string;
   party: string;
+  recheck: 'no' | 'yes';
   count: string;
 }
 
 /** The form before anything is typed. */
-const DEFAULTS: Fields = { mode: 'training', leader: 'spark', league: 'great', gblLeague: '', party: '', count: '' };
+const DEFAULTS: Fields = {
+  mode: 'training',
+  leader: 'spark',
+  league: 'great',
+  gblLeague: '',
+  party: '',
+  recheck: 'no',
+  count: '',
+};
 
 /** What each option is called on the page, which a refusal reads after as `--count` reads on the command line. */
 const LABELS: Record<keyof Asked, string> = {
@@ -57,19 +66,21 @@ const LABELS: Record<keyof Asked, string> = {
   leader: 'Leader',
   league: 'League',
   party: 'Party',
+  recheck: 'Recheck',
   count: 'Count',
 };
 
 /**
  * The options the form asks for, as `pnpm battle run`'s flags would: a leader for Training alone and a party for GO
  * Battle League alone, whatever was typed into the other's field before the mode changed, and a blank party or count
- * as one not given, which is whichever party the screen opens on, and battles until stopped.
+ * as one not given, which is whichever party the screen opens on, and battles until stopped. Only a party named is
+ * rechecked, the tick standing for when one is typed again.
  */
-export function askedOf({ mode, leader, league, gblLeague, party, count }: Fields): Asked {
+export function askedOf({ mode, leader, league, gblLeague, party, recheck, count }: Fields): Asked {
   return {
     mode,
     league: mode === 'training' ? league : gblLeague,
-    ...(mode === 'training' ? { leader } : party.trim() && { party }),
+    ...(mode === 'training' ? { leader } : party.trim() && { party, recheck: recheck === 'yes' }),
     ...(count.trim() && { count: count.trim() }),
   };
 }
@@ -95,7 +106,7 @@ export function fieldsOf({ mode, count }: { mode: Mode; count: number }, fields:
     ...fields,
     ...(mode.mode === 'training'
       ? { mode: 'training', leader: mode.leader, league: mode.league }
-      : { mode: 'gbl', gblLeague: mode.league, party: mode.party ?? '' }),
+      : { mode: 'gbl', gblLeague: mode.league, party: mode.party ?? '', recheck: mode.recheck ? 'yes' : 'no' }),
     count: count === Infinity ? '' : String(count),
   };
 }
@@ -121,6 +132,7 @@ export function fromFragment(fragment: string): Fields {
     league: chosen('league', LEAGUES),
     gblLeague: typed('gblLeague'),
     party: typed('party'),
+    recheck: params.get('recheck') === 'yes' ? 'yes' : 'no',
     count: typed('count'),
   };
 }
@@ -480,6 +492,23 @@ export default function BattlePage({ query: fragment }: { query: string }) {
               />
             </label>
           </div>
+
+          {shown.mode === 'gbl' && (
+            <label class="recheck">
+              <input
+                type="checkbox"
+                checked={shown.recheck === 'yes'}
+                disabled={busy || !shown.party.trim()}
+                onChange={(event) => setFields({ ...fields, recheck: event.currentTarget.checked ? 'yes' : 'no' })}
+              />
+              <span>
+                Recheck the party’s Pokémon
+                <span class="note">
+                  The Pokémon in a party you name are remembered. Tick this after changing one or its moves.
+                </span>
+              </span>
+            </label>
+          )}
 
           <div class="actions">
             <button class="run" type="submit" aria-disabled={!ready}>

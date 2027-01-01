@@ -79,6 +79,10 @@ export async function usbOnly(serial?: string): Promise<void> {
   }
 }
 
+/** The serial number of the phone `serial` names, or of the only one attached where it names none. */
+export const serialOf = async (serial?: string): Promise<string> =>
+  (await timed('adb', { command: 'get-serialno' }, () => run(serial, ['get-serialno']))).toString().trim();
+
 /** The phone `serial` names, or the only one plugged in where it names none. */
 export function adbCli(serial?: string): Transport {
   const adb = (args: readonly string[]) => run(serial, args);
