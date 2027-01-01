@@ -274,6 +274,12 @@ test('Rearrange has the costumes moved by the arrow keys into an order that is k
   expect(names(dialog)).toEqual(['Move Fall 2018', 'Move Holiday 2016', 'Move Doctor']);
   expect([...dialog.getElementsByTagName('p')].at(-1)?.textContent).toBe('Holiday 2016 moved to 2 of 3.');
 
+  // Nor once it has been moved back, which keeps no order, so that one worked out anew later is followed.
+  send(grips(dialog)[1] as Element, { type: 'keydown', key: 'ArrowRight', preventDefault() {} });
+  expect(names(dialog)).toEqual(['Move Fall 2018', 'Move Doctor', 'Move Holiday 2016']);
+  expect(button(dialog, 'Reset order')).toBeUndefined();
+  send(grips(dialog)[2] as Element, { type: 'keydown', key: 'ArrowLeft', preventDefault() {} });
+
   press(button(dialog, 'Done') as Element);
   expect(names(dialog)).toEqual([]);
   expect(picks(dialog, 'case').slice(-3)).toEqual(['Fall 2018', 'Holiday 2016', 'Doctor']);

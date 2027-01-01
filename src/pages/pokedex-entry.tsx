@@ -253,8 +253,10 @@ function Costumes({
   const every = inReadersOrder(workedOut, order);
   const shown = every.flatMap((key) => costumes.find((one) => one.key === key) ?? []);
 
+  /** Keeps an order, or none where it is the one worked out, which can change with the next export. */
   function rearrange(keys: readonly string[]) {
-    const kept = storeCostumeOrder(form, keys);
+    const asWorkedOut = keys.length === workedOut.length && keys.every((key, at) => key === workedOut[at]);
+    const kept = storeCostumeOrder(form, asWorkedOut ? [] : keys);
 
     setUnsaved(!kept);
     redraw((count) => count + 1);
