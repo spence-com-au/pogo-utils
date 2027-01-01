@@ -399,7 +399,7 @@ const SLOW_GEOMANCY: GameData = {
 const MASTER = { mode: 'training', leader: 'blanche', league: 'master' } as const;
 
 const WORN_DOWN =
-  "own: threw Close Combat: Moonblast fills in 6 turns, 5 energy short; 2 of Garchomp's fast moves faint us in 4, one taking ~2% with 5% left; not holding for Moonblast";
+  "own: threw Close Combat: Moonblast fills in 6 turns, 5 energy short; 2 of Garchomp's fast moves faint us in 6, one taking ~2% with 5% left; not holding for Moonblast";
 
 /**
  * Xerneas against Garchomp with Close Combat lit, both moves' names under them, our bar at `px` of its 100 and, where
@@ -419,9 +419,10 @@ function worn(px: number, energy?: number) {
  * energy into a Dragon. Close Combat's button and Moonblast's label are copied from a frame where the one is lit and
  * the other reads, and Close Combat lit makes our energy at least its 45, as the report shows; Moonblast's 50 is then
  * two of `SLOW_GEOMANCY`'s Geomancy off, 6 turns. Our bar, its fill painted over past the HP wanted, is seen to lose 2
- * points to one of Garchomp's fast moves, counted as Mud Shot's 2 turns, once the battle's first read has named it, and
- * our grey Poké Ball is painted red, as if none of ours had fainted. Left at 5%, two more faint us in 4 turns, before
- * Moonblast fills, and Close Combat goes now; left at 15%, seven more, and Moonblast is held for.
+ * points to one of Garchomp's fast moves once the battle's first read has named it: Dragon Tail, of 3 turns, by what it
+ * takes at the CPs read, where Mud Shot takes less. Our grey Poké Ball is painted red, as if none of ours had fainted.
+ * Left at 5%, two more faint us in 6 turns, as Moonblast fills, and Close Combat goes now; left at 15%, seven more, and
+ * Moonblast is held for.
  */
 test.each([
   ['5%', 7, [WORN_DOWN]],
@@ -449,7 +450,7 @@ test.each([
 
 /**
  * The same at 5%, the game dropping the tap: Close Combat stays lit, and a Geomancy landing meanwhile leaves Moonblast
- * one more off, 3 turns, before the 4 we faint in. Close Combat is tapped again all the same, with nothing swiped
+ * one more off, 3 turns, before the 6 we faint in. Close Combat is tapped again all the same, with nothing swiped
  * between that could cost it again, and told once, as it goes. Live, Kyogre went back to its fast moves each time its
  * energy rose, and Avalanche, lit at 24%, went at 5% on its third tap (#3229).
  */

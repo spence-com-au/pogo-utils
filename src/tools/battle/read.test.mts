@@ -7,7 +7,7 @@ import { afterAll, expect, test } from 'vitest';
 import { ocr, type Line } from '../../core/ocr.mts';
 import type { Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
-import { type Cps, merge, readBanner, readBattle, readGetReady, type Sighting, unseen } from './read.mts';
+import { type Cps, merge, readBanner, readBattle, readGetReady, unseen } from './read.mts';
 import { DATA } from '../../testing/game-master.mts';
 import { fixture, lowered } from './node/test-fixture.mts';
 
@@ -22,28 +22,45 @@ const read = async (name: string, rows = 0) => {
 test.each([
   ['battle-two-unlit', 'Salamence', [3813, 4495], { 0.31: 'Hydro Pump', 0.69: 'Avalanche' }],
   ['charged-two-both', 'Entei', [3813, 4163], { 0.31: 'Hydro Pump', 0.69: 'Avalanche' }],
+  ['charged-two-right', 'Entei', [3813, 4163], { 0.31: 'Hydro Pump', 0.69: 'Avalanche' }],
   ['battle-deoxys', 'Sneasel', [1434, 1465], { 0.499: 'Zap Cannon' }],
   ['charged-avalanche', 'Empoleon', [2336, 2486], { 0.499: 'Avalanche' }],
   ['charged-shadow-sneak', 'Mamoswine', [2392, 2472], { 0.499: 'Shadow Sneak' }],
 
   // Crunch's line runs on to x 0.89 behind Tyranitar, its centre nearer the right button than its own.
   ['battle-crunch-entei', 'Entei', [3796, 4163], { 0.499: 'Crunch' }],
+  ['battle-pixel8', 'Combusken', [1387, 1487], { 0.499: 'Dark Pulse' }],
 ])('%s: against %s, at CPs %j, with %o', async (name, opponent, [ownCp, opponentCp], moves) => {
   expect(await read(name)).toEqual({ ...unseen(), opponent, ownCp, opponentCp, moves });
 });
 
-// What the frames show, which tesseract.js misreads where the Tesseract CLI did not: Entei's `CP 4163` as `CP 41463`,
-// too long for a CP and so none; the unlit `CRUNCH` as `cence`; and `cP 1387 ee CP 1487`, the two CPs run into one line
-// over the Pixel 8 Pro's darker sky, with 1397 for ours. Scaling the names up three times or four rather than twice,
-// greying them or smoothing the scale's blocks each lost more of the other frames than it won here. A live run reads
-// again every few seconds, and both engines' live misreads were gone by the next read. Each is pinned to the reading it
-// gets today, so a crash or a different misread fails as well as one that starts reading right, to be moved up.
+// Each has a CP that OCR of the whole line of names gets wrong, 3612 for 3812 or 119 for 1819, or finds no CP in.
 test.each([
-  ['charged-two-right', 'Entei', [3813, null], { 0.31: 'Hydro Pump', 0.69: 'Avalanche' }],
-  ['battle-crunch-salamence', 'Salamence', [3796, 4495], {}],
-  ['battle-pixel8', 'Combusken', [1397, 1487], { 0.499: 'Dark Pulse' }],
-])('%s: against %s, at CPs %j, with %o, misread', async (name, opponent, [ownCp, opponentCp], moves) => {
-  expect(await read(name)).toEqual({ ...unseen(), opponent, ownCp, opponentCp, moves });
+  ['battle-countdown-two', [3812, 3206]],
+  ['battle-pixel11', [7267, 4163]],
+  ['battle-pixel8-xerneas-super-effective', [4275, 4002]],
+  ['battle-tap-ring', [3813, 3513]],
+  ['playing-banner-pixel8-groudon', [2500, 2324]],
+  ['playing-kabutops-below-bench-card', [3880, 1819]],
+  ['playing-minigame-mewtwo', [4139, 4163]],
+  ['playing-ready-zamazenta', [2724, 3238]],
+])('%s: reads the CPs %j digit for digit', async (name, cps) => {
+  const { ownCp, opponentCp } = await read(name);
+
+  expect([ownCp, opponentCp]).toEqual(cps);
+});
+
+// The unlit `CRUNCH`, which tesseract.js reads as `cence` where the Tesseract CLI did not. A live run reads again every
+// few seconds, and both engines' live misreads were gone by the next read. Pinned to the reading it gets today, so a
+// crash or a different misread fails as well as one that starts reading right, to be moved up.
+test('battle-crunch-salamence: misreads its one label and reads the rest', async () => {
+  expect(await read('battle-crunch-salamence')).toEqual({
+    ...unseen(),
+    opponent: 'Salamence',
+    ownCp: 3796,
+    opponentCp: 4495,
+    moves: {},
+  });
 });
 
 // Xerneas reads as `Xemeas`, the font's `rn` run together into an `m`. OCR splits the line beneath Moonblast saying how
@@ -86,55 +103,29 @@ test.each<[string, string, string | null, string | null, string]>([
 
 // Two names as long as Mega Mewtwo Y leave so little sky between the panels that OCR can run both into one line: all
 // but the third are lines it read in GO Battle League runs. What is read between the CPs is no part of either name:
-// with it, Lugia is no longer near enough to be Lugia. Nor does where a CP starts in such a line say whose it is: in
-// the last two, both start left of the middle.
+// with it, Lugia is no longer near enough to be Lugia.
 test.each([
-  ['B Mega MewtwoY CP 7267 A CP 7267 Mega Mewtwo ¥', ['Mega Mewtwo Y', 7267], ['Mega Mewtwo Y', 7267]],
-  ['S MegaMewtwo¥ CP 7267 [A CP7267 MegaMewtwo¥ [fy', ['Mega Mewtwo Y', 7267], ['Mega Mewtwo Y', 7267]],
-  ['Lugia CP 4136 [A CP 7267 Mega Mewtwo ¥', ['Lugia', 4136], ['Mega Mewtwo Y', 7267]],
-  ['CP 5627 CP 3647 Mega Swampert', [null, 5627], ['Mega Swampert', 3647]],
-])('reads both sides off %j', async (text, own, opponent) => {
+  ['B Mega MewtwoY CP 7267 A CP 7267 Mega Mewtwo ¥', 'Mega Mewtwo Y', 'Mega Mewtwo Y'],
+  ['S MegaMewtwo¥ CP 7267 [A CP7267 MegaMewtwo¥ [fy', 'Mega Mewtwo Y', 'Mega Mewtwo Y'],
+  ['Lugia CP 4136 [A CP 7267 Mega Mewtwo ¥', 'Lugia', 'Mega Mewtwo Y'],
+  ['CP 5627 CP 3647 Mega Swampert', null, 'Mega Swampert'],
+])('reads both sides’ names off %j', async (text, own, opponent) => {
   const image = fixture('battle-pixel8-mega-mewtwo-y');
   const line: Line = { text, left: 0, top: 0, width: 2 * image.width, height: 20 };
-  const sighting = await readBattle(image, DATA, () => Promise.resolve([line]));
 
-  expect([sighting.own, sighting.ownCp]).toEqual(own);
-  expect([sighting.opponent, sighting.opponentCp]).toEqual(opponent);
+  expect(await readBattle(image, DATA, () => Promise.resolve([line]))).toMatchObject({ own, opponent });
 });
 
 // As OCR read them in a GO Battle League run on a Pixel 11 Pro XL, left edge and width of a band twice the screen's
-// width: the line of the opponent's CP begins left of the middle, sky and all, and our own CP is read as none.
-test.each<[string, string, number, [string, number, number][]]>([
-  ['beside its name', 'Mega Garchomp', 5987, [['cP 5987 Mega Garchomp', 324, 366]]],
-  [
-    'in a line of its own',
-    'Sylveon',
-    3470,
-    [
-      ['cp 3470', 322, 196],
-      ['Sylveon', 618, 72],
-    ],
-  ],
-])('gives the opponent a CP that OCR reads from left of the middle, %s', async (_, opponent, opponentCp, theirs) => {
-  const ours: [string, number, number][] = [
-    ['Zaclan', 16, 74],
-    ['€P 5629', 202, 80],
+// width: the opponent's line begins left of the middle, sky and all.
+test('gives the opponent a name whose line OCR begins left of the middle', async () => {
+  const lines = [
+    { text: 'cP 5987 Mega Garchomp', left: 324, top: 0, width: 366, height: 20 },
+    { text: 'Zaclan', left: 16, top: 0, width: 74, height: 20 },
   ];
-  const lines = [...theirs, ...ours].map(([text, left, width]): Line => ({ text, left, top: 0, width, height: 20 }));
   const sighting = await readBattle(fixture('battle-pixel11-zacian'), DATA, () => Promise.resolve(lines));
 
-  expect(sighting).toMatchObject({ own: 'Zacian', ownCp: null, opponent, opponentCp });
-});
-
-// A line of both sides with one CP unread, as OCR read them in GO Battle League runs: the line's own centre is left of
-// the middle or on it, whosever the CP is.
-test.each<[string, number, number, Partial<Sighting>]>([
-  ['Mega MewtwoY CP7Z67 | CP 4086', 30, 486, { ownCp: null, opponentCp: 4086 }],
-  ['cP 4107 “yy cr aoe', 204, 312, { ownCp: 4107, opponentCp: null }],
-])('places the one CP read of a line of both sides, %j', async (text, left, width, cps) => {
-  const line: Line = { text, left, top: 0, width, height: 20 };
-
-  expect(await readBattle(fixture('battle-pixel11-zacian'), DATA, () => Promise.resolve([line]))).toMatchObject(cps);
+  expect(sighting).toMatchObject({ own: 'Zacian', opponent: 'Mega Garchomp' });
 });
 
 // Mega Mewtwo Y's three buttons, off a Pixel 8 Pro in a GO Battle League run: Focus Blast and Psystrike under the outer

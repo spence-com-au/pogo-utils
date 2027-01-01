@@ -187,7 +187,7 @@ test('goes on past a Get Ready! that fails to read', async () => {
     'fight',
     () => OCR_MS,
     0,
-    (psm) => psm === 7,
+    (psm, _, { width }) => psm === 7 && width > 100,
   );
   const report = recorder();
 
