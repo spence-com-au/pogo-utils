@@ -17,7 +17,7 @@ import { tooLong } from '../search/query.js';
 import { shownName } from '../search/results.js';
 import { goesByAge, standInSteps, type Judge, type StandIn } from '../search/stand-in.js';
 import { isGroup, type Node } from '../search/tree.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import type { Group } from './groups.js';
 
 /** Some of a group's Pokémon, with what the page calls them, or null for all of them. */

@@ -18,7 +18,7 @@ import { drawn, press, send } from '../testing/drawn.js';
 import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { installFakeStorage } from '../testing/storage.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import Organise from './organise.js';
 
 /** What the page has of the export, which is not here to load, and the judge over it. */

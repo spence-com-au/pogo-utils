@@ -16,7 +16,7 @@
 
 import type { Evolution, Form, GameData } from '../core/game-master.mts';
 import { regionOf } from '../pokemon/regions.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { MADE_FORMS } from './made-forms.js';
 import PVP_META from './pvp-meta.json' with { type: 'json' };
 import type { Listing } from './pvp-meta.mts';

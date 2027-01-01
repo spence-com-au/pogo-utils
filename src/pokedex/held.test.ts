@@ -12,7 +12,7 @@ import { SNAPSHOT } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { marksOf } from '../testing/marks.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
-import { rowsOf, type Display, type Mon, type Row } from '../tools/inventory/snapshot.mts';
+import { rowsOf, type Display, type Mon, type Row } from '../inventory/snapshot.mts';
 
 const PIKACHU = SNAPSHOT.pokemons.find(({ pokemonId }) => pokemonId === 25);
 

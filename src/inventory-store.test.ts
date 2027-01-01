@@ -35,8 +35,8 @@ vi.mock('./export-file.js', async (actual) => ({
   keepFolder: mocks.keepFolder,
 }));
 vi.mock('./pokedex/held.js', () => ({ markHeld: mocks.markHeld }));
-vi.mock('./tools/inventory/snapshot.mts', async (actual) => ({
-  ...(await actual<typeof import('./tools/inventory/snapshot.mts')>()),
+vi.mock('./inventory/snapshot.mts', async (actual) => ({
+  ...(await actual<typeof import('./inventory/snapshot.mts')>()),
   parseSnapshot: mocks.parseSnapshot,
   rowsOf: mocks.rowsOf,
 

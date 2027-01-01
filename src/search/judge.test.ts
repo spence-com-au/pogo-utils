@@ -8,7 +8,7 @@ import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js
 import { DATA } from '../testing/game-master.mts';
 import POKEMON from '../pokemon/pokedex.js';
 import { nameOf } from '../pokemon/species.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
 import { builtInTree } from './references.js';

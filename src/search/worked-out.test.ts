@@ -2,7 +2,7 @@
 
 import { byForm, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { workedOut } from './worked-out.js';
 import { expect, test } from 'vitest';
 

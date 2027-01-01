@@ -24,7 +24,7 @@
 import { said } from './errors.js';
 import { inStore } from './indexed-db.js';
 import { currentPlatform } from './platform.js';
-import { PGSTATS } from './tools/inventory/pgstats.mts';
+import { PGSTATS } from './inventory/pgstats.mts';
 
 /** What `lib.dom` leaves out of a handle, the permission methods being Chromium's alone. */
 interface Permissions {

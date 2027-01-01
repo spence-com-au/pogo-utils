@@ -12,7 +12,7 @@ import { expect, test } from 'vitest';
 
 import { siteGameMaster } from '../testing/game-master.mts';
 import { testEveryZone } from '../testing/zones.js';
-import { NAMES } from '../tools/inventory/country.mts';
+import { NAMES } from '../inventory/country.mts';
 import {
   among,
   countryName,

@@ -22,7 +22,7 @@ import { CATEGORIES, RANGES, TERMS_BY_ID, type Category } from './terms.js';
 import { leafText, type Leaf, type Node } from './tree.js';
 import { byForm, JUDGE } from '../testing/export.js';
 import { compose, current, optimise } from '../testing/with-built-ins.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 
 const span = (from: number | null, to: number | null): Leaf => ({ kind: 'range', id: 'dex', from, to, negated: false });
 

@@ -19,7 +19,7 @@ import { wornTitles } from '../pokemon/costumes.js';
 import { NEVER_TRADED } from '../pokemon/trades.js';
 import { ivTotal } from '../search/atoms.js';
 import { starsOf } from '../search/judge.js';
-import { REMOTE_TRADE, type Row } from '../tools/inventory/snapshot.mts';
+import { REMOTE_TRADE, type Row } from '../inventory/snapshot.mts';
 import { MADE_FORMS } from './made-forms.js';
 import { RULE_IDS, RULES, type FavouriteRuleId, type RuleId, type Settings } from './settings.js';
 

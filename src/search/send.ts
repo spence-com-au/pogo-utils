@@ -11,7 +11,7 @@
  * say what each filter would be in the game, how long the send would take and whether it would fit.
  */
 
-import type { GameFavourite } from '../tools/inventory/snapshot.mts';
+import type { GameFavourite } from '../inventory/snapshot.mts';
 import { fitName } from '../tools/search/fit-name.mts';
 import type { Favourites } from '../tools/search/saved.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';

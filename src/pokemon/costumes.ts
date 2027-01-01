@@ -8,7 +8,7 @@
  * own `formName` are looked up by.
  */
 
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../inventory/snapshot.mts';
 import { remembered } from '../remembered.js';
 
 /**
