@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 
 import { inventoryStore } from '../inventory-store.js';
 import { storeOwnFilters } from '../search/filters.js';
-import { emptyState, nameFragment, toFragment } from '../search/query.js';
+import { emptyState, nameFragment, toFragment } from '../search/link.js';
 import { drawn, press } from '../testing/drawn.js';
 import { ROWS } from '../testing/export.js';
 import { treeOf } from '../testing/search.js';

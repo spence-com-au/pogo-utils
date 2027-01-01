@@ -5,18 +5,18 @@
  */
 
 import { ATOMS } from './atoms.js';
-import { expanded } from './filters.js';
 import { judging } from './judge.js';
+import { builtInTree } from './references.js';
 import { isUnknown, shownName } from './results.js';
 import { BUILT_IN_FILTERS, CATEGORIES, RANGES } from './terms.js';
 import type { Node } from './tree.js';
-import { builtInTree } from './query.js';
 import { heldAs, offers, roomBeside } from './send.js';
 import { DEMO_STATS } from '../generated.js';
 import { NOW } from '../testing/export.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf, yes } from '../testing/search.js';
+import { expanded } from '../testing/with-built-ins.js';
 import { placed } from '../tools/inventory/country.mts';
 import { gameFavouritesOf, parseSnapshot, rowsOf } from '../tools/inventory/snapshot.mts';
 import { expect, test } from 'vitest';

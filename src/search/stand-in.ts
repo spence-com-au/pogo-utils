@@ -194,9 +194,12 @@ function best(candidates: readonly Literal[], ...scores: ((one: Literal) => numb
  * What a results group's stand-in keeps of the reader's own search: the clauses Copy sends the game for it and the tree
  * the game reads them as, or null where Copy is off for it. A clause with a term the game gets wrong is left out, but
  * for a buddy level, which it gets right once it has loaded, and without which a Best Buddy could be found.
+ *
+ * The page has put each filter's search in where `search` named it. Any name still there is one it has no filter under,
+ * which Copy is off for, so there are no filters to hand over.
  */
 function kept(search: Node): { clauses: string[]; tree: Node } | null {
-  const written = compose({ tree: search, optimise: false });
+  const written = compose({ tree: search, optimise: false }, new Map());
 
   if (!copyable(written)) {
     return null;

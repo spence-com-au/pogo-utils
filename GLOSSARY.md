@@ -54,7 +54,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Family:** A species with everything it evolves from and into, written with `+`. `family(…)` finds the lines of it
   that the name is in.
 - **Group:** A node of the tree asking for **all** of its parts (`&`) or **any** of them (`,`).
-- **Layout:** The tree as the Search box draws it, pills in nested boxes, tidied by `layout.ts`.
+- **Layout:** The tree as the Search box draws it, pills in nested boxes, tidied by `laidOut` in `tree.ts`.
 - **Legacy move:** A move an Elite TM no longer teaches, from the hand-kept list in `terms.ts`.
 - **Line:** The forms in a family that evolve from or into one another. A family is one line unless a regional form
   evolves into a species no other form does: Galarian Mr. Mime and Mr. Rime are one line, and Mime Jr. and Kanto's Mr.

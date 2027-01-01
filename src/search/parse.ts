@@ -352,7 +352,7 @@ const joined = (junction: Junction, parts: readonly Node[]) =>
  *
  * A junction is only built where there are two parts to join, so nothing downstream reads a group of one. A bracket
  * joined the way the junction around it is goes into that junction, `a & (b & c)` being `a & b & c` and `!(a, (b, c))`
- * being `!a & !b & !c`: it says nothing the junction does not, and `layout.ts` tidies it away in the box all the same.
+ * being `!a & !b & !c`: it says nothing the junction does not, and `laidOut` tidies it away in the box all the same.
  */
 function parse(all: readonly Token[], inBox: boolean): Node {
   let at = 0;
@@ -486,7 +486,7 @@ function parse(all: readonly Token[], inBox: boolean): Node {
 const TOO_DEEP = `That nests more than ${NESTING} deep — there is no search in there to read`;
 
 /**
- * How many groups deep a tree goes, the root among them, which is the measure the link reader in `query.ts` drops a
+ * How many groups deep a tree goes, the root among them, which is the measure the link reader in `link.ts` drops a
  * group past. The box holds a query to the same, so every query it takes survives a link whole.
  */
 export const levels = (node: Node): number =>

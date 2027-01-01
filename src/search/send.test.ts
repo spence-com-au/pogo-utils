@@ -2,10 +2,10 @@ import { expect, test } from 'vitest';
 
 import { heldAs, howLong, offers, picked, roomBeside, same, sendSearches, tooMany } from './send.js';
 import type { Favourites } from '../tools/search/saved.mts';
-import { toFragment, emptyState } from './query.js';
 import { read } from './parse.js';
 import { BUILT_IN_FILTERS } from './terms.js';
 import { ownKey, type OwnFilter } from './filters.js';
+import { emptyState, toFragment } from './link.js';
 
 const own = (label: string, typed: string, hidden?: true): OwnFilter => {
   const { tree } = read(typed);

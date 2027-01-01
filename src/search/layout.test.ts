@@ -8,10 +8,11 @@
 import { expect, test } from 'vitest';
 
 import { all, any, named, no, shape, treeOf, yes } from '../testing/search.js';
-import { asLayout, laidOut, layoutOf, wordsOf } from './layout.js';
-import { compose, emptyState, fromFragment, toFragment } from './query.js';
-import { CLAUSES, clausesOf } from './clauses.js';
-import { isGroup, update, type Group, type Leaf, type Node } from './tree.js';
+import { asLayout, clausesOf, compose, layoutOf } from '../testing/with-built-ins.js';
+import { wordsOf } from './layout.js';
+import { CLAUSES } from './clauses.js';
+import { emptyState, fromFragment, toFragment } from './link.js';
+import { isGroup, laidOut, update, type Group, type Leaf, type Node } from './tree.js';
 
 /** The layout a tree is drawn as, which every test here expects to exist. */
 function layout(tree: Node): Group {

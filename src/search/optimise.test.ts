@@ -17,11 +17,11 @@ import FAMILIES from '../pokemon/evolutions.json' with { type: 'json' };
 import POKEMON, { speciesNamed } from '../pokemon/pokedex.js';
 import { nameOf } from '../pokemon/species.js';
 import { all, any, named, no, yes } from '../testing/search.js';
-import { compose, emptyState, fromFragment, nameFragment, type State } from './query.js';
-import { current, optimise } from './optimise.js';
+import { emptyState, fromFragment, nameFragment, type State } from './link.js';
 import { CATEGORIES, RANGES, TERMS_BY_ID, type Category } from './terms.js';
 import { leafText, type Leaf, type Node } from './tree.js';
 import { byForm, JUDGE } from '../testing/export.js';
+import { compose, current, optimise } from '../testing/with-built-ins.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
 const span = (from: number | null, to: number | null): Leaf => ({ kind: 'range', id: 'dex', from, to, negated: false });

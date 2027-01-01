@@ -33,10 +33,10 @@
  */
 
 import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
-import { expanded, FILTER, lookup, unknown, type Lookup } from './filters.js';
+import { expanded, FILTER, unknown } from './references.js';
 import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
-import { type AtomLeaf, group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
+import { type AtomLeaf, group, isGroup, leafText, whole, type Leaf, type Lookup, type Node } from './tree.js';
 
 /**
  * As many clauses as the distribution is let reach. A query ORing a dozen pairs is 4096 clauses out of 24 pills, and
@@ -285,10 +285,10 @@ function nativeOf(leaf: AtomLeaf): Leaf[] | null {
  * as it sees typed ones: `iv(..44)` is `0*,1*,2*,3*`, which it folds into `!4*`. And the clauses come out the same in
  * number, an atom having been one alternative where its pills are now several.
  *
- * Each `filter(…)` is the filter's search first, as `filters.ts` expands it, so the game is written what the filter
+ * Each `filter(…)` is the filter's search first, as `references.ts` expands it, so the game is written what the filter
  * holds and Compact shortens that. Its search is multiplied into the rest as a bracketed group is.
  */
-export const inGameTerms = (node: Node, filters: Lookup = lookup()): Node => rewrite(expanded(node, filters));
+export const inGameTerms = (node: Node, filters: Lookup): Node => rewrite(expanded(node, filters));
 
 /**
  * A ruled-out IV span as the bars left over, written as `nativeOf` writes a ruled-out IV atom, since the game ignores
@@ -849,7 +849,7 @@ function fitted(node: Node) {
  * its nickname or tag (`bySpecies`). The page says so under the box, being the one rewrite here that is not exact. A
  * `filter(…)` is judged by the search it holds, which is what the game is sent.
  */
-export function readsAsSpecies(node: Node, filters: Lookup = lookup()): boolean {
+export function readsAsSpecies(node: Node, filters: Lookup): boolean {
   const { tree, loose } = fitted(expanded(node, filters));
 
   return loose && !tooLong(tree);
@@ -861,7 +861,7 @@ export function readsAsSpecies(node: Node, filters: Lookup = lookup()): boolean 
  * `filter(…)` is one pill in the first and the search it holds in the second, so a wide one can take only the second
  * past them.
  */
-export const fits = (node: Node, filters: Lookup = lookup()): boolean =>
+export const fits = (node: Node, filters: Lookup): boolean =>
   [node, inGameTerms(node, filters)].every((tree) => !tooLong(fitted(tree).tree));
 
 /** The pills of each clause a query comes to, or null where it spreads past `CLAUSES` or `PILLS`. */
@@ -894,7 +894,7 @@ function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
  * one — naming it would have named a term the string does not contain, which is the one thing the page says these
  * notes are for.
  */
-export function clausesOf(node: Node, filters: Lookup = lookup()): Written {
+export function clausesOf(node: Node, filters: Lookup): Written {
   /*
    * An atom the game has a term for is written as that term. Any other atom (`costume(…)`, `attack(14)`) is written as
    * its own text — `costume(gofest 2026)` becomes one clause of itself. Such a string is not sendable to Pokémon GO:

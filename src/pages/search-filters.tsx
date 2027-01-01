@@ -29,10 +29,8 @@ import {
   ownKey,
   ownPressed,
   referenceTo,
-  referable,
   refersToItself,
   renames,
-  sameName,
   storeHidden,
   storeOrder,
   storeOwnFilters,
@@ -47,10 +45,10 @@ import {
   type OwnFilter,
   type Renames,
 } from '../search/filters.js';
-import { laidOut } from '../search/layout.js';
-import { builtInTree, emptyState, fromFragment, toFragment, type Boxed } from '../search/query.js';
+import { emptyState, fromFragment, toFragment, type Boxed } from '../search/link.js';
+import { builtInTree, referable, sameName } from '../search/references.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
-import type { Node } from '../search/tree.js';
+import { laidOut, type Node } from '../search/tree.js';
 import { tailParts, type View } from '../search/view.js';
 import { SendToPhone } from './search-send.js';
 

@@ -37,7 +37,6 @@ import {
   text as textNeedle,
 } from './kinds.js';
 import { eventTitle } from './events.js';
-import { FILTER, sameName } from './filters.js';
 import { titleSpellings, wornSpellings, wornTitles } from '../pokemon/costumes.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
@@ -46,6 +45,7 @@ import { formShown } from '../pokemon/variants.js';
 import { remembered } from '../remembered.js';
 import { inGameWords, PUNCTUATION, read, spanOf, words, type Read } from './parse.js';
 import { copiesAs } from './query.js';
+import { FILTER, sameName } from './references.js';
 import { SHORTEST, SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
 import {
   bounded,
@@ -1865,10 +1865,13 @@ export function whyChanged(text: string): string[] {
         : 'IVs count in bars from 0 to 4';
     const instead = insteadOf(range, span.text);
 
+    // What `insteadOf` answers is a function or a span, never a `filter(…)`, so there is no filter to hand over.
+    const copied = instead && copiesAs(instead.typed, new Map());
+
     return [
       `${limits}, so \`${typed}\` was read as \`${leafText(leaf)}\`.`,
       instead && ` For ${instead.asks}, type \`${instead.typed}\``,
-      instead && (copiesAs(instead.typed) === null ? ', which works on this page only.' : '.'),
+      instead && (copied === null ? ', which works on this page only.' : '.'),
     ].join('');
   });
 

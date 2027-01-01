@@ -17,7 +17,7 @@ import {
   storePicked,
   type OwnFilter,
 } from '../search/filters.js';
-import { emptyState, toFragment } from '../search/query.js';
+import { emptyState, toFragment } from '../search/link.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';

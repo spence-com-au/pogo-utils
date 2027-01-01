@@ -1,7 +1,7 @@
 /**
  * The reader's filters and what is hidden as storage holds them: what a load trusts, what a save replaces, the refusal
  * a reader has to be told about, and the order the panel draws them in beside the built-ins. The fragment itself is
- * `query.test.js`'s, so the round trip here is only the one that proves a filter is that fragment and nothing of its
+ * `link.test.ts`'s, so the round trip here is only the one that proves a filter is that fragment and nothing of its
  * own. Then what `filter(…)` refers to: the search Copy writes in its place, ruled out, through another filter, in a
  * loop, by a name nobody holds and by a name folded, what of it a rename changes, and the view typed in the box lays
  * the results out in. Last, a built-in pressed as one `filter(…)` pill, and a pill opened up into its search.
@@ -18,9 +18,7 @@ import { layoutOf } from './layout.js';
 import { clausesOf } from './clauses.js';
 import {
   allFilters,
-  allOpened,
   COLLAPSED_KEY,
-  expanded,
   filterKey,
   HIDDEN_KEY,
   inNameOrder,
@@ -29,18 +27,14 @@ import {
   loadOrder,
   loadOwnFilters,
   loadPicked,
-  lookup,
-  opened,
   ORDER_KEY,
   ownKey,
   ownPressed,
   OWN_FILTERS_KEY,
   PICKED_KEY,
-  referable,
   referenceTo,
   refersToItself,
   relaid,
-  sameName,
   saidOpened,
   storeCollapsed,
   storeHidden,
@@ -57,17 +51,9 @@ import {
   views,
   type OwnFilter,
 } from './filters.js';
-import {
-  builtInTree,
-  compose,
-  copiesAs,
-  copyable,
-  emptyState,
-  fromFragment,
-  toFragment,
-  type Boxed,
-  type State,
-} from './query.js';
+import { emptyState, fromFragment, toFragment, type Boxed, type State } from './link.js';
+import { compose, copiesAs, copyable } from './query.js';
+import { allOpened, builtInTree, expanded, lookup, opened, referable, sameName } from './references.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
 import { arranged, emptyTree, update, type Node } from './tree.js';
 import { emptyView, writeTail, type View } from './view.js';
@@ -440,6 +426,9 @@ test('a move stored draws the filters in the order it moved them to, and one sav
   ).toEqual(['Apex', 'Nundo', 'Trade bait', 'Tradeable', 'Big ones', 'Aardvarks']);
 });
 
+/** What each `filter(…)` finds by the filters in storage now, as the page reads them. */
+const stored = () => lookup(loadOwnFilters());
+
 test('a filter saved from an arrangement composes the string that arrangement did', () => {
   for (const builtIn of BUILT_IN_FILTERS) {
     const tree = builtInTree(builtIn);
@@ -449,14 +438,14 @@ test('a filter saved from an arrangement composes the string that arrangement di
 
     const [loaded] = loadOwnFilters();
 
-    expect(compose({ tree: fromFragment(loaded?.fragment ?? '').tree, optimise: false }).query).toBe(
-      compose({ tree, optimise: false }).query,
+    expect(compose({ tree: fromFragment(loaded?.fragment ?? '').tree, optimise: false }, stored()).query).toBe(
+      compose({ tree, optimise: false }, stored()).query,
     );
   }
 });
 
 /** What Copy writes for a typed search, or null where Copy is off. */
-const copied = (typed: string) => copiesAs(typed);
+const copied = (typed: string) => copiesAs(typed, stored());
 
 /** One of the reader's filters holding a typed search. */
 const own = (label: string, typed: string, hidden?: boolean): OwnFilter => ({
@@ -484,7 +473,7 @@ test('two filters referred to are two pills, copy as both searches typed out, an
   const both = treeOf('filter(Apex) & filter(Nundo)');
   const typed = 'lugia,ho-oh & shadow,purified & research & 0attack & 0defense & 0hp';
 
-  expect(layoutOf(both).parts).toEqual([
+  expect(layoutOf(both, stored()).parts).toEqual([
     { kind: 'atom', name: 'filter', value: 'Apex', negated: false },
     { kind: 'atom', name: 'filter', value: 'Nundo', negated: false },
   ]);
@@ -497,7 +486,7 @@ test('two filters referred to are two pills, copy as both searches typed out, an
   expect(fromFragment(toFragment({ ...emptyState(), tree: both })).tree).toEqual(both);
 
   for (const search of ['filter(Nundo)', 'filter(Apex)', 'filter(Tradeable) & shiny']) {
-    const asked = expanded(treeOf(search));
+    const asked = expanded(treeOf(search), stored());
 
     expect(
       ROWS.map((row) => JUDGE(asked, row)),
@@ -533,7 +522,10 @@ test('a filter true of everything for a blank pill in an any matches nothing rul
   storeOwnFilters([{ label: 'Open', fragment: toFragment({ ...emptyState(), tree }) }]);
 
   expect(copied('!filter(Open)')).toBe('shiny & !shiny');
-  expect(new Set(ROWS.map((row) => JUDGE(expanded(treeOf('!filter(Open)')), row)))).toEqual(new Set(['no']));
+
+  const asked = expanded(treeOf('!filter(Open)'), stored());
+
+  expect(new Set(ROWS.map((row) => JUDGE(asked, row)))).toEqual(new Set(['no']));
 });
 
 test('a name the box cannot read inside filter(…) is one saving refuses, and every built-in can be read', () => {
@@ -634,7 +626,7 @@ test('a filter that names the one it is saved over gets what that held in its pl
     const filter = saved(label, typed);
 
     expect(fromFragment(filter.fragment).tree, `${typed} as ${label}`).toEqual(
-      layoutOf(held === '' ? emptyTree() : treeOf(held)),
+      layoutOf(held === '' ? emptyTree() : treeOf(held), stored()),
     );
     expect(refersToItself(filter, kept)).toBe(false);
   }
@@ -659,7 +651,7 @@ test('a filter still refers to itself where its name finds none yet, or one in a
 test('a loop that reaches storage anyway is left as an unknown reference rather than expanded forever', () => {
   storeOwnFilters([own('One', 'filter(Two) & shiny'), own('Two', 'filter(One) & lucky')]);
 
-  const { unknown } = clausesOf(treeOf('filter(One)'));
+  const { unknown } = clausesOf(treeOf('filter(One)'), stored());
 
   expect(unknown).toEqual(['One']);
   expect(copied('filter(One)')).toBeNull();
@@ -667,12 +659,12 @@ test('a loop that reaches storage anyway is left as an unknown reference rather 
 
 test('a name this browser holds no filter under is an unknown pill that turns Copy off', () => {
   const tree = treeOf('filter(Gone) & shiny');
-  const composed = compose({ tree, optimise: false });
+  const composed = compose({ tree, optimise: false }, stored());
 
   expect(composed.unknown).toEqual(['Gone']);
   expect(composed.localOnly).toEqual([]);
   expect(copyable(composed)).toBe(false);
-  expect(layoutOf(tree).parts[0]).toEqual({ kind: 'atom', name: 'filter', value: 'Gone', negated: false });
+  expect(layoutOf(tree, stored()).parts[0]).toEqual({ kind: 'atom', name: 'filter', value: 'Gone', negated: false });
 
   // Saved, it resolves, in the same search with nothing else changed.
   storeOwnFilters([own('Gone', 'lucky')]);
@@ -716,7 +708,7 @@ test('a name with a symbol no filter has is unknown, rather than the filter with
   storeOwnFilters([own('Nidoran♀', 'shiny'), own('Fire', 'lucky')]);
 
   for (const name of ['Nidoran♂', 'Fire 🔥']) {
-    expect(compose({ tree: treeOf(`filter(${name})`), optimise: false }).unknown).toEqual([name]);
+    expect(compose({ tree: treeOf(`filter(${name})`), optimise: false }, stored()).unknown).toEqual([name]);
   }
 });
 
@@ -725,7 +717,7 @@ test('a name in quotes is the same filter, a filter always wanting its whole nam
 
   expect(copied('filter("Nundo")')).toBe('shiny');
   expect(copied('filter("nundo") & lucky')).toBe('shiny & lucky');
-  expect(compose({ tree: treeOf('filter("Gone")'), optimise: false }).unknown).toEqual(['Gone']);
+  expect(compose({ tree: treeOf('filter("Gone")'), optimise: false }, stored()).unknown).toEqual(['Gone']);
 });
 
 test('a filter renamed keeps its place and all it had, and each that names it finds it still', () => {
@@ -777,7 +769,7 @@ test('a filter renamed to one it names has that one’s search in its place, and
 test('a filter holding a function the game has no search for turns Copy off as that function does', () => {
   storeOwnFilters([own('Gofest', 'costume(gofest) & shiny')]);
 
-  const composed = compose({ tree: treeOf('filter(Gofest) & lucky'), optimise: false });
+  const composed = compose({ tree: treeOf('filter(Gofest) & lucky'), optimise: false }, stored());
 
   expect(composed.localOnly).toEqual(['costume(gofest)']);
   expect(composed.unknown).toEqual([]);
@@ -821,7 +813,7 @@ test('a reference lays the results out as pressing its filter does, where the se
   }
 
   // The search is the filter's all the same.
-  expect(lookup().get('apex')).toEqual(treeOf('lugia,ho-oh & shadow,purified & research'));
+  expect(stored().get('apex')).toEqual(treeOf('lugia,ho-oh & shadow,purified & research'));
 });
 
 test('a view tail says each part it names over what a reference says', () => {
@@ -954,7 +946,7 @@ test('a built-in pressed is one filter(…) pill naming it, which copies as its 
     const reference = referenceTo(builtIn, []);
 
     expect(reference, builtIn.label).toEqual(treeOf(`filter(${builtIn.label})`));
-    expect(arranged(expanded(reference ?? treeOf(''))), builtIn.label).toBe(arranged(builtInTree(builtIn)));
+    expect(arranged(expanded(reference ?? treeOf(''), stored())), builtIn.label).toBe(arranged(builtInTree(builtIn)));
   }
 });
 
@@ -983,8 +975,8 @@ test('a built-in that shares a name with one of the reader’s is pressed as its
 test('a filter(…) pill opens up into the search it names, ruled out where it was, and one level only', () => {
   storeOwnFilters([own('Mine', 'filter(Nundo) & shiny')]);
 
-  const known = lookup();
-  const pill = (typed: string) => layoutOf(treeOf(typed)).parts[0] ?? treeOf('');
+  const known = stored();
+  const pill = (typed: string) => layoutOf(treeOf(typed), known).parts[0] ?? treeOf('');
 
   expect(opened(pill('filter(Nundo)'), known)).toEqual(treeOf('0attack & 0defense & 0hp'));
   expect(opened(pill('!filter(Nundo)'), known)).toEqual(treeOf('!0attack,!0defense,!0hp'));

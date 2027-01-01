@@ -13,7 +13,7 @@ import { phoneRows, textRows } from '../inventory-read.js';
 import { inventoryStore } from '../inventory-store.js';
 import { DEMO_SERIAL, phoneStore } from '../phone-store.js';
 import { ownKey, storePicked, type OwnFilter } from '../search/filters.js';
-import { emptyState, toFragment } from '../search/query.js';
+import { emptyState, toFragment } from '../search/link.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
 import { FakeStorage, installFakeStorage } from '../testing/storage.js';
