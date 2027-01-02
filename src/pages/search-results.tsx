@@ -1299,7 +1299,7 @@ export function Results({
     return (
       <section class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
         <div class="results-head">
-          <h2 id="resultsLabel" aria-live="polite">
+          <h2 id="resultsLabel" aria-live="polite" aria-atomic="true">
             Can't check {pills} against your export
           </h2>
           {picture}
