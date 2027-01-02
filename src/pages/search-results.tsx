@@ -1693,7 +1693,7 @@ export function Results({
           <>
             <div class="way-back stand-in offer">
               <button ref={backRef} type="button" class="back" onClick={leaveGroup}>
-                ← All groups
+                <span aria-hidden="true">←</span> All groups
               </button>
               {offered && judge !== null && (
                 <StandInCopy rows={rows} matches={wanted} judge={judge} search={searched} />

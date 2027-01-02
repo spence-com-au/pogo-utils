@@ -22,7 +22,15 @@ export const AVAILABILITY_LABELS = { in: 'In Pokémon GO', out: 'Not released ye
  * slot, and the mode decides which are drawn filled and which are left empty, a silhouette over the number.
  */
 export type Mode = 'pokemon' | TileIcon;
-export type Toggle = { id: string; label: string; test: (entry: Entry, marks: Marks) => boolean };
+
+export type Toggle = {
+  id: string;
+  label: string;
+  test: (entry: Entry, marks: Marks) => boolean;
+
+  /** A picture drawn before the label, which is no part of the button's name. */
+  icon?: string;
+};
 
 /**
  * What the controls are set to, and which species is open or whether the PGSharp filters sheet is. Held as one object
@@ -44,8 +52,8 @@ export interface State {
  * what both are true of — Legendary with Shiny is the legendaries that have one.
  */
 export const FLAGS: readonly Toggle[] = [
-  { id: 'shiny', label: '✨ Has a shiny', test: (entry) => entry.shiny },
-  { id: 'wild', label: '🌿 Spawns in the wild', test: (entry) => entry.spawns },
+  { id: 'shiny', icon: '✨', label: 'Has a shiny', test: (entry) => entry.shiny },
+  { id: 'wild', icon: '🌿', label: 'Spawns in the wild', test: (entry) => entry.spawns },
   { id: 'forms', label: 'Has forms', test: (entry) => entry.variants.length > 0 },
 
   // The annotation above reaches the three literals written here and stops at the `map`, so the callback says what it
