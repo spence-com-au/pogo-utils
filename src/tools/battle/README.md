@@ -643,6 +643,10 @@ goes by is unknown, such as a card whose moves were not read, or in Training a m
 a switch is under way. Two things it does not see: the opponent's other Pokémon, and a shadow hitting a shadow of ours,
 which takes 1.44× what the model has and may faint a Pokémon whose shield was kept.
 
+Replayed over the 271 shield prompts of 138 recorded Master League battles, 85 of them GO Battle League, the first rule
+keeps 14 shields that would have been spent and the second 4. By the damage model ours survives the move thrown at every
+one of them. In 13 of the 17 battles they fell in, a move later fainted one of ours with no shield left.
+
 What goes into "the hardest move the opponent could be throwing":
 
 - **Damage, in HP.** Each side is assumed built rank 1 for the CP the HUD shows: the IV spread with the highest attack ×
