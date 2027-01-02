@@ -20,11 +20,10 @@ export const listingUrl = (dir: string) =>
   `https://api.github.com/repos/${REPOSITORY}/git/trees/master:${encodeURIComponent(dir)}`;
 
 /**
- * Where `pogo_assets` keeps the form icons. The 256×256 renders rather than the smaller ones beside them, because
- * `Images/Pokemon/Addressable Assets` stopped being filled — last commit 2025-10-05 against 2026-09-25 — and the 270
- * files it is missing include every form of Mimikyu, Cramorant and Squawkabilly. Nothing distinguishes a stale listing
- * from a current one, both answering `truncated: false`, so those forms simply went unnarrowed. A signature is a hue
- * histogram normalised by its own pixel count, so the larger render scores the same.
+ * Where `pogo_assets` keeps the form icons, its listing saying which there are. The 256×256 renders rather than the
+ * smaller ones beside them, because `Images/Pokemon/Addressable Assets` last changed on 2025-10-05 and holds no form of
+ * Mimikyu, Cramorant or Squawkabilly. Nothing distinguishes a stale listing from a current one, both answering
+ * `truncated: false`, so those forms would only be left with no icon.
  */
 export const ICON_DIR = 'Images/Pokemon - 256x256/Addressable Assets';
 

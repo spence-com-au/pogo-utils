@@ -1428,7 +1428,7 @@ test('a form takes the artwork the listing names: trimmed, in full or, for the o
   ]);
 });
 
-test('a truncated artwork listing narrows no form', async () => {
+test('a truncated artwork listing gives no form an icon', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
   const forms = await formsOf([species('V0001_POKEMON_FOO_NORMAL', {})], {
