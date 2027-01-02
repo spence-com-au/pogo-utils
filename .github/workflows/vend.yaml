@@ -104,17 +104,12 @@ jobs:
             vend: 'events'
             message: 'Update the Leek Duck feed'
             files: >-
-              data/events-feed.json
-              data/events.json
-              *.gpx
+              data/events-feed.json data/events.json *.gpx
           - name: 'Game Master'
             vend: 'game-master'
             message: 'Update the game master'
             files: >-
-              data/backgrounds
-              data/game-master*.json
-              data/silhouettes.json
-              src/pokemon/*.json
+              data/backgrounds data/game-master*.json data/silhouettes.json src/pokemon/*.json
           - name: 'Availability'
             vend: 'availability'
             message: 'Update which Pokémon are released and have a shiny'
