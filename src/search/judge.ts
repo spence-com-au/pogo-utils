@@ -24,7 +24,7 @@ import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { remembered } from '../remembered.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../inventory/snapshot.mts';
 import { ATOMS, inLine, ivTotal, quoted, tagged, type Answer } from './atoms.js';
-import { swallowing } from './clauses.js';
+import { EARLY_REGIONS, excludedFrom, swallowing } from './clauses.js';
 import { same, starts, startsAsWritten, startsWord } from './kinds.js';
 import { dexOf } from './species.js';
 import { IDS_BY_TERM, NO_SECOND_MOVE, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
@@ -114,14 +114,6 @@ const SPECIES = new Map(Object.values(POKEMON).map((pokemon) => [pokemon.dex, po
 
 const REGIONS = Object.keys(VARIANT_REGIONS);
 
-/**
- * The first generation whose region has variants, Alola's, and so the first whose species a regional form leaves in
- * their own region.
- */
-const FIRST_VARIANT_GENERATION = Math.min(
-  ...GENERATIONS.filter(({ region }) => REGIONS.includes(region.toLowerCase())).map(({ number }) => number),
-);
-
 /** Each generation by the term that finds it, `gen1` for Kanto's. */
 const GENERATION_BY_TERM = new Map(GENERATIONS.map((generation) => [`gen${generation.number}`, generation]));
 
@@ -133,10 +125,9 @@ const GENERATION_BY_TERM = new Map(GENERATIONS.map((generation) => [`gen${genera
  * regional form.
  */
 function homeOf(dex: number, region: string | null) {
-  const generation = GENERATIONS.find(({ first, last }) => dex >= first && dex <= last);
   const home = regionIn(dex)?.toLowerCase() ?? null;
 
-  return region === null || (generation?.number ?? 0) >= FIRST_VARIANT_GENERATION ? home : null;
+  return region !== null && home !== null && EARLY_REGIONS.includes(home) ? null : home;
 }
 
 /**
@@ -155,6 +146,27 @@ function inRegion(dex: number, { form, unknownForm }: Row, id: string): Answer {
   const ordinary = finds(null);
 
   return REGIONS.every((region) => finds(region) === ordinary) ? ordinary : null;
+}
+
+/**
+ * Whether a Pokémon is in the form of one of `regions`, or null where its form is one the game data does not know,
+ * which may be of any of them.
+ */
+export const formedIn = (regions: readonly string[], { form, unknownForm }: Row): Answer =>
+  regions.length > 0 && (unknownForm ? null : regions.includes(regionOf(form) ?? ''));
+
+/** The regions whose forms each search keeps out, worked out once for each as `DROPPED` is. */
+const EXCLUDED = new WeakMap<Node, readonly string[]>();
+
+function excluded(search: Node): readonly string[] {
+  let regions = EXCLUDED.get(search);
+
+  if (regions === undefined) {
+    regions = excludedFrom(search);
+    EXCLUDED.set(search, regions);
+  }
+
+  return regions;
 }
 
 /** The appraisal's star rating: 4 ★ is 45 points in all, 3 ★ is 37 or more, 2 ★ 30, 1 ★ 23, and 0 ★ the rest. */
@@ -1153,7 +1165,7 @@ export function judging({ rows, data, now }: Collection) {
   const holdsNone = (pill: Leaf, row: Row) =>
     pill.kind === 'range' && pill.id === 'megalevel' && megasOf(row)?.length === 0;
 
-  function judge(node: Node, row: Row): Verdict {
+  function verdictOn(node: Node, row: Row): Verdict {
     if (!isGroup(node)) {
       // A pill that writes nothing asks nothing, which is the search for everything, and so does one the game drops.
       if (asksNothing(node)) {
@@ -1175,7 +1187,7 @@ export function judging({ rows, data, now }: Collection) {
         continue;
       }
 
-      const said = judge(part, row);
+      const said = verdictOn(part, row);
 
       if (said === settles) {
         return settles;
@@ -1187,6 +1199,19 @@ export function judging({ rows, data, now }: Collection) {
 
     // An empty group asks nothing, so an `any` of nothing is the search for everything as much as an `all` is.
     return unsure ? 'unsure' : settles === 'no' || asked === 0 ? 'yes' : 'no';
+  }
+
+  /** What a search finds of a Pokémon, less the regional forms its region terms keep out of the whole of it. */
+  function judge(search: Node, row: Row): Verdict {
+    const said = verdictOn(search, row);
+
+    if (said === 'no' || !isGroup(search)) {
+      return said;
+    }
+
+    const out = formedIn(excluded(search), row);
+
+    return out === false ? said : out === null ? 'unsure' : 'no';
   }
 
   /**

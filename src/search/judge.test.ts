@@ -568,9 +568,76 @@ test('the five regions between Kanto and Alola leave out regional forms the same
   // Typhlosion the same way `kanto` misses Alolan Vulpix.
   expect(ask('hisui & !johto', as(157, 'Hisuian'))).toBe('yes');
 
-  // Kalos is not in the community list's range — Kanto through Unova — but `homeOf`'s generation-7 cutoff drops
-  // regional forms from `kalos` by inference from the same rule: Hisuian Avalugg is Hisui's and not Kalos'.
+  // Kalos is not in the community list's range — Kanto through Unova — but the game drops regional forms from `kalos`
+  // as well (#3846): Hisuian Avalugg is Hisui's and not Kalos'.
   expect(ask('hisui & !kalos', as(713, 'Hisuian'))).toBe('yes');
+});
+
+/** What the game found of each on 2027-01-02 (#3846), by the counts `excludedBy` gives and others like them. */
+test('a region term keeps regional forms out of all that is searched for with it', () => {
+  const as = (dex: number, form: string | null = null): Row => ({ ...PIKACHU, dex, form });
+  const held = {
+    'Vulpix': as(37),
+    'Alolan Vulpix': as(37, 'Alola'),
+    'Galarian Meowth': as(52, 'Galarian'),
+    'Totodile': as(158),
+    'Rowlet': as(722),
+    'Hisuian Decidueye': as(724, 'Hisuian'),
+  };
+
+  const found = (query: string) =>
+    Object.entries(held).flatMap(([name, row]) => (ask(query, row) === 'yes' ? [name] : []));
+
+  const every = Object.keys(held);
+  const without = (...names: string[]) => every.filter((name) => !names.includes(name));
+
+  // Ruled out, a region with variants keeps its own out, whichever comes first, and not its native species.
+  for (const query of ['!alola, 37', '37, !alola']) {
+    expect(found(query), query).toEqual(['Vulpix', 'Galarian Meowth', 'Totodile']);
+  }
+
+  expect(found('!alola, 722-724')).toEqual(without('Alolan Vulpix'));
+  expect(found('!alola, !galar')).toEqual(without('Alolan Vulpix', 'Galarian Meowth'));
+  expect(found('!hisui, 724')).toEqual(without('Hisuian Decidueye'));
+
+  // An early region keeps every one out, and none where it is ruled out.
+  for (const query of ['johto, 37', '37, johto']) {
+    expect(found(query), query).toEqual(['Vulpix', 'Totodile']);
+  }
+
+  expect(found('kanto, alola')).toEqual(['Vulpix', 'Rowlet']);
+  expect(found('!kanto, !johto')).toEqual(every);
+  expect(found('!johto, alola')).toEqual(without('Totodile'));
+
+  // Each clause has to hold, so it is out of the search however deep the term is.
+  expect(found('37, (!alola & 158)')).toEqual(['Vulpix', 'Totodile']);
+  expect(found('(37, !alola) & (37, 52)')).toEqual(['Vulpix', 'Galarian Meowth']);
+});
+
+test('a region term that is not in what Copy writes keeps nothing out', () => {
+  const alolan = { ...PIKACHU, dex: 37, form: 'Alola' };
+
+  for (const [query, writes] of [
+    ['37 & (37, !alola)', '37'],
+    ['37 & (alola, !alola)', '37'],
+    ['37 & (shiny, !alola)', '37 & shiny,!alola'],
+  ] as const) {
+    const verdict = writes === '37' ? 'yes' : 'no';
+
+    expect({ query: compose({ tree: treeOf(query), optimise: false }).query, verdict: ask(query, alolan) }).toEqual({
+      query: writes,
+      verdict,
+    });
+  }
+});
+
+test('a form the game data does not know may be one that a region term keeps out', () => {
+  const unknown: Row = { ...PIKACHU, form: null, unknownForm: true };
+
+  expect(ask('25, shiny', unknown)).toBe('yes');
+  expect(ask('25, !alola', unknown)).toBe('unsure');
+  expect(ask('25, johto', unknown)).toBe('unsure');
+  expect(ask('25, !johto', unknown)).toBe('yes');
 });
 
 test('a form the game data does not know leaves unsure each region it could put the Pokémon in or out of', () => {

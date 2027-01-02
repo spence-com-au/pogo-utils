@@ -128,6 +128,15 @@ const ofSpecies = (dex: number, search: string) =>
     treeOf(search),
   )?.query;
 
+test('no region is used that would keep out the form of a Pokémon wanted', () => {
+  const as = (dex: number, form: string | null, tags: string[] = []): Row => ({ ...only(ROWS[0]), dex, form, tags });
+  const wanted = [as(37, 'Alola'), as(19, null)];
+  const rows = [...wanted, as(37, null), as(19, 'Alola', ['trade'])];
+
+  // `37,kanto` is plainer than a tag and leaves the Alolan Rattata out, but keeps the Alolan Vulpix out with it.
+  expect(standIn(rows, wanted, judging({ rows, data: DATA, now: NOW }))?.query).toBe('!#&19,alola');
+});
+
 test('a results group keeps the search it is in, beside its species', () => {
   expect(ofSpecies(4, '!shiny & !favorite & !costume & !#')).toBe('4&!shiny&!favorite&!costume&!#');
   expect(ofSpecies(4, '(shiny, !costume) & cp500-')).toBe('4&shiny,!costume&cp500-');
