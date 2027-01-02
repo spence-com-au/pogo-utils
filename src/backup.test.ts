@@ -5,7 +5,7 @@ import { applyBackup, backupName, parseBackup, restoreBackup, writeBackup } from
 import { KEYS, loadPrefs, persist, type Prefs } from './event-prefs.js';
 import { databaseNames, inStore, readDatabase, replaceDatabase } from './indexed-db.js';
 import { changeMarks, EXPORT_MARK_KEYS, loadExportMarks, MARK_KEYS } from './pokedex/marks.js';
-import { marksTrainer } from './pokedex/marks-trainer.js';
+import { MARKS_TRAINER, marksTrainer } from './pokedex/marks-trainer.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
 // Two databases more than the one the site backs up, for what holds only where a file carries several.
@@ -664,6 +664,101 @@ test('an import refused partway leaves another trainer’s export marks as they 
   expect(exportMarks()).toEqual({ shiny: 1, xxl: 1, tiles: 1 });
   expect(marksTrainer()).toBe('Ash');
   expect(await databaseNames()).not.toContain('inventory');
+});
+
+/** A file of `name`'s export marks and no export, as one saved after a Forget that left them. */
+const marksOf = (name: string | undefined, shiny = ['25', '7'], keys: object = {}) =>
+  backup4Of({
+    ...keys,
+    pokedex: { 'export-marks': { shiny, xxl: [], xxs: [], perfect: [], tiles: [], trainer: name } },
+  });
+
+/** Keeps Ash's export here with the marks made from it, his name in it unless `unnamed`, as older reads kept it. */
+async function keepAsh(unnamed = false) {
+  const kept = { export: { latest: { text: '{}', at: 1, ...(unnamed ? {} : { trainer: { name: 'Ash' } }) } } };
+
+  await replaceDatabase('inventory', kept);
+  changeMarks(ASH_MARKS, 'Ash');
+
+  return kept;
+}
+
+/** The page would mark what the export here holds again, among those of the file. */
+test.for([
+  ['the Pokémon here', false],
+  ['Pokémon here that only the marks say whose they are', true],
+] as const)(
+  'another trainer’s export marks without Pokémon take out %s, and no mark made by hand',
+  async ([, unnamed]) => {
+    await keepAsh(unnamed);
+    storage.setItem(MARK_KEYS.shiny, '["4"]');
+
+    const restored = vi.fn();
+
+    expect(await restoreBackup(marksOf('Misty'), restored)).toEqual(['Pokédex marks']);
+    expect(restored).toHaveBeenCalledExactlyOnceWith(['Pokédex marks'], 'Ash');
+
+    expect(await readDatabase('inventory')).toEqual({ export: {} });
+    expect(exportMarks()).toEqual({ shiny: 2 });
+    expect(marksTrainer()).toBe('Misty');
+    expect(storage.getItem(MARK_KEYS.shiny)).toBe('["4"]');
+  },
+);
+
+test.for([
+  { of: 'the same trainer', file: marksOf('Ash') },
+  { of: 'nobody it names', file: marksOf(undefined) },
+  { of: 'another trainer, with none marked,', file: marksOf('Misty', []) },
+])('export marks of $of leave the Pokémon here', async ({ file }) => {
+  const kept = await keepAsh();
+  const restored = vi.fn();
+
+  await restoreBackup(file, restored);
+
+  expect(restored).toHaveBeenCalledExactlyOnceWith(['Pokédex marks'], null);
+  expect(await readDatabase('inventory')).toEqual(kept);
+});
+
+test('another trainer’s export marks leave Pokémon here that nothing says whose they are', async () => {
+  const kept = await keepAsh(true);
+
+  storage.removeItem(MARKS_TRAINER);
+  await restoreBackup(marksOf('Misty'), (_, takenOut) => expect(takenOut).toBeNull());
+
+  expect(await readDatabase('inventory')).toEqual(kept);
+});
+
+test('another trainer’s export marks take out an export the browser would not keep', async () => {
+  const restored = vi.fn();
+  const unsaved = new Map([['inventory', await keepAsh()]]);
+
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  await restoreBackup(marksOf('Misty'), restored, undefined, unsaved);
+
+  expect(restored).toHaveBeenCalledExactlyOnceWith(['Pokédex marks'], 'Ash');
+});
+
+test('export marks are restored where there is no IndexedDB', async () => {
+  changeMarks(ASH_MARKS, 'Ash');
+  vi.stubGlobal('indexedDB', undefined);
+
+  await restoreBackup(marksOf('Misty'), (_, takenOut) => expect(takenOut).toBeNull());
+
+  expect(exportMarks()).toEqual({ shiny: 2 });
+  expect(marksTrainer()).toBe('Misty');
+});
+
+test('an import refused partway leaves another trainer’s Pokémon and export marks as they were', async () => {
+  const kept = await keepAsh();
+
+  storage.refusesWritesTo.add(MARKS_TRAINER);
+
+  await expect(restoreBackup(marksOf('Misty', undefined, { dismissed: ['x'] }), () => {})).rejects.toThrow('quota');
+
+  expect(await readDatabase('inventory')).toEqual(kept);
+  expect(exportMarks()).toEqual({ shiny: 1, xxl: 1, tiles: 1 });
+  expect(marksTrainer()).toBe('Ash');
+  expect(storage.getItem('dismissed')).toBeNull();
 });
 
 /**

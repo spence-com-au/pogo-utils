@@ -776,7 +776,8 @@ another's export is refused until they are off too. The box takes off every mark
 among them, and with no Pokémon left **Forget** does the same. A trainer who has changed their name in the game is known
 by their Pokémon, most of which are the same as before. A site backup of another trainer is not refused, since an import
 is asked for: its export takes the place of the one here, and the first trainer's export marks go even where the backup
-is from before they had lists of their own.
+is from before they had lists of their own. One with export marks and no Pokémon, as after **Forget** alone, takes the
+first trainer's Pokémon out as **Forget** does, the folder they are read from included, and Settings says so.
 
 The round **PGSharp** button opens the **PGSharp filters** sheet, which lists every feed filter with how many species it
 watches and a switch for whether it goes in the [PGSharp backup](#import-into-pgsharp). Four are built in, one a hunt.
