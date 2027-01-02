@@ -81,7 +81,7 @@ const wouldAsk = () => !dispatchEvent(new Event('beforeunload', { cancelable: tr
  * them with `max-age=600`, so for ten minutes after this tab fetched them the reload would run the same `main.js`
  * again, asking for the same chunks. Fetched past the cache first, the reload finds the new ones there.
  */
-async function latestBuild(): Promise<string | null> {
+export async function latestBuild(): Promise<string | null> {
   const entries = [
     ...[...document.querySelectorAll<HTMLScriptElement>('script[type="module"][src]')].map((script) => script.src),
     ...[...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((link) => link.href),

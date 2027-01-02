@@ -204,7 +204,16 @@ function groupOf(value?: unknown): Record<string, unknown> {
 const NOT_A_BACKUP = 'it is not a backup file';
 const DAMAGED = 'it is damaged or has been edited';
 const CUT_SHORT = 'it is damaged or cut short';
-const OTHER_VERSION = 'it comes from a different version of this site';
+
+/**
+ * Why a backup this version of the site does not know how to read is refused. A class of its own, since a newer version
+ * can read it: a save to Drive asks before it replaces one.
+ */
+export class OtherVersion extends Error {
+  constructor() {
+    super('it comes from a different version of this site');
+  }
+}
 
 /** How every file from version 2 on starts, which one that was cut short still does. */
 const STARTS_AS_BACKUP = new RegExp(`^\\s*\\{\\s*"version":\\s*\\d+,\\s*"namespace":\\s*"${NAMESPACE}"`);
@@ -261,7 +270,7 @@ export function parseBackup(text: string): Backup {
       throw new Error(otherFile(text, 'backup') ?? NOT_A_BACKUP);
 
     default:
-      throw new Error(OTHER_VERSION);
+      throw new OtherVersion();
   }
 }
 
@@ -289,7 +298,7 @@ function databasesIn(group: Record<string, unknown>): Map<string, Stores> {
   return new Map(
     Object.entries(group).map(([name, stores]) => {
       if (!BACKED_UP.includes(name)) {
-        throw new Error(OTHER_VERSION);
+        throw new OtherVersion();
       }
 
       if (!isObject(stores) || !Object.values(stores).every(isObject)) {
