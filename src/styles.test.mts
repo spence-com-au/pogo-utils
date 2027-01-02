@@ -938,6 +938,21 @@ test('a narrow and short window lets go of what Events and Search pin over most 
   }
 });
 
+test("a short window lets go of the Pokédex's bar, and keeps what a press on a tile did in sight", () => {
+  // At 400% zoom, a window of 1280x900 is 320px wide and 225px high, and the bar covered over half of it (#3619).
+  const style = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkAtRules('media', (media) => {
+    if (media.params === '(height <= 320px)') {
+      media.walkDecls(({ parent, prop, value }) => void style.set(`${(parent as Rule).selector} ${prop}`, value));
+    }
+  });
+
+  expect(style.get('.dexbar position')).toBe('static');
+  expect(style.get('.dexroot --bar')).toBe('0px');
+  expect(style.get('.marking position')).toBe('fixed');
+});
+
 test('a panel under the top bar takes the height the window has left, and shades its foot while there is more', () => {
   // One that ends just above its last buttons with room left under it, or between two rows of the bell's list, looks
   // complete (#2723).
