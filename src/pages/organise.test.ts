@@ -309,7 +309,7 @@ test('a number to keep is a whole one, or goes back to what it was', () => {
   expect(loadSettings().quantities.high).toBe(0);
 });
 
-test('a number to keep is in a text box, which the mouse wheel leaves alone, and the arrow keys change it by one', () => {
+test('a number to keep is in a text box the mouse wheel leaves alone, and the arrow keys change it by one', () => {
   const { numbers, box } = opened();
   const [high] = numbers();
   const preventDefault = vi.fn<() => void>();
