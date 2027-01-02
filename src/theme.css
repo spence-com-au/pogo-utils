@@ -26,6 +26,12 @@
   --waypoint: #d97706;
 
   /**
+   * The edge of a box to type in or to choose from, at 3:1 on `--panel` and on `--bg`, which the box is filled with.
+   * `--border` is fainter, for a card or a line between rows.
+   */
+  --box-edge: #868e9c;
+
+  /**
    * Poké-red, deep enough to read at 4.5:1 as words on `--accent-soft`, the darkest ground it is on, and under white
    * words on a button that brightens as the pointer is over it.
    */
@@ -76,6 +82,7 @@
     --bg: #12141a;
     --panel: #1a1d25;
     --border: #2a2e38;
+    --box-edge: #666e7d;
     --text: #e7e9ee;
     --muted: #9aa1ad;
     --accent: #ff5a3c;
