@@ -974,6 +974,40 @@ test('what one tab does to a renamed event reaches a tab with the older or the n
   expect(await fresh()).toEqual(['b']);
 });
 
+/** The record holds an instant for it by then, which says nothing of an event whose stamp this tab has not read. */
+test.each(['older', 'newer'] as const)(
+  'an event stamped since one tab loaded it is seen there too, once cleared in the %s',
+  async (where) => {
+    const seen = feedEvent('seen', { added: day(1) });
+    const { store: older, source, fetchList } = storeOver([seen]);
+    const newer = new EventStore(fetchList);
+
+    await older.load();
+    source.local = [feedEvent('rally')];
+    await older.load();
+    expect(ids(older)).toEqual(['rally']);
+
+    if (where === 'older') {
+      older.acknowledge(older.newlyVisible());
+    }
+
+    source.local = [feedEvent('rally', { added: day(2) })];
+    await newer.load();
+    newer.acknowledge(newer.newlyVisible());
+    expect(stored()).toEqual({ through: Date.parse(day(2)), ids: [] });
+
+    older.savedElsewhere();
+    await older.ensureLoaded();
+    expect(ids(older)).toEqual([]);
+    expect(stored()).toEqual({ through: Date.parse(day(2)), ids: [] });
+
+    // With the stamp read there is nothing more to ask for.
+    fetchList.mockClear();
+    older.savedElsewhere();
+    expect(fetchList).not.toHaveBeenCalled();
+  },
+);
+
 /** Each tab is on a view of its own, and a write here would be heard by the tab that saved, and answered. */
 test("what another tab saves leaves this tab's view alone, and nothing is written for it", () => {
   const one = new EventStore(async () => []);

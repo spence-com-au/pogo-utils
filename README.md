@@ -36,8 +36,9 @@ does not load, none of its code runs, so `index.html` holds the message and the 
 
 The one exception is the notifications control in the top bar, which every tab shows: it lists the events the Events
 page would mark **New**, so it reads the two event files — `data/events-feed.json` and `data/events.json` — and the
-saved event filters on whichever tab the reader opens, once per page load. The list and the New mark share one record of
-what has been seen, so clearing either clears both. [`src/event-store.ts`](src/event-store.ts) holds it, and
+saved event filters on whichever tab the reader opens, once per page load, and again where another tab may have seen an
+event by an `added` time this one has not read. The list and the New mark share one record of what has been seen, so
+clearing either clears both. [`src/event-store.ts`](src/event-store.ts) holds it, and
 [`src/notices.tsx`](src/notices.tsx) is where another kind of notice would join the list.
 
 The list's second kind is a new PGSharp release. The Vend workflow's scheduled run saves the current APK to
