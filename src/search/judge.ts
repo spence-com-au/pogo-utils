@@ -402,17 +402,19 @@ export function judging({ rows, data, now }: Collection) {
     return mega === undefined ? undefined : (mega.megaMove ?? null);
   };
 
+  // The Mega Evolution a Pokémon is in now, null for none. The export goes on naming the last one long after it ends.
+  const megaNow = ({ tempEvolution }: Row) =>
+    tempEvolution !== null && tempEvolution.until > now ? tempEvolution : null;
+
   /*
    * The move in a Pokémon's fourth slot, which `@4` and a bare `@` read: its Mega's mega move while the Mega Evolution
-   * lasts, and null once it ends and for a Pokémon never Mega Evolved.
-   *
-   * The export goes on naming a Pokémon's last Mega long after it ends, but the game does not: with two Mewtwo last
-   * Mega Evolved into Mega Mewtwo Y and neither still Mega Evolved, `@4future` finds nothing (#1483).
+   * lasts, and null once it ends and for a Pokémon never Mega Evolved. With two Mewtwo last Mega Evolved into Mega
+   * Mewtwo Y and neither still Mega Evolved, `@4future` finds nothing in the game (#1483).
    */
   const megaMoveOf = (row: Row): string | null | undefined => {
-    const last = row.tempEvolution;
+    const mega = megaNow(row);
 
-    return last === null || last.until <= now ? null : megaMoveBy(row, last.kind);
+    return mega && megaMoveBy(row, mega.kind);
   };
 
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
@@ -681,7 +683,9 @@ export function judging({ rows, data, now }: Collection) {
   function value(id: string, row: Row): Value {
     switch (id) {
       case 'cp':
-        return known(row.cp);
+        // The Mega's while a Mega Evolution lasts. With a Mewtwo of CP 4724 out as a Mega Mewtwo Y, the game listed it
+        // at CP 7441 and found nothing for `adventureeffect&mewtwo&cp4724` (#1593), and `cp7441` found it (#3388).
+        return known((megaNow(row) ?? row).cp);
       case 'hp':
         return known(row.hp);
       case 'dex':

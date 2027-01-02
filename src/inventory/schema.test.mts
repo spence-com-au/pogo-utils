@@ -225,6 +225,7 @@ test('every optional Mon field is held to its type when present', () => {
     ['capturedS2CellId', 6848613406590631936, ''],
     ['megaEvolvedForms', [1, 'MEGA'], '[1]'],
     ['megaEvolvedForms', 1, ''],
+    ['tempEvoCp', '500', ''],
     ['preBoostedCp', '500', ''],
     ['preBoostedAdditionalCpMultiplier', '0.1', ''],
     ['originalOwnerNickname', 7, ''],

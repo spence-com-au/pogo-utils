@@ -114,8 +114,8 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
   (row) => [
     { tempEvolution: null },
     ...megasOf(row).flatMap((kind) => [
-      { tempEvolution: { kind, until: NOW - HOUR } },
-      { tempEvolution: { kind, until: NOW + HOUR } },
+      { tempEvolution: { kind, until: NOW - HOUR, cp: 3000 } },
+      { tempEvolution: { kind, until: NOW + HOUR, cp: 3000 } },
     ]),
   ],
   (row) => [
@@ -322,7 +322,7 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
   {
     // Slot 4 reads a type, `special` or `weather` as the start of a move's name, which an unknown mega move may have.
     what: 'a Mega the game master lacks, still in effect',
-    row: { ...PIKACHU, tempEvolution: { kind: 1, until: NOW + HOUR } },
+    row: { ...PIKACHU, tempEvolution: { kind: 1, until: NOW + HOUR, cp: 3000 } },
     unsure: ['@4out', '@4fire', '@4special', '@4weather'],
   },
 ];

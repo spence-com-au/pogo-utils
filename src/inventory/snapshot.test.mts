@@ -523,10 +523,15 @@ test('battle teams missing or in a shape this does not know leave every Pokémon
   expect(rowsOf(parseSnapshot(JSON.stringify({ ...SNAPSHOT, account: null })), DATA)).toHaveLength(rows.length);
 });
 
-test('the last Mega Evolution is kept with when it ends, whether or not it has ended, and none is null', () => {
+test('the last Mega Evolution is kept with when it ends and its CP, whether or not it has ended, and none is null', () => {
   // The fixture's Venusaur was last a Mega Venusaur until 1 June 2026, which the export keeps naming after it ends.
-  expect(byDex(3)?.tempEvolution).toEqual({ kind: 1, until: 1780300800000 });
+  expect(byDex(3)).toMatchObject({ cp: 3100, tempEvolution: { kind: 1, until: 1780300800000, cp: 3139 } });
   expect(byDex(25)?.tempEvolution).toBeNull();
+
+  const pokemons = SNAPSHOT.pokemons.map((mon) => ({ ...mon, tempEvoCp: undefined }));
+  const without = rowsOf({ ...SNAPSHOT, pokemons }, DATA).find(({ dex }) => dex === 3);
+
+  expect(without?.tempEvolution).toEqual({ kind: 1, until: 1780300800000, cp: null });
 });
 
 test('every Mega Evolution taken is kept, and an export that leaves them out has taken none', () => {

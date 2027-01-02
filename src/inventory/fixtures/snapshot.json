@@ -301,6 +301,7 @@
       "originDetail": { "originDetailCase": 2 },
       "originEvents": [],
       "capturedS2CellId": "5221366101753987072",
+      "tempEvoCp": 3139,
       "megaEvolvedForms": [1],
       "breadMoves": [{ "moveLevel": 1, "moveType": 1 }]
     },

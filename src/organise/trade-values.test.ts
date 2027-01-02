@@ -301,7 +301,7 @@ test('no search reads the time, so a value holds for as long as the export and t
   };
 
   const timed = judging({ rows: ROWS, data: DATA, now: clock as unknown as number });
-  const evolved = { ...byForm('PikachuNormal'), tempEvolution: { kind: 1, until: NOW } };
+  const evolved = { ...byForm('PikachuNormal'), tempEvolution: { kind: 1, until: NOW, cp: 3000 } };
   const ask = (leaf: Leaf) => [...ROWS, evolved].forEach((row) => timed(leaf, row));
 
   TRADE_VALUES.flatMap(({ search }) => leavesOf(read(search).tree as Node)).forEach(ask);

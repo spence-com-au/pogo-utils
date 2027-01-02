@@ -270,6 +270,7 @@ const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
   capturedS2CellId: asStringOrNull,
   preBoostedCp: asNumber,
   preBoostedAdditionalCpMultiplier: asNumber,
+  tempEvoCp: asNumber,
   megaEvolvedForms: asNumberArray,
   originalOwnerNickname: asStringOrNull,
   originDetail: (value, path) => {
