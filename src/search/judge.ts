@@ -57,10 +57,10 @@ type OriginTerm = 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 
  * it: no origin recorded, the tutorial starter, a Power Spot, an Incense or Lure encounter, a Max Battle, a stamp
  * rally's reward. `ORIGINS` in `snapshot.mts` says what each is.
  *
- * No origin recorded is `no` because in-game search says so. A shiny Lugia caught in March 2018, when Lugia
- * came only from raids, has no `originDetail`, and `lugia&cp2089&raid,research,rocket,gbl,snapshot` finds nothing
- * in the game. The same query finds nothing for an Altaria in case 0 or for a Squirtle that is a stamp rally's reward,
- * while a 2020 Lugia in case 3 still turns up under `raid`.
+ * No origin recorded is `no` because in-game search says so. A Pokémon caught when its species came only from raids can
+ * have no `originDetail`, and a search that finds it in the game no longer does with
+ * `&raid,research,rocket,gbl,snapshot` added. The same goes for one in case 0 and for a stamp rally's reward, while a
+ * later catch of that species in case 3 still turns up under `raid`.
  */
 const ORIGIN_TERMS: Record<Origin | 'none', OriginTerm | null> = {
   none: null,
