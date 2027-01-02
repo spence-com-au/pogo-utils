@@ -228,10 +228,7 @@ test('the whole name of a type finds the species of that type', () => {
   expect(admitted({ q: 'dragon', generation: 1 }).map((entry) => entry.name)).toEqual(['Dragonair', 'Dragonite']);
 });
 
-/**
- * Symbols alone fold to nothing, which every name holds, so they find the names that show them and no others. Beside
- * letters they fold away, so `Nidoran♀` finds both Nidoran.
- */
+/** Symbols alone fold to nothing, which every name holds, so they find the names that show them and no others. */
 test('a search made only of symbols finds the names that show them', () => {
   const found = (q: string) => admitted({ q }).map((entry) => entry.name);
   const shows = ({ name, variants }: Entry, symbol: string) =>
@@ -242,7 +239,14 @@ test('a search made only of symbols finds the names that show them', () => {
   expect(found('!')).toEqual(['Unown']);
   expect(found('-')).toContain('Ho-Oh');
   expect(admitted({ q: '-' }).every((entry) => shows(entry, '-'))).toBe(true);
-  expect(found('Nidoran♀')).toEqual(['Nidoran♀', 'Nidoran♂']);
+});
+
+test('a name typed with its sign finds the species that has it alone', () => {
+  const found = (q: string) => admitted({ q }).map((entry) => entry.name);
+
+  expect(['nidoran♀', 'Nidoran ♀', 'doran♀'].map(found)).toEqual([['Nidoran♀'], ['Nidoran♀'], ['Nidoran♀']]);
+  expect(found('nidoran♂')).toEqual(['Nidoran♂']);
+  expect(found('nidoran')).toEqual(['Nidoran♀', 'Nidoran♂']);
 });
 
 /**

@@ -9,7 +9,7 @@ import type { Markable, TileIcon } from './entry-tiles.js';
 import { missingOf, tileKey, type Marks, type TileId } from './marks.js';
 import type { Types } from './types.js';
 import { GENERATIONS, regionsOf } from '../pokemon/generations.js';
-import { contains, fold } from '../pokemon/names.js';
+import { contains, fold, otherSign } from '../pokemon/names.js';
 
 export type Availability = '' | 'in' | 'out';
 
@@ -197,8 +197,8 @@ export function toFragment(state: State) {
  * Whether an entry answers what was typed. A number is a dex number — `25`, `#25` and `#0025` all mean Pikachu, and
  * only Pikachu, since a reader typing a number has one species in mind rather than every number with a 25 in it. Any
  * other text is part of a name, the species' own or that of a form or regional variant, compared as `contains` does, so
- * `flabebe` still finds Flabébé and `alolan vulpix` finds Vulpix. The names are compared one at a time, so nothing
- * matches across the end of one and the start of the next.
+ * `flabebe` still finds Flabébé and `alolan vulpix` finds Vulpix. Of the two Nidoran, a sign typed finds the one with
+ * it. The names are compared one at a time, so nothing matches across the end of one and the start of the next.
  *
  * A type's name finds the species whose entry shows that type for any of its forms, as `ice` finds Vulpix, as well as
  * the names with it in them: `dragon` finds both Dratini and Dragonair. Only the whole of it does, so that part of a
@@ -213,7 +213,7 @@ export function matchesQuery(entry: Entry, query: string, types: Types) {
 
   return number
     ? entry.dex === Number(number[1])
-    : [entry, ...entry.variants].some(({ name }) => contains(name, query)) ||
+    : [entry, ...entry.variants].some(({ name }) => contains(name, query) && !otherSign(name, query)) ||
         types[entry.dex]?.flat().some((type) => fold(type) === fold(query)) === true;
 }
 
