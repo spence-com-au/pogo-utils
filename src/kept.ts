@@ -36,21 +36,21 @@ export function useKept<T>(name: string, initial: T) {
 }
 
 /**
- * How far down a box that scrolls on its own was left at this history entry, or undefined where it has not been, and
- * what keeps how far down it is now. No state, since a scroll draws nothing.
+ * Where something that moves on its own was left at this history entry, such as how far down a box is scrolled, or
+ * undefined where it has not been, and what keeps where it is now. No state, since a move draws nothing.
  */
-export function useKeptScroll(name: string) {
+export function useKeptPlace<T>(name: string) {
   const [left] = useState(() => {
     const at = slot(name);
 
-    return at === null ? undefined : (kept.get(at) as number | undefined);
+    return at === null ? undefined : (kept.get(at) as T | undefined);
   });
 
-  const keep = (top: number) => {
+  const keep = (place: T) => {
     const at = slot(name);
 
     if (at !== null) {
-      kept.set(at, top);
+      kept.set(at, place);
     }
   };
 

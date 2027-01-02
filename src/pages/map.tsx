@@ -47,9 +47,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const selection = useSelection(mapRef, loadedRef, list.openAbove, setFilter);
 
   // Ahead of `useFiles`, whose effect wants the map that this one's makes.
-  const { mapNode, footRef, tilesFailed, setTilesFailed } = useLeafletMap(mapRef, selection, list.rows);
+  const { mapNode, footRef, returned, tilesFailed, setTilesFailed } = useLeafletMap(mapRef, selection, list.rows);
 
-  const land = useArrival(fragment, loadedRef, selection, setFilter, toasts);
+  const land = useArrival(fragment, loadedRef, selection, setFilter, returned, toasts);
   const files = useFiles(mapRef, loadedRef, { press: selection.press, sayCopied: toasts.sayCopied }, land);
   const { loaded } = files;
   const hiding = useHiding(loaded, selection, toasts);

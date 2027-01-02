@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 
 import { continentOf } from '../countries.js';
 import { eventStore } from '../event-store.js';
-import { useKept, useKeptScroll } from '../kept.js';
+import { useKept, useKeptPlace } from '../kept.js';
 import type { Groups, Loaded, Row } from './map-entries.js';
 import type { Selection } from './map-selection.js';
 
@@ -30,7 +30,7 @@ export function useList(loadedRef: RefObject<Loaded | null>) {
   });
 
   /** How far down the list was when the reader left it, where they have come back to it. */
-  const [left, keepPlace] = useKeptScroll('list');
+  const [left, keepPlace] = useKeptPlace<number>('list');
 
   /** Whether they have come back and the list is yet to be drawn as they left it. */
   const returning = useRef(left !== undefined);
