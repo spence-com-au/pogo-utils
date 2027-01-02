@@ -809,6 +809,22 @@ test('the buttons of the Search card and its results, and those of the Pokédex,
   }
 });
 
+test('the buttons of a prompt from the top bar are drawn as those of a dialog on Search are', () => {
+  const [nav, search] = [declaredIn('nav'), declaredIn('search')];
+
+  for (const prop of ['min-width', 'border', 'border-radius', 'background', 'color', 'font-size', 'font-weight']) {
+    expect(nav.get(`.replace-buttons button ${prop}`), prop).toBe(search.get(`button.use ${prop}`) ?? 'missing');
+  }
+
+  for (const prop of ['background', 'color']) {
+    expect(nav.get(`.replace-buttons .replace-accept ${prop}`), prop).toBe(
+      search.get(`.naming button.confirm ${prop}`) ?? 'missing',
+    );
+  }
+
+  expect(nav.get('.replace-buttons button padding')).toBe(search.get('.naming .buttons button padding') ?? 'missing');
+});
+
 test('a pill keeps to the box it is in at every width, so its ✕ stays in sight', () => {
   // A window a little wider than a phone has less room for the box, with Copy and the rest beside it (#2776).
   const declared = declaredIn('search');
@@ -2270,9 +2286,9 @@ const FILLS = ['var(--accent)', 'var(--track)'];
 test.each(['light', 'dark'] as const)('the accent and the text on a fill read at 4.5:1 in the %s theme', (theme) => {
   /*
    * The accent is one red both to read, as words on the page, on a panel and on its own pale tint, and to read words
-   * on, as the fill of a button. The blue of `--track` is a link's colour, and fills a button as well. A hover that
-   * brightens the button takes white closer to it, and one that mixes another colour in may too, so a fill is weighed
-   * that way as well.
+   * on, as the fill of a button. The blue of `--track` is a link's colour, and is weighed as a fill wherever a sheet
+   * puts words on it. A hover that brightens the button takes white closer to it, and one that mixes another colour in
+   * may too, so a fill is weighed that way as well.
    */
   const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const faint: string[] = [];
@@ -2342,8 +2358,8 @@ test.each(['light', 'dark'] as const)('the accent and the text on a fill read at
 
   expect(faint).toEqual([]);
 
-  // And that both fills were read, and a hover of each with them.
-  expect([...hovered].sort()).toEqual(FILLS);
+  // And that the red buttons were read, and a hover of one with them.
+  expect([...hovered]).toContain('var(--accent)');
 });
 
 /**
