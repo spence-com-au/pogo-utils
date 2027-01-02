@@ -3110,4 +3110,15 @@ body[data-page='search'] {
       --pinned-h: 0px;
     }
   }
+
+  /**
+   * On paper the card stays in its place above the filters. A browser prints a sticky one where it was stuck on the
+   * screen, which is over the results further down.
+   */
+
+  @media print {
+    .output {
+      position: relative;
+    }
+  }
 }
