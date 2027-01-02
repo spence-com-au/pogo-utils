@@ -282,18 +282,19 @@ function spanOf(pattern: RegExp, value: string, what: string): Span {
   return { from, to };
 }
 
-/** A number range. */
-export const numberRange = (value: string): Span =>
-  spanOf(NUMBERS, value, 'a number or a range of them, such as `40-45` or `40..`');
-
 /**
  * A number range whose ends go no higher than `most`, as one IV's 15 or a total's 45, which `what` names in the
  * refusal. An end past it asks after a number no Pokémon has, so it is refused rather than read as asking for nothing.
  * There is no floor to check, a number range having no way to spell one below 0: `-5` is up to 5.
+ *
+ * The examples it gives run to `most`, so that each is one it reads.
  */
 export function numberRangeUpTo(most: number, what: string): Kind<Span> {
+  const low = most - 5;
+  const example = `\`${low}-${most}\``;
+
   const read = (value: string) => {
-    const span = numberRange(value);
+    const span = spanOf(NUMBERS, value, `a number or a range of them, such as ${example} or \`${low}..\``);
 
     if ((span.from ?? 0) > most || (span.to ?? 0) > most) {
       throw new Error(`${what} runs from 0 to ${most}, so \`${value}\` is out of range`);
@@ -303,7 +304,7 @@ export function numberRangeUpTo(most: number, what: string): Kind<Span> {
   };
 
   return Object.assign(read, {
-    help: `Type a number from 0 to ${most} between the brackets, or a span such as \`${most - 5}-${most}\`.`,
+    help: `Type a number from 0 to ${most} between the brackets, or a span such as ${example}.`,
 
     stretch: ({ from, to }: Span): Stretch => ({ from, before: to === null ? null : to + 1 }),
   });
