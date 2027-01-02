@@ -18,9 +18,8 @@ import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { useInventory } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
 import { dayOf } from '../notices.js';
-import { defaultStrategy, type Inputs } from '../organise/default-strategy.js';
+import type { Inputs } from '../organise/default-strategy.js';
 import { narrowed, sectionsOf, transferOf, type Group } from '../organise/groups.js';
-import { metaOf } from '../organise/meta.js';
 import {
   countTicked,
   DONE_KEY,
@@ -44,7 +43,7 @@ import {
 } from '../organise/saved.js';
 import { searchesFor, stillFind, type Found, type Searches } from '../organise/searches.js';
 import { RULE_IDS, RULES, type FavouriteRuleId, type Kind, type RuleId, type Settings } from '../organise/settings.js';
-import { tradeValueOf } from '../organise/trade-values.js';
+import { workingsOf, type Workings } from '../organise/workings.js';
 import { copyHint } from '../platform.js';
 import type { Icons } from '../pokedex/icons.js';
 import { sprites } from '../pokedex/pictures.js';
@@ -52,7 +51,6 @@ import { useTable } from '../pokedex/tables.js';
 import { wornTitles } from '../pokemon/costumes.js';
 import { fold as foldName, foldKeepingSymbols } from '../pokemon/names.js';
 import { pressAgain } from '../press.js';
-import { remembered } from '../remembered.js';
 import { writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { badgesOf, movesOf } from '../search/detail.js';
@@ -427,8 +425,9 @@ function GroupStep({ group, ...context }: { group: Group } & Context) {
 
 /**
  * The changes the reader is to make, from their export and `settings`, which the page draws afresh for a change of
- * either. A judge made since for its age is no such change: it has the plan worked out again, and each group keeps the
- * searches found by the one before while they still find it.
+ * either. A judge made since for its age is no such change: it has the plan asked for again, which is another only once
+ * a Pokémon is no longer too new to tag, and each group keeps the searches found by the one before while they still
+ * find it.
  *
  * The plan is worked out from every Pokémon whichever `species` are picked, and only those are shown, since a search
  * looks through all of them in the game and a change done for another species still counts.
@@ -437,15 +436,15 @@ function Changes({
   rows,
   data,
   judge,
-  isMeta,
-  tradeValue,
+  workings,
   settings,
   species,
   ticked,
   onTicked,
-}: Pick<Inputs, 'rows' | 'isMeta' | 'tradeValue' | 'settings'> & {
+}: Pick<Inputs, 'rows' | 'settings'> & {
   data: GameData;
   judge: Judge;
+  workings: Workings;
   ticked: Done['ticked'];
   onTicked: (ticked: Done['ticked']) => void;
 
@@ -458,8 +457,8 @@ function Changes({
   const pictures = useMemo(() => sprites(data, icons), [data, icons]);
 
   const whole = useMemo(
-    () => defaultStrategy({ rows, settings, tags: tagNames, now: Date.now(), isMeta, tradeValue }),
-    [rows, settings, tagNames, isMeta, tradeValue],
+    () => workings.plan({ settings, tags: tagNames, now: Date.now() }),
+    [workings, settings, tagNames, judge],
   );
 
   const isShown = (row: Row) => species.length === 0 || (row.species !== null && species.includes(row.species));
@@ -852,6 +851,42 @@ function SpeciesPanel({
   );
 }
 
+/**
+ * What the page works out from the export, or null until it is worked out, the page free to answer a press meanwhile.
+ * Leaving the page stops it, and coming back goes on from there.
+ */
+function useWorkings(
+  rows: readonly Row[] | null,
+  data: GameData | null,
+  judge: Judge | null,
+  settings: Settings,
+): Workings | null {
+  const { tagNames } = useInventory();
+  const workings = useMemo(() => rows && data && judge && workingsOf(rows, data, judge), [rows, data, judge]);
+  const [, setReady] = useState<Workings | null>(null);
+
+  useEffect(() => {
+    if (workings === null || workings.ready) {
+      return;
+    }
+
+    const leaving = new AbortController();
+
+    bySlices(workings.steps({ settings, tags: tagNames, now: Date.now() }), { signal: leaving.signal }).then(
+      () => setReady(workings),
+      (cause: unknown) => {
+        if (!leaving.signal.aborted) {
+          console.error(`the Organise plan: ${said(cause)}`);
+        }
+      },
+    );
+
+    return () => leaving.abort();
+  }, [workings]);
+
+  return workings?.ready === true ? workings : null;
+}
+
 export default function Organise() {
   const { rows, data, judge } = useExport({ editing: false, countries: false });
   const { madeUp } = useInventory();
@@ -872,10 +907,7 @@ export default function Organise() {
     [],
   );
 
-  // Kept here rather than in `Changes`, which a change of settings draws afresh, since neither goes by the settings.
-  // The answers go with the export they are of.
-  const isMeta = useMemo(() => data && remembered(metaOf(data)), [data, rows]);
-  const tradeValue = useMemo(() => judge && remembered(tradeValueOf(judge)), [judge]);
+  const workings = useWorkings(rows, data, judge, settings);
 
   // What was ticked off of another export's plan says nothing of this one's.
   const print = useMemo(() => exportPrint(rows ?? []), [rows]);
@@ -894,6 +926,14 @@ export default function Organise() {
     }
   };
 
+  const reading = (
+    <NoRows held={rows !== null} to="see what to tag, favourite and trade" button="copy" focus=".organise" />
+  );
+
+  // The page stays as tall as it was while another export is worked out, or it would lose the reader's place.
+  const mainRef = useRef<HTMLElement>(null);
+  const tall = rows !== null && workings === null && mainRef.current?.offsetHeight;
+
   return (
     <>
       <header class="page">
@@ -903,9 +943,9 @@ export default function Organise() {
           tag, favourite or nickname and which you could trade or transfer. It changes nothing in the game for you.
         </p>
       </header>
-      <main class="organise" tabIndex={-1}>
-        {rows === null || data === null || judge === null || isMeta === null || tradeValue === null ? (
-          <NoRows held={rows !== null} to="see what to tag, favourite and trade" button="copy" focus=".organise" />
+      <main ref={mainRef} class="organise" tabIndex={-1} style={{ minHeight: tall ? `${tall}px` : '' }}>
+        {rows === null || data === null || judge === null ? (
+          reading
         ) : (
           <>
             <SettingsPanel
@@ -923,18 +963,21 @@ export default function Organise() {
                 storeSpecies(changed);
               }}
             />
-            <Changes
-              key={`${print} ${JSON.stringify(settings)}`}
-              rows={rows}
-              data={data}
-              judge={judge}
-              isMeta={isMeta}
-              tradeValue={tradeValue}
-              settings={settings}
-              species={species}
-              ticked={ticked}
-              onTicked={tick}
-            />
+            {workings === null ? (
+              reading
+            ) : (
+              <Changes
+                key={`${print} ${JSON.stringify(settings)}`}
+                rows={rows}
+                data={data}
+                judge={judge}
+                workings={workings}
+                settings={settings}
+                species={species}
+                ticked={ticked}
+                onTicked={tick}
+              />
+            )}
           </>
         )}
       </main>

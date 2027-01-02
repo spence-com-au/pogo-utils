@@ -11,6 +11,7 @@ import { inventoryStore } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
 import { loadSettings, storeSettings, storeSpecies } from '../organise/saved.js';
 import { DEFAULTS } from '../organise/settings.js';
+import { workingsOf } from '../organise/workings.js';
 import { read as parse } from '../search/parse.js';
 import { judging } from '../search/judge.js';
 import { shownName } from '../search/results.js';
@@ -82,8 +83,22 @@ async function copied(button: Element) {
   await vi.advanceTimersByTimeAsync(2000);
 }
 
-/** The page opened over `rows`, or with no export where they are null. */
-function opened(rows: readonly Row[] | null = ROWS) {
+/**
+ * `read` as another read of the export has it, which has nothing worked out of it from the test before, and with what
+ * the page works out ahead of its plan done.
+ */
+function workedOut(read: readonly Row[]): readonly Row[] {
+  const rows = [...read];
+
+  Array.from(workingsOf(rows, DATA, JUDGE).steps({ settings: loadSettings(), tags: [], now: Date.now() }));
+
+  return rows;
+}
+
+/** The page opened over `read`, or with no export where that is null. */
+function opened(read: readonly Row[] | null = ROWS) {
+  const rows = read && workedOut(read);
+
   has.rows = rows;
   has.judge = JUDGE;
   Object.assign(inventoryStore, { rows, tagNames: ['Mine'] });
@@ -234,7 +249,7 @@ test('a tick on the demo phone’s plan is kept apart from those on the reader�
   /** The page left open as the demo phone is taken up or let go. */
   const turn = (toDemo: boolean) => {
     madeUp.mockReturnValue(toDemo);
-    has.rows = toDemo ? demo : ROWS;
+    has.rows = workedOut(toDemo ? demo : ROWS);
     later(0);
   };
 
@@ -283,6 +298,100 @@ test('a cleared tag turns its rule off, and what is ticked under the others stay
   send(box('Tag for Perfect IVs'), { type: 'change', currentTarget: { value: ' Perfect ' } });
   expect(loadSettings().tags.perfect).toBe('Perfect');
   expect(step('Add tags', 'Perfect')).toBeDefined();
+});
+
+/** Opens the page with its effects run, which it works out the plan in, over an export it has not seen before. */
+function unworked() {
+  // A device so slow that each Pokémon takes longer than the page is to be held.
+  let now = 0;
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 100));
+
+  onTestFinished(() => {
+    clock.mockRestore();
+    Object.assign(inventoryStore, { rows: null });
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** An export read while the page is open, or before it is. */
+  const read = (rows: readonly Row[], page?: Element) => {
+    has.rows = [...rows];
+    has.judge = JUDGE;
+    Object.assign(inventoryStore, { rows: has.rows, tagNames: [] });
+
+    if (page !== undefined) {
+      run(page);
+    }
+  };
+
+  /** Draws the page again and has it go on by itself from there. */
+  const run = (page: Element) => {
+    options.debounceRendering = (redraw) => redraw();
+    options.requestAnimationFrame = (effects) => effects();
+    render(h(Organise, {}), page);
+  };
+
+  const visit = () => {
+    const page = drawn(h(Organise, {}));
+
+    run(page);
+
+    return page;
+  };
+
+  read(ROWS);
+
+  return { read, visit };
+}
+
+const reading = 'Reading your Pokémon…';
+
+test('the page is free while the plan is first worked out, and has it at once on the next visit', async () => {
+  const { visit } = unworked();
+  const left = visit();
+
+  // Left before it was done, so nothing is drawn of it.
+  expect(left.textContent).toContain(reading);
+  render(null, left);
+
+  const page = visit();
+
+  expect(page.textContent).toContain(reading);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(page.textContent).not.toContain(reading);
+  expect(page.textContent).toContain('Add tags');
+  render(null, page);
+
+  const asked = meta.isMeta.mock.calls.length;
+  const back = visit();
+
+  expect(back.textContent).toContain('Add tags');
+  expect(meta.isMeta).toHaveBeenCalledTimes(asked);
+  render(null, back);
+});
+
+test('an export read while the page is open takes the last plan off it, and leaves the settings', async () => {
+  const { read, visit } = unworked();
+  const page = visit();
+  const [main] = [...page.getElementsByTagName('main')] as [HTMLElement];
+  const typed = () => [...page.getElementsByTagName('input')].find((one) => one.getAttribute('value') === 'Da');
+
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(page.textContent).toContain('Add tags');
+  fill([...page.getElementsByTagName('input')][0] as Element, 'Da');
+  expect(typed()).toBeDefined();
+
+  Object.assign(main, { offsetHeight: 2000, style: {} });
+  read(ROWS.slice(1), page);
+  expect(page.textContent).toContain(reading);
+  expect(page.textContent).not.toContain('Add tags');
+  expect(typed()).toBeDefined();
+  expect(main.style.minHeight).toBe('2000px');
+
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(page.textContent).toContain(`${ROWS.length - 1} Pokémon`);
+  expect(main.style.minHeight).toBe('');
+  render(null, page);
 });
 
 test('a change of settings asks nothing again of a Pokémon already asked about', () => {
