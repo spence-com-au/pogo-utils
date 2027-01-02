@@ -74,6 +74,24 @@ test('a script that did not load is asked for again', async () => {
   expect(google.scripts).toBe(2);
 });
 
+test('a script that never arrives is given up and asked for again, and one that has arrived is kept', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+  const load = vi.spyOn(google, 'load').mockReturnValue();
+  const given = expect(drive.findCopy()).rejects.toThrow('check your connection and try again');
+
+  await vi.advanceTimersByTimeAsync(PATIENCE_MS);
+  await given;
+
+  load.mockRestore();
+  expect(await drive.findCopy()).toBeNull();
+  expect(google.scripts).toBe(1);
+
+  await vi.advanceTimersByTimeAsync(PATIENCE_MS);
+  await drive.loadSignIn();
+  expect(google.scripts).toBe(1);
+});
+
 test.each([
   ['a window the reader closes', { window: 'popup_closed' }, 'the Google sign-in was not finished'],
   ['a reader who does not allow it', { answer: 'access_denied' }, 'the Google sign-in was not finished'],
