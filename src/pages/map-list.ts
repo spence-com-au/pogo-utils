@@ -78,6 +78,44 @@ export type List = ReturnType<typeof useList>;
 /** How far down the window an element is, or null for none. */
 const topOf = (element: Element | undefined) => element?.getBoundingClientRect().top ?? null;
 
+/** The boxes that can scroll the list: the whole sidebar on a phone, and the list alone elsewhere. */
+const boxes = () => [...document.querySelectorAll('#sidebar, #list')];
+
+/** Where the list is scrolled to. */
+interface Place {
+  box: Element;
+
+  /** The first row or heading in sight, and how far down the box it starts, which is above it for one half in sight. */
+  first: Element;
+  down: number;
+
+  /** Whether the row that is selected is in sight. */
+  picked: boolean;
+}
+
+/** Where the list is scrolled to in the box that scrolls it, or null where nothing is in sight. */
+function placeOf(row: Element | undefined): Place | null {
+  const box = boxes().find((one) => getComputedStyle(one).overflowY === 'auto');
+
+  if (box === undefined) {
+    return null;
+  }
+
+  const { top, bottom } = box.getBoundingClientRect();
+
+  const inSight = (one: Element) => {
+    const at = one.getBoundingClientRect();
+
+    return at.height > 0 && at.bottom > top && at.top < bottom;
+  };
+
+  const first = [...box.querySelectorAll('.continent, .country, .route')].find(inSight);
+
+  return first === undefined
+    ? null
+    : { box, first, down: first.getBoundingClientRect().top - top, picked: row !== undefined && inSight(row) };
+}
+
 /** Has the list follow what is `loaded`, what is `selected` and the `term` in the filter. */
 export function useListUpdates(
   { opened, setOpened, left, keepPlace, returning, rows, groupKeys }: Omit<List, 'openAbove' | 'toggle'>,
@@ -87,12 +125,12 @@ export function useListUpdates(
   all: readonly Row[],
   groups: Groups,
 ) {
-  /** Put the list back where the reader left it. The whole sidebar scrolls on a phone, and the list alone elsewhere. */
+  /** Put the list back where the reader left it. */
   useLayoutEffect(() => {
     if (loaded !== null) {
       keepPlace(left ?? 0);
 
-      for (const box of document.querySelectorAll('#sidebar, #list')) {
+      for (const box of boxes()) {
         box.scrollTop = left ?? 0;
       }
     }
@@ -127,6 +165,57 @@ export function useListUpdates(
       returning.current = false;
     }
   }, [selected, loaded]);
+
+  const place = useRef<Place | null>(null);
+
+  /** Notes where the list is, which it is no longer by the time the window is heard to be another size. */
+  const note = () => {
+    place.current = placeOf(rows.current.get(first));
+  };
+
+  // What is drawn moves the rows, and a row can be selected with no scroll.
+  useEffect(note);
+
+  /**
+   * Turning a phone has the other of the two boxes scroll, which starts at its top, so the list is put back at the row
+   * it was at. The one selected stays in sight as well, where a box less tall would end above it.
+   */
+  useEffect(() => {
+    const scrolled = ({ target }: Event) => {
+      if (boxes().includes(target as Element)) {
+        note();
+
+        // Of the box that scrolls now, since the other goes back to its top as it stops.
+        if (place.current !== null) {
+          keepPlace(place.current.box.scrollTop);
+        }
+      }
+    };
+
+    const resized = () => {
+      const was = place.current;
+      const now = placeOf(undefined);
+
+      if (was !== null && now !== null && now.box !== was.box) {
+        now.box.scrollTop += was.first.getBoundingClientRect().top - now.box.getBoundingClientRect().top - was.down;
+
+        if (was.picked) {
+          rows.current.get(first)?.scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      note();
+    };
+
+    // A scroll is heard by the window only on its way down to the box.
+    addEventListener('scroll', scrolled, { capture: true, passive: true });
+    addEventListener('resize', resized);
+
+    return () => {
+      removeEventListener('scroll', scrolled, { capture: true });
+      removeEventListener('resize', resized);
+    };
+  }, [first]);
 
   /**
    * Scrolled to again as the events load, unless the reader has scrolled since. The rows then say their events' names
