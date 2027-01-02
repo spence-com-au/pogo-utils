@@ -23,10 +23,10 @@
 
 import { namesIn } from './backup-names.js';
 import { byCodeUnit } from './code-unit.js';
-import { databaseNames, readDatabase, replaceDatabase, type Stores } from './indexed-db.js';
-import { marksToEmpty } from './pokedex/marks-trainer.js';
+import { databaseNames, inStore, readDatabase, replaceDatabase, type Stores } from './indexed-db.js';
+import { marksToEmpty, trainerToTakeOut } from './pokedex/marks-trainer.js';
 import { otherFile } from './site-files.js';
-import { BACKED_UP, NAMESPACE, OLD_PREFIX } from './storage-names.js';
+import { BACKED_UP, EXPORT_STORE, INVENTORY, LATEST, NAMESPACE, OLD_PREFIX } from './storage-names.js';
 
 /**
  * What a file this code writes says it is. `parseBackup` reads this and versions 1 to 3, and refuses any other rather
@@ -431,7 +431,8 @@ async function putDatabasesBack(before: Map<string, Stores | null>, onBlocked?: 
  * Read a backup back over whatever is stored now: the orchestration `parseBackup`, `applyDatabases` and `applyBackup`
  * are the parts of, kept here rather than in the settings panel so that its order can be tested without a DOM. The
  * databases go first, being the writes that can be put back whole, and are put back if the keys then fail. With the
- * keys go the export marks that another trainer's file leaves behind, as `marksToEmpty` says.
+ * keys go the export marks that another trainer's file leaves behind, as `marksToEmpty` says, and with the databases
+ * the Pokémon here, where the file has another trainer's export marks alone, as `trainerToTakeOut` says.
  *
  * Answers what of the reader's came back, as `namesIn` names it, or null where the file has nothing of theirs. That is
  * nothing to change, the site's own notes included, which this browser has made for itself. Leaving before the
@@ -439,14 +440,16 @@ async function putDatabasesBack(before: Map<string, Stores | null>, onBlocked?: 
  * page closes a reveal the reader had opened — so running them anyway would say nothing changed on the one render where
  * *Ended* had just emptied itself.
  *
- * `restored` runs the corrections once the keys are written, and is told the same names. It is the caller's, since the
- * corrections need the store that owns them. `onBlocked` hears when a database waits on another tab that has it open,
- * the restore carrying on once that tab lets it go.
+ * `restored` runs the corrections once the keys are written, and is told the same names, and that of the trainer whose
+ * Pokémon were taken out, or null where none were. It is the caller's, since the corrections need the store that owns
+ * them. `onBlocked` hears when a database waits on another tab that has it open, the restore carrying on once that tab
+ * lets it go. `unsaved` is `writeBackup`'s, for Pokémon here that the browser did not keep.
  */
 export async function restoreBackup(
   text: string,
-  restored: (names: readonly string[]) => void,
+  restored: (names: readonly string[], takenOut: string | null) => void,
   onBlocked?: () => void,
+  unsaved: ReadonlyMap<string, Stores> = new Map(),
 ): Promise<string[] | null> {
   const backup = parseBackup(text);
   const { keys, databases } = backup;
@@ -459,7 +462,18 @@ export async function restoreBackup(
   // Asked before the databases, so that blocked storage says so. Chrome's IndexedDB throws an `UnknownError` for it.
   localStorage.getItem('');
 
-  const before = await applyDatabases(databases, onBlocked);
+  // Storage the browser refuses holds nothing.
+  const kept =
+    unsaved.get(INVENTORY)?.[EXPORT_STORE]?.[LATEST] ??
+    (await inStore(INVENTORY, EXPORT_STORE, 'readonly', (store) => store.get(LATEST)).catch(() => undefined));
+
+  const takenOut = trainerToTakeOut(backup, kept);
+
+  // Emptied as Forget empties it, in the same write, so that no other tab can read it back and mark it after the keys.
+  const before = await applyDatabases(
+    takenOut === null ? databases : new Map([...databases, [INVENTORY, { [EXPORT_STORE]: {} }]]),
+    onBlocked,
+  );
 
   try {
     applyBackup([...keys, ...marksToEmpty(backup, keysOf(localStorage))]);
@@ -468,7 +482,7 @@ export async function restoreBackup(
     throw e;
   }
 
-  restored(names);
+  restored(names, takenOut);
 
   return names;
 }

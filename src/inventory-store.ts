@@ -110,8 +110,9 @@ export interface OnPhone {
 }
 
 /**
- * What a tab tells the site's other tabs: another copy kept in place of the last, a Forget or a folder picked. `file`
- * says that the copy came from a file, PGSharp's export or a site backup with one in it, rather than off a phone.
+ * What a tab tells the site's other tabs: another copy kept in place of the last, a Forget or a folder picked. A site
+ * backup that took the kept copy out is told as a Forget. `file` says that the copy came from a file, PGSharp's export
+ * or a site backup with one in it, rather than off a phone.
  */
 export type KeptNotice = { type: 'kept'; file: boolean } | { type: 'forgot' } | { type: 'folder' };
 
@@ -475,6 +476,22 @@ export class InventoryStore extends Store {
 
     await this.restore();
     await this.checkFile();
+  }
+
+  /**
+   * A site backup of another trainer, restored in this tab, took the kept copy out: forgets what was read from that
+   * here, and tells the other tabs to. The kept folder goes too, as with Forget, since its export is most likely of the
+   * trainer whose Pokémon went, and would be refused each time it changed.
+   */
+  async takenOut(): Promise<void> {
+    const notice: KeptNotice = { type: 'forgot' };
+
+    this.#channel?.postMessage(notice);
+    this.#heard(notice);
+
+    if (canKeep()) {
+      await keepFolder(null);
+    }
   }
 
   /**

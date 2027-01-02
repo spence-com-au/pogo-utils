@@ -167,6 +167,23 @@ test('an import with no Pokémon in it is told as one without, so those read off
   expect(changed).toHaveBeenCalledOnce();
 });
 
+test('an import that takes another trainer’s Pokémon out says so, and has the page forget them', async () => {
+  const forgotten = vi.spyOn(inventoryStore, 'takenOut').mockResolvedValue();
+  const { pick, says } = openSettings();
+
+  await replaceDatabase('inventory', { export: { latest: { text: '{}', at: 1, trainer: { name: 'Ash' } } } });
+  pick(backupOf({ pokedex: { 'export-marks': { shiny: ['25'], trainer: 'Misty' } } }));
+
+  await vi.waitFor(() =>
+    expect(says()).toEqual({
+      said: 'Restored your Pokédex marks. Ash’s Pokémon were removed, as this backup is another trainer’s.',
+      failed: false,
+    }),
+  );
+  expect(forgotten).toHaveBeenCalledOnce();
+  expect(inventoryStore.restored).not.toHaveBeenCalled();
+});
+
 test('a file with nothing saved in it changes nothing, and the panel says so', async () => {
   const { pick, says } = openSettings();
 

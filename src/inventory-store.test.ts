@@ -870,6 +870,25 @@ test.each(['first', 'second'] as const)(
   },
 );
 
+test.each(['first', 'second'] as const)(
+  'Pokémon a site backup imported in the %s tab took out go from every tab, as after a Forget',
+  async (importing) => {
+    const both = tabs();
+    const { asked, phone: device } = phone(async () => bytes('the export'));
+
+    await phones.hold(device);
+    await vi.waitFor(() => expect(both.second.rows).toStrictEqual([{ dex: 25 }]));
+
+    // As the import leaves the kept copy.
+    await inStore('inventory', 'export', 'readwrite', (store) => store.clear());
+    await both[importing].takenOut();
+    await vi.waitFor(() => expect([both.first.rows, both.second.rows]).toStrictEqual([null, null]));
+
+    await battleAndSend(device);
+    expect(asked).toHaveLength(1);
+  },
+);
+
 test('a page brought back follows what another tab kept or forgot meanwhile, and else reads nothing', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the export']));
@@ -1809,6 +1828,21 @@ test('no export is said to be waiting after a site backup with none in it is res
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(first.madeUp).toBe(true);
   expect(first.ownWaiting).toBe(false);
+});
+
+test('the demo phone’s Pokémon stay as a site backup takes the reader’s own out', async () => {
+  const store = new InventoryStore(phones);
+
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+  await phones.hold(phone(async () => bytes('the demo'), DEMO_SERIAL).phone);
+  await landed(store);
+  await vi.waitFor(() => expect(store.ownWaiting).toBe(true));
+
+  await inStore('inventory', 'export', 'readwrite', (exports) => exports.clear());
+  await store.takenOut();
+  await vi.waitFor(() => expect(store.ownWaiting).toBe(false));
+  expect(store.madeUp).toBe(true);
 });
 
 test('an export read back while the browser is still saving it is not said to be unsaved', async () => {
@@ -2799,6 +2833,21 @@ test("a site backup's export gives way to the kept folder's as soon as that may 
   mocks.parseSnapshot.mockClear();
   await nextVisit();
   expect(mocks.parseSnapshot).toHaveBeenCalledExactlyOnceWith('the export');
+});
+
+test('the kept folder goes with the Pokémon a site backup took out, and is not read again', async () => {
+  const { folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
+
+  const store = await nextVisit();
+
+  await store.takenOut();
+  expect(store.folder).toBeNull();
+  expect(keptPick).toBeNull();
+
+  await store.checkFile();
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
 });
 
 test('a changed export that does not parse says why once, and is not read again on the next visit', async () => {
