@@ -16,8 +16,11 @@ export interface View {
   zoom: number;
 }
 
-/** Makes the view of an entry from the size of the map and that of its popup. */
-type Place = (size: Pair, popup: Pair) => View;
+/**
+ * Makes the view of an entry from the size of the map, or of the part of it to keep to, and that of its popup. `aside`
+ * is how many pixels the middle of that part is to the right of the map's own.
+ */
+type Place = (size: Pair, popup: Pair, aside: number) => View;
 
 /** Pixels kept clear around a route, and above a popup, where they take in the tip it stands on as well. */
 const GAP = 24;
@@ -125,12 +128,14 @@ export function placeView(at: Pair, zoom: number, size: Pair, popup: Pair): View
 
 /**
  * The view of a place pressed on the map, from the middle and the zoom the map has then: the zoom is kept, and the
- * middle moves only as far as it takes to have the place and its popup inside the map.
+ * middle moves only as far as it takes to have the place and its popup inside the map, or the part of it that `size`
+ * and `aside` are of.
  */
-export function pressedView(at: Pair, [x, y]: Pair, zoom: number, size: Pair, popup: Pair): View {
+export function pressedView(at: Pair, middle: Pair, zoom: number, size: Pair, popup: Pair, aside = 0): View {
   const beside = Math.max(0, (size[0] - popup[0]) / 2 - SIDE) / 2 ** zoom;
   const under = Math.max(0, size[1] / 2 - FOOT) / 2 ** zoom;
-  const centre: Pair = [Math.min(Math.max(x, at[0] - beside), at[0] + beside), Math.max(y, at[1] - under)];
+  const x = middle[0] + aside / 2 ** zoom;
+  const centre: Pair = [Math.min(Math.max(x, at[0] - beside), at[0] + beside), Math.max(middle[1], at[1] - under)];
 
   return lowered({ at, centre, zoom }, size, popup);
 }
@@ -143,7 +148,7 @@ export function pressedView(at: Pair, [x, y]: Pair, zoom: number, size: Pair, po
 export const clearOfButtons =
   (place: Place) =>
   (size: Pair, popup: Pair, buttons: Pair): View => {
-    const view = place(size, popup);
+    const view = place(size, popup, 0);
     const { at, centre, zoom } = view;
 
     const left = size[0] / 2 + (at[0] - centre[0]) * 2 ** zoom - popup[0] / 2;
@@ -153,7 +158,8 @@ export const clearOfButtons =
       return view;
     }
 
-    const beside = place([size[0] - buttons[0], size[1]], popup);
+    const aside = buttons[0] / 2;
+    const beside = place([size[0] - buttons[0], size[1]], popup, aside);
 
-    return { ...beside, centre: [beside.centre[0] - buttons[0] / 2 / 2 ** beside.zoom, beside.centre[1]] };
+    return { ...beside, centre: [beside.centre[0] - aside / 2 ** beside.zoom, beside.centre[1]] };
   };

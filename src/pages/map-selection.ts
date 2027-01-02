@@ -117,7 +117,7 @@ export function useSelection(
       show(
         map,
         layer,
-        clearOfButtons((size, popup) => pressedView(flat(map, at), middle, zoom, size, popup)),
+        clearOfButtons((...part) => pressedView(flat(map, at), middle, zoom, ...part)),
       );
     });
   }

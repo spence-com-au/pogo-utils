@@ -187,12 +187,12 @@ const PEAK: Pair[] = [
 ];
 
 /** Each is a view that has the popup under the buttons when it is made for the whole of the map. */
-test.for<[string, Pair, (size: Pair, popup: Pair) => View]>([
-  ['a place from the list', NARROW, (...sizes) => placeView([10, 10], 12, ...sizes)],
-  ['a route from the list', NARROW, (...sizes) => routeView(PEAK, ...sizes)],
-  ['a place pressed near the corner', DESKTOP, (...sizes) => pressedView([10, 10], [10.095, 10.07], 12, ...sizes)],
+test.for<[string, Pair, Parameters<typeof clearOfButtons>[0]]>([
+  ['a place from the list', NARROW, (size, popup) => placeView([10, 10], 12, size, popup)],
+  ['a route from the list', NARROW, (size, popup) => routeView(PEAK, size, popup)],
+  ['a place pressed near the corner', DESKTOP, (...part) => pressedView([10, 10], [10.095, 10.07], 12, ...part)],
 ])('a popup is clear of the buttons in the corner of the map: %s', ([, size, place]) => {
-  const under = box(place(size, WIDEST), size, WIDEST);
+  const under = box(place(size, WIDEST, 0), size, WIDEST);
 
   expect(under.left).toBeLessThan(BUTTONS[0]);
   expect(under.top).toBeLessThan(BUTTONS[1]);
@@ -204,10 +204,18 @@ test.for<[string, Pair, (size: Pair, popup: Pair) => View]>([
 });
 
 test('a route goes clear of the buttons with its popup, and is still inside the map', () => {
-  const view = clearOfButtons((...sizes) => routeView(PEAK, ...sizes))(NARROW, WIDEST, BUTTONS);
+  const view = clearOfButtons((size, popup) => routeView(PEAK, size, popup))(NARROW, WIDEST, BUTTONS);
 
   expect(Math.min(...PEAK.map((point) => drawn(view, NARROW, point)[0]))).toBeGreaterThan(BUTTONS[0]);
   expect(room(view, NARROW, PEAK)).toBeGreaterThan(23.9);
+});
+
+test.for([-82, 20, 48])('a place pressed has its popup go no further than beside the buttons, from %ipx in', (from) => {
+  const middle: Pair = [10 + ((DESKTOP[0] - WIDEST[0]) / 2 - from) / 2 ** 12, 10.07];
+  const place = (...part: [Pair, Pair, number]) => pressedView([10, 10], middle, 12, ...part);
+
+  expect(box(place(DESKTOP, WIDEST, 0), DESKTOP, WIDEST).left).toBeCloseTo(Math.max(from, 5));
+  expect(box(clearOfButtons(place)(DESKTOP, WIDEST, BUTTONS), DESKTOP, WIDEST).left).toBeCloseTo(BUTTONS[0] + 5);
 });
 
 test.for<[string, Pair, Pair]>([
@@ -215,9 +223,9 @@ test.for<[string, Pair, Pair]>([
   ['beside them', [10, 10.07], BUTTONS],
   ['where the stylesheet hides them', [10.095, 10.07], [0, 0]],
 ])('a popup the buttons are clear of leaves the view as it is: %s', ([, middle, buttons]) => {
-  const place = (...sizes: [Pair, Pair]) => pressedView([10, 10], middle, 12, ...sizes);
+  const place = (...part: [Pair, Pair, number]) => pressedView([10, 10], middle, 12, ...part);
 
-  expect(clearOfButtons(place)(DESKTOP, POPUP, buttons)).toEqual(place(DESKTOP, POPUP));
+  expect(clearOfButtons(place)(DESKTOP, POPUP, buttons)).toEqual(place(DESKTOP, POPUP, 0));
 });
 
 test('a line reaches as far as the longer of its two ways, whichever that is', () => {
