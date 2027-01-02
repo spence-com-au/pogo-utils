@@ -217,11 +217,6 @@ body[data-page='events'] {
     font-size: 13px;
   }
 
-  .controls input[type='search']:focus {
-    outline: 2px solid var(--track);
-    outline-offset: -1px;
-  }
-
   .controls button {
     padding: 8px 12px;
     border: 1px solid var(--accent);
@@ -371,11 +366,6 @@ body[data-page='events'] {
 
   .chip.off:hover {
     color: var(--text);
-  }
-
-  .chip:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 2px;
   }
 
   main {
@@ -576,7 +566,6 @@ body[data-page='events'] {
 
   .card-link:focus-visible {
     border-radius: inherit;
-    outline: 2px solid var(--track);
     outline-offset: -2px;
   }
 
@@ -670,6 +659,21 @@ body[data-page='events'] {
   .new-mark:hover,
   .new-mark:focus-visible {
     filter: brightness(1.05);
+  }
+
+  /* The ring of what is on a card's picture is inside it, since the picture can be any colour. */
+
+  .dismiss:focus-visible,
+  .new-mark:focus-visible,
+  .card .undo:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* These two have a ground too dark or too red for the blue. */
+
+  .dismiss:focus-visible,
+  .new-mark:focus-visible {
+    outline-color: currentcolor;
   }
 
   /* With no picture under the mark, the type starts past it rather than beneath it. */
@@ -1204,6 +1208,12 @@ body[data-page='events'] {
   .viewtoggle button:hover {
     filter: none;
     color: var(--text);
+  }
+
+  /* Drawn inside the segment, as the box clips what goes past its edge. */
+
+  .viewtoggle button:focus-visible {
+    outline-offset: -2px;
   }
 
   /**
@@ -1760,7 +1770,7 @@ body[data-page='events'] {
   /**
    * A dismissed one takes its card's dashed edge too, since dimmed alone it would read as over. An outline inside the
    * bar, which leaves the ring of a new event its place around it, and off while the keyboard is on the bar, as the
-   * browser's own focus ring is an outline as well.
+   * focus ring is an outline as well.
    */
 
   .bar.dismissed:not(:focus-visible) {

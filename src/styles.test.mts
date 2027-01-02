@@ -13,7 +13,7 @@
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import postcss, { Container, Rule, type AtRule, type Declaration, type Node } from 'postcss';
 import { expect, test } from 'vitest';
@@ -1795,6 +1795,47 @@ test.each(DEXES)("a region's bar stands out from its card at 3:1 along its empty
   const drawn = shown.theme === 'dark' ? declared.get('.regioncard .bar background') : edge;
 
   expect(contrast(colourOf(drawn ?? 'missing', palette, card), card)).toBeGreaterThanOrEqual(3);
+});
+
+test('one rule draws the focus ring of every page but the Pokédex', () => {
+  expect(declaredIn('theme').get(':focus-visible outline')).toBe('2px solid var(--track)');
+
+  // A sheet with a whole ring of its own is how two buttons beside each other come to have different ones.
+  const others = sources('.css')
+    .map((path) => basename(path, '.css'))
+    .filter((sheet) => sheet !== 'theme' && sheet !== 'pokedex');
+
+  const own = others.flatMap((sheet) =>
+    [...declaredIn(sheet)].filter(
+      ([declaration, value]) => /:focus(-visible)? outline$/.test(declaration) && value !== 'none',
+    ),
+  );
+
+  expect(own).toEqual([]);
+});
+
+test('the focus ring of what is pressed stands out from what it is drawn on in a contrast theme', () => {
+  // `chrome.css` opts what is pressed out of the theme's colours, and so its ring, which would otherwise be the site's.
+  const forced = forcedIn('chrome');
+  const pressed = "#root :is([aria-pressed='true'], [aria-selected='true'])";
+
+  expect(forced.get(`${pressed} forced-color-adjust`)).toBe('none');
+
+  // A ring around the fill is on the page, where the fill's own text colour can be next to the page's.
+  expect(forced.get(`${pressed} outline-color`)).toBe('CanvasText');
+
+  // One inside the fill is on that, as the text is.
+  const inside = Object.entries({ events: '.viewtoggle', pokedex: '.views' });
+
+  for (const [page, group] of inside) {
+    const offset = declaredIn(page).get(`${group} button:focus-visible outline-offset`);
+
+    expect(parseFloat(offset ?? ''), group).toBeLessThan(0);
+  }
+
+  const groups = inside.map(([, group]) => group).join(', ');
+
+  expect(forced.get(`#root :is(${groups}) > [aria-pressed='true'] outline-color`)).toBe('HighlightText');
 });
 
 test('everything the Pokédex draws has a focus ring, and every one is as wide', () => {
