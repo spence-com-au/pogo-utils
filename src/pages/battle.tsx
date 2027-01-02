@@ -297,10 +297,13 @@ function Panel() {
     <section class="panel">
       <p class="summary">{summary(status, phase.kind === 'over', false)}</p>
       <Battle fight={status?.fight} />
-      {/* Newest at the foot, kept in view by laying the list out from the foot up. */}
+      {/*
+       * Newest at the foot, kept in view by laying the list out from the foot up. Each line is its event's own element,
+       * which the browser holds in place for a reader who has scrolled up, as more go in under it.
+       */}
       <ol class="did">
-        {sides.reverse().map((one, i) => (
-          <li key={i} class={one.side}>
+        {sides.reverse().map((one) => (
+          <li key={one} class={one.side}>
             <Line told={one} />
           </li>
         ))}

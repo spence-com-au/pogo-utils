@@ -473,6 +473,33 @@ test('lists what each side did, the latest first, apart from what the run did', 
   ]);
 });
 
+test('a line of what each side did keeps its element as more come in, for the browser to hold it in place', async () => {
+  const { page, report, tick } = await playing();
+  const lines = () => classed(page, 'did').flatMap((one) => [...one.getElementsByTagName('li')]);
+
+  // More than the list shows, and than is kept, so that the oldest go as each comes in.
+  for (let i = 0; i < 1000; i += 1) {
+    report.event(`threw move ${i}`, 'own');
+  }
+
+  await tick(16);
+
+  const [newest] = lines();
+
+  expect(newest?.textContent).toBe('threw move 999');
+
+  report.event('shielded', 'opponent');
+  report.event('threw Ice Beam', 'own');
+  await tick(16);
+
+  expect(
+    lines()
+      .slice(0, 3)
+      .map((one) => one.textContent),
+  ).toEqual(['threw Ice Beam', 'shielded', 'threw move 999']);
+  expect(lines()[2]).toBe(newest);
+});
+
 test.for<[string, (end: End) => void, string, string[]]>([
   [
     'finished on its own, short of its count',
