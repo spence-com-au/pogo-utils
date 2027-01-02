@@ -11,6 +11,7 @@ import MapPage from './map.js';
 import { KEYS } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
 import { HIDDEN_KEYS } from '../hidden-entries.js';
+import { readFragment } from '../router.js';
 import { drawn, press, send } from '../testing/drawn.js';
 import { credit, happen, onMap, view, WHEEL_WAIT } from '../testing/leaflet.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
@@ -44,7 +45,7 @@ const GPX = `<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:pgr="https://s
 const FILES: Readonly<Record<string, string>> = {
   'gpx-paths.json': '["data/Australia.gpx"]',
   'Australia.gpx': GPX,
-  'events-feed.json': '[]',
+  'events-feed.json': '[{"eventID": "new-year", "name": "New Year", "eventType": "event"}]',
   'events.json': '[]',
 };
 
@@ -138,6 +139,7 @@ async function opened(query = '') {
   return {
     until,
     banner: () => banner()?.textContent,
+    toast: () => [...root.getElementsByTagName('div')].find((one) => one.getAttribute('id') === 'toast')?.textContent,
     tryAgain: () => [...root.getElementsByTagName('button')].find((one) => one.textContent === 'Try again'),
     count: () => withClass('div', 'sub')[0]?.textContent,
     onMap: () => [...onMap.values()].sort(),
@@ -149,8 +151,13 @@ async function opened(query = '') {
         .map((row) => `${nameOf(row)}${faded.includes(row) ? ', faded' : ''}`)
         .sort();
     },
+    selected: () =>
+      withClass('div', 'route')
+        .filter((row) => [...row.getElementsByTagName('a')].some((link) => link.hasAttribute('aria-current')))
+        .map(nameOf),
     toggle: () => withClass('label', 'toggle')[0]?.textContent,
     undo: () => withClass('button', 'undo').at(-1),
+    follow: (to: string) => render(h(MapPage, { query: to }), root),
     open: () => ['continent', 'country'].forEach((group) => press(withClass('button', group)[0] as Element)),
 
     /** The name of the stop just before the Undo in the sidebar, for a keyboard. */
@@ -305,6 +312,37 @@ test('a link to a hidden entry shows that one alone, until it is let go', async 
   page.show(false);
   expect(page.listed()).toEqual(['Museum waypoint']);
   expect(page.onMap()).toEqual(['waypoint']);
+});
+
+test.each([
+  ['an event with no entries', 'event=new-year', 'No routes or waypoints for “New Year”', 'Pier waypoint'],
+  ['an ID that no event has', 'event=gone', 'No routes or waypoints for that event', 'Museum waypoint'],
+  ['a route that is not there', 'route=Gone', 'No route or waypoint called “Gone”', 'Pier waypoint'],
+  ['a waypoint that is not there', 'waypoint=Gone', 'No route or waypoint called “Gone”', 'Pier route'],
+])('a link to %s says so and leaves nothing of the one before it', async (_, link, said, before) => {
+  const links: Readonly<Record<string, string>> = {
+    'Museum waypoint': 'event=fossils',
+    'Pier route': `route=${encodeURIComponent(PIER)}`,
+    'Pier waypoint': `waypoint=${encodeURIComponent(PIER)}`,
+  };
+
+  // The address that `drawn` has the browser at, which the page has to be at to write its title.
+  vi.stubGlobal('location', { hash: '' });
+  readFragment();
+
+  const page = await opened(links[before]);
+
+  expect(page.selected()).toEqual([before]);
+  expect(document.title).toBe(`${before.split(' ')[0]} · Map`);
+
+  vi.stubGlobal('requestAnimationFrame', (act: () => void) => act());
+  Object.assign(view, { told: null, popup: true });
+  page.follow(link);
+  await page.until(() => expect(page.toast()).toBe(said));
+
+  expect(page.selected()).toEqual([]);
+  expect(document.title).toBe('Map');
+  expect([view.told, view.popup]).toEqual(['fitted', false]);
 });
 
 test('the dots at the ends of a selected route are over every waypoint, one shown again among them', async () => {

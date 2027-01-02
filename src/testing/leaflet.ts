@@ -17,13 +17,14 @@ export const WHEEL_WAIT = 2;
 
 /**
  * The map's zoom and middle, what it calls as a zoom ends, what it was last told to show, which is a middle and a zoom
- * or `fitted` to its entries, and whether it has been removed.
+ * or `fitted` to its entries, whether a popup is open on it, which only a test opens, and whether it has been removed.
  */
 export const view = {
   zoom: 0,
   centre: { lat: 0, lng: 0 },
   ended: new Set<() => void>(),
   told: null as unknown,
+  popup: false,
   removed: false,
 };
 
@@ -118,6 +119,7 @@ export function map() {
     },
     setView: (...told: unknown[]) => ((view.told = told), made),
     fitBounds: () => void (view.told = 'fitted'),
+    closePopup: () => void (view.popup = false),
     project: ([y, x]: [number, number]) => ({ x, y }),
     on,
     once: on,
