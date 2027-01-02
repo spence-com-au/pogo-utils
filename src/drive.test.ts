@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { PATIENCE_MS } from './core/fetch-ok.mts';
 import { installFakeGoogle, type FakeGoogle } from './testing/google.js';
 
+const NOT_LOADED = 'the Google sign-in did not load. A content blocker or your connection may be stopping it';
+
 let google: FakeGoogle;
 
 /** The module as a page just opened has it, with no script loaded and nobody signed in. */
@@ -65,9 +67,14 @@ test('access taken back is asked for again by the next press', async () => {
   expect(google.signIns).toBe(2);
 });
 
-test('a script that did not load is asked for again', async () => {
-  google.loads = false;
-  await expect(drive.findCopy()).rejects.toThrow('check your connection and try again');
+test.each([
+  ['is refused', false, true, NOT_LOADED],
+  ['is empty', 'empty', true, NOT_LOADED],
+  ['has no connection to load over', false, false, 'check your connection and try again'],
+] as const)('a script that %s is asked for again', async (_, loads, onLine, said) => {
+  vi.stubGlobal('navigator', { onLine });
+  google.loads = loads;
+  await expect(drive.findCopy()).rejects.toThrow(said);
 
   google.loads = true;
   expect(await drive.findCopy()).toBeNull();
@@ -89,8 +96,10 @@ test('a script that never arrives is given up and asked for again, and one that 
   expect(await drive.findCopy()).toBeNull();
   expect(google.scripts).toBe(1);
 
-  // A browser can still say that the first one failed, long after it was given up.
+  // A browser can still say that the first one failed or loaded, long after it was given up.
   late?.onerror?.();
+  vi.stubGlobal('google', undefined);
+  late?.onload?.();
   await vi.advanceTimersByTimeAsync(PATIENCE_MS);
   await drive.loadSignIn();
   expect(google.scripts).toBe(1);

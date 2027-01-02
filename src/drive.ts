@@ -29,6 +29,7 @@ const API = 'https://www.googleapis.com';
 const TRANSFER_MS = 5 * 60_000;
 
 const UNREACHABLE = 'check your connection and try again';
+const NOT_LOADED = 'the Google sign-in did not load. A content blocker or your connection may be stopping it';
 const UNFINISHED = 'the Google sign-in was not finished';
 
 /** The copy in Drive, and when it was saved. */
@@ -48,22 +49,32 @@ export function loadSignIn(): Promise<void> {
   loading ??= new Promise((resolve, reject) => {
     const script = document.createElement('script');
 
-    const fail = () => {
+    const fail = (reason: string) => {
       clearTimeout(patience);
       loading = null;
 
-      // Taken off the page it is still fetched, and its error would then have a later call's script asked for again.
+      // Taken off the page it is still fetched, and its end would then have a later call's script asked for again.
       script.onerror = null;
+      script.onload = null;
       script.remove();
-      reject(new Error(UNREACHABLE));
+      reject(new Error(reason));
     };
 
-    const patience = setTimeout(fail, PATIENCE_MS);
+    const patience = setTimeout(() => fail(UNREACHABLE), PATIENCE_MS);
 
     script.src = SIGN_IN;
-    script.onerror = fail;
+
+    // The error does not say why, and a browser can say that it is online over a connection that has died.
+    script.onerror = () => fail(navigator.onLine ? NOT_LOADED : UNREACHABLE);
 
     script.onload = () => {
+      // A content blocker can answer with an empty file, which loads as Google's own does.
+      if (typeof google === 'undefined') {
+        fail(NOT_LOADED);
+
+        return;
+      }
+
       clearTimeout(patience);
       resolve();
     };
