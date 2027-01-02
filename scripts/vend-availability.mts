@@ -62,6 +62,6 @@ const options = await prettier.resolveConfig(AVAILABILITY);
 writeFileSync(AVAILABILITY, await prettier.format(JSON.stringify(next), { ...options, filepath: AVAILABILITY }));
 
 console.error(
-  `${AVAILABILITY}: ${next.unreleased.length} not in the game, and ${next.shinyless.length} and ` +
-    `${next.shinylessCostumes.length} costumes without a shiny`,
+  `${AVAILABILITY}: ${next.unreleased.length} Pokémon not in the game, ${next.shinyless.length} in the game without a ` +
+    `shiny and ${next.shinylessCostumes.length} costumes without a shiny`,
 );
