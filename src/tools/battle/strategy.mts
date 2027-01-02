@@ -176,6 +176,28 @@ export function chargedOf(form: Form, moveset?: Moveset, seen: ReadonlySet<strin
 }
 
 /**
+ * The charged moves an opponent most likely holds, for a fight against it to be worked out: those `seen`, then those
+ * its players run, most used first, until it has as many as it can hold, and a Mega's mega move beside them. None where
+ * that leaves it short of two, as in Training, where any of its pool is as likely as another.
+ */
+export function likeliest(
+  data: GameData,
+  opponent: Shown,
+  meta?: Meta | null,
+  seen: ReadonlySet<string> = new Set(),
+): string[] {
+  const forms = formsOf(data, opponent);
+  const pool = new Set(forms.flatMap(chargedPool));
+  const used = meta?.movesets.get(opponent.species ?? '')?.chargedMoves ?? [];
+  const mega = forms.flatMap((form) => form.megaMove ?? []);
+  const taught = [...new Set([...seen, ...used.filter((move) => pool.has(move))])].filter(
+    (move) => !mega.includes(move),
+  );
+
+  return taught.length < MOVES_HELD ? [] : [...taught.slice(0, MOVES_HELD), ...mega];
+}
+
+/**
  * Every charged move a card has, where the panel the selection screen shows for it held read them all: its two, or its
  * one where the panel shows the second locked, and beside them a Mega's mega move, which is neither of the two and
  * which a Mega always holds, so its row need not have been read. One read alone of a card not `locked` is no surer than

@@ -248,6 +248,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   _meta-relevant_.
 - **Overlay:** PGSharp's star, toolbar and timer drawn over the game, which readers must ignore.
 - **Party card:** One of the three Pokémon on the party screen.
+- **Race:** One of ours and the opponent out, fought one on one to a faint by the damage model, to see whether a shield
+  changes who wins.
 - **Remembered party:** What a run read of each card of the GBL party it was given by name, kept for the next run on the
   same phone. To **recheck** it is to read every card again all the same.
 - **Run:** One invocation of the battle bot, playing battle after battle until stopped.

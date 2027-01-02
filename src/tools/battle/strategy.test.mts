@@ -15,6 +15,7 @@ import {
   counterOf,
   damage,
   formsOf,
+  likeliest,
   nextOut,
   refugeOf,
   resisterOf,
@@ -1048,6 +1049,23 @@ test('an opponent’s form is allowed for what its players run, of what it can h
     kantonian && chargedOf(kantonian, marowak, new Set(['Dig', 'Bone Club'])),
     'two seen, all it has',
   ).toStrictEqual(['Dig', 'Bone Club']);
+});
+
+test('a fight is worked out against the moves an opponent most likely holds', () => {
+  const marowak = { species: 'Marowak', types: ['Ground'] as const };
+  const meta = metaOf('Marowak', ['Bone Club', 'Shadow Bone', 'Rock Slide', 'Earthquake']);
+
+  expect(likeliest(DATA, marowak, meta), 'the two most used that its form can hold').toEqual([
+    'Bone Club',
+    'Rock Slide',
+  ]);
+  expect(likeliest(DATA, marowak, meta, new Set(['Dig'])), 'one seen ahead of them').toEqual(['Dig', 'Bone Club']);
+  expect(likeliest(DATA, marowak, meta, new Set(['Dig', 'Earthquake'])), 'two seen').toEqual(['Dig', 'Earthquake']);
+  expect(likeliest(DATA, marowak, null, new Set(['Dig'])), 'the other unknown, as in Training').toEqual([]);
+  expect(
+    likeliest(DATA, { species: 'Mega Mewtwo Y' }, metaOf('Mega Mewtwo Y', ['Psystrike', 'Shadow Ball'])),
+    'a Mega’s mega move, which it always holds, beside its two',
+  ).toEqual(['Psystrike', 'Shadow Ball', 'Future Sight+']);
 });
 
 test('a threat and who goes in allow for only what the opponent’s players run', () => {

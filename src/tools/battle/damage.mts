@@ -542,14 +542,16 @@ export interface Cycle {
  *   before the throw: the move coming is not named until the banner after the prompt, and the hardest it could be says
  *   nothing of whether it moves a stage.
  *
- * Unlike PvPoke's too, where no charged move the opponent is allowed for would faint us, by the bar's `WANDER` and were
- * it a `SHADOW`, so that a guess too low costs HP and not the Pokémon:
+ * Two things more are weighed, neither of them PvPoke's, where no charged move the opponent is allowed for would faint
+ * us, by the bar's `WANDER` and were it a `SHADOW`. A guess too low then costs HP and not the Pokémon:
  *
  * - A move it has thrown stands in for the hardest it could be throwing, `verdict.shown`'s two hits for the verdict's
  *   own in the last two rules above. In a GO Battle League battle of 2026-12-30, Dragonite at 81% shielded for
  *   Lucario's Meteor Mash, ~52% of it, with Aura Sphere, ~26%, already named by the banner and thrown again.
+ * - A shield those rules would take is kept where `forBench` says why it is worth more there, given the hit it is
+ *   weighed against. The default knows of no bench, and keeps none.
  *
- * What that does not see is a shadow hitting a shadow of ours, which takes 1.44 times what the model has rather than 1.2.
+ * What neither sees is a shadow hitting a shadow of ours, which takes 1.44 times what the model has rather than 1.2.
  */
 export function wouldShield(
   data: GameData,
@@ -557,6 +559,7 @@ export function wouldShield(
   hp: number | null,
   shields: number,
   cycle: Cycle,
+  forBench: (coming: Hit) => string | undefined = () => undefined,
 ): Shielding {
   const { hardest, share, worst } = verdict;
 
@@ -583,8 +586,10 @@ export function wouldShield(
     likely.name === hardest
       ? verdict.why
       : `${verdict.why}; ${likely.name}, which it has thrown, ~${percent(likely.share)}`;
+  const taking = worthwhile(data, why, likely, shown, hp, shields, cycle);
+  const bench = taking.shield ? forBench(likely) : undefined;
 
-  return worthwhile(data, why, likely, shown, hp, shields, cycle);
+  return bench === undefined ? taking : { shield: false, why: `${taking.why}; kept for the bench: ${bench}` };
 }
 
 /**
