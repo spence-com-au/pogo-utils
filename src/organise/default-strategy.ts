@@ -45,9 +45,6 @@ export interface TagChange {
 }
 
 export interface Plan {
-  /** Whether the trade rule is on. */
-  trades: boolean;
-
   remove: readonly TagChange[];
   add: readonly TagChange[];
   favourite: readonly Row[];
@@ -76,6 +73,9 @@ export interface Plan {
    * trade rule off, every rare one and every one worth trading.
    */
   leftAlone: readonly Row[];
+
+  /** Whether the trade rule is on. */
+  trades: boolean;
 
   /** The Pokémon of a species, form or costume that the game data does not know, which no rule is asked of. */
   unknown: readonly Row[];
