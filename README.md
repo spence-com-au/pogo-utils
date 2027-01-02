@@ -666,7 +666,8 @@ The Search box can say the grouping and the sort too, as a view tail at the end 
 `group by` naming fields the Group list holds or `sort by` naming sort keys counts, read from the end back (`tailOf`),
 and `shiny | group by` still asks for a name. A key sorts from low to high, Recent counting the time since a Pokémon was
 caught so that it puts the newest first, and a `!` in front of one sorts it from high to low, so `!cp` is CP highest
-first. That is the game's way round for CP, HP, Favourite and the page's IVs, Level, Shiny and Count, so the tail writes
+first. A key with any other sign, as `-cp` has, is refused, with the two ways to write it under the box (`signRefused`).
+High to low is the game's way round for CP, HP, Favourite and the page's IVs, Level, Shiny and Count, so the tail writes
 those with a `!` when the sort's pills run them that way. The box takes the tail off before it reads the search
 (`readBox`), so Copy never writes it, and the parser, which also reads the searches the game holds, never sees one.
 While you are not typing, each part of the tail is a pill after the search's own, and its ✕ takes it off.
