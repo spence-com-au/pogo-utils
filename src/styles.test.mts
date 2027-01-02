@@ -1507,6 +1507,26 @@ test('a step on Organise has its button under its name on a phone too small for 
   expect(small.get('.searches > ul grid-area')).toBe('auto');
 });
 
+test('the tags the Organise settings start with have room in their boxes at every width', () => {
+  const at = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'organise.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    const rule = parent as Rule;
+    const media = rule.parent?.type === 'atrule' ? (rule.parent as AtRule).params : 'any width';
+
+    at.set(`${media}: ${rule.selector} ${prop}`, value);
+  });
+
+  // Two lists side by side leave too little for one until the page is at its full width (#3603).
+  expect(declaredIn('organise').get("body[data-page='organise'] --content-w")).toBe('880px');
+  expect(at.get('(width <= 880px): .rules grid-template-columns')).toBe('minmax(0, 1fr)');
+
+  // On a small phone a name goes over its tag, and the three boxes for trades stay level under names of two lines.
+  expect(at.get('(280px < width <= 400px): .rules tr display')).toBe('grid');
+  expect(at.get('(280px < width <= 400px): .rules tbody th grid-column')).toBe('1 / -1');
+  expect(at.get('any width: fieldset label justify-content')).toBe('space-between');
+});
+
 test("a card's × has a line of its own over the type on a phone at 200% zoom, where no picture is under it", () => {
   const declared = declaredIn('events');
   const under = parseInt(narrowIn('events').get('.card:not(:has(.thumb)) .body padding-top') ?? '', 10);

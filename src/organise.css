@@ -483,7 +483,7 @@ body[data-page='organise'] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto 1fr;
-    gap: 20px 32px;
+    gap: 20px 24px;
     align-items: start;
   }
 
@@ -517,8 +517,10 @@ body[data-page='organise'] {
     font-size: 12px;
   }
 
+  /* As wide as the longest name needs on a wide window, which leaves the longest tag room in a touch screen's text. */
+
   :is(th, td):nth-child(1) {
-    width: 44%;
+    width: 42%;
   }
 
   :is(th, td):nth-child(2):last-child {
@@ -570,17 +572,28 @@ body[data-page='organise'] {
     border: 0;
   }
 
+  /* Each box at the foot of its column, so that the three are level where one of their names takes two lines. */
+
   fieldset label {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    justify-content: space-between;
   }
 
   fieldset input {
     width: 100%;
   }
 
-  /* A phone, where a step's pictures go under its name and its button, and the settings are one list. */
+  /* Side by side in any narrower a window, the settings would have no room for the longest tag they start with. */
+
+  @media (width <= 880px) {
+    .rules {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* A phone, where a step's pictures go under its name and its button. */
 
   @media (width <= 640px) {
     .step {
@@ -593,13 +606,36 @@ body[data-page='organise'] {
       margin: 4px 0 0 calc(var(--inset) - 8px);
     }
 
-    .rules {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
     /* On a phone the names take two lines, so that the longest tag the settings start with fits its box. */
     :is(th, td):nth-child(1) {
       width: 86px;
+    }
+  }
+
+  /**
+   * Where the text in a box is larger on a touch screen, or the phone is narrow, two lines are not enough, so each name
+   * goes over its tag.
+   */
+
+  @media (280px < width <= 400px) {
+    .rules tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 56px;
+      align-items: center;
+    }
+
+    .rules tbody th {
+      grid-column: 1 / -1;
+      width: auto;
+      padding-bottom: 0;
+    }
+
+    .rules thead th:first-child {
+      display: none;
+    }
+
+    .rules td:nth-child(2) {
+      width: auto;
     }
   }
 
