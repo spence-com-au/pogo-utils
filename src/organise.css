@@ -418,11 +418,24 @@ body[data-page='organise'] {
     gap: 10px;
   }
 
-  /* A group can hold thousands, so once all of them are listed, one out of sight is neither laid out nor drawn. */
+  /**
+   * One of a list that draws only those near the window, which `card-grid.tsx` counts on to be as tall as any other. So
+   * its height is the room's alone, and its own lines would go past that rather than make it taller.
+   */
 
-  .mons.all li {
-    content-visibility: auto;
-    contain-intrinsic-height: auto 54px;
+  .mons .slot {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .slot .about {
+    grid-area: 1 / 2;
+    contain: size;
+  }
+
+  .slot .room {
+    contain: none;
+    visibility: hidden;
   }
 
   .organise :is(.sprite, .unknown) {

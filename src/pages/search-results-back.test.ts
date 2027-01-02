@@ -123,6 +123,13 @@ beforeEach(() => {
   inventoryStore.rows = ROWS;
   Object.assign(XmlElement.prototype, LAID_OUT);
   vi.stubGlobal('getComputedStyle', () => ({ rowGap: '', gridTemplateColumns: '' }));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('cancelAnimationFrame', () => {});
   vi.stubGlobal('scrollBy', () => {});
@@ -269,13 +276,6 @@ test('an open group sorts by what its Pokémon differ by, and a press there leav
 test('the whole page settles once a group is opened, its sort by then the one the group has', () => {
   installFakeStorage();
   Object.assign(document, { addEventListener() {}, removeEventListener() {}, getElementById: () => null });
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
   query = 'vg=species&vo=number';
   page = drawn(h(SearchPage, { query }));
   location.hash = `#/search?${query}`;

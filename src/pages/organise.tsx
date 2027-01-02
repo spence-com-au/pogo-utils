@@ -61,6 +61,7 @@ import { AGING_NOTE, bySlices, type Judge } from '../search/stand-in.js';
 import type { SortKey } from '../search/view.js';
 import { Sprite } from '../sprite.js';
 import { REMOTE_TRADE, type Row } from '../inventory/snapshot.mts';
+import { Grid } from './card-grid.js';
 import { useExport } from './search-hooks.js';
 import { AsOf, NoRows } from './unread-export.js';
 
@@ -104,6 +105,12 @@ const ORDER: readonly SortKey[] = (['number', 'cp'] as const).map((by) => ({ by,
 
 const counted = (count: number) => `${count.toLocaleString(LOCALE)} Pokémon`;
 
+/**
+ * How many Pokémon a list draws whole. A longer one draws only those near the window, which is all that Find in page or
+ * Select all then reaches.
+ */
+const WHOLE = 200;
+
 /** What a Pokémon is beyond its name and its figures, so far as it bears on what to do with it. */
 function wordsOf(row: Row): string {
   const { fast, charged } = movesOf(row);
@@ -124,6 +131,61 @@ function Picture({ row, pictures }: { row: Row; pictures: Pictures }) {
   const picture = pictures(row);
 
   return picture === null ? <span class="unknown" /> : <Sprite src={picture} size={48} />;
+}
+
+/** What is said of a Pokémon beside its picture, a string to a line. */
+type Lines = readonly [name: string, figures: string, rest: string];
+
+/** What `says` tells of a Pokémon goes ahead of what it is. */
+const linesOf = (row: Row, says?: (row: Row) => string): Lines => [
+  shownName(row),
+  `CP ${row.cp} · Level ${levelText(row.level)} · ${row.iv.attack}/${row.iv.defense}/${row.iv.stamina}`,
+  [says?.(row), wordsOf(row)].filter(Boolean).join(' · '),
+];
+
+/** The lines beside a Pokémon's picture, or with `room` the space they would take, with nothing to see or read. */
+function About({ lines: [name, figures, rest], room = false }: { lines: Lines; room?: boolean }) {
+  return (
+    <span class={room ? 'about room' : 'about'} aria-hidden={room || undefined}>
+      <span class="mon-name">{name}</span>
+      <span>{figures}</span>
+      <span>{rest}</span>
+    </span>
+  );
+}
+
+/**
+ * A list too long to draw whole. The grid goes by one height for every Pokémon, so each has the room that the longest
+ * of each line in the whole list would take.
+ */
+function LongList({ rows, pictures, says }: { rows: readonly Row[]; pictures: Pictures; says?: (row: Row) => string }) {
+  const room = useMemo(() => {
+    const longest: [string, string, string] = ['', '', ''];
+
+    for (const row of rows) {
+      linesOf(row, says).forEach((line, at) => {
+        if (line.length > (longest[at] ?? '').length) {
+          longest[at] = line;
+        }
+      });
+    }
+
+    return longest;
+  }, [rows]);
+
+  return (
+    <Grid
+      items={rows}
+      keyOf={({ index }) => index}
+      card={(row, place, of) => (
+        <li class="slot" aria-posinset={place} aria-setsize={of}>
+          <Picture row={row} pictures={pictures} />
+          <About lines={linesOf(row, says)} />
+          <About room lines={room} />
+        </li>
+      )}
+    />
+  );
 }
 
 /**
@@ -167,21 +229,19 @@ function Mons({
   return (
     <>
       {line && more}
-      {listed.length > 0 && (
-        <ul class={all ? 'mons all' : 'mons'}>
-          {listed.map((row) => (
-            <li key={row.index}>
-              <Picture row={row} pictures={pictures} />
-              <span class="about">
-                <span class="mon-name">{shownName(row)}</span>
-                <span>
-                  CP {row.cp} · Level {levelText(row.level)} · {row.iv.attack}/{row.iv.defense}/{row.iv.stamina}
-                </span>
-                <span>{[says?.(row), wordsOf(row)].filter(Boolean).join(' · ')}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+      {listed.length > WHOLE ? (
+        <LongList rows={listed} pictures={pictures} says={says} />
+      ) : (
+        listed.length > 0 && (
+          <ul class="mons">
+            {listed.map((row) => (
+              <li key={row.index}>
+                <Picture row={row} pictures={pictures} />
+                <About lines={linesOf(row, says)} />
+              </li>
+            ))}
+          </ul>
+        )
       )}
       {!line && more}
     </>
