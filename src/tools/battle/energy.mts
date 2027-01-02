@@ -83,8 +83,7 @@ const SETTLE_MS = 300;
  */
 const SPARE_COUNT = 1;
 
-/** What the game may call a hit, and how much one called each tells against a fast move it should call another. */
-const EFFECTS = [-1, 0, 1] as const;
+/** How much a hit the game called each effect tells against a fast move it should have called another. */
 const AGAINST: Record<Effect, number> = { [-1]: 1, 0: 0.25, 1: 1 };
 
 /**
@@ -120,15 +119,15 @@ class Steps {
   /** What they had taken by then. */
   settled = 0;
 
-  /** How many drops have been counted, those that are part of the hit before left out. */
-  hits = 0;
-
   /** For how long the fight has gone on, in milliseconds, and for how long it had as the last of their hits counted. */
   fought = 0;
   ms = 0;
 
   /** Every clean step seen, which outlive a throw: they say what one hit takes. */
   steps: readonly number[] = [];
+
+  /** What the game called each hit counted, where that was read. */
+  called: readonly Effect[] = [];
 
   /** The bar at its lowest yet, which the next drop goes below, and when it was last read without one. */
   #low: number | null = null;
@@ -142,10 +141,17 @@ class Steps {
 
   /**
    * For each drop counted since the last pause, the reading it was measured from and what had been counted before it,
-   * the clean steps as they were: what taking it back restores. And where the drop was a clean step, or part of one,
-   * when the bar was last read before that hit.
+   * the clean steps and what the hits were called as they were: what taking it back restores. And where the drop was a
+   * clean step, or part of one, when the bar was last read before that hit.
    */
-  #before: { low: number; at: number; lost: number; steps: readonly number[]; hitAt: number | undefined }[] = [];
+  #before: {
+    low: number;
+    at: number;
+    lost: number;
+    steps: readonly number[];
+    called: readonly Effect[];
+    hitAt: number | undefined;
+  }[] = [];
 
   /** Whether the bar is yet to hold for `SETTLE_MS` since a pause, its drops until then no fast move's. */
   #settling = false;
@@ -156,7 +162,8 @@ class Steps {
    */
   #landing: { hp: number; since: number; high: number } | undefined;
 
-  read(at: number, hp: number): void {
+  /** `effectOf` says what the game calls a hit, and is asked only as one is counted. */
+  read(at: number, hp: number, effectOf: () => Effect | undefined = () => undefined): void {
     if (this.#low === null) {
       this.#low = hp;
       this.#at = at;
@@ -181,6 +188,7 @@ class Steps {
         this.#at = before.at;
         this.lost = before.lost;
         this.steps = before.steps;
+        this.called = before.called;
       }
     }
 
@@ -236,11 +244,17 @@ class Steps {
         at: this.#at,
         lost: this.lost,
         steps: this.steps,
+        called: this.called,
         hitAt: late ? hitAt : clean ? this.#at : undefined,
       });
       this.lost += low - landing.high;
       this.ms = this.fought;
-      this.hits += late ? 0 : 1;
+
+      const effect = late ? undefined : effectOf();
+
+      if (effect !== undefined) {
+        this.called = [...this.called, effect];
+      }
 
       if (hitAt !== undefined) {
         this.steps = this.steps.with(-1, late ? previous + step : previous);
@@ -340,9 +354,6 @@ class Steps {
 /** A stretch of the fight between the same two Pokémon, and the steps off one of their bars. */
 class Stretch extends Steps {
   readonly matchup: Matchup;
-
-  /** How many of the hits counted the game called each effect. */
-  readonly said: Record<Effect, number> = { [-1]: 0, 0: 0, 1: 0 };
 
   constructor(matchup: Matchup) {
     super();
@@ -450,13 +461,7 @@ export class Energy {
       tally.stretches.push(this.#stretch);
     }
 
-    const { hits } = this.#stretch;
-    this.#stretch.read(at, hp);
-    const effect = this.#stretch.hits > hits ? effectOf() : undefined;
-
-    if (effect !== undefined) {
-      this.#stretch.said[effect]++;
-    }
+    this.#stretch.read(at, hp, effectOf);
   }
 
   /** Anything the fight pauses for, or our bar unread across: the next reading is measured from afresh. */
@@ -790,19 +795,19 @@ export class Energy {
    */
   #heard(fasts: readonly string[], { stretches }: Tally): string[] {
     const calls = stretches
-      .map(({ matchup, said }) => ({ said, typings: typesOf(this.#data, matchup.own) }))
+      .map(({ matchup, called }) => ({ called, typings: typesOf(this.#data, matchup.own) }))
       .filter(({ typings }) => typings.length > 0);
 
     const against = fasts.map((fast) => {
       const type = this.#data.combat[fast]?.type ?? '';
 
       return total(
-        calls.map(({ said, typings }) =>
+        calls.map(({ called, typings }) =>
           Math.min(
             ...typings.map((types) => {
               const due = Math.sign(effectiveness(this.#data, type, types) - 1);
 
-              return total(EFFECTS.map((effect) => (effect === due ? 0 : said[effect] * AGAINST[effect])));
+              return total(called.map((effect) => (effect === due ? 0 : AGAINST[effect])));
             }),
           ),
         ),

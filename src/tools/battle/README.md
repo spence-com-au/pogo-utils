@@ -711,7 +711,7 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
 
   Over the 101 ranked battles kept with video, this names another fast move for 52 of 289 opponents. The move named
   before each hit went with the text then read on 837 of 911 hits, against 723 without it. Over the 85 battles held out
-  until the rule was settled, 31 of those and 54 in practice, it was 415 of 470 against 377.
+  until the rule was settled, 31 of those and 54 in practice, it was 416 of 470 against 377.
 
 - **Where two take the same.** A Suicune's Snarl and Ice Fang take the same of our Mega Mewtwo Y's bar, and gain it 13
   energy and 6. Until what the game says of its hits tells them apart, the first of the species' moves is taken, unless

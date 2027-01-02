@@ -901,6 +901,24 @@ test('a hit the game is misread as calling something else is outweighed by those
 });
 
 /**
+ * A bar shaken by a hit, or by nothing, can rest short for long enough to be counted as one, and be called something.
+ * Called −1 twice, the one hit there was would rule Shadow Claw out until five more were called nothing.
+ */
+test.each([
+  ['no hit', 1, undefined],
+  ['a hit, which is called once', 1 - 0.0281, 0],
+] as const)('a drop taken back as a misread takes its call with it, leaving %s', (_, hp, effect) => {
+  const energy = new Watched(DATA);
+
+  rest(energy, 0, 1, KYUREM);
+  rest(energy, 300, 0.8, KYUREM, -1);
+  rest(energy, 600, hp, KYUREM, -1);
+  fight(energy, { from: hp, step: 0.0281, hits: 2, start: 900, effect }, KYUREM);
+
+  expect(energy.estimate(KYUREM)?.fast).toBe('Shadow Claw');
+});
+
+/**
  * The hit measured, which keeps a shield, is only ever one measured against the Pokémon out at no stages: never the
  * model, never a step from another pairing, as at a prompt straight after a switch, and never once the stages move.
  */
