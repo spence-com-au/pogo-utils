@@ -83,10 +83,14 @@ test('a script that never arrives is given up and asked for again, and one that 
   await vi.advanceTimersByTimeAsync(PATIENCE_MS);
   await given;
 
+  const [late] = load.mock.calls[0] ?? [];
+
   load.mockRestore();
   expect(await drive.findCopy()).toBeNull();
   expect(google.scripts).toBe(1);
 
+  // A browser can still say that the first one failed, long after it was given up.
+  late?.onerror?.();
   await vi.advanceTimersByTimeAsync(PATIENCE_MS);
   await drive.loadSignIn();
   expect(google.scripts).toBe(1);

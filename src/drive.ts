@@ -51,6 +51,9 @@ export function loadSignIn(): Promise<void> {
     const fail = () => {
       clearTimeout(patience);
       loading = null;
+
+      // Taken off the page it is still fetched, and its error would then have a later call's script asked for again.
+      script.onerror = null;
       script.remove();
       reject(new Error(UNREACHABLE));
     };
