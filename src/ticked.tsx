@@ -1,3 +1,5 @@
+import { cutShort } from './cut-short.js';
+
 /** Markdown's code: some backticks in a row, and the text from there to the next as many in a row. */
 const CODE = /(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/s;
 
@@ -40,9 +42,15 @@ const LISTS = {
 const NAMED = 3;
 
 /**
+ * The most characters it gives of each, as a list pasted in with no commas between its names is read as one of
+ * hundreds. Enough for a name of the reader's own, and about as many as a phone has room for on a line.
+ */
+const NAME_LENGTH = 40;
+
+/**
  * Names run together as the page's English reads them, `a`, `b` and `c` or, by the `joint`, `a`, `b` or `c`. Each is
  * set in `<code>` here rather than by `ticked`, which would pair a backtick in one with those round it. Those past the
- * first few are counted, but for one alone, whose name says more than `1 more` does.
+ * first few are counted, but for one alone, whose name says more than `1 more` does. A very long one is cut short.
  */
 export function listed(names: readonly string[], joint: keyof typeof LISTS = 'and') {
   const named = names.length > NAMED + 1 ? names.slice(0, NAMED) : names;
@@ -52,6 +60,6 @@ export function listed(names: readonly string[], joint: keyof typeof LISTS = 'an
 
   // The names come first, with a comma or the joint after each.
   return parts.map(({ type, value }, index) =>
-    type === 'element' && index < 2 * named.length ? <code key={index}>{value}</code> : value,
+    type === 'element' && index < 2 * named.length ? <code key={index}>{cutShort(value, NAME_LENGTH)}</code> : value,
   );
 }

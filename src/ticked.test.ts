@@ -8,7 +8,7 @@
 import { expect, test } from 'vitest';
 
 import { read } from './search/parse.js';
-import { spans, ticked } from './ticked.js';
+import { listed, spans, ticked } from './ticked.js';
 
 /**
  * Both halves of what `spans` promises: for any message at all, an odd number of pieces, so the last one is prose and
@@ -33,6 +33,21 @@ test('no empty text is drawn beside a span at either end, as Preact would write 
   expect(ticked('`a` and `b`').filter((part) => typeof part !== 'object')).toEqual([' and ']);
   expect(ticked('no ticks at all')).toEqual(['no ticks at all']);
   expect(ticked('')).toEqual([null]);
+});
+
+test('a list of names gives a very long one cut short, and the rest as they are', () => {
+  const words = (names: readonly string[]) =>
+    listed(names, 'or')
+      .map((part) => (typeof part === 'object' ? part.props.children : part))
+      .join('');
+
+  const pasted = 'Bulbasaur Ivysaur Venusaur Charmander Charmeleon Charizard Squirtle';
+  const cut = 'Bulbasaur Ivysaur Venusaur Charmander Ch…';
+
+  expect(words([pasted])).toBe(cut);
+  expect(words(['Ace', pasted])).toBe(`Ace or ${cut}`);
+  expect(words(['x'.repeat(40)])).toBe('x'.repeat(40));
+  expect(words(['⭐'.repeat(41)])).toBe(`${'⭐'.repeat(40)}…`);
 });
 
 test('an unpaired tick leaves the sentence prose rather than opening a span it cannot close', () => {
