@@ -1,4 +1,4 @@
-/** What the Events page's Tracks view calls its bars and its rows, and where a search scrolls it to. */
+/** What the Events page's Tracks view calls its bars and its rows, and where a search and Tab scroll it to. */
 
 import { Fragment, h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -221,4 +221,31 @@ test('a search scrolls to the first match where the names of several are all out
 
   // The last two are in view, each with its name off an edge.
   expect(timelineAt(1050, bars).scrolled('kanto')).toBe(800);
+});
+
+test('Tab scrolls to where the name of the bar it reaches can be read, and no other key scrolls', async () => {
+  const tracks = await tracksOf([feedEvent('days2', 1)]);
+  const scroller = [...tracks.getElementsByTagName('div')].find((one) => one.getAttribute('class') === 'tracks-scroll');
+
+  const reached = Object.assign(barAt(1000, 80, 200, 'right'), { scrollIntoView: vi.fn() });
+  const bars = [barAt(300, 80, 60), reached];
+
+  // The bar is in view at the right edge, where the browser leaves it, and its name is past that.
+  const timeline = {
+    scrollLeft: 680,
+    clientWidth: 532,
+    querySelectorAll: (which: string) => (which === '.bar:focus' ? [reached] : bars),
+  };
+
+  const letGo = (code: string) => {
+    send(scroller as Element, { type: 'keyup', code, target: reached, currentTarget: timeline });
+
+    return timeline.scrollLeft;
+  };
+
+  expect(letGo('ArrowLeft')).toBe(680);
+  expect(reached.scrollIntoView).not.toHaveBeenCalled();
+
+  expect(letGo('Tab')).toBe(1000);
+  expect(reached.scrollIntoView).toHaveBeenCalledOnce();
 });
