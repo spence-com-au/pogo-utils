@@ -23,6 +23,7 @@ import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { remembered } from '../remembered.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../inventory/snapshot.mts';
 import { ATOMS, inLine, ivTotal, quoted, tagged, type Answer } from './atoms.js';
+import { swallowing } from './clauses.js';
 import { same, starts, startsAsWritten, startsWord } from './kinds.js';
 import { dexOf } from './species.js';
 import { IDS_BY_TERM, NO_SECOND_MOVE, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
@@ -977,6 +978,21 @@ export function judging({ rows, data, now }: Collection) {
 
     if (asTerm !== undefined) {
       return termOrTag(asTerm, text, row);
+    }
+
+    /*
+     * `counter` and `@counter` are `count2-`, as the community phrase list has it and the note under the box says
+     * (`swallowed` in `clauses.ts`), whatever Pokémon, tag or move has that name. It was not tried in the game.
+     */
+    const shortcut = swallowing(text);
+
+    if (shortcut !== undefined) {
+      const span: Leaf = { kind: 'range', id: shortcut.range, from: shortcut.from, to: null, negated: false };
+      const spanned = (one: Row) => leaf(span, one);
+
+      names.set(text, spanned);
+
+      return spanned(row);
     }
 
     if (text.startsWith('#')) {
