@@ -71,7 +71,7 @@ function Page({ typed, selected }: { typed: string; selected: readonly string[] 
     list,
     selection: { chosen: new Set(selected), select, letGo() {} },
     hiding: { hiddenCount: 0, showHidden: false, setShowHidden() {}, hide },
-    toasts: { say() {}, sayCopied() {} },
+    toasts: { toast: null, say() {}, sayCopied() {} },
   });
 }
 
