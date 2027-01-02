@@ -3,8 +3,9 @@
  * its form's shiny, and an XXL, a Lucky one or the like marks that of its species.
  *
  * Reading an export only ever adds marks, since what is registered stays so once the Pokémon is transferred or traded
- * away, and the reader cannot take one off by hand, even where they had marked the slot first. An export that was not
- * the reader's own marks what they never registered, so Forget can take its marks off.
+ * away, and the reader cannot take one off by hand while the export holds it, even where they had marked the slot
+ * first. An export that was not the reader's own marks what they never registered, so Forget can take its marks off,
+ * and a press takes off one that it left behind.
  */
 
 import { ENTRY_BY_DEX, HUNTS, type Entry } from './entries.js';
@@ -14,6 +15,7 @@ import {
   loadExportMarks,
   loadMarks,
   MARK_LISTS,
+  NO_MARKS,
   tileKey,
   type MarkChanges,
   type MarkList,
@@ -144,7 +146,7 @@ export function markHeld(rows: readonly Row[]): boolean {
  */
 export function unmarkHeld(rows: readonly Row[]): boolean {
   const before = loadMarks();
-  const after = changeMarks({ shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] }, heldIn(rows));
+  const after = changeMarks(NO_MARKS, heldIn(rows));
 
   if (after === null) {
     return false;

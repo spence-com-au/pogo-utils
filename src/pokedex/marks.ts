@@ -60,24 +60,38 @@ const loadFrom = (...lists: readonly (typeof MARK_KEYS)[]): Marks =>
 
 export const loadMarks = () => loadFrom(MARK_KEYS, EXPORT_MARK_KEYS);
 
-/** The marks made from PGSharp's export, which the reader cannot take off by hand. */
+/** The marks made from PGSharp's export, the one open now or any read before it. */
 export const loadExportMarks = () => loadFrom(EXPORT_MARK_KEYS);
 
+/** What to mark, or to take the marks off, in each list. */
+export type MarkChanges = Readonly<Record<MarkList, readonly string[]>>;
+
+export const NO_MARKS: MarkChanges = { shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] };
+
 /**
- * What is marked once `key` is marked if it was not, or unmarked if it was — or why nothing changed: it is an export
- * mark, or storage refused the write. Not applied regardless, since the filters read the Pokédex marks from storage
- * when they are built: one held only by the page would have PGSharp alert on what the page shows as registered.
+ * What is marked once `key` is marked if it was not, or unmarked if it was — or why nothing changed: it is marked and
+ * the export open now holds it, `inExport` being what `heldIn` finds there, or storage refused the write. Not applied
+ * regardless, since the filters read the Pokédex marks from storage when they are built: one held only by the page
+ * would have PGSharp alert on what the page shows as registered.
+ *
+ * What that export holds stays, as its next read would mark it again. Any other export mark comes off, since the export
+ * that made it can have been another trainer's, and the one made by hand with it, so that one press is enough.
  */
-export function toggleMark(list: MarkList, key: string): Marks | 'from-export' | 'unsaved' {
+export function toggleMark(
+  list: MarkList,
+  key: string,
+  inExport: MarkChanges = NO_MARKS,
+): Marks | 'in-export' | 'unsaved' {
+  if (inExport[list].includes(key) && loadMarks()[list].has(key)) {
+    return 'in-export';
+  }
+
   if (loadExportMarks()[list].has(key)) {
-    return 'from-export';
+    return changeMarks(NO_MARKS, { ...NO_MARKS, [list]: [key] }) ?? 'unsaved';
   }
 
   return toggle(MARK_KEYS[list], isKey, key) === null ? 'unsaved' : loadMarks();
 }
-
-/** What to mark, or to take the marks off, in each list. */
-export type MarkChanges = Readonly<Record<MarkList, readonly string[]>>;
 
 /**
  * What is marked once the export has marked `adds`, and `removes` are not marked by it or by hand, built on what

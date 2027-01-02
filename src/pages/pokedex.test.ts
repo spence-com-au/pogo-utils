@@ -10,7 +10,7 @@ import { PokedexEntry } from './pokedex-entry.js';
 import PokedexPage from './pokedex.js';
 import { inventoryStore } from '../inventory-store.js';
 import { ENTRIES, ENTRY_BY_DEX, HUNTS, tileNumber, type Entry } from '../pokedex/entries.js';
-import { EXPORT_MARK_KEYS, MARK_KEYS } from '../pokedex/marks.js';
+import { EXPORT_MARK_KEYS, MARK_KEYS, NO_MARKS } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import { readFragment } from '../router.js';
 import { UNSAVED } from '../stored-list.js';
@@ -27,6 +27,12 @@ vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), us
 beforeEach(() => {
   installFakeStorage();
 });
+
+/** Opens an export of one Pokémon of each species in `dexes`, every one of them with `fields`, for this test. */
+function holding(fields: Partial<Row>, ...dexes: number[]) {
+  onTestFinished(() => void Object.assign(inventoryStore, { rows: null }));
+  inventoryStore.rows = dexes.map((dex) => ({ ...(ROWS[0] as Row), dex, ...fields }));
+}
 
 /** The entry the page opens on for `query`. */
 function entry(query: string) {
@@ -164,13 +170,14 @@ test('the switch marks a tile that is no hunt’s, which the export’s mark the
   expect(textOf(dialog, 'refusal')).toBe('');
 
   localStorage.setItem(EXPORT_MARK_KEYS.tiles, JSON.stringify(['4/lucky']));
+  holding({ lucky: true }, 4);
 
   const held = luckyOf('n=4');
 
   expect(switchOf(held).one.getAttribute('aria-disabled')).toBe('true');
   press(switchOf(held).one);
   expect(switchOf(held)).toMatchObject({ says: 'Lucky Registered', on: true });
-  expect(textOf(held, 'refusal')).toBe('This one came from PGSStats.json, so it stays marked.');
+  expect(textOf(held, 'refusal')).toBe('This one is in PGSStats.json, so it stays marked.');
 
   // Which goes once another tile is picked.
   press([...held.getElementsByTagName('button')].find((one) => one.textContent.startsWith('XXS')) as Element);
@@ -202,7 +209,7 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
       ],
       madeUp: false,
       marks: marksOf(),
-      exportMarks: marksOf(),
+      inExport: NO_MARKS,
       onMark: () => said.push('marked'),
       refusal: '',
       onSay: (words) => said.push(words),
@@ -261,6 +268,7 @@ const overTiles = (dialog: Element) =>
 
 test('a press while editing marks a tile or takes its mark off, and leaves the one picked as it was', () => {
   localStorage.setItem(EXPORT_MARK_KEYS.xxl, JSON.stringify(['1']));
+  holding({ size: 'XXL' }, 1);
 
   const dialog = entry('n=1');
   const button = (words: string) =>
@@ -285,14 +293,14 @@ test('a press while editing marks a tile or takes its mark off, and leaves the o
   press(button('Lucky'));
   expect(picks(dialog, 'case')).toEqual(['Normal', 'Shiny*', '★ 100%', 'Lucky', 'XXL*', 'XXS']);
 
-  // What the export marked says why it stays among the tiles, until the plain tile's switch, which says nothing.
+  // What the export holds says why it stays among the tiles, until the plain tile's switch, which says nothing.
   expect(['Normal', 'XXL', 'XXS'].map((words) => button(words).getAttribute('aria-disabled'))).toEqual([
     'true',
     'true',
     'false',
   ]);
   press(button('XXL'));
-  expect(overTiles(dialog)).toBe('This one came from PGSStats.json, so it stays marked.');
+  expect(overTiles(dialog)).toBe('This one is in PGSStats.json, so it stays marked.');
   expect(textOf(dialog, 'refusal')).toBe('');
 
   press(switchOf(dialog).one);
@@ -327,7 +335,7 @@ test('the costumes are moved by the arrow keys while editing, into an order that
         rows: costumes.map((costume, caught) => ({ ...pikachu, costume: [costume], costumeEvolves: true, caught })),
         madeUp: false,
         marks: marksOf(),
-        exportMarks: marksOf(),
+        inExport: NO_MARKS,
         onMark() {},
         refusal: '',
         onSay: (words) => said.push(words),
@@ -845,6 +853,7 @@ test('the tabs over the round buttons are the game’s, in its order', () => {
 
 test('a tab that is no hunt’s marks what its entry tile does, and only what can be registered', () => {
   localStorage.setItem(EXPORT_MARK_KEYS.tiles, JSON.stringify(['4/lucky']));
+  holding({ lucky: true }, 4);
 
   const { page, tile, button, status } = grid('m=lucky&g=1');
 
@@ -859,7 +868,7 @@ test('a tab that is no hunt’s marks what its entry tile does, and only what ca
 
   expect(tile('0004').getAttribute('aria-disabled')).toBe('true');
   press(tile('0004'));
-  expect(status()).toMatch(/^This one came from/);
+  expect(status()).toMatch(/^This one is in/);
 });
 
 test('a tab only the game master can count fills what is marked before it lands, and gives no total', () => {
@@ -884,7 +893,7 @@ test('an entry opened from the Mega tab is on its first Mega', () => {
       rows: null,
       madeUp: false,
       marks: marksOf(),
-      exportMarks: marksOf(),
+      inExport: NO_MARKS,
       onMark() {},
       refusal: '',
       onSay() {},
@@ -1007,12 +1016,13 @@ test('a mark that could not be saved is said until the reader moves on from it',
   }
 });
 
-test('a mark the export made stays on when its tile or switch is pressed, and the page says why', () => {
-  const why = 'This one came from PGSStats.json, so it stays marked.';
+test('a mark for what the export holds stays on when its tile or switch is pressed, and the page says why', () => {
+  const why = 'This one is in PGSStats.json, so it stays marked.';
 
   // Venusaur marked by hand too, before the export did.
   localStorage.setItem(MARK_KEYS.xxl, JSON.stringify(['2', '3']));
   localStorage.setItem(EXPORT_MARK_KEYS.xxl, JSON.stringify(['1', '3']));
+  holding({ size: 'XXL' }, 1, 3);
 
   const { page, tile, button, status, shown } = grid('m=xxl&q=saur');
 
@@ -1047,6 +1057,57 @@ test('a mark the export made stays on when its tile or switch is pressed, and th
   press(switchOf(dialog).one);
   expect(switchOf(dialog)).toMatchObject({ says: 'XXS Registered', on: true });
   expect(textOf(dialog, 'refusal')).toBe('');
+});
+
+test('a mark an export no longer open left behind comes off with a press, on its tile or its switch', () => {
+  // As another trainer's export leaves Bulbasaur and Venusaur, the second marked by hand as well.
+  localStorage.setItem(MARK_KEYS.xxl, JSON.stringify(['3']));
+  localStorage.setItem(EXPORT_MARK_KEYS.xxl, JSON.stringify(['1', '2', '3']));
+  localStorage.setItem(EXPORT_MARK_KEYS.tiles, JSON.stringify(['1/lucky']));
+  holding({ size: 'XXL' }, 2);
+
+  const { tile, button, shown } = grid('m=xxl&q=saur');
+
+  // Nothing goes but by a press.
+  expect(shown()).toEqual(['0001*', '0002*', '0003*']);
+
+  press(button('Edit'));
+  expect(['0001', '0002', '0003'].map((number) => tile(number).getAttribute('aria-disabled'))).toEqual([
+    'false',
+    'true',
+    'false',
+  ]);
+  press(tile('0001'));
+  press(tile('0003'));
+  expect(shown()).toEqual(['0001', '0002*', '0003']);
+
+  // Another press marks it again, as the reader's own.
+  press(tile('0003'));
+  expect(shown()).toEqual(['0001', '0002*', '0003*']);
+  expect(localStorage.getItem(MARK_KEYS.xxl)).toBe(JSON.stringify(['3']));
+  expect(localStorage.getItem(EXPORT_MARK_KEYS.xxl)).toBe(JSON.stringify(['2']));
+
+  // With no export open at all.
+  inventoryStore.rows = null;
+
+  const dialog = entry('m=lucky&n=1');
+
+  expect(switchOf(dialog)).toMatchObject({ says: 'Lucky Registered', on: true });
+  press(switchOf(dialog).one);
+  expect(switchOf(dialog)).toMatchObject({ says: 'Lucky Missing', on: false });
+});
+
+test('the demo phone holding a Pokémon is no reason for a mark to stay on', () => {
+  const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(true);
+
+  onTestFinished(() => madeUp.mockRestore());
+  localStorage.setItem(EXPORT_MARK_KEYS.xxl, JSON.stringify(['1']));
+  holding({ size: 'XXL' }, 1);
+
+  const { tile, button } = grid('m=xxl');
+
+  press(button('Edit'));
+  expect(tile('0001').getAttribute('aria-disabled')).toBe('false');
 });
 
 test('a double press turns marking on or off once, and does nothing to the tile behind the button', () => {

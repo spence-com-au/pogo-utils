@@ -17,12 +17,13 @@ import type { GameData } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { HUNTS, isHunt, tileNumber, type Entry } from '../pokedex/entries.js';
 import { otherTiles } from '../pokedex/entry-tiles.js';
+import { heldIn } from '../pokedex/held.js';
 import { spriteOf, type Icons } from '../pokedex/icons.js';
 import {
   ALL_MARK_KEYS,
-  loadExportMarks,
   loadMarks,
   missingOf,
+  NO_MARKS,
   toggleMark,
   type MarkList,
   type Marks,
@@ -75,7 +76,7 @@ const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
 
 /** What the page says where a press changed no mark, by what `toggleMark` answered. */
 const REFUSALS = {
-  'from-export': `This one came from ${PGSTATS}, so it stays marked.`,
+  'in-export': `This one is in ${PGSTATS}, so it stays marked.`,
   'unsaved': UNSAVED,
 } as const;
 
@@ -106,6 +107,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const { rows, madeUp, unread } = useInventory();
   const entries = useMemo(() => entriesFor(rows), [rows]);
 
+  /** What that registers, which the reader cannot take off. The demo phone's Pokémon are nobody's. */
+  const inExport = useMemo(() => (rows === null || madeUp ? NO_MARKS : heldIn(rows)), [rows, madeUp]);
+
   /** What there is to register in the modes that are no hunt's, worked out only in one of them, as it takes a while. */
   const inOthers = state.mode !== 'pokemon' && !isHunt(state.mode);
   const others = useMemo(
@@ -133,7 +137,6 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   /** What is marked as registered, and why the press the reader has yet to move on from changed nothing, if it did. */
   const [marks, setMarks] = useState(loadMarks);
-  const [exportMarks, setExportMarks] = useState(loadExportMarks);
   const [refusal, setRefusal] = useState('');
 
   /**
@@ -159,14 +162,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   usePinned(barRef, '.dexroot');
 
-  useEffect(
-    () =>
-      onSavedElsewhere(ALL_MARK_KEYS, () => {
-        setMarks(loadMarks());
-        setExportMarks(loadExportMarks());
-      }),
-    [],
-  );
+  useEffect(() => onSavedElsewhere(ALL_MARK_KEYS, () => setMarks(loadMarks())), []);
 
   /**
    * The entries the filters leave, in dex order — what the grid shows.
@@ -263,7 +259,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   /** Mark `key` as registered, or take the mark off, or say why neither was done. */
   function mark(list: MarkList, key: string) {
-    const written = toggleMark(list, key);
+    const written = toggleMark(list, key, inExport);
 
     if (typeof written === 'string') {
       setRefusal(REFUSALS[written]);
@@ -579,7 +575,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                   class={filled ? 'tile' : 'tile empty'}
                   aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${tally}${yours}`}
                   aria-pressed={only && filled}
-                  aria-disabled={only && exportMarks[only.list].has(only.key)}
+                  aria-disabled={only && filled && inExport[only.list].includes(only.key)}
                   disabled={!entry.released || (marking && markable.length === 0)}
                   ref={(node: HTMLElement | null) => {
                     if (node === null) {
@@ -869,7 +865,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 rows={rows}
                 madeUp={madeUp}
                 marks={marks}
-                exportMarks={exportMarks}
+                inExport={inExport}
                 onMark={mark}
                 refusal={refusal}
                 onSay={setRefusal}
