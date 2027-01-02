@@ -35,6 +35,7 @@ import {
   referenceTo,
   refersToItself,
   relaid,
+  saidCollapsed,
   saidOpened,
   storeCollapsed,
   storeHidden,
@@ -967,10 +968,49 @@ test('a filter opened up keeps its view over what a filter still named says inst
   expect(open('filter(Outer) | sort by hp')).toBe('filter(Inner) & lucky | group by species | sort by hp');
 });
 
-test('a filter saved over itself keeps the view of the one whose search takes the place of its name', () => {
-  const saved = withoutItself(viewed('Mine', 'filter(Mine) & 4* | sort by name'), [mineByCp]);
+test('a ruled-out filter opened up keeps its view over what a filter ruled out in it says, until collapsed', () => {
+  const rest = viewed('Rest', '0* & !filter(Mine)');
+  const filters = views([mineByCp, rest]);
+  const held = new Map([['rest', fromFragment(rest.fragment).tree]]);
+  const byRegion: View = { group: ['region'], sort: linkSort('-cp') };
 
-  expect(boxed(fromFragment(saved.fragment))).toBe('shiny & 4* | group by species, form | sort by name');
+  for (const [typed, chosen, tail] of [
+    ['!filter(Rest)', emptyView(), '| group by nothing | sort by recent'],
+    ['!filter(Rest)', { group: ['region'], sort: linkSort('name') }, '| group by region | sort by name'],
+    ['!filter(Rest) | sort by hp', emptyView(), '| group by nothing | sort by hp'],
+
+    // What the reader typed stays as it is collapsed, though they picked the same.
+    ['!filter(Rest) | group by nothing', emptyView(), '| group by nothing | sort by recent'],
+
+    // What the reader picked is what the filter in it says too, so there is nothing to keep.
+    ['!filter(Rest)', FORMS_BY_CP, ''],
+    ['!filter(Rest) & filter(Mine)', byRegion, ''],
+  ] as const) {
+    const was = page(typed, chosen);
+    const open = allOpened(was.tree, held);
+    const now = { ...was, tree: open, said: saidOpened(was, open, filters) };
+
+    expect(writeTail(now.said), typed).toBe(tail);
+    expect(viewIn(now, filters), typed).toEqual(viewIn(was, filters));
+
+    const collapsed = { ...now, tree: was.tree, said: saidCollapsed(now, was.tree, filters, was.said) };
+
+    expect(boxed(collapsed)).toBe(typed);
+    expect(viewIn(collapsed, filters), typed).toEqual(viewIn(was, filters));
+  }
+});
+
+test('a filter saved over itself keeps the view of the one whose search takes the place of its name', () => {
+  const saved = (typed: string, kept: OwnFilter) =>
+    boxed(fromFragment(withoutItself(viewed(kept.label, typed), [mineByCp, kept]).fragment));
+
+  expect(saved('filter(Mine) & 4* | sort by name', mineByCp)).toBe(
+    'shiny & 4* | group by species, form | sort by name',
+  );
+
+  expect(saved('!filter(Rest) & 4*', viewed('Rest', '0* & !filter(Mine)'))).toBe(
+    '!0*,filter(Mine) & 4* | group by nothing | sort by recent',
+  );
 });
 
 const legacy = BUILT_IN_FILTERS.find(({ label }) => label === 'Legacy moves');

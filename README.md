@@ -684,7 +684,8 @@ part of the view is the first of these to say it (`viewIn`):
 So `filter(All Pokémon)` is grouped by its seven fields, `filter(All Pokémon) | sort by cp` keeps that grouping and
 `| group by nothing` takes it off, and the next search goes back to your own. The buttons change a part where it is said
 (`relaid`): sorting `shiny | sort by cp` by HP makes it `shiny | sort by !hp`, and sorting `filter(All Pokémon)` gives
-it a tail, since nothing else would override the filter.
+it a tail, since nothing else would override the filter. Opening a filter up with the **▾** keeps the view as it was,
+with a tail where that takes one (`saidOpened`), and the **▴** takes that tail off again.
 
 A link is to open as it was sent, whatever filters the browser it opens in has. So its `g` and `o` hold what the filters
 the search names say as well as what its tail does, and a part that a filter of the same name says otherwise there goes
