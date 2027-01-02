@@ -11,9 +11,11 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
+import { restoreBackup, writeBackup } from './backup.js';
 import type { Phone } from './core/browser/webusb.js';
 import { inStore } from './indexed-db.js';
 import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
+import { installFakeStorage } from './testing/storage.js';
 
 const mocks = vi.hoisted(() => ({
   loadChunk: vi.fn(),
@@ -1837,6 +1839,26 @@ test('an export read back while the browser is still saving it is not said to be
   expect(store.unkept).toBe(false);
   await kept([{ dex: 1 }]);
   expect(store.unkept).toBe(false);
+});
+
+test('an export the browser would not keep goes in a site backup in place of the one it kept', async () => {
+  numbered();
+  installFakeStorage();
+
+  const store = new InventoryStore(phones);
+
+  await store.open(new Blob(['1']));
+  await kept([{ dex: 1 }]);
+  expect(store.unsaved.size).toBe(0);
+
+  await openUnkept(store, '2');
+
+  const backup = await writeBackup(store.unsaved);
+
+  // Another browser, with the room.
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  await restoreBackup(backup, () => {});
+  await kept([{ dex: 2 }]);
 });
 
 test('an export the browser would not keep comes back once another trainer’s is turned down for it', async () => {

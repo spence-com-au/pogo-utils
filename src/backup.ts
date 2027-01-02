@@ -90,7 +90,8 @@ export interface Backup {
  *
  * Storage that will not answer is not caught here, IndexedDB included. Every reader in `event-prefs.ts` swallows that
  * on purpose, because a type chip still works for the rest of the session; an export that quietly produced an empty
- * backup would be the same silence where it does real harm.
+ * backup would be the same silence where it does real harm. So `unsaved` has each database by its name as it would be
+ * had the browser not refused what was written to it, and goes in the file in place of what the browser did keep.
  *
  * Every level is in alphabetical order rather than the order storage lists the keys, which follows when each key was
  * first written and differs from one browser to the next. Sorted, two exports of the same preferences are the same
@@ -100,7 +101,7 @@ export interface Backup {
  * A database's stores and keys are sorted the same way. A database's values travel as JSON, as a key's do, which every
  * one this app keeps is.
  */
-export async function writeBackup(): Promise<string> {
+export async function writeBackup(unsaved: ReadonlyMap<string, Stores> = new Map()): Promise<string> {
   const keys = groupOf();
 
   for (const path of keysOf(localStorage).map(pathOf).sort(byLevel)) {
@@ -123,10 +124,11 @@ export async function writeBackup(): Promise<string> {
   }
 
   const databases = groupOf();
-  const owned = (await databaseNames()).filter((name) => BACKED_UP.includes(name)).sort();
+  const present = new Set([...(await databaseNames()), ...unsaved.keys()]);
+  const owned = [...present].filter((name) => BACKED_UP.includes(name)).sort();
 
   for (const name of owned) {
-    const stores = await readDatabase(name);
+    const stores = unsaved.get(name) ?? (await readDatabase(name));
 
     // A database holding nothing is left out, as Forget leaves the inventory's: restored, it would empty the same
     // database in the browser it lands in, throwing away an export read there.

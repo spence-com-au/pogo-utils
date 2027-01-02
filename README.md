@@ -61,7 +61,8 @@ new key leaves the version alone; a change to how a file is laid out bumps it an
 [`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page already open when an import or another browser tab has
 written a key it reads, or may have while the browser had the page put away. The backup is one of two files the site
 reads, beside PGSharp's export, each at a button of its own. [`src/site-files.ts`](src/site-files.ts) tells them apart
-by what is in them, so a button given the other says which button takes it.
+by what is in them, so a button given the other says which button takes it. An export the browser had no room to keep
+goes in the backup all the same.
 
 The same panel saves that backup to the reader's Google Drive and restores it from there, which is how it gets from one
 device to another. [`src/drive.ts`](src/drive.ts) keeps one copy, in the hidden folder Drive gives each app, and asks
@@ -69,7 +70,8 @@ for the `drive.appdata` scope, which reaches nothing else in their Drive. Nothin
 with no server gets an hour's access at a time from Google, and only a press may open the sign-in window that gives it.
 Google's script for that window is the one script the site runs from elsewhere, loaded as the panel opens. Under the
 buttons the panel says when this browser last saved or restored, which [`src/drive-used.ts`](src/drive-used.ts) keeps
-out of the backup.
+out of the backup. Saving from a browser with no Pokémon over a copy that has some takes a second press, since there is
+only the one copy.
 
 Google asks a site like this for a privacy policy, at an address of its own on the site's domain. That is
 [`privacy.html`](privacy.html), the one page that is not part of the application and runs no script. It says what the
