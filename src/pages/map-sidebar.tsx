@@ -229,7 +229,7 @@ export function Sidebar({
   setFilter,
   all,
   groups,
-  list: { opened, rows, keepPlace, toggle },
+  list: { opened, rows, toggle },
   selection: { chosen, select, letGo },
   hiding,
   toasts,
@@ -239,7 +239,7 @@ export function Sidebar({
   setFilter: (typed: string) => void;
   all: readonly Row[];
   groups: Groups;
-  list: Pick<List, 'opened' | 'rows' | 'keepPlace' | 'toggle'>;
+  list: Pick<List, 'opened' | 'rows' | 'toggle'>;
   selection: Pick<Selection, 'chosen' | 'select' | 'letGo'>;
   hiding: Pick<Hiding, 'hiddenCount' | 'showHidden' | 'setShowHidden' | 'hide'>;
   toasts: Pick<Toasts, 'say' | 'sayCopied'>;
@@ -261,10 +261,8 @@ export function Sidebar({
             ? `${drawn.filter((row) => row.hit).length} of ${drawn.length} match`
             : routeSummary({ routes: routeCount, waypoints: drawn.length - routeCount });
 
-  const onScroll = ({ currentTarget }: { currentTarget: HTMLElement }) => keepPlace(currentTarget.scrollTop);
-
   return (
-    <aside id="sidebar" onScroll={onScroll}>
+    <aside id="sidebar">
       <header>
         <h1 class="sr">Map</h1>
         <div class="sub" aria-live="polite">
@@ -305,7 +303,7 @@ export function Sidebar({
         )}
       </div>
 
-      <div id="list" onScroll={onScroll}>
+      <div id="list">
         {groups.map(([continent, countries]) => {
           const shownHere = countries.reduce((sum, [, held]) => sum + held.filter(isListed).length, 0);
           const classes = ['continent-group'];

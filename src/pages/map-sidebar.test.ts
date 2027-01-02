@@ -45,6 +45,8 @@ beforeEach(() => {
   vi.stubGlobal('window', {});
   vi.stubGlobal('document', { querySelectorAll: () => [] });
   vi.stubGlobal('requestAnimationFrame', () => {});
+  vi.stubGlobal('addEventListener', () => {});
+  vi.stubGlobal('removeEventListener', () => {});
 });
 
 const [select, hide] = [vi.fn(), vi.fn()];
@@ -133,6 +135,73 @@ test('the row selected is scrolled to again as the events load, unless the reade
   eventStore.events = [];
   draw();
   expect(scrollIntoView).toHaveBeenCalledTimes(2);
+});
+
+test('the list stays at the row it was at as a turn of the phone has its other box scroll', () => {
+  const heard = new Map<string, (event: object) => void>();
+
+  vi.stubGlobal('addEventListener', (name: string, act: (event: object) => void) => heard.set(name, act));
+  vi.stubGlobal('getComputedStyle', ({ overflowY }: { overflowY: string }) => ({ overflowY }));
+
+  /** Ten rows of 50px each, `above` them in the box that scrolls. */
+  const layout = { above: 100, tall: 300 };
+
+  const box = (overflowY: string) => ({
+    overflowY,
+    scrollTop: 0,
+    querySelectorAll: () => rows,
+    getBoundingClientRect: () => ({ top: 60, bottom: 60 + layout.tall }),
+  });
+
+  const [sidebar, list] = [box('auto'), box('visible')];
+  const scrolls = () => (sidebar.overflowY === 'auto' ? sidebar : list);
+
+  const rows = Array.from({ length: 10 }, (_, at) => ({
+    getBoundingClientRect() {
+      const top = 60 + layout.above + 50 * at - scrolls().scrollTop;
+
+      return { top, bottom: top + 50, height: 50 };
+    },
+  }));
+
+  vi.stubGlobal('document', { querySelectorAll: () => [sidebar, list] });
+
+  const root = drawn(h(Page, { typed: '', selected: [] }));
+  const scrollIntoView = vi.fn();
+
+  Object.assign(having(root, 'div', 'data-entry', 'w0')[0] as Element, {
+    scrollIntoView,
+    getBoundingClientRect: () => rows[7]?.getBoundingClientRect(),
+  });
+
+  render(h(Page, { typed: '', selected: ['w0'] }), root);
+
+  // The fifth row is the first in sight, 10px of it above the box.
+  sidebar.scrollTop = 310;
+  heard.get('scroll')?.({ target: sidebar });
+
+  const turn = (to: typeof sidebar, above: number, tall: number) => {
+    Object.assign(layout, { above, tall });
+    Object.assign(scrolls(), { overflowY: 'visible', scrollTop: 0 });
+    to.overflowY = 'auto';
+    heard.get('resize')?.({});
+  };
+
+  turn(list, 6, 120);
+  expect(list.scrollTop).toBe(216);
+
+  // The one selected was in sight, which the shorter box has to scroll on to.
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+
+  // The box that no longer scrolls is heard to be at its top, which is not where the list is.
+  heard.get('scroll')?.({ target: sidebar });
+  turn(sidebar, 100, 300);
+  expect(sidebar.scrollTop).toBe(310);
+
+  // A window of another size in which the same box scrolls leaves it alone.
+  sidebar.scrollTop = 120;
+  heard.get('resize')?.({});
+  expect(sidebar.scrollTop).toBe(120);
 });
 
 test('a press on a row selects its entry, and one on the eye in it only hides the entry', () => {
