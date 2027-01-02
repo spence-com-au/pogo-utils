@@ -2708,6 +2708,19 @@ body[data-page='search'] {
     background: #d9434e;
   }
 
+  /* A contrast theme takes off the two fills, which are all that draws a bar. */
+
+  @media (forced-colors: active) {
+    .mon-detail .track {
+      border: 1px solid;
+    }
+
+    .mon-detail .fill,
+    .mon-detail .track.full .fill {
+      background: CanvasText;
+    }
+  }
+
   .mon-detail .value {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

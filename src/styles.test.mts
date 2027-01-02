@@ -1720,6 +1720,15 @@ test('Battle says how much is left in a contrast theme', () => {
   expect(forced.get('.hp border')).toBe('1px solid');
 });
 
+test("the bars in a Pokémon's details on Search say how full each is in a contrast theme", () => {
+  const forced = forcedIn('search');
+
+  // The outline is what the part filled is out of, as on Battle. A full bar has a colour of its own to take off.
+  expect(forced.get('.mon-detail .track border')).toBe('1px solid');
+  expect(forced.get('.mon-detail .fill background')).toBe('CanvasText');
+  expect(forced.get('.mon-detail .track.full .fill background')).toBe('CanvasText');
+});
+
 test('Tracks marks today and a new event, and Search a lucky Pokémon, in a contrast theme', () => {
   const events = forcedIn('events');
 
