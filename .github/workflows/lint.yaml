@@ -49,5 +49,13 @@ jobs:
       # `lint:types` is `pnpm build`, which publishes the demo phone's screens and the backgrounds' pictures and stills
       # out of LFS, as `pages.yaml` does.
       - if: "matrix.check == 'types'"
-        run: 'git lfs pull --include="$(node scripts/published.mts)"'
+        id: 'published'
+        run: |
+          paths="$(node scripts/published.mts)"
+          echo "paths=${paths}" >> "${GITHUB_OUTPUT}"
+      - if: "matrix.check == 'types'"
+        uses: './.github/actions/lfs'
+        with:
+          name: 'published'
+          include: '${{ steps.published.outputs.paths }}'
       - run: 'pnpm lint:${{ matrix.check }}'

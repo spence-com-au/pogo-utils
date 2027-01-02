@@ -37,7 +37,10 @@ jobs:
 
       # The captures the tests read are in Git LFS, which the checkout leaves as pointers. The backgrounds' pictures stay
       # pointers: no test reads one, and they are 110 MB of the pull.
-      - run: 'git lfs pull --exclude="data/backgrounds"'
+      - uses: './.github/actions/lfs'
+        with:
+          name: 'captures'
+          exclude: 'data/backgrounds'
 
       # Tesseract for its model alone, which the tests hand to tesseract.js in place of a download. Restored from the
       # Actions cache, so a slow Ubuntu mirror only costs the run that misses it.

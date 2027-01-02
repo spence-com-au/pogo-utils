@@ -29,6 +29,11 @@ updates:
         update-types: ['version-update:semver-major']
 
   - package-ecosystem: 'github-actions'
-    directory: '/'
+
+    # `/` is `.github/workflows/` alone, so the actions those use from this repository are named beside it.
+    directories:
+      - '/'
+      - '/.github/actions/*'
+
     schedule:
       interval: 'weekly'
