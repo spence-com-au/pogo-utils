@@ -13,6 +13,7 @@ import {
   finisher,
   wouldFaint,
   wouldShield,
+  type ForBench,
   type Hit,
   type Shielding,
   type Side,
@@ -24,7 +25,7 @@ import type { Out } from './hud.mts';
 import type { Mode } from './menus.mts';
 import type { Meta } from './meta.mts';
 import type { Card } from './party.mts';
-import { keptFor, type Racer } from './race.mts';
+import { keptFor, type Offer } from './race.mts';
 import type { FrameKind } from './recognise.mts';
 import type { Reporter } from './reporter.mts';
 import type { Clock } from './run.mts';
@@ -106,7 +107,7 @@ function forBench(
   cap: number | null,
   estimate: Estimate | null,
   coming: Hit,
-): string | undefined {
+): ForBench | undefined {
   const { own, opponent } = battle.steady.health;
   const energyOf = (of: number) => battle.ourEnergy.estimate(of)?.energy ?? 0;
 
@@ -114,12 +115,21 @@ function forBench(
     return undefined;
   }
 
-  const bench = party.flatMap((card, of): Racer[] => {
+  const bench = party.flatMap((card, of): Offer['bench'] => {
     const moves = ownMoves(data, card);
 
     return of === slot || battle.fainted.has(of) || !card.moves?.fast || !moves
       ? []
-      : [{ side: card, fast: card.moves.fast, charged: moves, hp: battle.ourHp.get(of) ?? 1, energy: energyOf(of) }];
+      : [
+          {
+            slot: of,
+            side: card,
+            fast: card.moves.fast,
+            charged: moves,
+            hp: battle.ourHp.get(of) ?? 1,
+            energy: energyOf(of),
+          },
+        ];
   });
 
   return keptFor(data, {
@@ -689,6 +699,10 @@ export function choose(
 
   if (frameKind === 'shield' && !battle.offered?.taken) {
     battle.offered = { why: shielding.why, taken: false };
+
+    if (shielding.keptFor) {
+      battle.kept = { slots: shielding.keptFor, opponent: battle.seen.opponent, shields: battle.ourShields };
+    }
   }
 
   return {

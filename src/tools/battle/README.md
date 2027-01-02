@@ -635,7 +635,8 @@ hits 1.2× as hard and which nothing on screen gives away. A wrong guess then co
 - **Kept for the bench.** A shield the last two rules would take is kept where the Pokémon out loses to the opponent
   even with the shield spent on it, and one on the bench beats that opponent with the shield and loses to it without.
   PvPoke's `wouldShield` weighs only the Pokémon out. It is logged after the rule it overrules, as
-  `kept shield: …; kept for the bench: Venusaur beats Magmar with it and not without`.
+  `kept shield: …; kept for the bench: Venusaur beats Magmar with it and not without`. Should ours then faint to that
+  opponent, [one that beats it with the shield](#after-a-faint) goes in.
 
 Who beats whom is a _race_ ([`race.mts`](race.mts)): the two are fought one on one to a faint by the damage model, from
 the HP, energy, stages and shields each has, neither ever switching out. Each throws its charged move worth the most per
@@ -740,11 +741,19 @@ the count must be short, and every move is allowed for again.
 
 Of the Pokémon left, it prefers one whose [banked](#banking-energy) charged move would finish the opponent the moment it
 lands, judged as [finishing](#which-charged-move-to-throw) is, which comes before safety: the opponent gone, nothing of
-its lands. It's logged as `its banked Fly finishes Buzzwole`. Otherwise it prefers one that no move the opponent
-[could have](#when-to-shield) hits super effectively. With none safe from all of those, it prefers one that no move the
-banner has named hits super effectively, since a move the opponent has thrown counts for more than one it only might
-have. In a recorded GO Battle League battle, a Mega Mewtwo Y had thrown two Thunderbolt when ours fainted; Kyogre, sent
-in over Zacian for hitting harder, fainted to the third 13s later, where Zacian takes Thunderbolt neutrally.
+its lands. It's logged as `its banked Fly finishes Buzzwole`.
+
+Next comes one that a shield was [kept for](#when-to-shield), while we still hold that shield and the opponent it was
+kept against is still out: any that beats that opponent with the shield in the race that kept it, whether or not it
+needs it to, the rules below choosing between two. It's logged as `beats Zacian with the shield kept for the bench`. In
+a recorded GO Battle League battle, a shield was kept for Kyogre against a Zacian, and Mega Mewtwo Y went in over it for
+hitting harder and spent the shield, though the race had it losing to that Zacian with the shield too.
+
+Otherwise it prefers one that no move the opponent [could have](#when-to-shield) hits super effectively. With none safe
+from all of those, it prefers one that no move the banner has named hits super effectively, since a move the opponent
+has thrown counts for more than one it only might have. In a recorded GO Battle League battle, a Mega Mewtwo Y had
+thrown two Thunderbolt when ours fainted; Kyogre, sent in over Zacian for hitting harder, fainted to the third 13s
+later, where Zacian takes Thunderbolt neutrally.
 
 Among those left equal, it picks the one whose hardest move hits the opponent hardest, and between equals, the first
 card ([`strategy.mts`](strategy.mts)'s `nextOut`). Its hardest move is of its own charged moves where all of them were

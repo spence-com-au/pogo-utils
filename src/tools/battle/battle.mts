@@ -144,6 +144,9 @@ export class Battle {
   // by the prompt going untapped.
   offered: { why: string; taken: boolean } | undefined;
 
+  // Whom on the bench a shield was last kept for, by slot, against which opponent, and how many we held then.
+  kept: { slots: readonly number[]; opponent: string | null; shields: number } | undefined;
+
   // Our charged move last thrown, which a shield the opponent takes is taken against.
   thrown: string | undefined;
 
@@ -221,6 +224,15 @@ export class Battle {
   /** Whether the opponent last named has fainted, a Poké Ball of theirs gone grey since. */
   get theirNamedGone(): boolean {
     return this.leftAtName !== null && this.left.opponent !== null && this.left.opponent < this.leftAtName;
+  }
+
+  /** The slots a shield was kept for, none once it is spent or the opponent it was kept against is no longer out. */
+  get keptFor(): readonly number[] {
+    const { kept } = this;
+
+    return kept?.opponent === this.seen.opponent && kept.shields === this.ourShields && !this.theirNamedGone
+      ? kept.slots
+      : [];
   }
 
   /** The charged moves the opponent out has been seen to use, none where its name is unread. */

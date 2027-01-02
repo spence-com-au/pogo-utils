@@ -1,6 +1,7 @@
 /** The hits counted off our bar, and when the run takes a shield or keeps it. */
 
 import type { GameData } from '../../core/game-master.mts';
+import type { Image } from '../../core/png.mts';
 import { DATA } from '../../testing/game-master.mts';
 import type { Meta } from './meta.mts';
 import type { Card } from './party.mts';
@@ -12,13 +13,16 @@ import {
   CHARIZARD_HARD_HIT,
   charizardHit,
   fixture,
+  flyingIn,
   OUR_SECOND_SHIELD,
   painted,
   pasted,
   play,
   recorder,
+  type Scene,
   scripted,
   sneaking,
+  THEIR_BALLS,
   ULTRA,
   withSpecies,
 } from './node/test-run.mts';
@@ -139,31 +143,27 @@ test.each([
 /** Charizard's bar on `shield-charizard-high` from 70% to where it ends, as a box. */
 const CHARIZARD_LOWER = [92 / 360, 239 / 360, 110 / 360, 246 / 360];
 
+/** The opponent's side of the HUD on the Pixel 4 XL's frames, its name, CP, types and bar, as a box for `pasted`. */
+const THEIR_HUD = [0.52, 0.07, 1, 0.22];
+
 /**
- * The same prompt with Charizard at 70%, and the rest of the party and every move of it known: remembered by the
- * silhouettes and CPs `menu-party-full` shows, which the species stand in for. Magmar's players running Fire Punch and
- * Fire Blast, Charizard loses to it even with the shield spent, and a CP 2400 Venusaur beats the 79% left of it with
- * two shields and not with one, so the shield is kept. A CP 1500 Venusaur loses either way, and it is taken.
+ * The same prompt with Charizard at 70%, Magmar's players running Fire Punch and Fire Blast, and the rest of the party
+ * and every move of it known: remembered by the silhouettes and CPs `menu-party-full` shows, which the species stand in
+ * for. A Venusaur of `cp` is on the bench, and a CP 400 Swampert, which loses to Magmar whatever it is shielded from.
+ * The prompt, let by, goes on to `after`.
  */
-test.each([
-  [
-    2400,
-    [],
-    'own: kept shield: Fire Blast would take ~48%, with 70% left; leaves ~22%, no more than 2 × the ~20% of 10 fast ' +
-      'moves before their next charged move; kept for the bench: Venusaur beats Magmar with it and not without',
-  ],
-  [
-    1500,
-    ['prompt'],
-    'own: took shield: Fire Blast would take ~48%, with 70% left; leaves ~22%, no more than 2 × the ~20% of 10 fast ' +
-      'moves before their next charged move',
-  ],
-])('with a CP %d Venusaur on the bench, the shield is tapped in %j', async (cp, tapped, said) => {
+async function charizardAtSeventy(cp: number, after: Record<string, Scene> = {}) {
+  const prompt = painted(fixture('shield-charizard-high'), [46, 76, 91], CHARIZARD_LOWER);
+  const scenes = { ...battleAndBack(), ...charizardHit(prompt), ...after };
   const { phone, clock, taps } = scripted(
     {
-      ...battleAndBack(),
+      ...scenes,
       party: { frame: fixture('menu-party-full'), tap: { at: [0.5, 0.87], to: 'loading' } },
-      ...charizardHit(painted(fixture('shield-charizard-high'), [46, 76, 91], CHARIZARD_LOWER)),
+      prompt: {
+        frame: prompt,
+        tap: { at: [0.5, 0.82], to: 'won' },
+        lasts: { ms: 3000, to: after.back ? 'back' : 'won' },
+      },
     },
     'party',
   );
@@ -180,6 +180,11 @@ test.each([
       cp,
       moves: { fast: 'Razor Leaf', charged: ['Sludge Bomb', 'Petal Blizzard'] },
     }),
+    remembered('Gyarados', 1444, {
+      species: 'Swampert',
+      cp: 400,
+      moves: { fast: 'Mud Shot', charged: ['Hydro Cannon', 'Earthquake'] },
+    }),
   ];
   const meta: Meta = {
     cup: 'all',
@@ -191,8 +196,68 @@ test.each([
 
   await play(phone, { mode: ULTRA, count: 1, meta, memory: { known, keep: () => undefined } }, clock, report);
 
+  return { taps, events: report.events };
+}
+
+/**
+ * Charizard loses to Magmar even with the shield spent, and a CP 2400 Venusaur beats the 79% left of it with two
+ * shields and not with one, so the shield is kept. A CP 1500 Venusaur loses either way, and it is taken.
+ */
+test.each([
+  [
+    2400,
+    [],
+    'own: kept shield: Fire Blast would take ~48%, with 70% left; leaves ~22%, no more than 2 × the ~20% of 10 fast ' +
+      'moves before their next charged move; kept for the bench: Venusaur beats Magmar with it and not without',
+  ],
+  [
+    1500,
+    ['prompt'],
+    'own: took shield: Fire Blast would take ~48%, with 70% left; leaves ~22%, no more than 2 × the ~20% of 10 fast ' +
+      'moves before their next charged move',
+  ],
+])('with a CP %d Venusaur on the bench, the shield is tapped in %j', async (cp, tapped, said) => {
+  const { taps, events } = await charizardAtSeventy(cp);
+
   expect(taps.filter((scene) => scene === 'prompt')).toEqual(tapped);
-  expect(report.events.filter((line) => line.includes(' shield'))).toEqual([said]);
+  expect(events.filter((line) => line.includes(' shield'))).toEqual([said]);
+});
+
+/**
+ * The shield kept for Venusaur, and Charizard then fainting. Swampert alone is safe from Magmar's moves and hits it
+ * hardest, and goes in where the shield kept does not say otherwise: one spent since, another opponent out, Glaceon off
+ * `battle-latias`, or Magmar's own Poké Ball gone grey.
+ */
+test.each<[string, string, (fight: Image) => Image]>([
+  ['Magmar still out', 'Venusaur: beats Magmar with the shield kept for the bench', (fight) => fight],
+  [
+    'a shield spent since',
+    "Swampert: the only one safe from Magmar's moves",
+    (fight) => painted(fight, [111, 81, 118], OUR_SECOND_SHIELD),
+  ],
+  [
+    'Glaceon out instead',
+    "Swampert: the only one safe from Glaceon's moves",
+    (fight) => pasted(fight, fixture('battle-latias'), THEIR_HUD),
+  ],
+  [
+    'Magmar fainting too',
+    "Swampert: the only one safe from Magmar's moves",
+    (fight) => painted(fight, [100, 76, 78], THEIR_BALLS[0] ?? []),
+  ],
+])('with a shield kept for one of the bench and %s, sends in after a faint %s', async (_, sent, back) => {
+  const { events } = await charizardAtSeventy(2400, {
+    back: { frame: back(charizard()), lasts: { ms: 2500, to: 'fainted' } },
+    fainted: {
+      frame: fixture('switch-glaceon'),
+      tap: { at: [0.5, 0.87], to: 'next' },
+      lasts: { ms: 3000, to: 'next' },
+    },
+    next: flyingIn(),
+  });
+
+  expect(events.filter((line) => line.includes('kept for the bench: '))).toHaveLength(1);
+  expect(events.filter((line) => line.includes('sending in'))).toEqual([expect.stringContaining(`sending in ${sent}`)]);
 });
 
 /** The game master with every move at `share` of its power. */

@@ -393,9 +393,10 @@ export class Bench {
 
   /**
    * Which of ours to send in at a switch prompt, of those not `out`, by `nextOut`: a benched slot whose banked energy
-   * finishes the opponent as it lands, as a lit move of the one out would, ahead of the rest.
+   * finishes the opponent as it lands, as a lit move of the one out would, ahead of the rest, and then one a shield was
+   * `keptFor`.
    */
-  next(field: Field, out: ReadonlySet<number>): Switch | undefined {
+  next(field: Field, out: ReadonlySet<number>, keptFor?: readonly number[]): Switch | undefined {
     const { cap } = field;
     const finishing = new Map(
       cap === undefined
@@ -419,7 +420,7 @@ export class Bench {
           }),
     );
 
-    return nextOut(this.#data, field.party, out, field.facing.opponent, this.#meta, finishing, field.seen);
+    return nextOut(this.#data, field.party, out, field.facing.opponent, this.#meta, finishing, field.seen, keptFor);
   }
 
   /** `slot` sent in at a switch prompt: its banked energy spent as it lands, and no slot drawing a shield any more. */

@@ -747,6 +747,31 @@ test('after a faint, sends in the one whose banked energy finishes the opponent,
   );
 });
 
+/** Kyogre alone is safe from Salamence's moves, and Giratina is who a shield was kept for. */
+test('after a faint, sends in the one a shield was kept for, ahead of the one safe from the opponent', () => {
+  const next = (keptFor: number[], banked?: Map<number, string>) =>
+    nextOut(
+      DATA,
+      cards(['Tyranitar', 'Giratina', 'Kyogre']),
+      new Set([0]),
+      { species: 'Salamence' },
+      null,
+      banked,
+      undefined,
+      keptFor,
+    );
+
+  const safe = { slot: 2, why: "the only one safe from Salamence's moves" };
+
+  expect(next([1])).toEqual({ slot: 1, why: 'beats Salamence with the shield kept for the bench' });
+  expect(next([1, 2]), 'kept for both').toEqual(safe);
+  expect(next([0]), 'kept for the one that fainted').toEqual(safe);
+  expect(next([1], new Map([[2, 'Blizzard']])), 'another finishes it from the bench').toEqual({
+    slot: 2,
+    why: 'its banked Blizzard finishes Salamence',
+  });
+});
+
 test.each<[(string | null)[], number, number[], string | null, number | undefined, string]>([
   [['Latias', 'Kyogre'], 0, [], 'Glaceon', 1, 'Kyogre is safe from Glaceon, though nothing of its beats it'],
   [['Tyranitar', 'Giratina', 'Kyogre'], 0, [], 'Salamence', 2, 'Giratina is hit by Outrage; Kyogre is not'],

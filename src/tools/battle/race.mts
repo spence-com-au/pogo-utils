@@ -9,7 +9,16 @@
  */
 
 import type { GameData } from '../../core/game-master.mts';
-import { afterThrow, buildsOf, hit, NO_STAGES, type Battler, type Side, type Stages } from './damage.mts';
+import {
+  afterThrow,
+  buildsOf,
+  hit,
+  NO_STAGES,
+  type Battler,
+  type ForBench,
+  type Side,
+  type Stages,
+} from './damage.mts';
 import { costOf } from './energy.mts';
 import { LAYOUTS } from './recognise.mts';
 import { bestButton, thrownBy } from './strategy.mts';
@@ -152,9 +161,9 @@ function battlersOf(data: GameData, { side, fast, charged }: Racer, cap: number 
 
 /** What a shield offered is weighed on. */
 export interface Offer {
-  /** The one of ours out, whom the shield is offered for, and those on the bench known well enough to race. */
+  /** The one of ours out, whom the shield is offered for, and those on the bench known well enough to race, by slot. */
   out: Racer;
-  bench: readonly Racer[];
+  bench: readonly (Racer & { slot: number })[];
 
   /** The opponent out, with the energy it has left once it has thrown. */
   opponent: Racer;
@@ -171,10 +180,13 @@ export interface Offer {
  * even with the shield spent on it, and one of the bench beats the opponent with the shield and loses to it without.
  * Where the one out wins, the bench never meets this opponent, and whom it meets instead is mostly not seen yet.
  *
+ * Its slots are all of the bench that beat the opponent with the shield, needing it or not: it is as well spent on any
+ * of those, and wasted on one that loses all the same.
+ *
  * Won or lost on every pairing of builds the two could be, and so undefined where anything a race goes by is unknown,
  * the one out's among them, as then nothing says what the shield is worth to it.
  */
-export function keptFor(data: GameData, { out, bench, opponent, shields, cap }: Offer): string | undefined {
+export function keptFor(data: GameData, { out, bench, opponent, shields, cap }: Offer): ForBench | undefined {
   const beats = (racer: Racer, ours: number) => {
     const won = battlersOf(data, racer, cap).flatMap((battler) =>
       battlersOf(data, opponent, cap).map((theirs) => {
@@ -192,9 +204,13 @@ export function keptFor(data: GameData, { out, bench, opponent, shields, cap }: 
     return undefined;
   }
 
-  const needing = bench.find(
-    (racer) => beats(racer, shields.ours) === true && beats(racer, shields.ours - 1) === false,
-  );
+  const winning = bench.filter((racer) => beats(racer, shields.ours) === true);
+  const needing = winning.find((racer) => beats(racer, shields.ours - 1) === false);
 
-  return needing && `${needing.side.species} beats ${opponent.side.species} with it and not without`;
+  return (
+    needing && {
+      slots: winning.map(({ slot }) => slot),
+      why: `${needing.side.species} beats ${opponent.side.species} with it and not without`,
+    }
+  );
 }

@@ -331,7 +331,7 @@ function answerSwitch(battle: Battle, field: Field, frame: Image): void {
   battle.promptedAt = battle.left.own ?? battle.promptedAt;
   const gone = battle.caught?.slot ?? field.slot;
   const out = new Set([...battle.fainted, ...(gone === undefined ? [] : [gone])]);
-  const chosen = battle.bench.next(field, out);
+  const chosen = battle.bench.next(field, out, battle.keptFor);
   const next = chosen?.slot;
   const measured =
     next === undefined ? undefined : SWITCH_CARDS[[...field.party.keys()].filter((i) => !out.has(i)).indexOf(next)];
