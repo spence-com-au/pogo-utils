@@ -33,7 +33,7 @@
  */
 
 import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
-import { expanded, FILTER, unknown } from './references.js';
+import { expanded, FILTER, isNothing, references, unknown } from './references.js';
 import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
 import { type AtomLeaf, group, isGroup, leafText, whole, type Leaf, type Lookup, type Node } from './tree.js';
@@ -160,10 +160,11 @@ export interface Written {
   mishandled: readonly Mishandled[];
 
   /**
-   * The atoms this query carries that the game has no term for, each written once without its negation. Non-empty
-   * means the composed string is not sendable to Pokémon GO's search box — the page still shows the clauses so the
-   * reader can see what their arrangement means, but the Copy affordance is for the page to disable. Save stays
-   * enabled: a local-only search is still worth keeping and reloading.
+   * The atoms this query carries that the game has no term for, each written once without its negation, and
+   * `!filter(Name)` for a filter that searches for nothing. Non-empty means the composed string is not sendable to
+   * Pokémon GO's search box — the page still shows the clauses so the reader can see what their arrangement means, but
+   * the Copy affordance is for the page to disable. Save stays enabled: a local-only search is still worth keeping and
+   * reloading.
    */
   localOnly: readonly string[];
 
@@ -903,11 +904,16 @@ export function clausesOf(node: Node, filters: Lookup): Written {
    *
    * A `filter(…)` is written as what the filter holds. So the atoms counted are the ones it holds as well, and a
    * reference to a filter this browser does not hold is named in `unknown`, which turns Copy off as `localOnly` does.
+   *
+   * A filter that searches for nothing is one of those atoms where it is ruled out, `NOTHING`, which the reader never
+   * typed, so the `filter(…)` that brought it in is what `localOnly` names.
    */
   const resolved = expanded(node, filters);
   const atoms = atomsIn(resolved).filter((leaf) => leaf.name !== FILTER);
   const local = atoms.filter((leaf) => nativeOf(leaf) === null);
-  const localOnly = [...new Set(local.map((leaf) => written({ ...leaf, negated: false })))];
+  const ruledOut = references(node).filter((pill) => atomsIn(expanded(pill, filters)).some(isNothing));
+  const named = (leaf: AtomLeaf) => (isNothing(leaf) && ruledOut.length > 0 ? ruledOut : [{ ...leaf, negated: false }]);
+  const localOnly = [...new Set(local.flatMap(named).map(written))];
   const missing = unknown(resolved);
 
   // The game's clauses come from the tree with its terms written in, so a term that now repeats one beside it is

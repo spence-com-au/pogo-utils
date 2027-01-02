@@ -358,8 +358,9 @@ dozens, as Legacy moves does. Where one of yours shares its name, the pill would
 put in instead. All Pokémon goes in as `filter(All Pokémon)` too, though it searches for nothing. The **▾** on a
 `filter(…)` pill opens it up into the search it names, to change, and the **▴** it then has collapses it again. A filter
 that searches for nothing has no pills to put in its place, so it stays in the search and its tint says that it is
-empty. The card of the filter whose search the box holds is outlined, and a screen reader calls it current, until the
-search changes.
+empty. Ruled out, as `!filter(All Pokémon)`, it finds no Pokémon, which the game has no search for, so Copy is off. The
+card of the filter whose search the box holds is outlined, and a screen reader calls it current, until the search
+changes.
 
 The pills are drawn as the search was arranged: pills in groups, each asking for all of its parts or any of them, a
 group inside another drawn inside it. So a typed query, a link or a built-in filter with brackets in it keeps them, and
