@@ -34,7 +34,14 @@ jobs:
           - 'types'
           - 'xml'
     steps:
-      - uses: 'actions/checkout@v7.0.1'
+      - if: "matrix.check != 'types'"
+        uses: 'actions/checkout@v7.0.1'
+
+      # `lint:types` is `pnpm build`, which publishes the demo phone's screens and the backgrounds' pictures and stills
+      # out of Git LFS, as `pages.yaml` does.
+      - if: "matrix.check == 'types'"
+        uses: 'nschloe/action-cached-lfs-checkout@v1.2.5'
+
       - uses: 'pnpm/setup@v3.2.0'
         with:
           cache: true
@@ -46,8 +53,4 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      # `lint:types` is `pnpm build`, which publishes the demo phone's screens and the backgrounds' pictures and stills
-      # out of LFS, as `pages.yaml` does.
-      - if: "matrix.check == 'types'"
-        run: 'git lfs pull --include="$(node scripts/published.mts)"'
       - run: 'pnpm lint:${{ matrix.check }}'
