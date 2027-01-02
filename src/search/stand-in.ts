@@ -228,6 +228,19 @@ interface Verdicts {
 }
 
 /**
+ * What each pill, never ruled out, has answered so far of the Pokémon among some rows, by its text, and how many
+ * answers that is in all. Kept between searches by the same judge among the same rows, each of which would ask most of
+ * it again.
+ */
+export interface Asked {
+  pills: Map<string, Verdicts>;
+  answered: number;
+}
+
+/** `Asked` before anything is. */
+export const nothingAsked = (): Asked => ({ pills: new Map(), answered: 0 });
+
+/**
  * The search the game reads as finding exactly `wanted` among `rows`, or null where there is nothing to stand in for —
  * no Pokémon, or all of them — or where none is found among the terms, tags and spans tried.
  */
@@ -291,13 +304,15 @@ export const standInBySlices = (
 /**
  * `standIn`, a step at a time: each step hands back how far it has got, from 0 to 1, and the last the search. Most of
  * the time goes on judging terms, which the share counts against judging every term of every Pokémon; most searches
- * are found well short of that, and the share jumps on to the end.
+ * are found well short of that, and the share jumps on to the end. What an earlier search has `asked` is not judged
+ * again, and the share starts from there.
  */
 export function* standInSteps(
   rows: readonly Row[],
   wanted: readonly Row[],
   judge: Judge,
   search?: Node,
+  asked = nothingAsked(),
 ): Generator<number, StandIn | null, undefined> {
   const chosen = new Set(wanted);
   const inside = rows.map((row) => chosen.has(row));
@@ -309,16 +324,12 @@ export function* standInSteps(
 
   const cache = new Map<string, Literal | null>();
 
-  // What each pill never ruled out has answered so far, by its text, and how many answers that is in all.
-  const asked = new Map<string, Verdicts>();
-  let answered = 0;
-
   const verdictsOf = (leaf: Leaf, text: string): Verdicts => {
-    let verdicts = asked.get(text);
+    let verdicts = asked.pills.get(text);
 
     if (verdicts === undefined) {
       verdicts = { leaf, answers: new Uint8Array(rows.length) };
-      asked.set(text, verdicts);
+      asked.pills.set(text, verdicts);
     }
 
     return verdicts;
@@ -329,7 +340,7 @@ export function* standInSteps(
       const verdict = judge(leaf, rows[at] as Row);
 
       answers[at] = verdict === 'yes' ? YES : verdict === 'no' ? NO : UNSURE;
-      answered++;
+      asked.answered++;
     }
 
     return answers[at] as number;
@@ -438,7 +449,7 @@ export function* standInSteps(
   const everything = (pills.length / 2) * rows.length;
   let shown = 0;
 
-  const share = (done = answered / everything) => {
+  const share = (done = asked.answered / everything) => {
     shown = Math.max(shown, Math.min(done, 1));
 
     return shown;
