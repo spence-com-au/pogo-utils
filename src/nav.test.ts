@@ -81,7 +81,7 @@ test.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('a press with `%s` held 
   expect(pressedAt(tabOf('integrations'), 'integrations', '', { [held]: true })).toBeNull();
 });
 
-test('the row scrolls to the tab the keyboard reaches, and is left alone by the press of one', () => {
+test('the row scrolls to the tab the keyboard reaches', () => {
   const nav = tabOf('organise').parentNode as Element;
 
   send(nav, { type: 'focusin' });
