@@ -365,7 +365,7 @@ const keyOf = ({ own, opponent }: Matchup) =>
   [own, opponent].map(({ species, cp, types }) => `${species}|${cp}|${types?.join('/')}`).join('|');
 
 /** What a charged move costs, as a positive energy, or 0 for a move not known to cost any. */
-const costOf = (data: GameData, move: string) => -(data.combat[move]?.energy ?? 0);
+export const costOf = (data: GameData, move: string) => -(data.combat[move]?.energy ?? 0);
 
 /**
  * What the cheapest charged move `opponent` is allowed for costs: of any `seen`, and those `chargedOf` allows its forms

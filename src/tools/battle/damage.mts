@@ -275,13 +275,25 @@ export interface Verdict {
    * The hardest of every charged move allowed for, whatever the opponent's counted energy affords, and how much of our
    * maximum HP it would take: `hardest` again where the count rules out nothing harder.
    */
-  worst?: { name: string; share: number };
+  worst?: Hit;
 
   /**
    * The hardest move, where it is one the opponent's counted energy affords. Undefined where the energy is not counted,
    * or where the count affords nothing and so every move is allowed for.
    */
   afforded?: string;
+
+  /**
+   * The same of only the moves the opponent has been seen to throw: `hit` the hardest its counted energy affords, and
+   * `worst` the hardest of them whatever it affords. Absent where it has thrown none it could be throwing now.
+   */
+  shown?: { hit: Hit; worst: Hit };
+}
+
+/** A charged move, and how much of our maximum HP it would take. */
+export interface Hit {
+  name: string;
+  share: number;
 }
 
 /** Why `whose` side, as `our` or `their`, has no build: what of it went unread, or a CP over `cap` and so misread. */
@@ -366,7 +378,9 @@ export function wouldFaint(
   // form it hurts most. `hardest` is the hardest of the moves the count affords, or of every move allowed for where it
   // affords none; `worst` the hardest of every move allowed for, whatever the count affords, for `wouldShield`.
   let hardest = { name: '', share: 0, afforded: false };
-  let worst = { name: '', share: 0 };
+  let worst: Hit = { name: '', share: 0 };
+  let shownHit: Hit | undefined;
+  let shownWorst: Hit | undefined;
   let narrowed = false;
 
   for (const attacker of theirs) {
@@ -395,6 +409,11 @@ export function wouldFaint(
         if (share > worst.share) {
           worst = { name, share };
         }
+
+        if (seen?.has(name)) {
+          shownHit = moves.includes(entry) && share > (shownHit?.share ?? 0) ? { name, share } : shownHit;
+          shownWorst = share > (shownWorst?.share ?? 0) ? { name, share } : shownWorst;
+        }
       }
     }
   }
@@ -410,6 +429,7 @@ export function wouldFaint(
     share: hardest.share,
     worst,
     ...(hardest.afforded && { afforded: hardest.name }),
+    ...(shownHit && shownWorst && { shown: { hit: shownHit, worst: shownWorst } }),
   };
 }
 
@@ -418,6 +438,12 @@ export function wouldFaint(
  * hit would leave: at least 1/1.4 of it, as PvPoke's `wouldShield` has it.
  */
 const HARD = 1.4;
+
+/**
+ * What a shadow's hits are multiplied by, the game master's `shadowPokemonAttackBonusMultiplier`. Nothing read tells a
+ * shadow apart, so a hit is one we survive only where a shadow's would be.
+ */
+const SHADOW = 1.2;
 
 /**
  * How far a steady bar wanders from itself frame to frame: 2 points, Entei's at 98–100% and Charizard's at 76–78% in a
@@ -515,6 +541,17 @@ export interface Cycle {
  *   Power-Up Punch's +1 attack or an Acid Spray's −2 to our defense raises the cycle. Here the step is as measured
  *   before the throw: the move coming is not named until the banner after the prompt, and the hardest it could be says
  *   nothing of whether it moves a stage.
+ *
+ * Two things more are weighed, neither of them PvPoke's, where no charged move the opponent is allowed for would faint
+ * us, by the bar's `WANDER` and were it a `SHADOW`. A guess too low then costs HP and not the Pokémon:
+ *
+ * - A move it has thrown stands in for the hardest it could be throwing, `verdict.shown`'s two hits for the verdict's
+ *   own in the last two rules above. In a GO Battle League battle of 2026-12-30, Dragonite at 81% shielded for
+ *   Lucario's Meteor Mash, ~52% of it, with Aura Sphere, ~26%, already named by the banner and thrown again.
+ * - A shield those rules would take is kept where `forBench` says why it is worth more there, given the hit it is
+ *   weighed against. The default knows of no bench, and keeps none.
+ *
+ * What neither sees is a shadow hitting a shadow of ours, which takes 1.44 times what the model has rather than 1.2.
  */
 export function wouldShield(
   data: GameData,
@@ -522,6 +559,7 @@ export function wouldShield(
   hp: number | null,
   shields: number,
   cycle: Cycle,
+  forBench: (coming: Hit) => string | undefined = () => undefined,
 ): Shielding {
   const { hardest, share, worst } = verdict;
 
@@ -536,22 +574,53 @@ export function wouldShield(
     return { shield: true, why: hardest === undefined ? verdict.why : `${verdict.why}; that would faint us` };
   }
 
-  if (worst.share * HARD >= hp) {
-    const which = worst.name === hardest ? '' : `${worst.name} would take `;
+  const coming = { name: hardest, share };
 
-    return { shield: true, why: `${verdict.why}; ${which}at least 1/${HARD} of what is left` };
+  if (shields === 0 || worst.share * SHADOW >= hp - WANDER) {
+    return worthwhile(data, verdict.why, coming, worst, hp, shields, cycle);
+  }
+
+  // Nothing it could throw would faint us, so a guess too low costs HP and not the Pokémon.
+  const { hit: likely, worst: shown } = verdict.shown ?? { hit: coming, worst };
+  const why =
+    likely.name === hardest
+      ? verdict.why
+      : `${verdict.why}; ${likely.name}, which it has thrown, ~${percent(likely.share)}`;
+  const taking = worthwhile(data, why, likely, shown, hp, shields, cycle);
+  const bench = taking.shield ? forBench(likely) : undefined;
+
+  return bench === undefined ? taking : { shield: false, why: `${taking.why}; kept for the bench: ${bench}` };
+}
+
+/**
+ * PvPoke's two rules of `wouldShield`, for a hit that would not faint us: `coming` is the move judged to be thrown,
+ * `worst` the hardest of those weighed and `reason` what is told of the hit ahead of the rule that decided.
+ */
+function worthwhile(
+  data: GameData,
+  reason: string,
+  coming: Hit,
+  worst: Hit,
+  hp: number,
+  shields: number,
+  cycle: Cycle,
+): Shielding {
+  if (worst.share * HARD >= hp) {
+    const which = worst.name === coming.name ? '' : `${worst.name} would take `;
+
+    return { shield: true, why: `${reason}; ${which}at least 1/${HARD} of what is left` };
   }
 
   const { modelled, estimate } = cycle;
   const step = cycle.step ?? modelled?.share;
-  const cost = -(data.combat[hardest]?.energy ?? 0);
+  const cost = -(data.combat[coming.name]?.energy ?? 0);
 
   if (step === undefined) {
-    return { shield: true, why: `${verdict.why}; their fast moves unmeasured` };
+    return { shield: true, why: `${reason}; their fast moves unmeasured` };
   }
 
   if (estimate === null || !(estimate.gain > 0) || !(cost > 0)) {
-    return { shield: true, why: `${verdict.why}; their energy uncounted` };
+    return { shield: true, why: `${reason}; their energy uncounted` };
   }
 
   const kept = Math.max(estimate.energy - cost, 0);
@@ -563,16 +632,19 @@ export function wouldShield(
     `${left <= cycles ? 'no more' : 'more'} than ${times} ~${percent(fast * step)} of ${fast} fast ` +
     `move${fast === 1 ? '' : 's'} before their next charged move${how}`;
 
-  // Asked of every move allowed for as well as the hit, as PvPoke asks it (line 1226), the cycle being the hit's either
+  // Asked of every move weighed as well as the hit, as PvPoke asks it (line 1226), the cycle being the hit's either
   // way: a harder move the count does not yet afford may be the next.
-  if (hp - share > cycles && hp - worst.share <= cycles) {
+  if (hp - coming.share > cycles && hp - worst.share <= cycles) {
     return {
       shield: true,
-      why: `${verdict.why}; ${worst.name} would leave ~${percent(hp - worst.share)}, ${than(hp - worst.share)}`,
+      why: `${reason}; ${worst.name} would leave ~${percent(hp - worst.share)}, ${than(hp - worst.share)}`,
     };
   }
 
-  return { shield: hp - share <= cycles, why: `${verdict.why}; leaves ~${percent(hp - share)}, ${than(hp - share)}` };
+  return {
+    shield: hp - coming.share <= cycles,
+    why: `${reason}; leaves ~${percent(hp - coming.share)}, ${than(hp - coming.share)}`,
+  };
 }
 
 /**
