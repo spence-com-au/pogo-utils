@@ -8,6 +8,7 @@
  */
 
 import { fold, formNameOf } from './names.ts';
+import { withAdjective } from './regions.ts';
 
 /** The constants of Spinda's patterns, which the game master counts from `00` and `pokedex.ts` from `PATTERN_1`. */
 const PATTERNS = Object.fromEntries(
@@ -45,10 +46,10 @@ export function formConstant(species: string, form: string): string {
 
 /**
  * The title of the form the game master calls `form`: the Pokédex's name for it without the `Form`, `Forme` or `Style`,
- * which a name in brackets does without, as `Deoxys (Attack)` does.
+ * which a name in brackets does without, as `Deoxys (Attack)` does. A regional form's starts with the adjective.
  */
 export const formTitle = (species: string, form: string): string =>
-  formNameOf(formConstant(species, form)).replace(/ (?:Forme?|Style)$/, '');
+  withAdjective(formNameOf(formConstant(species, form))).replace(/ (?:Forme?|Style)$/, '');
 
 /**
  * A form title in words, to be typed or read out, which are the game master's for Unown's `!` and `?`: an atom cannot

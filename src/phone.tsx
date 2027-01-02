@@ -37,7 +37,7 @@ import type { About } from './core/adb.mts';
 import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone as Held } from './core/browser/webusb.js';
 import { useEachMinute } from './each-minute.js';
-import { said } from './errors.js';
+import { said, sentence } from './errors.js';
 import { relative, relativeDay } from './event-schedule.js';
 import { canKeep } from './export-file.js';
 import { greyed, keepFocus } from './focus.js';
@@ -129,7 +129,7 @@ export const panelChunk = <T,>(load: () => Promise<T>, carry?: () => Promise<boo
   });
 
 /** What went wrong, with the reason given, as by the phone, or what to do where a file did not load. */
-export const failure = (what: string, e: unknown) => `${what}${e instanceof Unloaded ? '.' : ':'} ${said(e)}`;
+export const failure = (what: string, e: unknown) => sentence(`${what}${e instanceof Unloaded ? '.' : ':'} ${said(e)}`);
 
 /** Answers once a phone is held, true, or once `ms` has gone by without one, false. */
 function heldWithin(ms: number): Promise<boolean> {
@@ -266,8 +266,11 @@ export function Yours({
           )}
         </span>
 
-        {/* Not of one the browser could not save, which goes as the page closes. */}
-        {!unkept && (
+        {/*
+         * Not of one the browser could not save, which goes as the page closes, nor under the demo's Pokémon, which the
+         * reader opened no file for and no backup has.
+         */}
+        {!unkept && !inventory.madeUp && (
           <>
             <br />
             The file stays in this browser unless you back it up.
@@ -794,7 +797,7 @@ export function Phone() {
 
       // A battle whose tab was closed mid-run left the phone kept awake, which is put back now that it is here again.
       await putBack(picked).catch((e: unknown) =>
-        tell(`Could not restore the stay-awake setting a battle changed: ${said(e)}`),
+        tell(failure('Could not restore the stay-awake setting a battle changed', e)),
       );
     } catch (e) {
       tell(failure('Could not connect', e), { unheld: true });
@@ -845,7 +848,7 @@ export function Phone() {
         tell('Could not move the phone to this tab. Press Connect to pick it.', { unheld: true });
       }
     } catch (e) {
-      tell(`Could not move the phone to this tab: ${said(e)}`);
+      tell(failure('Could not move the phone to this tab', e));
     } finally {
       autoHold.asked = false;
       setConnecting(false);

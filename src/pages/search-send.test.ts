@@ -557,7 +557,7 @@ describe('a send as it goes', () => {
 
     await next();
     expect(progress(panel)).toMatchObject({
-      said: 'Sending stopped: the game did not save it',
+      said: 'Sending stopped: the game did not save it.',
       rows: { Apex: 'Failed', Nundo: 'Not sent' },
     });
   });

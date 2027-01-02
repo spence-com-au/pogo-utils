@@ -50,7 +50,7 @@ test.each([
   ['an export cut short', EXPORT.slice(0, 40), 'it is damaged or cut short.', 'JSON'],
   ['other JSON', '{"a":1}', 'it is not a PGSStats.json this site knows.', '$.pokemons: expected array'],
 ])('%s is told in plain words, and the console what broke', async (_, text, reason, why) => {
-  expect(await textRows(text)).toStrictEqual({ reason: `could not read the export: ${reason}`, corrupt: true });
+  expect(await textRows(text)).toStrictEqual({ reason: `Could not read the export: ${reason}`, corrupt: true });
   expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(why));
 });
 

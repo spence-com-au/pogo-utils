@@ -61,12 +61,15 @@ test('an entry opens on a form that can be caught, not on one taken only in batt
   const forms = formsOf(entry(774), DATA, {});
 
   expect(forms.map(({ label, battleOnly, main }) => ({ label, battleOnly, main }))).toEqual([
-    { label: 'Meteor Form', battleOnly: true, main: false },
     { label: 'Core Form', battleOnly: false, main: true },
+    { label: 'Meteor Form', battleOnly: true, main: false },
   ]);
 
   // The core comes in seven colours, which the game master has no one form for.
   expect(file(formOf(774).picture(false, null))).toBe('pm774.fBLUE.icon.png');
+
+  // It is the same form before the game master lands, which is what says that the other is for battle alone.
+  expect(formsOf(entry(774), null, {}).find(({ main }) => main)?.label).toBe('Core Form');
 });
 
 test('a species declared as forms opens on one of its own, ahead of a regional variant', () => {

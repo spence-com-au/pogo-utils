@@ -253,10 +253,10 @@ for text and done every few seconds.
    throw, a shield prompt or its countdown, the banner is looked for for 8s, beside the battle too.
 4. **Update the opponent's energy count** from our bar ([below](#the-opponents-energy)), and what our hits take off its.
 5. **Decide:** whether a shield would be taken, which button to throw if any, which card to send in after a faint, and
-   whether to switch when the opponent does. That is [`throws.mts`](throws.mts), by `strategy.mts`, `damage.mts` and
-   `energy.mts`, but for our switches: [`bench.mts`](bench.mts) decides those, and keeps the energy each leaves banked
-   on the bench and our switch timer, which is never read off the screen but kept from whether each switch tapped went
-   through.
+   whether to switch when the opponent does. That is [`throws.mts`](throws.mts), by `strategy.mts`, `damage.mts`,
+   `race.mts` and `energy.mts`, but for our switches: [`bench.mts`](bench.mts) decides those, and keeps the energy each
+   leaves banked on the bench and our switch timer, which is never read off the screen but kept from whether each switch
+   tapped went through.
 6. **Act:** hand the frame kind and the decisions to `Player`, then perform its swipe, tap or wait. A charged move
    tapped is logged as thrown, `threw Fly`, and its stat changes counted only once it plays. In the user's GO Battle
    League recordings, an opponent throwing on the same turn could drop our tap, its button lighting again with the
@@ -623,6 +623,30 @@ simulates, and with these differences:
 - Its other rules are left out, since each turns on the move thrown or a form, neither of which the prompt or the HUD
   tells apart: shielding the first of a run of attack-lowering moves such as Superpower where it takes over 55% of what
   is left, and its exceptions for Aegislash, Minior and Cramorant.
+
+Two rules of the bot's own then save shields PvPoke's would spend. Both apply only where our Pokémon would live through
+every charged move the opponent could have, whatever its energy affords: even the hardest, and even from a shadow, which
+hits 1.2× as hard and which nothing on screen gives away. A wrong guess then costs HP and not the Pokémon.
+
+- **A move it has thrown counts first.** Once the banner has named a move the opponent has thrown, the last two rules
+  above weigh that move and not a harder one it has not shown. PvPoke never has to guess, as it knows the move coming.
+  It is logged as `Meteor Mash would take ~52%, with 81% left; Aura Sphere, which it has thrown, ~26%; leaves ~55%, …`.
+- **Kept for the bench.** A shield the last two rules would take is kept where the Pokémon out loses to the opponent
+  even with the shield spent on it, and one on the bench beats that opponent with the shield and loses to it without.
+  PvPoke's `wouldShield` weighs only the Pokémon out. It is logged after the rule it overrules, as
+  `kept shield: …; kept for the bench: Venusaur beats Magmar with it and not without`.
+
+Who beats whom is a _race_ ([`race.mts`](race.mts)): the two are fought one on one to a faint by the damage model, from
+the HP, energy, stages and shields each has, neither ever switching out. Each throws its charged move worth the most per
+energy as soon as it can, or a cheaper bait while the other has a shield, and shields all it can. The opponent is taken
+to hold the moves it has thrown and then those its players run most. Nothing is kept for the bench where anything a race
+goes by is unknown, such as a card whose moves were not read, or in Training a move the opponent has not shown, or while
+a switch is under way. Two things it does not see: the opponent's other Pokémon, and a shadow hitting a shadow of ours,
+which takes 1.44× what the model has and may faint a Pokémon whose shield was kept.
+
+Replayed over the 271 shield prompts of 138 recorded Master League battles, 85 of them GO Battle League, the first rule
+keeps 14 shields that would have been spent and the second 4. By the damage model ours survives the move thrown at every
+one of them. In 13 of the 17 battles they fell in, a move later fainted one of ours with no shield left.
 
 What goes into "the hardest move the opponent could be throwing":
 

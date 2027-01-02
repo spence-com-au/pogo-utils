@@ -391,6 +391,28 @@ test('every perfect one of the meta is a favourite, and only the best of any oth
   });
 });
 
+test('a perfect Shadow, Dynamax or Gigantamax one is a spare only beside a better one of the same', () => {
+  const perfect = (level: number, display: Partial<Display> = {}): Held => ({
+    ...PERFECT,
+    cpMultiplier: level,
+    display,
+  });
+  const spares = (...held: Held[]) => read(planOf(exportOf(held)))['sparePerfect'];
+  const kinds = [{ alignment: 1 }, { breadModeEnum: 1 }, { breadModeEnum: 2 }, { alignment: 1, breadModeEnum: 2 }];
+
+  for (const kind of kinds) {
+    expect(spares(perfect(LEVEL_50), perfect(LEVEL_20, kind)), 'beside an ordinary one').toBeUndefined();
+    expect(spares(perfect(LEVEL_20), perfect(LEVEL_50, kind)), 'above an ordinary one').toBeUndefined();
+    expect(spares(perfect(LEVEL_50, kind), perfect(LEVEL_20, kind)), 'beside its own').toBe('b');
+  }
+
+  expect(spares(...kinds.map((kind, at) => perfect(LEVEL_50 - at / 10, kind)))).toBeUndefined();
+
+  // A purified one is no Shadow, and stands beside an ordinary one as it does in a trade.
+  expect(spares(perfect(LEVEL_50), perfect(LEVEL_20, { alignment: 2 }))).toBe('b');
+  expect(spares(perfect(LEVEL_50, { alignment: 2 }), perfect(LEVEL_20, { alignment: 1 }))).toBeUndefined();
+});
+
 test('a blank tag turns its rule off, and one the reader renames is no longer the strategy’s', () => {
   const held = [shiny({ ...PERFECT, tags: ['Hundo'] })];
 

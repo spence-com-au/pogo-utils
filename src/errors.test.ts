@@ -6,7 +6,7 @@
 
 import { expect, test } from 'vitest';
 
-import { messageOf, said, storageRefusal } from './errors.js';
+import { messageOf, said, sentence, storageRefusal } from './errors.js';
 
 test('a caught value says what it is, whether or not it was ever an Error', () => {
   // The ordinary case, and the only one that reaching straight for `.message` would have got right.
@@ -23,6 +23,14 @@ test('a caught value says what it is, whether or not it was ever an Error', () =
   // The check is `instanceof` rather than a `message` field, so something shaped like an error is not taken for one.
   // Worth pinning because the looser check reads as more generous and is how a plain object's message gets trusted.
   expect(said({ message: 'not an Error' })).toBe('[object Object]');
+});
+
+test('a full stop is added only where nothing ends the sentence', () => {
+  expect(sentence('Could not connect: the phone is in use')).toBe('Could not connect: the phone is in use.');
+
+  for (const ended of ['The device was disconnected.', 'the phone did not answer: is it still plugged in?', 'Stop!']) {
+    expect(sentence(ended)).toBe(ended);
+  }
 });
 
 test('full and blocked storage are told from any other failure, and in plain words', () => {

@@ -56,7 +56,7 @@ export interface Plan {
   /** The reserved Pokémon with no nickname, to be given the name of the trainer each is for. */
   name: readonly Row[];
 
-  /** The perfect Pokémon outside the meta that are not the best of their form, for the reader to decide on. */
+  /** The spare hundos, for the reader to decide on. */
   sparePerfect: readonly Row[];
 
   /** The rare Pokémon that could be traded, but that nothing gives a trade value. */
@@ -143,6 +143,12 @@ function formKey(row: Row): string {
 
 const costumeKey = (row: Row) => keyOf(formKey(row), ...wornTitles(row));
 const backgroundKey = (row: Row) => keyOf(formKey(row), row.raw.locationCard);
+
+/**
+ * What the best perfect Pokémon is the best of: a form, with its Shadow, Dynamax and Gigantamax ones each apart, as
+ * powering up an ordinary one makes it none of those. A costume or a background has a rule of its own to keep one by.
+ */
+const perfectKey = (row: Row) => keyOf(formKey(row), row.shadow, row.max);
 
 /** What a trader tells a Pokémon by, so that one can be traded in place of another. */
 const tradeVariantKey = (row: Row) => keyOf(costumeKey(row), row.raw.locationCard, row.shiny, row.max);
@@ -250,7 +256,7 @@ export function defaultStrategy({ rows, tags, settings, now, tradeValue, isMeta 
   const standing = (row: Row) => (isFavouriteAnyway(row) ? 1 : row.favourite && !losesTag(row) ? 2 : 0);
 
   const perfect = known.filter(FITS.perfect);
-  const bestPerfect = new Set(bestOf(perfect, formKey, standing));
+  const bestPerfect = new Set(bestOf(perfect, perfectKey, standing));
   const sparePerfect = new Set(perfect.filter((row) => !bestPerfect.has(row) && !isMeta(row)));
 
   const favourited = (row: Row) =>

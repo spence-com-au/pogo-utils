@@ -182,8 +182,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
   `safari_city_2026_munich_title`, from the export's `originEvents`. Its **event title** is how Search offers it, such
   as `Safari City 2026 Munich`, made from the key's own letters so `event(…)` still finds it.
 - **Form title:** The name Search shows for a form, such as `Hero of Many Battles` on Zacian, in place of the game
-  master's own, `Hero`. It is the Pokédex page's name for the form, less a `Form`, `Forme` or `Style` at the end.
-  `form(…)` finds a form by either, and by its whole name on that page, such as `Plant Cloak` for Burmy's `Plant`.
+  master's own, `Hero`. It is the Pokédex page's name for the form, less a `Form`, `Forme` or `Style` at the end, and a
+  regional form's starts with the adjective, as `Alolan` does. `form(…)` finds a form by either, and by its whole name
+  on that page, such as `Plant Cloak` for Burmy's `Plant`.
 - **Held shell:** One `adb shell` kept open for many commands.
 - **Kept folder:** On Android, the folder the reader picked that PGSharp writes the export to, kept as a folder handle.
   The export in it is found by name and read again whenever it changes, since PGSharp writes each one as a new file.
@@ -211,7 +212,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Remote Trade tag:** The tag the game makes itself for what the reader offers in a Remote Trade. The export marks it
   apart from the reader's own tags.
 - **Reserved:** Promised to a trainer, whose name is its nickname. The reader puts the tag on by hand.
-- **Spare hundo:** A perfect Pokémon outside the meta that is not the best of its form.
+- **Spare hundo:** A perfect Pokémon outside the meta that is not the best of its form, where its Shadow, Dynamax and
+  Gigantamax ones each have a best of their own.
 - **Step:** One thing on the Organise page to do in the game and tick off: a plan group, or the tags to create.
 - **Strategy:** The rules a plan is worked out by, with the reader's settings for them. **Default** is the only one. It
   owns the tags its settings name, putting them on and taking them off, and touches no other.
@@ -248,6 +250,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   _meta-relevant_.
 - **Overlay:** PGSharp's star, toolbar and timer drawn over the game, which readers must ignore.
 - **Party card:** One of the three Pokémon on the party screen.
+- **Race:** One of ours and the opponent out, fought one on one to a faint by the damage model, to see whether a shield
+  changes who wins.
 - **Remembered party:** What a run read of each card of the GBL party it was given by name, kept for the next run on the
   same phone. To **recheck** it is to read every card again all the same.
 - **Run:** One invocation of the battle bot, playing battle after battle until stopped.

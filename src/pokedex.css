@@ -154,6 +154,19 @@ body[data-page='pokedex'] {
     color: var(--go-ink);
   }
 
+  /* The focus ring of everything the page draws. What needs another colour or more room has a rule of its own below. */
+  :where(.dexroot) :focus-visible {
+    outline: 3px solid var(--go-deep);
+    outline-offset: 2px;
+  }
+
+  /* Up against a count and a link, which have another count or a word a few pixels away. */
+  .stats button:focus-visible,
+  .pgsharp a:focus-visible,
+  footer a:focus-visible {
+    outline-offset: 0;
+  }
+
   /**
    * The card heading the grid: the region's name and its count on the top line, and under it the counts for every mode
    * but the plain one — the four hunt modes, the open one among them. The page header's own box, widened to the grid's.
@@ -753,6 +766,11 @@ body[data-page='pokedex'] {
     background: rgb(10 40 50 / 40%);
   }
 
+  /* The keyboard stops on a sheet that scrolls too. Its ring is inside it, since the dimmed page is too dark for it. */
+  .sheet:focus-visible {
+    outline-offset: -3px;
+  }
+
   .controls {
     display: flex;
     flex-direction: column;
@@ -950,11 +968,6 @@ body[data-page='pokedex'] {
     user-select: none;
   }
 
-  .chip:focus-visible {
-    outline: 3px solid var(--go-deep);
-    outline-offset: 2px;
-  }
-
   .chip[aria-pressed='true'] {
     background: var(--go);
     color: var(--on-go);
@@ -1069,11 +1082,6 @@ body[data-page='pokedex'] {
     border-color: var(--go);
   }
 
-  .regioncard:focus-visible {
-    outline: 3px solid var(--go-deep);
-    outline-offset: 2px;
-  }
-
   .regioncard .words {
     position: relative;
     z-index: 1;
@@ -1162,7 +1170,8 @@ body[data-page='pokedex'] {
    * Here the name has 3:1 on `--sky-name`, being large, and everything smaller has 4.5:1 from `--sky-row` down.
    *
    * `--on-sky` is what is written on it, `--case` the glass of a tile and `--on-case` its label, `--shade` the shape of
-   * one not registered, and `--box` the glass the counts are on.
+   * one not registered, and `--box` the glass the counts are on. `--ring` is the focus ring drawn over it on a phone,
+   * which passes both the pale top and the deep foot, so it is black or white to have 3:1 on all of it.
    */
 
   .detail {
@@ -1173,6 +1182,7 @@ body[data-page='pokedex'] {
     --sky-foot: #35719b;
     --on-sky: #fff;
     --on-top: #114b50;
+    --ring: #000;
     --case: rgb(255 255 255 / 42%);
     --on-case: #0b3a40;
     --shade: #3c7d9b;
@@ -1197,6 +1207,7 @@ body[data-page='pokedex'] {
       --sky-tabs: #12435a;
       --sky-foot: #0f3a4d;
       --on-top: #d6f3f5;
+      --ring: #fff;
       --case: rgb(255 255 255 / 12%);
       --on-case: #e3f5f8;
       --shade: #5e93a8;
@@ -1243,6 +1254,15 @@ body[data-page='pokedex'] {
   .detail::backdrop {
     background: rgb(20 50 48 / 55%);
     backdrop-filter: blur(2px);
+  }
+
+  /**
+   * Outside it, on the dimmed page, since the top of its sky is too pale for it. White rather than `--on-sky`, which
+   * goes by the tile picked and not by the page: a shiny one's is brown, which is too dark for the blue Pokédex.
+   */
+  .detail:focus-visible {
+    outline-color: #fff;
+    outline-offset: 0;
   }
 
   .detail .body {
@@ -2255,6 +2275,18 @@ body[data-page='pokedex'] {
     .detail[open] {
       display: flex;
       flex-direction: column;
+    }
+
+    /**
+     * The ring outside it is off the screen here, and an outline inside it would be under the entry, which is
+     * positioned. So it has a box of its own, drawn over the entry.
+     */
+    .detail:focus-visible::after {
+      position: fixed;
+      inset: 0;
+      border: 3px solid var(--ring);
+      content: '';
+      pointer-events: none;
     }
 
     .detail .body {

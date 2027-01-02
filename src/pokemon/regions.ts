@@ -42,17 +42,18 @@ export function regionOf(form: string | null): string | null {
 }
 
 /**
- * The names a form is found by: its own, but for a regional form, which has one with its region's noun and one with its
- * adjective. The game master names a form by either, as `Alola` and `Galarian`, where a card always says the adjective.
+ * A form's name with the adjective of its region in place of the noun, as `Alolan` and `Paldean Aqua`. The game master
+ * names a form by either, as `Alola` and `Galarian`.
  */
+export function withAdjective(form: string): string {
+  const region = regionOf(form);
+
+  return region === null ? form : form.replace(/^\S+/, VARIANT_REGIONS[region] ?? region);
+}
+
+/** The names a form is found by: its own, but for a regional form, found by its region's noun and by its adjective. */
 export function spellingsOf(form: string): string[] {
   const region = regionOf(form);
 
-  if (region === null) {
-    return [form];
-  }
-
-  const [, ...rest] = form.split(' ');
-
-  return [region, VARIANT_REGIONS[region]].map((word) => [word, ...rest].join(' '));
+  return region === null ? [form] : [form.replace(/^\S+/, region), withAdjective(form)];
 }

@@ -54,6 +54,9 @@ const SAME_PLACE = 20;
 /** How far a route's line has to reach on the screen to stand for the route without its mark, in pixels. */
 const SEEN = 16;
 
+/** How far from a route's line a tap still presses it, in pixels, as a fingertip covers more than the line. */
+const NEAR = 12;
+
 /**
  * A dot whose name shows while the pointer is over it, for the caller to put on the map.
  *
@@ -165,6 +168,31 @@ export function waypointEntry(place: Waypoint, id: string, { press, sayCopied }:
   marker.on('click', ({ latlng }) => press(entry, 'waypoints', marker, latlng));
 
   return entry;
+}
+
+/**
+ * Has a tap on the map just beside a route's line press the line, or the nearest of several, at the spot on it nearest
+ * the tap. The map hears only a tap that lands on no entry, so this takes none from a dot. Not for a route with its
+ * mark on the map, whose line is too small to see, nor for a mouse, whose pointer changes over what it would press. A
+ * browser that does not say what pressed is taken to be a phone's.
+ */
+function pressBeside(map: L.Map, routes: readonly RouteEntry[], { layerPoint, originalEvent }: L.LeafletMouseEvent) {
+  if ((originalEvent as Partial<PointerEvent>).pointerType === 'mouse') {
+    return;
+  }
+
+  const [nearest] = routes
+    .filter(({ line, mark }) => map.hasLayer(line) && !map.hasLayer(mark))
+    .flatMap(({ line }) => {
+      // Null for a line out of view, whatever its types say.
+      const spot = line.closestLayerPoint(layerPoint) as L.Point | null;
+
+      return spot === null ? [] : [{ line, spot, away: spot.distanceTo(layerPoint) }];
+    })
+    .filter(({ away }) => away <= NEAR)
+    .sort((a, b) => a.away - b.away);
+
+  nearest?.line.fire('click', { latlng: map.layerPointToLatLng(nearest.spot) });
 }
 
 /** Keeps the layers on the map as what is selected and what is hidden have them. */
@@ -294,4 +322,18 @@ export function useLayers(
 
     // The dismissed events as text, their set being a new one at every render.
   }, [selected, loaded, hidden, showHidden, [...dismissedEvents].join()]);
+
+  useLayoutEffect(() => {
+    const map = mapRef.current;
+
+    if (map === null || loaded === null) {
+      return;
+    }
+
+    const tapped = (tap: L.LeafletMouseEvent) => pressBeside(map, loaded.routes, tap);
+
+    map.on('click', tapped);
+
+    return () => void map.off('click', tapped);
+  }, [loaded]);
 }

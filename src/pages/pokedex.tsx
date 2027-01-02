@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { gameData } from '../core/browser/fetch.js';
 import type { GameData } from '../core/game-master.mts';
 import { said } from '../errors.js';
-import { ENTRIES, HUNTS, isHunt, tileNumber, type Entry } from '../pokedex/entries.js';
+import { HUNTS, isHunt, tileNumber, type Entry } from '../pokedex/entries.js';
 import { otherTiles } from '../pokedex/entry-tiles.js';
 import { spriteOf, type Icons } from '../pokedex/icons.js';
 import {
@@ -47,7 +47,7 @@ import {
   type State,
 } from '../pokedex/state.js';
 import { describe, searchOf } from '../pgsharp/own-filters.js';
-import { ownedSpecies } from '../pokedex/owned.js';
+import { entriesFor, ownedSpecies } from '../pokedex/owned.js';
 import { useTable } from '../pokedex/tables.js';
 import { useRoomForTags } from '../pokedex/tags.js';
 import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
@@ -102,9 +102,16 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     }
   }, [wanted]);
 
+  /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
+  const { rows, madeUp, unread } = useInventory();
+  const entries = useMemo(() => entriesFor(rows), [rows]);
+
   /** What there is to register in the modes that are no hunt's, worked out only in one of them, as it takes a while. */
   const inOthers = state.mode !== 'pokemon' && !isHunt(state.mode);
-  const others = useMemo(() => (inOthers ? otherTiles(data, icons) : undefined), [inOthers, data, icons]);
+  const others = useMemo(
+    () => (inOthers ? otherTiles(data, icons, entries) : undefined),
+    [inOthers, data, icons, entries],
+  );
 
   const barRef = useRef<HTMLElement>(null);
   const modesRef = useRef<HTMLDivElement>(null);
@@ -123,9 +130,6 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   /** The species the dialog last showed, which Back has taken out of the state by the time the dialog closes. */
   const lastOpen = useRef<number | null>(null);
-
-  /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
-  const { rows, madeUp, unread } = useInventory();
 
   /** What is marked as registered, and why the press the reader has yet to move on from changed nothing, if it did. */
   const [marks, setMarks] = useState(loadMarks);
@@ -171,7 +175,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
    * link that changes the query and the open species together would otherwise place the entry in the list it is
    * replacing.
    */
-  const visible = ENTRIES.filter(
+  const visible = entries.filter(
     (entry) =>
       matches(entry, state, marks, types) || (marksBefore !== null && matches(entry, state, marksBefore, types)),
   );
@@ -183,7 +187,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   /** The dex numbers the reader owns one of that fits the mode. */
   const ownedDex = rows !== null ? ownedSpecies(rows, state.mode) : new Set<number>();
 
-  const open = state.open === null ? null : (ENTRIES.find((entry) => entry.dex === state.open) ?? null);
+  const open = state.open === null ? null : (entries.find((entry) => entry.dex === state.open) ?? null);
 
   /**
    * The species either side of the open one among those. By number rather than by its own place among them, which it
@@ -306,23 +310,23 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const region = generation === undefined ? ALL_REGIONS.name : regionsOf(generation);
   const held = visible.filter((entry) => registered(entry, state.mode, marks)).length;
 
-  /** How many of `entries` there are to register in this mode, which some modes wait on the game master to say. */
-  const totalOf = (entries: readonly Entry[]) =>
+  /** How many of `among` there are to register in this mode, which some modes wait on the game master to say. */
+  const totalOf = (among: readonly Entry[]) =>
     data === null && asksGameMaster(state.mode)
       ? null
-      : entries.filter((entry) => counted(entry, state.mode, marks, others)).length;
+      : among.filter((entry) => counted(entry, state.mode, marks, others)).length;
 
   const total = totalOf(visible);
 
   /** The species the search picks from: those of the region chosen, or every one. */
   const searched =
-    generation === undefined ? ENTRIES : ENTRIES.filter((entry) => entry.generation === state.generation);
+    generation === undefined ? entries : entries.filter((entry) => entry.generation === state.generation);
 
   /** Whether the region is all that leaves the search with nothing, which is when looking outside it is offered. */
   const elsewhere =
     generation !== undefined &&
     visible.length === 0 &&
-    ENTRIES.some((entry) => matches(entry, { ...state, generation: null }, marks, types));
+    entries.some((entry) => matches(entry, { ...state, generation: null }, marks, types));
 
   /** What an empty grid says: that nothing is missing, where that is why it is empty, or else what was looked for. */
   const nothing = () => {
@@ -538,7 +542,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         )}
 
         <ul class="grid" onKeyDown={pressOnce}>
-          {ENTRIES.map((entry) => {
+          {entries.map((entry) => {
             const filled = registered(entry, state.mode, marks);
             const owned = ownedDex.has(entry.dex);
             const markable = markableIn(entry, state.mode, others);
@@ -776,13 +780,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         <div class="listhead">
           <h2 id="regionsTitle">Pokédex</h2>
           <p>
-            Registered: {ENTRIES.filter((entry) => registered(entry, state.mode, marks)).length.toLocaleString(LOCALE)}
+            Registered: {entries.filter((entry) => registered(entry, state.mode, marks)).length.toLocaleString(LOCALE)}
           </p>
         </div>
         <ul>
           {[null, ...GENERATIONS].map((row) => {
             const number = row?.number ?? null;
-            const inRegion = ENTRIES.filter((entry) => number === null || entry.generation === number);
+            const inRegion = entries.filter((entry) => number === null || entry.generation === number);
             const of = totalOf(inRegion);
             const got = inRegion.filter((entry) => registered(entry, state.mode, marks)).length;
             const starters = row?.starters ?? ALL_REGIONS.starters;

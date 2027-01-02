@@ -12,7 +12,7 @@ import { useBrieflySaid } from '../copy.js';
 import { untilSilent } from '../core/browser/fetch.js';
 import { httpStatus } from '../core/fetch-ok.mts';
 import { download } from '../dom.js';
-import { said } from '../errors.js';
+import { said, sentence } from '../errors.js';
 import { greyed } from '../focus.js';
 import { LOCALE } from '../locale.js';
 import { closeOnBackdrop } from '../popover.js';
@@ -514,7 +514,7 @@ export function SavePicture<T>({
       }
     } catch (error) {
       if (!controller.signal.aborted) {
-        tell(`Could not save the picture: ${said(error)}`);
+        tell(sentence(`Could not save the picture: ${said(error)}`));
       }
     } finally {
       setSaving(false);

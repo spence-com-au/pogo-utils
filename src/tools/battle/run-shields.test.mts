@@ -2,6 +2,8 @@
 
 import type { GameData } from '../../core/game-master.mts';
 import { DATA } from '../../testing/game-master.mts';
+import type { Meta } from './meta.mts';
+import type { Card } from './party.mts';
 import type { Phone } from './phone.mts';
 import {
   battleAndBack,
@@ -128,6 +130,65 @@ test.each([
   const report = recorder();
 
   await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect(taps.filter((scene) => scene === 'prompt')).toEqual(tapped);
+  expect(report.events.filter((line) => line.includes(' shield'))).toEqual([said]);
+});
+
+/** Charizard's bar on `shield-charizard-high` from 70% to where it ends, as a box. */
+const CHARIZARD_LOWER = [92 / 360, 239 / 360, 110 / 360, 246 / 360];
+
+/**
+ * The same prompt with Charizard at 70%, and the rest of the party and every move of it known: remembered by the
+ * silhouettes and CPs `menu-party-full` shows, which the species stand in for. Magmar's players running Fire Punch and
+ * Fire Blast, Charizard loses to it even with the shield spent, and a CP 2400 Venusaur beats the 79% left of it with
+ * two shields and not with one, so the shield is kept. A CP 1500 Venusaur loses either way, and it is taken.
+ */
+test.each([
+  [
+    2400,
+    [],
+    'own: kept shield: Fire Blast would take ~48%, with 70% left; leaves ~22%, no more than 2 × the ~20% of 10 fast ' +
+      'moves before their next charged move; kept for the bench: Venusaur beats Magmar with it and not without',
+  ],
+  [
+    1500,
+    ['prompt'],
+    'own: took shield: Fire Blast would take ~48%, with 70% left; leaves ~22%, no more than 2 × the ~20% of 10 fast ' +
+      'moves before their next charged move',
+  ],
+])('with a CP %d Venusaur on the bench, the shield is tapped in %j', async (cp, tapped, said) => {
+  const { phone, clock, taps } = scripted(
+    {
+      ...battleAndBack(),
+      party: { frame: fixture('menu-party-full'), tap: { at: [0.5, 0.87], to: 'loading' } },
+      ...charizardHit(painted(fixture('shield-charizard-high'), [46, 76, 91], CHARIZARD_LOWER)),
+    },
+    'party',
+  );
+  const report = recorder();
+  const remembered = (species: string, shown: number, card: Card) => ({ species, cp: shown, card });
+  const known = [
+    remembered('Zeraora', 1435, {
+      species: 'Charizard',
+      cp: 2495,
+      moves: { fast: 'Dragon Breath', charged: ['Overheat', 'Air Cutter'] },
+    }),
+    remembered('Latias', 1451, {
+      species: 'Venusaur',
+      cp,
+      moves: { fast: 'Razor Leaf', charged: ['Sludge Bomb', 'Petal Blizzard'] },
+    }),
+  ];
+  const meta: Meta = {
+    cup: 'all',
+    cap: 2500,
+    movesets: new Map([
+      ['Magmar', { fast: 'Ember', fastMoves: ['Ember'], chargedMoves: ['Fire Punch', 'Fire Blast'] }],
+    ]),
+  };
+
+  await play(phone, { mode: ULTRA, count: 1, meta, memory: { known, keep: () => undefined } }, clock, report);
 
   expect(taps.filter((scene) => scene === 'prompt')).toEqual(tapped);
   expect(report.events.filter((line) => line.includes(' shield'))).toEqual([said]);

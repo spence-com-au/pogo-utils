@@ -31,10 +31,17 @@ export const view = {
 export const credit = { leaflet: '', tiles: '' };
 
 /** What the last map made calls as anything else happens to it, by the name of the event. */
-const heard = new Map<string, (() => void)[]>();
+const heard = new Map<string, ((event: object) => void)[]>();
 
 /** Has `name` happen to the map. */
-export const happen = (name: string) => heard.get(name)?.forEach((act) => act());
+export const happen = (name: string, event: object = {}) => heard.get(name)?.forEach((act) => act(event));
+
+/** A point of the map in pixels. The screen has a pixel to a degree, and its `y` is the latitude. */
+export const point = (x: number, y: number) => ({
+  x,
+  y,
+  distanceTo: (other: { x: number; y: number }) => Math.hypot(other.x - x, other.y - y),
+});
 
 /** Leaflet hands most of what is called on it back to be called again, and so does this. */
 function fake(own: object): object {
@@ -129,7 +136,19 @@ export function tileLayer(_url: string, { attribution }: { attribution: string }
   return fake({});
 }
 
-export const polyline = () => layerOf('route');
+/** A line, which is no nearer to a point than the nearest of its own, and which a `click` fired at it presses. */
+export function polyline(latlngs: readonly [number, number][]) {
+  const presses: ((event: object) => void)[] = [];
+
+  const line = layerOf('route', {
+    on: (_name: string, act: (event: object) => void) => (presses.push(act), line),
+    fire: (_name: string, event: object) => (presses.forEach((act) => act(event)), line),
+    closestLayerPoint: (to: ReturnType<typeof point>) =>
+      latlngs.map(([lat, lng]) => point(lng, lat)).sort((a, b) => a.distanceTo(to) - b.distanceTo(to))[0],
+  });
+
+  return line;
+}
 
 export function circleMarker(_at: unknown, { fillColor, radius }: { fillColor: string; radius: number }) {
   const dot = layerOf(ends[fillColor] ?? (fillColor === 'var(--track)' ? 'mark' : 'waypoint'), {

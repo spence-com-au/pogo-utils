@@ -13,6 +13,7 @@ import {
   finisher,
   wouldFaint,
   wouldShield,
+  type Hit,
   type Shielding,
   type Side,
   type StagePair,
@@ -22,10 +23,12 @@ import { holding, spare, untilTheirsLands, wornDown, type Estimate, type Hold } 
 import type { Out } from './hud.mts';
 import type { Mode } from './menus.mts';
 import type { Meta } from './meta.mts';
+import type { Card } from './party.mts';
+import { keptFor, type Racer } from './race.mts';
 import type { FrameKind } from './recognise.mts';
 import type { Reporter } from './reporter.mts';
 import type { Clock } from './run.mts';
-import { beforeFainting, bestButton, formsOf, typesOf, type Pick } from './strategy.mts';
+import { beforeFainting, bestButton, formsOf, likeliest, ownMoves, typesOf, type Pick } from './strategy.mts';
 import { fadingIn } from './text-reads.mts';
 
 /**
@@ -52,6 +55,7 @@ const RELIT_MS = 1_000;
 export interface Turn {
   mode: Mode;
   frameKind: FrameKind;
+  party: readonly Card[];
   out: Out;
 
   /** The frame's lit charged-move buttons, as `readyButtons` finds them. */
@@ -89,6 +93,52 @@ export interface Threat {
 }
 
 /**
+ * Why a shield offered against `coming` is better kept for the bench, as `keptFor` races it, or undefined where it is
+ * not or where who is out, its moves or the opponent's are not known: its fast move is the one its energy is counted
+ * by, `estimate`'s, and its energy that count less the cost of `coming`.
+ */
+function forBench(
+  battle: Battle,
+  data: GameData,
+  meta: Meta | null | undefined,
+  party: readonly Card[],
+  { slot, ours, charged, us, facing }: Out,
+  cap: number | null,
+  estimate: Estimate | null,
+  coming: Hit,
+): string | undefined {
+  const { own, opponent } = battle.steady.health;
+  const energyOf = (of: number) => battle.ourEnergy.estimate(of)?.energy ?? 0;
+
+  if (slot === undefined || own === null || opponent === null || estimate === null || !ours?.fast || !charged) {
+    return undefined;
+  }
+
+  const bench = party.flatMap((card, of): Racer[] => {
+    const moves = ownMoves(data, card);
+
+    return of === slot || battle.fainted.has(of) || !card.moves?.fast || !moves
+      ? []
+      : [{ side: card, fast: card.moves.fast, charged: moves, hp: battle.ourHp.get(of) ?? 1, energy: energyOf(of) }];
+  });
+
+  return keptFor(data, {
+    out: { side: us, fast: ours.fast, charged, hp: own, energy: energyOf(slot), stages: battle.stages.own },
+    bench,
+    opponent: {
+      side: facing.opponent,
+      fast: estimate.fast,
+      charged: likeliest(data, facing.opponent, meta, battle.theirSeenMoves),
+      hp: opponent,
+      energy: Math.max(0, estimate.energy + (data.combat[coming.name]?.energy ?? 0)),
+      stages: battle.stages.their,
+    },
+    shields: { ours: battle.ourShields, theirs: battle.theirShields },
+    cap,
+  });
+}
+
+/**
  * What the opponent threatens us with as `facing` it, and whether any of `defenders` needs a shield, under the league's
  * CP `cap`, `undefined` while it is unread.
  */
@@ -96,9 +146,11 @@ function threatOf(
   battle: Battle,
   data: GameData,
   meta: Meta | null | undefined,
-  { us, facing, defenders }: Out,
+  party: readonly Card[],
+  out: Out,
   cap: number | null | undefined,
 ): Threat {
+  const { us, facing, defenders } = out;
   const health = battle.steady.health;
 
   // What the opponent can afford: the most the fight's time since its last throw could have given it, or the energy
@@ -134,12 +186,21 @@ function threatOf(
   const shielding = defenders
     .map(({ own, stages: ours }) => {
       const stages = { ...battle.stages, own: ours };
-      const answer = wouldShield(data, judged(own, stages), health.own, battle.ourShields, {
-        step: told ? battle.energy.step : undefined,
-        hit: told ? battle.energy.measured(facing, stages) : undefined,
-        modelled: battle.energy.modelled({ ...facing, own }, stages),
-        estimate,
-      });
+      const answer = wouldShield(
+        data,
+        judged(own, stages),
+        health.own,
+        battle.ourShields,
+        {
+          step: told ? battle.energy.step : undefined,
+          hit: told ? battle.energy.measured(facing, stages) : undefined,
+          modelled: battle.energy.modelled({ ...facing, own }, stages),
+          estimate,
+        },
+        told && cap !== undefined
+          ? (coming) => forBench(battle, data, meta, party, out, cap, estimate, coming)
+          : undefined,
+      );
 
       return told ? answer : { ...answer, why: `for ${own.species ?? 'ours'}, ${answer.why}` };
     })
@@ -448,10 +509,10 @@ export function choose(
   clock: Clock,
   log: Reporter['event'],
 ): Choice {
-  const { mode, frameKind, ready, out, cap } = turn;
+  const { mode, frameKind, party, ready, out, cap } = turn;
   const { slot, ours, moves, us, them, facing } = out;
   const health = battle.steady.health;
-  const threat = threatOf(battle, data, meta, out, cap);
+  const threat = threatOf(battle, data, meta, party, out, cap);
   const { estimate, raised, affordable, verdict, shielding, shield, fast, prioritising, losing, lastHit } = threat;
   const ownForms = formsOf(data, us);
   const theirTypes = typesOf(data, them);

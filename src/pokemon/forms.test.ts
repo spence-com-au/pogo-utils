@@ -9,13 +9,16 @@ import { DATA } from '../testing/game-master.mts';
 import { formConstant, formTitle, formWords, otherNamesOf } from './forms.js';
 import { fold, formNameOf } from './names.js';
 import { speciesNamed } from './pokedex.js';
+import { regionOf } from './regions.js';
 import { constantOf } from './species.js';
 
 /** Every form the game master has a name for, but for the costumes. */
 const FORMS = DATA.forms.flatMap(({ species, form, costume }) => (costume || form === null ? [] : [{ species, form }]));
 
 test('a form the game master names by a code is shown by the name the game or the Pokédex page has', () => {
-  const titled = FORMS.filter(({ species, form }) => species !== 'Spinda' && formTitle(species, form) !== form);
+  const titled = FORMS.filter(
+    ({ species, form }) => species !== 'Spinda' && regionOf(form) === null && formTitle(species, form) !== form,
+  );
 
   expect(
     Object.fromEntries(titled.map(({ species, form }) => [`${species} (${form})`, formTitle(species, form)])),
@@ -47,6 +50,23 @@ test('a form the game master names by a code is shown by the name the game or th
 
   // The game master counts Spinda's patterns from nought.
   expect(['00', '04', '19'].map((form) => formTitle('Spinda', form))).toEqual(['Pattern 1', 'Pattern 5', 'Pattern 20']);
+});
+
+test('a regional form is titled by the adjective of its region, whichever way the game master names it', () => {
+  const firstWords = (names: readonly string[]) => [...new Set(names.map((name) => name.split(' ')[0]))].sort();
+  const regional = FORMS.filter(({ form }) => regionOf(form) !== null);
+
+  expect(firstWords(regional.map(({ form }) => form))).toEqual(['Alola', 'Galarian', 'Hisuian', 'Paldea']);
+  expect(firstWords(regional.map(({ species, form }) => formTitle(species, form)))).toEqual([
+    'Alolan',
+    'Galarian',
+    'Hisuian',
+    'Paldean',
+  ]);
+  expect([formTitle('Tauros', 'Paldea Aqua'), formWords('Darmanitan', 'Galarian Zen')]).toEqual([
+    'Paldean Aqua',
+    'Galarian Zen',
+  ]);
 });
 
 test('a form is filed under a constant the Pokédex has, so the two pages cannot come to spell it differently', () => {

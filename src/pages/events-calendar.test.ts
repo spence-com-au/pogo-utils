@@ -1,5 +1,6 @@
 /** What the Calendar view lists under each day, read off the page as it is drawn. */
 
+import { Element as XmlElement } from '@xmldom/xmldom';
 import { Fragment, h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -158,4 +159,31 @@ test('the arrow on the button for the next month under the list is no part of it
   const { button } = calendarOf(await storeOf());
 
   expect(spoken(button('February ›'))).toBe('February');
+});
+
+test('Today brings its day into sight, whether or not its month is the one on show', async () => {
+  const sought: (string | null)[] = [];
+
+  Object.assign(XmlElement.prototype, {
+    scrollIntoView(this: XmlElement) {
+      sought.push(this.getAttribute('aria-current'));
+    },
+  });
+
+  const { button } = calendarOf(
+    await storeOf(eventOf('Kanto', { start: '2099-01-04T10:00:00.000', end: '2099-01-04T20:00:00.000' })),
+  );
+
+  press(button('Show 1 earlier day'));
+  expect(button('Hide earlier days')).toBeDefined();
+  expect(sought).toEqual([]);
+
+  press(button('Today'));
+  expect(sought).toEqual(['date']);
+
+  press(button('Next month'));
+  expect(sought).toEqual(['date']);
+
+  press(button('Today'));
+  expect(sought).toEqual(['date', 'date']);
 });

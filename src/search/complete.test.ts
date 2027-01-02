@@ -348,9 +348,9 @@ test('a filter, a costume and a form are offered by name, each as the atom that 
 
   expect(written('go fest')).toEqual(['costume(Day Scarf)', 'filter(Old GO Fest)']);
   expect(written('plant cloak')).toEqual(['form(Plant)', 'filter(My plant cloak)']);
-  expect(completions('alolan', { ...worn, form: ['Alola'] }).map((row) => row.writes)).toEqual([
+  expect(completions('alolan', { ...worn, form: ['Alolan'] }).map((row) => row.writes)).toEqual([
     'alola',
-    'form(Alola)',
+    'form(Alolan)',
     'filter(Best Alolan)',
   ]);
 
@@ -775,7 +775,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, a country, a
   // The one on the most Pokémon first, and an empty nickname is none, as are no ball and one past the table.
   expect(owned).toEqual({
     costume: ['Holiday 2022', 'GO Fest 2026 Cap Red'],
-    form: ['Alola', 'Origin'],
+    form: ['Alolan', 'Origin'],
     shown: new Map([['Origin', new Set(['Origin Forme'])]]),
     nickname: ['Great PvP', 'pvp: ultra'],
     tag: ['Keepers', 'PvP:Great', 'Trade'],
@@ -874,7 +874,7 @@ test('with no export open, the atoms are offered every costume, form, ball and b
   );
 
   // The forms that are not costumes, and every ball in the game's own order, the two Safari Balls as one.
-  expect(owned.form).toContain('Alola');
+  expect(owned.form).toContain('Alolan');
   expect(owned.form).toContain('R');
   expect(owned.form).not.toContain('GO Fest 2026 Cap Red');
   expect(owned.ball).toEqual([
@@ -981,9 +981,9 @@ function keptAt(text: string) {
 }
 
 test('an atom is offered the names on the Pokémon the rest of the query finds', () => {
-  expect(keptAt('form(|')).toEqual(['Alola', 'Antique', 'Attack', 'Blue', 'R']);
+  expect(keptAt('form(|')).toEqual(['Alolan', 'Antique', 'Attack', 'Blue', 'R']);
   expect(keptAt('species(unown) & form(|')).toEqual(['R']);
-  expect(keptAt('!species(unown) & form(|')).toEqual(['Alola', 'Antique', 'Attack', 'Blue']);
+  expect(keptAt('!species(unown) & form(|')).toEqual(['Alolan', 'Antique', 'Attack', 'Blue']);
   expect(keptAt('species(pikachu) & costume(|')).toEqual(['GO Fest 2026 Cap Red']);
 
   // The species are the dex's while nothing narrows them, and then the Pokémon's, even before a letter is typed.
@@ -2379,14 +2379,14 @@ test('a country’s rows find the Pokémon they say, whatever is typed of one', 
 });
 
 test('a regional form is offered whichever way its region is typed', () => {
-  const owned: Owned = { form: ['N', 'Alola', 'Galarian', 'Paldea Aqua'] };
+  const owned: Owned = { form: ['N', 'Alolan', 'Galarian', 'Paldean Aqua'] };
   const labels = (text: string) => everyAt(text, owned).map((row) => row.label);
 
-  expect(labels('form(alola|')).toEqual(['Alola']);
-  expect(labels('form(alolan|')).toEqual(['Alola']);
-  expect(labels('form("alolan|')).toEqual(['Only "Alola"']);
+  expect(labels('form(alola|')).toEqual(['Alolan']);
+  expect(labels('form(alolan|')).toEqual(['Alolan']);
+  expect(labels('form("alola|')).toEqual(['Only "Alolan"']);
   expect(labels('form(galarian|')).toEqual(['Galarian']);
-  expect(labels('form(paldean a|')).toEqual(['Paldea Aqua']);
+  expect(labels('form(paldea a|')).toEqual(['Paldean Aqua']);
 
   // Typed whole either way, it leads the forms that only start with it.
   const galarian: Owned = { form: ['Galarian Zen', 'Galarian'] };
@@ -2401,7 +2401,7 @@ test('a regional form is offered whichever way its region is typed', () => {
 
   // `form(n)` finds the `n` of Alolan too, so Unown's N is offered in quotes as well.
   expect(labels('form(n|').slice(0, 2)).toEqual(['N', 'Only "N"']);
-  expect(everyAt('form(|', { form: ['N', 'Alola'] }).map((row) => row.label)).toEqual(['N', 'Only "N"', 'Alola']);
+  expect(everyAt('form(|', { form: ['N', 'Alolan'] }).map((row) => row.label)).toEqual(['N', 'Only "N"', 'Alolan']);
 });
 
 test('a form is offered while its name on the Pokédex page is typed, wherever the atom finds it by that', () => {
@@ -2413,7 +2413,7 @@ test('a form is offered while its name on the Pokédex page is typed, wherever t
   expect(labels('form(plant cloak|)')).toEqual(['Plant']);
   expect(labels('form("Plant Cl|')).toEqual(['Only "Plant"']);
   expect(labels('form(origin f|')).toEqual(['Origin']);
-  expect(labels('form(aqua b|')).toEqual(['Paldea Aqua']);
+  expect(labels('form(aqua b|')).toEqual(['Paldean Aqua']);
   expect(labels('form(zen m|')).toEqual(['Galarian Zen', 'Zen', 'Only "Zen"']);
 
   // One title is two names there, a flower's and a Squawkabilly's.

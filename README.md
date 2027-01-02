@@ -36,8 +36,9 @@ does not load, none of its code runs, so `index.html` holds the message and the 
 
 The one exception is the notifications control in the top bar, which every tab shows: it lists the events the Events
 page would mark **New**, so it reads the two event files — `data/events-feed.json` and `data/events.json` — and the
-saved event filters on whichever tab the reader opens, once per page load. The list and the New mark share one record of
-what has been seen, so clearing either clears both. [`src/event-store.ts`](src/event-store.ts) holds it, and
+saved event filters on whichever tab the reader opens, once per page load, and again where another tab may have seen an
+event by an `added` time this one has not read. The list and the New mark share one record of what has been seen, so
+clearing either clears both. [`src/event-store.ts`](src/event-store.ts) holds it, and
 [`src/notices.tsx`](src/notices.tsx) is where another kind of notice would join the list.
 
 The list's second kind is a new PGSharp release. The Vend workflow's scheduled run saves the current APK to
@@ -683,7 +684,8 @@ part of the view is the first of these to say it (`viewIn`):
 So `filter(All Pokémon)` is grouped by its seven fields, `filter(All Pokémon) | sort by cp` keeps that grouping and
 `| group by nothing` takes it off, and the next search goes back to your own. The buttons change a part where it is said
 (`relaid`): sorting `shiny | sort by cp` by HP makes it `shiny | sort by !hp`, and sorting `filter(All Pokémon)` gives
-it a tail, since nothing else would override the filter.
+it a tail, since nothing else would override the filter. Opening a filter up with the **▾** keeps the view as it was,
+with a tail where that takes one (`saidOpened`), and the **▴** takes that tail off again.
 
 A link is to open as it was sent, whatever filters the browser it opens in has. So its `g` and `o` hold what the filters
 the search names say as well as what its tail does, and a part that a filter of the same name says otherwise there goes
@@ -744,7 +746,10 @@ which are there only while the export holds one. Its shiny fills in once the exp
 
 The arrows step through the species the filters left, and the address carries the mode, the filters and the open
 species. A tile on the grid is a link to that address, so it opens in a new tab as any link does, except while a press
-on it marks it. The tile of a species not in the game yet is faded and opens nothing, and the arrows pass over it.
+on it marks it. The tile of a species not in the game yet is faded and opens nothing, and the arrows pass over it. A
+species that the export holds is in the game, whether or not [`availability.json`](src/pokemon/availability.json) has it
+yet. Until it does, its entry has no Shiny, 100%, XXL or XXS tile, and a dash under **Info** for whether it has a shiny
+or spawns.
 
 A **Pokédex mark** says the reader has a species registered, and is made with that switch, with **Edit** for several of
 one entry's tiles or, for many species at once, with the round **Edit** button under the tabs, which has a press on a
@@ -847,8 +852,9 @@ load keeps its number, and the picture is asked for again once the browser is ba
 
 A species the game draws only as a form — Unown, Burmy, Mimikyu — has no picture of its own, so the table names one of
 its forms. Which one comes from [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts): `addForms` lists a species' forms in
-the game's order, so the first is the one that stands for the species. Only Spinda reaches no answer that way, its
-patterns being numbered where that table names them, and the build says so when it happens.
+the game's order, so the first is the one that stands for the species. Spinda and Minior alone reach no answer that way,
+Spinda's patterns being numbered where that table names them and Minior's Core Form being seven colours, and take the
+first the game master lists. The build names each species that does.
 
 ## Import into PGSharp
 
@@ -1016,6 +1022,10 @@ tag you already have, or clear it to turn its rule off.
 | Purified          | Every Purified Pokémon                               | No        | No               |
 | Dynamax           | Every Dynamax Pokémon                                | No        | No               |
 | Gigantamax        | Every Gigantamax Pokémon                             | No        | No               |
+
+Every [meta-relevant](#meta-relevant-pokémon) Pokémon with perfect IVs is made a favourite. Of the rest, only the best
+of each form is, with its Shadow, Dynamax and Gigantamax ones each having a best of their own. The others are listed as
+spares for you to decide on, unless another rule or a tag of your own keeps them.
 
 A tag comes off a Pokémon that no longer fits its rule, but for Reserved, and every other tag is left alone. A tag of
 your own keeps a Pokémon too, as does a favourite of your own, and so does having three stars or more where it is

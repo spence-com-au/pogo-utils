@@ -123,13 +123,15 @@ test('a form is worked into the name beside the species, and is a word of its ow
   expect(named(['species', 'form'], { species: 'Marowak', form: 'Alola' })).toBe('Alolan Marowak');
   expect(named(['species', 'form'], { species: 'Unown', form: 'R' })).toBe('Unown (R)');
   expect(named(['species'], { species: 'Marowak', form: 'Alola' })).toBe('Marowak');
+  expect(named(['form'], { species: 'Tauros', form: 'Paldea Aqua' })).toBe('Paldean Aqua');
+  expect(named(['form', 'region'], { species: 'Marowak', form: 'Alola' })).toBe('Alolan · Alola');
 
   expect(cards(['form'])).toEqual([
     'Antique ×1',
     'Normal form ×6',
     'Blue ×1',
     'Attack ×1',
-    'Alola ×1',
+    'Alolan ×1',
     'R ×1',
     'Unknown form ×1',
   ]);
@@ -681,7 +683,7 @@ test('Count orders the groups in its place among the keys, either way round', ()
 
 test("a group's card is drawn as what its Pokémon have in common", () => {
   // Minior's row of the table `build:sprites` writes, as `icons.test.mts` pins it.
-  const spriteOf = sprites(DATA, { 774: 'pm774.fMETEOR.icon.png' });
+  const spriteOf = sprites(DATA, { 774: 'pm774.fBLUE.icon.png' });
 
   const drawn = (index: number, fields: readonly GroupField[], over: Partial<Row> = {}) => {
     const [group] = groupsOf([{ ...row(index), ...over }], fields, 'recent');
@@ -724,7 +726,7 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   // Minior has no ordinary form to fall back on, so a group not split by form is drawn as the Pokédex draws it.
   const minior = { dex: 774, species: 'Minior', form: 'Meteor Blue' };
 
-  expect(spriteOf(drawn(1, ['size'], minior))).toBe(`${ICON_BASE}pm774.fMETEOR.icon.png`);
+  expect(spriteOf(drawn(1, ['size'], minior))).toBe(`${ICON_BASE}pm774.fBLUE.icon.png`);
   expect(spriteOf(drawn(1, ['size', 'form'], minior))).toBe(`${ICON_BASE}pm774.fMETEOR_BLUE.icon.png`);
 
   // The marks and the lucky shimmer follow the same rule.

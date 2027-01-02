@@ -45,20 +45,29 @@ function declaredIn(page: string) {
   return declared;
 }
 
-/** What a page's sheet declares for a phone at 200% page zoom, each value by its selector and property. */
-function narrowIn(page: string) {
-  const narrow = new Map<string, string>();
+/** What a page's sheet declares in the media queries asked for, each value by its selector and property. */
+function queriedIn(page: string, asked: (params: string) => boolean) {
+  const queried = new Map<string, string>();
 
   postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
-    if (media.params === '(width <= 280px)') {
+    if (asked(media.params)) {
+      // The rules are inside the query, or the query is inside the rule.
       media.walkDecls(({ parent, prop, value }) => {
-        (parent as Rule).selectors.forEach((selector) => narrow.set(`${selector} ${prop}`, value));
+        const rule = (parent === media ? media.parent : parent) as Rule;
+
+        rule.selectors.forEach((selector) => queried.set(`${selector} ${prop}`, value));
       });
     }
   });
 
-  return narrow;
+  return queried;
 }
+
+/** What a page's sheet declares up to a width, by default a phone's at 200% page zoom. */
+const narrowIn = (page: string, width = 280) => queriedIn(page, (params) => params === `(width <= ${width}px)`);
+
+/** What a page's sheet declares for a contrast theme. */
+const forcedIn = (page: string) => queriedIn(page, (params) => params.includes('forced-colors'));
 
 /** The padding at each side of a box on a phone at 200% page zoom, which the last rule there to set it decides. */
 function sidesIn(page: string, selector: string) {
@@ -76,24 +85,6 @@ function sidesIn(page: string, selector: string) {
   });
 
   return sides;
-}
-
-/** What a page's sheet declares for a contrast theme, each value by its selector and property. */
-function forcedIn(page: string) {
-  const forced = new Map<string, string>();
-
-  postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
-    if (media.params.includes('forced-colors')) {
-      // The rules are inside the query, or the query is inside the rule.
-      media.walkDecls(({ parent, prop, value }) => {
-        const rule = (parent === media ? media.parent : parent) as Rule;
-
-        rule.selectors.forEach((selector) => forced.set(`${selector} ${prop}`, value));
-      });
-    }
-  });
-
-  return forced;
 }
 
 /**
@@ -1755,6 +1746,59 @@ test.each(DEXES)('the small words on the sky and on a tile read at 4.5:1 on the 
   }
 });
 
+test('everything the Pokédex draws has a focus ring, and every one is as wide', () => {
+  const rings = [...declaredIn('pokedex')].filter(([declaration]) => declaration.endsWith(':focus-visible outline'));
+
+  expect(rings.map(([declaration]) => declaration)).toContain(':where(.dexroot) :focus-visible outline');
+  expect(rings.filter(([, value]) => !value.startsWith('3px solid '))).toEqual([]);
+});
+
+test.each(DEXES)('the focus ring has 3:1 on the sky of the $dex Pokédex in the $theme theme', (shown) => {
+  const palette = dexPalette(shown);
+  const [, ring = 'missing'] = (declaredIn('pokedex').get(':where(.dexroot) :focus-visible outline') ?? '').split(
+    ' solid ',
+  );
+
+  for (const sky of palette.get('--sky')?.match(/#[\da-f]{6}/g) ?? []) {
+    expect(contrast(colourOf(ring, palette), sky), sky).toBeGreaterThanOrEqual(3);
+  }
+});
+
+test.each(DEXES)('the ring of a window is where it has 3:1, in $dex and $theme', (shown) => {
+  const palette = dexPalette(shown);
+  const declared = declaredIn('pokedex');
+
+  // A sheet's is inside it, on the sky it shares with the page.
+  expect(declared.get('.sheet:focus-visible outline-offset')).toBe('-3px');
+  expect(declared.get('.sheet background')).toBe('var(--sky)');
+
+  // An entry's is outside it, on the page dimmed behind it, and is no custom property, as the entry has its own: a
+  // shiny tile turns it gold on the blue Pokédex too.
+  const ring = colourOf(declared.get('.detail:focus-visible outline-color') ?? 'missing', new Map());
+
+  expect(declared.get('.detail:focus-visible outline-offset')).toBe('0');
+
+  for (const sky of palette.get('--sky')?.match(/#[\da-f]{6}/g) ?? []) {
+    const dimmed = colourOf(declared.get('.detail::backdrop background') ?? 'missing', palette, sky);
+
+    expect(contrast(ring, dimmed), sky).toBeGreaterThanOrEqual(3);
+  }
+
+  // On a phone the entry fills the screen, so its ring is a box over the entry and its own sky, from top to foot.
+  const narrow = narrowIn('pokedex', 560);
+
+  expect(narrow.get('.detail width')).toBe('100vw');
+  expect(narrow.get('.detail:focus-visible::after position')).toBe('fixed');
+  expect(narrow.get('.detail:focus-visible::after inset')).toBe('0');
+
+  const [, over = 'missing'] = /^3px solid (.+)$/.exec(narrow.get('.detail:focus-visible::after border') ?? '') ?? [];
+  const inside = colourOf(over, palette);
+
+  for (const stop of ['--sky-top', '--sky-name', '--sky-row', '--sky-tabs', '--sky-foot']) {
+    expect(contrast(inside, colourOf(`var(${stop})`, palette)), stop).toBeGreaterThanOrEqual(3);
+  }
+});
+
 test.each(DEXES)('the words of an entry read on its sky, its tiles and its counts, in $dex and $theme', (shown) => {
   const palette = dexPalette(shown);
   const declared = declaredIn('pokedex');
@@ -2463,6 +2507,48 @@ test('an event gone by is in the grey of a contrast theme, which takes off the c
     const gone = says.replace(/^[^ ]+/, '$&:is(.ended, .dismissed)');
 
     expect(forced.get(`${gone} color`), gone).toBe('GrayText');
+  }
+});
+
+test.each(['light', 'dark'] as const)('the words of what is hidden read at 4.5:1 in the %s theme', (theme) => {
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+  const [map, search] = [declaredIn('map'), declaredIn('search')];
+
+  const ratioOf = (words: string | undefined, ground: string | undefined) =>
+    contrast(colourOf(words ?? '', palette), colourOf(ground ?? '', palette));
+
+  // It would fade the words with the row or the card they are on.
+  expect(['.route.faded', '.route.faded:not(.active)'].filter((row) => map.has(`${row} opacity`))).toEqual([]);
+  expect(search.has('.filters .saved.hidden opacity')).toBe(false);
+
+  const name = map.get('.route.faded:not(.active) color');
+
+  for (const ground of ['var(--panel)', map.get('.route:hover background')]) {
+    expect(ratioOf(name, ground), ground).toBeGreaterThanOrEqual(4.5);
+    expect(ratioOf(map.get('.route .meta color'), ground), ground).toBeGreaterThanOrEqual(4.5);
+  }
+
+  // A selected row's name and distance take the page's text colour, as the grey is too faint on its ground.
+  expect(map.has('.route.active color')).toBe(false);
+  expect(map.get('.route.active .meta color')).toBe('inherit');
+  expect(ratioOf('var(--text)', map.get('.route.active background'))).toBeGreaterThanOrEqual(4.5);
+
+  const event = '.route.faded .event';
+
+  expect(ratioOf(map.get(`${event} color`), map.get(`${event} background`))).toBeGreaterThanOrEqual(4.5);
+
+  const card = search.get('.filters .saved background');
+  const filter = ".filters .saved.hidden:not(:hover, :has([aria-current='true'])) button";
+
+  expect(ratioOf(search.get(`${filter} color`), card)).toBeGreaterThanOrEqual(4.5);
+  expect(ratioOf(search.get('.filters button .note color'), card)).toBeGreaterThanOrEqual(4.5);
+});
+
+test('what is hidden is in the grey of a contrast theme, which takes off the colour that dims it', () => {
+  expect(forcedIn('map').get('.route.faded :is(.name, .meta, .event) color')).toBe('GrayText');
+
+  for (const words of ['button:not([class])', '.note']) {
+    expect(forcedIn('search').get(`.filters .saved.hidden ${words} color`), words).toBe('GrayText');
   }
 });
 

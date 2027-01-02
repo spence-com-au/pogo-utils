@@ -8,8 +8,9 @@
  * `newlyVisible` over the same events and filters as the cards view's own header, all but its search, rather than a
  * second reckoning of it.
  *
- * Worked out once when the document loads, from the same two files the Events page reads. Nothing here is on a timer:
- * the Events page keeps its own ten-minute refetch, and that refetch lands here too.
+ * Worked out once when the document loads, from the same two files the Events page reads, and again only where another
+ * tab's record needs it, as `savedElsewhere` says. Nothing here is on a timer: the Events page keeps its own ten-minute
+ * refetch, and that refetch lands here too.
  */
 
 import { LOCAL_EVENTS, VENDED_EVENTS } from './event-feed.js';
@@ -345,12 +346,21 @@ export class EventStore extends Store {
    * one this tab is on, the saved one being only what the Events page opens on next.
    *
    * Nothing is settled here, since the other tab would hear that write and the two could go on answering each other.
+   *
+   * An event this tab loaded without a stamp can only be found here by its ID, which the other tab leaves out of the
+   * record once a stamp covers it. So where this tab takes one for new, the events are loaded again for the stamp it
+   * may have been given since. That load does settle, but tabs with the same files settle alike, and a browser tells
+   * none of a write that changes nothing.
    */
   savedElsewhere() {
     const { view } = this.prefs;
 
     this.reloadPrefs().view = view;
     this.emit();
+
+    if (this.events.some((ev) => ev.added === null && isNew(this.prefs, ev))) {
+      void this.load();
+    }
   }
 
   dismiss(ev: Known) {
