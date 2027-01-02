@@ -224,6 +224,11 @@ test('what the refusal of a second value says to try can be typed', () => {
     ['tag("Hey! You")', 'tag("Hey You")'],
     ['tag(Hey! You)', 'tag(Hey)'],
 
+    // One in front of a name means _not_, unless the quotes round the whole value have it in them too.
+    ['tag("!Trade")', 'tag("Trade")'],
+    ['tag("a, !b")', 'tag("a"),tag("b")'],
+    ['tag(!"Trade")', '!tag("Trade")'],
+
     // Quotes round each name rather than round them all.
     ['tag("a","b!")', 'tag("a"),tag("b")'],
     ['tag(a,"b!")', 'tag(a),tag("b")'],
@@ -242,6 +247,8 @@ test('what the refusal of a second value says to try can be typed', () => {
 
   expect(judged('tag', '"Hey You"', tagged)).toBe(true);
   expect(judged('tag', 'Hey', tagged)).toBe(true);
+
+  expect(judged('tag', '"Trade"', { ...tagged, tags: ['!Trade'] })).toBe(true);
 
   // Signs alone leave nothing to suggest.
   expect(refusedFor('tag("!!!")')).toBe('`!!!` has nothing to look for');

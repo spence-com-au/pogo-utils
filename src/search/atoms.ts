@@ -190,10 +190,10 @@ const OUTSIDE = /[,&|!;:]/u;
  * A value with that punctuation in it, as the reader would write it outside the brackets: each of its names in an atom
  * of its own, with the operators between them. It is empty where the value has no name in it, as `!!!` has none.
  *
- * An operator with no name on one side of it is left out. A `!` means _not_ in front of a name, and after one it is the
- * name's own, as in `Hey! You`, which an atom cannot hold. In quotes it becomes a space, as a name is compared there
- * without its punctuation. Without quotes the name ends at it, since a tag is compared as written and `tag(Hey You)`
- * would not find that one.
+ * An operator with no name on one side of it is left out. A `!` means _not_ in front of a name. After one it is the
+ * name's own, as in `Hey! You`, which an atom cannot hold, and so is any in quotes round the whole value. In quotes it
+ * becomes a space, as a name is compared there without its punctuation. Without quotes the name ends at it, since a tag
+ * is compared as written and `tag(Hey You)` would not find that one.
  */
 function outside(atomName: string, value: string): string {
   const whole = quoted(value);
@@ -204,9 +204,11 @@ function outside(atomName: string, value: string): string {
 
       // A bracket whose pair is in another name, as in `a (b, c)`, would open or close the atom.
       const plain = () => rest.replace(/!.*/su, '').replace(/(\([^()]*\))|[()]/gu, '$1');
-      const name = (exact ? atomValue(rest) : plain()).trim();
 
-      return { operator, name, written: `${not.replace(/\s/gu, '')}${atomName}(${exact ? `"${name}"` : name})` };
+      const name = (exact ? atomValue(rest) : plain()).trim();
+      const negation = whole === null ? not.replace(/\s/gu, '') : '';
+
+      return { operator, name, written: `${negation}${atomName}(${exact ? `"${name}"` : name})` };
     })
     .filter(({ name }) => name !== '')
     .map(({ operator, written }, at) => (at === 0 ? written : `${operator}${written}`))
