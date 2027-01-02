@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { loadChoices, saveFilter } from '../pgsharp/own-filters.js';
 import { UNSAVED } from '../stored-list.js';
-import { drawn, fill, send } from '../testing/drawn.js';
+import { drawn, fill, press as pressLink, send } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 import PokedexPage from './pokedex.js';
 
@@ -316,6 +316,29 @@ test('Open asks once before it leaves a new name unsaved, and not by the second 
 
   press('Open Region 2');
   expect(shut).toHaveBeenCalledOnce();
+});
+
+test('the Integrations link asks once before it leaves a new name unsaved, and not where it opens in a new tab', () => {
+  const linkIn = (from: Element) => from.getElementsByTagName('a')[0] as Element;
+
+  expect(pressLink(linkIn(sheet()))).toBe(true);
+
+  const offered = typing('My hunt');
+  const { from: renamed, press } = regions();
+
+  press('Rename Region 1');
+  typing('My hunt', renamed);
+
+  for (const from of [offered, renamed]) {
+    expect(pressLink(linkIn(from), 1, { ctrlKey: true })).toBe(true);
+    expect(saying(from)).toBe('');
+
+    expect(pressLink(linkIn(from))).toBe(false);
+    expect(pressLink(linkIn(from), 2)).toBe(false);
+    expect(saying(from)).toBe('Press Save to keep the new name, or Integrations again to leave without it.');
+
+    expect(pressLink(linkIn(from))).toBe(true);
+  }
 });
 
 test('the sheet stays open once to say that a new name is not saved, and closes where it has nothing to say', () => {

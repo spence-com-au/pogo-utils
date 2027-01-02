@@ -6,6 +6,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
+import { isModified } from '../dom.js';
 import { keepFocus } from '../focus.js';
 import { LOCALE } from '../locale.js';
 import { BUILT_IN_NAMES, feedFilters, isWritten, watchedBy, type FeedFilter } from '../pgsharp/filters.js';
@@ -137,6 +138,9 @@ function Row({
   );
 }
 
+/** What a press leaves the sheet by, as the control is called. Escape and a press beside the sheet go by Done. */
+type WayOut = 'Done' | 'Open' | 'Integrations';
+
 export function FiltersSheet({
   state,
   marks,
@@ -161,9 +165,9 @@ export function FiltersSheet({
 
   /**
    * What to press again to leave the sheet with a new name unsaved, once the reader has been told that it is, and null
-   * until then. Escape and a press beside the sheet go by Done.
+   * until then.
    */
-  const [told, setTold] = useState<'Done' | 'Open' | null>(null);
+  const [told, setTold] = useState<WayOut | null>(null);
 
   /**
    * The filter deleted last, how tall its row was and the reader's own as they were before it went. It ends with the
@@ -208,7 +212,7 @@ export function FiltersSheet({
     setRenaming(renaming.filter((one) => !names.some((name) => sameName(one, name))));
 
   /** Whether the sheet stays open for a new name that is not saved, having said so once to the press that asked. */
-  function staysOpen(dialog: HTMLDialogElement, pressed: 'Done' | 'Open') {
+  function staysOpen(dialog: HTMLDialogElement, pressed: WayOut) {
     const stays = told === null && dialog.querySelector('[data-unsaved]') !== null;
 
     if (stays) {
@@ -245,8 +249,23 @@ export function FiltersSheet({
         <h2 id="pgsharpTitle">PGSharp filters</h2>
         <p>
           The ones switched on go in the PGSharp file on the{' '}
-          <a href={toHash('integrations', 'tab=pgsharp')}>Integrations</a> page. What each one watches is worked out
-          again at every download.
+          <a
+            href={toHash('integrations', 'tab=pgsharp')}
+            onClick={(event) => {
+              // One that the browser opens in a new tab leaves the sheet as it is. The second press of a double one is
+              // no answer, as for Done.
+              if (
+                ref.current !== null &&
+                !isModified(event) &&
+                (isRepeated(event) || staysOpen(ref.current, 'Integrations'))
+              ) {
+                event.preventDefault();
+              }
+            }}
+          >
+            Integrations
+          </a>{' '}
+          page. What each one watches is worked out again at every download.
         </p>
 
         <ul class="feeds">
