@@ -35,7 +35,7 @@ jobs:
     steps:
       # The captures the tests read are in Git LFS, and GitHub bills every download of one against the owner's
       # bandwidth, a workflow's included. So this checks them out of the Actions cache and downloads only what it lacks.
-      # The backgrounds' pictures come too, which no test reads, so that `lint.yaml` and `pages.yaml` share the one cache.
+      # The backgrounds' pictures come too, which no test reads, so that `lint.yaml` and `pages.yaml` share the cache.
       - uses: 'nschloe/action-cached-lfs-checkout@v1.2.5'
 
       # Tesseract for its model alone, which the tests hand to tesseract.js in place of a download. Restored from the
