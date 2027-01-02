@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { useKeptPlace } from '../kept.js';
 import { goStraight } from '../still-map.js';
+import { followCopies } from '../world-copies.js';
 import { afterZoom } from './map-moves.js';
 import type { Selection } from './map-selection.js';
 
@@ -49,9 +50,10 @@ export function useLeafletMap(
       return;
     }
 
-    const map = L.map(node, { worldCopyJump: true, zoomSnap: 0 }).setView(left?.centre ?? [20, 0], left?.zoom ?? 2);
+    const map = L.map(node, { zoomSnap: 0 }).setView(left?.centre ?? [20, 0], left?.zoom ?? 2);
 
     goStraight(map);
+    followCopies(map);
 
     // From the first move to start, as a turn of the phone ends a move of its own without starting one.
     map.once('movestart', () => {

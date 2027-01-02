@@ -1,14 +1,12 @@
 /** Arriving at the Map page by a link, which can name the entries to select and what to type in the filter. */
 
-import * as L from 'leaflet';
-
 import type { RefObject } from 'preact';
 import { useEffect } from 'preact/hooks';
 
 import { eventStore } from '../event-store.js';
 import { filterIn, namedIn } from './map-address.js';
 import { eventFor, type Loaded } from './map-entries.js';
-import { fitAll } from './map-moves.js';
+import { boundsOf, fitAll } from './map-moves.js';
 import type { Selection } from './map-selection.js';
 import type { Toasts } from './map-toast.js';
 
@@ -98,17 +96,15 @@ export function useArrival(
 
     select(ids, { pan: false });
 
-    const layers = [...routes.map((route) => route.line), ...places.map((waypoint) => waypoint.marker)];
-
     if (!stay) {
-      moveTo(ids, (map) => map.fitBounds(L.featureGroup(layers).getBounds(), { padding: [24, 24], maxZoom: 16 }));
+      moveTo(ids, (map) => map.fitBounds(boundsOf({ routes, waypoints: places }), { padding: [24, 24], maxZoom: 16 }));
     }
 
     // No popup: one would name a single entry and so contradict the point of selecting all of them. The count says it,
     // once the event's name is known, unless something else has been selected by then.
     void eventStore.ensureLoaded().then(() => {
       if (latest.current === ids) {
-        say(`Selected all ${layers.length} entries for “${eventFor(id)?.name ?? id}”`);
+        say(`Selected all ${ids.length} entries for “${eventFor(id)?.name ?? id}”`);
       }
     });
 
