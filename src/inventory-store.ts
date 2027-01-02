@@ -338,6 +338,7 @@ export class InventoryStore extends Store {
     this.#serial = phone.serial;
     this.#phones.leaveUnread(false);
 
+    let source = phone;
     let before: Status | null = null;
 
     if (phone.serial === DEMO_SERIAL && this.#readingFile()) {
@@ -345,20 +346,29 @@ export class InventoryStore extends Store {
 
       await this.#opened;
 
-      // Another read or a Forget overtook the file, or the demo phone has been let go or lent.
-      if (this.#token !== token || this.#phones.phone !== phone) {
+      // Another read or a Forget overtook the file.
+      if (this.#token !== token) {
         return;
       }
 
-      // A file that lands leaves the phone held unread.
-      this.#serial = phone.serial;
+      // A battle hands the demo phone back as a new connection, which is read now if it is here, or else once it is.
+      const { phone: held } = this.#phones;
+
+      // A file that lands leaves the phone held or lent unread.
+      this.#serial = held?.serial ?? null;
       this.#phones.leaveUnread(false);
+
+      if (held === null) {
+        return;
+      }
+
+      source = held;
       before = this.status;
     }
 
     const landed = await this.#land(
-      phone,
-      reader((module) => module.phoneRows(phone)),
+      source,
+      reader((module) => module.phoneRows(source)),
     );
 
     // Why the file could not be read is still to be said, beside the demo phone's rows.

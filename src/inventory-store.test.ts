@@ -2506,6 +2506,32 @@ test('the demo let go before the file it waits for lands is not read', async () 
   expect(asked).toHaveLength(0);
 });
 
+test.each([
+  ['lands', 'before', 'a newer one'],
+  ['lands', 'after', 'a newer one'],
+  ['fails', 'before', null],
+  ['fails', 'after', null],
+])('the demo a battle borrows as it waits for a file that %s is read, back %s then', async (_, back, text) => {
+  const { store, land, opening } = await demoOverOpening();
+  const { phone: again } = phone(async () => bytes('demo'), DEMO_SERIAL);
+
+  phones.lend();
+
+  if (back === 'before') {
+    await phones.hold(again);
+  }
+
+  land(text ?? Promise.reject(new Error('permission denied')));
+  await opening;
+
+  if (back === 'after') {
+    await phones.hold(again);
+  }
+
+  await vi.waitFor(() => expect(store.madeUp).toBe(true));
+  expect(store.rows).toStrictEqual([{ dex: 999 }]);
+});
+
 test('another file opened while the demo waits for the first stays over the demo', async () => {
   const { store, land, opening, asked } = await demoOverOpening();
 
