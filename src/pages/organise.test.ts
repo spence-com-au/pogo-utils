@@ -485,7 +485,7 @@ test('a group that one search finds has the one button, with no tick, and nothin
   expect(shadow.textContent).not.toContain('by hand');
 });
 
-test('a search that goes by when each was caught says to use it today, and another says nothing of it', async () => {
+test('a search that goes by when each was caught says to use it now, and another says nothing of it', async () => {
   // The older is the best, and the two are alike but for their age.
   const { status, searched } = opened([
     ...ROWS.filter((row) => row !== MAROWAK),
@@ -494,7 +494,8 @@ test('a search that goes by when each was caught says to use it today, and anoth
   ]);
 
   expect(status(await searched('Living Shiny'))).toBe(
-    'Paste it into the search box in the game. Use it today, as it goes by how long ago each was caught.',
+    'Paste it into the search box in the game. It goes by how long ago each was caught, so use it now and copy it ' +
+      'again later.',
   );
   expect(status(await searched('Hundo'))).toBe('Paste it into the search box in the game.');
 });

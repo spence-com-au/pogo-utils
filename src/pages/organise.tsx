@@ -308,7 +308,8 @@ function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } 
       <p role="status">
         {found.length === 1 && 'Paste it into the search box in the game.'}
         {found.length > 1 && `This takes ${found.length} searches. Copy one, use it in the game, then the next.`}
-        {found.some(({ aging }) => aging) && ' Use it today, as it goes by how long ago each was caught.'}
+        {found.some(({ aging }) => aging) &&
+          ' It goes by how long ago each was caught, so use it now and copy it again later.'}
       </p>
       {searches !== null && searches.byHand.length > 0 && (
         <>
