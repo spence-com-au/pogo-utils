@@ -2428,6 +2428,48 @@ test('an event gone by is in the grey of a contrast theme, which takes off the c
   }
 });
 
+test.each(['light', 'dark'] as const)('the words of what is hidden read at 4.5:1 in the %s theme', (theme) => {
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+  const [map, search] = [declaredIn('map'), declaredIn('search')];
+
+  const ratioOf = (words: string | undefined, ground: string | undefined) =>
+    contrast(colourOf(words ?? '', palette), colourOf(ground ?? '', palette));
+
+  // It would fade the words with the row or the card they are on.
+  expect(['.route.faded', '.route.faded:not(.active)'].filter((row) => map.has(`${row} opacity`))).toEqual([]);
+  expect(search.has('.filters .saved.hidden opacity')).toBe(false);
+
+  const name = map.get('.route.faded:not(.active) color');
+
+  for (const ground of ['var(--panel)', map.get('.route:hover background')]) {
+    expect(ratioOf(name, ground), ground).toBeGreaterThanOrEqual(4.5);
+    expect(ratioOf(map.get('.route .meta color'), ground), ground).toBeGreaterThanOrEqual(4.5);
+  }
+
+  // A selected row's name and distance take the page's text colour, as the grey is too faint on its ground.
+  expect(map.has('.route.active color')).toBe(false);
+  expect(map.get('.route.active .meta color')).toBe('inherit');
+  expect(ratioOf('var(--text)', map.get('.route.active background'))).toBeGreaterThanOrEqual(4.5);
+
+  const event = '.route.faded .event';
+
+  expect(ratioOf(map.get(`${event} color`), map.get(`${event} background`))).toBeGreaterThanOrEqual(4.5);
+
+  const card = search.get('.filters .saved background');
+  const filter = ".filters .saved.hidden:not(:hover, :has([aria-current='true'])) button";
+
+  expect(ratioOf(search.get(`${filter} color`), card)).toBeGreaterThanOrEqual(4.5);
+  expect(ratioOf(search.get('.filters button .note color'), card)).toBeGreaterThanOrEqual(4.5);
+});
+
+test('what is hidden is in the grey of a contrast theme, which takes off the colour that dims it', () => {
+  expect(forcedIn('map').get('.route.faded :is(.name, .meta, .event) color')).toBe('GrayText');
+
+  for (const words of ['button:not([class])', '.note']) {
+    expect(forcedIn('search').get(`.filters .saved.hidden ${words} color`), words).toBe('GrayText');
+  }
+});
+
 test.each(['light', 'dark'] as const)('the number beside a group reads at 4.5:1 in the %s theme', (theme) => {
   /*
    * It is drawn in the colour of the heading or button it is on, and Upcoming's and a country's grey is only just over
