@@ -105,7 +105,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
           )}
         </div>
 
-        <div id="map" ref={mapNode} />
+        {/* Leaflet has Tab stop here, for the keys that move and zoom the map, and gives the stop no role or name. */}
+        <div id="map" role="region" aria-label="Map" ref={mapNode} />
       </div>
     </main>
   );

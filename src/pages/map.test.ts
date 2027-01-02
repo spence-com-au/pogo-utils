@@ -179,6 +179,14 @@ test('a route and a waypoint of one name are told apart by the names of their li
   }
 });
 
+test('the map, which the keyboard moves and zooms, has a role and a name', async () => {
+  await opened();
+
+  const map = [...root.getElementsByTagName('div')].find((one) => one.getAttribute('id') === 'map');
+
+  expect([map?.getAttribute('role'), map?.getAttribute('aria-label')]).toEqual(['region', 'Map']);
+});
+
 test('a hidden entry goes from the map and the list, and comes back faded to be put back', async () => {
   const page = await opened();
 
