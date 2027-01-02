@@ -45,20 +45,29 @@ function declaredIn(page: string) {
   return declared;
 }
 
-/** What a page's sheet declares for a phone at 200% page zoom, each value by its selector and property. */
-function narrowIn(page: string) {
-  const narrow = new Map<string, string>();
+/** What a page's sheet declares in the media queries asked for, each value by its selector and property. */
+function queriedIn(page: string, asked: (params: string) => boolean) {
+  const queried = new Map<string, string>();
 
   postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
-    if (media.params === '(width <= 280px)') {
+    if (asked(media.params)) {
+      // The rules are inside the query, or the query is inside the rule.
       media.walkDecls(({ parent, prop, value }) => {
-        (parent as Rule).selectors.forEach((selector) => narrow.set(`${selector} ${prop}`, value));
+        const rule = (parent === media ? media.parent : parent) as Rule;
+
+        rule.selectors.forEach((selector) => queried.set(`${selector} ${prop}`, value));
       });
     }
   });
 
-  return narrow;
+  return queried;
 }
+
+/** What a page's sheet declares up to a width, by default a phone's at 200% page zoom. */
+const narrowIn = (page: string, width = 280) => queriedIn(page, (params) => params === `(width <= ${width}px)`);
+
+/** What a page's sheet declares for a contrast theme. */
+const forcedIn = (page: string) => queriedIn(page, (params) => params.includes('forced-colors'));
 
 /** The padding at each side of a box on a phone at 200% page zoom, which the last rule there to set it decides. */
 function sidesIn(page: string, selector: string) {
@@ -76,24 +85,6 @@ function sidesIn(page: string, selector: string) {
   });
 
   return sides;
-}
-
-/** What a page's sheet declares for a contrast theme, each value by its selector and property. */
-function forcedIn(page: string) {
-  const forced = new Map<string, string>();
-
-  postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
-    if (media.params.includes('forced-colors')) {
-      // The rules are inside the query, or the query is inside the rule.
-      media.walkDecls(({ parent, prop, value }) => {
-        const rule = (parent === media ? media.parent : parent) as Rule;
-
-        rule.selectors.forEach((selector) => forced.set(`${selector} ${prop}`, value));
-      });
-    }
-  });
-
-  return forced;
 }
 
 /**
@@ -1734,6 +1725,59 @@ test.each(DEXES)('the small words on the sky and on a tile read at 4.5:1 on the 
 
       expect(contrast(drawn(ink, under), under), `${ink} on ${sky}`).toBeGreaterThanOrEqual(4.5);
     }
+  }
+});
+
+test('everything the Pokédex draws has a focus ring, and every one is as wide', () => {
+  const rings = [...declaredIn('pokedex')].filter(([declaration]) => declaration.endsWith(':focus-visible outline'));
+
+  expect(rings.map(([declaration]) => declaration)).toContain(':where(.dexroot) :focus-visible outline');
+  expect(rings.filter(([, value]) => !value.startsWith('3px solid '))).toEqual([]);
+});
+
+test.each(DEXES)('the focus ring has 3:1 on the sky of the $dex Pokédex in the $theme theme', (shown) => {
+  const palette = dexPalette(shown);
+  const [, ring = 'missing'] = (declaredIn('pokedex').get(':where(.dexroot) :focus-visible outline') ?? '').split(
+    ' solid ',
+  );
+
+  for (const sky of palette.get('--sky')?.match(/#[\da-f]{6}/g) ?? []) {
+    expect(contrast(colourOf(ring, palette), sky), sky).toBeGreaterThanOrEqual(3);
+  }
+});
+
+test.each(DEXES)('the ring of a window is where it has 3:1, in $dex and $theme', (shown) => {
+  const palette = dexPalette(shown);
+  const declared = declaredIn('pokedex');
+
+  // A sheet's is inside it, on the sky it shares with the page.
+  expect(declared.get('.sheet:focus-visible outline-offset')).toBe('-3px');
+  expect(declared.get('.sheet background')).toBe('var(--sky)');
+
+  // An entry's is outside it, on the page dimmed behind it, and is no custom property, as the entry has its own: a
+  // shiny tile turns it gold on the blue Pokédex too.
+  const ring = colourOf(declared.get('.detail:focus-visible outline-color') ?? 'missing', new Map());
+
+  expect(declared.get('.detail:focus-visible outline-offset')).toBe('0');
+
+  for (const sky of palette.get('--sky')?.match(/#[\da-f]{6}/g) ?? []) {
+    const dimmed = colourOf(declared.get('.detail::backdrop background') ?? 'missing', palette, sky);
+
+    expect(contrast(ring, dimmed), sky).toBeGreaterThanOrEqual(3);
+  }
+
+  // On a phone the entry fills the screen, so its ring is a box over the entry and its own sky, from top to foot.
+  const narrow = narrowIn('pokedex', 560);
+
+  expect(narrow.get('.detail width')).toBe('100vw');
+  expect(narrow.get('.detail:focus-visible::after position')).toBe('fixed');
+  expect(narrow.get('.detail:focus-visible::after inset')).toBe('0');
+
+  const [, over = 'missing'] = /^3px solid (.+)$/.exec(narrow.get('.detail:focus-visible::after border') ?? '') ?? [];
+  const inside = colourOf(over, palette);
+
+  for (const stop of ['--sky-top', '--sky-name', '--sky-row', '--sky-tabs', '--sky-foot']) {
+    expect(contrast(inside, colourOf(`var(${stop})`, palette)), stop).toBeGreaterThanOrEqual(3);
   }
 });
 
