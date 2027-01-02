@@ -17,7 +17,8 @@ export const STILL_DIR = 'backgrounds/';
  * `vfxAddress`. The effect is a Unity animation in the game's own files, which `pogo_assets` does not hold, and the
  * picture under it is sometimes all but black: `bgfx_Mega` plays over `sb_GoTour2026_mega`, whose brightest pixel is
  * 44 of 255. So each still but two is Dittobase's (`dittobase.com/pokemon-go/backgrounds/<name>`), copied into
- * `STILL_DIR` on 2026-12-13 as 512×512 WebP under the name of its Dittobase page.
+ * `STILL_DIR` on 2026-12-13 as 512×512 WebP under the name of its Dittobase page, or on 2027-01-02 for
+ * `bgfx_WorldSpecial`'s, scaled down from 1080×1080.
  *
  * Only Dittobase's stills that show more than the picture are here: half of its special backgrounds are the picture
  * alone, which `pogo_assets` already gives. Two effects share a still where Dittobase has one for both: Mega 2's
@@ -60,6 +61,7 @@ export const STILLS: Readonly<Record<string, string>> = {
   bgfx_MidAutumn: 'sb-moonlight-2026',
   bgfx_10thAnniGlobe: 'sb-10th-anniversary-globe',
   bgfx_Diwali_2026: 'sb-festival-of-lights-2026',
+  bgfx_WorldSpecial: 'sb-worldspecial-blue',
 };
 
 /**
