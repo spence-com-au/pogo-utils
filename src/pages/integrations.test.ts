@@ -8,6 +8,7 @@ import { read } from '../core/hlxbkup.mts';
 import { KEYS } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
 import { HIDDEN_KEYS } from '../hidden-entries.js';
+import { FILTER_DEFAULTS } from '../livepokemap/filter-format.js';
 import { DEFAULT_BACKUP_PASSWORD } from '../pgsharp/password.js';
 import { MARK_KEYS } from '../pokedex/marks.js';
 import { drawn, press } from '../testing/drawn.js';
@@ -157,6 +158,24 @@ test('the display filter copied lists the species with a shiny to mark, and with
   filter.press();
   await filter.says('Nothing to copy: you have marked every shiny that spawns in the wild.');
   expect(dom.copyText).toHaveBeenCalledOnce();
+});
+
+test('the page names all that Live PokeMap always shows beside the species in the filter copied', () => {
+  const words: Readonly<Record<string, string[]>> = {
+    alwaysShowPerfect: ['100%'],
+    alwaysShowSize: ['XXL', 'XXS'],
+    alwaysShowZero: [' 0%'],
+    alwaysShowRare: ['rare'],
+  };
+  const always = Object.entries(FILTER_DEFAULTS).filter(([field, on]) => field.startsWith('alwaysShow') && on === true);
+  const said = drawn(h(IntegrationsPage, { query: 'tab=livepokemap' })).textContent;
+
+  // One Live PokeMap adds has no word here, and wants one on the page.
+  for (const [field] of always) {
+    for (const word of words[field] ?? [field]) {
+      expect(said).toMatch(new RegExp(`apart from [^.]*${word}[^.]*, which Live PokeMap always shows`));
+    }
+  }
 });
 
 test('a copy the browser refuses is said to have failed', async () => {
