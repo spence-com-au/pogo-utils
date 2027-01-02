@@ -346,6 +346,11 @@ body[data-page='map'] {
     color: var(--muted);
   }
 
+  /* The ground of a selected row is too dark for that grey. */
+  .route.active .meta {
+    color: inherit;
+  }
+
   /* The eye that hides an entry is a button of the same kind as Copy, so it wears the same. */
 
   .route :is(.copy, .eye) {
@@ -413,11 +418,16 @@ body[data-page='map'] {
   }
 
   /**
-   * A hidden entry, listed only while the hidden ones are shown or it is selected. Faded, as it is on the map, and with
-   * its struck-through eye always showing so it can be put back.
+   * A hidden entry, listed only while the hidden ones are shown or it is selected. Its marker fades, as the entry does
+   * on the map, but its words only take the grey of the distance, since small words any fainter are hard to read. Not
+   * on a selected row, whose ground is too dark for that grey. Its struck-through eye always shows, to put it back.
    */
 
-  .route.faded {
+  .route.faded:not(.active) {
+    color: var(--muted);
+  }
+
+  .route.faded::before {
     opacity: 0.6;
   }
 
@@ -452,6 +462,18 @@ body[data-page='map'] {
     color: var(--event);
     font-size: 11px;
     text-decoration: none;
+  }
+
+  .route.faded .event {
+    background: var(--bg);
+    color: var(--muted);
+  }
+
+  /* A contrast theme takes that grey off, and has one of its own. */
+  @media (forced-colors: active) {
+    .route.faded :is(.name, .meta, .event) {
+      color: GrayText;
+    }
   }
 
   .route .event:hover,

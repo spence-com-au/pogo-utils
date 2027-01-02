@@ -1329,11 +1329,26 @@ body[data-page='search'] {
     height: 15px;
   }
 
-  /* A hidden search, drawn only while the toggle is on, and dimmed as the Events page dims a dismissed event. */
+  /**
+   * A hidden filter, drawn only while the toggle is on, with the dashed edge of a dismissed event's card. Its name only
+   * takes the grey of its note, since small words any fainter are hard to read. Not on a card under the pointer or in
+   * use, whose tint is too dark for that grey.
+   */
 
   .filters .saved.hidden {
     border-style: dashed;
-    opacity: 0.6;
+  }
+
+  .filters .saved.hidden:not(:hover, :has([aria-current='true'])) button {
+    color: var(--muted);
+  }
+
+  /* A contrast theme takes that grey off, and has one of its own. The eye and the buttons beside it can be pressed. */
+  @media (forced-colors: active) {
+    .filters .saved.hidden button:not([class]),
+    .filters .saved.hidden .note {
+      color: GrayText;
+    }
   }
 
   /**
