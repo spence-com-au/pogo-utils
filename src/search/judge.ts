@@ -137,11 +137,22 @@ function homeOf(dex: number, region: string | null) {
   return region === null || (generation?.number ?? 0) >= FIRST_VARIANT_GENERATION ? home : null;
 }
 
-/** Whether a region term finds a Pokémon: the region of its regional form, or the one `homeOf` files it under. */
-function inRegion(dex: number, form: string | null, id: string) {
-  const region = regionOf(form);
+/**
+ * Whether a region term finds a Pokémon: the region of its regional form, or the one `homeOf` files it under. A form
+ * the game data does not know may be a costume or a regional form of any region with variants, so null where those
+ * differ: a Tyranitar in one is not in Kanto, and may be in Johto or in Paldea, while a Decidueye in one is in Alola
+ * either way.
+ */
+function inRegion(dex: number, { form, unknownForm }: Row, id: string): Answer {
+  const finds = (region: string | null) => region === id || homeOf(dex, region) === id;
 
-  return region === id || homeOf(dex, region) === id;
+  if (!unknownForm) {
+    return finds(regionOf(form));
+  }
+
+  const ordinary = finds(null);
+
+  return REGIONS.every((region) => finds(region) === ordinary) ? ordinary : null;
 }
 
 /** The appraisal's star rating: 4 ★ is 45 points in all, 3 ★ is 37 or more, 2 ★ 30, 1 ★ 23, and 0 ★ the rest. */
@@ -880,7 +891,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'galar':
       case 'hisui':
       case 'paldea':
-        return row.dex === null ? null : inRegion(row.dex, row.form, id);
+        return row.dex === null ? null : inRegion(row.dex, row, id);
       case 'raid':
       case 'remote':
       case 'exraid':
