@@ -343,8 +343,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
                 Live PokeMap
               </a>{' '}
               display filter for every wild species with a shiny you have not marked on the{' '}
-              <a href={toHash('pokedex', 'm=shiny')}>Pokédex</a>. It hides every other species, apart from XXL, XXS and
-              100%, which Live PokeMap always shows.
+              <a href={toHash('pokedex', 'm=shiny')}>Pokédex</a>. It hides every other species, apart from XXL, XXS, 0%,
+              100% and rare ones, which Live PokeMap always shows.
             </p>
 
             <p class="note">

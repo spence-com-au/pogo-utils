@@ -10,8 +10,9 @@
  *
  * Only the shiny hunt is written. XXL, XXS and 100% are thresholds rather than lists — `filterXXL`, `filterXXS` and
  * `minIV` say them without naming a species, and Live PokeMap surfaces all three unconditionally anyway, its
- * `alwaysShowSize` and `alwaysShowPerfect` defaulting on. Which species are still missing a shiny is the one thing it
- * cannot work out for itself.
+ * `alwaysShowSize` and `alwaysShowPerfect` defaulting on. So do `alwaysShowZero` and `alwaysShowRare`, so it goes on
+ * showing 0% and what it counts as rare too. Which species are still missing a shiny is the one thing it cannot work
+ * out for itself.
  */
 
 import { watchedFor, type Marks } from '../pokedex/marks.js';
