@@ -137,6 +137,15 @@ test('every id a stylesheet selects on is one the markup renders', () => {
   expect(orphaned).toEqual([]);
 });
 
+test('what the site says with JavaScript off is laid out as the privacy policy is', () => {
+  const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
+  const [, message = ''] = /<noscript>([\s\S]*)<\/noscript>/.exec(read('index.html')) ?? [];
+
+  // No script has set `data-page`, so no page's sheet reaches it, and `body` has no margin of its own.
+  expect(message.trim()).toMatch(/^<main class="privacy">[\s\S]*<\/main>$/);
+  expect(read('privacy.html')).toContain('<main class="privacy">');
+});
+
 /**
  * Every class name a sheet paints, split by whether the rule narrowed it to one kind of element.
  *
