@@ -211,6 +211,50 @@ test('an atom takes one value, and the refusal spells out the outside form', () 
   );
 });
 
+test('what the refusal of a second value says to try can be typed', () => {
+  for (const [typed, suggested] of [
+    // A sign at the end, or with no name on one side of it.
+    ['tag("Trade!")', 'tag("Trade")'],
+    ['nickname(ace!)', 'nickname(ace)'],
+    ['costume(a,)', 'costume(a)'],
+    ['tag(PvP:)', 'tag(PvP)'],
+    ['tag(, a!!, & !b!)', 'tag(a)&!tag(b)'],
+
+    // A `!` inside a name, which only a name in quotes is compared without.
+    ['tag("Hey! You")', 'tag("Hey You")'],
+    ['tag(Hey! You)', 'tag(Hey)'],
+
+    // One in front of a name means _not_, unless the quotes round the whole value have it in them too.
+    ['tag("!Trade")', 'tag("Trade")'],
+    ['tag("a, !b")', 'tag("a"),tag("b")'],
+    ['tag(!"Trade")', '!tag("Trade")'],
+
+    // Quotes round each name rather than round them all.
+    ['tag("a","b!")', 'tag("a"),tag("b")'],
+    ['tag(a,"b!")', 'tag(a),tag("b")'],
+
+    // A bracket stays with its pair, and goes where a sign parts the two.
+    ['costume(a (b) c, d)', 'costume(a (b) c),costume(d)'],
+    ['costume(a (b, c))', 'costume(a b),costume(c)'],
+  ] as const) {
+    const atom = typed.slice(0, typed.indexOf('('));
+
+    expect(refusedFor(typed)).toBe(`\`${atom}(…)\` takes one value. Try \`${suggested}\``);
+    expect(read(suggested).error, suggested).toBeNull();
+  }
+
+  const tagged = { ...byForm('PikachuNormal'), tags: ['Hey! You'] };
+
+  expect(judged('tag', '"Hey You"', tagged)).toBe(true);
+  expect(judged('tag', 'Hey', tagged)).toBe(true);
+
+  expect(judged('tag', '"Trade"', { ...tagged, tags: ['!Trade'] })).toBe(true);
+
+  // Signs alone leave nothing to suggest.
+  expect(refusedFor('tag("!!!")')).toBe('`!!!` has nothing to look for');
+  expect(refusedFor('costume(,)')).toBe('`,` has nothing to look for');
+});
+
 test('a negated atom carries the `!` onto the pill', () => {
   const leaf = onlyLeaf('!costume(gofest 2026)');
 
@@ -855,7 +899,7 @@ test('`tag(…)` copies as `#`, and the box and a link keep the atom as typed', 
 });
 
 test('a tag value is refused only where the atom cannot hold it, and an emoji is a tag’s start as typed', () => {
-  expect(read('tag(!!)').error).toMatch(/takes one value/);
+  expect(read('tag(!!)').error).toMatch(/nothing to look for/);
   expect(read('tag( )').error).toMatch(/needs a value/);
 
   // The game's `#🔥` finds a tag starting with the emoji.
