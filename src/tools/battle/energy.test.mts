@@ -839,6 +839,25 @@ test.each([
 });
 
 /**
+ * A White Kyurem's Ice Fang takes as much of our Kyogre's bar as a Black Kyurem's Shadow Claw, both in two turns and
+ * off the same two types, and gains it 6 energy to 8. Only White Kyurem has Fusion Flare.
+ */
+test('a charged move named leaves the fast moves of the forms that have it', () => {
+  const kyurem: Matchup = {
+    own: { species: 'Kyogre', cp: 4107 },
+    opponent: { species: 'Kyurem', cp: 4500, types: ['Dragon', 'Ice'] },
+    cap: null,
+  };
+  const energy = new Watched(DATA);
+
+  fight(energy, { step: 0.0281, hits: 5 }, kyurem);
+  expect(energy.estimate(kyurem)).toStrictEqual({ energy: 40, fast: 'Shadow Claw', gain: 8 });
+
+  energy.named('Kyurem', 'Fusion Flare');
+  expect(energy.estimate(kyurem)).toStrictEqual({ energy: 30, fast: 'Ice Fang', gain: 6 });
+});
+
+/**
  * The hit measured, which keeps a shield, is only ever one measured against the Pokémon out at no stages: never the
  * model, never a step from another pairing, as at a prompt straight after a switch, and never once the stages move.
  */

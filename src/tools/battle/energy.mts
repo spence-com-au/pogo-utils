@@ -47,7 +47,7 @@ import {
 import { JUMP, PIXEL } from './health.mts';
 import type { Meta } from './meta.mts';
 import type { Card } from './party.mts';
-import { chargedOf, formsOf, lowersDefense, type Shown } from './strategy.mts';
+import { chargedOf, chargedPool, formsOf, lowersDefense, type Shown } from './strategy.mts';
 
 /** As much energy as a Pokémon can hold. */
 export const FULL = 100;
@@ -342,6 +342,9 @@ class Stretch extends Steps {
 interface Tally {
   stretches: Stretch[];
 
+  /** The charged moves a banner has named it using, which say which of its species' forms it is. */
+  named: Set<string>;
+
   /** Its energy when it last threw, what was left after the throw. */
   carried: number;
 
@@ -599,14 +602,16 @@ export class Energy {
   /**
    * The banner named the charged move `species` threw last, which settles what the throw cost: what it had then, less
    * the move's own cost rather than the cheapest it could have been, for `most` as for the count. Had it less than the
-   * move costs, the count was short, and nothing is left. A banner for a throw not counted, or already settled, changes
-   * nothing. Whether it settled one.
+   * move costs, the count was short, and nothing is left. A banner for a throw not counted, or already settled, says
+   * only which form it is. Whether it settled one.
    */
   named(species: string, move: string): boolean {
-    const tally = this.#tallies.get(species);
+    const tally = this.#tallyOf(species);
     const cost = costOf(this.#data, move);
 
-    if (tally?.had === undefined || cost <= 0) {
+    tally.named.add(move);
+
+    if (tally.had === undefined || cost <= 0) {
       return false;
     }
 
@@ -689,7 +694,12 @@ export class Energy {
   }
 
   #tallyOf(species: string): Tally {
-    const tally = this.#tallies.get(species) ?? { stretches: [], carried: 0, most: { carried: 0, ms: 0 } };
+    const tally = this.#tallies.get(species) ?? {
+      stretches: [],
+      named: new Set(),
+      carried: 0,
+      most: { carried: 0, ms: 0 },
+    };
     this.#tallies.set(species, tally);
 
     return tally;
@@ -701,10 +711,15 @@ export class Energy {
    * is not `#tooSlow`: a Suicune's Snarl and Ice Fang take the same of our Mega Mewtwo Y's bar, and gain it 13 energy
    * and 6. Before any step, PvPoke's recommended one where it ranks the species, and otherwise the one gaining energy
    * fastest, which counts the most energy.
+   *
+   * Its forms are those holding every charged move `named`, where any does: Fusion Flare is White Kyurem's alone, and
+   * so rules out Black Kyurem's Shadow Claw, whose hit on our Kyogre is the size of White Kyurem's Ice Fang.
    */
   #fastOf(opponent: Shown & { species: string }, tally: Tally): string | undefined {
     const { species } = opponent;
-    const forms = formsOf(this.#data, opponent).filter((form) => !form.costume);
+    const shown = formsOf(this.#data, opponent).filter((form) => !form.costume);
+    const able = shown.filter((form) => [...tally.named].every((move) => chargedPool(form).includes(move)));
+    const forms = able.length > 0 ? able : shown;
     const pool = [...new Set(forms.flatMap((form) => form.moves.filter((m) => m.fast).map((m) => m.name)))].filter(
       (name) => name in this.#data.combat,
     );

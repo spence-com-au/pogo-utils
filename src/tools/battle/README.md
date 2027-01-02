@@ -695,6 +695,9 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
   much energy each hit gains. Before one is measured, the count uses PvPoke's recommended fast move (or, in Training,
   the one gaining energy fastest), at the smallest hit any build would land. That counts the most hits, erring towards
   more energy.
+- **Where two are nearly the same size.** The charged moves the banner has named say which of its species' forms the
+  opponent is, and rule out the other forms' fast moves before sizes are compared. Only White Kyurem has Fusion Flare,
+  so its hits are not Black Kyurem's Shadow Claw.
 - **Where two take the same.** A Suicune's Snarl and Ice Fang take the same of our Mega Mewtwo Y's bar, and gain it 13
   energy and 6. The first of the species' moves is taken, unless more hits have landed than it could have in the time.
   Two are allowed for: one that lands as soon as ours comes in, each time one does, and one for a pixel lost with no
