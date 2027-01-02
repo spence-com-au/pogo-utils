@@ -156,11 +156,14 @@ export function FiltersSheet({
   const [choices, setChoices] = useState(loadChoices);
   const [unsaved, setUnsaved] = useState(false);
 
-  /** The name of the filter being renamed. */
-  const [renaming, setRenaming] = useState<string | null>(null);
+  /** The names of the filters being renamed, each in a box of its own, so that opening one loses nothing typed. */
+  const [renaming, setRenaming] = useState<readonly string[]>([]);
 
-  /** Whether the reader has been told that closing the sheet leaves a new name unsaved, which they may then do. */
-  const [told, setTold] = useState(false);
+  /**
+   * What to press again to leave the sheet with a new name unsaved, once the reader has been told that it is, and null
+   * until then. Escape and a press beside the sheet go by Done.
+   */
+  const [told, setTold] = useState<'Done' | 'Open' | null>(null);
 
   /**
    * The filter deleted last, how tall its row was and the reader's own as they were before it went. It ends with the
@@ -193,12 +196,26 @@ export function FiltersSheet({
 
     setUnsaved(!written);
     setChoices(loadChoices());
-    setRenaming(null);
-    setTold(false);
+    setTold(null);
 
     if (written) {
       setDeleted(gone);
     }
+  }
+
+  /** Takes the box of each filter called one of `names` away. */
+  const stopRenaming = (...names: string[]) =>
+    setRenaming(renaming.filter((one) => !names.some((name) => sameName(one, name))));
+
+  /** Whether the sheet stays open for a new name that is not saved, having said so once to the press that asked. */
+  function staysOpen(dialog: HTMLDialogElement, pressed: 'Done' | 'Open') {
+    const stays = told === null && dialog.querySelector('[data-unsaved]') !== null;
+
+    if (stays) {
+      setTold(pressed);
+    }
+
+    return stays;
   }
 
   /** What to save, which leaves out a tab the nearby feed cannot look for, such as Lucky. */
@@ -218,9 +235,8 @@ export function FiltersSheet({
       aria-labelledby="pgsharpTitle"
       {...closeOnBackdrop}
       onCancel={(event) => {
-        if (!told && event.currentTarget.querySelector('[data-unsaved]') !== null) {
+        if (staysOpen(event.currentTarget, 'Done')) {
           event.preventDefault();
-          setTold(true);
         }
       }}
       onClose={onClose}
@@ -267,15 +283,31 @@ export function FiltersSheet({
 
             return (
               <li key={name}>
-                {renaming === name ? (
+                {renaming.includes(name) ? (
                   <NameForm
                     renaming
                     start={name}
                     others={choices.own.filter((one) => !sameName(one.name, name))}
-                    onName={(next) => show(saveFilter({ ...own, name: next }, name))}
-                    onEdit={() => setTold(false)}
+                    onName={(next) => {
+                      const written = saveFilter({ ...own, name: next }, name);
+
+                      show(written);
+
+                      // One that had the new name, and was being given another, is replaced.
+                      if (written) {
+                        stopRenaming(name, next);
+                      }
+                    }}
+                    onEdit={() => setTold(null)}
                   >
-                    <button type="button" class="ghost" onClick={() => show(true, deleted)}>
+                    <button
+                      type="button"
+                      class="ghost"
+                      onClick={() => {
+                        show(true, deleted);
+                        stopRenaming(name);
+                      }}
+                    >
                       Cancel
                     </button>
                   </NameForm>
@@ -289,9 +321,12 @@ export function FiltersSheet({
                         type="button"
                         class="ghost"
                         aria-label={`Open ${name}`}
-                        onClick={() => {
-                          ref.current?.close();
-                          onOpen(own.search);
+                        onClick={(event) => {
+                          // As for Done, the second press of a double one is no answer to what the first had said.
+                          if (ref.current !== null && !isRepeated(event) && !staysOpen(ref.current, 'Open')) {
+                            ref.current.close();
+                            onOpen(own.search);
+                          }
                         }}
                       >
                         Open
@@ -300,7 +335,7 @@ export function FiltersSheet({
                         type="button"
                         class="ghost"
                         aria-label={`Rename ${name}`}
-                        onClick={() => setRenaming(name)}
+                        onClick={() => setRenaming([...renaming, name])}
                       >
                         Rename
                       </button>
@@ -336,7 +371,7 @@ export function FiltersSheet({
               start={describe(offered)}
               others={choices.own}
               onName={(name) => show(saveFilter({ name, search }))}
-              onEdit={() => setTold(false)}
+              onEdit={() => setTold(null)}
             />
             <p>
               {hunt === null
@@ -352,7 +387,9 @@ export function FiltersSheet({
           {deleted !== null && `Deleted ${deleted.name}.`}
         </p>
         <p role="status">
-          {told ? 'Press Save to keep the new name, or Done again to leave without it.' : unsaved ? UNSAVED : ''}
+          {told === null
+            ? unsaved && UNSAVED
+            : `Press Save to keep the new name, or ${told} again to leave without it.`}
         </p>
         <div class="meta">
           <button
