@@ -53,9 +53,11 @@ const triggers = (workflow: string) => {
   return [...(block ?? '').matchAll(/'(.+)'/g)].map(([, path = '']) => path);
 };
 
-/** The pathspecs a workflow commits, each `files:` or `file_pattern:` line holding several, separated by spaces. */
+/** The pathspecs a workflow commits, one list for each `files:` or `file_pattern:`, quoted or folded with `>-`. */
 const committed = (workflow: string) =>
-  [...read(workflow).matchAll(/^ +(?:files|file_pattern): '([^$']+)'$/gm)].flatMap(([, line = '']) => line.split(' '));
+  [...read(workflow).matchAll(/^( +)(?:files|file_pattern): (?:'([^$']+)'|>-((?:\n\1 +.+)+))$/gm)].map(
+    ([, , quoted, folded = '']) => (quoted ?? folded.trim()).split(/\s+/),
+  );
 
 /** The pathspecs among `specs` that match no tracked file. */
 const untracked = (specs: string[]) =>
@@ -105,10 +107,13 @@ test('`test.yaml` runs every shard of the suite', () => {
 
 test.each(['vend', 'prune'])('`%s.yaml` names only paths that match a tracked file', (name) => {
   const workflow = `.github/workflows/${name}.yaml`;
-  const specs = [...triggers(workflow), ...committed(workflow)];
+  const files = committed(workflow);
 
-  expect(specs.length).toBeGreaterThan(0);
-  expect(untracked(specs)).toStrictEqual([]);
+  // Each leg of `vend.yaml`'s matrix names its script under `vend:`, and `prune.yaml` has the one job.
+  const legs = read(workflow).match(/^ +vend: /gm)?.length ?? 1;
+
+  expect(files, `what each leg of ${workflow} commits`).toHaveLength(legs);
+  expect(untracked([...triggers(workflow), ...files.flat()])).toStrictEqual([]);
 });
 
 test.each(['vend', 'prune'])('`%s.yaml` runs when a file its scripts load changes', (name) => {
