@@ -14,8 +14,9 @@ export interface Release {
 /** A release as the vended file holds it. */
 export interface VendedRelease extends Release {
   /**
-   * When the vend first found this release, as an ISO 8601 instant: roughly when it was released, give or take the hour
-   * between runs. Kept across runs that find the same release, so a run with nothing new still changes nothing.
+   * When the vend first found this release, as an ISO 8601 instant. That can be hours after it was released, since
+   * GitHub runs the vend late. Kept across runs that find the same release, so a run with nothing new still changes
+   * nothing.
    */
   readonly firstSeen: string;
 }
