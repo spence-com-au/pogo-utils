@@ -8,7 +8,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { NOTHING_HIDDEN } from '../hidden-entries.js';
 import type { Route } from '../routes.js';
 import { drawn } from '../testing/drawn.js';
-import { dots, onMap, view } from '../testing/leaflet.js';
+import { dots, happen, onMap, point, view } from '../testing/leaflet.js';
 import { routeEntry, useLayers, waypointEntry } from './map-layers.js';
 
 vi.mock('leaflet', () => import('../testing/leaflet.js'));
@@ -92,4 +92,41 @@ test.each([
 
   expect([start?.name, end?.name]).toEqual(names);
   expect((start?.radius ?? 0) > (end?.radius ?? 0)).toBe(ringed);
+});
+
+test('a tap just beside a line presses the nearest route with no mark, and a mouse has to be on the line', () => {
+  const pressed: string[] = [];
+  const heard = { ...HEARD, press: ({ id }: { id: string }) => void pressed.push(id) };
+  const map = L.map('map');
+  const loaded = {
+    routes: [routeEntry(map, route(1), 'r0', heard), routeEntry(map, route(9), 'r1', heard)],
+    waypoints: [],
+  };
+
+  drawn(
+    h(() => {
+      useLayers({ current: map }, loaded, { selected: [], chosen: new Set() }, hiding);
+
+      return null;
+    }, {}),
+  );
+
+  /** The routes pressed by a tap `y` pixels down the map. */
+  const tap = (y: number, pointerType?: string) => {
+    happen('click', { layerPoint: point(1, y), originalEvent: { pointerType } });
+
+    return pressed.splice(0);
+  };
+
+  expect(tap(4, 'touch')).toEqual(['r0']);
+  expect(tap(6, 'touch')).toEqual(['r1']);
+  expect(tap(21, 'touch')).toEqual(['r1']);
+  expect(tap(22, 'touch')).toEqual([]);
+  expect(tap(6)).toEqual(['r1']);
+  expect(tap(6, 'mouse')).toEqual([]);
+
+  // Far enough out for each route to have its mark.
+  view.zoom = 0;
+  view.ended.forEach((act) => act());
+  expect(tap(6, 'touch')).toEqual([]);
 });
