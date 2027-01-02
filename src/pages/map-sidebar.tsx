@@ -97,6 +97,9 @@ function EntryRow({
   // — so the one field decides the class, the glyph and what Copy copies.
   const place = row.coordStr !== null;
 
+  /** The entry and its kind, for a screen reader, which the marker says nothing to. One place can be both kinds. */
+  const spoken = `${row.title}, ${place ? 'waypoint' : 'route'}`;
+
   if (place) {
     routeClasses.push('waypoint');
   }
@@ -143,6 +146,7 @@ function EntryRow({
       <a
         class="name"
         href={addressOf(row, filter)}
+        aria-label={spoken}
         aria-current={isChosen || undefined}
         onClick={(event) => {
           if (isModified(event)) {
@@ -172,7 +176,7 @@ function EntryRow({
           type="button"
           class="eye"
           title={action}
-          aria-label={`${row.title}: ${action}`}
+          aria-label={`${spoken}: ${action}`}
           onClick={(event) => {
             event.stopPropagation();
 
