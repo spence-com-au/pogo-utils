@@ -529,6 +529,14 @@ test.each([
   google.save(theirs);
   storage.setItem(FILTERS, '[{"label":"Mine"}]');
 
+  const asked = vi.fn(google.fetch);
+  const main = 'https://pogo-utils.com/src/main.js';
+
+  vi.stubGlobal('fetch', asked);
+  Object.assign(document, {
+    querySelectorAll: (selector: string) => (selector.startsWith('script') ? [{ src: main }] : []),
+  });
+
   const { pressed, says } = openSettings();
 
   pressed('Save to Drive');
@@ -542,6 +550,9 @@ test.each([
   );
   expect(says().said).toMatch(SAVED);
   expect(google.copies.get('copy-1')?.text).toBe(theirs);
+
+  // Past the browser's cache, from which the reload would otherwise take the version that is open.
+  expect(asked).toHaveBeenCalledWith(main, expect.objectContaining({ cache: 'reload' }));
 
   pressed('Save to Drive');
   await vi.waitFor(() => expect(says().said).toMatch(/^Saved to your Google Drive, replacing the backup from /));

@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { namesIn, POKEMON } from './backup-names.js';
 import { backupName, OtherVersion, parseBackup, restoreBackup, writeBackup } from './backup.js';
+import { latestBuild } from './chunks.js';
 import { download } from './dom.js';
 import { keepUse, lastUse, type DriveUse } from './drive-used.js';
 import { findCopy, loadSignIn, readCopy, saveCopy, type DriveCopy } from './drive.js';
@@ -208,6 +209,11 @@ export function Settings() {
                 'to replace it.'),
           over: lost.copy,
         });
+
+        // So that one reload is enough: within ten minutes of the last, it would run this same version again.
+        if (lost.names === null) {
+          void latestBuild();
+        }
 
         return;
       }
