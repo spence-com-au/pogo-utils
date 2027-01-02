@@ -200,6 +200,7 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
       rows: [
         { ...pikachu, costume: ['Fall 2018'], caught: 1 },
         { ...pikachu, costume: ['Doctor'], caught: 2 },
+        { ...pikachu, costume: ['Anniversary'], caught: 3, shiny: true },
       ],
       madeUp: false,
       marks: marksOf(),
@@ -217,11 +218,11 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
     press([...dialog.getElementsByTagName('button')].find((one) => one.textContent === words) as Element);
 
   expect(own.slice(0, 2)).toEqual(['Normal*', 'Shiny, not registered']);
-  expect(own.slice(-2)).toEqual(['Fall 2018', 'Doctor']);
+  expect(own.slice(-3)).toEqual(['Fall 2018', 'Doctor', 'Anniversary']);
   expect(picks(dialog, 'form')).toEqual(['Pikachu*']);
 
   pick('Fall 2018');
-  expect(picks(dialog, 'case')).toEqual(['Normal*', 'Shiny, not registered', 'Fall 2018*', 'Doctor']);
+  expect(picks(dialog, 'case')).toEqual(['Normal*', 'Shiny, not registered', 'Fall 2018*', 'Doctor', 'Anniversary']);
 
   // Neither is marked by hand, and the plain one is not there for every species.
   press(switchOf(dialog).one);
@@ -233,9 +234,16 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
     'This tile fills in by itself once PGSStats.json has one.',
   ]);
 
+  // Whose shiny is there as the plain one is.
+  pick('Anniversary');
+  pick('Shiny');
+  expect(switchOf(dialog)).toMatchObject({ says: 'Shiny Registered', on: true });
+  press(switchOf(dialog).one);
+  expect(said.at(-1)).toBe('This costume is here because PGSStats.json has one.');
+
   // Whose shiny is not out.
   pick('Doctor');
-  expect(picks(dialog, 'case')).toEqual(['Normal*', 'Fall 2018', 'Doctor*']);
+  expect(picks(dialog, 'case')).toEqual(['Normal*', 'Fall 2018', 'Doctor*', 'Anniversary']);
 
   const focus = vi.fn();
   vi.stubGlobal('document', { querySelector: () => ({ focus }) });
