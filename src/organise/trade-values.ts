@@ -549,8 +549,16 @@ const RANKED = (['high', 'medium', 'low'] as const).map((value) => {
   };
 });
 
-/** The highest value whose search `judge` answers `yes` for, or null for a Pokémon that no search finds. */
+/**
+ * The highest value whose search `judge` answers `yes` for, or null for a Pokémon that no search finds.
+ *
+ * It is asked of the Pokémon without its tags. A word such as `shadow` finds a tag of that name as well, and a tag can
+ * say what a Pokémon is not, as `Shadow` does on one purified since.
+ */
 export const tradeValueOf =
   (judge: (node: Node, row: Row) => Verdict) =>
-  (row: Row): TradeValue | null =>
-    RANKED.find(({ any }) => judge(any, row) === 'yes')?.value ?? null;
+  (row: Row): TradeValue | null => {
+    const untagged = { ...row, tags: [] };
+
+    return RANKED.find(({ any }) => judge(any, untagged) === 'yes')?.value ?? null;
+  };

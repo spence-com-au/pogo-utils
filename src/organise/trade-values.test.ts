@@ -266,6 +266,23 @@ test.each<[what: string, row: Row, value: TradeValue | null]>([
   expect(valueOf(row)).toBe(value);
 });
 
+test.each<[what: string, fields: Partial<Row>, value: TradeValue | null]>([
+  ['a shiny Lapras', { shiny: true }, 'low'],
+  ['one not shiny', {}, null],
+  ['a shiny Shadow one', { shiny: true, shadow: true }, null],
+  ['a shiny purified one', { shiny: true, purified: true }, 'low'],
+  ['a shiny Dynamax one', { shiny: true, max: 'dynamax' }, null],
+  ['a shiny Gigantamax one', { shiny: true, max: 'gigantamax' }, 'medium'],
+])('%s is worth the same whatever its tags say it is', (_what, fields, value) => {
+  const lapras = pokemon('Lapras', fields);
+
+  expect(valueOf(lapras)).toBe(value);
+
+  for (const tag of ['Shadow', 'Purified', 'Dynamax', 'Gigantamax', 'Shiny', 'Costume', 'Background']) {
+    expect(valueOf({ ...lapras, tags: [tag] }), tag).toBe(value);
+  }
+});
+
 test('a Pokémon every search finds is high, and one the judge is unsure about has no value', () => {
   expect(tradeValueOf(() => 'yes')(PLAIN)).toBe('high');
   expect(tradeValueOf(() => 'unsure')(PLAIN)).toBeNull();
