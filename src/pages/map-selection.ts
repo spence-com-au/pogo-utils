@@ -118,12 +118,12 @@ export function useSelection(
     record(kind, entry.fullName);
 
     moveTo(ids, (map) => {
-      const [middle, zoom] = [flat(map, map.getCenter()), map.getZoom()];
+      const [spot, middle, zoom] = [flat(map, at), flat(map, map.getCenter()), map.getZoom()];
 
       show(
         map,
         layer,
-        clearOfButtons((...part) => pressedView(flat(map, at), middle, zoom, ...part)),
+        clearOfButtons((...part) => pressedView(spot, middle, zoom, ...part)),
       );
     });
   }
