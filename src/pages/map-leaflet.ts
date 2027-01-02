@@ -11,6 +11,7 @@ import * as L from 'leaflet';
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
+import { useKeptPlace } from '../kept.js';
 import { goStraight } from '../still-map.js';
 import { afterZoom } from './map-moves.js';
 import type { Selection } from './map-selection.js';
@@ -27,6 +28,9 @@ export function useLeafletMap(
   /** Whether the background map came to nothing, with every tile of the first view failing and none loaded since. */
   const [tilesFailed, setTilesFailed] = useState(false);
 
+  /** The view of the map the reader left, where they have come back to it. */
+  const [left, keepView] = useKeptPlace<{ centre: L.LatLng; zoom: number }>('view');
+
   const mapNode = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
 
@@ -42,9 +46,14 @@ export function useLeafletMap(
       return;
     }
 
-    const map = L.map(node, { worldCopyJump: true, zoomSnap: 0 }).setView([20, 0], 2);
+    const map = L.map(node, { worldCopyJump: true, zoomSnap: 0 }).setView(left?.centre ?? [20, 0], left?.zoom ?? 2);
 
     goStraight(map);
+
+    // Not until it has been moved from there, as a turn of the phone ends a move of its own.
+    map.once('movestart', () => {
+      map.on('moveend', () => keepView({ centre: map.getCenter(), zoom: map.getZoom() }));
+    });
 
     const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -143,5 +152,5 @@ export function useLeafletMap(
     return () => document.removeEventListener('keydown', escape, { capture: true });
   }, []);
 
-  return { mapNode, footRef, tilesFailed, setTilesFailed };
+  return { mapNode, footRef, returned: left !== undefined, tilesFailed, setTilesFailed };
 }
