@@ -2009,6 +2009,15 @@ test("the bars in a Pokémon's details on Search say how full each is in a contr
   expect(forced.get('.mon-detail .track.full .fill background')).toBe('CanvasText');
 });
 
+test('the bars on Organise and Search for work under way say how far along it is in a contrast theme', () => {
+  const forced = forcedIn('chrome');
+
+  // The outline is what the part filled is out of, and each browser draws that part by a name of its own.
+  expect(forced.get('progress border')).toBe('1px solid');
+  expect(forced.get('progress::-webkit-progress-value background')).toBe('CanvasText');
+  expect(forced.get('progress::-moz-progress-bar background')).toBe('CanvasText');
+});
+
 test('Tracks marks today and a new event, and Search a lucky Pokémon, in a contrast theme', () => {
   const events = forcedIn('events');
 
