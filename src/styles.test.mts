@@ -137,6 +137,15 @@ test('every id a stylesheet selects on is one the markup renders', () => {
   expect(orphaned).toEqual([]);
 });
 
+test('what the site says with JavaScript off is laid out as the privacy policy is', () => {
+  const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
+  const [, message = ''] = /<noscript>([\s\S]*)<\/noscript>/.exec(read('index.html')) ?? [];
+
+  // No script has set `data-page`, so no page's sheet reaches it, and `body` has no margin of its own.
+  expect(message.trim()).toMatch(/^<main class="privacy">[\s\S]*<\/main>$/);
+  expect(read('privacy.html')).toContain('<main class="privacy">');
+});
+
 /**
  * Every class name a sheet paints, split by whether the rule narrowed it to one kind of element.
  *
@@ -971,6 +980,14 @@ test("Search's card is printed in its own place rather than where it was stuck",
   expect(printed.get('.output position')).toBe('relative');
 });
 
+test('the foot of a printed page cuts no card on Events, nor a day of its calendar', () => {
+  const style = declaredIn('events');
+
+  for (const whole of ['.card', '.agenda-all', '.agenda-day']) {
+    expect(style.get(`${whole} break-inside`), whole).toBe('avoid');
+  }
+});
+
 test("a short window lets go of the Pokédex's bar, and keeps what a press on a tile did in sight", () => {
   // At 400% zoom, a window of 1280x900 is 320px wide and 225px high, and the bar covered over half of it (#3619).
   const style = new Map<string, string>();
@@ -1197,7 +1214,38 @@ test('what the shell draws over any page keeps a margin on the Map, which sets n
   );
 
   expect(lined.map(([declaration]) => declaration)).toContain('.unloaded margin');
-  expect(lined.filter(([, value]) => value.includes('var(--content-w)'))).toEqual([]);
+  expect(lined.filter(([, value]) => /var\(--(content-w|gutter)\)/.test(value))).toEqual([]);
+});
+
+test('what the shell draws over the Pokédex lines up with the card and the grid at every width', () => {
+  const sheet = postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8'));
+  const sides = new Set<string>();
+
+  for (const box of ['header.dexhead', '.dex']) {
+    sheet.walkRules(box, (rule) => {
+      rule.walkDecls(/^(padding|margin)(-inline)?$/, ({ prop, value }) => {
+        const [first, inline = first] = value.split(' ');
+
+        if (inline !== 'auto') {
+          sides.add(`${prop} ${inline}`);
+        }
+      });
+    });
+  }
+
+  // What the shell draws over the two can only follow `--gutter`, so neither may set a side of its own.
+  expect([...sides]).toEqual(['padding var(--gutter)']);
+
+  const lined = [...declaredIn('chrome'), ...declaredIn('nav')].filter(([, value]) => value.includes('--content-w, '));
+
+  expect(lined.map(([declaration]) => declaration)).toEqual([
+    '.status.loading padding',
+    '.construction margin',
+    '.unloaded margin',
+    '.read-bar padding',
+  ]);
+
+  expect(lined.filter(([, value]) => !value.includes('var(--gutter, 22px)'))).toEqual([]);
 });
 
 test.each(['events', 'search'])('the room the %s sheet keeps above what the focus goes to is measured', (page) => {
@@ -1573,6 +1621,16 @@ test('the breaking check reads the one value that narrows a box', () => {
   ).toEqual(new Set(['.a', '.b', '.d']));
 });
 
+test.each([
+  ['integrations', '.backup .body', '.backup .status:empty'],
+  ['pokedex', '.controls', '.controls > p:empty'],
+])('a line on %s that says how a press went costs no gap while it is empty', (page, column, line) => {
+  // The line is drawn even while it is empty, for a screen reader, so its margin has to be as large as that gap.
+  const declared = declaredIn(page);
+
+  expect(declared.get(`${line} margin-top`)).toBe(`-${declared.get(`${column} gap`)}`);
+});
+
 test('a switch that only says what is on show is not filled as a button that does something is', () => {
   const events = declaredIn('events');
   const chrome = declaredIn('chrome');
@@ -1806,6 +1864,17 @@ test("the Map's list marks the selected row alone, and which kind each entry is,
   for (const marker of ['.route', '.route.waypoint', '.route:has(.eventline)']) {
     expect(forced.get(`${marker}::before background`), marker).toBe('CanvasText');
   }
+});
+
+test('a list on Battle is as tall as a text box is', () => {
+  const declared = declaredIn('battle');
+  const line = declaredIn('theme').get('body line-height');
+  const [padding = NaN, border = NaN] = ['padding', 'border'].map((side) =>
+    parseInt(declared.get(`:where(.battle) :is(input, select) ${side}`) ?? '', 10),
+  );
+
+  // A box comes to this by itself, and a list does not, as a browser draws it with a line height of its own.
+  expect(declared.get(':where(.battle) select height')).toBe(`calc(${line}em + ${2 * (padding + border)}px)`);
 });
 
 test('a box that is off on Battle is as faint as Stop is, in a browser that would leave it as it was', () => {
@@ -2153,8 +2222,8 @@ test.each(['light', 'dark'] as const)('the green words for what worked read at 4
   const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const words = [
     { sheet: 'integrations', says: '.backup .status.ok', on: '.backup .body' },
-    { sheet: 'map', says: '.route .copy.done', on: '.route :is(.copy, .eye)' },
-    { sheet: 'map', says: '.popup-copy.done', on: '.popup-copy' },
+    { sheet: 'chrome', says: '#root .worked', on: '#root .worked' },
+    { sheet: 'organise', says: '.copy.used', on: '.copy' },
     { sheet: 'search', says: '.sending .pick.added .note', on: '.modal', from: 'chrome' },
   ];
 

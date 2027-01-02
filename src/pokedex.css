@@ -39,6 +39,13 @@ body[data-page='pokedex'] {
    */
   --content-w: 1100px;
 
+  /* The space at each side of the page, for the card and the grid and for what the shell draws over them. */
+  --gutter: 22px;
+
+  @media (width <= 560px) {
+    --gutter: 10px;
+  }
+
   /**
    * The game's palette for its Pokédex, read off its screens: the sky it is drawn on, the blue of its headings and of a
    * pressed tab, the paler blue of a tile's number, and the white glass the cards and tiles are made of. Page tokens
@@ -154,7 +161,7 @@ body[data-page='pokedex'] {
 
   header.dexhead {
     margin: 14px auto 0;
-    padding: 0 22px;
+    padding: 0 var(--gutter);
   }
 
   .dexhead .top,
@@ -270,7 +277,7 @@ body[data-page='pokedex'] {
   .dex {
     max-width: var(--content-w);
     margin: 0 auto;
-    padding: 16px 22px 24px;
+    padding: 16px var(--gutter) 24px;
     font-size: 13px;
   }
 
@@ -2146,10 +2153,6 @@ body[data-page='pokedex'] {
   }
 
   @media (width <= 560px) {
-    header.dexhead {
-      padding-inline: 10px;
-    }
-
     .dexhead .top {
       flex-wrap: wrap;
       row-gap: 4px;
@@ -2188,10 +2191,6 @@ body[data-page='pokedex'] {
 
     .dexhead .stats .label {
       font-size: 12px;
-    }
-
-    .dex {
-      padding-inline: 10px;
     }
 
     /**

@@ -70,13 +70,14 @@ footer a {
 
 /**
  * What the shell says while a page's code is on its way, lined up with the banner that can be above it, and 22px in on
- * the Map, which sets no content width. It waits a moment before it shows, so a page that is ready within one never
- * flashes it. In the text's colour, since the muted grey is hard to read on the Pokédex's sky.
+ * the Map, which sets no content width. A page whose content is not 22px in at every width says how far in `--gutter`.
+ * The line waits a moment before it shows, so a page that is ready within one never flashes it. It is in the text's
+ * colour, since the muted grey is hard to read on the Pokédex's sky.
  */
 
 .status.loading {
   margin: 0;
-  padding: 20px max(22px, calc((100% - var(--content-w, 100%)) / 2 + 22px));
+  padding: 20px max(var(--gutter, 22px), calc((100% - var(--content-w, 100%)) / 2 + var(--gutter, 22px)));
   color: var(--text);
   animation: appear 0s 300ms backwards;
 }
@@ -123,7 +124,7 @@ progress::-moz-progress-bar {
 
 .construction,
 .unloaded {
-  margin: 14px max(22px, calc((100% - var(--content-w, 100%)) / 2 + 22px)) 0;
+  margin: 14px max(var(--gutter, 22px), calc((100% - var(--content-w, 100%)) / 2 + var(--gutter, 22px))) 0;
   padding: 8px 12px;
   border: 1px solid var(--waypoint);
   border-radius: 8px;
@@ -181,6 +182,18 @@ progress::-moz-progress-bar {
 .run[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
+}
+
+/**
+ * A button that has just copied or saved something, held for a moment, so the press is acknowledged where the reader is
+ * already looking rather than in a banner somewhere else on the page. Here so that it looks the same on every page:
+ * `#root` is what outranks each page's own rules for the button.
+ */
+
+#root .worked {
+  border-color: var(--done);
+  background: var(--panel);
+  color: var(--done);
 }
 
 /**

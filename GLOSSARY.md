@@ -32,9 +32,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
   has no battle running, or at once on a press. Not a battle's turn, nor the lease.
 - **Shot:** A screenshot `pnpm shot` takes of the site for a pull request: _before_ off `master` as deployed, _after_
   off the branch's build. Development tooling only.
-- **Site backup:** Settings' file of what the site keeps in storage, less what belongs to this one browser: the folder
-  PGSharp's export is read from, what a battle changed on a phone, the parties remembered off one and when it last used
-  the Drive copy.
+- **Site backup:** Settings' file of what the site keeps in storage, with an export it had no room to keep, less what
+  belongs to this one browser: the folder PGSharp's export is read from, what a battle changed on a phone, the parties
+  remembered off one and when it last used the Drive copy.
 - **Vend:** To fetch something on a schedule and commit it under `data/` (`pnpm vend:*`), so the site serves it rather
   than fetching it at runtime. What it writes is _vended_.
 

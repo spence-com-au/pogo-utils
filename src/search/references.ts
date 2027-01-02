@@ -6,7 +6,7 @@
  */
 
 import { fold, foldKeepingSymbols } from '../pokemon/names.js';
-import { atomsIn, unquoted } from './atoms.js';
+import { atomsIn, MOST_IV, unquoted } from './atoms.js';
 import { fromFragment, treeText } from './link.js';
 import { read } from './parse.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
@@ -127,13 +127,22 @@ export function referable(name: string): boolean {
 }
 
 /**
+ * The pill a filter that searches for nothing is ruled out as, which finds no Pokémon, every IV total being in the span
+ * it rules out. An atom the game has no term for, so Copy is off for a search holding one.
+ */
+const NOTHING: AtomLeaf = { kind: 'atom', name: 'iv', value: `0-${3 * MOST_IV}`, negated: true };
+
+/** Whether a pill is `NOTHING`, or that turned round, as by a filter ruled out that holds one. */
+export const isNothing = ({ name, value }: AtomLeaf): boolean => name === NOTHING.name && value === NOTHING.value;
+
+/**
  * The node with its every part ruled out, which is De Morgan's law: a ruled-out `all` is an `any` of ruled-out parts.
  * `tree.js` keeps negation on the pills alone, so this is how `!filter(Nundo)` rules a whole filter out.
  *
  * A part that asks nothing, such as a range with no bounds or an empty group, is true of everything (`tree.js`). In an
  * `all` it drops out, so it goes before the flip rather than turn the `any` it would land in true as well. A group true
  * of everything for one, as an `any` holding one is, matches nothing ruled out, which is written as one of its pills
- * beside that pill ruled out. One with nothing finished in it has no pill to write that with, and asks nothing still.
+ * beside that pill ruled out. One with nothing finished in it has no pill to write that with, so it is `NOTHING`.
  */
 export function negated(node: Node): Node {
   if (!isGroup(node)) {
@@ -143,7 +152,7 @@ export function negated(node: Node): Node {
   if (asksNothing(node)) {
     const pill = pillIn(node);
 
-    return pill === undefined ? { ...node, parts: [] } : group('all', [pill, negated(pill)]);
+    return pill === undefined ? NOTHING : group('all', [pill, negated(pill)]);
   }
 
   const parts = node.parts.filter((part) => !asksNothing(part)).map(negated);

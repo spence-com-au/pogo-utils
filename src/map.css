@@ -113,6 +113,8 @@ body[data-page='map'] {
   }
 
   #list {
+    /* Has an Undo that is out of sight scroll with the list. */
+    position: relative;
     overflow-y: auto;
     flex: 1;
     padding: 6px 0 14px;
@@ -190,7 +192,8 @@ body[data-page='map'] {
 
   .continent:focus-visible,
   .country:focus-visible,
-  .route .name:focus-visible {
+  .route .name:focus-visible,
+  #sidebar .undo:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: -2px;
   }
@@ -418,9 +421,7 @@ body[data-page='map'] {
     opacity: 0.6;
   }
 
-  .route .copy.done {
-    border-color: var(--done);
-    color: var(--done);
+  .route .copy.worked {
     opacity: 1;
   }
 
@@ -463,6 +464,33 @@ body[data-page='map'] {
     display: none;
   }
 
+  /* The list's own Undo, drawn only while it has the focus, since a pointer has the one at the foot of the map. */
+
+  #sidebar .undo {
+    display: block;
+    margin-top: 8px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  #list .undo {
+    margin: 2px 18px 8px 44px;
+  }
+
+  #sidebar .undo:not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .country-group.hidden {
     display: none;
   }
@@ -488,11 +516,6 @@ body[data-page='map'] {
   .popup-copy:hover {
     border-color: var(--accent);
     color: var(--accent);
-  }
-
-  .popup-copy.done {
-    border-color: var(--done);
-    color: var(--done);
   }
 
   /**
@@ -601,6 +624,27 @@ body[data-page='map'] {
     height: 100%;
     width: 100%;
     background: var(--bg);
+  }
+
+  /* Inside the map, as most of a ring round it would be under the top bar or off the window. */
+
+  #map:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: -2px;
+  }
+
+  /**
+   * The same ring again over the tiles, which cover the map's own, and over the credit in the corner. Inherited, as a
+   * browser can count a press on the map as focus to show, and Leaflet then takes the outline off the map.
+   */
+  #map:focus-visible::after {
+    content: '';
+    position: absolute;
+    z-index: 1000;
+    inset: 0;
+    outline: inherit;
+    outline-offset: inherit;
+    pointer-events: none;
   }
 
   /**

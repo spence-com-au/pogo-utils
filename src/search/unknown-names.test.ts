@@ -71,6 +71,25 @@ test('so is a species beside a term, but not two species, nor a number that may 
   }
 });
 
+test('a word the list finds a term by is said as that term, beside a species of one word or more', () => {
+  for (const [query, joined] of [
+    ['Alolan Vulpix', 'alola & Vulpix'],
+    ['galarian slowpoke', 'galar & slowpoke'],
+    ['hisuian zorua', 'hisui & zorua'],
+    ['paldean wooper', 'paldea & wooper'],
+    ['shiny galarian mr. mime', 'shiny & galar & mr. mime'],
+    ['hundo pikachu', '4* & pikachu'],
+    ['!alolan vulpix', '!(alola & vulpix)'],
+  ] as const) {
+    expect(said(query), query).toEqual({ unjoined: [joined] });
+  }
+
+  // On its own there is nothing to put an `&` between, and it may be a nickname.
+  expect(said('alolan & vulpix')).toEqual({ names: ['alolan'] });
+  expect(said('alolan vulpix', [{ nickname: 'Alolan Vulpix', tags: [] }])).toEqual({});
+  expect(said('mr. shiny mime, alolan pikchu')).toEqual({ names: ['mr. shiny mime', 'alolan pikchu'] });
+});
+
 test('nothing is said of a species, part of one, a term, a move or a tag', () => {
   const quiet =
     'pikachu pika saur koko oh mrmime mrmi flabebe +pikachu +saur shiny @1hydro #keep #shiny cp1500- 25 ☆☆'.split(' ');

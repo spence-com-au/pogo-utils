@@ -25,30 +25,32 @@ export function useToasts() {
 
 export type Toasts = ReturnType<typeof useToasts>;
 
-/** `hide` puts back what it hid when given the same row. */
-export function Toast({ toast, hide }: Pick<Toasts, 'toast'> & { hide: (row: Row) => void }) {
-  const justHidden = toast?.undo;
+/** What puts back the entry just hidden, as `hide` does when given the same row. The list has one as well. */
+export function UndoButton({ justHidden, hide }: { justHidden: Row; hide: (row: Row) => void }) {
+  return (
+    <button
+      type="button"
+      class="undo"
+      aria-label={`Undo hiding “${justHidden.title}”`}
+      onClick={(event) => {
+        // The button goes, and the map is behind it.
+        passOverSecond(event);
 
+        keepFocus(`#sidebar input[type="search"], [data-entry="${justHidden.id}"]`, '.eye');
+        hide(justHidden);
+      }}
+    >
+      Undo
+    </button>
+  );
+}
+
+export function Toast({ toast, hide }: Pick<Toasts, 'toast'> & { hide: (row: Row) => void }) {
   return (
     <div id="toast" role="status" class={toast === null ? undefined : 'show'}>
       {toast?.text}
 
-      {justHidden && (
-        <button
-          type="button"
-          class="undo"
-          aria-label={`Undo hiding “${justHidden.title}”`}
-          onClick={(event) => {
-            // The button goes, and the map is behind it.
-            passOverSecond(event);
-
-            keepFocus(`#sidebar input[type="search"], [data-entry="${justHidden.id}"]`, '.eye');
-            hide(justHidden);
-          }}
-        >
-          Undo
-        </button>
-      )}
+      {toast?.undo && <UndoButton justHidden={toast.undo} hide={hide} />}
     </div>
   );
 }

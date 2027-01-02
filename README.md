@@ -61,7 +61,8 @@ new key leaves the version alone; a change to how a file is laid out bumps it an
 [`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page already open when an import or another browser tab has
 written a key it reads, or may have while the browser had the page put away. The backup is one of two files the site
 reads, beside PGSharp's export, each at a button of its own. [`src/site-files.ts`](src/site-files.ts) tells them apart
-by what is in them, so a button given the other says which button takes it.
+by what is in them, so a button given the other says which button takes it. An export the browser had no room to keep
+goes in the backup all the same.
 
 The same panel saves that backup to the reader's Google Drive and restores it from there, which is how it gets from one
 device to another. [`src/drive.ts`](src/drive.ts) keeps one copy, in the hidden folder Drive gives each app, and asks
@@ -69,7 +70,8 @@ for the `drive.appdata` scope, which reaches nothing else in their Drive. Nothin
 with no server gets an hour's access at a time from Google, and only a press may open the sign-in window that gives it.
 Google's script for that window is the one script the site runs from elsewhere, loaded as the panel opens. Under the
 buttons the panel says when this browser last saved or restored, which [`src/drive-used.ts`](src/drive-used.ts) keeps
-out of the backup.
+out of the backup. Saving from a browser with no Pokémon over a copy that has some takes a second press, since there is
+only the one copy.
 
 Google asks a site like this for a privacy policy, at an address of its own on the site's domain. That is
 [`privacy.html`](privacy.html), the one page that is not part of the application and runs no script. It says what the
@@ -358,8 +360,9 @@ dozens, as Legacy moves does. Where one of yours shares its name, the pill would
 put in instead. All Pokémon goes in as `filter(All Pokémon)` too, though it searches for nothing. The **▾** on a
 `filter(…)` pill opens it up into the search it names, to change, and the **▴** it then has collapses it again. A filter
 that searches for nothing has no pills to put in its place, so it stays in the search and its tint says that it is
-empty. The card of the filter whose search the box holds is outlined, and a screen reader calls it current, until the
-search changes.
+empty. Ruled out, as `!filter(All Pokémon)`, it finds no Pokémon, which the game has no search for, so Copy is off. The
+card of the filter whose search the box holds is outlined, and a screen reader calls it current, until the search
+changes.
 
 The pills are drawn as the search was arranged: pills in groups, each asking for all of its parts or any of them, a
 group inside another drawn inside it. So a typed query, a link or a built-in filter with brackets in it keeps them, and
@@ -508,7 +511,8 @@ else is a name, which is what the game does with a word it does not know. A spec
 spaces arrives as the game spells it, `mrmime` as `mr. mime`. Either stays as it was typed where a nickname in the open
 export starts with it or a tag there is it, as the game finds those by it. A line under the box says so where a name is
 no Pokémon's and none of the reader's own, as `pikchu`, or is terms with the `&` between them missing, as
-`shiny legendary`. Copy stays on for both.
+`shiny legendary`. It gives the game's word for one of a term's aliases, so `alolan vulpix` is told `alola & vulpix`.
+Copy stays on for both.
 
 Both of the game's spellings of each operator are read: `&` and `|` are _and_, `,` and `;` and `:` are _or_, and `!`
 rules out what follows — a bracket included, which arrives as the other junction with its pills turned, De Morgan being
@@ -1016,7 +1020,9 @@ tag you already have, or clear it to turn its rule off.
 A tag comes off a Pokémon that no longer fits its rule, but for Reserved, and every other tag is left alone. A tag of
 your own keeps a Pokémon too, as does a favourite of your own, and so does having three stars or more where it is
 [meta-relevant](#meta-relevant-pokémon). Whatever is left over is listed last as what could be transferred. That can
-hold the only one you have of a form, Lucky Pokémon and ones with a legacy move.
+hold the only one you have of a form, Lucky Pokémon and ones with a legacy move. Rare Pokémon that cannot go in a Remote
+Trade, such as Mythical ones or a shiny you got in a trade, are left out of the list and only counted under it. With the
+Remote Trade rule off, so are all rare Pokémon and all that are worth trading.
 
 [`default-strategy.ts`](src/organise/default-strategy.ts) works out the plan, and settles: an export written once every
 change is made asks for no more. What a Pokémon is worth in trade comes from

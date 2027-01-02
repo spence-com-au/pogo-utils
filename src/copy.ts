@@ -1,6 +1,6 @@
 /**
- * What the pages' *Copy* buttons share, so the Search page's and the calendar dialog's say how it went the same way,
- * and the Search page's *Save* and *Save picture* with them.
+ * What the pages' *Copy* buttons share, so that each says how it went the same way, and the Search page's *Save* and
+ * *Save picture* with them. One that worked wears `worked` meanwhile, which `chrome.css` draws.
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -26,7 +26,8 @@ export function useBrieflySaid(rest: string, first = rest) {
 }
 
 /**
- * The *Copy* button: its label, which says how the copy went for a moment, and the copy itself.
+ * The *Copy* button: its label, which says how the copy went for a moment, `copied` while that is that it worked, and
+ * the copy itself.
  *
  * Where nothing could be copied, `refused` is set for as long as `text` stays as it is, and the reader is left to copy
  * by hand what `ref` is on, which is selected: `text` where the page shows it anyway, or a text box drawn for it.
@@ -66,5 +67,5 @@ export function useCopy<Shown extends HTMLElement>(text: string, already?: boole
     return copied;
   }
 
-  return { label, refused: refusal?.text === text, ref, copy };
+  return { label, copied: label === 'Copied', refused: refusal?.text === text, ref, copy };
 }

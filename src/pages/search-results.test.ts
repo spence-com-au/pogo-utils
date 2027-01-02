@@ -200,7 +200,8 @@ test('Copy a search for these says what came of each press, in a region that was
 
   expect([await found.said(), await found.said()]).toEqual([words, words]);
   expect(copied).toHaveLength(2);
-  expect(found.button()).toBeDefined();
+  expect(found.button()?.textContent).toBe('Copied');
+  expect(found.button()?.getAttribute('class')).toContain('worked');
 
   // Another alike in all but its nickname, which the game can search for but the site does not try.
   const none = pressing([...ROWS, { ...pikachu, index: 20, nickname: 'Sparky' }], [pikachu]);

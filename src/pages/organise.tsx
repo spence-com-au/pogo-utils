@@ -184,7 +184,7 @@ function Mons({
 
 /** The button that copies one search, and the search to copy by hand where the browser refuses. */
 function SearchCopy({ found, already }: { found: Found; already: boolean | undefined }) {
-  const { label, refused, ref, copy } = useCopy<HTMLTextAreaElement>(found.query, already);
+  const { label, copied, refused, ref, copy } = useCopy<HTMLTextAreaElement>(found.query, already);
   const [ever, setEver] = useState(already === true);
 
   // One of several stays marked once it is copied, as the reader goes to the game and back for each.
@@ -194,7 +194,7 @@ function SearchCopy({ found, already }: { found: Found; already: boolean | undef
     <li>
       <button
         type="button"
-        class={marked ? 'copy used' : 'copy'}
+        class={['copy', marked && 'used', copied && 'worked'].filter(Boolean).join(' ')}
         aria-live="polite"
         onClick={async () => {
           if (await copy()) {
@@ -202,7 +202,7 @@ function SearchCopy({ found, already }: { found: Found; already: boolean | undef
           }
         }}
       >
-        {icon(marked || label === 'Copied' ? DONE_ICON : COPY_ICON)}
+        {icon(marked || copied ? DONE_ICON : COPY_ICON)}
         {label !== 'Copy' ? (
           label
         ) : found.name === null ? (
@@ -563,8 +563,8 @@ function Changes({
           </h2>
           <div id="transferBody" class="folds" hidden={folded}>
             <p class="caution">
-              Check each one before you transfer it. This is everything the settings give no reason to keep, so it can
-              hold the only one you have of a form, Lucky Pokémon and ones with a legacy move.
+              Check each one before you transfer it. The settings give no reason to keep these, but they can include the
+              only one you have of a form, Lucky Pokémon and ones with a legacy move.
             </p>
             <ul class="steps">
               <GroupStep
@@ -577,6 +577,15 @@ function Changes({
         </section>
       )}
 
+      {plan.leftAlone.length > 0 && (
+        <p class="empty">
+          Not listed for transfer:{' '}
+          {plan.trades
+            ? `${plan.leftAlone.length.toLocaleString(LOCALE)} rare Pokémon that can't go in a Remote Trade.`
+            : `${counted(plan.leftAlone.length)} kept as rare or worth trading.`}
+        </p>
+      )}
+
       {plan.unknown.length > 0 && (
         <p class="empty">Not checked: {counted(plan.unknown.length)} the site doesn't know yet.</p>
       )}
@@ -587,22 +596,33 @@ function Changes({
 /**
  * A box of the settings, read as the reader leaves it, not at each letter. Until then it shows what they have typed,
  * since the panel is drawn again meanwhile as their Pokémon load.
+ *
+ * One for a number is a text box too, since Chrome changes what is typed in a number box as the mouse wheel turns over
+ * it. The up and down arrow keys still change it by one.
  */
 function SettingBox({
   saved,
   onLeave,
   ...box
-}: ComponentProps<'input'> & { saved: string | number; onLeave: (box: HTMLInputElement) => void }) {
+}: ComponentProps<'input'> & { saved: string | number; onLeave: (value: string) => void }) {
   const [typed, setTyped] = useState<string | null>(null);
+
+  const leave = (value: string) => {
+    setTyped(null);
+    onLeave(value);
+  };
 
   return (
     <input
       {...box}
       value={typed ?? saved}
       onInput={({ currentTarget }) => setTyped(currentTarget.value)}
-      onChange={({ currentTarget }) => {
-        setTyped(null);
-        onLeave(currentTarget);
+      onChange={({ currentTarget }) => leave(currentTarget.value)}
+      onKeyDown={(event) => {
+        if (typeof saved === 'number' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+          event.preventDefault();
+          leave(String(Math.max(Number(event.currentTarget.value) + (event.key === 'ArrowUp' ? 1 : -1), 0)));
+        }
       }}
       onBlur={() => setTyped(null)}
     />
@@ -661,9 +681,7 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
                         placeholder="Off"
                         aria-label={`Tag for ${RULE_NAMES[rule]}`}
                         saved={settings.tags[rule]}
-                        onLeave={({ value }) =>
-                          onChange({ ...settings, tags: { ...settings.tags, [rule]: value.trim() } })
-                        }
+                        onLeave={(value) => onChange({ ...settings, tags: { ...settings.tags, [rule]: value.trim() } })}
                       />
                     </td>
                     {kind === 'keep' && (
@@ -691,12 +709,15 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
               <label key={value}>
                 {VALUE_NAMES[value]}
                 <SettingBox
-                  type="number"
-                  min={0}
+                  type="text"
+                  inputMode="numeric"
+                  autocomplete="off"
                   saved={settings.quantities[value]}
-                  onLeave={({ value: typed, valueAsNumber }) => {
-                    if (typed !== '' && isQuantity(valueAsNumber)) {
-                      onChange({ ...settings, quantities: { ...settings.quantities, [value]: valueAsNumber } });
+                  onLeave={(typed) => {
+                    const quantity = Number(typed);
+
+                    if (typed.trim() !== '' && isQuantity(quantity)) {
+                      onChange({ ...settings, quantities: { ...settings.quantities, [value]: quantity } });
                     }
                   }}
                 />

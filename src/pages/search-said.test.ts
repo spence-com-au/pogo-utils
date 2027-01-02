@@ -67,6 +67,7 @@ test('Copy says that it copied the search, in a region that was there before', a
   });
 
   expect(copied).toEqual(['shiny']);
+  expect(copy?.getAttribute('class')).toBe('copy worked');
 });
 
 /** The page opened on `query`, with the notes under the box as they are when asked. */
@@ -154,6 +155,7 @@ test('a name no Pokémon has and a missing `&` are each said in that region, a f
   ]);
   expect(saidOn('+pikchu')).toEqual(['No Pokémon is called pikchu.']);
   expect(saidOn('shiny legendary')).toEqual(['Put & between terms: shiny & legendary.']);
+  expect(saidOn('alolan vulpix')).toEqual(['Put & between terms: alola & vulpix.']);
   expect(saidOn('pikachu')).toEqual([]);
 });
 

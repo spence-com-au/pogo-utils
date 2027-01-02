@@ -71,7 +71,7 @@ function Page({ typed, selected }: { typed: string; selected: readonly string[] 
     list,
     selection: { chosen: new Set(selected), select, letGo() {} },
     hiding: { hiddenCount: 0, showHidden: false, setShowHidden() {}, hide },
-    toasts: { say() {}, sayCopied() {} },
+    toasts: { toast: null, say() {}, sayCopied() {} },
   });
 }
 
@@ -110,6 +110,24 @@ test('the triangle on a group is no part of its name', () => {
   const groups = ['true', 'false'].flatMap((open) => having(root, 'button', 'aria-expanded', open));
 
   expect(groups.map(spoken)).toEqual(['Asia1', 'India1', 'Oceania1', 'Australia1']);
+});
+
+test('the button on a row that copies it says that it has, in the look every copy has', async () => {
+  vi.stubGlobal('window', { isSecureContext: true });
+  vi.stubGlobal('navigator', { clipboard: { writeText: async () => {} } });
+
+  const page = () => h(Page, { typed: '', selected: [] });
+  const root = drawn(page());
+  const copy = having(root, 'button', 'aria-label', 'Pier: Copy coordinates to clipboard')[0] as Element;
+
+  press(copy, 1, { stopPropagation() {} });
+
+  await vi.waitFor(() => {
+    render(page(), root);
+    expect(copy.getAttribute('aria-label')).toBe('Copied');
+  });
+
+  expect(copy.getAttribute('class')).toBe('copy worked');
 });
 
 test('the row selected is scrolled to again as the events load, unless the reader has scrolled since', () => {

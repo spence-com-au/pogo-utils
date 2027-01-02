@@ -53,8 +53,8 @@ export interface Term {
   /**
    * Other words a reader may type to find the term: a label this label succeeds, or a word that names the thing the
    * label does. The Region terms carry the adjective, since someone looking for a regional form usually says
-   * "Alolan Vulpix" rather than "Alola Vulpix". The game reads `term` either way, so the term and the query are
-   * unchanged — the alias only steers the box's completions.
+   * "Alolan Vulpix" rather than "Alola Vulpix". The game does not read one, so a query typed with one is searched for
+   * as it stands. An alias steers the box's completions, and the note on a missing `&` gives `term` in its place.
    */
   aliases?: readonly string[];
 

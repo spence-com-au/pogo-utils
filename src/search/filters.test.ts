@@ -539,6 +539,28 @@ test('a filter true of everything for a blank pill in an any matches nothing rul
   expect(new Set(ROWS.map((row) => JUDGE(asked, row)))).toEqual(new Set(['no']));
 });
 
+test('a filter that searches for nothing finds no Pokémon ruled out, and Copy is off', () => {
+  storeOwnFilters([{ label: 'By family', fragment: 'g=family' }, own('None', '!filter(All Pokémon)')]);
+
+  const found = (search: string) => ROWS.filter((row) => JUDGE(expanded(treeOf(search), stored()), row) === 'yes');
+  const shinies = ROWS.filter((row) => row.shiny);
+
+  expect(shinies).not.toHaveLength(0);
+
+  for (const [search, finds, local] of [
+    ['!filter(All Pokémon)', [], '!filter(All Pokémon)'],
+    ['!filter(By family)', [], '!filter(By family)'],
+    ['filter(None)', [], 'filter(None)'],
+    ['!filter(None)', ROWS, '!filter(None)'],
+    ['shiny, !filter(All Pokémon)', shinies, '!filter(All Pokémon)'],
+    ['shiny & !filter(All Pokémon)', [], '!filter(All Pokémon)'],
+  ] as const) {
+    expect(found(search), search).toEqual(finds);
+    expect(copied(search), search).toBeNull();
+    expect(clausesOf(treeOf(search), stored()).localOnly, search).toEqual([local]);
+  }
+});
+
 test('a name the box cannot read inside filter(…) is one saving refuses, and every built-in can be read', () => {
   for (const name of ['Nundo', 'Special moves', 'Raid 5★', ' Rare ', '⭐']) {
     expect(referable(name), name).toBe(true);
@@ -626,6 +648,7 @@ test('a filter that names the one it is saved over gets what that held in its pl
     // One that only lays the finds out holds no search.
     ['By family', 'filter(By family) & shiny', 'shiny'],
     ['By family', 'filter(By family)', ''],
+    ['By family', '!filter(By family)', '!iv(0-45)'],
 
     // Any finds every Pokémon, so a search that rules it out finds none, and goes on finding none.
     ['By family', '!filter(Any)', 'shiny & !shiny'],

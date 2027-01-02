@@ -23,6 +23,7 @@ import { Fragment, options, type VNode } from 'preact';
 
 import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
+import { useBrieflySaid } from '../copy.js';
 import { said } from '../errors.js';
 import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
 import { isFocusLost, keepFocus } from '../focus.js';
@@ -629,6 +630,9 @@ function GroupCard({
   );
 }
 
+/** What the button of a stand-in says at rest. */
+const COPY_STAND_IN = 'Copy a search for these';
+
 /**
  * A search the game can read that finds the same Pokémon, for a search it cannot, worked out once pressed: it judges
  * terms over every Pokémon, which is too long to spend on each change to the search. It is worked out a slice at a
@@ -651,6 +655,7 @@ export function StandInCopy({
   search?: Node;
 }) {
   const [found, setFound] = useState<{ search: StandIn | null; copied: boolean; press: number } | null>(null);
+  const [label, setLabel] = useBrieflySaid(COPY_STAND_IN);
 
   // The search being worked out, and how far it has got once it has taken longer than a slice.
   const [busy, setBusy] = useState(false);
@@ -661,6 +666,7 @@ export function StandInCopy({
 
   useEffect(() => {
     setFound(null);
+    setLabel(COPY_STAND_IN);
     setBusy(false);
     setShare(null);
 
@@ -689,9 +695,17 @@ export function StandInCopy({
     }
   }, [found]);
 
+  const land = (landed: NonNullable<typeof found>) => {
+    setFound(landed);
+
+    if (landed.copied) {
+      setLabel('Copied');
+    }
+  };
+
   async function copy() {
     if (found !== null && found.search !== null) {
-      setFound({ search: found.search, copied: await copyText(found.search.query), press: found.press + 1 });
+      land({ search: found.search, copied: await copyText(found.search.query), press: found.press + 1 });
 
       return;
     }
@@ -726,7 +740,7 @@ export function StandInCopy({
         keepFocus('.stand-in', '[role="status"]');
       }
 
-      setFound({ search: result, copied, press: 1 });
+      land({ search: result, copied, press: 1 });
     } catch (error) {
       console.error(`stand-in: ${said(error)}`);
     }
@@ -745,8 +759,13 @@ export function StandInCopy({
   return (
     <>
       {standIn !== null && (
-        <button type="button" class="back" aria-disabled={busy} onClick={copy}>
-          Copy a search for these
+        <button
+          type="button"
+          class={label === 'Copied' ? 'back stand-in-copy worked' : 'back stand-in-copy'}
+          aria-disabled={busy}
+          onClick={copy}
+        >
+          {label}
         </button>
       )}
       {share !== null && <progress value={share} aria-label="Finding a search" />}

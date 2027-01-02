@@ -535,10 +535,13 @@ body[data-page='events'] {
     animation-delay: calc(var(--i, 0) * 25ms);
   }
 
+  /* One that does not fit at the foot of a printed page goes whole onto the next. */
+
   .card {
     position: relative;
     display: flex;
     flex-direction: column;
+    break-inside: avoid;
     border: 1px solid var(--border);
     border-radius: 10px;
     overflow: hidden;
@@ -1247,10 +1250,14 @@ body[data-page='events'] {
     gap: 12px;
   }
 
-  /* The same resting elevation the cards and the tracks panel carry, so a day reads as the same kind of surface. */
+  /**
+   * The same resting elevation the cards and the tracks panel carry, so a day reads as the same kind of surface. Kept
+   * whole on paper as a card is, or a day's events could go onto the next page without its date.
+   */
 
   .agenda-all,
   .agenda-day {
+    break-inside: avoid;
     padding: 12px 16px;
     border: 1px solid var(--border);
     border-radius: 12px;

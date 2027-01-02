@@ -4,8 +4,8 @@
  * reader opens. The export itself is kept in IndexedDB, the latest read alone, and parsed again as the next visit
  * starts, so the Pokédex is marked before a phone is connected; only Forget, or restoring a site backup, deletes it.
  * Letting the demo phone go drops the demo's made-up rows, which are kept nowhere, and brings back the kept copy. An
- * export the browser would not keep stands in for the kept copy until the page is closed. Never published — the export
- * is the account itself, so it stays in the browser but for a site backup the reader makes.
+ * export the browser would not keep stands in for the kept copy until the page is closed, in a site backup too. Never
+ * published — the export is the account itself, so it stays in the browser but for a site backup the reader makes.
  *
  * What reads an export is fetched only as one is read, so an update since the page loaded can have taken it away, and
  * the page then loads itself again, as `chunks.ts` says. An export opened from a file or a folder is carried over that
@@ -21,7 +21,7 @@ import { loadChunk } from './chunks.js';
 import type { Phone } from './core/browser/webusb.js';
 import { said } from './errors.js';
 import { allowed, canKeep, exportIn, keepFolder, keptFolder, pickFolder, type Picked } from './export-file.js';
-import { inStore } from './indexed-db.js';
+import { inStore, type Stores } from './indexed-db.js';
 import type { Result } from './inventory-read.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { INVENTORY } from './storage-names.js';
@@ -222,6 +222,9 @@ export class InventoryStore extends Store {
   /** What the read under way is of, so a second read of the same phone is left to the first. */
   #reading: Phone | 'file' | null = null;
 
+  /** The last file opened, done once its export has landed or been dropped. */
+  #opened: Promise<unknown> = Promise.resolve();
+
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
 
@@ -308,6 +311,14 @@ export class InventoryStore extends Store {
     return this.#madeUp && this.#ownWaiting;
   }
 
+  /**
+   * The databases a site backup is to carry in place of what the browser kept: `INVENTORY` with the last export read
+   * here in it while that is not kept, and none otherwise.
+   */
+  get unsaved(): ReadonlyMap<string, Stores> {
+    return new Map(this.#unsaved === null ? [] : [[INVENTORY, { [STORE]: { [LATEST]: this.#unsaved } }]]);
+  }
+
   /** Has `rows` marked on the Pokédex, and tells the store's readers once they are. */
   async #mark(rows: readonly Row[]): Promise<void> {
     if (await this.#own(rows)) {
@@ -318,7 +329,8 @@ export class InventoryStore extends Store {
 
   /**
    * Reads PGSharp's export off `phone` and parses it to rows, fetching the game master once to resolve them against. A
-   * read already under way for the same phone is left to finish rather than started again.
+   * read already under way for the same phone is left to finish rather than started again. The demo phone's waits for a
+   * file being read, since its made-up rows are kept nowhere and the reader's own are to come back after them.
    */
   async read(phone: Phone): Promise<void> {
     if (this.status.state === 'reading' && this.#reading === phone) {
@@ -333,10 +345,45 @@ export class InventoryStore extends Store {
 
     this.#serial = phone.serial;
     this.#phones.leaveUnread(false);
-    await this.#land(
-      phone,
-      reader((module) => module.phoneRows(phone)),
+
+    let source = phone;
+    let before: Status | null = null;
+
+    if (phone.serial === DEMO_SERIAL && this.#readingFile()) {
+      const token = this.#token;
+
+      await this.#opened;
+
+      // Another read or a Forget overtook the file.
+      if (this.#token !== token) {
+        return;
+      }
+
+      // A battle hands the demo phone back as a new connection, which is read now if it is here, or else once it is.
+      const { phone: held } = this.#phones;
+
+      // A file that lands leaves the phone held or lent unread.
+      this.#serial = held?.serial ?? null;
+      this.#phones.leaveUnread(false);
+
+      if (held === null) {
+        return;
+      }
+
+      source = held;
+      before = this.status;
+    }
+
+    const landed = await this.#land(
+      source,
+      reader((module) => module.phoneRows(source)),
     );
+
+    // Why the file could not be read is still to be said, beside the demo phone's rows.
+    if (landed && before?.state === 'failed') {
+      this.status = before;
+      this.emit();
+    }
   }
 
   /**
@@ -539,13 +586,17 @@ export class InventoryStore extends Store {
 
   /** Reads a copy of PGSharp's export the reader opened, superseding any read under way. Answers as `#land` does. */
   open(file: Blob): Promise<boolean | 'declined'> {
-    return this.#land(
+    const opened = this.#land(
       'file',
       reader(
         (module) => module.fileRows(file),
         () => this.#carry(file),
       ),
     );
+
+    this.#opened = opened;
+
+    return opened;
   }
 
   /**
@@ -1010,11 +1061,7 @@ export class InventoryStore extends Store {
    * that has already asked is dropped.
    */
   #dropDemo(): void {
-    // `#reading` is null once a file is parsed, while it is compared with the kept copy, which the demo phone's read is
-    // not.
-    const file = this.#reading === 'file' || this.#reading === null;
-
-    if (this.status.state === 'reading' && file && this.pendingReplace === null) {
+    if (this.#readingFile()) {
       this.#serial = null;
 
       // The rows on show can be the reader's own, back as they turned down another trainer's export.
@@ -1030,6 +1077,17 @@ export class InventoryStore extends Store {
     this.#forget();
 
     void this.restore();
+  }
+
+  /**
+   * Whether a file is being read and has not asked whether to replace the kept copy, as told while the demo phone is
+   * held: `#reading` is null once a file is parsed, while it is compared with that copy, which the demo phone's read is
+   * not.
+   */
+  #readingFile(): boolean {
+    const file = this.#reading === 'file' || this.#reading === null;
+
+    return this.status.state === 'reading' && file && this.pendingReplace === null;
   }
 
   /** Lets go of the kept folder here, overtaking a pick or a check of it under way; the emit is the caller's. */

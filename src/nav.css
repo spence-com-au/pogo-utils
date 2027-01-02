@@ -203,7 +203,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 8px max(22px, calc((100% - var(--content-w, 100%)) / 2 + 22px));
+  padding: 8px max(var(--gutter, 22px), calc((100% - var(--content-w, 100%)) / 2 + var(--gutter, 22px)));
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--track) 10%, var(--panel));
   font-size: 13px;
