@@ -28,7 +28,9 @@ import {
   countryName,
   folded,
   inForm,
+  inSpecies,
   readings,
+  same,
   sameValue,
   starts,
   startsAsWritten,
@@ -39,7 +41,7 @@ import {
 import { eventTitle } from './events.js';
 import { titleSpellings, wornSpellings, wornTitles } from '../pokemon/costumes.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
-import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
+import { capitalise, fold, foldKeepingSymbols, nearestFirst, otherSign } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
 import { formShown } from '../pokemon/variants.js';
 import { remembered } from '../remembered.js';
@@ -831,17 +833,13 @@ function allowing(rest: Node, guises: readonly Guise[]) {
     (name) => new Set(guises.flatMap(({ species }) => (startsWord(species, name) ? [species] : []))),
   );
 
-  const familiesNamed = new Map<string, ReadonlySet<string>>();
+  const familiesCalled = remembered(
+    (name) => new Set(guises.flatMap(({ species, family }) => (same(species, name) ? [family] : []))),
+  );
 
   // In the family of the species named `name`, all of it, as `family("pikachu")` asks.
   const familyNamed = (name: string, guise: Guise): Answer => {
-    const asked = fold(name);
-    let found = familiesNamed.get(asked);
-
-    if (found === undefined) {
-      found = new Set(guises.filter(({ species }) => fold(species) === asked).map(({ family }) => family));
-      familiesNamed.set(asked, found);
-    }
+    const found = familiesCalled(name);
 
     return found.size === 0 ? null : found.has(guise.family);
   };
@@ -889,7 +887,7 @@ function allowing(rest: Node, guises: readonly Guise[]) {
 
     switch (node.name) {
       case 'species':
-        return among(needle(), [guise.species], exact !== null);
+        return inSpecies(exact ?? node.value, guise.species, exact !== null);
       case 'form':
         return inForm(needle(), guise, exact !== null);
       case 'costume':
@@ -979,8 +977,8 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
  *
  * `findsAlone` is whether the value in quotes finds no other, without which an exact row would not find what it says.
  * An exact value is compared as `same` compares one, its signs, spaces and accents folded away, so `"Ace%"` finds
- * `~Ace%` as well. A tag is compared as written, so in quotes it finds itself alone, and so does a country, as no two
- * share a name.
+ * `~Ace%` as well, but for a species' sign. A tag is compared as written, so in quotes it finds itself alone, and so
+ * does a country, as no two share a name.
  *
  * Most species find no other, so `findsMore` walks all thousand of them for each row offered, on every key typed. The
  * names are therefore folded ahead of the checks, and `sameValue`, which is slower still, is asked only of a name the
@@ -1013,12 +1011,16 @@ function findingAmong(atom: string, names: readonly string[]) {
         : [name];
   const all = names.map((name) => ({ name, texts: spellings(name).flatMap(reads) }));
 
+  // A species' sign is its own, as `same` and `inSpecies` have it.
+  const ofSpecies = atom === 'species' || atom === 'family';
+  const reduce = ofSpecies ? foldKeepingSymbols : fold;
+
   // What two names or more fold to. Not nothing, as names of signs alone are compared as typed.
   const shared = new Set<string>();
   const met = new Map<string, string>();
 
   for (const one of all) {
-    for (const text of one.texts.map(fold)) {
+    for (const text of ofSpecies ? [reduce(one.name)] : one.texts.map(reduce)) {
       const other = met.get(text);
 
       if (other === undefined) {
@@ -1039,10 +1041,12 @@ function findingAmong(atom: string, names: readonly string[]) {
           ? among(value, [other.name]) === true
           : other.texts.some((text) => (byStart ? text.startsWith(asked) : text.includes(asked)));
 
-      return all.some((other) => finds(other) && sameValue(other.name) !== value);
+      return all.some(
+        (other) => finds(other) && sameValue(other.name) !== value && !(ofSpecies && otherSign(other.name, name)),
+      );
     },
 
-    findsAlone: (name: string) => !shared.has(fold(name)),
+    findsAlone: (name: string) => !shared.has(reduce(name)),
   };
 }
 

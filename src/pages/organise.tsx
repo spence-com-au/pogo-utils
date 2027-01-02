@@ -5,7 +5,7 @@
  * species to see the changes for those alone.
  */
 
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, ComponentProps } from 'preact';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import type { GameData } from '../core/game-master.mts';
@@ -50,14 +50,14 @@ import type { Icons } from '../pokedex/icons.js';
 import { sprites } from '../pokedex/pictures.js';
 import { useTable } from '../pokedex/tables.js';
 import { wornTitles } from '../pokemon/costumes.js';
-import { foldKeepingSymbols } from '../pokemon/names.js';
+import { fold as foldName, foldKeepingSymbols } from '../pokemon/names.js';
 import { pressAgain } from '../press.js';
 import { remembered } from '../remembered.js';
 import { writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { badgesOf, movesOf } from '../search/detail.js';
 import { levelText, shownName, sorted, withForm } from '../search/results.js';
-import { bySlices, type Judge } from '../search/stand-in.js';
+import { AGING_NOTE, bySlices, type Judge } from '../search/stand-in.js';
 import type { SortKey } from '../search/view.js';
 import { Sprite } from '../sprite.js';
 import { REMOTE_TRADE, type Row } from '../inventory/snapshot.mts';
@@ -308,7 +308,7 @@ function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } 
       <p role="status">
         {found.length === 1 && 'Paste it into the search box in the game.'}
         {found.length > 1 && `This takes ${found.length} searches. Copy one, use it in the game, then the next.`}
-        {found.some(({ aging }) => aging) && ' Use it today, as it goes by how long ago each was caught.'}
+        {found.some(({ aging }) => aging) && ` ${AGING_NOTE}`}
       </p>
       {searches !== null && searches.byHand.length > 0 && (
         <>
@@ -584,7 +584,32 @@ function Changes({
   );
 }
 
-/** The settings, folded away until the reader opens them. A box is read as the reader leaves it, not at each letter. */
+/**
+ * A box of the settings, read as the reader leaves it, not at each letter. Until then it shows what they have typed,
+ * since the panel is drawn again meanwhile as their Pokémon load.
+ */
+function SettingBox({
+  saved,
+  onLeave,
+  ...box
+}: ComponentProps<'input'> & { saved: string | number; onLeave: (box: HTMLInputElement) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+
+  return (
+    <input
+      {...box}
+      value={typed ?? saved}
+      onInput={({ currentTarget }) => setTyped(currentTarget.value)}
+      onChange={({ currentTarget }) => {
+        setTyped(null);
+        onLeave(currentTarget);
+      }}
+      onBlur={() => setTyped(null)}
+    />
+  );
+}
+
+/** The settings, folded away until the reader opens them. */
 function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (settings: Settings) => void }) {
   const { tagNames } = useInventory();
   const [folded, setFolded] = useState(loadFolded);
@@ -630,13 +655,13 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
                   <tr key={rule}>
                     <th scope="row">{RULE_NAMES[rule]}</th>
                     <td>
-                      <input
+                      <SettingBox
                         type="text"
                         list="ownTags"
                         placeholder="Off"
                         aria-label={`Tag for ${RULE_NAMES[rule]}`}
-                        value={settings.tags[rule]}
-                        onChange={({ currentTarget: { value } }) =>
+                        saved={settings.tags[rule]}
+                        onLeave={({ value }) =>
                           onChange({ ...settings, tags: { ...settings.tags, [rule]: value.trim() } })
                         }
                       />
@@ -665,18 +690,13 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
             {(Object.keys(VALUE_NAMES) as (keyof Settings['quantities'])[]).map((value) => (
               <label key={value}>
                 {VALUE_NAMES[value]}
-                <input
+                <SettingBox
                   type="number"
                   min={0}
-                  value={settings.quantities[value]}
-                  onChange={({ currentTarget }) => {
-                    if (currentTarget.value !== '' && isQuantity(currentTarget.valueAsNumber)) {
-                      onChange({
-                        ...settings,
-                        quantities: { ...settings.quantities, [value]: currentTarget.valueAsNumber },
-                      });
-                    } else {
-                      currentTarget.value = String(settings.quantities[value]);
+                  saved={settings.quantities[value]}
+                  onLeave={({ value: typed, valueAsNumber }) => {
+                    if (typed !== '' && isQuantity(valueAsNumber)) {
+                      onChange({ ...settings, quantities: { ...settings.quantities, [value]: valueAsNumber } });
                     }
                   }}
                 />
@@ -712,15 +732,20 @@ function SpeciesPanel({
 
   function add(box: HTMLInputElement) {
     const typed = box.value.trim();
-    const name = held.find((one) => foldKeepingSymbols(one) === foldKeepingSymbols(typed));
+    const asked = foldKeepingSymbols(typed);
 
-    setUnheld(typed === '' || name !== undefined ? null : typed);
+    // Typed without its sign, Nidoran is both of them.
+    const names = held.filter((one) => [foldKeepingSymbols(one), foldName(one)].includes(asked));
 
-    if (name !== undefined) {
+    setUnheld(typed === '' || names.length > 0 ? null : typed);
+
+    if (names.length > 0) {
+      const added = names.filter((one) => !species.includes(one));
+
       box.value = '';
 
-      if (!species.includes(name)) {
-        onChange([...species, name]);
+      if (added.length > 0) {
+        onChange([...species, ...added]);
       }
     }
   }

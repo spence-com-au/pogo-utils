@@ -56,7 +56,13 @@ export function useLeafletMap(
     // From the first move to start, as a turn of the phone ends a move of its own without starting one.
     map.once('movestart', () => {
       moved.current = true;
-      map.on('moveend', () => keepView({ centre: map.getCenter(), zoom: map.getZoom() }));
+
+      map.on('moveend', () => {
+        // A zoom under way as the reader leaves ends after that, with the map gone and another page's history entry.
+        if (mapRef.current !== null) {
+          keepView({ centre: map.getCenter(), zoom: map.getZoom() });
+        }
+      });
     });
 
     const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -138,7 +144,9 @@ export function useLeafletMap(
       gone.abort();
       credited.disconnect();
       mapRef.current = null;
-      afterZoom(map, () => map.remove());
+
+      // A turn of the wheel starts its zoom this much later, with no sign of it before then and nothing to call it off.
+      setTimeout(() => afterZoom(map, () => map.remove()), map.options.wheelDebounceTime);
     };
   }, []);
 

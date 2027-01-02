@@ -2708,6 +2708,19 @@ body[data-page='search'] {
     background: #d9434e;
   }
 
+  /* A contrast theme takes off the two fills, which are all that draws a bar. */
+
+  @media (forced-colors: active) {
+    .mon-detail .track {
+      border: 1px solid;
+    }
+
+    .mon-detail .fill,
+    .mon-detail .track.full .fill {
+      background: CanvasText;
+    }
+  }
+
   .mon-detail .value {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -3108,6 +3121,17 @@ body[data-page='search'] {
 
     .output:not(:has(.typed)) ~ * {
       --pinned-h: 0px;
+    }
+  }
+
+  /**
+   * On paper the card stays in its place above the filters. A browser prints a sticky one where it was stuck on the
+   * screen, which is over the results further down.
+   */
+
+  @media print {
+    .output {
+      position: relative;
     }
   }
 }

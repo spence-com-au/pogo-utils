@@ -23,7 +23,7 @@ import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { remembered } from '../remembered.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../inventory/snapshot.mts';
 import { ATOMS, inLine, ivTotal, quoted, tagged, type Answer } from './atoms.js';
-import { starts, startsAsWritten, startsWord } from './kinds.js';
+import { same, starts, startsAsWritten, startsWord } from './kinds.js';
 import { dexOf } from './species.js';
 import { IDS_BY_TERM, NO_SECOND_MOVE, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -591,16 +591,10 @@ export function judging({ rows, data, now }: Collection) {
     }
   }
 
-  // Every family by the folded name of a species in it, for `family("pikachu")`, which wants the whole name.
-  const familiesByName = new Map<string, Set<string>>();
-
-  for (const form of data.forms) {
-    const folded = fold(form.species);
-    const families = familiesByName.get(folded) ?? new Set();
-
-    families.add(form.family);
-    familiesByName.set(folded, families);
-  }
+  // The families of the species named so, for `family("pikachu")`, which wants the whole name.
+  const familiesCalled = remembered(
+    (name) => new Set(data.forms.flatMap(({ species, family }) => (same(species, name) ? [family] : []))),
+  );
 
   /**
    * The species a name finds, by dex number, and their families, or null where `dexOf` leaves it to the folded name.
@@ -627,9 +621,9 @@ export function judging({ rows, data, now }: Collection) {
   /** Whether a Pokémon is in the family of the species named `name`, unsure as `+<name>` is where nothing says. */
   function familyNamed(name: string, row: Row): Answer {
     const form = formOf(row);
-    const families = familiesByName.get(fold(name));
+    const families = familiesCalled(name);
 
-    return form === null || families === undefined ? null : families.has(form.family);
+    return form === null || families.size === 0 ? null : families.has(form.family);
   }
 
   const known = (exact: number | null | undefined): Value => (exact == null ? unknown : [exact, exact]);

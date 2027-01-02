@@ -9,13 +9,13 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
-import { loadSettings, storeSettings } from '../organise/saved.js';
+import { loadSettings, storeSettings, storeSpecies } from '../organise/saved.js';
 import { DEFAULTS } from '../organise/settings.js';
 import { read as parse } from '../search/parse.js';
 import { judging } from '../search/judge.js';
 import { shownName } from '../search/results.js';
 import type { Judge } from '../search/stand-in.js';
-import { drawn, press, send } from '../testing/drawn.js';
+import { drawn, fill, press, send } from '../testing/drawn.js';
 import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
@@ -44,8 +44,17 @@ vi.mock('../dom.js', async (original) => ({ ...(await original<object>()), ...do
 vi.mock('../organise/meta.js', () => ({ metaOf: () => meta.isMeta }));
 vi.mock('../pokedex/tables.js', () => ({ useTable: () => ({}) }));
 
+/** What the page does as its settings are saved in another tab. */
+const elsewhere = vi.hoisted(() => ({ saved: () => {} }));
+
 // The page listens to other tabs in an effect, and no browser stands behind it here to listen with.
-vi.mock('../saved-elsewhere.js', () => ({ onSavedElsewhere: () => () => {} }));
+vi.mock('../saved-elsewhere.js', () => ({
+  onSavedElsewhere(_keys: readonly string[], saved: () => void) {
+    elsewhere.saved = saved;
+
+    return () => {};
+  },
+}));
 
 beforeEach(() => {
   installFakeStorage();
@@ -290,14 +299,40 @@ test('a number to keep is a whole one, or goes back to what it was', () => {
     ['-1', -1],
     ['1.5', 1.5],
   ] as const) {
-    const currentTarget = { value, valueAsNumber };
-
-    send(high, { type: 'change', currentTarget });
-    expect(currentTarget.value).toBe('5');
+    fill(high, value);
+    expect(high.getAttribute('value')).toBe(value);
+    send(high, { type: 'change', currentTarget: { value, valueAsNumber } });
+    expect(high.getAttribute('value')).toBe('5');
   }
 
   send(high, { type: 'change', currentTarget: { value: '0', valueAsNumber: 0 } });
   expect(loadSettings().quantities.high).toBe(0);
+});
+
+test('what is being typed in a box of the settings stays as the Pokémon load, and is saved as the box is left', () => {
+  const { all, box, later } = opened();
+  const perfect = box('Tag for Perfect IVs');
+  const [high] = all('input').filter((one) => one.getAttribute('type') === 'number') as [Element];
+
+  fill(perfect, 'My');
+  later(0);
+  expect(perfect.getAttribute('value')).toBe('My');
+  fill(perfect, 'My perfect ones ');
+  send(perfect, { type: 'change', currentTarget: { value: 'My perfect ones ' } });
+  expect(perfect.getAttribute('value')).toBe('My perfect ones');
+  expect(loadSettings().tags.perfect).toBe('My perfect ones');
+
+  fill(high, '1');
+  later(0);
+  expect(high.getAttribute('value')).toBe('1');
+
+  // Typed back to what it was, which the browser takes for no change.
+  fill(high, '5');
+  send(high, { type: 'blur' });
+  storeSettings({ ...DEFAULTS, quantities: { ...DEFAULTS.quantities, high: 7 } });
+  elsewhere.saved();
+  later(0);
+  expect(high.getAttribute('value')).toBe('7');
 });
 
 test('Copy search copies a search that finds the group and says where to paste it', async () => {
@@ -485,7 +520,7 @@ test('a group that one search finds has the one button, with no tick, and nothin
   expect(shadow.textContent).not.toContain('by hand');
 });
 
-test('a search that goes by when each was caught says to use it today, and another says nothing of it', async () => {
+test('a search that goes by when each was caught says to use it now, and another says nothing of it', async () => {
   // The older is the best, and the two are alike but for their age.
   const { status, searched } = opened([
     ...ROWS.filter((row) => row !== MAROWAK),
@@ -494,7 +529,8 @@ test('a search that goes by when each was caught says to use it today, and anoth
   ]);
 
   expect(status(await searched('Living Shiny'))).toBe(
-    'Paste it into the search box in the game. Use it today, as it goes by how long ago each was caught.',
+    'Paste it into the search box in the game. It goes by how long ago each was caught, so use it now and copy it ' +
+      'again later.',
   );
   expect(status(await searched('Hundo'))).toBe('Paste it into the search box in the game.');
 });
@@ -618,6 +654,28 @@ test('a ✕ on a species pressed again in the same place takes out the next one,
   // Nothing has moved up into its place.
   expect(pressed(100, 200)).toBe(false);
   expect(chosen()).toEqual(['Remove Charmander']);
+});
+
+test('a name typed without the sign that tells two species apart picks both, and with it the one it is of', () => {
+  const [female, male] = [
+    { species: 'Nidoran♀', number: 29 },
+    { species: 'Nidoran♂', number: 32 },
+  ];
+  const both = opened([shiny(MAROWAK, 901, DAY, female), shiny(MAROWAK, 902, DAY, male)]);
+  const chosen = () => both.classed('drop').map((button) => button.getAttribute('aria-label'));
+
+  expect(both.pick('nidoran♂')).toBe('');
+  expect(chosen()).toEqual(['Remove Nidoran♂']);
+  expect(both.pick('nidoran')).toBe('');
+  expect(chosen()).toEqual(['Remove Nidoran♂', 'Remove Nidoran♀']);
+
+  storeSpecies([]);
+
+  // The other one is not what was asked for.
+  const one = opened([shiny(MAROWAK, 901, DAY, female)]);
+
+  expect(one.pick('nidoran♂')).toBe('nidoran♂');
+  expect(one.status(one.classed('species')[0] as Element)).toBe('You have no species called nidoran♂.');
 });
 
 test('a name that is no species the reader has is left in the box, with a word about it', () => {

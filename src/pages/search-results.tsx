@@ -59,7 +59,7 @@ import { resultsOf, shownName, sorted, sortedBy, sortShown, whyUnchecked, type F
 import type { PictureCard } from '../search/picture.js';
 import { lengthNote } from '../search/query.js';
 import { expanded } from '../search/references.js';
-import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
+import { AGING_NOTE, goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import type { View } from '../search/view.js';
 import { closeOnBackdrop, isRepeated } from '../popover.js';
 import { leafLabel, type Lookup, type Node } from '../search/tree.js';
@@ -735,9 +735,7 @@ export function StandInCopy({
   const standIn = found?.search;
 
   const lasts =
-    standIn && goesByAge(standIn.tree)
-      ? 'It goes by how long ago each was caught, so use it now and copy it again later.'
-      : 'It finds these Pokémon while your storage matches this export.';
+    standIn && goesByAge(standIn.tree) ? AGING_NOTE : 'It finds these Pokémon while your storage matches this export.';
 
   const long = standIn ? lengthNote(standIn.query) : '';
 

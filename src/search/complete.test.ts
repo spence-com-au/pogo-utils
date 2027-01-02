@@ -2282,9 +2282,13 @@ test('a name is offered in quotes only where that finds no other name in the lis
   expect(formed(['Hero', 'Hero of Many Battles'])).toEqual(['Only "Hero of Many Battles"']);
   expect(formed(['Hero', 'S'])).toEqual(['Only "Hero"', 'Only "S"']);
 
-  // Every name keeps its plain row, and a species' sign is no more part of its name in quotes than a nickname's.
+  // Every name keeps its plain row.
   expect(offeredAt('nickname(|', owned).map(({ label }) => label)).toEqual(names);
-  expect(everyAt('species("nidoran|')).toEqual([]);
+
+  // A species' sign is part of its name in quotes, where a nickname's is not, so each Nidoran is found alone.
+  for (const atom of ['species', 'family']) {
+    expect(everyAt(`${atom}("nidoran|`).map(({ label }) => label)).toEqual(['Only "Nidoran♀"', 'Only "Nidoran♂"']);
+  }
 });
 
 test('a background whose name others hold is offered alone too, off the names the game master has', () => {

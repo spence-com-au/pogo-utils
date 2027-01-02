@@ -181,8 +181,19 @@ const bestOf = (
   );
 
 export function defaultStrategy({ rows, tags, settings, now, tradeValue, isMeta }: Inputs): Plan {
-  const tagOf = (rule: RuleId) => settings.tags[rule].trim();
-  const has = (rule: RuleId) => (row: Row) => row.tags.includes(tagOf(rule));
+  // The game reads a tag's name in any case, as `taggedAs` in `judge.ts` does, so names that differ in nothing else are
+  // one tag. It goes by the name it has in the account, where it is in there.
+  const spelt = new Map(
+    [...RULE_IDS.map((rule) => settings.tags[rule].trim()), ...tags, REMOTE_TRADE].map((tag) => [
+      tag.toLowerCase(),
+      tag,
+    ]),
+  );
+  const named = (tag: string) => spelt.get(tag.toLowerCase()) ?? tag;
+
+  const tagOf = (rule: RuleId) => named(settings.tags[rule].trim());
+  const isTagged = (row: Row, tag: string) => row.tags.some((one) => named(one) === tag);
+  const has = (rule: RuleId) => (row: Row) => isTagged(row, tagOf(rule));
 
   // Whether the tag says a rule chose a Pokémon before. One that two rules share does not say which of them did.
   const isChosen = (rule: RuleId) => (row: Row) =>
@@ -240,7 +251,7 @@ export function defaultStrategy({ rows, tags, settings, now, tradeValue, isMeta 
   const unfavourited = (row: Row) => row.favourite && !favourited(row) && losesTag(row);
 
   const owned = [...new Set(RULE_IDS.filter((rule) => rule !== 'reserved').map(tagOf))].filter((tag) => tag !== '');
-  const isTheirs = (tag: string) => !owned.includes(tag);
+  const isTheirs = (tag: string) => !owned.includes(named(tag));
   const isKept = (row: Row, but?: RuleId) =>
     row.tags.some(isTheirs) || fitsAny(row, (rule) => rule !== but && RULES[rule].kind === 'keep');
 
@@ -276,11 +287,11 @@ export function defaultStrategy({ rows, tags, settings, now, tradeValue, isMeta 
       .map((tag) => ({ tag, rows: known.filter((row) => changed(row, tag)) }))
       .filter((change) => change.rows.length > 0);
 
-  const add = changes((row, tag) => wants(row, tag) && !row.tags.includes(tag));
+  const add = changes((row, tag) => wants(row, tag) && !isTagged(row, tag));
 
   return {
     create: add.map(({ tag }) => tag).filter((tag) => tag !== REMOTE_TRADE && !tags.includes(tag)),
-    remove: changes((row, tag) => !wants(row, tag) && row.tags.includes(tag)),
+    remove: changes((row, tag) => !wants(row, tag) && isTagged(row, tag)),
     add,
     favourite: known.filter((row) => !row.favourite && favourited(row)),
     unfavourite: known.filter(unfavourited),

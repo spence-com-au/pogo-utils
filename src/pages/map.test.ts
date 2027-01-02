@@ -12,7 +12,7 @@ import { KEYS } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
 import { HIDDEN_KEYS } from '../hidden-entries.js';
 import { drawn, press, send } from '../testing/drawn.js';
-import { credit, happen, onMap, view } from '../testing/leaflet.js';
+import { credit, happen, onMap, view, WHEEL_WAIT } from '../testing/leaflet.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 
 vi.mock('leaflet', () => import('../testing/leaflet.js'));
@@ -95,9 +95,14 @@ beforeEach(() => {
   serve(FILES);
 });
 
-afterEach(() => {
+afterEach(async () => {
   // Left open, it would be drawn again as the next test's events load, and put its layers on the map.
   render(null, root);
+
+  // The map goes a little after the page, and asks for a frame to do it in.
+  vi.useRealTimers();
+  await new Promise((done) => setTimeout(done, WHEEL_WAIT));
+
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -324,6 +329,27 @@ test('the map is where it was left on coming back to its history entry, and has 
   entry.key = 'b';
   await opened();
   expect(view.told).toBe('fitted');
+});
+
+test('leaving the page removes the map only once a zoom that the mouse wheel asked for would have begun', async () => {
+  vi.stubGlobal('requestAnimationFrame', (act: () => void) => act());
+  await opened();
+
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+
+  // The map of the test before can have gone meanwhile.
+  view.removed = false;
+  render(null, root);
+
+  vi.advanceTimersByTime(WHEEL_WAIT - 1);
+  expect(view.removed).toBe(false);
+
+  vi.advanceTimersByTime(1);
+  expect(view.removed).toBe(true);
+
+  // What that zoom then has happen to the map, its first move among them.
+  happen('movestart');
+  happen('moveend');
 });
 
 test('each link in the credit on the map opens a new tab, as the one at the foot of the list does', async () => {
