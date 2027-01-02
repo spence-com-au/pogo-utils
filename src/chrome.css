@@ -185,6 +185,18 @@ progress::-moz-progress-bar {
 }
 
 /**
+ * A button that has just copied or saved something, held for a moment, so the press is acknowledged where the reader is
+ * already looking rather than in a banner somewhere else on the page. Here so that it looks the same on every page:
+ * `#root` is what outranks each page's own rules for the button.
+ */
+
+#root .worked {
+  border-color: var(--done);
+  background: var(--panel);
+  color: var(--done);
+}
+
+/**
  * A Pokémon picture that failed to load, from `src/sprite.tsx`: hidden rather than gone, so the slot it held keeps its
  * size, and the browser's broken-image glyph is never drawn. Here rather than in a page's sheet, as two pages draw one.
  */

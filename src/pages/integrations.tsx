@@ -16,6 +16,7 @@
 
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 
+import { useBrieflySaid } from '../copy.js';
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
 import { eventStore } from '../event-store.js';
@@ -137,6 +138,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [running, setRunning] = useState(false);
   const [filterStatus, setFilterStatus] = useState<Status | null>(null);
+  const [copyLabel, setCopyLabel] = useBrieflySaid('Copy to clipboard');
   const [{ marks, choices }, setSaved] = useState(loadSaved);
 
   // Without the types a filter that searches for one is short of species here. In the file it never is: `run` asks for
@@ -210,6 +212,10 @@ export default function IntegrationsPage({ query }: { query: string }) {
     }
 
     const copied = await copyText(displayFilterText(filter));
+
+    if (copied) {
+      setCopyLabel('Copied');
+    }
 
     setFilterStatus(
       copied
@@ -352,8 +358,12 @@ export default function IntegrationsPage({ query }: { query: string }) {
               display filter and resets everything else, IV and level bounds included.
             </p>
 
-            <button class="run" type="button" onClick={() => void runFilter()}>
-              Copy to clipboard
+            <button
+              class={copyLabel === 'Copied' ? 'run worked' : 'run'}
+              type="button"
+              onClick={() => void runFilter()}
+            >
+              {copyLabel}
             </button>
 
             <div class={statusClass(filterStatus)} role="status">

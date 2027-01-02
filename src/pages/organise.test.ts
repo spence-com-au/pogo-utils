@@ -375,6 +375,7 @@ test('Copy search copies a search that finds the group and says where to paste i
   await vi.waitFor(() => expect(status(shadow)).toBe('Paste it into the search box in the game.'));
   expect(dom.copyWhenReady).toHaveBeenCalledTimes(1);
   expect(copies(shadow)).toEqual(['Copied']);
+  expect(classed('worked', shadow)).toEqual(classed('copy', shadow));
 
   // The fixture has fewer than the page lists before Show all, so the step names each one found.
   const { tree } = parse((await dom.copyWhenReady.mock.calls[0]?.[0]) ?? '');
@@ -536,6 +537,8 @@ test('a group of several searches has a button for each, marked once copied, and
   expect(copies(living), 'refused by the browser').toEqual(['Copy Charmander (1)', 'Copy Kalos (2)']);
   await copied(kalos);
   expect(copies(living)).toEqual(['Copy Charmander (1)', 'Copy Kalos (2), copied']);
+  expect(classed('used', living)).toEqual([kalos]);
+  expect(classed('worked', living)).toEqual([]);
 });
 
 test('a group that one search finds has the one button, with no tick, and nothing to find by hand', async () => {

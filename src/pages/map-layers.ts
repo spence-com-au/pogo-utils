@@ -92,11 +92,11 @@ function buildPopup(name: string, detail: string, copyLabel: string, text: strin
 
       button.dataset['label'] = restore ?? '';
       button.textContent = ok ? 'Copied' : 'Failed';
-      button.classList.add('done');
+      button.classList.toggle('worked', ok);
 
       setTimeout(() => {
         button.textContent = restore;
-        button.classList.remove('done');
+        button.classList.remove('worked');
         delete button.dataset['label'];
       }, 1400);
 

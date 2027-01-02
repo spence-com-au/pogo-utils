@@ -55,7 +55,7 @@ function CopyButton({
   return (
     <button
       type="button"
-      class={copied ? 'copy done' : 'copy'}
+      class={copied ? 'copy worked' : 'copy'}
       title={title}
       aria-label={copied ? 'Copied' : `${entry}: ${title}`}
       onClick={(event) => {

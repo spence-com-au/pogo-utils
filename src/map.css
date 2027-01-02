@@ -418,9 +418,7 @@ body[data-page='map'] {
     opacity: 0.6;
   }
 
-  .route .copy.done {
-    border-color: var(--done);
-    color: var(--done);
+  .route .copy.worked {
     opacity: 1;
   }
 
@@ -488,11 +486,6 @@ body[data-page='map'] {
   .popup-copy:hover {
     border-color: var(--accent);
     color: var(--accent);
-  }
-
-  .popup-copy.done {
-    border-color: var(--done);
-    color: var(--done);
   }
 
   /**

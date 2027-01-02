@@ -105,6 +105,24 @@ test('the filter opens the groups of what it finds, and emptied leaves open thos
   expect(open()).toEqual(['Oceania']);
 });
 
+test('the button on a row that copies it says that it has, in the look every copy has', async () => {
+  vi.stubGlobal('window', { isSecureContext: true });
+  vi.stubGlobal('navigator', { clipboard: { writeText: async () => {} } });
+
+  const page = () => h(Page, { typed: '', selected: [] });
+  const root = drawn(page());
+  const copy = having(root, 'button', 'aria-label', 'Pier: Copy coordinates to clipboard')[0] as Element;
+
+  press(copy, 1, { stopPropagation() {} });
+
+  await vi.waitFor(() => {
+    render(page(), root);
+    expect(copy.getAttribute('aria-label')).toBe('Copied');
+  });
+
+  expect(copy.getAttribute('class')).toBe('copy worked');
+});
+
 test('the row selected is scrolled to again as the events load, unless the reader has scrolled since', () => {
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => run());
 
