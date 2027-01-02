@@ -1848,6 +1848,17 @@ test("the Map's list marks the selected row alone, and which kind each entry is,
   }
 });
 
+test('a list on Battle is as tall as a text box is', () => {
+  const declared = declaredIn('battle');
+  const line = declaredIn('theme').get('body line-height');
+  const [padding = NaN, border = NaN] = ['padding', 'border'].map((side) =>
+    parseInt(declared.get(`:where(.battle) :is(input, select) ${side}`) ?? '', 10),
+  );
+
+  // A box comes to this by itself, and a list does not, as a browser draws it with a line height of its own.
+  expect(declared.get(':where(.battle) select height')).toBe(`calc(${line}em + ${2 * (padding + border)}px)`);
+});
+
 test('a box that is off on Battle is as faint as Stop is, in a browser that would leave it as it was', () => {
   const declared = declaredIn('battle');
 
