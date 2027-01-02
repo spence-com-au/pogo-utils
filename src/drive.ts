@@ -41,19 +41,31 @@ let loading: Promise<void> | null = null;
 
 /**
  * Loads Google's script, once. Called ahead of the press that needs it, since a browser lets a press open a window only
- * for so long after it. One that did not load is asked for again by the next call.
+ * for so long after it. One that did not load, or not within `PATIENCE_MS`, is asked for again by the next call: on a
+ * connection that has died unnoticed, a browser can wait over two minutes to say so.
  */
 export function loadSignIn(): Promise<void> {
   loading ??= new Promise((resolve, reject) => {
     const script = document.createElement('script');
 
-    script.src = SIGN_IN;
-    script.onload = () => resolve();
-
-    script.onerror = () => {
+    const fail = () => {
+      clearTimeout(patience);
       loading = null;
+
+      // Taken off the page it is still fetched, and its error would then have a later call's script asked for again.
+      script.onerror = null;
       script.remove();
       reject(new Error(UNREACHABLE));
+    };
+
+    const patience = setTimeout(fail, PATIENCE_MS);
+
+    script.src = SIGN_IN;
+    script.onerror = fail;
+
+    script.onload = () => {
+      clearTimeout(patience);
+      resolve();
     };
 
     document.head.append(script);
