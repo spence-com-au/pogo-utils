@@ -53,8 +53,8 @@ export function useLinked(
    */
   const pending = useRef<string | null>(null);
 
-  /** Whether that link named an event neither file lists, which the count line says until the reader moves on. */
-  const [unlisted, setUnlisted] = useState(false);
+  /** The ID in a link that landed on nothing, as neither file listed its event, until the reader moves on. */
+  const [unfound, setUnfound] = useState<string | null>(null);
 
   /** Change the search, which opens every status bucket again, so that none hides what it finds. */
   function searchFor(text: string) {
@@ -96,7 +96,7 @@ export function useLinked(
   // last one filled in goes first, as the event this one names may not be listed.
   useEffect(() => {
     pending.current = new URLSearchParams(fragment).get('event');
-    setUnlisted(false);
+    setUnfound(null);
     searchFor(searchIn(fragment));
     setLinked(null);
     applyPending(events);
@@ -112,7 +112,12 @@ export function useLinked(
 
   return {
     arrived,
-    unlisted,
+
+    /**
+     * Whether neither file lists that link's event, which the count line says. A later load can bring the event, which
+     * ends this and leaves the page as the reader has it, the link being spent.
+     */
+    unlisted: unfound !== null && eventNamed(events, unfound) === undefined,
 
     /** What the search box holds, which for an event a link landed on is the name it goes by now. */
     search: linkedEvent?.name ?? entered,
@@ -126,8 +131,8 @@ export function useLinked(
 
       // A link that lands on nothing is spent too, unless the load missed a file, which may be the one its event is in.
       if (pending.current !== null && store.complete) {
+        setUnfound(pending.current);
         pending.current = null;
-        setUnlisted(true);
       }
     },
 
@@ -135,7 +140,7 @@ export function useLinked(
     type: (typed: string) => {
       // A search leaves the link behind, whether its event is showing, unlisted or one a load may yet bring.
       pending.current = null;
-      setUnlisted(false);
+      setUnfound(null);
       searchFor(typed);
       setLinked(null);
 

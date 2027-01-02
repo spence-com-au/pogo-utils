@@ -161,6 +161,27 @@ test('a link to an event no longer listed leaves nothing of the one before it, w
   expect(box()).toMatchObject({ search: 'Raid Day', unlisted: false });
 });
 
+test('the event of a spent link is unlisted only until a load brings it, which leaves the page as it is', async () => {
+  feed = [feedEvent('super-mega', 'Super Mega Raid Day')];
+
+  const store = new EventStore();
+  const { box, landed, load, showLinked } = boxOf(store);
+
+  box();
+  await landed();
+  expect(box()).toMatchObject({ search: '', unlisted: true });
+
+  // The files can bring it under the link's ID, or under one it has been renamed to.
+  for (const event of [feedEvent('raid-day', 'Raid Day'), feedEvent('froslass', 'Froslass Raid Day', ['raid-day'])]) {
+    feed = [event, feedEvent('super-mega', 'Super Mega Raid Day')];
+    await load();
+    expect(box()).toMatchObject({ search: '', arrived: false, unlisted: false });
+    expect(store.events.map(box().isLinked)).toEqual([true, true]);
+  }
+
+  expect(showLinked).not.toHaveBeenCalled();
+});
+
 test('a link gone back to or reloaded after a view was picked keeps to that view, and a fresh one is in the cards', async () => {
   feed = [feedEvent('raid-day', 'Raid Day'), feedEvent('super-mega', 'Super Mega Raid Day')];
 
