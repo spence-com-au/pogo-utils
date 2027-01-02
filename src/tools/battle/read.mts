@@ -195,18 +195,20 @@ export async function readBattle(
   ]);
   const sighting = { ...unseen(), ownCp, opponentCp };
 
-  // The names share their band with each side's CP, which `speciesNamed` leaves out of a name. A line holding both CPs
-  // runs the sides together, ours first, as in `B Mega MewtwoY CP 7267 A CP 7267 Mega Mewtwo ¥`: the HUD draws our name
-  // before our CP and theirs after theirs, so what is read between the CPs is no part of either. Any other line's name
-  // is placed by its centre.
+  // The HUD draws our name before our CP and theirs after theirs, so the rest of a line is no part of a name: sky read
+  // as the `See` of `See CP 5113` is one edit from Seel, and in `S Mega Mewtwo¥ CP 7267 [nn CP S629` what follows our
+  // CP is theirs misread. A line holding both CPs runs the sides together, ours first, as in `B Mega MewtwoY CP 7267 A
+  // CP 7267 Mega Mewtwo ¥`. Any other is the side's its centre falls on.
   for (const line of nameLines) {
-    const [cp, theirs] = line.text.matchAll(CP);
+    const [cp, another] = line.text.matchAll(CP);
+    const ours = across(line, names, image) < 0.5;
 
-    if (cp && theirs) {
-      sighting.own ??= speciesNamed(line.text.slice(0, cp.index), data);
-      sighting.opponent ??= speciesNamed(line.text.slice(theirs.index), data);
-    } else {
-      sighting[across(line, names, image) < 0.5 ? 'own' : 'opponent'] ??= speciesNamed(line.text, data);
+    if (another || ours) {
+      sighting.own ??= speciesNamed(line.text.slice(0, cp?.index), data);
+    }
+
+    if (another || !ours) {
+      sighting.opponent ??= speciesNamed(line.text.slice((another ?? cp)?.index), data);
     }
   }
 

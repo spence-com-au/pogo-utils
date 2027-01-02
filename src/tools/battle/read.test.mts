@@ -128,6 +128,32 @@ test('gives the opponent a name whose line OCR begins left of the middle', async
   expect(sighting).toMatchObject({ own: 'Zacian', opponent: 'Mega Garchomp' });
 });
 
+// As OCR read them in GO Battle League runs. On a Pixel 11 Pro XL the opponent's CP and name came as a line each, sky
+// before the CP read as `See`, one edit from Seel. On a Pixel 8 Pro their CP, its first digit read as a letter, ran on
+// from ours, which left our name nowhere near its own length.
+test.each<[string, [text: string, left: number, width: number][]]>([
+  [
+    'Kyurem',
+    [
+      [') Mega Mewtwo ¥ CP 7267 |', 0, 292],
+      ['See CP 5113', 344, 174],
+      ['Kyurem ,', 618, 102],
+    ],
+  ],
+  [
+    'Zacian',
+    [
+      ['S Mega Mewtwo¥ CP 7267 [nn CP S629', 0, 520],
+      ['Zacian', 618, 72],
+    ],
+  ],
+])('takes no name from the far side of a CP: %s', async (opponent, texts) => {
+  const lines = texts.map(([text, left, width]) => ({ text, left, top: 0, width, height: 20 }));
+  const sighting = await readBattle(fixture('battle-pixel11-zacian'), DATA, () => Promise.resolve(lines));
+
+  expect(sighting).toMatchObject({ own: 'Mega Mewtwo Y', opponent });
+});
+
 // Mega Mewtwo Y's three buttons, off a Pixel 8 Pro in a GO Battle League run: Focus Blast and Psystrike under the outer
 // two, further out than a pair's, and its mega move under the raised one between them. Against Kingambit, Future Sight+
 // is matched to the mega move alone, where among every move of Mewtwo's it would be Armored Mewtwo's Future Sight, one
