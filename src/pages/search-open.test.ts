@@ -144,22 +144,25 @@ test('Collapse goes once a pill is changed and comes back once it is changed bac
 test('▾ on a filter that searches for nothing says so on the tint, and Collapse puts its pill back', () => {
   storeOwnFilters([{ label: 'By CP', fragment: toFragment({ ...emptyState(), said: { sort: keys('cp') } }) }]);
 
-  for (const [typed, pill] of [
-    ['filter(All Pokémon)', '✓filter(All Pokémon)'],
-    ['shiny & filter(All Pokémon)', '✓filter(All Pokémon)'],
-    ['!filter(All Pokémon)', '!filter(All Pokémon)'],
-    ['filter(By CP)', '✓filter(By CP)'],
-  ] as const) {
-    const every = box(linkTo(typed));
-    const before = every.faces();
+  const every = 'Empty search: finds every Pokémon';
+  const none = 'Empty search, ruled out: finds no Pokémon';
 
-    every.press('open');
-    expect(every.all('held').map((held) => held.textContent)).toEqual([`${pill}▴Empty search: finds every Pokémon`]);
-    expect(every.faces()).toEqual(before.filter((face) => face !== pill));
+  for (const [typed, pill, says] of [
+    ['filter(All Pokémon)', '✓filter(All Pokémon)', every],
+    ['shiny & filter(All Pokémon)', '✓filter(All Pokémon)', every],
+    ['!filter(All Pokémon)', '!filter(All Pokémon)', none],
+    ['filter(By CP)', '✓filter(By CP)', every],
+  ] as const) {
+    const page = box(linkTo(typed));
+    const before = page.faces();
+
+    page.press('open');
+    expect(page.all('held').map((held) => held.textContent)).toEqual([`${pill}▴${says}`]);
+    expect(page.faces()).toEqual(before.filter((face) => face !== pill));
     vi.advanceTimersByTime(AGAIN);
-    every.press('collapse');
-    expect(every.faces()).toEqual(before);
-    expect(every.all('held')).toHaveLength(0);
+    page.press('collapse');
+    expect(page.faces()).toEqual(before);
+    expect(page.all('held')).toHaveLength(0);
     expect(startTyping).not.toHaveBeenCalled();
   }
 });

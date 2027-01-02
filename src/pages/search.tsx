@@ -606,7 +606,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const missing = reference !== null && unknown.includes(reference);
 
     // What it opens up into. One that only lays the finds out, as All Pokémon does, holds no pills, so it says that.
-    const holds = opened(leaf, known);
+    const holds = opened({ ...leaf, negated: false }, known);
     const opens = reference !== null && holds !== null;
     const empty = opens && isGroup(holds) && holds.parts.length === 0;
 
@@ -616,7 +616,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       return renderHeld(
         leaf,
         <span id={id} class="nothing">
-          Empty search: finds every Pokémon
+          {leaf.negated ? 'Empty search, ruled out: finds no Pokémon' : 'Empty search: finds every Pokémon'}
         </span>,
         () => toggleEmpty(reference),
         id,
