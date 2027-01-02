@@ -92,7 +92,7 @@ export function changeMarks(adds: MarkChanges, trainer: string | null, removes?:
 
   try {
     applyBackup([
-      [MARKS_TRAINER, trainer === null ? [] : [trainer]],
+      [MARKS_TRAINER, trainer],
       ...MARK_LISTS.flatMap((list): [string, string[]][] => {
         const dropped = new Set(removes?.[list]);
         const left = (keys: Iterable<string>) => [...new Set(keys)].filter((key) => !dropped.has(key));

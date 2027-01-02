@@ -331,7 +331,7 @@ function useMarksTrainer(): string | null {
 
 /**
  * The question Forget asks before it deletes anything, in the words that fit what is kept: the Pokémon, the kept
- * folder, both, or only the export marks of Pokémon forgotten before. Keep has the focus as the dialog opens.
+ * folder, both or only the export marks of Pokémon forgotten before. Keep has the focus as the dialog opens.
  *
  * It offers to take the export marks off as well, which is how the reader starts over with another trainer: unticked,
  * since what the reader has registered stays so, and a mark they made themselves for one of the same goes too. `tell`

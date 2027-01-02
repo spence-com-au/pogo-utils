@@ -1962,7 +1962,7 @@ test('another trainerâ€™s export is let in after a Forget, unless the first oneâ
 
   const store = new InventoryStore(phones);
   await store.open(new Blob(['alice']));
-  storage.setItem(MARKS_TRAINER, '["Alice"]');
+  storage.setItem(MARKS_TRAINER, '"Alice"');
   await store.clear();
 
   await store.open(new Blob(['bob']));
@@ -1974,14 +1974,14 @@ test('another trainerâ€™s export is let in after a Forget, unless the first oneâ
   expect(store.rows).toStrictEqual(ALICE);
 
   await store.clear();
-  storage.setItem(MARKS_TRAINER, '[]');
+  storage.setItem(MARKS_TRAINER, 'null');
   await store.open(new Blob(['bob']));
   expect(store.rows).toStrictEqual(BOB);
   await kept(BOB);
 });
 
 test('a trainer who has changed their name in the game is known by their PokÃ©mon', async () => {
-  installFakeStorage().setItem(MARKS_TRAINER, '["Alice"]');
+  installFakeStorage().setItem(MARKS_TRAINER, '"Alice"');
   parsed({ alice: 'Alice', bob: 'Bob' });
   mocks.rowsOf.mockImplementation(({ account }: { account: { name: string } }) =>
     (account.name === 'Alice' ? ['1', '2', '3', '4'] : ['2', '3', '4', '5']).map((id) => ({ id })),

@@ -63,6 +63,14 @@ test('a list with nothing left in it is not named', async () => {
   expect((await elsewhere()).names).toEqual(['Pokédex marks']);
 });
 
+test('export marks all taken off are not named, nor whose they were', async () => {
+  storeFolded(false);
+  changeMarks({ ...NONE, xxl: ['1'] }, 'Ash');
+  changeMarks(NONE, null, { ...NONE, xxl: ['1'] });
+
+  expect((await elsewhere()).names).toEqual(['settings']);
+});
+
 test('a backup made on a first visit has nothing of the reader’s, and changes nothing', async () => {
   visit();
 

@@ -3,12 +3,12 @@
  * from `marks.ts`, which brings the whole dex with it, as the phone button asks this on every page.
  */
 
-import { load } from '../stored-list.js';
+import { loadChoice } from '../stored-choice.js';
 
-/** Where the trainer's name is stored: a list of one, or of none where no export has named one. */
+/** Where the trainer's name is stored, null where no export has named one. */
 export const MARKS_TRAINER = 'pokedex:export-marks:trainer';
 
 const isName = (value: unknown): value is string => typeof value === 'string';
 
 /** The name of the trainer whose export made the marks, or null where there are none or it named nobody. */
-export const marksTrainer = (): string | null => load(MARKS_TRAINER, isName)[0] ?? null;
+export const marksTrainer = (): string | null => loadChoice(MARKS_TRAINER, isName);

@@ -610,7 +610,7 @@ test('the export marks Forget left are still there to forget, which lets another
   const { storage, confirm } = forgetting();
 
   await confirm();
-  expect(storage.getItem(MARKS_TRAINER)).toBe('["Ash"]');
+  expect(storage.getItem(MARKS_TRAINER)).toBe('"Ash"');
 
   inventoryStore.folder = null;
 
@@ -627,7 +627,7 @@ test('the export marks Forget left are still there to forget, which lets another
 
   press([...question.getElementsByTagName('button')].at(-1) as Element);
   await vi.waitFor(() => expect(loadMarks()).toEqual(marksOf()));
-  expect(storage.getItem(MARKS_TRAINER)).toBe('[]');
+  expect(storage.getItem(MARKS_TRAINER)).toBe('null');
   expect(alerts()).toEqual([]);
   expect(openPanel().bar.textContent).not.toContain('Ash');
 });
