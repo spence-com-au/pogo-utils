@@ -9,6 +9,12 @@ export const OLD_PREFIX = `${NAMESPACE}:`;
 /** The database PGSharp's export is kept in. */
 export const INVENTORY = 'inventory';
 
+/** The one store in `INVENTORY`. */
+export const EXPORT_STORE = 'export';
+
+/** The key in `EXPORT_STORE` of the latest export read. */
+export const LATEST = 'latest';
+
 /**
  * The databases a site backup carries, and the only ones an import writes. Listed, where every key in `localStorage` is
  * carried, because IndexedDB is not the site's alone: Tango keeps there the private key that a phone trusts this

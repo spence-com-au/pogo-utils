@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { applyBackup, backupName, parseBackup, restoreBackup, writeBackup } from './backup.js';
 import { KEYS, loadPrefs, persist, type Prefs } from './event-prefs.js';
 import { databaseNames, inStore, readDatabase, replaceDatabase } from './indexed-db.js';
+import { changeMarks, EXPORT_MARK_KEYS, loadExportMarks, MARK_KEYS } from './pokedex/marks.js';
+import { marksTrainer } from './pokedex/marks-trainer.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
 // Two databases more than the one the site backs up, for what holds only where a file carries several.
@@ -606,6 +608,62 @@ test('a restore replaces the databases the file names and leaves the rest', asyn
 
   expect(await readDatabase('inventory')).toEqual({ export: { latest: 'new' } });
   expect(await readDatabase('other')).toEqual({ s: { k: 1 } });
+});
+
+/** The export marks of a shiny, XXL and Lucky Bulbasaur. */
+const ASH_MARKS = { shiny: ['1'], xxl: ['1'], xxs: [], perfect: [], tiles: ['1/lucky'] };
+
+/** A file with an export of `name`'s, as a read keeps it, and the keys besides. */
+const exportOf = (name: string | undefined, keys: unknown = {}) =>
+  backup4Of(keys, { inventory: { export: { latest: { text: '{}', at: 1, trainer: name && { name } } } } });
+
+/** The export marks here, each list that has any. */
+const exportMarks = () =>
+  Object.fromEntries(Object.entries(loadExportMarks()).flatMap(([list, { size }]) => (size > 0 ? [[list, size]] : [])));
+
+/**
+ * The page then marks what the restored export holds, so a mark left here would be one of two trainers'. Those made by
+ * hand are as any other key the file omits.
+ */
+test('another trainer’s file without export marks takes the ones here out, and none made by hand', async () => {
+  changeMarks(ASH_MARKS, 'Ash');
+  storage.setItem(MARK_KEYS.shiny, '["4"]');
+
+  await restoreBackup(exportOf('Misty'), () => {
+    expect(exportMarks()).toEqual({});
+  });
+
+  expect(marksTrainer()).toBeNull();
+  expect(storage.getItem(MARK_KEYS.shiny)).toBe('["4"]');
+});
+
+test('another trainer’s file with only some lists of export marks leaves none of the others here', async () => {
+  changeMarks(ASH_MARKS, 'Ash');
+
+  await restoreBackup(exportOf('Misty', { pokedex: { 'export-marks': { shiny: ['25', '7'], xxl: [] } } }), () => {});
+
+  expect(exportMarks()).toEqual({ shiny: 2 });
+  expect(marksTrainer()).toBeNull();
+});
+
+test.for(['Ash', undefined])('a file of %s without export marks leaves Ash’s as they are', async (name) => {
+  changeMarks(ASH_MARKS, 'Ash');
+
+  await restoreBackup(exportOf(name), () => {});
+
+  expect(exportMarks()).toEqual({ shiny: 1, xxl: 1, tiles: 1 });
+  expect(marksTrainer()).toBe('Ash');
+});
+
+test('an import refused partway leaves another trainer’s export marks as they were', async () => {
+  changeMarks(ASH_MARKS, 'Ash');
+  storage.refusesWritesTo.add(EXPORT_MARK_KEYS.tiles);
+
+  await expect(restoreBackup(exportOf('Misty', { dismissed: ['x'] }), () => {})).rejects.toThrow('quota');
+
+  expect(exportMarks()).toEqual({ shiny: 1, xxl: 1, tiles: 1 });
+  expect(marksTrainer()).toBe('Ash');
+  expect(await databaseNames()).not.toContain('inventory');
 });
 
 /**

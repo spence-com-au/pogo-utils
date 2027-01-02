@@ -27,7 +27,7 @@ import { allowed, canKeep, exportIn, keepFolder, keptFolder, pickFolder, type Pi
 import { inStore, type Stores } from './indexed-db.js';
 import type { Result } from './inventory-read.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
-import { INVENTORY } from './storage-names.js';
+import { EXPORT_STORE, INVENTORY, LATEST } from './storage-names.js';
 import { Store, useStore } from './store.js';
 import { marksTrainer } from './pokedex/marks-trainer.js';
 import { PGSTATS } from './inventory/pgstats.mts';
@@ -36,11 +36,7 @@ import type { GameFavourite, Row, Trainer } from './inventory/snapshot.mts';
 /** Whether a read is under way, or why the last one failed, `refused` where the export was another trainer's. */
 export type Status = { state: 'idle' } | { state: 'reading' } | { state: 'failed'; reason: string; refused?: true };
 
-/** Where the export is kept: in the database `INVENTORY`, its one store holding the latest read under one key. */
-const STORE = 'export';
-const LATEST = 'latest';
-
-/** The key in that store of an export whose read an update cut off, as text, until the page has loaded itself again. */
+/** The key in `EXPORT_STORE` of an export whose read an update cut off, as text, until the page loads itself again. */
 const CARRIED = 'carried';
 
 /**
@@ -67,7 +63,7 @@ const isKept = (value: unknown): value is Kept =>
 
 /** The kept record on IndexedDB, or null with none there. Throws where the browser refuses storage. */
 async function storedCopy(): Promise<Kept | null> {
-  const value: unknown = await inStore(INVENTORY, STORE, 'readonly', (store) => store.get(LATEST));
+  const value: unknown = await inStore(INVENTORY, EXPORT_STORE, 'readonly', (store) => store.get(LATEST));
 
   return isKept(value) ? value : null;
 }
@@ -309,7 +305,7 @@ export class InventoryStore extends Store {
    * here in it while that is not kept, and none otherwise.
    */
   get unsaved(): ReadonlyMap<string, Stores> {
-    return new Map(this.#unsaved === null ? [] : [[INVENTORY, { [STORE]: { [LATEST]: this.#unsaved } }]]);
+    return new Map(this.#unsaved === null ? [] : [[INVENTORY, { [EXPORT_STORE]: { [LATEST]: this.#unsaved } }]]);
   }
 
   /** Has the rows marked on the Pokédex as their trainer's, and tells the store's readers once they are. */
@@ -597,7 +593,7 @@ export class InventoryStore extends Store {
         return false;
       }
 
-      await inStore(INVENTORY, STORE, 'readwrite', (store) => store.put(text, CARRIED));
+      await inStore(INVENTORY, EXPORT_STORE, 'readwrite', (store) => store.put(text, CARRIED));
 
       return true;
     } catch (error) {
@@ -613,10 +609,12 @@ export class InventoryStore extends Store {
    */
   async resume(): Promise<void> {
     // Storage the browser refuses holds nothing.
-    const text: unknown = await inStore(INVENTORY, STORE, 'readonly', (store) => store.get(CARRIED)).catch(() => null);
+    const text: unknown = await inStore(INVENTORY, EXPORT_STORE, 'readonly', (store) => store.get(CARRIED)).catch(
+      () => null,
+    );
 
     if (typeof text === 'string') {
-      await inStore(INVENTORY, STORE, 'readwrite', (store) => store.delete(CARRIED));
+      await inStore(INVENTORY, EXPORT_STORE, 'readwrite', (store) => store.delete(CARRIED));
       this.resumed = true;
       await this.open(new Blob([text]));
     }
@@ -1077,7 +1075,7 @@ export class InventoryStore extends Store {
    * only the next visit goes without them. Answers whether it was made.
    */
   #keep(act: (store: IDBObjectStore) => IDBRequest, notice: KeptNotice): Promise<boolean> {
-    return inStore(INVENTORY, STORE, 'readwrite', act).then(
+    return inStore(INVENTORY, EXPORT_STORE, 'readwrite', act).then(
       () => {
         this.#channel?.postMessage(notice);
         return true;
