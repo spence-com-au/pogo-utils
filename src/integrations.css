@@ -207,4 +207,10 @@ body[data-page='integrations'] {
   .backup .status.ok {
     color: var(--done);
   }
+
+  /* Always drawn, since a screen reader only reads what is put in it. With nothing to say it takes back its gap. */
+
+  .backup .status:empty {
+    margin-top: -12px;
+  }
 }
