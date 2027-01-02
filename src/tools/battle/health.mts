@@ -612,7 +612,7 @@ function barsOf(image: Image, side: keyof typeof STARTS, found: readonly Strip[]
     (strip) =>
       strip.left >= least * image.width &&
       strip.left <= most * image.width &&
-      rightOf(strip) - strip.left <= 1.03 * FULL * image.width &&
+      (rightOf(strip) - strip.left) / (FULL * image.width) <= 1.03 &&
       framed(image, strip) &&
       !outside(image, strip, strip.rejoined ? found : all, side),
   );
