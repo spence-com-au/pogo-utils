@@ -877,8 +877,8 @@ nobody has checked Live PokeMap reads as no species rather than every one.
 
 It is the shinies alone. XXL, XXS and 100% are thresholds rather than lists — `filterXXL`, `filterXXS` and `minIV` say
 them without naming a species, and Live PokeMap surfaces all three unprompted, its `alwaysShowSize` and
-`alwaysShowPerfect` defaulting on. So do `alwaysShowZero` and `alwaysShowRare`, so it goes on showing 0% and the species
-it counts as rare too, as the page says. Which species are missing a shiny is the one thing it cannot work out for
+`alwaysShowPerfect` defaulting on. `alwaysShowZero` and `alwaysShowRare` default on too, which keeps 0% and the species
+it counts as rare on show, as the page says. Which species are missing a shiny is the one thing it cannot work out for
 itself, and it is the same list PGSharp's Shiny Hunting filter watches. Switching that filter off, or saving others, on
 the Pokédex's PGSharp filters sheet changes nothing here.
 
