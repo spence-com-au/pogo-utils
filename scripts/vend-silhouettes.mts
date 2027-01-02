@@ -48,8 +48,20 @@ const blobs = await iconBlobs().catch((error: unknown) => {
 });
 
 const dir = blobs ? FORM_ICONS : mkdtempSync(join(tmpdir(), 'silhouettes-'));
-const download: Download = (file, url, decode) => cachedAs(dir, file, url, decode);
 let icons;
+
+// Refused where it is not the blob listed, as `vendPictures` refuses a picture: GitHub's raw files can trail a push for
+// a few minutes, and the bytes from before it would be vended, and kept for `pnpm battle`, as the icon is now.
+const download: Download = (file, url, decode) =>
+  cachedAs(dir, file, url, (bytes) => {
+    const got = blobOf(bytes);
+
+    if (blobs && got !== blobs.get(file)) {
+      throw new Error(`its bytes are blob ${got}, where the listing names ${blobs.get(file) ?? 'none'}`);
+    }
+
+    return decode(bytes);
+  });
 
 // A copy that is still upstream's has its week in `cachedAs` begun again, and any other is dropped, so that `cachedAs`
 // neither downloads the first nor falls back on the second.

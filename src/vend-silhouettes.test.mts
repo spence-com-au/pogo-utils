@@ -98,19 +98,25 @@ test('a second vend downloads only the icon upstream has changed, however old th
   expect(second).toMatchObject({ code: 0, downloaded: ['pm2.icon.png'], drawn: ['pm1.icon.png', 'pm3.icon.png'] });
 });
 
-test('an icon upstream has changed that cannot be downloaded is refused, not read from the old copy', async () => {
+// The second is GitHub's raw files for the few minutes they can trail a push the listing already shows.
+test.each<[string, Upstream]>([
+  ['cannot be downloaded', {}],
+  ['still downloads as it was', { 'pm2.icon.png': DRAWN }],
+])('an icon upstream has changed that %s is refused, and no copy of it kept', async (_, served) => {
   await vend({ ...DRAWN_ALL, [LISTING]: listingOf(DRAWN_ALL) });
 
   const before = readFileSync(join(cwd, SILHOUETTES), 'utf8');
   const { code, stderr } = await vend({
     'pm1.icon.png': DRAWN,
     'pm3.icon.png': DRAWN,
+    ...served,
     [LISTING]: listingOf({ ...DRAWN_ALL, 'pm2.icon.png': BLANK }),
   });
 
   expect(code).toBe(1);
   expect(stderr).toContain('only 2 of 3 form icons could be had, so nothing is written');
   expect(readFileSync(join(cwd, SILHOUETTES), 'utf8')).toBe(before);
+  expect(readdirSync(copies).sort()).toStrictEqual(['pm1.icon.png', 'pm3.icon.png']);
 });
 
 test('with no listing to check the copies against, every icon is downloaded and the copies are left alone', async () => {
