@@ -83,7 +83,7 @@ const ends: Record<string, string> = { 'var(--start)': 'start', 'var(--end)': 'e
 
 export const Popup = { mergeOptions() {} };
 
-export const featureGroup = () => ({ getBounds: () => ({ isValid: () => true }) });
+export const latLngBounds = () => ({ isValid: () => true });
 
 export function map() {
   const on = (name: string, act: () => void) => {

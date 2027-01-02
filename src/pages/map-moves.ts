@@ -7,6 +7,7 @@ import * as L from 'leaflet';
 
 import { placeView, routeView, type Pair, type View } from '../route-view.js';
 import type { Loaded } from './map-entries.js';
+import { turnTo } from '../world-copies.js';
 
 /** A place as `route-view.ts` takes it. */
 export function flat(map: L.Map, at: L.LatLngExpression): Pair {
@@ -64,7 +65,15 @@ export function show(
   const box = popup.getElement();
   const { at, centre, zoom } = place([x, y], [box?.offsetWidth ?? 0, box?.offsetHeight ?? 0]);
 
-  const [anchor, middle] = [map.unproject([...at], 0), map.unproject([...centre], 0)];
+  /** A place on the copy of the world nearest to another, for the map to go the short way round. */
+  const beside = (spot: Pair, { lng: near }: L.LatLng) => {
+    const { lat, lng } = map.unproject([...spot], 0);
+
+    return L.latLng(lat, lng + turnTo(lng, near));
+  };
+
+  const middle = beside(centre, map.getCenter());
+  const anchor = beside(at, middle);
 
   popup.setLatLng(anchor);
 
@@ -87,14 +96,21 @@ export function show(
   );
 }
 
+/** What holds some entries, by where they are, since their layers can be on different copies of the world. */
+export const boundsOf = ({ routes, waypoints }: Loaded) =>
+  L.latLngBounds([...routes.flatMap(({ latlngs }) => latlngs), ...waypoints.map(({ coords }) => coords)]);
+
 /**
  * Fit the map to every entry on it. There is none to fit it to where every file was rejected, which the banner says, or
  * where every entry is hidden, which the list does.
  */
 export function fitAll(map: L.Map, held: Loaded | null) {
   const { routes = [], waypoints = [] } = held ?? {};
-  const layers = [...routes.map(({ line }) => line), ...waypoints.map(({ marker }) => marker)];
-  const bounds = L.featureGroup(layers.filter((layer) => map.hasLayer(layer))).getBounds();
+
+  const bounds = boundsOf({
+    routes: routes.filter(({ line }) => map.hasLayer(line)),
+    waypoints: waypoints.filter(({ marker }) => map.hasLayer(marker)),
+  });
 
   if (bounds.isValid()) {
     map.fitBounds(bounds, { padding: [16, 16] });
