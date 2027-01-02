@@ -9,6 +9,7 @@ import { ROWS } from '../testing/export.js';
 const [ONE, TWO] = [ROWS.slice(0, 1), ROWS.slice(1, 2)];
 
 const NOTHING: Plan = {
+  trades: true,
   create: [],
   remove: [],
   add: [],
@@ -19,6 +20,7 @@ const NOTHING: Plan = {
   unvalued: [],
   tooNew: [],
   transfer: [],
+  leftAlone: [],
   unknown: [],
 };
 
@@ -78,7 +80,17 @@ test('a plan narrowed to some Pokémon has those alone in every part, and create
   const BOTH = [...ONE, ...TWO];
   const tooNew = BOTH.map((row, from) => ({ row, from }));
 
-  const parts = ['favourite', 'unfavourite', 'name', 'sparePerfect', 'unvalued', 'transfer', 'unknown'] as const;
+  const parts = [
+    'favourite',
+    'unfavourite',
+    'name',
+    'sparePerfect',
+    'unvalued',
+    'transfer',
+    'leftAlone',
+    'unknown',
+  ] as const;
+
   const each = (rows: typeof ROWS) => Object.fromEntries(parts.map((part) => [part, rows]));
 
   const plan = {
@@ -95,6 +107,7 @@ test('a plan narrowed to some Pokémon has those alone in every part, and create
   };
 
   expect(narrowed(plan, (row) => ONE.includes(row))).toEqual({
+    trades: true,
     ...each(ONE),
     create: ['Hundo'],
     remove: [],

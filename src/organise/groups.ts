@@ -85,6 +85,7 @@ export function narrowed(plan: Plan, isShown: (row: Row) => boolean): Plan {
   const add = changes(plan.add);
 
   return {
+    trades: plan.trades,
     add,
     remove: changes(plan.remove),
     create: plan.create.filter((created) => add.some(({ tag }) => tag === created)),
@@ -95,6 +96,7 @@ export function narrowed(plan: Plan, isShown: (row: Row) => boolean): Plan {
     unvalued: only(plan.unvalued),
     tooNew: plan.tooNew.filter(({ row }) => isShown(row)),
     transfer: only(plan.transfer),
+    leftAlone: only(plan.leftAlone),
     unknown: only(plan.unknown),
   };
 }

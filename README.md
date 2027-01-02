@@ -1017,7 +1017,9 @@ tag you already have, or clear it to turn its rule off.
 A tag comes off a Pokémon that no longer fits its rule, but for Reserved, and every other tag is left alone. A tag of
 your own keeps a Pokémon too, as does a favourite of your own, and so does having three stars or more where it is
 [meta-relevant](#meta-relevant-pokémon). Whatever is left over is listed last as what could be transferred. That can
-hold the only one you have of a form, Lucky Pokémon and ones with a legacy move.
+hold the only one you have of a form, Lucky Pokémon and ones with a legacy move. Rare Pokémon that cannot go in a Remote
+Trade, such as Mythical ones or a shiny you got in a trade, are left out of the list and only counted under it. With the
+Remote Trade rule off, so are all rare Pokémon and all that are worth trading.
 
 [`default-strategy.ts`](src/organise/default-strategy.ts) works out the plan, and settles: an export written once every
 change is made asks for no more. What a Pokémon is worth in trade comes from

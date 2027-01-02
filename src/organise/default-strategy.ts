@@ -68,6 +68,15 @@ export interface Plan {
   /** What no rule keeps. It can hold the only one the reader has of a form, a Lucky or one with a legacy move. */
   transfer: readonly Row[];
 
+  /**
+   * What no rule keeps either, but `transfer` leaves out: the rare Pokémon that no Remote Trade takes or, with the
+   * trade rule off, every rare one and every one worth trading.
+   */
+  leftAlone: readonly Row[];
+
+  /** Whether the trade rule is on. */
+  trades: boolean;
+
   /** The Pokémon of a species, form or costume that the game data does not know, which no rule is asked of. */
   unknown: readonly Row[];
 }
@@ -281,6 +290,9 @@ export function defaultStrategy({ rows, tags, settings, now, tradeValue, isMeta 
   );
   const isUntold = (row: Row) => isRare(row) && (!isTradeable(row) || values.get(row) === null);
 
+  // With the trade rule off, nothing says how many to keep of what is worth trading, so all of them are.
+  const isSpare = (row: Row) => (trades ? !isUntold(row) : !isRare(row) && values.get(row) === null);
+
   const wants = (row: Row, tag: string) => fitsAny(row, (rule) => tagOf(rule) === tag);
   const changes = (changed: (row: Row, tag: string) => boolean) =>
     owned
@@ -290,6 +302,7 @@ export function defaultStrategy({ rows, tags, settings, now, tradeValue, isMeta 
   const add = changes((row, tag) => wants(row, tag) && !isTagged(row, tag));
 
   return {
+    trades,
     create: add.map(({ tag }) => tag).filter((tag) => tag !== REMOTE_TRADE && !tags.includes(tag)),
     remove: changes((row, tag) => !wants(row, tag) && isTagged(row, tag)),
     add,
@@ -301,10 +314,8 @@ export function defaultStrategy({ rows, tags, settings, now, tradeValue, isMeta 
     ),
     unvalued: trades ? left.filter((row) => isUntold(row) && isTradeable(row)) : [],
     tooNew,
-
-    // With the trade rule off, nothing says how many to keep of what is worth trading, so all of them are.
-    transfer: left.filter((row) => (trades ? !isUntold(row) : !isRare(row) && values.get(row) === null)),
-
+    transfer: left.filter(isSpare),
+    leftAlone: left.filter((row) => !isSpare(row) && !(trades && isTradeable(row))),
     unknown: others.filter(isUnknown),
   };
 }

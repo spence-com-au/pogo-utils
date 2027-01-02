@@ -90,6 +90,7 @@ function read(made: Plan) {
     unvalued: ids(made.unvalued),
     tooNew: ids(made.tooNew.map(({ row }) => row)),
     transfer: ids(made.transfer),
+    leftAlone: ids(made.leftAlone),
     unknown: ids(made.unknown),
   };
 
@@ -327,7 +328,11 @@ test('no trade is asked of a Pokémon that a Remote Trade never takes', () => {
   ];
 
   // The ones left are rare, and a trade value means nothing for them, so they are left alone.
-  expect(plan(held, { tradeValue: () => 'high' })).toEqual({ add: { 'Remote Trade': 'f' }, transfer: 'a' });
+  expect(plan(held, { tradeValue: () => 'high' })).toEqual({
+    add: { 'Remote Trade': 'f' },
+    transfer: 'a',
+    leftAlone: 'bcde',
+  });
 });
 
 test('a rare Pokémon that nothing values is asked about, never listed for transfer', () => {
@@ -421,7 +426,9 @@ test('a tag is the one the settings name whatever its capitals, and goes by its 
 
 test('a rule given the reserved tag is off, as that tag is the reader’s to put on', () => {
   expect(plan([PERFECT], { settings: tagged({ perfect: 'Reserved' }) })).toEqual({ transfer: 'a' });
-  expect(plan([{}], { settings: tagged({ trade: 'Reserved' }), tradeValue: () => 'low' })).toEqual({});
+  expect(plan([{}], { settings: tagged({ trade: 'Reserved' }), tradeValue: () => 'low' })).toEqual({
+    leftAlone: 'a',
+  });
 });
 
 test('with the trade rule off, what is worth trading or rare is left alone', () => {
@@ -432,7 +439,7 @@ test('with the trade rule off, what is worth trading or rare is left alone', () 
       settings: tagged({ trade: '', perfect: '', livingShiny: '' }),
       tradeValue: ({ nickname }) => (nickname === 'Plain' ? null : 'low'),
     }),
-  ).toEqual({ transfer: 'd' });
+  ).toEqual({ transfer: 'd', leftAlone: 'abc' });
 });
 
 test('two rules can share a tag, which stays while either fits', () => {
@@ -502,7 +509,7 @@ test('every form that no trade takes is one the game data has, and is offered fo
 
       const held = { pokemonId: form.dex, display: { formName: `${species}${name}`.replaceAll(' ', '') } };
 
-      expect(plan([held]), `${species} ${name}`).toEqual({});
+      expect(plan([held]), `${species} ${name}`).toEqual({ leftAlone: 'a' });
     }
   }
 });
@@ -546,7 +553,9 @@ test('once every change is made, a new export asks for no more', () => {
     expect.arrayContaining(['create', 'remove', 'add', 'favourite', 'name', 'transfer']),
   );
 
-  expect(read({ ...second, sparePerfect: [], unvalued: [], tooNew: [], transfer: [], unknown: [] })).toEqual({});
+  expect(
+    read({ ...second, sparePerfect: [], unvalued: [], tooNew: [], transfer: [], leftAlone: [], unknown: [] }),
+  ).toEqual({});
 
   for (const kind of ['sparePerfect', 'transfer'] as const) {
     expect(

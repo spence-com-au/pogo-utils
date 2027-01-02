@@ -195,7 +195,7 @@ test('the plan is listed in the order it is worked through, with what could be t
   const folds = all('button').filter((one) => one.getAttribute('aria-controls') === 'transferBody');
 
   expect(folds.map((fold) => fold.getAttribute('aria-expanded'))).toEqual(['false']);
-  expect(page.textContent).toContain('it can hold the only one you have of a form, Lucky Pokémon');
+  expect(page.textContent).toContain('they can include the only one you have of a form, Lucky Pokémon');
 });
 
 test('a tick folds its group away, lasts to the next visit and goes with the export', () => {
@@ -617,6 +617,22 @@ test('the Pokémon the site does not know are counted as not checked, where ther
 
   expect(opened([MAROWAK, unknown]).page.textContent).toContain("Not checked: 1 Pokémon the site doesn't know yet.");
   expect(opened([MAROWAK]).page.textContent).not.toContain('Not checked');
+});
+
+test('the rare Pokémon left out of what could be transferred are counted, where there are any', () => {
+  const shadow = { shadow: true };
+  const old = [shiny(VENUSAUR, 901, 900 * DAY, shadow), shiny(VENUSAUR, 902, 800 * DAY, shadow)];
+  const { page, pick, headings } = opened([...old, MAROWAK]);
+
+  expect(page.textContent).toContain("Not listed for transfer: 1 rare Pokémon that can't go in a Remote Trade.");
+  expect(headings().at(-1)).not.toMatch(/^Could be transferred/);
+
+  pick('Marowak');
+  expect(page.textContent).not.toContain('Not listed for transfer');
+
+  storeSpecies([]);
+  storeSettings({ ...DEFAULTS, tags: { ...DEFAULTS.tags, trade: '' } });
+  expect(opened(old).page.textContent).toContain('Not listed for transfer: 1 Pokémon kept as rare or worth trading.');
 });
 
 /** Two shiny Charmander, of which the first is the best, and a shiny Shadow Venusaur. */
