@@ -224,7 +224,8 @@
 .notices-count {
   position: absolute;
   top: 7px;
-  right: 6px;
+  left: 50%;
+  width: max-content;
   min-width: 18px;
   padding: 1px 5px;
   border-radius: 999px;
