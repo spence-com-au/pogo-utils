@@ -139,12 +139,19 @@ function settingOf(
 }
 
 /**
+ * The pictures `pogo_assets` holds under another name than the game master's `imageUrl`, each matched by hand to the
+ * file that shows its background. This one shows Waikiki Beach and Diamond Head, and is named in full as the later
+ * World Championships' are, `lc_Wcs2025_anaheim` and `lc_Wcs2026_sanFrancisco`.
+ */
+const RENAMED_PICTURES: Readonly<Record<string, string>> = { lc_wcs2024: 'lc_Wcs2024_honolulu' };
+
+/**
  * Every background's picture by its number in the `LocationCard` enum: the name the game master's `imageUrl` gives it,
  * spelt as `files`, the listing of `BACKGROUND_DIR`, spells its file, which `backgroundArt` finds it by. Only the cards
- * the game master lists have one, 281 of the 435 the enum names on 2026-12-13. `pogo_assets` held 263 distinct
- * pictures for them, 249 spelt as the game master spells them, 9 in other capitals and 5 not at all. One the listing
- * lacks is vended as the game master spells it: it draws nothing rather than a broken image, and fills in once
- * `pogo_assets` has it under that name.
+ * the game master lists have one, 281 of 435 on 2027-01-02. `pogo_assets` held all 263 distinct pictures for them, 253
+ * spelt as the game master spells them, 9 in other capitals and the one in `RENAMED_PICTURES`. One the listing lacks is
+ * vended as the game master spells it: it draws nothing rather than a broken image, and fills in once `pogo_assets` has
+ * it under that name.
  */
 export function backgroundImagesOf(
   typings: string,
@@ -156,7 +163,7 @@ export function backgroundImagesOf(
   return Object.fromEntries(
     Object.entries(settingOf(typings, templates, 'imageUrl')).map(([number, image]) => [
       number,
-      spelt.get(`${image.toLowerCase()}.png`) ?? image,
+      spelt.get(`${(RENAMED_PICTURES[image] ?? image).toLowerCase()}.png`) ?? image,
     ]),
   );
 }

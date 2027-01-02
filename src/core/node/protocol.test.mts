@@ -128,6 +128,17 @@ test('a background’s picture is the one its template names, and a card with no
   ).toEqual({ 7: 'lc_CitySafari2023_barcelona_2023', 29: 'lc_MLB_missing' });
 });
 
+test('the 2024 World Championships’ picture is found under the fuller name its file has', () => {
+  const typings = 'namespace Rpc {\n  enum LocationCard {\n    LC_2024_HONOLULU_WORLD_CHAMPIONSHIPS_001 = 28\n  }\n}';
+  const locationCard = 'LC_2024_HONOLULU_WORLD_CHAMPIONSHIPS_001';
+  const card = { templateId: locationCard, data: { locationCardSettings: { locationCard, imageUrl: 'lc_wcs2024' } } };
+
+  const files = new Set(['lc_Wcs2024_honolulu.png', 'lc_Wcs2025_anaheim.png']);
+
+  expect(backgroundImagesOf(typings, [card], files)).toEqual({ 28: 'lc_Wcs2024_honolulu' });
+  expect(backgroundImagesOf(typings, [card])).toEqual({ 28: 'lc_wcs2024' });
+});
+
 test("a background's effect is the game master's `vfxAddress`, where it names one", () => {
   const typings = [
     'namespace Rpc {',
