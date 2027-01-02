@@ -56,12 +56,12 @@ export const sectionsOf = (plan: Plan): Section[] =>
     },
     {
       title: 'For you to decide',
-      help: 'Keep, trade or transfer these.',
+      help: 'Keep or transfer these, or trade the ones you can.',
       groups: [
         {
           key: 'spare',
           title: 'Spare 100%s',
-          help: 'You have a better one of the same form, and it is not one to have several of for raids or battles.',
+          help: 'You have one as good or better of the same form, and you do not need several for raids or battles.',
           rows: plan.sparePerfect,
         },
         {

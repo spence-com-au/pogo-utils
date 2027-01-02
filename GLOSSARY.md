@@ -211,7 +211,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Remote Trade tag:** The tag the game makes itself for what the reader offers in a Remote Trade. The export marks it
   apart from the reader's own tags.
 - **Reserved:** Promised to a trainer, whose name is its nickname. The reader puts the tag on by hand.
-- **Spare hundo:** A perfect Pokémon outside the meta that is not the best of its form.
+- **Spare hundo:** A perfect Pokémon outside the meta that is not the best of its form, where its Shadow, Dynamax and
+  Gigantamax ones each have a best of their own.
 - **Step:** One thing on the Organise page to do in the game and tick off: a plan group, or the tags to create.
 - **Strategy:** The rules a plan is worked out by, with the reader's settings for them. **Default** is the only one. It
   owns the tags its settings name, putting them on and taking them off, and touches no other.
