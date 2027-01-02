@@ -533,7 +533,8 @@
 
 /**
  * The button row names its classes `replace-...` rather than reusing the page sheets' `.buttons`, `.use` and
- * `.confirm`: names in nav.css style the bar on every page, so they must not collide with any page's own.
+ * `.confirm`: names in nav.css style the bar on every page, so they must not collide with any page's own. Its buttons
+ * look as that pair does in the dialogs on Search: the filled one goes ahead and the outlined one does not.
  */
 .replace-buttons {
   display: flex;
@@ -544,38 +545,30 @@
 }
 
 .replace-buttons button {
-  padding: 8px 14px;
-  border: 1px solid var(--border);
+  min-width: 5.75em;
+  padding: 9px 18px;
+  border: 1px solid var(--accent);
   border-radius: 8px;
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .replace-buttons .replace-accept {
-  background: var(--track);
-  border-color: var(--track);
+  background: var(--accent);
   color: var(--panel);
 }
 
-.replace-buttons button:hover,
-.replace-buttons button:focus-visible {
-  border-color: var(--track);
-}
-
 .replace-cancel:hover,
-.replace-cancel:focus-visible {
-  color: var(--track);
+.replace-accept:hover {
+  filter: brightness(1.05);
 }
 
-/**
- * Towards the page's own ink, as a bar in the Tracks view goes, since a brighter blue would leave the light theme's
- * white words too faint.
- */
-.replace-accept:hover {
-  background: color-mix(in srgb, var(--track) 88%, var(--text));
+.replace-buttons button:focus-visible {
+  outline: 2px solid var(--track);
+  outline-offset: 1px;
 }
 
 /**
