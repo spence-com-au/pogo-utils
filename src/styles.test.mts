@@ -2184,8 +2184,8 @@ test.each(['light', 'dark'] as const)('the green words for what worked read at 4
   const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const words = [
     { sheet: 'integrations', says: '.backup .status.ok', on: '.backup .body' },
-    { sheet: 'map', says: '.route .copy.done', on: '.route :is(.copy, .eye)' },
-    { sheet: 'map', says: '.popup-copy.done', on: '.popup-copy' },
+    { sheet: 'chrome', says: '#root .worked', on: '#root .worked' },
+    { sheet: 'organise', says: '.copy.used', on: '.copy' },
     { sheet: 'search', says: '.sending .pick.added .note', on: '.modal', from: 'chrome' },
   ];
 

@@ -67,6 +67,7 @@ test('Copy says that it copied the search, in a region that was there before', a
   });
 
   expect(copied).toEqual(['shiny']);
+  expect(copy?.getAttribute('class')).toBe('copy worked');
 });
 
 /** The page opened on `query`, with the notes under the box as they are when asked. */

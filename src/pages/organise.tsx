@@ -184,7 +184,7 @@ function Mons({
 
 /** The button that copies one search, and the search to copy by hand where the browser refuses. */
 function SearchCopy({ found, already }: { found: Found; already: boolean | undefined }) {
-  const { label, refused, ref, copy } = useCopy<HTMLTextAreaElement>(found.query, already);
+  const { label, copied, refused, ref, copy } = useCopy<HTMLTextAreaElement>(found.query, already);
   const [ever, setEver] = useState(already === true);
 
   // One of several stays marked once it is copied, as the reader goes to the game and back for each.
@@ -194,7 +194,7 @@ function SearchCopy({ found, already }: { found: Found; already: boolean | undef
     <li>
       <button
         type="button"
-        class={marked ? 'copy used' : 'copy'}
+        class={['copy', marked && 'used', copied && 'worked'].filter(Boolean).join(' ')}
         aria-live="polite"
         onClick={async () => {
           if (await copy()) {
@@ -202,7 +202,7 @@ function SearchCopy({ found, already }: { found: Found; already: boolean | undef
           }
         }}
       >
-        {icon(marked || label === 'Copied' ? DONE_ICON : COPY_ICON)}
+        {icon(marked || copied ? DONE_ICON : COPY_ICON)}
         {label !== 'Copy' ? (
           label
         ) : found.name === null ? (

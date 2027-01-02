@@ -255,8 +255,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     [state.tree, query],
   );
 
-  const copying = useCopy<HTMLTextAreaElement>(query);
-  const copied = copying.label === 'Copied';
+  const { copied, ...copying } = useCopy<HTMLTextAreaElement>(query);
   const [saveLabel, setSaveLabel] = useBrieflySaid('Save');
   const saved = saveLabel === 'Saved';
 
@@ -988,7 +987,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               {/* Icons rather than words, the label going to `aria-label` and `title` instead. */}
               <button
                 type="button"
-                class={copied ? 'copy done' : 'copy'}
+                class={copied ? 'copy worked' : 'copy'}
                 aria-label={copied ? 'Copied' : 'Copy'}
                 title={copied ? 'Copied' : 'Copy'}
                 aria-describedby={copyNotes.length > 0 ? copyNotes.join(' ') : undefined}
@@ -999,7 +998,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
               <button
                 type="button"
-                class={saved ? 'save done' : 'save'}
+                class={saved ? 'save worked' : 'save'}
                 aria-label={saveLabel}
                 title={saved ? 'Saved' : 'Save this search as a filter'}
                 disabled={!keepable || read.error !== null || refused}

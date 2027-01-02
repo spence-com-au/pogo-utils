@@ -84,9 +84,11 @@ function opened(id: string) {
 
   const panel = [...root.getElementsByTagName('div')].find((one) => one.getAttribute('id') === id) as Element;
   const status = [...panel.getElementsByTagName('div')].find((one) => one.getAttribute('role') === 'status');
+  const button = panel.getElementsByTagName('button')[0] as Element;
 
   return {
-    press: () => press(panel.getElementsByTagName('button')[0] as Element),
+    button,
+    press: () => press(button),
 
     /** Waits for the line to say `what`, the page being drawn again as in a browser for what came of the press. */
     says: (what: string | RegExp) => {
@@ -152,6 +154,8 @@ test('the display filter copied lists the species with a shiny to mark, and with
 
   filter.press();
   await filter.says('Copied 1 species.');
+  expect(filter.button.textContent).toBe('Copied');
+  expect(filter.button.getAttribute('class')).toBe('run worked');
   expect(JSON.parse(dom.copyText.mock.lastCall?.[0] ?? '').config.speciesFilterList).toEqual([1]);
 
   storage.setItem(MARK_KEYS.shiny, JSON.stringify(every));
@@ -185,4 +189,6 @@ test('a copy the browser refuses is said to have failed', async () => {
 
   filter.press();
   await filter.says('Could not copy. This page needs HTTPS, or a browser that allows copying.');
+  expect(filter.button.textContent).toBe('Copy to clipboard');
+  expect(filter.button.getAttribute('class')).toBe('run');
 });
