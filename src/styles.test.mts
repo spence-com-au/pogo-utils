@@ -1205,7 +1205,38 @@ test('what the shell draws over any page keeps a margin on the Map, which sets n
   );
 
   expect(lined.map(([declaration]) => declaration)).toContain('.unloaded margin');
-  expect(lined.filter(([, value]) => value.includes('var(--content-w)'))).toEqual([]);
+  expect(lined.filter(([, value]) => /var\(--(content-w|gutter)\)/.test(value))).toEqual([]);
+});
+
+test('what the shell draws over the Pokédex lines up with the card and the grid at every width', () => {
+  const sheet = postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8'));
+  const sides = new Set<string>();
+
+  for (const box of ['header.dexhead', '.dex']) {
+    sheet.walkRules(box, (rule) => {
+      rule.walkDecls(/^(padding|margin)(-inline)?$/, ({ prop, value }) => {
+        const [first, inline = first] = value.split(' ');
+
+        if (inline !== 'auto') {
+          sides.add(`${prop} ${inline}`);
+        }
+      });
+    });
+  }
+
+  // What the shell draws over the two can only follow `--gutter`, so neither may set a side of its own.
+  expect([...sides]).toEqual(['padding var(--gutter)']);
+
+  const lined = [...declaredIn('chrome'), ...declaredIn('nav')].filter(([, value]) => value.includes('--content-w, '));
+
+  expect(lined.map(([declaration]) => declaration)).toEqual([
+    '.status.loading padding',
+    '.construction margin',
+    '.unloaded margin',
+    '.read-bar padding',
+  ]);
+
+  expect(lined.filter(([, value]) => !value.includes('var(--gutter, 22px)'))).toEqual([]);
 });
 
 test.each(['events', 'search'])('the room the %s sheet keeps above what the focus goes to is measured', (page) => {
