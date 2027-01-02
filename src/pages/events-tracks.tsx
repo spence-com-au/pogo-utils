@@ -116,6 +116,34 @@ function useTextScale(date: RefObject<HTMLElement | null>, open: boolean) {
 }
 
 /**
+ * Where along the timeline a bar is, where its name can be read and how much of that the name takes, with the space
+ * either side of it. `stop` is the scroll that shows the two best, in the `room` there is beside the row names.
+ */
+function placeOf(element: HTMLElement, room: number) {
+  // An `offsetLeft` is measured from where the pinned names end, so it is also the scroll that puts a bar there.
+  const bar = { from: element.offsetLeft, to: element.offsetLeft + element.offsetWidth };
+  const name = element.firstElementChild as HTMLElement;
+
+  // A name along its bar keeps to the part of the bar in sight, so it can be read wherever enough of the bar is.
+  if (name.className === 'name') {
+    return { bar, name: bar, takes: name.offsetWidth + 2 * TRACK_PAD_PX, stop: bar.from };
+  }
+
+  const from = bar.from + name.offsetLeft;
+  const to = from + name.offsetWidth;
+
+  // Where the two do not both fit the name comes first, all but an edge of the bar: without it, the name would stand
+  // under dates that are not the event's. The edge is as wide as the space at the name's far end and takes its place,
+  // so a name that fits with its spaces stays whole. One that does not shows the part next to its bar.
+  const stop =
+    from < bar.from
+      ? Math.max(from, bar.from + TRACK_PAD_PX - room)
+      : Math.min(bar.to - TRACK_PAD_PX, Math.max(bar.from, to - room));
+
+  return { bar, name: { from, to }, takes: name.offsetWidth, stop };
+}
+
+/**
  * How far along the timeline is scrolled, while the Tracks view is `open` and drawn for the `generation` of events a
  * load brought, and how large its text comes out.
  */
@@ -146,9 +174,10 @@ export function useTimeline({
   const scrolled = timelineRef.current?.scrollLeft ?? 0;
 
   /**
-   * Scroll the timeline to the first bar a search finds, where none of them is in view: a bar can be months off, and
-   * the reader would be told of matches over an empty grid. Only as the search or what it is held against changes, so a
-   * reader who has since scrolled away is left there. By `scrollLeft`, as `scrollIntoView` could move the page too.
+   * Scroll the timeline to the first bar a search finds, where none of them is in view with its name: a bar can be
+   * months off, and the reader would be told of matches over an empty grid, or shown a bar that could be any event.
+   * Only as the search or what it is held against changes, so a reader who has since scrolled away is left there. By
+   * `scrollLeft`, as `scrollIntoView` could move the page too.
    *
    * Clearing the search puts the timeline back where it was, unless the reader has scrolled it since: Tracks has no
    * Today button to lead back with.
@@ -174,17 +203,19 @@ export function useTimeline({
       return;
     }
 
-    // A bar's `offsetLeft` is measured from where the pinned names end, so it is also the scroll that puts it there.
-    const bars = Array.from(timeline.querySelectorAll<HTMLElement>('.bar'), ({ offsetLeft, offsetWidth }) => ({
-      from: offsetLeft,
-      to: offsetLeft + offsetWidth,
-    }));
-
     const from = timeline.scrollLeft;
-    const to = from + timeline.clientWidth - TRACK_LABEL_PX;
+    const room = timeline.clientWidth - TRACK_LABEL_PX;
+    const inSight = (span: { from: number; to: number }) => Math.min(span.to, from + room) - Math.max(span.from, from);
 
-    if (bars.length > 0 && !bars.some((bar) => bar.from < to && bar.to > from)) {
-      timeline.scrollLeft = Math.min(...bars.map((bar) => bar.from));
+    const places = Array.from(timeline.querySelectorAll<HTMLElement>('.bar'), (bar) => placeOf(bar, room));
+    const first = places.sort((a, b) => a.bar.from - b.bar.from)[0];
+
+    // The space on one side of a name can be cut, and the name still be whole.
+    const isRead = ({ bar, name, takes }: (typeof places)[number]) =>
+      inSight(bar) > 0 && inSight(name) >= Math.min(takes, room) - TRACK_PAD_PX;
+
+    if (first && !places.some(isRead)) {
+      timeline.scrollLeft = first.stop;
     }
 
     searched.current = { from: own, to: timeline.scrollLeft };
