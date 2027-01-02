@@ -240,7 +240,8 @@ export function Yours({
                 </span>
               )}
               {inventory.ownWaiting && ' Yours come back when you disconnect the demo phone.'}
-              {marked && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
+              {marked &&
+                ' Shiny, Lucky, XXL, XXS, G-Max, Mega, Shadow, Purified and 100% ones are marked on the Pokédex.'}
               {phone === null &&
                 (folder !== null
                   ? ` ${folderNote(folder, true)}`

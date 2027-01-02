@@ -16,6 +16,7 @@ import { phoneStore } from './phone-store.js';
 import { Phone, ReadBar, Yours } from './phone.js';
 import { markHeld } from './pokedex/held.js';
 import { loadMarks } from './pokedex/marks.js';
+import { MODES } from './pokedex/state.js';
 import { drawn, press, send } from './testing/drawn.js';
 import { ROWS } from './testing/export.js';
 import { marksOf } from './testing/marks.js';
@@ -83,8 +84,9 @@ beforeEach(() => {
   });
 });
 
-test('the Pokédex is said to be marked from them only once it is', () => {
-  const MARKED = 'Shiny, XXL, XXS and 100% ones are marked on the Pokédex.';
+test('the Pokédex is said to be marked from them only once it is, and with what each of its tabs is for', () => {
+  const [, ...kinds] = MODES.map(({ label }) => label);
+  const MARKED = `${new Intl.ListFormat('en-AU').format(kinds)} ones are marked on the Pokédex.`;
   const marked = vi.spyOn(inventoryStore, 'marked', 'get').mockReturnValue(false);
 
   onTestFinished(() => marked.mockRestore());
