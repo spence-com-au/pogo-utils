@@ -26,6 +26,23 @@ import { announceImport } from './saved-elsewhere.js';
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 const savedFmt = dateFormat({ day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
+/** The copy in Drive where it has Pokémon in it, or null. One that is no backup this page can read has none to lose. */
+async function copyWithPokemon(): Promise<DriveCopy | null> {
+  const copy = await findCopy();
+
+  if (copy === null) {
+    return null;
+  }
+
+  const text = await readCopy(copy);
+
+  try {
+    return namesIn(parseBackup(text)).includes(POKEMON) ? copy : null;
+  } catch {
+    return null;
+  }
+}
+
 export function Settings() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -34,10 +51,16 @@ export function Settings() {
    * What the last press had to say, and whether it failed, or null with nothing to say. A line of its own rather than a
    * toast, since a refusal is the one thing here a reader may need to read twice and act on.
    *
-   * `found` is the copy in Drive that the message asks about, which the next press of Restore from Drive restores. Kept
-   * with the message, so that the press restores nothing once the reader can no longer see what it would do.
+   * `found` is the copy in Drive that the message asks about, which the next press of Restore from Drive restores, and
+   * `loses` says that it asks whether to save over the Pokémon in that copy, which the next press of Save to Drive
+   * does. Kept with the message, so that neither press does it once the reader can no longer see what it would do.
    */
-  const [status, setStatus] = useState<{ message: string; failed?: boolean; found?: DriveCopy } | null>(null);
+  const [status, setStatus] = useState<{
+    message: string;
+    failed?: boolean;
+    found?: DriveCopy;
+    loses?: boolean;
+  } | null>(null);
 
   /**
    * What is under way, its button saying so and the rest that save or restore greyed out. An import is only once it
@@ -76,7 +99,7 @@ export function Settings() {
    */
   async function exportPrefs() {
     try {
-      download(await writeBackup(), backupName(new Date()), 'application/json');
+      download(await writeBackup(inventoryStore.unsaved), backupName(new Date()), 'application/json');
       setStatus(null);
     } catch (e) {
       setStatus({ message: storageRefusal(e) ?? `Could not save a backup: ${said(e)}`, failed: true });
@@ -135,17 +158,34 @@ export function Settings() {
 
   /**
    * Save over the copy in Drive, but for a browser with nothing of the reader's saved: that is a new device, where the
-   * copy is what they came for, and Save is beside Restore.
+   * copy is what they came for, and Save is beside Restore. Where the copy has Pokémon and this browser has none, it
+   * takes two presses, as `restoreFromDrive` does: there is the one copy, so what is saved over is gone.
    */
   async function saveToDrive() {
+    const asked = status?.loses === true;
+
     setBusy('save');
     setStatus(null);
 
     try {
-      const text = await writeBackup();
+      const text = await writeBackup(inventoryStore.unsaved);
+      const names = namesIn(parseBackup(text));
 
-      if (namesIn(parseBackup(text)).length === 0) {
+      if (names.length === 0) {
         setStatus({ message: 'This browser has nothing saved yet, so your Google Drive was left as it was.' });
+
+        return;
+      }
+
+      const losing = asked || names.includes(POKEMON) ? null : await copyWithPokemon();
+
+      if (losing !== null) {
+        setStatus({
+          message:
+            `Your Google Drive has a backup from ${savedFmt.format(losing.saved)} with Pokémon in it, and this ` +
+            'browser has none saved. Press Save to Drive again to replace it.',
+          loses: true,
+        });
 
         return;
       }

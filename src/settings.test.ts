@@ -369,6 +369,70 @@ test('a save says which copy in Drive it replaced', async () => {
   ]);
 });
 
+test('an export the browser would not keep is in what Export saves and in the copy in Drive', async () => {
+  vi.spyOn(inventoryStore, 'unsaved', 'get').mockReturnValue(new Map([['inventory', BROUGHT]]));
+  google.save(backupOf({}, { inventory: KEPT }));
+
+  const { pressed, says } = openSettings();
+
+  pressed('Export');
+  await vi.waitFor(() => expect(mocks.download).toHaveBeenCalledOnce());
+  expect(JSON.parse(mocks.download.mock.lastCall?.[0] ?? '').databases).toEqual({ inventory: BROUGHT });
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/^Saved to your Google Drive, replacing the backup from /));
+  expect([...google.copies.values()].map(({ text }) => JSON.parse(text).databases)).toEqual([{ inventory: BROUGHT }]);
+});
+
+test('a copy in Drive with Pokémon is saved over from a browser with none only on a second press', async () => {
+  const theirs = backupOf({}, { inventory: KEPT });
+  const copies = () => [...google.copies.values()].map(({ text }) => text);
+
+  google.save(theirs);
+  storage.setItem(FILTERS, '[{"label":"Mine"}]');
+
+  const { pressed, says, last } = openSettings();
+  const asks = () =>
+    vi.waitFor(() =>
+      expect(says()).toEqual({
+        said: expect.stringMatching(
+          /with Pokémon in it, and this browser has none saved\. Press Save to Drive again to replace it\.$/,
+        ),
+        failed: false,
+      }),
+    );
+
+  pressed('Save to Drive');
+  await asks();
+  expect(says().said).toMatch(SAVED);
+  expect(last()).toBeUndefined();
+
+  // Asked again once the panel has been shut, or Restore from Drive pressed in between.
+  pressed('⚙️');
+  pressed('⚙️');
+  pressed('Save to Drive');
+  await asks();
+  pressed('Restore from Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/Press Restore from Drive again/));
+  pressed('Save to Drive');
+  await asks();
+  expect(copies()).toEqual([theirs]);
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/^Saved to your Google Drive, replacing the backup from /));
+  expect(JSON.parse(copies()[0] ?? '')).toMatchObject({ keys: { search: { favourites: [{ label: 'Mine' }] } } });
+});
+
+test('a save over a copy in Drive that is no backup is not asked about', async () => {
+  google.save('Milk, eggs');
+  storage.setItem(FILTERS, '[{"label":"Mine"}]');
+
+  const { pressed, says } = openSettings();
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/^Saved to your Google Drive, replacing the backup from /));
+});
+
 test('a browser with nothing of the reader’s saved leaves the copy in Drive alone', async () => {
   google.save('theirs');
 

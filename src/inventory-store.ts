@@ -4,8 +4,8 @@
  * reader opens. The export itself is kept in IndexedDB, the latest read alone, and parsed again as the next visit
  * starts, so the Pokédex is marked before a phone is connected; only Forget, or restoring a site backup, deletes it.
  * Letting the demo phone go drops the demo's made-up rows, which are kept nowhere, and brings back the kept copy. An
- * export the browser would not keep stands in for the kept copy until the page is closed. Never published — the export
- * is the account itself, so it stays in the browser but for a site backup the reader makes.
+ * export the browser would not keep stands in for the kept copy until the page is closed, in a site backup too. Never
+ * published — the export is the account itself, so it stays in the browser but for a site backup the reader makes.
  *
  * What reads an export is fetched only as one is read, so an update since the page loaded can have taken it away, and
  * the page then loads itself again, as `chunks.ts` says. An export opened from a file or a folder is carried over that
@@ -21,7 +21,7 @@ import { loadChunk } from './chunks.js';
 import type { Phone } from './core/browser/webusb.js';
 import { said } from './errors.js';
 import { allowed, canKeep, exportIn, keepFolder, keptFolder, pickFolder, type Picked } from './export-file.js';
-import { inStore } from './indexed-db.js';
+import { inStore, type Stores } from './indexed-db.js';
 import type { Result } from './inventory-read.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { INVENTORY } from './storage-names.js';
@@ -306,6 +306,14 @@ export class InventoryStore extends Store {
    */
   get ownWaiting(): boolean {
     return this.#madeUp && this.#ownWaiting;
+  }
+
+  /**
+   * The databases a site backup is to carry in place of what the browser kept: `INVENTORY` with the last export read
+   * here in it while that is not kept, and none otherwise.
+   */
+  get unsaved(): ReadonlyMap<string, Stores> {
+    return new Map(this.#unsaved === null ? [] : [[INVENTORY, { [STORE]: { [LATEST]: this.#unsaved } }]]);
   }
 
   /** Has `rows` marked on the Pokédex, and tells the store's readers once they are. */

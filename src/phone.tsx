@@ -266,7 +266,7 @@ export function Yours({
           )}
         </span>
 
-        {/* Not of one the browser could not save, which goes as the page closes and which no backup holds. */}
+        {/* Not of one the browser could not save, which goes as the page closes. */}
         {!unkept && (
           <>
             <br />
