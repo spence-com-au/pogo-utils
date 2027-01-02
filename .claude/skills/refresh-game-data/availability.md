@@ -49,7 +49,7 @@ Putting a name in the file by hand is safe where the lists agree: the next run w
 ## Flags kept by hand
 
 `BY_HAND` in [`src/pokemon/pokedex.ts`](../../../src/pokemon/pokedex.ts) holds what neither list says: which species are
-Regional or a Baby, which do not spawn in the wild, the forms each comes in, and any one form that is not in the game or
+Regional or a Baby, which do not spawn in the wild, the forms each comes in and any one form that is not in the game or
 has no shiny where the rest of its species do.
 
 **A species with no entry counts as spawning in the wild, everywhere.** So each debut needs a look, since many come from

@@ -2,11 +2,11 @@
 name: refresh-game-data
 description: >-
   Keeps the game data and pictures the site vends up to date: the game master, the backgrounds' pictures and stills, the
-  Pokémon icons, the battle silhouettes, which Pokémon are in the game or have a shiny, the PvP meta, and the names and
+  Pokémon icons, the battle silhouettes, which Pokémon are in the game or have a shiny, the PvP meta and the names and
   flags kept by hand beside them. Use this whenever the user asks to update, vend, find or regenerate any of those, says
-  a background, icon, silhouette, shiny, costume name or new Pokémon is missing or wrong on the site, asks why the Vend
-  workflow failed or refused, or wants a routine maintenance pass over the data. Events are `find-missing-events`'s, and
-  search terms and legacy moves are `refresh-search-terms`'s.
+  a background, icon, silhouette, shiny, costume name or new Pokémon is missing or wrong on the site, wants a routine
+  maintenance pass over the data or asks why the Vend workflow failed or refused. Events are `find-missing-events`'s,
+  and search terms and legacy moves are `refresh-search-terms`'s.
 ---
 
 # Refreshing the game data
@@ -94,7 +94,7 @@ Many of the backgrounds have been looked for before.
 Archives has art for, which the user has to save by hand, and the ones no source had any for in December 2026. Match its
 rows by effect, since some names have changed. On a routine pass a row it covers needs only a look at Dittobase's list.
 
-Done when each row is filled, filed in an issue, or reported with where it was looked for.
+Done when each row is filled, filed in an issue or reported with where it was looked for.
 
 ## The game master
 
