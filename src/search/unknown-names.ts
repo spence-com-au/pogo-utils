@@ -11,6 +11,7 @@ import { quoted, unquoted } from './atoms.js';
 import { swallowing } from './clauses.js';
 import { isOwn } from './complete.js';
 import { words } from './parse.js';
+import { CATEGORIES } from './terms.js';
 import { isGroup, type Node } from './tree.js';
 import type { Row } from '../inventory/snapshot.mts';
 
@@ -46,11 +47,34 @@ const isName = (text: string) => words(text).every(({ leaf }) => leaf.kind === '
 const isTerm = (word: string) =>
   words(word).every(({ leaf }) => leaf.kind === 'term' || (leaf.kind === 'range' && leaf.id !== 'dex'));
 
-/** Whether words are terms, with one species at most among them: no Pokémon is two. */
-function areTerms(typed: readonly string[]) {
-  const others = typed.filter((word) => !isTerm(word));
+/** The term each of the catalogue's `aliases` is for, as `alola` for `alolan`. */
+const TERM_BY_ALIAS: ReadonlyMap<string, string> = new Map(
+  CATEGORIES.flatMap(({ terms }) =>
+    terms.flatMap(({ term, aliases = [] }) => aliases.map((alias) => [alias.toLowerCase(), term] as const)),
+  ),
+);
 
-  return others.length < typed.length && others.length < 2 && others.every((word) => SPECIES.has(fold(word)));
+/** A word as the term it is or is an alias of, or null for any other. */
+const termFor = (word: string) => (isTerm(word) ? word : (TERM_BY_ALIAS.get(word.toLowerCase()) ?? null));
+
+/**
+ * The terms a name of several words is, as `alola` and `vulpix` for `alolan vulpix`, or null where it is not all terms.
+ * One species at most is among them, since no Pokémon is two, and its own name can be several words.
+ */
+function termsIn(name: string): string[] | null {
+  const typed = name.split(/\s+/);
+  const terms = typed.map(termFor);
+  const start = terms.indexOf(null);
+  const end = terms.lastIndexOf(null) + 1;
+  const species = start === -1 ? null : typed.slice(start, end).join(' ');
+
+  if (species !== null) {
+    terms.splice(start, end - start, species);
+  }
+
+  const isAll = terms.length > 1 && (species === null || SPECIES.has(fold(species)));
+
+  return isAll ? terms.filter((term) => term !== null) : null;
 }
 
 /**
@@ -90,11 +114,11 @@ export function unknownNames(tree: Node, rows: readonly Pick<Row, 'nickname' | '
       return;
     }
 
-    const typed = text.split(/\s+/);
+    const terms = termsIn(text);
 
-    if (areTerms(typed)) {
+    if (terms !== null) {
       // Ruled out, it is all of the terms together that are, whichever way it was typed: the tree keeps no brackets.
-      const joined = node.negated ? `!(${typed.join(' & ')})` : typed.join(' & ');
+      const joined = node.negated ? `!(${terms.join(' & ')})` : terms.join(' & ');
 
       unjoined.set(joined.toLowerCase(), joined);
     } else if (kin || swallowing(name) === undefined) {
