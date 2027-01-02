@@ -337,9 +337,10 @@ nothing measurable. `--no-graphics` rules the picture out when chasing a timing 
   forms afterwards, but nothing on screen tells a shadow apart. If nothing matches, or PvPoke can't be reached, every
   move stays allowed for. Training never uses it. What PvPoke's files hold, and which Mega a species of its is, is in
   [`../../core/pvpoke.mts`](../../core/pvpoke.mts), which the vend scripts read as well.
-- **[`assets.mts`](assets.mts)** reads the type icons, [`../../core/silhouettes.mts`](../../core/silhouettes.mts)
-  outlines the form icons and `meta.mts` reads PvPoke's files, each with whatever `Download` its caller hands it: the
-  CLI's week-long cache, or `fetch` in a page ([`src/battle/load.ts`](../../battle/load.ts)).
+- **[`assets.mts`](assets.mts)** reads the type icons and [`../../core/silhouettes.mts`](../../core/silhouettes.mts)
+  outlines the form icons, both from [`pogo_assets`](../../../README.md#where-the-pictures-come-from), and `meta.mts`
+  reads PvPoke's files, each with whatever `Download` its caller hands it: the CLI's week-long cache, or `fetch` in a
+  page ([`src/battle/load.ts`](../../battle/load.ts)).
 - **The silhouettes** the party screen is read against are outlined from every form icon, some 40 MB in all. The CLI
   downloads and outlines them itself, so a form newer than the last vend is still read. A page fetches
   [`data/silhouettes.json`](../../../data/silhouettes.json) instead: every outline packed to a bit a cell, under 100 KB

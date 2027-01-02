@@ -329,6 +329,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Missing:** A Pokédex slot with no Pokédex mark, unless it is left out and does not spawn. The built-in feed filters
   and the display filter watch for the ones that spawn.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
+- **`pogo_assets`:** The repository the game's pictures and English text come from: JabLuszko's fork, which PokeMiners'
+  own copy is updated from. Why the fork, and how to change it, is in
+  [the README](README.md#where-the-pictures-come-from).
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
 - **Pokédex entry:** A species' page in the Pokédex, opened from its tile on the grid. Not an entry on the Map.
 - **Pokédex mark:** Says that a Pokédex slot, or an entry tile that is not one, such as Lucky, is registered, and is
