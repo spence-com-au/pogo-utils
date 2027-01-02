@@ -520,6 +520,34 @@ test('a save over a copy in Drive that is no backup is not asked about', async (
   await vi.waitFor(() => expect(says().said).toMatch(/^Saved to your Google Drive, replacing the backup from /));
 });
 
+test.each([
+  ['a later version', { ...JSON.parse(backupOf({})), version: 5 }],
+  ['a database this version does not know', JSON.parse(backupOf({}, { later: KEPT }))],
+])('a save over a backup in Drive with %s says to reload, and waits for a second press', async (_, newer) => {
+  const theirs = JSON.stringify(newer);
+
+  google.save(theirs);
+  storage.setItem(FILTERS, '[{"label":"Mine"}]');
+
+  const { pressed, says } = openSettings();
+
+  pressed('Save to Drive');
+  await vi.waitFor(() =>
+    expect(says()).toEqual({
+      said: expect.stringMatching(
+        /, saved by a newer version of this site\. Reload this page to update it, or press Save to Drive again to replace the backup\.$/,
+      ),
+      failed: false,
+    }),
+  );
+  expect(says().said).toMatch(SAVED);
+  expect(google.copies.get('copy-1')?.text).toBe(theirs);
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/^Saved to your Google Drive, replacing the backup from /));
+  expect(google.copies.get('copy-1')?.text).not.toBe(theirs);
+});
+
 test('a browser with nothing of the reader’s saved leaves the copy in Drive alone', async () => {
   google.save('theirs');
 
