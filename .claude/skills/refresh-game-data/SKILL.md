@@ -16,7 +16,8 @@ The [Vend workflow](../../../.github/workflows/vend.yaml) already fetches nearly
 is left for a person is one of three things:
 
 - **A refusal:** a vend that stopped because what it downloaded looks wrong.
-- **A gap:** something upstream does not have, which a vend passes without mentioning.
+- **A gap:** something upstream does not have. No vend mentions one, and the workflow's `Assets` job only a missing
+  picture of something that is out.
 - **A fact kept by hand:** a name or a flag no upstream states.
 
 | To update                                         | Run                                                | Where that is not enough                         |
@@ -43,7 +44,7 @@ gh run list --workflow vend.yaml --limit 5
 ```
 
 Where the last run passed, the site has what upstream has, and a thing still missing is a gap. Where one failed, read
-`gh run view <run id> --log-failed` and sort each failed leg into one of these:
+`gh run view <run id> --log-failed` and sort each failed job into one of these:
 
 - **A push race:** `! [rejected] master -> master (non-fast-forward)`. A pull request merged while the leg ran. The next
   run does the same work again, so there is nothing to fix.
@@ -51,8 +52,10 @@ Where the last run passed, the site has what upstream has, and a thing still mis
   next run asks again.
 - **A refusal:** a sentence saying what is wrong with the data. It fails on every run until somebody acts, so look it up
   under [Refusals](#refusals).
+- **A missing picture:** `There is no picture of:` from the `Assets` job, which runs `pnpm check:assets` after the
+  vends. What it names is out and has no picture here, so look for each as in [step 3](#3-look-for-gaps).
 
-Done when every failed leg has its kind, and a race or an outage has a later run where that leg passed.
+Done when every failed job has its kind, and a race or an outage has a later run where that job passed.
 
 ## 2. Vend by hand
 
@@ -81,7 +84,8 @@ It reads the checkout alone and prints each list with its count. What to do abou
   [`backgrounds.md`](backgrounds.md#finding-a-picture-pogo_assets-lacks).
 - **Backgrounds too dark to draw, or drawn without their effect:** [`backgrounds.md`](backgrounds.md#finding-a-still).
 - **Backgrounds named by a number:** [`hand-kept.md`](hand-kept.md#backgrounds).
-- **Species, Megas and costumes with no picture:** [`icons.md`](icons.md#finding-a-missing-one).
+- **Species, Megas and costumes with no picture:** [`icons.md`](icons.md#finding-a-missing-one). `pnpm check:assets`
+  says which are out.
 - **Costumes named by a code:** [`hand-kept.md`](hand-kept.md#costumes).
 
 Two things it cannot see, so look on every pass, going back a month unless you know when somebody last did:

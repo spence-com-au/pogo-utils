@@ -17,19 +17,25 @@ in `data/game-master.json` at all has [no number yet](hand-kept.md#a-background-
 
 ## Finding a picture `pogo_assets` lacks
 
-Look in the other copies of `pogo_assets` first, since a file there is the game's own. The site reads the one
-`REPOSITORY` in [`src/pokemon/pogo-assets.ts`](../../../src/pokemon/pogo-assets.ts) names, and another can be weeks
-ahead of it. This lists them by their last push:
+It may be there under another name. The vend looks for the name the game master gives, in any capitals, and Honolulu's
+`lc_wcs2024` was there as `lc_Wcs2024_honolulu`. This lists the pictures that no background has, with the owner from
+`REPOSITORY` in [`src/pokemon/pogo-assets.ts`](../../../src/pokemon/pogo-assets.ts):
+
+```sh
+gh api 'repos/<owner>/pogo_assets/git/trees/master:Images%2FLocationCards' --jq '.tree[].path' |
+  grep -vxFf <(ls data/backgrounds)
+```
+
+Open any that could be it, since a name can mislead: `sb_GoTour2025_black` and `sb_GoTour2025_black_white` are two
+pictures. The one that shows it goes in `RENAMED_PICTURES` in
+[`src/core/node/protocol.mts`](../../../src/core/node/protocol.mts), and the next vend copies it.
+
+Otherwise look in the other copies of `pogo_assets`, since a file there is the game's own, and one of them can be weeks
+ahead of the site's. This lists them by their last push, to ask each for its pictures as above:
 
 ```sh
 gh api --paginate 'repos/PokeMiners/pogo_assets/forks?per_page=100' \
   --jq '.[] | "\(.pushed_at) \(.full_name)"' | sort -r | head
-```
-
-And this lists the pictures one of them has:
-
-```sh
-gh api 'repos/<owner>/pogo_assets/git/trees/master:Images%2FLocationCards' --jq '.tree[].path'
 ```
 
 Where another copy has it, say so and offer the choice: wait for the site's own copy to catch up, or change
