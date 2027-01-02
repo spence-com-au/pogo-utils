@@ -62,7 +62,13 @@ export function SearchHelp({
   filters: Lookup;
 }) {
   return (
-    <dialog ref={dialogRef} class="modal syntax" aria-labelledby="syntaxLabel" onClose={onClose} {...closeOnBackdrop}>
+    <dialog
+      ref={dialogRef}
+      class="modal syntax printed"
+      aria-labelledby="syntaxLabel"
+      onClose={onClose}
+      {...closeOnBackdrop}
+    >
       {/* `method="dialog"` closes it on Close with nothing to write, and the form carries the padding `.modal` wants.
        */}
       <form method="dialog">

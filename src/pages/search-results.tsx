@@ -1463,7 +1463,7 @@ export function Results({
        */}
       <dialog
         ref={dialogRef}
-        class="modal mon-detail"
+        class="modal mon-detail printed"
         aria-labelledby="monName"
         onKeyDown={(event) => stepByArrow(event, step)}
         {...closeOnBackdrop}
