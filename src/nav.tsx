@@ -55,7 +55,11 @@ export function Nav({ current, retry }: { current: Page; retry: (() => void) | u
 
   return (
     <div class="topbar">
-      <nav class="topnav" ref={nav}>
+      {/*
+       * The tab the keyboard reaches is brought into view too, where a browser does so only for one it can see none of.
+       * Not one being pressed, which would go from under the pointer before the press clicks.
+       */}
+      <nav class="topnav" ref={nav} onFocusIn={() => showIn(nav.current, '.tab:focus-visible')}>
         {PAGES.map(({ name, label, icon }) => (
           <a
             key={name}
