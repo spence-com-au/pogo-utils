@@ -37,7 +37,10 @@ const within =
   (x: number, y: number) =>
     x > left - more && x < left + width + more && y > top - more && y < top + height + more;
 
-/** The results of a search for all of `rows`, each picture they ask for answered with `status`. */
+/**
+ * The results of a search for all of `rows`, each picture they ask for answered with `status`, in a browser that
+ * `writes` what is drawn as a PNG.
+ */
 function results(
   rows: readonly Row[],
   {
@@ -45,7 +48,14 @@ function results(
     status = 200,
     answer = async () => {},
     folded = false,
-  }: { group?: GroupField[]; status?: number; answer?: () => Promise<void>; folded?: boolean } = {},
+    writes = true,
+  }: {
+    group?: GroupField[];
+    status?: number;
+    answer?: () => Promise<void>;
+    folded?: boolean;
+    writes?: boolean;
+  } = {},
 ) {
   const words: string[] = [];
   const pictures: string[] = [];
@@ -84,7 +94,11 @@ function results(
   });
 
   const png = new Blob(['a picture']);
-  const canvas = { getContext: () => context, toBlob: (done: (blob: Blob) => void) => done(png) };
+
+  const canvas = {
+    getContext: () => context,
+    toBlob: (done: (blob: Blob | null) => void) => done(writes ? png : null),
+  };
 
   inventoryStore.rows = rows;
   inventoryStore.exportedOn = new Date(2026, 10, 30);
@@ -609,6 +623,30 @@ test.each([
   arrive();
   await vi.waitFor(() => expect(download).toHaveBeenCalledOnce());
   await vi.waitFor(() => expect(hidden()).toBe(true));
+});
+
+test.each([
+  ['some of its images did not load', { status: 503 }, 'did not load'],
+  ['it could not be drawn', { writes: false }, 'Could not save the picture'],
+])('says that %s though the search was changed meanwhile, until it is changed again', async (_, went, words) => {
+  let arrive = () => {};
+  const coming = new Promise<void>((resolve) => (arrive = resolve));
+  const { button, save, change, said, hidden } = results([pikachu], { ...went, answer: () => coming });
+
+  save();
+  change(treeOf('eevee'));
+  expect(said()).toBe('');
+
+  arrive();
+  await vi.waitFor(() => expect(said()).toContain(words));
+  expect(hidden()).toBe(false);
+
+  // There are no cards to save, so the button beside it does nothing.
+  expect(button?.getAttribute('aria-disabled')).toBe('true');
+
+  change(treeOf('pikachu'));
+  expect(said()).toBe('');
+  expect(button?.getAttribute('aria-disabled')).toBe('false');
 });
 
 test('closes its dialog where the page comes to list nothing, rather than leave it open unseen', () => {
