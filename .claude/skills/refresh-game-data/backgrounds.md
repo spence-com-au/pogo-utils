@@ -22,7 +22,8 @@ Look in the other copies of `pogo_assets` first, since a file there is the game'
 ahead of it. This lists them by their last push:
 
 ```sh
-gh api --paginate 'repos/PokeMiners/pogo_assets/forks?per_page=100' --jq '.[] | "\(.pushed_at) \(.full_name)"' | sort -r | head
+gh api --paginate 'repos/PokeMiners/pogo_assets/forks?per_page=100' \
+  --jq '.[] | "\(.pushed_at) \(.full_name)"' | sort -r | head
 ```
 
 And this lists the pictures one of them has:
@@ -35,9 +36,19 @@ Where another copy has it, say so and offer the choice: wait for the site's own 
 `REPOSITORY`, which moves every icon, picture and name to the new one. The README says
 [what else changes with it](../../../README.md#where-the-pictures-come-from).
 
-Where none has it, take it from [the sources below](#finding-a-still). It goes in `backgrounds/`, since the next vend
-would remove it from `data/backgrounds/`, and `icons.ts` names it by its picture rather than by an effect, as `e71bb7b5`
-did for the Blue Pokémon Jet. Take it out again once `pogo_assets` has the picture, as `346f70a7` did.
+Where none has it, take it from [the sources below](#finding-a-still), where the first check there does not apply, and
+convert it [as a still is](#adding-a-still). It goes in `backgrounds/`, since the next vend would remove it from
+`data/backgrounds/`.
+
+`STILLS` names a file by its effect, so this one needs `FOUND`, a map from a picture's name to its file. That is in the
+code only while a picture needs it: `e71bb7b5` added it for the Blue Pokémon Jet, and `346f70a7` removed it once
+`pogo_assets` had that. Where it is gone, bring back from `e71bb7b5`:
+
+- `FOUND` in `src/pokedex/icons.ts`, saying where the picture came from and when
+- the lookup of it in `backgroundArt`
+- what `src/pokedex/icons.test.mts` allows for it, without which the test refuses a file `STILLS` does not name
+
+Take a picture out again once `pogo_assets` has it, and `FOUND` with the last one.
 
 ## Finding a still
 
@@ -60,16 +71,21 @@ Open the candidate beside the site's own picture. It passes where:
   candidate for another effect
 - it has no status bar, game logo or close button on it, or only ones that can be painted out without a trace
 - it is square, and 512×512 or larger
+- its art fills the top five sixths, which is the part a card shows, or fades out before then. One that stops short with
+  a hard edge can be cropped, as below
 
 ## Adding a still
 
 1. Convert it, with the name of its Dittobase page or one in that style:
 
    ```sh
-   ffmpeg -i <source> -vf scale=512:512:flags=lanczos -c:v libwebp -quality 85 -compression_level 6 backgrounds/<name>.webp
+   ffmpeg -i <source> -vf scale=512:512:flags=lanczos \
+     -c:v libwebp -quality 85 -compression_level 6 backgrounds/<name>.webp
    ```
 
-   `d8fad7d4` shows how a logo and a close button were painted out with `delogo`.
+   `d8fad7d4` shows how a logo and a close button were painted out with `delogo`. Art that stops short is cropped at the
+   sides to 1.2 times its height, and scaled up to fill the part shown. For Dittobase's Honolulu, whose art is 386 rows
+   of 512, the filter is `crop=464:386:24:0,scale=512:427:flags=lanczos,pad=512:512`.
 
 2. Add its effect to `STILLS`. In the comment above, say where it came from and when, if that is not Dittobase.
 3. Run `pnpm test icons`. It holds `backgrounds/` to exactly the files `icons.ts` names, and each effect to one the game
