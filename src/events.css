@@ -1193,9 +1193,15 @@ body[data-page='events'] {
     color: var(--text);
   }
 
+  /**
+   * Raised rather than filled, as the tabs over the panes of a page are, since a fill is how the buttons that do
+   * something are drawn and this one only says what is on show.
+   */
+
   .viewtoggle button.active {
-    background: var(--accent);
-    color: var(--panel);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    color: var(--accent);
   }
 
   /**

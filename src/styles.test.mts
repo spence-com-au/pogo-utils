@@ -1510,6 +1510,19 @@ test('the breaking check reads the one value that narrows a box', () => {
   ).toEqual(new Set(['.a', '.b', '.d']));
 });
 
+test('a switch that only says what is on show is not filled as a button that does something is', () => {
+  const events = declaredIn('events');
+  const chrome = declaredIn('chrome');
+
+  expect(events.get('.controls button background')).toBe('var(--accent)');
+
+  for (const prop of ['background', 'color', 'box-shadow']) {
+    const lit = events.get(`.viewtoggle button.active ${prop}`);
+
+    expect(lit, prop).toBe(chrome.get(`.pane-tab[aria-selected='true'] ${prop}`));
+  }
+});
+
 test('every box centred by `left: 50%` is given a width', () => {
   // One with none is only ever as wide as the half of its container to the right of its `left` (#1967).
   const sized = new Map<string, boolean>();
