@@ -705,7 +705,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                     aria-pressed={state.flags.has(flag.id)}
                     onClick={() => toggleFlag(flag.id)}
                   >
-                    {flag.label}
+                    {/* In one box, as the chip is a flex row and would put its gap after the icon. */}
+                    <span>
+                      {flag.icon !== undefined && <span aria-hidden="true">{flag.icon} </span>}
+                      {flag.label}
+                    </span>
                   </button>
                 ))}
               </div>

@@ -448,6 +448,7 @@ body[data-page='search'] {
     margin-left: -6px;
     color: var(--muted);
     content: '›';
+    content: '›' / '';
   }
 
   .suggestions .opens[aria-selected='true']::after {
@@ -460,6 +461,7 @@ body[data-page='search'] {
 
   .suggestions .back .called::before {
     content: '‹ ';
+    content: '‹ ' / '';
   }
 
   .suggestions .kind {

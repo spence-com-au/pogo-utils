@@ -77,9 +77,11 @@ export const readings = remembered((name): readonly string[] => [name, name.repl
  * name's own capitals to keep: `ball(Premier Ball)` reads as the export spells it. A quote at either end is left off
  * too, which matching folds away anyway, so `"Ace"` is not read as exact, and `"Ace` and `"Ace"` are one name.
  */
-export const atomValue = (name: string) =>
-  name
-    .split(BETWEEN_WORDS)
+export const atomValue = (name: string) => unwrapped(name.split(BETWEEN_WORDS));
+
+/** The words of a name one space apart, without a quote at either end. */
+const unwrapped = (parts: readonly string[]) =>
+  parts
     .filter(Boolean)
     .join(' ')
     .replace(/^["“”]+|["“”]+$/gu, '')
@@ -87,6 +89,13 @@ export const atomValue = (name: string) =>
 
 /** What two names an atom would write alike share. */
 export const sameValue = (name: string) => atomValue(name).toLowerCase();
+
+/**
+ * What two names share that the Search box offers as one, which is all but their case, their spacing and a quote at
+ * either end. Punctuation counts, as it is all that tells a tag called `Trade!` from `Trade`, though an atom would
+ * write the two alike.
+ */
+export const oneName = (name: string) => unwrapped(name.split(/\s+/u)).toLowerCase();
 
 /** What `text` reads a value as, empty where there is nothing to look for. */
 const needleOf = remembered((value) => folded(value) || sameValue(value));

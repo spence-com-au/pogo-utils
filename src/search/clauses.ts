@@ -106,7 +106,7 @@ const IGNORES_NEGATION = 'the game ignores a negation on an IV term, so this ask
  *
  * The reference's capture has the game ignoring the negation on an IV term outright: `!1hp` is `1hp`, so the clause
  * asks for the Pokémon it was meant to rule out and looks entirely right doing it. A negated mega level answers only
- * with species that can Mega Evolve, rather than with everything else.
+ * with species that can Mega Evolve, rather than with everything else, and `judge.ts` answers it the same way.
  *
  * The buddy level is the third and the one that is not a quirk of the term itself: the same reference records that a
  * level search "will only return current buddy" where the game has failed to load, citing `https://redd.it/1hdfboq`.

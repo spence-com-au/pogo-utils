@@ -237,20 +237,22 @@ for text and done every few seconds.
    read again at once. The bars are read on the frames between too, a charged move's last ones drawing them before the
    HUD is back, so that what it took off is known from the fight's first frame.
 3. **Read text every 3s,** or at once after a switch, in [`text-reads.mts`](text-reads.mts): names, CPs and our move
-   labels, and with them each side's type icons. The HUD fades in as the fight comes back, too faint at first to be read
-   right, so a read waits until it has shown for 0.5s where both names and our moves are known, and is taken at once and
-   again at 0.5s where they are not. The read runs beside the battle rather than holding it up, the fight swiped and
-   prompts answered meanwhile, and is merged on the first frame after it is back. One begun before a newcomer of theirs,
-   a faint or switch of ours or the next battle is of the Pokémon before, and is dropped. So is our side of one naming a
-   Pokémon of ours that has fainted, begun within 3s of a faint of ours, a switch prompt or its answer: the HUD goes on
-   naming it until after the next is sent in, which is read again at once. A second of the fainted species sent in has
-   only the party's name until the 3s are up, its CP and labels unread and its lit buttons unthrown. While a read is
-   under way, no lit button is thrown if any is unnamed, unless a named one is to go now, a finish or a throw for fear
-   of fainting: that covers ours sent in after a faint, read at once, and one switched in from the bench, whose labels
-   are taken up once the switch is [judged](#when-the-opponent-switches). OCR gets a digit of a CP wrong now and then,
-   so a Pokémon's is the one read most often of its last five, the opponent's remembered for when it comes back in; one
-   of ours with a nickname, which only its CP tells from another, goes by the last read. After the opponent's throw, a
-   shield prompt or its countdown, the banner is looked for for 8s, beside the battle too.
+   labels, and with them each side's type icons. Our minigame is read through too, the HUD up all the while: a Pokémon
+   the opponent switches in to take our charged move can faint before it ends. Once one of theirs has fainted, they are
+   read every 0.5s until the next is named (`GONE_MS`). The HUD fades in as the fight comes back, too faint at first to
+   be read right, so a read waits until it has shown for 0.5s where both names and our moves are known, and is taken at
+   once and again at 0.5s where they are not. The read runs beside the battle rather than holding it up, the fight
+   swiped and prompts answered meanwhile, and is merged on the first frame after it is back. One begun before a newcomer
+   of theirs, a faint or switch of ours or the next battle is of the Pokémon before, and is dropped. So is our side of
+   one naming a Pokémon of ours that has fainted, begun within 3s of a faint of ours, a switch prompt or its answer: the
+   HUD goes on naming it until after the next is sent in, which is read again at once. A second of the fainted species
+   sent in has only the party's name until the 3s are up, its CP and labels unread and its lit buttons unthrown. While a
+   read is under way, no lit button is thrown if any is unnamed, unless a named one is to go now, a finish or a throw
+   for fear of fainting: that covers ours sent in after a faint, read at once, and one switched in from the bench, whose
+   labels are taken up once the switch is [judged](#when-the-opponent-switches). OCR gets a digit of a CP wrong now and
+   then, so a Pokémon's is the one read most often of its last five, the opponent's remembered for when it comes back
+   in; one of ours with a nickname, which only its CP tells from another, goes by the last read. After the opponent's
+   throw, a shield prompt or its countdown, the banner is looked for for 8s, beside the battle too.
 4. **Update the opponent's energy count** from our bar ([below](#the-opponents-energy)), and what our hits take off its.
 5. **Decide:** whether a shield would be taken, which button to throw if any, which card to send in after a faint, and
    whether to switch when the opponent does. That is [`throws.mts`](throws.mts), by `strategy.mts`, `damage.mts`,
@@ -415,8 +417,7 @@ one is times the cost is our energy ([`recognise.mts`](recognise.mts)'s `buttonF
 
 - **Off the cheapest move unlit**, whose button fills the most for each point. A lit one proves at least its move's
   cost.
-- **By the card's moves until the labels are read**, which can take seconds once ours is sent in: a Mega's middle button
-  is its mega move's, and of the rest the fuller a button, the cheaper its move.
+- **By the card's moves where a button's own is not known**: the fuller a button, the cheaper its move.
 - **Believed once two frames agree**, a rise being drawn over about five and a swipe's trail crossing a button now and
   then. A fall, or a rise of more than one fast move, has to hold still for 0.3s first: a lit button is taken for unlit
   now and then and its second fill read, and one coming back after a throw is drawn draining. A button with no fill to
@@ -424,10 +425,10 @@ one is times the cost is our energy ([`recognise.mts`](recognise.mts)'s `buttonF
 - **Settled at each throw** of ours, at what is left after the move's own cost, until the buttons are back.
 - **Kept per card**, across a switch, as a Pokémon keeps its energy on the bench.
 
-The move under a button is the one its label names. A label can take seconds to be read once ours is sent in, so where
-all but one are, the last button's is the move of the card's that is left (`lastNamed` in [`hud.mts`](hud.mts)): a card
-whose second charged move is locked needs none read, one of two moves needs one and a Mega needs two. With fewer read it
-waits, the panel not saying which button is whose.
+The move under a button is the one its label names. A label can take seconds to be read once ours is sent in, so until
+then the card says which it is (`cardNamed` in [`hud.mts`](hud.mts)): the game lays the buttons out left to right in the
+order the card's panel lists the moves, a Mega's mega move between the other two. Where a label read says otherwise, the
+buttons go by the labels alone.
 
 It is shown under our HP bar, as the opponent's is under theirs, as `energy 45 by Geomancy`. A card whose fast move
 wasn't read shows none, what each one gains being unknown, and plays without it.
@@ -772,19 +773,19 @@ last switch was refused.
 The bench's cards run down the right edge, in party order, without the one out or any that fainted. A tap switches at
 once, with nothing to confirm, but does nothing while the opponent's newcomer flies in under `Go, Dragonite!` across the
 field. The switch is decided the moment a read names the newcomer, and tapped 2s later (`FLY_IN_MS`), with nothing
-thrown meanwhile, so that it still banks a lit move. Any switch is given up if, before the tap, the opponent faints, a
-lit move comes to finish it or the charged move it was made ahead of is thrown. On recordings of both phones the banner
-was last drawn 1.5–2.0s after the HUD first named the newcomer; the game master's fly-in is three turns, 1.5s. The run
-reads our HUD every 0.5s after the tap (`NAMED_MS`), and its naming the Pokémon tapped says at once that it is in. Only
-from 2s on does anything else tell (`SWITCHED_MS`): still naming the Pokémon tapped away from, or where a nickname names
-neither, showing its CP still, means the tap was dropped, and that Pokémon is taken to still be out. Two cards of the
-same CP can't be told apart that way, so then our type icons tell, where only one of the two has the typing shown, and
-after them the move labels, by which of the two can hold them. A tap dropped is logged as
-`Latias not sent in: taken as dropped, no switch of ours in the last 45s`, and the switch is decided and tapped once
-more; a second drop against the same newcomer is left. Until a read tells, no other switch is decided, a hold to
-[take their hit first](#which-charged-move-to-throw) isn't weighed again, and no lit button whose label is unread is
-thrown. So after three reads that tell nothing, as for a nicknamed Pokémon switched to one of the same CP and typing
-with no label read, the switch is taken to have gone through, as the tap took it, logged as
+thrown meanwhile, so that it still banks a lit move. One named through our minigame is answered as the fight comes back.
+Any switch is given up if, before the tap, the opponent faints, a lit move comes to finish it or the charged move it was
+made ahead of is thrown. On recordings of both phones the banner was last drawn 1.5–2.0s after the HUD first named the
+newcomer; the game master's fly-in is three turns, 1.5s. The run reads our HUD every 0.5s after the tap (`NAMED_MS`),
+and its naming the Pokémon tapped says at once that it is in. Only from 2s on does anything else tell (`SWITCHED_MS`):
+still naming the Pokémon tapped away from, or where a nickname names neither, showing its CP still, means the tap was
+dropped, and that Pokémon is taken to still be out. Two cards of the same CP can't be told apart that way, so then our
+type icons tell, where only one of the two has the typing shown, and after them the move labels, by which of the two can
+hold them. A tap dropped is logged as `Latias not sent in: taken as dropped, no switch of ours in the last 45s`, and the
+switch is decided and tapped once more; a second drop against the same newcomer is left. Until a read tells, no other
+switch is decided, a hold to [take their hit first](#which-charged-move-to-throw) isn't weighed again, and no lit button
+whose label is unread is thrown. So after three reads that tell nothing, as for a nicknamed Pokémon switched to one of
+the same CP and typing with no label read, the switch is taken to have gone through, as the tap took it, logged as
 `Latias taken as sent in: none of 3 reads told whether it was`.
 
 ### Banking energy

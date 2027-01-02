@@ -573,6 +573,28 @@ test('the five regions between Kanto and Alola leave out regional forms the same
   expect(ask('hisui & !kalos', as(713, 'Hisuian'))).toBe('yes');
 });
 
+test('a form the game data does not know leaves unsure each region it could put the Pokémon in or out of', () => {
+  const as = (dex: number): Row => ({ ...PIKACHU, dex, form: null, unknownForm: true });
+  const found = (terms: string, row: Row) => terms.split(', ').map((term) => [term, ask(term, row)]);
+
+  // Tyranitar is Johto's in a costume and another region's in a regional form, and never Kanto's.
+  expect(found('johto, !johto, paldea, !paldea, kanto, !kanto', as(248))).toEqual([
+    ['johto', 'unsure'],
+    ['!johto', 'unsure'],
+    ['paldea', 'unsure'],
+    ['!paldea', 'unsure'],
+    ['kanto', 'no'],
+    ['!kanto', 'yes'],
+  ]);
+
+  // Decidueye stays Alola's in a regional form.
+  expect(found('alola, hisui, kalos', as(724))).toEqual([
+    ['alola', 'yes'],
+    ['hisui', 'unsure'],
+    ['kalos', 'no'],
+  ]);
+});
+
 test('types, what hurts them and what the moves hit are read off the game data', () => {
   // Marowak's Alolan form is Fire and Ghost: Water hurts the Fire and leaves the Ghost alone, Fighting cannot touch it.
   expect(ask('fire & ghost & <water & !<fighting', MAROWAK)).toBe('yes');
@@ -623,6 +645,27 @@ test('a Mega level is held only where the form can take a Mega, and never by a s
     expect(ask('mega0-', row)).toBe('no');
     expect(ask('megaevolve', row)).toBe('no');
   }
+});
+
+/** The community phrase list's word for it, which was not tried in the game. */
+test('a ruled-out Mega level finds only what can take a Mega, as the note under the box says', () => {
+  const mewtwo: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo' };
+  const x: Row = { ...mewtwo, megaEvolved: [2], megaLevel: 1 };
+
+  expect(ask('!mega1-', mewtwo)).toBe('yes');
+  expect(ask('!mega1-', x)).toBe('no');
+  expect(ask('!mega2', x)).toBe('yes');
+
+  for (const row of [CHARMANDER, { ...mewtwo, shadow: true }]) {
+    expect(ask('!mega1-', row)).toBe('no');
+    expect(ask('!mega1-, shiny', { ...row, shiny: true })).toBe('yes');
+  }
+
+  // Each that can take a Mega holds a level, so nothing is left.
+  expect(ROWS.filter((row) => ask('!mega0-', row) === 'yes')).toEqual([]);
+
+  // A species the game data does not know may be one that can.
+  expect(ask('!mega1-', UNKNOWN)).toBe('unsure');
 });
 
 /**

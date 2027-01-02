@@ -16,6 +16,7 @@ import { DATA } from '../testing/game-master.mts';
 import { treeOf, yes } from '../testing/search.js';
 import { expanded } from '../testing/with-built-ins.js';
 import { BALLS, ORIGINS, type Row } from '../inventory/snapshot.mts';
+import { VARIANT_REGIONS } from '../pokemon/regions.js';
 import { expect, test } from 'vitest';
 
 /** One pill as a failure names it, whether `terms.ts` leaves it to the game, and the trees it is asked as. */
@@ -211,6 +212,9 @@ function idsIn(category: string) {
   return found.terms.map(({ id }) => id);
 }
 
+/** The regions a form can be named for, any of which a form the game master lacks may be from. */
+const VARIANT_REGION_IDS = Object.keys(VARIANT_REGIONS);
+
 /**
  * A Pokémon carrying one thing the bundled data can't place, most often something a release brought before the data
  * is vended again, beside every pill not left to the game that the thing leaves unsure. A search with one of those is
@@ -276,13 +280,13 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
     // The export names a new costume as a form, which could be a new regional form instead.
     what: 'a form the game master lacks',
     row: { ...PIKACHU, unknownForm: true },
-    unsure: ['costume', 'tradeevolve', 'evolvequest', 'costume(…)', 'form(…)'],
+    unsure: ['costume', 'tradeevolve', 'evolvequest', 'costume(…)', 'form(…)', 'kanto', ...VARIANT_REGION_IDS],
   },
   {
     // The number names the costume, whatever the form it is worn on.
     what: 'a costume the export numbers, on a form the game master lacks',
     row: { ...PIKACHU, unknownForm: true, costume: ['Holiday 2016'], costumeEvolves: true },
-    unsure: ['form(…)'],
+    unsure: ['form(…)', 'kanto', ...VARIANT_REGION_IDS],
   },
   {
     // One of the two can evolve and the other cannot, but Pikachu evolves by candy alone, so the evolutions settle.

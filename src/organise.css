@@ -363,12 +363,14 @@ body[data-page='organise'] {
 
   .more.line > span:last-child::after {
     content: '▾';
+    content: '▾' / '';
     margin-left: 6px;
     font-size: 9px;
   }
 
   .more.line[aria-expanded='true'] > span:last-child::after {
     content: '▴';
+    content: '▴' / '';
   }
 
   /**

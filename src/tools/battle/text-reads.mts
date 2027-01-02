@@ -26,6 +26,14 @@ import { readTypes } from './typing.mts';
 export const READ_MS = 3_000;
 
 /**
+ * How often they are read while the last of theirs named has fainted, in milliseconds: until the next is named, its
+ * hits are counted to the one that fainted. A bar fuller than the last says at once that it is in, but one coming back
+ * hurt has no such bar: in a recorded GBL battle Mega Mewtwo Y, back on 56%, was named 2.5s after the HUD had it, and
+ * two of its fast moves went to Garchomp (#3818).
+ */
+const GONE_MS = 500;
+
+/**
  * How long the HUD takes to fade in as the fight comes back, in milliseconds: read before it has, a name or a CP can
  * come out wrong and stand until the next read. Live, `Melmetal` read as Mew on the first two frames, and was told as
  * switched out for 3.2s.
@@ -243,7 +251,9 @@ export function fadingIn({ hudAt, readAt, seen, theirNamedGone }: Battle, clock:
 /**
  * Begins a read of the battle's names, CPs and move labels where one is due and waits for nothing, by `fadingIn`, with
  * each side's types off its icons by `badges`, the colour each type's icon is told by. One read at a time, but for one
- * dropped as of the Pokémon before, which is left to finish unmerged as the next begins.
+ * dropped as of the Pokémon before, which is left to finish unmerged as the next begins. Through our minigame too, its
+ * HUD up: an opponent switched in to take our charged move can faint to it before the fight is back, and unnamed would
+ * be told as sent in after the one it stood in for (#3818).
  */
 export function beginRead(
   battle: Battle,
@@ -256,8 +266,7 @@ export function beginRead(
   if (
     battle.sighting?.from === battle.seen ||
     !hudUp(frameKind) ||
-    battle.player.minigame ||
-    clock.now() - battle.readAt < READ_MS ||
+    clock.now() - battle.readAt < (battle.theirNamedGone ? GONE_MS : READ_MS) ||
     fadingIn(battle, clock)
   ) {
     return;

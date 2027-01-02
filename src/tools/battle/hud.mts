@@ -17,7 +17,7 @@ import type { Card } from './party.mts';
 import { buttonFill, type FrameKind, LAYOUTS, layoutsOf } from './recognise.mts';
 import type { Reporter } from './reporter.mts';
 import type { Clock, Reads } from './run.mts';
-import { activeOf, isMegaMove, ownMoves, type Shown } from './strategy.mts';
+import { activeOf, ownMoves, type Shown } from './strategy.mts';
 
 /**
  * How much fuller than before the opponent's bar must read to be a newcomer's, as a fraction of it: ten times the pixel
@@ -250,11 +250,12 @@ export interface Out {
   charged: readonly string[] | undefined;
 
   /**
-   * Our charged moves by their buttons' x, as the HUD's labels name them, with the last one unread named by the card,
-   * as `lastNamed` says: labels can take seconds to be read once ours is sent in, five for Zamazenta in a recorded GBL
-   * battle, and Mega Mewtwo Y's Psystrike went unread until it was lit in two fights of another set. Not while a switch
-   * of ours is still to be judged, when the one out may yet be the one before. Never put in `Battle.seen`, whose moves
-   * tell which slot is out: the card's own would bear out whichever slot it was taken from.
+   * Our charged moves by their buttons' x, as the HUD's labels name them and, where unread, the card, as `cardNamed`
+   * says: labels can take seconds to be read once ours is sent in, five for Zamazenta in a recorded GBL battle, and
+   * with none read Mega Mewtwo Y threw Psystrike, the first to light, at an unshielded Zacian that Focus Blast would
+   * have finished (#3819). Not while a switch of ours is still to be judged, when the one out may yet be the one
+   * before. Never put in `Battle.seen`, whose moves tell which slot is out: the card's own would bear out whichever
+   * slot it was taken from.
    */
   moves: ReadonlyMap<number, string>;
 
@@ -273,16 +274,23 @@ export interface Out {
 }
 
 /**
- * `read`, our charged moves by their buttons' x, with the one button of the layout still without a name given the one
- * move of `all`, every one the card has, that no other button took. As read where more than one is without.
+ * Our charged moves by their buttons' x: `read` off the labels, and the rest by `all`, every one the card has, in the
+ * order its panel lists them. The game lays the buttons out in that order, left to right, a Mega's mega move between
+ * the other two: 2,631 of 2,634 labels read off 66 recorded runs of six Pokémon stood so, as do those of Palkia and
+ * Xerneas among the fixtures, the other three being Psystrike misplaced. As read where a label says otherwise.
  */
-function lastNamed(read: ReadonlyMap<number, string>, all: readonly string[]): ReadonlyMap<number, string> {
-  const named = [...read.values()];
-  const [x, ...otherXs] = LAYOUTS[all.length - 1]?.filter((button) => !read.has(button)) ?? [];
-  const [move, ...otherMoves] = all.filter((name) => !named.includes(name));
-  const last = read.size === all.length - 1 && otherXs.length === 0 && otherMoves.length === 0;
+function cardNamed(read: ReadonlyMap<number, string>, all: readonly string[]): ReadonlyMap<number, string> {
+  const [first, second, mega] = all;
+  const order = mega === undefined ? all : [first, mega, second];
+  const named = new Map<number, string>(
+    (LAYOUTS[all.length - 1] ?? []).flatMap((x, i) => {
+      const move = order[i];
 
-  return last && x !== undefined && move !== undefined ? new Map([...read, [x, move]]) : read;
+      return move === undefined ? [] : [[x, move]];
+    }),
+  );
+
+  return [...read].every(([x, move]) => named.get(x) === move) ? named : read;
 }
 
 /** Who is out on each side, with `cap` the league's CP cap, `undefined` while it is unread. */
@@ -295,7 +303,7 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
   const card = ourCard && (battle.seen.own === null || battle.seen.own === ourCard.species) ? ourCard : undefined;
   const ours = card?.moves;
   const charged = ours && card && !battle.bench.switching ? ownMoves(data, card) : undefined;
-  const moves = charged ? lastNamed(battle.seen.moves, charged) : battle.seen.moves;
+  const moves = charged ? cardNamed(battle.seen.moves, charged) : battle.seen.moves;
   const cardCp = battle.bench.switching ? null : (card?.cp ?? null);
   const us = { species: own, types: battle.seen.ownTypes, cp: battle.seen.ownCp ?? cardCp };
   const them = { species: battle.seen.opponent, types: battle.seen.opponentTypes };
@@ -319,7 +327,6 @@ export function countEnergy(
   frameKind: FrameKind,
   bars: Health | undefined,
   { slot, ours, charged, moves, facing }: Out,
-  data: GameData,
   frame: Image,
   ready: readonly Point[],
   clock: Clock,
@@ -354,13 +361,11 @@ export function countEnergy(
   } else {
     battle.energy.fought(clock.now(), facing);
 
-    // The buttons are the one out's, whose card's moves are ours. Until their labels are read there are as many as the
-    // card has moves, a Mega's middle one its mega move's.
+    // The buttons are the one out's, whose card's moves are ours, and as many as it has.
     if (slot !== undefined && ours) {
       const xs = layoutsOf(moves.keys()).find(({ length }) => length === charged?.length) ?? [...moves.keys()];
-      const mega = charged?.find((move) => isMegaMove(data, move));
       const buttons = xs.map((x) => ({
-        move: moves.get(x) ?? (x === LAYOUTS[0][0] ? mega : undefined),
+        move: moves.get(x),
         fill: buttonFill(frame, x, xs),
         lit: ready.some(([at]) => at === x),
       }));

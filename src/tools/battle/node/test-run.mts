@@ -385,11 +385,18 @@ export const ALL_BALLS = [...BALLS.own, ...BALLS.opponent].map(ballBox);
 export const PILL = [0.15, 0.6, 0.85, 0.82];
 
 /**
+ * `minigame`, a frame of the Pixel 4 XL's, with both sides' type icons, names and CPs painted out above their Poké
+ * Balls: they are read through our minigame, and a fixture's are of another battle than the one a test throws it in.
+ */
+export const nameless = (minigame: Image): Image =>
+  painted(minigame, [250, 250, 250], [0.01, 0.07, 0.4, 0.185], [0.6, 0.07, 0.98, 0.185]);
+
+/**
  * The minigame of `battleAndBack` with our first Poké Ball and all the opponent's painted red, as the frames thrown
  * from are: one grey on either side would be read as a faint, the opponent's taking the throw for one that never plays.
  */
 export const minigameNoneFainted = (): Scene => ({
-  frame: painted(fixture('playing-minigame-giratina'), [200, 60, 60], FIRST_BALL, ...THEIR_BALLS),
+  frame: nameless(painted(fixture('playing-minigame-giratina'), [200, 60, 60], FIRST_BALL, ...THEIR_BALLS)),
   swipes: { count: 40, to: 'won' },
 });
 

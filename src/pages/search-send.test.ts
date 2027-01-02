@@ -14,7 +14,7 @@ import { inventoryStore } from '../inventory-store.js';
 import { DEMO_SERIAL, phoneStore } from '../phone-store.js';
 import { ownKey, storePicked, type OwnFilter } from '../search/filters.js';
 import { emptyState, toFragment } from '../search/link.js';
-import { drawn, press, send } from '../testing/drawn.js';
+import { drawn, press, send, spoken } from '../testing/drawn.js';
 import { treeOf } from '../testing/search.js';
 import { FakeStorage, installFakeStorage } from '../testing/storage.js';
 import type { GameFavourite } from '../inventory/snapshot.mjs';
@@ -153,7 +153,8 @@ async function live(serial: string) {
 }
 
 /** The line beside the button. */
-const line = (part: Element) => part.getElementsByTagName('span')[0]?.textContent;
+const line = (part: Element) =>
+  [...part.getElementsByTagName('span')].find((one) => one.getAttribute('role') === 'status')?.textContent;
 
 test('how a send ended is said for the phone it was to, and not for another', async () => {
   onTestFinished(() => {
@@ -262,6 +263,18 @@ test('a send the page had to load itself again for is asked for once more, on th
   // A dialog opened in a folded panel could not be seen.
   expect(await carry()).toBe(true);
   expect((await nextPage(['pixel'], true))[1]).toEqual([]);
+});
+
+test('the picture on the button that opens the send is no part of its name', () => {
+  onTestFinished(() => {
+    phoneStore.phone = null;
+  });
+
+  Object.assign(phoneStore, { phone: { serial: 'one' } });
+
+  const panel = drawn(h(SendToPhone, { folded: false, own: [], hidden: [], order: [] }));
+
+  expect(spoken(panel.getElementsByTagName('button')[0] as Element)).toBe('Send to phone');
 });
 
 test('Send can be reached while it is off, does nothing and is described by why', () => {
