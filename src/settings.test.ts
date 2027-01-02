@@ -423,6 +423,27 @@ test('a copy in Drive with Pokémon is saved over from a browser with none only 
   expect(JSON.parse(copies()[0] ?? '')).toMatchObject({ keys: { search: { favourites: [{ label: 'Mine' }] } } });
 });
 
+test('a copy another device saves to Drive before the second press is asked about as well', async () => {
+  google.save(backupOf({}, { inventory: KEPT }));
+  storage.setItem(FILTERS, '[{"label":"Mine"}]');
+
+  const { pressed, says } = openSettings();
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(SAVED));
+
+  const newer = backupOf({}, { inventory: BROUGHT });
+
+  google.save(newer, 'copy-1');
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/\b24 Nov 2099\b|\bNov 24, 2099\b/));
+  expect(says().said).toMatch(/Press Save to Drive again to replace it\.$/);
+  expect(google.copies.get('copy-1')?.text).toBe(newer);
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/^Saved to your Google Drive, replacing the backup from /));
+});
+
 test('a save over a copy in Drive that is no backup is not asked about', async () => {
   google.save('Milk, eggs');
   storage.setItem(FILTERS, '[{"label":"Mine"}]');

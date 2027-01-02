@@ -26,11 +26,14 @@ import { announceImport } from './saved-elsewhere.js';
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 const savedFmt = dateFormat({ day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-/** The copy in Drive where it has Pokémon in it, or null. One that is no backup this page can read has none to lose. */
-async function copyWithPokemon(): Promise<DriveCopy | null> {
+/**
+ * The copy in Drive where it has Pokémon in it, or null, as for `asked`, the one the reader has just been asked about:
+ * another device can save a newer one before they answer. One that is no backup this page can read has none to lose.
+ */
+async function copyWithPokemon(asked?: DriveCopy): Promise<DriveCopy | null> {
   const copy = await findCopy();
 
-  if (copy === null) {
+  if (copy === null || (copy.id === asked?.id && copy.saved.getTime() === asked.saved.getTime())) {
     return null;
   }
 
@@ -52,14 +55,14 @@ export function Settings() {
    * toast, since a refusal is the one thing here a reader may need to read twice and act on.
    *
    * `found` is the copy in Drive that the message asks about, which the next press of Restore from Drive restores, and
-   * `loses` says that it asks whether to save over the Pokémon in that copy, which the next press of Save to Drive
-   * does. Kept with the message, so that neither press does it once the reader can no longer see what it would do.
+   * `losing` the one whose Pokémon it asks whether to save over, which the next press of Save to Drive does. Kept with
+   * the message, so that neither press does it once the reader can no longer see what it would do.
    */
   const [status, setStatus] = useState<{
     message: string;
     failed?: boolean;
     found?: DriveCopy;
-    loses?: boolean;
+    losing?: DriveCopy;
   } | null>(null);
 
   /**
@@ -162,7 +165,7 @@ export function Settings() {
    * takes two presses, as `restoreFromDrive` does: there is the one copy, so what is saved over is gone.
    */
   async function saveToDrive() {
-    const asked = status?.loses === true;
+    const asked = status?.losing;
 
     setBusy('save');
     setStatus(null);
@@ -177,14 +180,14 @@ export function Settings() {
         return;
       }
 
-      const losing = asked || names.includes(POKEMON) ? null : await copyWithPokemon();
+      const losing = names.includes(POKEMON) ? null : await copyWithPokemon(asked);
 
       if (losing !== null) {
         setStatus({
           message:
             `Your Google Drive has a backup from ${savedFmt.format(losing.saved)} with Pokémon in it, and this ` +
             'browser has none saved. Press Save to Drive again to replace it.',
-          loses: true,
+          losing,
         });
 
         return;
