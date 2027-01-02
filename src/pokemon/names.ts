@@ -82,6 +82,16 @@ export const foldKeepingSymbols = (name: string): string =>
     .replace(/[^\p{Letter}\p{Number}\p{Symbol}]/gu, '');
 
 /**
+ * Whether what was typed has a sign that `name` has another in the place of, as `nidoran♂` has to Nidoran♀: a sign is
+ * all that tells the two apart, so one typed asks for the one with it. A name with no sign is told from none by it.
+ */
+export function otherSign(name: string, typed: string): boolean {
+  const [own = '', asked = ''] = [name, typed].map((text) => text.replace(/\P{Symbol}/gu, ''));
+
+  return own !== '' && !own.includes(asked);
+}
+
+/**
  * Whether a name, of an event or a place as much as a species, has what was typed anywhere in it, both folded:
  * `pokemon` finds Pokémon and `5 star` finds 5-star. Text the fold leaves nothing of, such as `×`, is compared as typed
  * instead: folded to nothing, it would be part of every name. An empty box is, and finds them all.
