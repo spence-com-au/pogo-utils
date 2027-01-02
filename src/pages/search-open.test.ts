@@ -4,8 +4,8 @@
  */
 
 import { Element as XmlElement } from '@xmldom/xmldom';
-import { h } from 'preact';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { h, options, render } from 'preact';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { AGAIN } from '../press.js';
 import { storeOwnFilters } from '../search/filters.js';
@@ -21,10 +21,19 @@ import SearchPage from './search.js';
 /** Stands for the box opening for typing, which wants more of a browser than the tree the page is drawn into. */
 const startTyping = vi.hoisted(() => vi.fn());
 
+/** What the page last handed the box, for a test to have a search typed in it. */
+const handed = vi.hoisted(() => ({}) as { inputs: TypeaheadInputs });
+
 vi.mock('./search-typeahead.js', async (original) => {
   const { useTypeahead } = await original<typeof import('./search-typeahead.js')>();
 
-  return { useTypeahead: (inputs: TypeaheadInputs) => ({ ...useTypeahead(inputs), startTyping }) };
+  return {
+    useTypeahead(inputs: TypeaheadInputs) {
+      handed.inputs = inputs;
+
+      return { ...useTypeahead(inputs), startTyping };
+    },
+  };
 });
 
 // The panels below the box want more of a browser too.
@@ -83,6 +92,22 @@ function box(query: string) {
       press(target as Element, 1, { clientX: 100, clientY: 200 });
       send(all('pills')[0] as Element, { type: 'click', target, composedPath: () => path });
     },
+
+    /** Has the box opened, `typed` read from it in place of what it held if anything is typed, and left. */
+    type(typed?: string) {
+      options.debounceRendering = (redraw) => redraw();
+      handed.inputs.setEditing(true);
+
+      if (typed !== undefined) {
+        handed.inputs.setTree(treeOf(typed), {}, []);
+      }
+
+      handed.inputs.setEditing(false);
+      options.debounceRendering = () => {};
+    },
+
+    /** Draws the page on another link, as one pasted into the address bar does, or again on its own. */
+    follow: (link: string) => render(h(SearchPage, { query: link }), page),
   };
 }
 
@@ -139,6 +164,120 @@ test('Collapse goes once a pill is changed and comes back once it is changed bac
   expect(nundo.collapses()).toEqual([]);
   nundo.press('face');
   expect(nundo.collapses()).toEqual(['Collapse filter(Nundo)']);
+});
+
+test('Collapse comes back once a pill is changed back, though the box was opened and left in between', () => {
+  const nundo = box(linkTo('filter(Nundo)'));
+
+  nundo.press('open');
+  nundo.press('face');
+  nundo.type();
+  expect(nundo.collapses()).toEqual([]);
+  nundo.press('face');
+  expect(nundo.collapses()).toEqual(['Collapse filter(Nundo)']);
+});
+
+describe('a filter of one pill opened up', () => {
+  const SHINY = linkTo('shiny');
+  const tinted = ['Collapse filter(My shinies)'];
+
+  /** The page with `filter(My shinies)` opened up in it, which leaves its one pill. */
+  function shinies() {
+    storeOwnFilters([{ label: 'My shinies', fragment: SHINY }]);
+
+    const page = box(linkTo('filter(My shinies)'));
+
+    page.press('open');
+    expect(page.collapses()).toEqual(tinted);
+
+    return page;
+  }
+
+  test('is forgotten by Clear, so the next search with its pill is drawn without the tint', () => {
+    const page = shinies();
+
+    page.press('ghost');
+    page.type('shiny & pikachu');
+    expect(page.faces()).toEqual(['✓Shiny', '✓pikachu']);
+    expect(page.collapses()).toEqual([]);
+  });
+
+  test('is forgotten once its pill is removed and another search is typed', () => {
+    const page = shinies();
+
+    page.press('drop');
+    page.type('shiny & pikachu');
+    expect(page.collapses()).toEqual([]);
+  });
+
+  test('is forgotten once another search is typed over it, and not while its pill is still there', () => {
+    const page = shinies();
+
+    page.type('shiny & pikachu');
+    expect(page.collapses()).toEqual(tinted);
+    page.type('pikachu');
+    page.type('pikachu & shiny');
+    expect(page.collapses()).toEqual([]);
+  });
+
+  test('is forgotten once its pill is typed away, though another filter opened up still has its own', () => {
+    const lucky = ['Collapse filter(Lucky hundos)'];
+
+    storeOwnFilters([
+      { label: 'My shinies', fragment: SHINY },
+      { label: 'Lucky hundos', fragment: linkTo('lucky & 4*') },
+    ]);
+
+    const page = box(linkTo('filter(My shinies) & filter(Lucky hundos)'));
+
+    page.press('open');
+    page.press('open');
+    expect(page.collapses()).toEqual([...tinted, ...lucky]);
+    page.type('lucky & 4*');
+    page.type('lucky & 4* & shiny');
+    expect(page.collapses()).toEqual(lucky);
+  });
+
+  test('is still opened up while its pill is drawn as part of a longer filter, for once it stands alone again', () => {
+    storeOwnFilters([
+      { label: 'My shinies', fragment: SHINY },
+      { label: 'Shiny luckies', fragment: linkTo('shiny & lucky') },
+    ]);
+
+    const page = box(linkTo('filter(My shinies) | filter(Shiny luckies)'));
+
+    page.press('open');
+    page.press('open');
+    page.type('shiny & lucky');
+    expect(page.collapses()).toEqual(['Collapse filter(Shiny luckies)']);
+    page.type('shiny');
+    expect(page.collapses()).toEqual(tinted);
+  });
+
+  test('is forgotten by a link to another search', () => {
+    const page = shinies();
+
+    page.follow(linkTo('eevee & !shiny'));
+    page.follow(linkTo('eevee & !shiny'));
+    expect(page.faces()).toEqual(['✓eevee', '!Shiny']);
+    expect(page.collapses()).toEqual([]);
+  });
+
+  test('is still opened up after a look at another page, unless the page is come back to by another link', () => {
+    /** The page built again on `link`, and drawn with what that put in it. */
+    const built = (link: string) => {
+      const page = box(link);
+
+      page.follow(link);
+
+      return page.collapses();
+    };
+
+    shinies();
+    expect(built(SHINY)).toEqual(tinted);
+    expect(built(linkTo('shiny & eevee'))).toEqual([]);
+    expect(built(SHINY)).toEqual([]);
+  });
 });
 
 test('▾ on a filter that searches for nothing says so on the tint, and Collapse puts its pill back', () => {
