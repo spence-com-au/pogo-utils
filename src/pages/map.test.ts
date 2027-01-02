@@ -102,6 +102,7 @@ afterEach(async () => {
   // The map goes a little after the page, and asks for a frame to do it in.
   vi.useRealTimers();
   await new Promise((done) => setTimeout(done, WHEEL_WAIT));
+
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
