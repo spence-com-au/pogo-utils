@@ -1697,6 +1697,26 @@ test.each(DEXES)('the focus ring has 3:1 on the sky of the $dex Pokédex in the 
   }
 });
 
+test.each(DEXES)('the ring of a window is where it has 3:1, in $dex and $theme', (shown) => {
+  const palette = dexPalette(shown);
+  const declared = declaredIn('pokedex');
+  const drawn = (property: string, behind: string) =>
+    colourOf(declared.get(property) ?? `missing ${property}`, palette, behind);
+
+  // A sheet's is inside it, on the sky it shares with the page.
+  expect(declared.get('.sheet:focus-visible outline-offset')).toBe('-3px');
+  expect(declared.get('.sheet background')).toBe('var(--sky)');
+
+  // An entry's is outside it, on the page dimmed behind it.
+  expect(declared.get('.detail:focus-visible outline-offset')).toBe('0');
+
+  for (const sky of palette.get('--sky')?.match(/#[\da-f]{6}/g) ?? []) {
+    const dimmed = drawn('.detail::backdrop background', sky);
+
+    expect(contrast(drawn('.detail:focus-visible outline-color', dimmed), dimmed), sky).toBeGreaterThanOrEqual(3);
+  }
+});
+
 test.each(DEXES)('the words of an entry read on its sky, its tiles and its counts, in $dex and $theme', (shown) => {
   const palette = dexPalette(shown);
   const declared = declaredIn('pokedex');

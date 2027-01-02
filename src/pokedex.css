@@ -759,10 +759,9 @@ body[data-page='pokedex'] {
     background: rgb(10 40 50 / 40%);
   }
 
-  /* The keyboard stops on a window that scrolls too. Its ring is against its own ground, as the page past it is dim. */
-  .sheet:focus-visible,
-  .detail:focus-visible {
-    outline-offset: 0;
+  /* The keyboard stops on a sheet that scrolls too. Its ring is inside it, since the dimmed page is too dark for it. */
+  .sheet:focus-visible {
+    outline-offset: -3px;
   }
 
   .controls {
@@ -1247,8 +1246,10 @@ body[data-page='pokedex'] {
     backdrop-filter: blur(2px);
   }
 
+  /* Outside it, on the dimmed page, since the top of its sky is too pale for it. */
   .detail:focus-visible {
     outline-color: var(--on-sky);
+    outline-offset: 0;
   }
 
   .detail .body {
