@@ -10,7 +10,7 @@
 
 import { closest, distance, fielded, type GameData } from '../../core/game-master.mts';
 import { BOTTOM, down, spanning, TOP, type Area, type Size } from '../../core/layout.mts';
-import { centre, fold, ocr, ocrLine, type Line } from '../../core/ocr.mts';
+import { fold, ocr, ocrLine, type Line } from '../../core/ocr.mts';
 import { crop, enlarge, scale, type Image } from '../../core/png.mts';
 import { BANNER_ANCHOR, BANNERS, BUTTON_XS, dropping, hudTop, LAYOUTS, layoutsOf, namesLine } from './recognise.mts';
 import { chargedPool, formsOf, type Typing } from './strategy.mts';
@@ -163,9 +163,9 @@ const band = (
   return { image: larger(crop(image, left, top, width, height), factor), left, width, factor };
 };
 
-/** Where a line's centre falls across the screen, as a fraction of its width. */
-const across = (line: Line, { left, factor }: { left: number; factor: number }, image: Image) =>
-  (left + centre(line)[0] / factor) / image.width;
+/** Where `x` of a band falls across the screen, as a fraction of its width. */
+const across = (x: number, { left, factor }: { left: number; factor: number }, image: Image) =>
+  (left + x / factor) / image.width;
 
 /**
  * What the battle's text says on `image`. `species` is ours where an earlier frame's HUD named it, which the labels are
@@ -195,18 +195,19 @@ export async function readBattle(
   ]);
   const sighting = { ...unseen(), ownCp, opponentCp };
 
-  // The names share their band with each side's CP, which `speciesNamed` leaves out of a name. A line holding both CPs
-  // runs the sides together, ours first, as in `B Mega MewtwoY CP 7267 A CP 7267 Mega Mewtwo ¥`: the HUD draws our name
-  // before our CP and theirs after theirs, so what is read between the CPs is no part of either. Any other line's name
-  // is placed by its centre.
+  // The HUD draws our name before our CP and theirs after theirs, so a line holds ours only if it starts left of
+  // `CPS.own`, and theirs only if it ends right of `CPS.opponent`, and what is past the CP is no part of either. Sky or
+  // a CP misread beside theirs can be near a name: the `See` of `See CP 5113` and the `seer` of a `CP 3821` read as `,
+  // seer` are each one edit from Seel. A line can hold both, as `B Mega MewtwoY CP 7267 A CP 7267 Mega Mewtwo ¥` does.
   for (const line of nameLines) {
-    const [cp, theirs] = line.text.matchAll(CP);
+    const cps = [...line.text.matchAll(CP)];
 
-    if (cp && theirs) {
-      sighting.own ??= speciesNamed(line.text.slice(0, cp.index), data);
-      sighting.opponent ??= speciesNamed(line.text.slice(theirs.index), data);
-    } else {
-      sighting[across(line, names, image) < 0.5 ? 'own' : 'opponent'] ??= speciesNamed(line.text, data);
+    if (across(line.left, names, image) < CPS.own.left) {
+      sighting.own ??= speciesNamed(line.text.slice(0, cps.at(0)?.index), data);
+    }
+
+    if (across(line.left + line.width, names, image) > CPS.opponent.right) {
+      sighting.opponent ??= speciesNamed(line.text.slice(cps.at(-1)?.index), data);
     }
   }
 
