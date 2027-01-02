@@ -397,6 +397,28 @@ test('a blank tag turns its rule off, and one the reader renames is no longer th
   });
 });
 
+test('a tag is the one the settings name whatever its capitals, and goes by its name in the account', () => {
+  const perfect: Held = { ...PERFECT, tags: ['hundo'] };
+  const shadow: Held = { tags: ['SHADOW'], display: { alignment: 1 } };
+  const apart = tagged({ perfect: 'PERFECT', shadow: 'perfect' });
+
+  expect(plan([perfect, shadow])).toEqual({ favourite: 'a', transfer: 'b' });
+
+  // Not fitting the rule it is of.
+  expect(plan([{ tags: ['hundo'] }, PERFECT])).toMatchObject({ remove: { hundo: 'a' }, add: { hundo: 'b' } });
+
+  // Two rules with one tag between them, which is made once.
+  expect(plan([PERFECT, { display: { alignment: 1 } }], { settings: apart })).toMatchObject({
+    create: ['perfect'],
+    add: { perfect: 'ab' },
+  });
+
+  // And the tag the game makes itself, which is never to be made.
+  expect(plan([{}], { settings: tagged({ trade: 'remote trade' }), tradeValue: () => 'high' })).toEqual({
+    add: { 'Remote Trade': 'a' },
+  });
+});
+
 test('a rule given the reserved tag is off, as that tag is the reader’s to put on', () => {
   expect(plan([PERFECT], { settings: tagged({ perfect: 'Reserved' }) })).toEqual({ transfer: 'a' });
   expect(plan([{}], { settings: tagged({ trade: 'Reserved' }), tradeValue: () => 'low' })).toEqual({});
