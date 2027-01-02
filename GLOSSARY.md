@@ -344,7 +344,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Pokédex mark:** Says that a Pokédex slot, or an entry tile that is not one, such as Lucky, is registered, and is
   kept in the browser. **Marking** is making them by hand, as **Edit** under the grid has a press on a tile do. An
   **export mark** is one that reading the export makes for what is held, whether or not it was marked by hand first. The
-  reader cannot take it off by hand, though forgetting the export can.
+  reader cannot take it off by hand, though forgetting the export can. All of them are one trainer's, whose name is kept
+  with them, as another trainer's export is refused.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, Lucky, XXL, XXS, G-Max, Mega, Shadow, Purified, 100%.
 - **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
   what is in the game is one.

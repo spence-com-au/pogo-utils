@@ -23,6 +23,7 @@ const NAMES: ReadonlyMap<string, string> = new Map([
   ['pokedex:export-marks:xxs', 'Pokédex marks'],
   ['pokedex:export-marks:perfect', 'Pokédex marks'],
   ['pokedex:export-marks:tiles', 'Pokédex marks'],
+  ['pokedex:export-marks:trainer', 'Pokédex marks'],
   ['search:favourites', 'filters'],
   ['pgsharp:filters', 'PGSharp filters'],
 ]);
@@ -33,11 +34,14 @@ const SETTINGS = 'settings';
 /** What the site notes for itself on a first visit, before the reader has saved anything. */
 const NOTES: ReadonlySet<string> = new Set(['events:seen', 'coin-bag:acknowledged', 'pgsharp:acknowledged']);
 
-/** What of the reader's is in `backup`, each name once. A list emptied since, as of filters all removed, is no more. */
+/** Whether nothing is left of a value: a list emptied since, as of filters all removed, or a name taken out. */
+const isEmpty = (value: unknown) => value === null || (Array.isArray(value) && value.length === 0);
+
+/** What of the reader's is in `backup`, each name once, but for what is empty. */
 export function namesIn({ keys, databases }: Backup): string[] {
   const found = new Set(
     [...keys, ...databases]
-      .filter(([key, value]) => !NOTES.has(key) && !(NAMES.has(key) && Array.isArray(value) && value.length === 0))
+      .filter(([key, value]) => !NOTES.has(key) && !(NAMES.has(key) && isEmpty(value)))
       .map(([key]) => NAMES.get(key) ?? SETTINGS),
   );
 

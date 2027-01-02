@@ -767,9 +767,14 @@ PGSharp's export makes them by itself: each time one is read, off a phone, from 
 in it. It takes no mark off, since a Pokémon stays registered once it is transferred. Nor can the reader take one of
 these off by hand, even where they had marked it before the export did: a press on it says that it came from the export.
 The demo phone marks nothing, being nobody's account. A shiny marks nothing where the export does not settle its form,
-as an Unown with its letter unset could be any of them. **Forget** in 📱's panel leaves the marks, and says so, with a
-box to tick that takes them off too, for an export that was somebody else's. It takes off every mark the forgotten
-Pokémon stand for, one made by hand among them, and it is offered only once those Pokémon have been read.
+as an Unown with its letter unset could be any of them.
+
+The site holds one trainer's data at a time, since two collections mixed would be nobody's: an export of another
+trainer's is refused, and 📱's panel says whose data is there. To start over with the other trainer, press **Forget** in
+that panel and tick its box. Forget alone leaves the Pokédex its marks, which are still the first trainer's, so
+another's export is refused until they are off too. The box takes off every mark the export made, one made by hand first
+among them, and with no Pokémon left **Forget** does the same. A trainer who has changed their name in the game is known
+by their Pokémon, most of which are the same as before.
 
 The round **PGSharp** button opens the **PGSharp filters** sheet, which lists every feed filter with how many species it
 watches and a switch for whether it goes in the [PGSharp backup](#import-into-pgsharp). Four are built in, one a hunt.

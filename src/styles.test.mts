@@ -813,16 +813,16 @@ test('the buttons of a prompt from the top bar are drawn as those of a dialog on
   const [nav, search] = [declaredIn('nav'), declaredIn('search')];
 
   for (const prop of ['min-width', 'border', 'border-radius', 'background', 'color', 'font-size', 'font-weight']) {
-    expect(nav.get(`.replace-buttons button ${prop}`), prop).toBe(search.get(`button.use ${prop}`) ?? 'missing');
+    expect(nav.get(`.forget-buttons button ${prop}`), prop).toBe(search.get(`button.use ${prop}`) ?? 'missing');
   }
 
   for (const prop of ['background', 'color']) {
-    expect(nav.get(`.replace-buttons .replace-accept ${prop}`), prop).toBe(
+    expect(nav.get(`.forget-buttons .forget-accept ${prop}`), prop).toBe(
       search.get(`.naming button.confirm ${prop}`) ?? 'missing',
     );
   }
 
-  expect(nav.get('.replace-buttons button padding')).toBe(search.get('.naming .buttons button padding') ?? 'missing');
+  expect(nav.get('.forget-buttons button padding')).toBe(search.get('.naming .buttons button padding') ?? 'missing');
 });
 
 test('a pill keeps to the box it is in at every width, so its ✕ stays in sight', () => {

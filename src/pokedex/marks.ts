@@ -10,6 +10,7 @@
 
 import { ENTRIES, HUNTS, isLeftOut, type Entry, type HuntId, type Slot } from './entries.js';
 import { applyBackup } from '../backup.js';
+import { MARKS_TRAINER } from './marks-trainer.js';
 import { load, toggle } from '../stored-list.js';
 
 /** The lists of marks: each hunt's, of `Slot.key`, and `tiles`, of `tileKey` for the entry tiles that are no hunt's. */
@@ -77,20 +78,22 @@ export function toggleMark(list: MarkList, key: string): Marks | 'from-export' |
 }
 
 /** What to mark, or to take the marks off, in each list. */
-export type MarkChanges = Readonly<Record<MarkList, readonly string[]>>;
+export type MarkChanges = Readonly<Record<MarkList, Iterable<string>>>;
 
 /**
  * What is marked once the export has marked `adds`, and `removes` are not marked by it or by hand, built on what
- * storage holds now, or null when storage refused the write. All of it or none, as for a site backup: a store near its
- * quota may take one list and refuse the next.
+ * storage holds now, or null when storage refused the write. `trainer` is whose the export marks then are, or null
+ * where that is not known. All of it or none, as for a site backup: a store near its quota may take one list and refuse
+ * the next.
  */
-export function changeMarks(adds: MarkChanges, removes?: MarkChanges): Marks | null {
+export function changeMarks(adds: MarkChanges, trainer: string | null, removes?: MarkChanges): Marks | null {
   const byHand = loadFrom(MARK_KEYS);
   const fromExport = loadExportMarks();
 
   try {
-    applyBackup(
-      MARK_LISTS.flatMap((list) => {
+    applyBackup([
+      [MARKS_TRAINER, trainer],
+      ...MARK_LISTS.flatMap((list): [string, string[]][] => {
         const dropped = new Set(removes?.[list]);
         const left = (keys: Iterable<string>) => [...new Set(keys)].filter((key) => !dropped.has(key));
 
@@ -99,7 +102,7 @@ export function changeMarks(adds: MarkChanges, removes?: MarkChanges): Marks | n
           [EXPORT_MARK_KEYS[list], left([...fromExport[list], ...adds[list]])],
         ];
       }),
-    );
+    ]);
 
     return loadMarks();
   } catch {

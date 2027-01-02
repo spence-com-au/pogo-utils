@@ -64,7 +64,7 @@ const NONE = { shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] };
 test('a mark the export made stays on, though the reader had made it first, and any other still comes off', () => {
   toggleMark('xxl', '25');
   toggleMark('xxl', '133');
-  changeMarks({ ...NONE, xxl: ['25', '1'] });
+  changeMarks({ ...NONE, xxl: ['25', '1'] }, null);
 
   expect(toggleMark('xxl', '25')).toBe('from-export');
   expect(toggleMark('xxl', '1')).toBe('from-export');

@@ -3,8 +3,8 @@
  * its form's shiny, and an XXL, a Lucky one or the like marks that of its species.
  *
  * Reading an export only ever adds marks, since what is registered stays so once the Pokémon is transferred or traded
- * away, and the reader cannot take one off by hand, even where they had marked the slot first. An export that was not
- * the reader's own marks what they never registered, so Forget can take its marks off.
+ * away, and the reader cannot take one off by hand, even where they had marked the slot first. They are one trainer's:
+ * `inventory-store.ts` refuses an export of another's until Forget has taken them off.
  */
 
 import { ENTRY_BY_DEX, HUNTS, type Entry } from './entries.js';
@@ -12,18 +12,17 @@ import {
   changeMarks,
   EXPORT_MARK_KEYS,
   loadExportMarks,
-  loadMarks,
   MARK_LISTS,
   tileKey,
-  type MarkChanges,
   type MarkList,
   type TileId,
 } from './marks.js';
+import { MARKS_TRAINER, marksTrainer } from './marks-trainer.js';
 import { FITS } from './owned.js';
 import { fold } from '../pokemon/names.js';
 import { declaredAsForms, placeOf } from '../pokemon/variants.js';
 import { announceSave } from '../saved-elsewhere.js';
-import type { Row } from '../inventory/snapshot.mts';
+import type { Row, Trainer } from '../inventory/snapshot.mts';
 
 /**
  * The key of the Pokédex slot a Pokémon's form is, or null where the export does not settle it: marked on a guess, a
@@ -80,7 +79,7 @@ function tilesFrom({ lucky, megaEvolved, max, shadow, purified }: Row) {
 }
 
 /** What `rows` registers, whether or not it is marked already. */
-export function heldIn(rows: readonly Row[]): MarkChanges {
+export function heldIn(rows: readonly Row[]): Readonly<Record<MarkList, readonly string[]>> {
   const held = Object.fromEntries(MARK_LISTS.map((list) => [list, new Set<string>()])) as Record<MarkList, Set<string>>;
 
   for (const row of rows) {
@@ -109,52 +108,57 @@ export function heldIn(rows: readonly Row[]): MarkChanges {
     }
   }
 
-  return Object.fromEntries(MARK_LISTS.map((list) => [list, [...held[list]]])) as unknown as MarkChanges;
+  return Object.fromEntries(MARK_LISTS.map((list) => [list, [...held[list]]])) as Record<MarkList, string[]>;
 }
 
 /**
- * Makes an export mark of what `rows` holds and has none, and tells an open page. Nothing is written where there is
- * nothing to add, as on most visits. A refusal is told on the console alone, since nobody pressed anything and the next
- * read tries again. Answers whether everything `rows` holds is marked, which the phone panel says only then.
+ * Makes an export mark of what `rows` holds and has none, keeps that the marks are `trainer`'s and tells an open page.
+ * An export that names nobody leaves whose they are as it was. Nothing is written where there is nothing to add, as on
+ * most visits. A refusal is told on the console alone, since nobody pressed anything and the next read tries again.
+ * Answers whether everything `rows` holds is marked, which the phone panel says only then.
  */
-export function markHeld(rows: readonly Row[]): boolean {
+export function markHeld(rows: readonly Row[], trainer: Trainer | null = null): boolean {
   const held = heldIn(rows);
   const marks = loadExportMarks();
   const fresh = MARK_LISTS.filter((list) => held[list].some((key) => !marks[list].has(key)));
+  const before = marksTrainer();
+  const name = trainer?.name ?? before;
 
-  if (fresh.length === 0) {
+  if (fresh.length === 0 && name === before) {
     return true;
   }
 
-  if (changeMarks(held) === null) {
+  if (changeMarks(held, name) === null) {
     console.error('the browser would not save the Pokédex marks made from the export');
     return false;
   }
 
-  for (const list of fresh) {
-    announceSave(EXPORT_MARK_KEYS[list]);
+  for (const key of [...fresh.map((list) => EXPORT_MARK_KEYS[list]), ...(name === before ? [] : [MARKS_TRAINER])]) {
+    announceSave(key);
   }
 
   return true;
 }
 
 /**
- * Takes off every mark `rows` stands for, one made by hand included, and tells an open page. Answers whether the
+ * Takes off every export mark, one made by hand as well included, with whose they were, and tells an open page. That
+ * is more than the Pokémon last read stand for, since one transferred since has left its marks. Answers whether the
  * browser saved that.
  */
-export function unmarkHeld(rows: readonly Row[]): boolean {
-  const before = loadMarks();
-  const after = changeMarks({ shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] }, heldIn(rows));
+export function unmarkExport(): boolean {
+  const marks = loadExportMarks();
 
-  if (after === null) {
+  if (changeMarks({ shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] }, null, marks) === null) {
     return false;
   }
 
   for (const list of MARK_LISTS) {
-    if (after[list].size < before[list].size) {
+    if (marks[list].size > 0) {
       announceSave(EXPORT_MARK_KEYS[list]);
     }
   }
+
+  announceSave(MARKS_TRAINER);
 
   return true;
 }
