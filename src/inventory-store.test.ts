@@ -2397,6 +2397,131 @@ test('the reader’s own rows stay as the demo is let go, until the file being r
   await vi.waitFor(() => expect(second.rows).toStrictEqual([{ dex: 2 }]));
 });
 
+/** A store over Alice's kept export, with the demo phone taken up while a file is read whose text `land` gives. */
+async function demoOverOpening() {
+  parsed({ 'alice': 'Alice', 'a newer one': 'Alice', 'bob': 'Bob' });
+  rowsByAccount();
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['alice']));
+
+  let land: (text: string | Promise<string>) => void = () => {};
+  const text = new Promise<string>((resolve) => (land = resolve));
+  const file = new Blob();
+  file.text = () => text;
+
+  const opening = store.open(file);
+  const { asked, phone: demo } = phone(async () => bytes('demo'), DEMO_SERIAL);
+
+  await phones.hold(demo);
+  expect(store.status).toStrictEqual({ state: 'reading' });
+
+  return { store, land, opening, asked };
+}
+
+/** Until the demo phone's rows show, with `status` beside them. */
+const demoShown = (store: InstanceType<typeof InventoryStore>, status: object = { state: 'idle' }) =>
+  vi.waitFor(() => {
+    expect(store.rows).toStrictEqual([{ dex: 999 }]);
+    expect(store.status).toStrictEqual(status);
+  });
+
+test('a file being read as the demo is taken up is kept, and comes back as the demo is let go', async () => {
+  const { store, land } = await demoOverOpening();
+
+  mocks.rowsOf.mockReturnValueOnce([{ dex: 2 }]);
+  land('a newer one');
+  await demoShown(store);
+  await vi.waitFor(() => expect(store.ownWaiting).toBe(true));
+
+  const stored = await inStore('inventory', 'export', 'readonly', (exports) => exports.get('latest'));
+  expect(stored).toMatchObject({ text: 'a newer one' });
+
+  mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
+  phones.release();
+  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 2 }]));
+  expect(store.madeUp).toBe(false);
+});
+
+test('a file being read as the demo is taken up comes back though the browser would not keep it', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  const { store, land } = await demoOverOpening();
+
+  vi.stubGlobal('indexedDB', {
+    open: () => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    },
+  });
+  mocks.rowsOf.mockReturnValueOnce([{ dex: 2 }]);
+  land('a newer one');
+  await demoShown(store);
+
+  mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
+  phones.release();
+  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 2 }]));
+  expect(store.unkept).toBe(true);
+});
+
+test('a file that fails as the demo waits for it says why beside the demo’s rows', async () => {
+  const { store, land } = await demoOverOpening();
+
+  land(Promise.reject(new Error('permission denied')));
+  await demoShown(store, { state: 'failed', reason: 'could not open that file: permission denied' });
+
+  phones.release();
+  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
+  expect(store.status).toStrictEqual({ state: 'idle' });
+});
+
+test.each([
+  ['replaced', true, [{ dex: 25 }]],
+  ['kept', false, [{ dex: 1 }]],
+])('a file of another trainer’s asks as the demo waits for it, the old copy %s', async (_, approved, rows) => {
+  const { store, land } = await demoOverOpening();
+
+  land('bob');
+  await prompted(store);
+  store.answerReplace(approved);
+  await demoShown(store);
+
+  phones.release();
+  await vi.waitFor(() => expect(store.rows).toStrictEqual(rows));
+  expect(store.pendingReplace).toBeNull();
+});
+
+test('the demo let go before the file it waits for lands is not read', async () => {
+  const { store, land, opening, asked } = await demoOverOpening();
+
+  phones.release();
+  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+  expect(store.status).toStrictEqual({ state: 'reading' });
+
+  mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
+  land('a newer one');
+  await opening;
+
+  expect(store.rows).toStrictEqual([{ dex: 2 }]);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(asked).toHaveLength(0);
+});
+
+test('another file opened while the demo waits for the first stays over the demo', async () => {
+  const { store, land, opening, asked } = await demoOverOpening();
+
+  mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
+  await store.open(new Blob(['a newer one']));
+  land('alice');
+
+  expect(await opening).toBe(false);
+  expect(store.rows).toStrictEqual([{ dex: 2 }]);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(asked).toHaveLength(0);
+
+  phones.release();
+  expect(store.rows).toStrictEqual([{ dex: 2 }]);
+});
+
 test('clear forgets an open prompt and resolves it as declined', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
 
