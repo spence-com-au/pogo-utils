@@ -133,58 +133,34 @@ function Picture({ row, pictures }: { row: Row; pictures: Pictures }) {
   return picture === null ? <span class="unknown" /> : <Sprite src={picture} size={48} />;
 }
 
-/** What is said of a Pokémon beside its picture, a string to a line. */
-type Lines = readonly [name: string, figures: string, rest: string];
-
-/** What `says` tells of a Pokémon goes ahead of what it is. */
-const linesOf = (row: Row, says?: (row: Row) => string): Lines => [
-  shownName(row),
-  `CP ${row.cp} · Level ${levelText(row.level)} · ${row.iv.attack}/${row.iv.defense}/${row.iv.stamina}`,
-  [says?.(row), wordsOf(row)].filter(Boolean).join(' · '),
-];
-
-/** The lines beside a Pokémon's picture, or with `room` the space they would take, with nothing to see or read. */
-function About({ lines: [name, figures, rest], room = false }: { lines: Lines; room?: boolean }) {
-  return (
-    <span class={room ? 'about room' : 'about'} aria-hidden={room || undefined}>
-      <span class="mon-name">{name}</span>
-      <span>{figures}</span>
-      <span>{rest}</span>
-    </span>
-  );
-}
-
 /**
- * A list too long to draw whole. The grid goes by one height for every Pokémon, so each has the room that the longest
- * of each line in the whole list would take.
+ * A Pokémon's picture with three lines beside it, `says` going ahead of what it is. One whose lines may be `cut` short
+ * has them whole in its title.
  */
-function LongList({ rows, pictures, says }: { rows: readonly Row[]; pictures: Pictures; says?: (row: Row) => string }) {
-  const room = useMemo(() => {
-    const longest: [string, string, string] = ['', '', ''];
-
-    for (const row of rows) {
-      linesOf(row, says).forEach((line, at) => {
-        if (line.length > (longest[at] ?? '').length) {
-          longest[at] = line;
-        }
-      });
-    }
-
-    return longest;
-  }, [rows]);
+function Mon({
+  row,
+  pictures,
+  says,
+  cut = false,
+}: {
+  row: Row;
+  pictures: Pictures;
+  says?: (row: Row) => string;
+  cut?: boolean;
+}) {
+  const name = shownName(row);
+  const figures = `CP ${row.cp} · Level ${levelText(row.level)} · ${row.iv.attack}/${row.iv.defense}/${row.iv.stamina}`;
+  const rest = [says?.(row), wordsOf(row)].filter(Boolean).join(' · ');
 
   return (
-    <Grid
-      items={rows}
-      keyOf={({ index }) => index}
-      card={(row, place, of) => (
-        <li class="slot" aria-posinset={place} aria-setsize={of}>
-          <Picture row={row} pictures={pictures} />
-          <About lines={linesOf(row, says)} />
-          <About room lines={room} />
-        </li>
-      )}
-    />
+    <>
+      <Picture row={row} pictures={pictures} />
+      <span class="about" title={cut ? [name, figures, rest].filter(Boolean).join('\n') : undefined}>
+        <span class="mon-name">{name}</span>
+        <span>{figures}</span>
+        <span>{rest}</span>
+      </span>
+    </>
   );
 }
 
@@ -230,14 +206,21 @@ function Mons({
     <>
       {line && more}
       {listed.length > WHOLE ? (
-        <LongList rows={listed} pictures={pictures} says={says} />
+        <Grid
+          items={listed}
+          keyOf={({ index }) => index}
+          card={(row, place, of) => (
+            <li class="slot" aria-posinset={place} aria-setsize={of}>
+              <Mon row={row} pictures={pictures} says={says} cut />
+            </li>
+          )}
+        />
       ) : (
         listed.length > 0 && (
           <ul class="mons">
             {listed.map((row) => (
               <li key={row.index}>
-                <Picture row={row} pictures={pictures} />
-                <About lines={linesOf(row, says)} />
+                <Mon row={row} pictures={pictures} says={says} />
               </li>
             ))}
           </ul>

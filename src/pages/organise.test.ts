@@ -557,6 +557,22 @@ test('a list of hundreds draws only those near the window, and all of them on pa
   expect(mons()).toHaveLength(1000);
 });
 
+test('a Pokémon in a list of hundreds has its lines in its title, as they can be cut short there', () => {
+  laidOut(0);
+
+  const { classed } = opened(Array.from({ length: 201 }, (_, index) => shiny(MAROWAK, index, 40 * DAY)));
+  const first = () => classed('about')[0] as Element;
+
+  expect(first().getAttribute('title')).toBeNull();
+
+  press(classed('more')[0] as Element);
+
+  const lines = [...first().childNodes].map((line) => line.textContent);
+
+  expect(lines).toHaveLength(3);
+  expect(first().getAttribute('title')).toBe(lines.join('\n'));
+});
+
 test('a list of no more than two hundred is drawn whole', () => {
   laidOut(100_000);
   expect(listOf(200)()).toHaveLength(200);

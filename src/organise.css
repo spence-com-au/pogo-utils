@@ -418,26 +418,6 @@ body[data-page='organise'] {
     gap: 10px;
   }
 
-  /**
-   * One of a list that draws only those near the window, which `card-grid.tsx` counts on to be as tall as any other. So
-   * its height is the room's alone, and its own lines would go past that rather than make it taller.
-   */
-
-  .mons .slot {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-  }
-
-  .slot .about {
-    grid-area: 1 / 2;
-    contain: size;
-  }
-
-  .slot .room {
-    contain: none;
-    visibility: hidden;
-  }
-
   .organise :is(.sprite, .unknown) {
     flex: none;
     width: 48px;
@@ -452,6 +432,23 @@ body[data-page='organise'] {
     color: var(--muted);
     font-size: 12px;
     line-height: 1.45;
+  }
+
+  /**
+   * In a list that draws only those near the window, every Pokémon is the same height, which `card-grid.tsx` counts on:
+   * four lines, the name's a little taller than the rest. What goes past them is cut short, and whole in the title.
+   */
+
+  .slot .about {
+    display: -webkit-box;
+    height: 4.1lh;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+
+  .slot .about > span {
+    display: block;
   }
 
   .mon-name {
