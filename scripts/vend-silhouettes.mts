@@ -22,10 +22,10 @@
 
 import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
 import { blobOf } from '../src/core/node/backgrounds.mts';
-import { cachedAs, FORM_ICONS, iconBlobs } from '../src/core/node/download.mts';
+import { FORM_ICONS, iconBlobs } from '../src/core/node/download.mts';
+import { together } from '../src/core/node/downloads.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import { changesOf, jsonFor, vendText } from '../src/core/node/vended-file.mts';
-import type { Download } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
 import { encodeSilhouettes, formIcons, silhouettesFor, type Silhouettes } from '../src/core/silhouettes.mts';
 import { said } from '../src/errors.ts';
@@ -50,18 +50,23 @@ const blobs = await iconBlobs().catch((error: unknown) => {
 const dir = blobs ? FORM_ICONS : mkdtempSync(join(tmpdir(), 'silhouettes-'));
 let icons;
 
-// Refused where it is not the blob listed, as `vendPictures` refuses a picture: GitHub's raw files can trail a push for
-// a few minutes, and the bytes from before it would be vended, and kept for `pnpm battle`, as the icon is now.
-const download: Download = (file, url, decode) =>
-  cachedAs(dir, file, url, (bytes) => {
-    const got = blobOf(bytes);
+// An icon is refused where it is not the blob listed, as `vendPictures` refuses a picture: GitHub's raw files can trail
+// a push for a few minutes, and the bytes from before it would be vended, and kept for `pnpm battle`, as the icon is
+// now.
+const outlined = () =>
+  together({ dir, what: 'form icons', total: wanted }, (download) =>
+    silhouettesFor(data, (file, url, decode) =>
+      download(file, url, (bytes) => {
+        const got = blobOf(bytes);
 
-    if (blobs && got !== blobs.get(file)) {
-      throw new Error(`its bytes are blob ${got}, where the listing names ${blobs.get(file) ?? 'none'}`);
-    }
+        if (blobs && got !== blobs.get(file)) {
+          throw new Error(`its bytes are blob ${got}, where the listing names ${blobs.get(file) ?? 'none'}`);
+        }
 
-    return decode(bytes);
-  });
+        return decode(bytes);
+      }),
+    ),
+  );
 
 // A copy that is still upstream's has its week in `cachedAs` begun again, and any other is dropped, so that `cachedAs`
 // neither downloads the first nor falls back on the second.
@@ -90,11 +95,11 @@ if (blobs) {
  * missing after it is refused.
  */
 try {
-  icons = await silhouettesFor(data, download);
+  icons = await outlined();
 
   if (icons.size < wanted) {
     console.error(`${wanted - icons.size} of ${wanted} form icons could not be had; asking for them again`);
-    icons = await silhouettesFor(data, download);
+    icons = await outlined();
   }
 } finally {
   if (!blobs) {
