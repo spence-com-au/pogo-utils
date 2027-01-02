@@ -425,10 +425,10 @@ one is times the cost is our energy ([`recognise.mts`](recognise.mts)'s `buttonF
 - **Settled at each throw** of ours, at what is left after the move's own cost, until the buttons are back.
 - **Kept per card**, across a switch, as a Pokémon keeps its energy on the bench.
 
-The move under a button is the one its label names. A label can take seconds to be read once ours is sent in, so until
-then the card says which it is (`cardNamed` in [`hud.mts`](hud.mts)): the game lays the buttons out left to right in the
-order the card's panel lists the moves, a Mega's mega move between the other two. Where a label read says otherwise, the
-buttons go by the labels alone.
+The card says which move is under which button (`cardNamed` in [`hud.mts`](hud.mts)): the game lays the buttons out left
+to right in the order the card's panel lists the moves, a Mega's mega move between the other two. A label can take
+seconds to be read once ours is sent in, and can be read under the wrong button. The buttons go by the labels alone
+where the card's moves weren't all read, or a label names one the card doesn't have.
 
 It is shown under our HP bar, as the opponent's is under theirs, as `energy 45 by Geomancy`. A card whose fast move
 wasn't read shows none, what each one gains being unknown, and plays without it.
