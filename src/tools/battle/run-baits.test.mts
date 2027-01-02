@@ -189,6 +189,12 @@ const MAMOSWINE_RUN: Meta = {
   ]),
 };
 
+/**
+ * Our bar through five of Mamoswine's Powder Snows, a second passing before the first: time for a sixth, whose 48
+ * energy affords Ancient Power.
+ */
+const SIX_SNOWS = [96, 96, 92, 88, 84, 80, 76];
+
 /** What is told of a hold and its throw, and of the opponent's throw meanwhile. */
 const holdsOf = (events: readonly string[]) =>
   events.filter((line) => /^own: (threw|holding|no longer holding)|threw a charged move/.test(line));
@@ -197,14 +203,14 @@ const HOLDING =
   'own: holding Shadow Sneak: Mamoswine can afford Ancient Power; Ancient Power would take ~27%, with 76% left, the hardest 48 energy affords';
 
 /**
- * Held, Shadow Sneak goes once Mamoswine's Ancient Power has landed, its countdown showing with no prompt and lowering
- * the count to 8, one hit's allowance, which affords nothing, our bar at 30% after it. Or once held as long as
- * Giratina's energy takes to fill from 50 at 8 a second, as any of its fast moves gains: 6.25s of the fight, the 3s off
- * the field between `lit` and `relit` not counting, so after the 6s the two last and before `late`, 0.5s after them,
- * ends. Or as a finish, Mamoswine's shields painted spent, takes its place, which ends the hold. Or as our bar, at 4%,
- * comes within one of Mamoswine's fast moves, `fastFaints`'s fear named with Bulldoze, which the time held affords by
- * one Powder Snow more, and no more for the drop however far the bar fell. Never on `lit` or `relit`, which take no
- * tap.
+ * Held, Shadow Sneak goes once Mamoswine's Ancient Power has landed, its countdown showing with no prompt and leaving
+ * the most it can have at 19, the 3 over from 48 and two Powder Snows since, one of them before the HUD is back, which
+ * affords nothing, our bar at 30% after it. Or once held as long as Giratina's energy takes to fill from 50 at 8 a
+ * second, as any of its fast moves gains: 6.25s of the fight, the 3s off the field between `lit` and `relit` not
+ * counting, so after the 6s the two last and before `late`, 0.5s after them, ends. Or as a finish, Mamoswine's shields
+ * painted spent, takes its place, which ends the hold. Or as our bar, at 4%, comes within one of Mamoswine's fast
+ * moves, `fastFaints`'s fear named with Bulldoze, which the time held affords by one Powder Snow more, and no more for
+ * the drop however far the bar fell. Never on `lit` or `relit`, which take no tap.
  */
 test.each([
   [
@@ -214,7 +220,7 @@ test.each([
     [
       HOLDING,
       'opponent: Mamoswine threw a charged move: none of our shields left to prompt for',
-      "own: no longer holding Shadow Sneak: 8 energy affords none of Mamoswine's charged moves",
+      "own: no longer holding Shadow Sneak: 19 energy affords none of Mamoswine's charged moves",
       'own: threw Shadow Sneak',
     ],
   ],
@@ -253,7 +259,7 @@ test.each([
 ])(
   'with no shield of ours left, a move lowering our defense is held until the hit it waits for %s',
   async (_, lit, tapped, said) => {
-    const { scenes, ours } = sneaking([96, 92, 88, 84, 80, 76], lit);
+    const { scenes, ours } = sneaking(SIX_SNOWS, lit);
     const { phone, clock, taps } = scripted(
       {
         ...scenes,
@@ -283,7 +289,7 @@ test.each([
 /** Giratina's CP painted out of the HUD throughout: what Ancient Power would take is by the CP on its card. */
 test('a move lowering our defense is held by our card’s CP while the HUD’s is unread', async () => {
   const unread = (image: Image) => painted(image, [244, 249, 251], [0.27, 0.148, 0.315, 0.185]);
-  const { scenes } = sneaking([96, 92, 88, 84, 80, 76], { lasts: { ms: 500, to: 'won' } }, unread);
+  const { scenes } = sneaking(SIX_SNOWS, { lasts: { ms: 500, to: 'won' } }, unread);
   const { phone, clock } = scripted(scenes, 'party');
   const report = recorder();
 
@@ -301,17 +307,22 @@ test('a move lowering our defense is held by our card’s CP while the HUD’s i
 test.each([
   [
     'a shield of ours left',
-    [96, 92, 88, 84, 80, 76],
+    SIX_SNOWS,
     (image: Image) => painted(image, [224, 161, 238], [0.23, 0.2027, 0.242, 0.2153], [0.275, 0.2027, 0.287, 0.2153]),
     'own: threw Shadow Sneak',
   ],
   [
     'a finish',
-    [96, 92, 88, 84, 80, 76],
+    SIX_SNOWS,
     (image: Image) => painted(image, [111, 81, 118], [0.7, 0.195, 0.78, 0.222]),
     'own: threw Shadow Sneak: would finish Mamoswine at 4%',
   ],
-  ['a hit taking 1/1.4 of what is left', [74, 70, 66, 62, 58, 54], (image: Image) => image, 'own: threw Shadow Sneak'],
+  [
+    'a hit taking 1/1.4 of what is left',
+    [74, 74, 70, 66, 62, 58, 54],
+    (image: Image) => image,
+    'own: threw Shadow Sneak',
+  ],
 ])('a move lowering our defense goes at once with %s', async (_, bars, paint, said) => {
   const { scenes } = sneaking(bars, { tap: { at: [0.499, 0.889], to: 'minigame' } }, paint);
   const { phone, clock, taps } = scripted(scenes, 'party');

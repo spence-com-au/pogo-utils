@@ -164,14 +164,14 @@ function threatOf(
   const health = battle.steady.health;
 
   // What the opponent can afford: the most the fight's time since its last throw could have given it, or the energy
-  // counted where that is unknown, and a fast move's more for a hit missed by both. The count is never above that most,
-  // and is below it where it has missed hits too small for our bar to show. Live, Melmetal was counted at 27 against
+  // counted where that is unknown. The count is never above that most, and is below it where it has missed hits, as
+  // those too small for our bar to show or landing behind a charged move. Live, Melmetal was counted at 27 against
   // our Mega Mewtwo Y, whose bar its Thunder Shock took about 1.4% of, and Dynamic Punch, seen 19s before at 45, was
   // ruled out at the prompt it was thrown at. `wouldShield`'s cycle goes by the count itself, more energy there keeping
   // the shield more often.
   const estimate = battle.energy.estimate(facing);
   const raised = estimate && { ...estimate, energy: battle.energy.most(facing) ?? estimate.energy };
-  const affordable = raised ? raised.energy + raised.gain : undefined;
+  const affordable = raised?.energy;
 
   // Whether the opponent's hardest charged move would faint us: hardest of those it can afford, where its energy is
   // counted. A league whose cap went unread takes every shield, as anything else unknown does. Taken also by PvPoke's

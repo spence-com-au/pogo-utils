@@ -313,17 +313,22 @@ async function betweenTwo(share: number, { struck = false, named = false } = {})
 }
 
 /**
- * At its own power Earthquake would faint Gengar, should the switch be undone, and the shield is taken for it. With
- * every move at a tenth of its power, neither needs one, by the CP read before the tap and the one on Latias's card,
- * and it is kept.
+ * At its own power Wild Charge, the hardest move that the most energy Golem can have affords, would faint Gengar,
+ * should the switch be undone, and the shield is taken for it. With every move at a tenth of its power, neither needs
+ * one, by the CP read before the tap and the one on Latias's card, and it is kept.
  */
 test.each([
-  [1, ['prompt'], 'own: took shield: for Gengar, Earthquake would take ~155%, with 87% left; that would faint us'],
+  [
+    1,
+    ['prompt'],
+    'own: took shield: for Gengar, Wild Charge would take ~81%, with 87% left, the hardest 45 energy affords; that ' +
+      'would faint us',
+  ],
   [
     0.1,
     [],
-    'own: kept shield: for Latias, Earthquake would take ~10%, with 87% left; leaves ~77%, more than the ~8% of 9 ' +
-      'fast moves before their next charged move, Mud Shot modelled at ~1% a hit',
+    'own: kept shield: for Latias, Wild Charge would take ~6%, with 87% left, the hardest 45 energy affords; leaves ' +
+      '~81%, more than the ~6% of 6 fast moves before their next charged move, Mud Shot modelled at ~1% a hit',
   ],
 ])('weighs a charged move, at %d of its power, on both a switch is between', async (share, tapped, said) => {
   expect(await betweenTwo(share)).toEqual({ tapped, said: [said] });
@@ -337,8 +342,8 @@ test('weighs a charged move on the one switched to alone once the HUD names it',
   expect(await betweenTwo(1, { named: true })).toEqual({
     tapped: [],
     said: [
-      'own: kept shield: Earthquake would take ~57%, with 87% left; leaves ~30%, more than the ~15% of 9 fast moves ' +
-        'before their next charged move, Mud Shot modelled at ~2% a hit',
+      'own: kept shield: Wild Charge would take ~30%, with 87% left, the hardest 54 energy affords; leaves ~57%, more ' +
+        'than the ~10% of 6 fast moves before their next charged move, Mud Shot modelled at ~2% a hit',
     ],
   });
 });
@@ -347,7 +352,10 @@ test('weighs a charged move on the one switched to alone once the HUD names it',
 test('keeps no shield for a fast move measured while a switch is under way', async () => {
   expect(await betweenTwo(1, { struck: true })).toEqual({
     tapped: ['prompt'],
-    said: ['own: took shield: for Gengar, Earthquake would take ~155%, with 18% left; that would faint us'],
+    said: [
+      'own: took shield: for Gengar, Wild Charge would take ~81%, with 18% left, the hardest 54 energy affords; that ' +
+        'would faint us',
+    ],
   });
 });
 
@@ -464,6 +472,38 @@ test('prices the hit by every move the fight’s time affords, where the count o
   expect(report.events.filter((line) => line.includes(' shield'))).toEqual([
     'own: took shield: Fire Blast would take ~48%, with 87% left; leaves ~39%, no more than 2 × the ~20% of 10 ' +
       'fast moves before their next charged move',
+  ]);
+});
+
+/**
+ * Glaceon, at half its HP, gives way to a full Magmar for 6.5s before the prompt. Its bar says at once that Magmar is
+ * in, so Magmar's time is counted from there, and no more of it allowed for: 54 energy, short of the 80 Fire Blast
+ * costs.
+ */
+test('counts a newcomer whose fuller bar gives it away only the time it has been in', async () => {
+  const half = [251 / 360, 292 / 360, 303 / 360, 301 / 360];
+  const glaceon = painted(pasted(charizard(), fixture('battle-latias'), THEIR_HUD), [52, 86, 97], half);
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      glaceon: { frame: glaceon, lasts: { ms: 4000, to: 'magmar' } },
+      magmar: { frame: charizard(), lasts: { ms: 6500, to: 'prompt' } },
+      prompt: {
+        frame: fixture('shield-charizard-high'),
+        tap: { at: [0.5, 0.82], to: 'won' },
+        lasts: { ms: 3000, to: 'won' },
+      },
+    },
+    'glaceon',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect(report.events).toContain('opponent: switched to Magmar');
+  expect(report.events.filter((line) => line.includes(' shield'))).toEqual([
+    'own: kept shield: Scorching Sands would take ~23%, with 87% left, the hardest 54 energy affords; leaves ~64%, ' +
+      'more than 2 × the ~14% of 7 fast moves before their next charged move, Ember modelled at ~2% a hit',
   ]);
 });
 
