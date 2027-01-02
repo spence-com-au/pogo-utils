@@ -209,6 +209,15 @@ export interface Mon {
   preBoostedCp?: number;
   preBoostedAdditionalCpMultiplier?: number;
 
+  /**
+   * The CP it has as the Mega `currentTempEvolution` names, where `cp` is the ordinary Pokémon's even while the Mega
+   * Evolution lasts. It takes in the levels the game adds to a Mega at Super Max, which `additionalCpMultiplier` does
+   * not: an export written with a Mega Mewtwo Y on put that CP at level 52, and the multipliers at level 50. All 101
+   * Pokémon there that name a Mega had one and the rest 0. It is not kept up once the Mega Evolution is over: on 16 of
+   * the 100 it was over for, it no longer fitted the level.
+   */
+  tempEvoCp?: number;
+
   /** Every Mega Evolution it has taken, by the number a Mega's `tempEvolution` gives it: `[3, 2]` for Y, then X. */
   megaEvolvedForms?: readonly number[];
 
@@ -634,11 +643,12 @@ export interface Row {
   megaLevel: number | null;
 
   /**
-   * The Mega Evolution it took last, by its `tempEvolution` number, and when that ends, in milliseconds since 1970;
-   * null for a Pokémon that names none. One that has ended keeps its number, so whether it still holds is `until`
-   * against the clock, which the export does not carry and `judge.ts` is handed.
+   * The Mega Evolution it took last, by its `tempEvolution` number, when that ends, in milliseconds since 1970, and its
+   * CP as that Mega, null where the export leaves it out; null for a Pokémon that names none. One that has ended keeps
+   * its number, so whether it still holds is `until` against the clock, which the export does not carry and `judge.ts`
+   * is handed.
    */
-  tempEvolution: { kind: number; until: number } | null;
+  tempEvolution: { kind: number; until: number; cp: number | null } | null;
 
   /** Every Mega Evolution it has taken, by `tempEvolution` number, empty for none. */
   megaEvolved: readonly number[];
@@ -1026,7 +1036,10 @@ function rowOf(
     profileBackground:
       background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
     megaLevel: display.megaEvolutionLevel?.level ?? null,
-    tempEvolution: temporary === 0 ? null : { kind: temporary, until: display.temporaryEvolutionFinishMs },
+    tempEvolution:
+      temporary === 0
+        ? null
+        : { kind: temporary, until: display.temporaryEvolutionFinishMs, cp: mon.tempEvoCp ?? null },
     megaEvolved: mon.megaEvolvedForms ?? [],
     ball: named(BALLS, mon.pokeball),
     origin: mon.isStampCollectionReward ? 'stampcollection' : named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),

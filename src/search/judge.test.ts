@@ -1177,21 +1177,43 @@ test('a name pill whose text is a catalogue term reads as that term', () => {
   expect(judge(named('@3move'), PIKACHU)).toBe('yes');
 });
 
+// The CPs are those of #1593, where the game listed a Mewtwo of CP 4724 at 7441 while it was a Mega Mewtwo Y.
+test('a CP is the Mega’s while the Mega Evolution lasts, and the Pokémon’s own once it ends', () => {
+  const mewtwo: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo', cp: 4724 };
+  const on: Row = { ...mewtwo, tempEvolution: { kind: 3, until: NOW + 1, cp: 7441 } };
+  const over: Row = { ...mewtwo, tempEvolution: { kind: 3, until: NOW, cp: 7441 } };
+
+  expect(ask('cp4724', on)).toBe('no');
+  expect(ask('cp7441', on)).toBe('yes');
+  expect(ask('!cp5000-', on)).toBe('no');
+
+  expect(ask('cp4724', over)).toBe('yes');
+  expect(ask('cp7441', over)).toBe('no');
+
+  // An export that leaves the Mega's CP out leaves the search to the game.
+  expect(ask('cp4724', { ...mewtwo, tempEvolution: { kind: 3, until: NOW + 1, cp: null } })).toBe('unsure');
+});
+
 /*
  * Each answer here is what the game found in the searches #1483 records: two Mewtwo last Mega Evolved into Mega Mewtwo
  * Y, then one of them Mega Evolved again.
  */
 test('the fourth slot holds the mega move while the Mega Evolution lasts', () => {
   const hour = 3_600_000;
-  const megaY: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo', tempEvolution: { kind: 3, until: NOW + hour } };
-  const ended: Row = { ...megaY, tempEvolution: { kind: 3, until: NOW - hour } };
+  const megaY: Row = {
+    ...PIKACHU,
+    dex: 150,
+    species: 'Mewtwo',
+    tempEvolution: { kind: 3, until: NOW + hour, cp: 3000 },
+  };
+  const ended: Row = { ...megaY, tempEvolution: { kind: 3, until: NOW - hour, cp: 3000 } };
 
   // Mega Mewtwo Y's is Future Sight+, which the game completes as it does any move's name; Mega Mewtwo X's is not it.
   expect(ask('@4future', megaY)).toBe('yes');
   expect(ask('@4future sight+', megaY)).toBe('yes');
   expect(ask('@4dynamic', megaY)).toBe('no');
   expect(ask('!@4future', megaY)).toBe('no');
-  expect(ask('@4dynamic', { ...megaY, tempEvolution: { kind: 2, until: NOW + hour } })).toBe('yes');
+  expect(ask('@4dynamic', { ...megaY, tempEvolution: { kind: 2, until: NOW + hour, cp: 3000 } })).toBe('yes');
 
   // A bare `@` asks it too, as `@future&mewtwo` finds it beside those taught Future Sight; slot 3 keeps to its own.
   expect(ask('@future', megaY)).toBe('yes');
@@ -1205,17 +1227,17 @@ test('the fourth slot holds the mega move while the Mega Evolution lasts', () =>
 
   // Its Mega Evolution over, the export still names it, and the slot is empty again.
   expect(ask('@4future', ended)).toBe('no');
-  expect(ask('@4future', { ...megaY, tempEvolution: { kind: 3, until: NOW } })).toBe('no');
+  expect(ask('@4future', { ...megaY, tempEvolution: { kind: 3, until: NOW, cp: 3000 } })).toBe('no');
   expect(ask('@future', ended)).toBe('no');
 
   // The fixture's Venusaur was a Mega Venusaur until June, and one still Mega Evolved has no mega move to find.
   expect(ask('@4frenzy', VENUSAUR)).toBe('no');
-  expect(ask('@4frenzy', { ...VENUSAUR, tempEvolution: { kind: 1, until: NOW + hour } })).toBe('no');
+  expect(ask('@4frenzy', { ...VENUSAUR, tempEvolution: { kind: 1, until: NOW + hour, cp: 3000 } })).toBe('no');
 
   // A Mega the game master does not know may hold one, and so may a species it does not know.
-  expect(ask('@4future', { ...VENUSAUR, tempEvolution: { kind: 2, until: NOW + hour } })).toBe('unsure');
-  expect(ask('@4future', { ...UNKNOWN, tempEvolution: { kind: 1, until: NOW + hour } })).toBe('unsure');
-  expect(ask('@zzz', { ...UNKNOWN, tempEvolution: { kind: 1, until: NOW + hour } })).toBe('unsure');
+  expect(ask('@4future', { ...VENUSAUR, tempEvolution: { kind: 2, until: NOW + hour, cp: 3000 } })).toBe('unsure');
+  expect(ask('@4future', { ...UNKNOWN, tempEvolution: { kind: 1, until: NOW + hour, cp: 3000 } })).toBe('unsure');
+  expect(ask('@zzz', { ...UNKNOWN, tempEvolution: { kind: 1, until: NOW + hour, cp: 3000 } })).toBe('unsure');
 
   // A type, `special` or `weather` is no more than a move's name in slot 4, which Future Sight+ does not start with.
   expect(ask('@4psychic', megaY)).toBe('no');

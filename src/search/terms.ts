@@ -252,8 +252,8 @@ export const CATEGORIES: readonly Category[] = [
       /**
        * The community phrase list: "Does not include best buddies or mega evolutions boosted past 40." Only the Best
        * Buddy has been checked in the game. A Mega is boosted at Super Max alone, by the game master's
-       * `selfCpBoostAdditionalLevel`: 2 levels, or 4 for Glalie. `judge.ts` takes off no such boost, since how the
-       * export records one is not known (#3853).
+       * `selfCpBoostAdditionalLevel`: 2 levels, or 4 for Glalie. `judge.ts` takes off no such boost, since the export
+       * leaves it out of the level, as `Mon.tempEvoCp` says (#3853).
        */
       {
         id: 'candyxl',
