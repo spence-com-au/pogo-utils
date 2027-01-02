@@ -117,7 +117,7 @@ function opened(rows: readonly Row[] | null = ROWS) {
     const group = step('Add tags', title) as Element;
 
     pressOn(classed('copy', group)[0] as Element);
-    await vi.waitFor(() => expect(copies(group)).not.toContain('Copy search'));
+    await vi.waitFor(() => expect(copies(group)).not.toContain(`Copy search: Add ${title}`));
 
     return group;
   };
@@ -446,7 +446,7 @@ test.each([
   };
 
   const search = async () => {
-    expect(copies(group())).toEqual(['Copy search']);
+    expect(copies(group())).toEqual([`Copy search: Add ${title}`]);
     pressOn(classed('copy', group())[0] as Element);
     await vi.waitFor(() => expect(status(group())).toMatch(/^Paste it into the search box in the game\./));
   };
@@ -474,16 +474,25 @@ test('a group of more than a few folds to their pictures, and lists them all onc
   const listed = () => classed('mon-name', long);
 
   expect(count).toBeGreaterThan(3);
-  expect(more.textContent).toBe(`Show all ${count}`);
+  expect(more.textContent).toMatch(new RegExp(`^Show all ${count}:`));
   expect(all('span', classed('pictures', more)[0]).length + all('img', more).length).toBe(Math.min(count, 9));
   expect(listed()).toEqual([]);
 
   press(more);
   expect(listed()).toHaveLength(count);
-  expect(more.textContent).toBe('Show fewer');
+  expect(more.textContent).toMatch(/^Show fewer:/);
 
   press(more);
   expect(listed()).toEqual([]);
+});
+
+test('each button that copies a search or lists a group is named for the group, with no two alike', () => {
+  const { classed, copies, page } = opened(ROWS.map((row) => (row.shadow ? row : { ...row, tags: ['Shadow'] })));
+  const lists = classed('more').map((one) => one.textContent);
+
+  expect(copies(page)).toEqual(expect.arrayContaining(['Copy search: Remove Shadow', 'Copy search: Add Shadow']));
+  expect(lists).not.toEqual([]);
+  expect([...new Set([...copies(page), ...lists])]).toHaveLength(copies(page).length + lists.length);
 });
 
 test('how many changes are done is counted, for the species picked alone where there are any', () => {
@@ -523,7 +532,7 @@ test('a group of several searches has a button for each, marked once copied, and
   const living = await searched('Living Shiny');
 
   expect(status(living)).toBe('This takes 2 searches. Copy one, use it in the game, then the next.');
-  expect(copies(living)).toEqual(['Copy Charmander (1)', 'Copy Kalos (2)']);
+  expect(copies(living)).toEqual(['Copy Charmander (1): Add Living Shiny', 'Copy Kalos (2): Add Living Shiny']);
   expect(living.textContent).toContain('No search finds these alone, so look by hand.');
   expect(classed('mon-name', classed('searches', living)[0]).map((one) => one.textContent)).toEqual([
     'Venusaur',
@@ -534,9 +543,12 @@ test('a group of several searches has a button for each, marked once copied, and
 
   dom.copyText.mockResolvedValueOnce(false);
   await copied(charmander);
-  expect(copies(living), 'refused by the browser').toEqual(['Copy Charmander (1)', 'Copy Kalos (2)']);
+  expect(copies(living), 'refused by the browser').toEqual([
+    'Copy Charmander (1): Add Living Shiny',
+    'Copy Kalos (2): Add Living Shiny',
+  ]);
   await copied(kalos);
-  expect(copies(living)).toEqual(['Copy Charmander (1)', 'Copy Kalos (2), copied']);
+  expect(copies(living)).toEqual(['Copy Charmander (1): Add Living Shiny', 'Copy Kalos (2): Add Living Shiny, copied']);
   expect(classed('used', living)).toEqual([kalos]);
   expect(classed('worked', living)).toEqual([]);
 });
@@ -546,7 +558,7 @@ test('a group that one search finds has the one button, with no tick, and nothin
   const shadow = await searched('Shadow');
 
   await copied(classed('copy', shadow)[0] as Element);
-  expect(copies(shadow)).toEqual(['Copy search']);
+  expect(copies(shadow)).toEqual(['Copy search: Add Shadow']);
   expect(shadow.textContent).not.toContain('by hand');
 });
 
@@ -609,7 +621,7 @@ test('the Pokémon too new to tag are listed to the first few, with the rest a p
   const waiting = all('section').find((one) => all('h2', one)[0]?.textContent === 'Too new to tag') as Element;
   const [more] = classed('more', waiting) as [Element];
 
-  expect(more.textContent).toBe('Show all 4');
+  expect(more.textContent).toBe('Show all 4: Too new to tag');
   expect(classed('mon-name', waiting)).toHaveLength(3);
   press(more);
   expect(classed('mon-name', waiting)).toHaveLength(4);

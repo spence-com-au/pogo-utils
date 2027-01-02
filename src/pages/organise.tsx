@@ -128,16 +128,19 @@ function Picture({ row, pictures }: { row: Row; pictures: Pictures }) {
 
 /**
  * Some Pokémon, folded until the rest are asked for: to the first few, or to a line of pictures where `line` is set,
- * which is on the button that lists them. `says` goes ahead of what is said of each.
+ * which is on the button that lists them. `says` goes ahead of what is said of each, and `name` tells a screen reader
+ * which Pokémon the button is for.
  */
 function Mons({
   rows,
   pictures,
+  name,
   line = false,
   says,
 }: {
   rows: readonly Row[];
   pictures: Pictures;
+  name: string;
   line?: boolean;
   says?: (row: Row) => string;
 }) {
@@ -154,7 +157,10 @@ function Mons({
           ))}
         </span>
       )}
-      <span>{all ? 'Show fewer' : `Show all ${rows.length.toLocaleString(LOCALE)}`}</span>
+      <span>
+        {all ? 'Show fewer' : `Show all ${rows.length.toLocaleString(LOCALE)}`}
+        <span class="sr">: {name}</span>
+      </span>
     </button>
   );
 
@@ -182,8 +188,15 @@ function Mons({
   );
 }
 
-/** The button that copies one search, and the search to copy by hand where the browser refuses. */
-function SearchCopy({ found, already }: { found: Found; already: boolean | undefined }) {
+/**
+ * A group as a button for it names it. A screen reader can list the buttons alone, without the headings that say if a
+ * tag is to go on or come off.
+ */
+const spokenOf = ({ title, change }: Group) =>
+  change?.tag === undefined ? title : `${change.on ? 'Add' : 'Remove'} ${title}`;
+
+/** The button that copies one search of a group, and the search to copy by hand where the browser refuses. */
+function SearchCopy({ found, group, already }: { found: Found; group: Group; already: boolean | undefined }) {
   const { label, copied, refused, ref, copy } = useCopy<HTMLTextAreaElement>(found.query, already);
   const [ever, setEver] = useState(already === true);
 
@@ -206,11 +219,17 @@ function SearchCopy({ found, already }: { found: Found; already: boolean | undef
         {label !== 'Copy' ? (
           label
         ) : found.name === null ? (
-          'Copy search'
+          <span>
+            Copy search<span class="sr">: {spokenOf(group)}</span>
+          </span>
         ) : (
           <span>
             <span class="sr">Copy </span>
-            {found.name} ({found.rows.length.toLocaleString(LOCALE)}){marked && <span class="sr">, copied</span>}
+            {found.name} ({found.rows.length.toLocaleString(LOCALE)})
+            <span class="sr">
+              : {spokenOf(group)}
+              {marked && ', copied'}
+            </span>
           </span>
         )}
       </button>
@@ -297,11 +316,13 @@ function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } 
           <li>
             <button type="button" class="copy" aria-disabled={busy} onClick={find}>
               {icon(COPY_ICON)}
-              Copy search
+              <span>
+                Copy search<span class="sr">: {spokenOf(group)}</span>
+              </span>
             </button>
           </li>
         ) : (
-          found.map((one) => <SearchCopy key={one.query} found={one} already={searches.copied} />)
+          found.map((one) => <SearchCopy key={one.query} found={one} group={group} already={searches.copied} />)
         )}
       </ul>
       {share !== null && <progress value={share} aria-label="Finding a search" />}
@@ -313,7 +334,7 @@ function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } 
       {searches !== null && searches.byHand.length > 0 && (
         <>
           <p>No search finds {searches.byHand.length === 1 ? 'this one' : 'these'} alone, so look by hand.</p>
-          <Mons rows={searches.byHand} pictures={pictures} />
+          <Mons rows={searches.byHand} pictures={pictures} name={`${spokenOf(group)}, by hand`} />
         </>
       )}
     </div>
@@ -399,7 +420,7 @@ function GroupStep({ group, ...context }: { group: Group } & Context) {
     >
       {group.help !== undefined && <p class="help">{group.help}</p>}
       <GroupSearch group={group} {...context} />
-      <Mons line rows={ordered} pictures={context.pictures} />
+      <Mons line rows={ordered} pictures={context.pictures} name={spokenOf(group)} />
     </Step>
   );
 }
@@ -542,6 +563,7 @@ function Changes({
             <Mons
               rows={waiting}
               pictures={pictures}
+              name="Too new to tag"
               says={(row) => `From ${dayOf(new Date(from.get(row) ?? 0), new Date())}`}
             />
           </div>
