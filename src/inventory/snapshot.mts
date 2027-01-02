@@ -50,7 +50,11 @@ export interface Display {
   /** 0 none, 1 shadow, 2 purified. */
   alignment: number;
 
-  /** 0 none, 1 Dynamax, 2 Gigantamax; 4 on the Crowned and Eternatus forms, which show no Max row. */
+  /**
+   * 0 none, 1 Dynamax, 2 and 3 Gigantamax; 4 on the Crowned and Eternatus forms, which show no Max row. The game
+   * master's `BREAD_SHARED_SETTINGS` gives 3, `BREAD_DOUGH_MODE_2`, to Rapid Strike Urshifu alone, whose Single Strike
+   * form has 2.
+   */
   breadModeEnum: number;
 
   /** How far it has levelled its Mega Evolution, null for one never Mega Evolved. */
@@ -482,6 +486,9 @@ export type Slot = string | number | null;
 export type Gender = 'male' | 'female' | 'genderunknown' | 'none';
 
 export type Max = 'dynamax' | 'gigantamax';
+
+/** Which Max each `breadModeEnum` is, one missing being neither. */
+const MAXES: Readonly<Partial<Record<number, Max>>> = { 1: 'dynamax', 2: 'gigantamax', 3: 'gigantamax' };
 
 /** The level of each of the three Max moves, 0 for one the export does not list as unlocked. */
 export interface MaxMoves {
@@ -993,7 +1000,7 @@ function rowOf(
     size: sizeOf(form, mon),
     shadow: display.alignment === 1,
     purified: display.alignment === 2,
-    max: display.breadModeEnum === 1 ? 'dynamax' : display.breadModeEnum === 2 ? 'gigantamax' : null,
+    max: MAXES[display.breadModeEnum] ?? null,
     cp: mon.cp,
     hp: mon.maxStamina,
     level,
