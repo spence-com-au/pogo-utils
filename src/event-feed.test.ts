@@ -229,7 +229,7 @@ test('an event whose name is not a string is refused, the calendar and the searc
   expect(() => vendable([upstream('ok-2026'), upstream('x', { name: 42 })])).toThrow(/name/);
 });
 
-test('an event with an empty name is vended under its ID, `data/events.json` refusing one it may be adopted into', () => {
+test('an event with an empty name is vended under its ID, since `data/events.json` refuses one', () => {
   expect(vendable([upstream('nameless-2026', { name: '' })])[0]?.name).toBe('nameless-2026');
 });
 
