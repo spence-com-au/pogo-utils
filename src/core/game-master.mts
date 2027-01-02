@@ -39,19 +39,17 @@ export interface Form {
   form: string | null;
 
   /**
-   * The file `pogo_assets` holds this form's artwork under, or null where it holds none — the only thing that
-   * separates forms whose stats and types are identical.
+   * The name of this form's icon in `pogo_assets`, or null where it holds none. The battle tool tells which species a
+   * party card shows by the icon's outline, and the site draws the Pokémon with it.
    *
-   * A null is a statement about the game rather than a gap in the data: the game master lists every form Niantic's
-   * data knows where the directory holds the ones the game draws, so a form with no icon is one no artwork could ever
-   * have narrowed.
+   * A null need not be a gap in the data, since the game master lists forms that have no picture of their own, such as
+   * each of Scatterbug's patterns.
    */
   icon: string | null;
 
   /**
-   * The same artwork in the shiny colouring, or null where `pogo_assets` holds none — the three Copy 2019 clones of the
-   * Kanto starters, which no shiny was ever drawn for. A form is matched against both, a shiny's colours being as far
-   * from the ordinary icon as another form's are.
+   * The same icon in the shiny colouring, which the site draws a shiny Pokémon with, or null where `pogo_assets` holds
+   * none, as for Volcanion. The battle tool has no use for it, the outline being the same either way.
    */
   shiny: string | null;
 
