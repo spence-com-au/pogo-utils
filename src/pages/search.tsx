@@ -99,11 +99,10 @@ const SAVE_ICON = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25
 const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01';
 
 /**
- * The names of the filters opened up into their pills, for the page to offer to collapse. Here rather than in the
- * page's state, so that they are still known after a look at another page. Only these, since a filter of one pill, as
- * `shiny` saved under a name, would otherwise be offered at every search with that pill in it.
+ * The search the page was last at, as its link has it, and the filters opened up in it. Here rather than in the page's
+ * state, so that they are still known after a look at another page.
  */
-const openedUp = new Set<string>();
+let lastOpened: { search: string; names: readonly string[] } = { search: '', names: [] };
 
 /** The text of the box with each word wrapped in a tint, the spaces and punctuation between them left as they are. */
 function tinted(text: string, rows: readonly Row[]) {
@@ -197,6 +196,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const [openRows, setOpenRows] = useState<ResultsGroup['rows'] | null>(null);
 
   /**
+   * The names of the filters opened up into their pills, for the page to offer to collapse. Only these, and only in the
+   * search they were opened up in, since a filter of one pill, as `shiny` saved under a name, would otherwise be
+   * offered at every search with that pill in it.
+   */
+  const [openedUp, setOpenedUp] = useState<readonly string[]>([]);
+
+  /**
    * The names of the filters opened up that search for nothing, as All Pokémon does. They are not in `openedUp`, since
    * there are no pills to put in their place or to find them by: the search keeps their `filter(…)`.
    */
@@ -207,7 +213,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const read = current(state, known);
   const { query, unshortened } = read;
   const root = layoutOf(state.tree, known);
-  const places = collapsible(root, [...openedUp], known);
+  const places = collapsible(root, openedUp, known);
 
   /**
    * The places the box tints, kept while a span box has the focus. A pill is drawn afresh as it goes into the tint or
@@ -361,7 +367,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     setReadInPart(isPartial(fragment) ? next.tree : undefined);
     resetBoxes();
 
-    const kept = keptUnread(linkOf(next, filters.own));
+    const search = linkOf(next, filters.own);
+
+    if (search === lastOpened.search) {
+      setOpenedUp(lastOpened.names);
+    }
+
+    const kept = keptUnread(search);
 
     if (kept !== null) {
       typing.restore(kept, next.said);
@@ -386,6 +398,19 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     }
   }, [mine]);
 
+  // After the one that reads what the page was last at.
+  useLayoutEffect(() => {
+    lastOpened = { search: mine, names: openedUp };
+  }, [mine, openedUp]);
+
+  // What is typed once none of their pills is left is another search. Told as the box is opened and left, since a pill
+  // pressed can be pressed back, and text half changed is not yet what the reader wants.
+  useLayoutEffect(() => {
+    if (openedUp.length > 0 && places.length === 0) {
+      setOpenedUp([]);
+    }
+  }, [editing]);
+
   useLayoutEffect(() => writeTitle('search', wordsOf(root)));
 
   const left = refused ? typing.raw : null;
@@ -405,10 +430,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   useEffect(forgetStoredSort, []);
 
   /**
-   * The box emptied, its list closed and the pause before it is read called off, and the span box being typed in let
-   * go. A pasted link and Clear each want all of it, or the box would go on holding what it held before.
+   * The box emptied, its list closed and the pause before it is read called off, the span box being typed in let go and
+   * the filters opened up forgotten. A pasted link and Clear each want all of it, or the box would go on holding what
+   * it held before.
    */
   function resetBoxes() {
+    setOpenedUp([]);
     setEmptyOpen([]);
     bounds.dropTyped();
     typing.reset();
@@ -439,6 +466,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
     pressedRef.current = next;
     setState(arranged);
+    setOpenedUp([]);
     setEmptyOpen([]);
     bounds.dropTyped();
     bounds.dropHeld();
@@ -667,7 +695,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 }
 
                 bounds.dropHeld();
-                openedUp.add(reference);
+                setOpenedUp((was) => [...new Set([...was, reference])]);
                 edit(
                   (tree) => update(tree, path, (node) => opened(node, known) ?? node),
                   (was, tree) => saidOpened(was, tree, laidOutBy),
