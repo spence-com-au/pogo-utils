@@ -12,8 +12,8 @@ import { vendText } from './vended-file.mts';
 
 /**
  * Writes `release` to `file`, keeping the `firstSeen` of one the file already holds, and says which version of `app` it
- * is, with the one before it and where the new one is had where it has moved. Two-space and newline-terminated for
- * `prettier --check .`, as `event-files.mts` explains.
+ * is, with the one before it and where the new one is had where it has moved. Two-space and newline-terminated, as
+ * Prettier would leave it, since `prettier --check .` reads what a vend commits.
  */
 export function writeRelease(file: string, release: Release, app: string): void {
   const previous = JSON.parse(readFileSync(file, 'utf8')) as Partial<VendedRelease>;
