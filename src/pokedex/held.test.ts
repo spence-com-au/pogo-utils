@@ -6,8 +6,9 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { heldIn, markHeld, unmarkHeld } from './held.js';
+import { heldIn, markHeld, unmarkExport } from './held.js';
 import { EXPORT_MARK_KEYS, loadExportMarks, loadMarks, MARK_KEYS } from './marks.js';
+import { MARKS_TRAINER, marksTrainer } from './marks-trainer.js';
 import { SNAPSHOT } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { marksOf } from '../testing/marks.js';
@@ -182,35 +183,51 @@ test('an export with nothing new to mark writes nothing', () => {
   expect(saved).toEqual([]);
 });
 
-/** An export that was not the reader's own is forgotten with its marks, and theirs stay. */
-test('what is held can be taken off the marks again, and nothing else, and an open page is told', () => {
+test('whose the marks are is kept with them, a new name told to an open page with nothing new to mark', () => {
+  const held = rows({ display: { shiny: true } });
+
+  markHeld(held, { name: 'Ash' });
+  expect(marksTrainer()).toBe('Ash');
+  expect(saved).toEqual([EXPORT_MARK_KEYS.shiny, MARKS_TRAINER]);
+
+  saved = [];
+  markHeld(held, { name: 'Ash' });
+  expect(saved).toEqual([]);
+
+  // As they change their name in the game.
+  markHeld(held, { name: 'Ash2' });
+  expect(marksTrainer()).toBe('Ash2');
+  expect(saved).toEqual([MARKS_TRAINER]);
+
+  // An export that names nobody.
+  markHeld(rows(XXL));
+  expect(marksTrainer()).toBe('Ash2');
+});
+
+test('every export mark is taken off at once, of a Pokémon transferred since too, and no other', () => {
   storage.setItem(MARK_KEYS.shiny, JSON.stringify(['1', '25']));
   storage.setItem(MARK_KEYS.perfect, JSON.stringify(['150']));
   storage.setItem(MARK_KEYS.tiles, JSON.stringify(['1/lucky', '25/lucky']));
 
-  const held = rows({ display: { shiny: true } }, XXL, PERFECT, { isLucky: true });
-  markHeld(held);
+  markHeld(rows(XXL), { name: 'Ash' });
+  markHeld(rows({ display: { shiny: true } }, { isLucky: true }), { name: 'Ash' });
   saved = [];
 
-  expect(unmarkHeld(held)).toBe(true);
+  expect(unmarkExport()).toBe(true);
   expect(loadMarks()).toEqual(marksOf({ shiny: ['1'], perfect: ['150'], tiles: ['1/lucky'] }));
-  expect(saved).toEqual([
-    EXPORT_MARK_KEYS.shiny,
-    EXPORT_MARK_KEYS.xxl,
-    EXPORT_MARK_KEYS.perfect,
-    EXPORT_MARK_KEYS.tiles,
-  ]);
+  expect(marksTrainer()).toBeNull();
+  expect(saved).toEqual([EXPORT_MARK_KEYS.shiny, EXPORT_MARK_KEYS.xxl, EXPORT_MARK_KEYS.tiles, MARKS_TRAINER]);
 });
 
-test('marks the browser will not take off again are said to be there still', () => {
-  const held = rows({ display: { shiny: true } });
-  markHeld(held);
+test('marks the browser will not take off again are said to be there still, and whose they are', () => {
+  markHeld(rows({ display: { shiny: true } }), { name: 'Ash' });
 
   storage.refusesWrites = true;
   saved = [];
 
-  expect(unmarkHeld(held)).toBe(false);
+  expect(unmarkExport()).toBe(false);
   expect(loadMarks()).toEqual(marksOf({ shiny: ['25'] }));
+  expect(marksTrainer()).toBe('Ash');
   expect(saved).toEqual([]);
 });
 

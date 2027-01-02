@@ -6,18 +6,7 @@
 import { beforeEach, expect, test } from 'vitest';
 
 import { ENTRIES, isLeftOut, type Entry } from './entries.js';
-import {
-  changeMarks,
-  EXPORT_MARK_KEYS,
-  loadExportMarks,
-  loadMarks,
-  MARK_KEYS,
-  missingOf,
-  NO_MARKS,
-  toggleMark,
-  watchedFor,
-} from './marks.js';
-import { applyBackup, parseBackup } from '../backup.js';
+import { changeMarks, loadMarks, MARK_KEYS, missingOf, toggleMark, watchedFor } from './marks.js';
 import { allMarked, marksOf } from '../testing/marks.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 
@@ -70,55 +59,20 @@ test('a press builds on what storage holds now', () => {
   expect(toggleMark('perfect', '25')).toEqual(marksOf({ perfect: ['133', '25'] }));
 });
 
-test('a mark for what the export holds stays on, though the reader had made it first', () => {
-  const inExport = { ...NO_MARKS, xxl: ['25', '1'] };
+const NONE = { shiny: [], xxl: [], xxs: [], perfect: [], tiles: [] };
 
+test('a mark the export made stays on, though the reader had made it first, and any other still comes off', () => {
   toggleMark('xxl', '25');
   toggleMark('xxl', '133');
-  changeMarks(inExport);
+  changeMarks({ ...NONE, xxl: ['25', '1'] }, null);
 
-  expect(toggleMark('xxl', '25', inExport)).toBe('in-export');
-  expect(toggleMark('xxl', '1', inExport)).toBe('in-export');
+  expect(toggleMark('xxl', '25')).toBe('from-export');
+  expect(toggleMark('xxl', '1')).toBe('from-export');
   expect(loadMarks()).toEqual(marksOf({ xxl: ['25', '133', '1'] }));
-  expect(toggleMark('xxl', '133', inExport)).toEqual(marksOf({ xxl: ['25', '1'] }));
+  expect(toggleMark('xxl', '133')).toEqual(marksOf({ xxl: ['25', '1'] }));
 
   // Another hunt's, for the same species, is its own.
-  expect(toggleMark('xxs', '25', inExport)).toEqual(marksOf({ xxl: ['25', '1'], xxs: ['25'] }));
-});
-
-/** As one is once the export that made it is replaced or forgotten, which can have been another trainer's. */
-test('a press takes off an export mark the export does not hold, with the one made by hand, and no other', () => {
-  storage.setItem(MARK_KEYS.shiny, JSON.stringify(['7', '25', '25/RENAMED']));
-  storage.setItem(EXPORT_MARK_KEYS.shiny, JSON.stringify(['1', '7', '25']));
-  storage.setItem(EXPORT_MARK_KEYS.xxl, JSON.stringify(['7']));
-
-  expect(toggleMark('shiny', '7', { ...NO_MARKS, shiny: ['1'] })).toEqual(
-    marksOf({ shiny: ['25', '25/RENAMED', '1'], xxl: ['7'] }),
-  );
-  expect(loadExportMarks()).toEqual(marksOf({ shiny: ['1', '25'], xxl: ['7'] }));
-
-  // Made again by hand, it is the reader's own.
-  expect(toggleMark('shiny', '7')).toEqual(marksOf({ shiny: ['25', '25/RENAMED', '7', '1'], xxl: ['7'] }));
-  expect(loadExportMarks()).toEqual(marksOf({ shiny: ['1', '25'], xxl: ['7'] }));
-
-  storage.refusesWrites = true;
-  expect(toggleMark('shiny', '1')).toBe('unsaved');
-  expect(loadExportMarks()).toEqual(marksOf({ shiny: ['1', '25'], xxl: ['7'] }));
-});
-
-/** Written out as a file a reader has kept holds them, so that the next change to the marks goes on reading it. */
-test('a site backup brings the marks of both kinds back, and the export’s come off as before', () => {
-  const text = JSON.stringify({
-    namespace: 'pogo-utils',
-    version: 4,
-    keys: { pokedex: { 'marks': { shiny: ['1'] }, 'export-marks': { shiny: ['25'], tiles: ['25/lucky'] } } },
-    databases: {},
-  });
-
-  applyBackup(parseBackup(text).keys);
-  expect(loadMarks()).toEqual(marksOf({ shiny: ['1', '25'], tiles: ['25/lucky'] }));
-  expect(loadExportMarks()).toEqual(marksOf({ shiny: ['25'], tiles: ['25/lucky'] }));
-  expect(toggleMark('shiny', '25')).toEqual(marksOf({ shiny: ['1'], tiles: ['25/lucky'] }));
+  expect(toggleMark('xxs', '25')).toEqual(marksOf({ xxl: ['25', '1'], xxs: ['25'] }));
 });
 
 /** A mark the filters would not see is worse than none, so a refused write changes nothing and says so. */

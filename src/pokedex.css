@@ -440,10 +440,7 @@ body[data-page='pokedex'] {
     pointer-events: none;
   }
 
-  /**
-   * One marked for what the export holds, which a press says stays on. Still drawn as marked, so it is not faded as a
-   * disabled one is.
-   */
+  /* An export mark, which a press says stays on. Still drawn as marked, so it is not faded as a disabled one is. */
   .tile[aria-disabled='true'] {
     cursor: default;
   }

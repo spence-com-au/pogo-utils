@@ -15,6 +15,7 @@ import { restoreBackup, writeBackup } from './backup.js';
 import type { Phone } from './core/browser/webusb.js';
 import { inStore } from './indexed-db.js';
 import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
+import { MARKS_TRAINER } from './pokedex/marks-trainer.js';
 import { installFakeStorage } from './testing/storage.js';
 
 const mocks = vi.hoisted(() => ({
@@ -1024,81 +1025,66 @@ test('a read that fails over the restore of what another tab kept has it restore
   await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 150 }]));
 });
 
-/**
- * Two tabs, as `tabs`, the first asking whether Bob's export replaces Alice's as the second replaces them with
- * Carol's.
- */
-async function askedAsReplaced() {
-  const { first, second, told } = tabs();
-
-  parsed({ alice: 'Alice', bob: 'Bob', carol: 'Carol' });
-  await first.open(new Blob(['alice']));
-
-  const reading = first.open(new Blob(['bob']));
-  await prompted(first);
-
-  void second.open(new Blob(['carol']));
-  await prompted(second);
-  second.answerReplace(true);
-  await vi.waitFor(() => expect(told).toHaveLength(2));
-
-  return { first, second, reading };
-}
-
-test('Replace asks again where another tab kept somebody else’s meanwhile, the prompt staying open', async () => {
-  const { first, second, reading } = await askedAsReplaced();
-  const asked: unknown[] = [];
-
-  first.subscribe(() => asked.push(first.pendingReplace));
-  first.answerReplace(true);
-  await vi.waitFor(() => expect(asked).toHaveLength(1));
-  expect(asked).toStrictEqual([{ previous: { name: 'Carol' }, next: { name: 'Bob' } }]);
-  expect(first.trainer).toEqual({ name: 'Alice' });
-
-  first.answerReplace(true);
-  await reading;
-  expect(first.pendingReplace).toBeNull();
-  expect(first.trainer).toEqual({ name: 'Bob' });
-  await vi.waitFor(() => expect(second.trainer).toEqual({ name: 'Bob' }));
-});
-
-test('Keep, once Replace has asked again, shows what the other tab kept', async () => {
-  const { first, reading } = await askedAsReplaced();
-
-  first.answerReplace(true);
-  await vi.waitFor(() => expect(first.pendingReplace?.previous).toEqual({ name: 'Carol' }));
-  first.answerReplace(false);
-  await reading;
-
-  expect(first.pendingReplace).toBeNull();
-  await vi.waitFor(() => expect(first.trainer).toEqual({ name: 'Carol' }));
-});
-
-/** Two tabs, as `tabs`, the first asking whether Bob's export replaces Alice's while it holds the demo phone. */
-async function askedOverDemo() {
+test('another trainer’s export is refused in every tab until one of them forgets the first', async () => {
   const { first, second } = tabs();
 
   parsed({ alice: 'Alice', bob: 'Bob' });
-  mocks.rowsOf.mockImplementation(({ account }: { account?: { name: string } }) => [
-    { dex: account === undefined ? 999 : account.name === 'Alice' ? 1 : 25 },
-  ]);
+  await first.open(new Blob(['alice']));
+  await vi.waitFor(() => expect(second.rows).toStrictEqual(ALICE));
+  expect(await second.open(new Blob(['bob']))).toBe('refused');
+  expect(second.status).toStrictEqual(REFUSED);
 
+  await second.clear();
+  expect(await second.open(new Blob(['bob']))).toBe(true);
+  await vi.waitFor(() => expect(first.trainer).toEqual({ name: 'Bob' }));
+  expect(await first.open(new Blob(['alice']))).toBe('refused');
+  expect(first.trainer).toEqual({ name: 'Bob' });
+});
+
+test('a tab that refuses an export shows what another kept as it read that', async () => {
+  const { first, second } = tabs();
+
+  parsed({ 'alice': 'Alice', 'a newer one': 'Alice', 'bob': 'Bob' });
+  await first.open(new Blob(['alice']));
+  await vi.waitFor(() => expect(second.rows).toStrictEqual(ALICE));
+
+  let land: (text: string) => void = () => {};
+  const text = new Promise<string>((resolve) => (land = resolve));
+  const file = new Blob();
+  file.text = () => text;
+
+  const opening = first.open(file);
+
+  await second.open(new Blob(['a newer one']));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(first.readAt).not.toBe(second.readAt);
+
+  land('bob');
+  await opening;
+  expect(first.status).toStrictEqual(REFUSED);
+  await vi.waitFor(() => expect(first.readAt).toBe(second.readAt));
+});
+
+/** Two tabs, as `tabs`, the first holding the demo phone over Alice's kept export as it refuses Bob's. */
+async function refusedOverDemo() {
+  const { first, second } = tabs();
+
+  parsed({ alice: 'Alice', bob: 'Bob' });
   await first.open(new Blob(['alice']));
   await phones.hold(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
   await landed(first);
   expect(first.rows).toStrictEqual([{ dex: 999 }]);
 
-  void first.open(new Blob(['bob']));
-  await prompted(first);
+  await first.open(new Blob(['bob']));
+  expect(first.status).toStrictEqual(REFUSED);
 
   return { first, second };
 }
 
 test('a tab back to the reader’s own Pokémon over the demo phone forgets them, and follows a newer export', async () => {
-  const { first, second } = await askedOverDemo();
+  const { first, second } = await refusedOverDemo();
 
-  first.answerReplace(false);
-  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 1 }]));
+  await vi.waitFor(() => expect(first.rows).toStrictEqual(ALICE));
 
   mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
   await second.open(new Blob(['alice']));
@@ -1120,20 +1106,17 @@ test('a tab back to the reader’s own Pokémon over the demo phone forgets them
 });
 
 test('a Forget elsewhere while the reader’s own Pokémon come back over the demo phone keeps them away', async () => {
-  const { first, second } = await askedOverDemo();
-  const reads = mocks.gameData.mock.calls.length;
+  const { first, second } = await refusedOverDemo();
   let release: (data: object) => void = () => {};
 
   mocks.gameData.mockReturnValue(new Promise((resolve) => (release = resolve)));
-  first.answerReplace(false);
-  await vi.waitFor(() => expect(mocks.gameData.mock.calls.length).toBeGreaterThan(reads));
-
+  expect(first.restoring).toBe(true);
   await second.clear();
   await vi.waitFor(() => expect(first.restoring).toBe(false));
   release({});
   await new Promise((resolve) => setTimeout(resolve, 50));
 
-  expect(first.rows).toStrictEqual([{ dex: 999 }]);
+  expect(first.rows).toBeNull();
 });
 
 test('a Forget elsewhere while the demo phone is read takes the reader’s own rows and lets the demo’s land', async () => {
@@ -1861,24 +1844,16 @@ test('an export the browser would not keep goes in a site backup in place of the
   await kept([{ dex: 2 }]);
 });
 
-test('an export the browser would not keep comes back once another trainer’s is turned down for it', async () => {
+test('another trainer’s export is refused over one the browser would not keep, which stays', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
-  mocks.rowsOf.mockImplementation(({ account }: { account: { name: string } }) => [
-    { dex: account.name === 'Alice' ? 1 : 2 },
-  ]);
 
   const store = new InventoryStore(phones);
 
   await openUnkept(store, 'alice');
+  await store.open(new Blob(['bob']));
 
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
-  expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
-
-  store.answerReplace(false);
-  await opening;
-  await vi.waitFor(() => expect(store.restoring).toBe(false));
-  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+  expect(store.status).toStrictEqual(REFUSED);
+  expect(store.rows).toStrictEqual(ALICE);
   expect(store.unkept).toBe(true);
 });
 
@@ -1934,88 +1909,123 @@ test('a kept export that no longer parses can still be forgotten', async () => {
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
 });
 
-/** A snapshot mock that routes each parsed text to its own trainer, so a restore-reparse sees the right one. */
+/** The rows of each trainer's export, no Pokémon in both. */
+const ALICE = [{ id: '1', dex: 1 }];
+const BOB = [{ id: '2', dex: 25 }];
+
+/**
+ * Snapshot and row mocks that route each parsed text to its own trainer, so a restore-reparse sees the right one. A
+ * text not named is of an export that names nobody, as the demo phone's.
+ */
 function parsed(names: Record<string, string>) {
   mocks.parseSnapshot.mockImplementation((text: string) => {
     const name = names[text];
     return name === undefined ? {} : { account: { name } };
   });
+  mocks.rowsOf.mockImplementation(({ account }: { account?: { name: string } }) =>
+    account?.name === 'Alice' ? ALICE : account?.name === 'Bob' ? BOB : [{ dex: 999 }],
+  );
 }
 
-/** Until a prompt is open over the kept copy, with no more than one read landing to open it. */
-const prompted = (store: InstanceType<typeof InventoryStore>) =>
-  vi.waitFor(() => expect(store.pendingReplace).not.toBeNull());
+/** What a store that has Alice's data says of Bob's export. */
+const REFUSED = {
+  state: 'failed',
+  reason:
+    'This site has Alice’s data, so it did not read Bob’s. To start over with Bob, press Forget and take Alice’s ' +
+    'Pokédex marks off too.',
+  refused: true,
+};
 
-test('a read for a different trainer prompts, and declined keeps the old rows and the kept copy', async () => {
+test.each(['a phone', 'a file'])(
+  'another trainer’s export off %s is refused, and the kept copy left alone',
+  async (from) => {
+    parsed({ alice: 'Alice', bob: 'Bob' });
+
+    const store = new InventoryStore(phones);
+    await store.read(phone(async () => bytes('alice')).phone);
+
+    const bobs = phone(async () => bytes('bob'), 'B').phone;
+    await phones.hold(bobs);
+    await landed(store);
+    await (from === 'a phone' ? store.read(bobs) : store.open(new Blob(['bob'])));
+
+    expect(store.status).toStrictEqual(REFUSED);
+    expect(store.rows).toStrictEqual(ALICE);
+    expect(store.trainer).toEqual({ name: 'Alice' });
+    await kept(ALICE);
+  },
+);
+
+test('another trainer’s export is let in after a Forget, unless the first one’s marks are still there', async () => {
+  const storage = installFakeStorage();
   parsed({ alice: 'Alice', bob: 'Bob' });
-  mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) =>
-    snapshot.account?.name === 'Alice' ? [{ dex: 1 }] : [{ dex: 25 }],
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['alice']));
+  storage.setItem(MARKS_TRAINER, '["Alice"]');
+  await store.clear();
+
+  await store.open(new Blob(['bob']));
+  expect(store.status).toStrictEqual(REFUSED);
+  await vi.waitFor(() => expect(store.restoring).toBe(false));
+  expect(store.rows).toBeNull();
+
+  await store.open(new Blob(['alice']));
+  expect(store.rows).toStrictEqual(ALICE);
+
+  await store.clear();
+  storage.setItem(MARKS_TRAINER, '[]');
+  await store.open(new Blob(['bob']));
+  expect(store.rows).toStrictEqual(BOB);
+  await kept(BOB);
+});
+
+test('a trainer who has changed their name in the game is known by their Pokémon', async () => {
+  installFakeStorage().setItem(MARKS_TRAINER, '["Alice"]');
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  mocks.rowsOf.mockImplementation(({ account }: { account: { name: string } }) =>
+    (account.name === 'Alice' ? ['1', '2', '3', '4'] : ['2', '3', '4', '5']).map((id) => ({ id })),
+  );
+
+  const own = vi.fn();
+  const store = new InventoryStore(phones, own);
+  await store.open(new Blob(['alice']));
+  await store.open(new Blob(['bob']));
+
+  expect(store.trainer).toEqual({ name: 'Bob' });
+  expect(own).toHaveBeenLastCalledWith(store.rows, { name: 'Bob' });
+});
+
+test('an export that has a few of the kept copy’s Pokémon, as after trades, is another trainer’s', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  mocks.rowsOf.mockImplementation(({ account }: { account: { name: string } }) =>
+    (account.name === 'Alice' ? ['1', '2', '3', '4'] : ['3', '4', '5', '6']).map((id) => ({ id })),
   );
 
   const store = new InventoryStore(phones);
-  await store.read(phone(async () => bytes('alice')).phone);
-  expect(store.rows).toStrictEqual([{ dex: 1 }]);
-  expect(store.trainer).toEqual({ name: 'Alice' });
+  await store.open(new Blob(['alice']));
+  await store.open(new Blob(['bob']));
 
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
-  expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
-
-  store.answerReplace(false);
-  await opening;
-
-  expect(store.pendingReplace).toBeNull();
-  expect(store.status).toStrictEqual({ state: 'idle' });
-
-  // After the decline the panel is restored from the kept copy, so Alice's rows show again.
-  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
-  expect(store.trainer).toEqual({ name: 'Alice' });
-
-  // And the kept copy is still Alice's, so the next visit still shows her.
-  const next = new InventoryStore(new PhoneStore());
-  await next.restore();
-  expect(next.trainer).toEqual({ name: 'Alice' });
-  expect(next.rows).toStrictEqual([{ dex: 1 }]);
+  expect(store.status).toStrictEqual(REFUSED);
 });
 
-test('an export asked about while a site backup is restored still says what it does of its phone', async () => {
+test('an export is refused though the kept copy no longer parses', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
+  await new InventoryStore(phones).open(new Blob(['alice']));
+
+  mocks.parseSnapshot.mockImplementation((text: string) => {
+    if (text === 'alice') {
+      throw new Error('Unexpected token');
+    }
+
+    return { account: { name: 'Bob' } };
+  });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
 
   const store = new InventoryStore(phones);
-  await store.read(phone(async () => bytes('alice'), 'A').phone);
-
-  const reading = store.read(phone(async () => bytes('bob'), 'A').phone);
-  await prompted(store);
-  await store.restored(true);
-  store.answerReplace(true);
-  await reading;
-
-  expect(store.trainer).toEqual({ name: 'Bob' });
-  expect(store.onPhone).toMatchObject({ serial: 'A', trainer: { name: 'Bob' } });
-});
-
-test('a read for a different trainer prompts, and accepted replaces the rows and the kept copy', async () => {
-  parsed({ alice: 'Alice', bob: 'Bob' });
-  mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) =>
-    snapshot.account?.name === 'Alice' ? [{ dex: 1 }] : [{ dex: 25 }],
-  );
-
-  const store = new InventoryStore(phones);
-  await store.read(phone(async () => bytes('alice')).phone);
-
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
-
-  store.answerReplace(true);
-  await opening;
-
-  expect(store.pendingReplace).toBeNull();
-  expect(store.rows).toStrictEqual([{ dex: 25 }]);
-  expect(store.trainer).toEqual({ name: 'Bob' });
-
-  const next = new InventoryStore(new PhoneStore());
-  await next.restore();
-  expect(next.trainer).toEqual({ name: 'Bob' });
+  await store.open(new Blob(['bob']));
+  expect(store.status).toStrictEqual(REFUSED);
+  await vi.waitFor(() => expect(store.unread).toBe('corrupt'));
 });
 
 test('the rows of a read off a phone, of an opened file and of the kept copy are told as the reader’s own', async () => {
@@ -2025,39 +2035,31 @@ test('the rows of a read off a phone, of an opened file and of the kept copy are
   mocks.rowsOf.mockReturnValueOnce([{ dex: 1 }]).mockReturnValueOnce([{ dex: 2 }]);
   await store.read(phone(async () => bytes('off the phone')).phone);
   await store.open(new Blob(['a file']));
-  expect(own.mock.calls).toEqual([[[{ dex: 1 }]], [[{ dex: 2 }]]]);
+  expect(own.mock.calls).toEqual([
+    [[{ dex: 1 }], null],
+    [[{ dex: 2 }], null],
+  ]);
 
   const restored = vi.fn();
   mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
   await new InventoryStore(new PhoneStore(), restored).restore();
-  expect(restored.mock.calls).toEqual([[[{ dex: 2 }]]]);
+  expect(restored.mock.calls).toEqual([[[{ dex: 2 }], null]]);
 });
 
-test('the demo phone’s rows, and a read turned down for its trainer, are not told as the reader’s own', async () => {
+test('the demo phone’s rows, and a read refused, are not told as the reader’s own', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
-  mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) =>
-    snapshot.account?.name === 'Alice' ? [{ dex: 1 }] : [{ dex: 25 }],
-  );
 
   const own = vi.fn();
   const store = new InventoryStore(phones, own);
 
   await phones.hold(phone(async () => bytes('bob'), DEMO_SERIAL).phone);
   await landed(store);
-  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(store.rows).toStrictEqual(BOB);
   expect(own).not.toHaveBeenCalled();
 
   await store.open(new Blob(['alice']));
-  own.mockClear();
-
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
-  expect(own).not.toHaveBeenCalled();
-
-  // Turned down, the kept copy comes back in its place, and is Alice's own.
-  store.answerReplace(false);
-  await opening;
-  await vi.waitFor(() => expect(own.mock.calls).toEqual([[[{ dex: 1 }]]]));
+  await store.open(new Blob(['bob']));
+  expect(own.mock.calls).toEqual([[ALICE, { name: 'Alice' }]]);
 });
 
 test('the rows are said to be marked once they are, and not where the marks were not saved', async () => {
@@ -2116,28 +2118,18 @@ test('an export forgotten before the Pokédex is marked from it marks nothing', 
   expect(mocks.markHeld).not.toHaveBeenCalled();
 
   await inventoryStore.open(new Blob(['the export']));
-  await vi.waitFor(() => expect(mocks.markHeld).toHaveBeenCalledExactlyOnceWith([{ dex: 25 }]));
+  await vi.waitFor(() => expect(mocks.markHeld).toHaveBeenCalledExactlyOnceWith([{ dex: 25 }], null));
   await inventoryStore.clear();
 });
 
-test('a read for the same trainer does not prompt', async () => {
+test('a newer export of the same trainer’s is let in', async () => {
   mocks.parseSnapshot.mockReturnValue({ account: { name: 'Alice' } });
 
   const store = new InventoryStore(phones);
   await store.read(phone(async () => bytes('one')).phone);
   await store.open(new Blob(['two']));
 
-  expect(store.pendingReplace).toBeNull();
-  expect(store.trainer).toEqual({ name: 'Alice' });
-});
-
-test('the first read does not prompt — there is no kept copy to overwrite', async () => {
-  mocks.parseSnapshot.mockReturnValue({ account: { name: 'Alice' } });
-
-  const store = new InventoryStore(phones);
-  await store.read(phone(async () => bytes('the export')).phone);
-
-  expect(store.pendingReplace).toBeNull();
+  expect(store.status).toStrictEqual({ state: 'idle' });
   expect(store.trainer).toEqual({ name: 'Alice' });
 });
 
@@ -2149,7 +2141,6 @@ test('an older export without a name is not compared, in either direction', asyn
   await first.read(phone(async () => bytes('nameless')).phone);
   await first.open(new Blob(['alice']));
 
-  expect(first.pendingReplace).toBeNull();
   expect(first.trainer).toEqual({ name: 'Alice' });
 
   // And the other way round: Alice kept, a nameless export landing over her.
@@ -2160,191 +2151,87 @@ test('an older export without a name is not compared, in either direction', asyn
   await second.read(phone(async () => bytes('alice')).phone);
   await second.open(new Blob(['nameless']));
 
-  expect(second.pendingReplace).toBeNull();
+  expect(second.status).toStrictEqual({ state: 'idle' });
   expect(second.trainer).toBeNull();
 });
 
-test('the demo phone does not prompt, its export never replacing the kept copy', async () => {
+test('the demo phone’s export is never refused, nor kept in place of the kept copy', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
 
   const store = new InventoryStore(phones);
   await store.read(phone(async () => bytes('alice')).phone);
   await store.read(phone(async () => bytes('bob'), DEMO_SERIAL).phone);
 
-  expect(store.pendingReplace).toBeNull();
-});
-
-test('a read that fires before restore has landed still sees the kept trainer and prompts', async () => {
-  parsed({ alice: 'Alice', bob: 'Bob' });
-
-  // Seed IndexedDB with Alice from an earlier visit.
-  const seed = new InventoryStore(new PhoneStore());
-  await seed.read(phone(async () => bytes('alice')).phone);
-
-  // A fresh store opening Bob's file before `restore()` has been called at all: the prompt must still fire.
-  const store = new InventoryStore(new PhoneStore());
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
-
-  expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
-  store.answerReplace(false);
-  await opening;
+  expect(store.rows).toStrictEqual(BOB);
+  await kept(ALICE);
 });
 
 test.each([
-  ['saved before the trainer field', {}],
-  ['whose trainer’s name is not text, as from an edited site backup,', { trainer: { name: {} } }],
-])('a kept record %s still prompts, re-parsed to find the name', async (_which, more) => {
+  ['', {}],
+  [' saved before the trainer was kept with it', { trainer: undefined }],
+  [' whose trainer’s name is not text, as from an edited site backup', { trainer: { name: {} } }],
+])('a read before the kept copy%s is restored is refused for its trainer', async (_which, more) => {
   parsed({ alice: 'Alice', bob: 'Bob' });
 
-  const record = { text: 'alice', at: 123, ...more };
+  const record = { text: 'alice', at: 123, trainer: { name: 'Alice' }, ...more };
 
   await inStore('inventory', 'export', 'readwrite', (exports) => exports.put(record, 'latest'));
 
   const store = new InventoryStore(new PhoneStore());
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
+  await store.open(new Blob(['bob']));
 
-  expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
-  store.answerReplace(false);
-  await opening;
+  expect(store.status).toStrictEqual(REFUSED);
+  await vi.waitFor(() => expect(store.rows).toStrictEqual(ALICE));
 });
 
-test('declining over demo rows restores the kept copy rather than leaving the demo rows on screen', async () => {
-  // Alice kept, the demo takes the panel over without clearing the kept copy, and Bob takes the panel over straight
-  // from the demo, as a phone connected during the demo's battle does. The declined Bob read must fall back to Alice's
-  // rows, not leave the demo's on screen.
+test('a phone refused as it takes the place of the demo phone brings the kept copy back', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
-  mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) => {
-    const name = snapshot.account?.name;
-
-    if (name === 'Alice') {
-      return [{ dex: 1 }];
-    }
-
-    if (name === 'Bob') {
-      return [{ dex: 25 }];
-    }
-
-    return [{ dex: 999 }];
-  });
 
   const store = new InventoryStore(phones);
   await store.read(phone(async () => bytes('alice')).phone);
-  expect(store.rows).toStrictEqual([{ dex: 1 }]);
-
   await store.read(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
   expect(store.rows).toStrictEqual([{ dex: 999 }]);
-  expect(store.madeUp).toBe(true);
 
-  const reading = store.read(phone(async () => bytes('bob'), 'bob-serial').phone);
-  await prompted(store);
-  store.answerReplace(false);
-  await reading;
+  const { phone: bobs } = phone(async () => bytes('bob'), 'bob-serial');
+  await phones.hold(bobs);
 
-  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
+  await vi.waitFor(() => expect(store.rows).toStrictEqual(ALICE));
+  expect(store.status).toStrictEqual(REFUSED);
   expect(store.madeUp).toBe(false);
-  expect(store.trainer).toEqual({ name: 'Alice' });
+  expect(store.onPhone).toMatchObject({ serial: 'bob-serial', trainer: { name: 'Bob' } });
 });
 
-test('a restore does not prompt, the kept copy being its own trainer', async () => {
-  mocks.parseSnapshot.mockReturnValue({ account: { name: 'Alice' } });
-
-  const store = new InventoryStore(phones);
-  await store.read(phone(async () => bytes('the export')).phone);
-
-  const next = new InventoryStore(new PhoneStore());
-  await next.restore();
-
-  expect(next.pendingReplace).toBeNull();
-  expect(next.trainer).toEqual({ name: 'Alice' });
-});
-
-/** Rows told apart by the account they came from, the demo's having none. */
-function rowsByAccount() {
-  mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) => {
-    const name = snapshot.account?.name;
-    return [{ dex: name === 'Alice' ? 1 : name === 'Bob' ? 25 : 999 }];
-  });
-}
-
-test('a newer read supersedes an open prompt, so no stale prompt is left over', async () => {
-  parsed({ alice: 'Alice', bob: 'Bob' });
-  rowsByAccount();
-
-  const store = new InventoryStore(phones);
-  await store.read(phone(async () => bytes('alice')).phone);
-
-  // Alice is kept. A prompt opens over Bob's file.
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
-  expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
-
-  // Demo takes over before the user has answered: its read supersedes the prompt rather than letting it sit. Watched
-  // from here, since the stranded Bob read gives up as the prompt is dropped, inside this read.
-  const restoring = vi.spyOn(store, 'restore');
-  await store.read(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
-
-  expect(store.pendingReplace).toBeNull();
-
-  // And the stranded Bob read discards itself once its own resolve returns, rather than restoring Alice's rows over
-  // the demo's or landing Bob's.
-  await opening;
-
-  expect(restoring).not.toHaveBeenCalled();
-  expect(store.rows).toStrictEqual([{ dex: 999 }]);
-  expect(store.trainer).toBeNull();
-  expect(store.status).toStrictEqual({ state: 'idle' });
-});
-
-test('a Forget as Replace looks again at whose copy is kept drops the prompt and the read', async () => {
-  parsed({ alice: 'Alice', bob: 'Bob' });
+test('a newer read, and a Forget, overtake one still being compared with the kept copy', async () => {
+  parsed({ 'alice': 'Alice', 'a newer one': 'Alice', 'bob': 'Bob' });
 
   const store = new InventoryStore(phones);
   await store.open(new Blob(['alice']));
 
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
-  store.answerReplace(true);
-  await store.clear();
-  await opening;
+  /** Opens Bob's export and does `act` as what is kept is asked for. */
+  const overtaken = async (act: () => Promise<unknown>) => {
+    const { open } = indexedDB;
+    let acting: Promise<unknown> | undefined;
 
-  expect(store.pendingReplace).toBeNull();
+    vi.spyOn(indexedDB, 'open').mockImplementationOnce((...asked) => {
+      acting = act();
+
+      return open.apply(indexedDB, asked);
+    });
+    expect(await store.open(new Blob(['bob']))).toBe(false);
+    await acting;
+    expect(store.status).toStrictEqual({ state: 'idle' });
+  };
+
+  await overtaken(() => store.open(new Blob(['a newer one'])));
+  expect(store.rows).toStrictEqual(ALICE);
+
+  await overtaken(() => store.clear());
   expect(store.rows).toBeNull();
-});
-
-test('letting the demo go while a prompt is pending drops the prompt', async () => {
-  parsed({ alice: 'Alice', bob: 'Bob' });
-  rowsByAccount();
-
-  const store = new InventoryStore(phones);
-  await store.read(phone(async () => bytes('alice')).phone);
-
-  // Hold the demo, then open Bob while the demo is held so the prompt opens.
-  await phones.hold(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
-  await landed(store);
-
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
-
-  // Letting the demo go must clear the prompt, since the state it belonged to has moved on. Letting it go restores the
-  // kept copy once, so a second restore is the stranded Bob read failing to discard itself: the rows alone could not
-  // tell the two apart, both landing Alice's.
-  const restoring = vi.spyOn(store, 'restore');
-  phones.release();
-  await vi.waitFor(() => expect(store.pendingReplace).toBeNull());
-
-  await opening;
-  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
-  expect(restoring).toHaveBeenCalledTimes(1);
-  expect(store.trainer).toEqual({ name: 'Alice' });
-  expect(store.status).toStrictEqual({ state: 'idle' });
 });
 
 /** A store holding the demo phone over Alice's kept export, opening a file whose text is what `land` gives it. */
 async function openingOverDemo() {
   parsed({ 'alice': 'Alice', 'a newer one': 'Alice', 'bob': 'Bob' });
-  rowsByAccount();
 
   const store = new InventoryStore(phones);
   await store.open(new Blob(['alice']));
@@ -2375,8 +2262,8 @@ test('a file being read as the demo is let go lands and is kept, the demo’s ro
   await kept([{ dex: 2 }]);
 });
 
-test('a file being compared with the kept copy as the demo is let go goes on to ask about its trainer', async () => {
-  const { store, land } = await openingOverDemo();
+test('a file being compared with the kept copy as the demo is let go goes on to be refused', async () => {
+  const { store, land, opening } = await openingOverDemo();
 
   // The first the store asks of IndexedDB once the file is parsed is whose export is kept.
   const { open } = indexedDB;
@@ -2387,10 +2274,11 @@ test('a file being compared with the kept copy as the demo is let go goes on to 
     return open.apply(indexedDB, asked);
   });
   land('bob');
-  await prompted(store);
+  await opening;
 
   expect(phones.phone).toBeNull();
-  expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
+  expect(store.status).toStrictEqual(REFUSED);
+  await vi.waitFor(() => expect(store.rows).toStrictEqual(ALICE));
 });
 
 test('a file that fails once the demo has been let go falls back to the kept copy', async () => {
@@ -2400,20 +2288,19 @@ test('a file that fails once the demo has been let go falls back to the kept cop
   land(Promise.reject(new Error('permission denied')));
   await opening;
 
-  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
+  await vi.waitFor(() => expect(store.rows).toStrictEqual(ALICE));
   expect(store.status).toStrictEqual({ state: 'failed', reason: 'Could not open that file: permission denied.' });
 });
 
 test('the reader’s own rows stay as the demo is let go, until the file being read lands', async () => {
-  const { first, second } = await askedOverDemo();
+  const { first, second } = await refusedOverDemo();
 
-  first.answerReplace(false);
-  await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 1 }]));
+  await vi.waitFor(() => expect(first.rows).toStrictEqual(ALICE));
 
   mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
   void first.open(new Blob(['alice']));
   phones.release();
-  expect(first.rows).toStrictEqual([{ dex: 1 }]);
+  expect(first.rows).toStrictEqual(ALICE);
 
   await vi.waitFor(() => expect(first.rows).toStrictEqual([{ dex: 2 }]));
   await vi.waitFor(() => expect(second.rows).toStrictEqual([{ dex: 2 }]));
@@ -2422,7 +2309,6 @@ test('the reader’s own rows stay as the demo is let go, until the file being r
 /** A store over Alice's kept export, with the demo phone taken up while a file is read whose text `land` gives. */
 async function demoOverOpening() {
   parsed({ 'alice': 'Alice', 'a newer one': 'Alice', 'bob': 'Bob' });
-  rowsByAccount();
 
   const store = new InventoryStore(phones);
   await store.open(new Blob(['alice']));
@@ -2492,31 +2378,25 @@ test('a file that fails as the demo waits for it says why beside the demo’s ro
   await demoShown(store, { state: 'failed', reason: 'Could not open that file: permission denied.' });
 
   phones.release();
-  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
+  await vi.waitFor(() => expect(store.rows).toStrictEqual(ALICE));
   expect(store.status).toStrictEqual({ state: 'idle' });
 });
 
-test.each([
-  ['replaced', true, [{ dex: 25 }]],
-  ['kept', false, [{ dex: 1 }]],
-])('a file of another trainer’s asks as the demo waits for it, the old copy %s', async (_, approved, rows) => {
+test('a file of another trainer’s is refused beside the rows of the demo phone that waited for it', async () => {
   const { store, land } = await demoOverOpening();
 
   land('bob');
-  await prompted(store);
-  store.answerReplace(approved);
-  await demoShown(store);
+  await demoShown(store, REFUSED);
 
   phones.release();
-  await vi.waitFor(() => expect(store.rows).toStrictEqual(rows));
-  expect(store.pendingReplace).toBeNull();
+  await vi.waitFor(() => expect(store.rows).toStrictEqual(ALICE));
 });
 
 test('the demo let go before the file it waits for lands is not read', async () => {
   const { store, land, opening, asked } = await demoOverOpening();
 
   phones.release();
-  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+  expect(store.rows).toStrictEqual(ALICE);
   expect(store.status).toStrictEqual({ state: 'reading' });
 
   mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
@@ -2568,22 +2448,6 @@ test('another file opened while the demo waits for the first stays over the demo
 
   phones.release();
   expect(store.rows).toStrictEqual([{ dex: 2 }]);
-});
-
-test('clear forgets an open prompt and resolves it as declined', async () => {
-  parsed({ alice: 'Alice', bob: 'Bob' });
-
-  const store = new InventoryStore(phones);
-  await store.read(phone(async () => bytes('alice')).phone);
-
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
-
-  await store.clear();
-  await opening;
-
-  expect(store.pendingReplace).toBeNull();
-  expect(store.rows).toBeNull();
 });
 
 test('a visit with nothing kept leaves no database behind', async () => {
@@ -2702,33 +2566,28 @@ test('a picker that fails says why', async () => {
 });
 
 test('a folder picked in one tab is followed in the others, which do not read its export again', async () => {
-  parsed({ alice: 'Alice', bob: 'Bob', newer: 'Bob' });
+  parsed({ alice: 'Alice', newest: 'Alice', newer: 'Alice' });
   await new InventoryStore(phones).open(new Blob(['alice']));
 
   const { first, second } = tabs();
   const { folder, write } = picked();
   picker(folder);
-  write('bob', 2);
+  write('newer', 2);
   await first.checkFile();
   expect(first.folder).toBeNull();
 
-  const picking = second.pick();
-  await prompted(second);
-  expect(first.folder).toBeNull();
-  second.answerReplace(true);
-  await picking;
+  await second.pick();
 
   await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'PGSharp', asks: false }));
-  await vi.waitFor(() => expect(first.trainer).toStrictEqual({ name: 'Bob' }));
-  expect(first.pendingReplace).toBeNull();
+  await vi.waitFor(() => expect(first.readAt).toBe(second.readAt));
 
   // Read in the second tab, and in the first off the copy that one kept.
-  expect(mocks.parseSnapshot.mock.calls.filter(([text]) => text === 'bob')).toHaveLength(2);
+  expect(mocks.parseSnapshot.mock.calls.filter(([text]) => text === 'newer')).toHaveLength(2);
 
   // Coming back to the first tab, as PGSharp has exported since.
-  write('newer', 3);
+  write('newest', 3);
   await first.checkFile();
-  expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('newer');
+  expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('newest');
 
   // Another folder in place of it, with no export in it yet.
   const other = picked();
@@ -2746,8 +2605,12 @@ test('a folder picked in another tab during a press here is followed once the pr
   const { first, second, told } = tabs();
   picker(changed('bob'));
 
+  let read: (data: object) => void = () => {};
+  mocks.gameData.mockReturnValueOnce(new Promise((resolve) => (read = resolve)));
+
+  const reads = mocks.gameData.mock.calls.length;
   const pressing = first.pick();
-  await prompted(first);
+  await vi.waitFor(() => expect(mocks.gameData.mock.calls.length).toBeGreaterThan(reads));
 
   const { folder } = picked();
   Object.assign(folder, { name: 'Other' });
@@ -2757,13 +2620,15 @@ test('a folder picked in another tab during a press here is followed once the pr
   expect(second.folder).toStrictEqual({ name: 'Other', asks: false });
   await vi.waitFor(() => expect(told).toContainEqual({ type: 'folder' }));
 
-  first.answerReplace(false);
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  read({});
   await pressing;
+  expect(first.status).toStrictEqual(REFUSED);
   await vi.waitFor(() => expect(first.folder).toStrictEqual({ name: 'Other', asks: false }));
   expect(keptPick).toStrictEqual({ folder, modified: 1 });
 });
 
-test('Keep over the export in a folder picked goes back to the folder kept before, and to none with none', async () => {
+test('a folder picked whose export is refused goes back to the folder kept before, and to none with none', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
   await new InventoryStore(phones).open(new Blob(['alice']));
 
@@ -2774,30 +2639,26 @@ test('Keep over the export in a folder picked goes back to the folder kept befor
 
   const store = new InventoryStore(phones);
 
-  const turnDown = async ({ folder }: ReturnType<typeof picked>) => {
+  const refused = async ({ folder }: ReturnType<typeof picked>) => {
     picker(folder);
-
-    const picking = store.pick();
-
-    await prompted(store);
-    store.answerReplace(false);
-    await picking;
+    await store.pick();
+    expect(store.status).toStrictEqual(REFUSED);
   };
 
-  await turnDown(theirs);
+  await refused(theirs);
   expect(store.folder).toBeNull();
   expect(keptPick).toBeNull();
 
   mine.write('alice', 1);
   picker(mine.folder);
   await store.pick();
-  await turnDown(theirs);
+  await refused(theirs);
   expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
   expect(keptPick).toStrictEqual({ folder: mine.folder, modified: 1 });
 
-  // The one kept, picked again once another account has exported to it, is not asked about on each return.
+  // The one kept, picked again once another account has exported to it, is not read again on each return.
   mine.write('bob', 2);
-  await turnDown(mine);
+  await refused(mine);
   expect(keptPick).toStrictEqual({ folder: mine.folder, modified: 2 });
 
   mine.write('alice', 3);
@@ -2968,20 +2829,14 @@ test('an export that does not parse is not read again after one the browser refu
   expect(keptPick).toStrictEqual({ folder, modified: 2 });
 });
 
-test("a changed export of another trainer's asks on each visit until it is turned down", async () => {
+test("a changed export of another trainer's in the kept folder is refused once, not on each visit", async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
   await new InventoryStore(phones).open(new Blob(['alice']));
   changed('bob');
 
-  const left = new InventoryStore(phones);
-  void left.checkFile();
-  await prompted(left);
-
   const store = new InventoryStore(phones);
-  const checking = store.checkFile();
-  await prompted(store);
-  store.answerReplace(false);
-  await checking;
+  await store.checkFile();
+  expect(store.status).toStrictEqual(REFUSED);
   mocks.parseSnapshot.mockClear();
 
   await nextVisit();
@@ -3258,30 +3113,6 @@ test('a check leaves a phone read under way to finish, and the next check reads 
 
   expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('the export');
   expect(keptPick).toStrictEqual({ folder, modified: 2 });
-});
-
-test('a check leaves an open prompt over a different trainer for the reader to answer', async () => {
-  parsed({ alice: 'Alice', bob: 'Bob' });
-
-  const { file, folder } = picked();
-  picker(folder);
-  keptPick = { folder, modified: 1 };
-  file.modified = 2;
-
-  const store = new InventoryStore(phones);
-  await store.read(phone(async () => bytes('alice')).phone);
-
-  const opening = store.open(new Blob(['bob']));
-  await prompted(store);
-
-  await store.checkFile();
-
-  expect(store.pendingReplace).toStrictEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
-
-  store.answerReplace(true);
-  await opening;
-
-  expect(store.trainer).toEqual({ name: 'Bob' });
 });
 
 test("a computer's browser keeps no folder, even one that could: no game there updates it", async () => {

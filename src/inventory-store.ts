@@ -7,6 +7,9 @@
  * export the browser would not keep stands in for the kept copy until the page is closed, in a site backup too. Never
  * published — the export is the account itself, so it stays in the browser but for a site backup the reader makes.
  *
+ * All of it is of one trainer. An export of another's is refused while anything of the first is here, the Pokédex marks
+ * included, as the two would be one collection that is nobody's. Forget is how the reader starts over.
+ *
  * What reads an export is fetched only as one is read, so an update since the page loaded can have taken it away, and
  * the page then loads itself again, as `chunks.ts` says. An export opened from a file or a folder is carried over that
  * and read after it, while one on a phone is still there to read again.
@@ -26,11 +29,12 @@ import type { Result } from './inventory-read.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { INVENTORY } from './storage-names.js';
 import { Store, useStore } from './store.js';
+import { marksTrainer } from './pokedex/marks-trainer.js';
 import { PGSTATS } from './inventory/pgstats.mts';
 import type { GameFavourite, Row, Trainer } from './inventory/snapshot.mts';
 
-/** Whether a read is under way, or why the last one failed. */
-export type Status = { state: 'idle' } | { state: 'reading' } | { state: 'failed'; reason: string };
+/** Whether a read is under way, or why the last one failed, `refused` where the export was another trainer's. */
+export type Status = { state: 'idle' } | { state: 'reading' } | { state: 'failed'; reason: string; refused?: true };
 
 /** Where the export is kept: in the database `INVENTORY`, its one store holding the latest read under one key. */
 const STORE = 'export';
@@ -40,9 +44,9 @@ const LATEST = 'latest';
 const CARRIED = 'carried';
 
 /**
- * What is kept: the export as it was read, when, and the trainer the parse found. `trainer` is optional for a record
- * saved before the panel started prompting over a change of trainer, which the next read overwrites with one that
- * carries it; where the trainer is wanted before then, the text is parsed to find it.
+ * What is kept: the export as it was read, when, and the trainer the parse found. `trainer` is missing from a record of
+ * before it was kept, which the next read overwrites with one that carries it; where the trainer is wanted before then,
+ * the text is parsed to find it.
  */
 interface Kept {
   text: string;
@@ -109,12 +113,6 @@ export interface OnPhone {
   gameFavourites: readonly GameFavourite[] | null;
 }
 
-/** What a prompt is open about: the trainer the kept copy belongs to, and the one about to replace it. */
-export interface PendingReplace {
-  previous: Trainer;
-  next: Trainer;
-}
-
 /**
  * What a tab tells the site's other tabs: another copy kept in place of the last, a Forget or a folder picked. `file`
  * says that the copy came from a file, PGSharp's export or a site backup with one in it, rather than off a phone.
@@ -126,6 +124,12 @@ export interface KeptChannel {
   postMessage(notice: KeptNotice): void;
   addEventListener(type: 'message', listener: (event: MessageEvent<KeptNotice>) => void): void;
 }
+
+/** An export read to its rows. */
+type Landed = Extract<Result, { rows: unknown }>;
+
+/** Marks a trainer's rows on the Pokédex, answering whether it did. */
+type Own = (rows: readonly Row[], trainer: Trainer | null) => Promise<boolean>;
 
 /** A class rather than module state so a test can start from nothing; the document has the one instance below. */
 export class InventoryStore extends Store {
@@ -151,9 +155,9 @@ export class InventoryStore extends Store {
   exportedOn: Date | null = null;
 
   /**
-   * What the last export read off a phone says of the game there. Known before the reader is asked whether to replace
-   * another trainer's Pokémon and kept whichever they answer, so it can be of another trainer than the rows. Null with
-   * none read, and once the rows are a file's, a site backup's or another tab's.
+   * What the last export read off a phone says of the game there. Kept where the export is refused too, so it can be of
+   * another trainer than the rows. Null with none read, and once the rows are a file's, a site backup's or another
+   * tab's.
    */
   onPhone: OnPhone | null = null;
 
@@ -175,12 +179,6 @@ export class InventoryStore extends Store {
 
   /** Whether this document opened an export carried over a reload, for the panel it was opened in to come back too. */
   resumed = false;
-
-  /**
-   * Set while a read lands for a trainer other than the one the kept copy belongs to: the panel shows a prompt, and
-   * `answerReplace` lets the reader say whether to replace the kept copy or keep it. Null outside a prompt.
-   */
-  pendingReplace: PendingReplace | null = null;
 
   /** The folder whose export is read again each visit, or null with none, as where the browser cannot keep one. */
   folder: KeptFolder | null = null;
@@ -209,7 +207,7 @@ export class InventoryStore extends Store {
 
   /**
    * Whether the rows are the demo phone's made-up ones. `#serial` alone does not say so: the reader's own come back
-   * with the demo phone still held, as they turn down another trainer's export or restore a site backup.
+   * with the demo phone still held, as another trainer's export is refused or a site backup restored.
    */
   #madeUp = false;
 
@@ -241,11 +239,6 @@ export class InventoryStore extends Store {
   #unsaved: Kept | null = null;
 
   /**
-   * The open prompt's resolver, called by `answerReplace` with the reader's choice, or by cancellation with `false`.
-   */
-  #pendingResolve: ((approved: boolean) => void) | null = null;
-
-  /**
    * The failure a restore last put in `status`, so a later one that parses clears it, and only it: a check of the
    * kept folder or a read may have put its own reason there since, which is theirs to clear.
    */
@@ -257,14 +250,14 @@ export class InventoryStore extends Store {
   /** The rows whose Pokémon are marked on the Pokédex, as `#own` answered of them. */
   readonly #marked = new WeakSet<readonly Row[]>();
 
-  readonly #own: (rows: readonly Row[]) => Promise<boolean>;
+  readonly #own: Own;
 
   /**
    * Reads each phone `phones` comes to hold, unless it is the one `#serial` names or one left unread. `own` is told the
    * rows of each read that lands, and of the kept copy as it is restored, but never the demo phone's, which are
-   * nobody's. It answers whether it marked them on the Pokédex.
+   * nobody's.
    */
-  constructor(phones: PhoneStore, own: (rows: readonly Row[]) => Promise<boolean> = () => Promise.resolve(false)) {
+  constructor(phones: PhoneStore, own: Own = () => Promise.resolve(false)) {
     super();
     this.#phones = phones;
     this.#own = own;
@@ -319,9 +312,9 @@ export class InventoryStore extends Store {
     return new Map(this.#unsaved === null ? [] : [[INVENTORY, { [STORE]: { [LATEST]: this.#unsaved } }]]);
   }
 
-  /** Has `rows` marked on the Pokédex, and tells the store's readers once they are. */
-  async #mark(rows: readonly Row[]): Promise<void> {
-    if (await this.#own(rows)) {
+  /** Has the rows marked on the Pokédex as their trainer's, and tells the store's readers once they are. */
+  async #mark({ rows, trainer }: Landed): Promise<void> {
+    if (await this.#own(rows, trainer)) {
       this.#marked.add(rows);
       this.emit();
     }
@@ -390,9 +383,8 @@ export class InventoryStore extends Store {
    * Tells the site's other browser tabs over `channel` each time the kept copy changes here, and follows them as they
    * tell this one: a read off the phone in the tab with the phone turn shows in every tab, a file opened in another
    * tab, or a site backup with an export in it, leaves the phone here unread, and a Forget forgets in every tab. A tab
-   * showing the demo phone's made-up rows keeps them, and one partway through a read or a prompt of its own lets that
-   * finish, its outcome being the newer. Where that brings nothing, as a read that fails or a prompt turned down, the
-   * tab then shows what the other one kept.
+   * showing the demo phone's made-up rows keeps them, and one partway through a read of its own lets that finish, its
+   * outcome being the newer. Where that fails, the tab then shows what the other one kept.
    */
   share(channel: KeptChannel): void {
     this.#channel = channel;
@@ -417,7 +409,7 @@ export class InventoryStore extends Store {
       // A tab that restored a site backup says so whether or not there was an export in it.
       if (this.#madeUp) {
         void this.#lookForOwn();
-      } else if (!this.#busy()) {
+      } else if (this.status.state !== 'reading') {
         // As `#land` does for a file opened here, or the tab the phone goes to next would read it over the file.
         if (notice.file) {
           this.#phones.leaveUnread();
@@ -432,7 +424,7 @@ export class InventoryStore extends Store {
     this.#unsaved = null;
     this.#dropFolder();
 
-    // One under way, as after a Keep over the demo phone's rows, would bring back what has just gone.
+    // One under way, as after a refusal over the demo phone's rows, would bring back what has just gone.
     this.#restoring = null;
 
     if (this.#madeUp) {
@@ -462,11 +454,6 @@ export class InventoryStore extends Store {
     }
   }
 
-  /** Whether a read is under way or the prompt over a different trainer is open, either to be left to finish. */
-  #busy(): boolean {
-    return this.status.state === 'reading' || this.pendingReplace !== null;
-  }
-
   /**
    * A site backup was restored in this tab, which replaced the kept copy where `replaced`: reads it again here, and
    * tells the other tabs to. They answer with `restore`, which tells nobody, so no two tabs go on telling each other.
@@ -479,8 +466,7 @@ export class InventoryStore extends Store {
 
     // As `#land` does for a file, or the tab the phone goes to next would read it over the backup's Pokémon.
     if (replaced) {
-      // An export the reader is still being asked about was read off the phone all the same.
-      this.onPhone = this.pendingReplace && this.onPhone;
+      this.onPhone = null;
       this.#phones.leaveUnread();
     }
 
@@ -508,7 +494,7 @@ export class InventoryStore extends Store {
    * comes back. One that fails again leaves the reason a read or a check of the kept folder gave.
    */
   async retry(): Promise<void> {
-    if (this.unread === 'failed' && !this.#busy()) {
+    if (this.unread === 'failed' && this.status.state !== 'reading') {
       await this.#restore(this.status === this.#restoreFailure);
     }
   }
@@ -570,7 +556,7 @@ export class InventoryStore extends Store {
       this.#madeUp = false;
       this.#behind = false;
 
-      void this.#mark(landed.rows);
+      void this.#mark(landed);
 
       if (this.status === this.#restoreFailure) {
         this.status = { state: 'idle' };
@@ -585,7 +571,7 @@ export class InventoryStore extends Store {
   }
 
   /** Reads a copy of PGSharp's export the reader opened, superseding any read under way. Answers as `#land` does. */
-  open(file: Blob): Promise<boolean | 'declined'> {
+  open(file: Blob): Promise<boolean | 'refused'> {
     const opened = this.#land(
       'file',
       reader(
@@ -638,8 +624,8 @@ export class InventoryStore extends Store {
 
   /**
    * Opens the browser's own folder picker, from a press, and reads the export in the folder picked, keeping the folder
-   * to read it again, unless the reader turns down the trainer it is of. A browser that cannot keep a folder has the
-   * plain file input and `open` in its place.
+   * to read it again, unless the export is refused. A browser that cannot keep a folder has the plain file input and
+   * `open` in its place.
    */
   async pick(): Promise<void> {
     await this.#press(async (token) => {
@@ -671,7 +657,7 @@ export class InventoryStore extends Store {
 
         // Back to the folder kept before, or to none, unless that is the one picked again, or another tab has picked or
         // forgotten one meanwhile. `#press` then looks for what is kept.
-        if (read === 'declined' && this.#picked?.folder === folder && !(await before?.folder.isSameEntry(folder))) {
+        if (read === 'refused' && this.#picked?.folder === folder && !(await before?.folder.isSameEntry(folder))) {
           await keepFolder(before);
           this.#picked = undefined;
 
@@ -681,8 +667,7 @@ export class InventoryStore extends Store {
           }
         }
 
-        // Told only now, with when the export last changed kept too, so the other tabs do not read it as well, each
-        // asking about a different trainer.
+        // Told only now, with when the export last changed kept too, so the other tabs do not read it as well.
         this.#channel?.postMessage({ type: 'folder' });
       }
     });
@@ -739,7 +724,7 @@ export class InventoryStore extends Store {
       this.#presses--;
     }
 
-    // Still to be looked for, as after a pick turned down and where another tab picked one meanwhile, the check for it
+    // Still to be looked for, as after a pick refused and where another tab picked one meanwhile, the check for it
     // being held off.
     if (this.#picked === undefined) {
       await this.checkFile();
@@ -751,7 +736,7 @@ export class InventoryStore extends Store {
    * first where it would; a check reads it only where it has changed since it was last read, and asks nothing. Answers
    * as `#land` does, and false where nothing was read.
    */
-  async #readFile(picked: Picked, token: number, pressed: boolean): Promise<boolean | 'declined'> {
+  async #readFile(picked: Picked, token: number, pressed: boolean): Promise<boolean | 'refused'> {
     const { folder } = picked;
     let granted = false;
     let file: File | null = null;
@@ -793,9 +778,9 @@ export class InventoryStore extends Store {
       changed = true;
     }
 
-    // A check leaves a read under way, and the prompt over a different trainer, to finish rather than overtake them.
-    // The export is not marked read, so the next check reads it.
-    if (file === null || (!pressed && (this.#busy() || file.lastModified === picked.modified))) {
+    // A check leaves a read under way to finish rather than overtake it. The export is not marked read, so the next
+    // check reads it.
+    if (file === null || (!pressed && (this.status.state === 'reading' || file.lastModified === picked.modified))) {
       if (changed) {
         this.emit();
       }
@@ -821,44 +806,15 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * What the reader answered the prompt open over the kept copy: true to replace it with the new read, false to keep
-   * the old one. Only meaningful while `pendingReplace` is set; a stray call is ignored.
-   *
-   * The prompt stays open after true until `#land` has looked again at whose copy is kept, since it may have to ask
-   * about somebody else's.
-   */
-  answerReplace(approved: boolean): void {
-    const resolve = this.#pendingResolve;
-
-    if (resolve === null) {
-      return;
-    }
-
-    this.#pendingResolve = null;
-
-    if (!approved) {
-      this.pendingReplace = null;
-      this.emit();
-    }
-
-    resolve(approved);
-  }
-
-  /**
    * Holds the status at reading until `result` lands, unless a later read or a clear overtakes it first. A phone read
    * that fails once the phone is no longer held was cut off — lent to a battle or unplugged — rather than refused, so
    * it says nothing and leaves the phone to be read again when it is next held.
    *
-   * Answers whether the export is done with, as it is once its rows land, where it does not parse and, by `declined`,
-   * where the reader turned its trainer down. Any other is worth reading again.
+   * Answers whether the export is done with, as it is once its rows land, where it does not parse and, by `refused`,
+   * where it is another trainer's. Any other is worth reading again.
    */
-  async #land(source: Phone | 'file', result: Promise<Result>): Promise<boolean | 'declined'> {
+  async #land(source: Phone | 'file', result: Promise<Result>): Promise<boolean | 'refused'> {
     const token = ++this.#token;
-
-    // A new read supersedes any open prompt from an older one, whose `#land` the token bump already fences off; the
-    // drop resolves its pending promise as declined, so it discards itself on its next token check rather than ever
-    // going down the accept path.
-    this.#dropPending();
 
     this.written = Promise.resolve(true);
     this.#reading = source;
@@ -873,50 +829,40 @@ export class InventoryStore extends Store {
 
     this.#reading = null;
 
+    // The demo phone's export is not kept across visits: it is a made-up account for showing what the tab does, and a
+    // next visit with no demo connected would read as the reader's own Pokémon.
+    const willKeep = source === 'file' || source.serial !== DEMO_SERIAL;
+
+    if ('rows' in landed && source !== 'file') {
+      const { trainer, exportedOn, gameFavourites } = landed;
+
+      this.onPhone = { serial: source.serial, trainer, exportedOn, gameFavourites };
+    }
+
+    const refusal = 'rows' in landed && willKeep ? await this.#refusal(landed) : null;
+
+    if (this.#token !== token) {
+      return false;
+    }
+
+    if (refusal !== null) {
+      this.status = { state: 'failed', reason: refusal, refused: true };
+
+      // The reader's own take the place of the demo phone's rows, over which the panel offers no Forget.
+      if (this.#madeUp) {
+        this.#blank();
+      }
+
+      if (this.rows === null || this.#behind) {
+        void this.#restore(false);
+      }
+
+      this.emit();
+
+      return 'refused';
+    }
+
     if ('rows' in landed) {
-      if (source !== 'file') {
-        const { trainer, exportedOn, gameFavourites } = landed;
-
-        this.onPhone = { serial: source.serial, trainer, exportedOn, gameFavourites };
-      }
-
-      // The demo phone's export is not kept across visits: it is a made-up account for showing what the tab does, and a
-      // next visit with no demo connected would read as the reader's own Pokémon.
-      const willKeep = source === 'file' || source.serial !== DEMO_SERIAL;
-
-      // A wrong phone or file would replace the whole kept account silently otherwise, so ask when the names differ.
-      // The kept trainer comes from IndexedDB rather than an in-memory mirror — a read that fires before `restore()`
-      // has set a mirror still sees it there. A null on either side cannot be compared (an older export without an
-      // `account` block, or the demo's made-up rows), so it is passed through.
-      if (willKeep && landed.trainer !== null) {
-        const next = landed.trainer;
-        let previous = await this.#keptTrainer();
-        let asked: string | null = null;
-
-        // Looked at again after a yes, since another tab may have kept somebody else's while the prompt was open.
-        while (this.#token === token && previous !== null && previous.name !== next.name && previous.name !== asked) {
-          asked = previous.name;
-
-          if (await this.#ask(previous, next)) {
-            previous = await this.#keptTrainer();
-          } else if (this.#token === token) {
-            this.status = { state: 'idle' };
-            this.emit();
-
-            // Fall back to what the kept copy holds rather than leaving whatever is in memory on screen: a declined
-            // read over the demo's rows would otherwise leave them showing with no demo phone held.
-            void this.restore();
-            return 'declined';
-          }
-        }
-
-        if (this.#token !== token) {
-          return false;
-        }
-
-        this.pendingReplace = null;
-      }
-
       const kept: Kept = { text: landed.text, at: Date.now(), trainer: landed.trainer };
 
       this.rows = landed.rows;
@@ -943,7 +889,7 @@ export class InventoryStore extends Store {
       }
 
       if (willKeep) {
-        void this.#mark(landed.rows);
+        void this.#mark(landed);
         this.#unsaved = kept;
         this.written = this.#keep((store) => store.put(kept, LATEST), {
           type: 'kept',
@@ -985,26 +931,30 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Opens the prompt over the kept copy. A new prompt arriving while an old one is open drops the old one as declined,
-   * so its `#land` discards itself on the next token check.
+   * Why the export that `landed` is refused, or null where it is the same trainer's as what is here, or there is
+   * nothing here. The kept copy says whose that is, or the Pokédex marks where Forget left them. Both are asked of
+   * storage rather than of this store, since a read can land before `restore()` has, and another tab can have changed
+   * either. An export that names nobody, as one from before the `account` block, cannot be told apart and is let in.
+   *
+   * A trainer can change their name in the game, so an export with the kept copy's Pokémon in it is let in under any.
    */
-  #ask(previous: Trainer, next: Trainer): Promise<boolean> {
-    this.#dropPending();
+  async #refusal({ rows, trainer }: Landed): Promise<string | null> {
+    if (trainer === null) {
+      return null;
+    }
 
-    return new Promise((resolve) => {
-      this.pendingReplace = { previous, next };
-      this.#pendingResolve = resolve;
-      this.emit();
-    });
-  }
+    const kept = await this.#readKept();
+    const keptTrainer = kept === null ? null : await trainerOfKept(kept);
+    const other = [keptTrainer?.name, marksTrainer()].find((name) => typeof name === 'string' && name !== trainer.name);
 
-  /** Clears an open prompt as declined, so its `#land` leaves what is kept alone. The emit is the caller's. */
-  #dropPending(): void {
-    const resolve = this.#pendingResolve;
+    if (typeof other !== 'string' || (kept !== null && (await sameAccount(kept, rows)))) {
+      return null;
+    }
 
-    this.pendingReplace = null;
-    this.#pendingResolve = null;
-    resolve?.(false);
+    return (
+      `This site has ${other}’s data, so it did not read ${trainer.name}’s. To start over with ${trainer.name}, ` +
+      `press Forget and take ${other}’s Pokédex marks off too.`
+    );
   }
 
   /**
@@ -1029,13 +979,6 @@ export class InventoryStore extends Store {
     }
   }
 
-  /** Whose the kept copy is, or null with none kept or where it names nobody. */
-  async #keptTrainer(): Promise<Trainer | null> {
-    const kept = await this.#readKept();
-
-    return kept === null ? null : trainerOfKept(kept);
-  }
-
   /**
    * Forgets what was read, back to before any read, the kept copy and the kept folder included, and drops a read still
    * under way. Answers once both are gone.
@@ -1057,14 +1000,13 @@ export class InventoryStore extends Store {
    * before the demo. The write side is left alone, so within this store only `clear` takes a kept copy out of
    * IndexedDB.
    *
-   * A file still being read goes on without the demo phone, to land or to ask whether to replace the kept copy. One
-   * that has already asked is dropped.
+   * A file still being read goes on without the demo phone, to land or to be refused.
    */
   #dropDemo(): void {
     if (this.#readingFile()) {
       this.#serial = null;
 
-      // The rows on show can be the reader's own, back as they turned down another trainer's export.
+      // The rows on show can be the reader's own, back as another trainer's export was refused.
       if (this.#madeUp) {
         this.#blank();
       }
@@ -1080,14 +1022,11 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Whether a file is being read and has not asked whether to replace the kept copy, as told while the demo phone is
-   * held: `#reading` is null once a file is parsed, while it is compared with that copy, which the demo phone's read is
-   * not.
+   * Whether a file is being read, as told while the demo phone is held: `#reading` is null once a file is parsed, while
+   * it is compared with the kept copy, which the demo phone's read is not.
    */
   #readingFile(): boolean {
-    const file = this.#reading === 'file' || this.#reading === null;
-
-    return this.status.state === 'reading' && file && this.pendingReplace === null;
+    return this.status.state === 'reading' && (this.#reading === 'file' || this.#reading === null);
   }
 
   /** Lets go of the kept folder here, overtaking a pick or a check of it under way; the emit is the caller's. */
@@ -1115,9 +1054,9 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Back to before any read, the kept copy aside: drops a read under way and an open prompt, then emits. A phone still
-   * held or lent is left unread, since the end of its next battle, or its move to another tab, would otherwise bring
-   * back what was forgotten.
+   * Back to before any read, the kept copy aside: drops a read under way, then emits. A phone still held or lent is
+   * left unread, since the end of its next battle, or its move to another tab, would otherwise bring back what was
+   * forgotten.
    */
   #forget(): void {
     this.#token++;
@@ -1127,7 +1066,6 @@ export class InventoryStore extends Store {
     this.#blank();
     this.unread = null;
     this.status = { state: 'idle' };
-    this.#dropPending();
     this.#phones.leaveUnread();
     this.emit();
   }
@@ -1156,7 +1094,7 @@ export class InventoryStore extends Store {
 /**
  * The trainer the kept record belongs to: the field it carries, or, for a record saved before that field or whose name
  * is not text, as in a site backup edited by hand, what the export's text parses to. A parse that fails answers null
- * rather than throws, since the prompt has nothing to compare then.
+ * rather than throws, since there is nothing to compare then.
  */
 async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
   if (kept.trainer === null || typeof kept.trainer?.name === 'string') {
@@ -1169,10 +1107,27 @@ async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
 }
 
 /**
+ * Whether `rows` are of the account `kept` is: most of the Pokémon in one are in the other, by the ID the game gives
+ * each. Not just any of them, in case one traded between two accounts keeps its ID.
+ */
+async function sameAccount(kept: Kept, rows: readonly Row[]): Promise<boolean> {
+  const landed = await reader((module) => module.textRows(kept.text));
+
+  if (!('rows' in landed)) {
+    return false;
+  }
+
+  const ids = new Set(landed.rows.map(({ id }) => id));
+  const shared = rows.filter(({ id }) => ids.has(id)).length;
+
+  return shared > Math.min(rows.length, landed.rows.length) / 2;
+}
+
+/**
  * Marks what the reader holds on the Pokédex, in a chunk of its own since it brings the whole dex with it. Answers
  * whether it is marked.
  */
-async function markOwn(rows: readonly Row[]): Promise<boolean> {
+async function markOwn(rows: readonly Row[], trainer: Trainer | null): Promise<boolean> {
   try {
     // Never reloaded for, since nobody waits for the marks: the next visit makes them, from the kept export.
     const { markHeld } = await loadChunk(
@@ -1181,7 +1136,7 @@ async function markOwn(rows: readonly Row[]): Promise<boolean> {
     );
 
     // Not where they were forgotten as the chunk came in, in any tab, which may have taken their marks off.
-    return inventoryStore.rows === rows && markHeld(rows);
+    return inventoryStore.rows === rows && markHeld(rows, trainer);
   } catch (error) {
     console.error(`the Pokédex was not marked from the export: ${said(error)}`);
     return false;

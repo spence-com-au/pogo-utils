@@ -921,10 +921,7 @@ describe('what the game already has', () => {
     [' after a send as the other', [SPECIAL_KEY], [NUNDO]],
     [' after a send as the other, with none in their export', [SPECIAL_KEY], null],
   ])('the dialog goes by the export of the trainer now on the phone%s', (_, ticked, bobs) => {
-    test.each([
-      ['turned down', false],
-      ['let in', true],
-    ])('while the reader is asked about their Pokémon and once those are %s', async (_, answer) => {
+    test('though that one is refused', async () => {
       onTestFinished(async () => {
         await inventoryStore.clear();
         vi.unstubAllGlobals();
@@ -957,20 +954,13 @@ describe('what the game already has', () => {
 
       expect(dialog('shared').rows.Apex).toBe(HAS);
 
-      const reading = read('Bob', bobs);
-      const his = {
+      await read('Bob', bobs);
+      expect(inventoryStore.status).toMatchObject({ state: 'failed', refused: true });
+      expect(inventoryStore.trainer?.name).toBe('Alice');
+      expect(dialog('shared')).toMatchObject({
         help: expect.stringMatching(bobs === null ? / in the game\.$/ : / The game has 1 favourite search and keeps /),
         rows: { 'Apex': undefined, 'Special moves': SPECIAL, 'Nundo': bobs === null ? undefined : NAMED },
-      };
-
-      await vi.waitFor(() => expect(inventoryStore.pendingReplace).not.toBeNull());
-      expect(dialog('shared')).toMatchObject(his);
-
-      inventoryStore.answerReplace(answer);
-      await reading;
-      await vi.waitFor(() => expect(inventoryStore.restoring).toBe(false));
-      expect(inventoryStore.trainer?.name).toBe(answer ? 'Bob' : 'Alice');
-      expect(dialog('shared')).toMatchObject(his);
+      });
     });
   });
 

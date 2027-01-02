@@ -23,6 +23,7 @@ const NAMES: ReadonlyMap<string, string> = new Map([
   ['pokedex:export-marks:xxs', 'Pokédex marks'],
   ['pokedex:export-marks:perfect', 'Pokédex marks'],
   ['pokedex:export-marks:tiles', 'Pokédex marks'],
+  ['pokedex:export-marks:trainer', 'Pokédex marks'],
   ['search:favourites', 'filters'],
   ['pgsharp:filters', 'PGSharp filters'],
 ]);

@@ -47,7 +47,7 @@ test('what came back is named once each, in one order, and the rest is the setti
   storeChoice(KEYS.hiddenTypes, ['raid-hour']);
   saveFilter({ name: 'Mine', search: 'q=1' });
   storeOwnFilters([{ label: 'Mine', fragment: 'q=1' }]);
-  changeMarks({ ...NONE, shiny: ['1'], perfect: ['1'] });
+  changeMarks({ ...NONE, shiny: ['1'], perfect: ['1'] }, 'Ash');
   await replaceDatabase('inventory', { export: { latest: { text: '{}', at: 1 } } });
 
   expect((await elsewhere()).names).toEqual(['Pokémon', 'Pokédex marks', 'filters', 'PGSharp filters', 'settings']);
@@ -55,7 +55,7 @@ test('what came back is named once each, in one order, and the rest is the setti
 
 test('a list with nothing left in it is not named', async () => {
   storeOwnFilters([]);
-  changeMarks({ ...NONE, xxl: ['1'] });
+  changeMarks({ ...NONE, xxl: ['1'] }, null);
   expect((await elsewhere()).names).toEqual(['Pokédex marks']);
 
   newBrowser();

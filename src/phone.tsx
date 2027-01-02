@@ -24,7 +24,8 @@
  * first, being what the panel is for there. Where the browser on Android can keep a folder picked, as Chrome can, it
  * offers to choose the folder PGSharp writes the export to in place of the file, and the export there is read again as
  * the page loads and each time it comes back into view, if it has changed. A visit the browser makes wait for a press
- * says so under the bar as well, with a button that reads it: `ReadBar`.
+ * says so under the bar as well, with a button that reads it: `ReadBar`. An export of another trainer than the one
+ * whose data is here is refused, which the panel opens to say.
  */
 
 import { Fragment, type RefObject } from 'preact';
@@ -47,6 +48,7 @@ import { LOCALE } from './locale.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
 import { phoneTurn, useCanConnect, usePhoneTurn, whereabouts } from './phone-turn.js';
 import { currentPlatform } from './platform.js';
+import { MARKS_TRAINER, marksTrainer } from './pokedex/marks-trainer.js';
 import { behindPanel, closeOnBackdrop, useDismiss } from './popover.js';
 import { onBroughtBack, onSavedElsewhere } from './saved-elsewhere.js';
 import { useStore } from './store.js';
@@ -204,6 +206,7 @@ export function Yours({
   const inventory = useInventory();
   const { rows: owned, trainer, exportedOn, readAt, unkept, marked, status, restoring, folder } = inventory;
   const reading = status.state === 'reading';
+  const refused = status.state === 'failed' && status.refused;
   const phone = held ?? lent;
   const canConnect = useCanConnect();
 
@@ -226,7 +229,11 @@ export function Yours({
         {/* The Pokémon read before are still the ones in use where a read fails. */}
         <span aria-live="polite">{reading ? 'Reading your Pokémon…' : landed?.count}</span>
         {!reading && landed?.ages}
-        <span aria-live="polite" class={status.state === 'failed' ? 'menu-failed' : undefined}>
+        {/* An alert where an export was refused, which is announced though the panel opens with it already there. */}
+        <span
+          {...(refused ? { role: 'alert' } : { 'aria-live': 'polite' })}
+          class={status.state === 'failed' ? 'menu-failed' : undefined}
+        >
           {reading ? null : status.state === 'failed' ? (
             <>
               {landed !== null && <br />}
@@ -313,13 +320,22 @@ export function Yours({
   );
 }
 
+/** Whose export marks the Pokédex has, as `marksTrainer` says, with the calling component redrawn as it changes. */
+function useMarksTrainer(): string | null {
+  const [, redraw] = useState(0);
+
+  useEffect(() => onSavedElsewhere([MARKS_TRAINER], () => redraw((count) => count + 1)), []);
+
+  return marksTrainer();
+}
+
 /**
  * The question Forget asks before it deletes anything, in the words that fit what is kept: the Pokémon, the kept
- * folder or both. Keep has the focus as the dialog opens.
+ * folder, both, or only the export marks of Pokémon forgotten before. Keep has the focus as the dialog opens.
  *
- * With Pokémon to forget it offers to take their Pokédex marks off as well, for an export that was not the reader's
- * own: unticked, since what the reader has registered stays so, and a mark they made themselves for one of the same
- * goes too. `tell` says so in the panel where the browser would not save that.
+ * It offers to take the export marks off as well, which is how the reader starts over with another trainer: unticked,
+ * since what the reader has registered stays so, and a mark they made themselves for one of the same goes too. `tell`
+ * says so in the panel where the browser would not save that.
  */
 function ForgetDialog({
   dialogRef,
@@ -330,14 +346,12 @@ function ForgetDialog({
 }) {
   const inventory = useInventory();
   const { rows: owned, trainer, folder, restoring } = inventory;
+  const marked = useMarksTrainer();
   const [unmarking, setUnmarking] = useState(false);
 
   // An export still being read back goes too, though there may be nothing of it on show yet.
   const anyPokemon = hasPokemon(inventory) || restoring;
-
-  // Not while one is read back, which may not be the one on show: the marks have to be those of the export that Forget
-  // deletes.
-  const canUnmark = owned !== null && !restoring;
+  const marksAlone = !anyPokemon && folder === null && marked !== null;
 
   const one = owned?.length === 1;
   const these = one ? 'this Pokémon' : 'these Pokémon';
@@ -357,59 +371,64 @@ function ForgetDialog({
     // Closed first, which puts the focus back on the panel's Forget button for `keepFocus` to move on as that goes.
     dialogRef.current?.close();
 
-    if (!canUnmark || !unmarking) {
+    if (!marksAlone && !unmarking) {
       await inventoryStore.clear();
       return;
     }
 
     try {
-      // Fetched before anything is deleted, since the marks cannot be told from the reader's others without the rows.
-      const { unmarkHeld } = await panelChunk(() => import('./pokedex/held.js'));
+      // Fetched before anything is deleted, so that nothing is where it does not load.
+      const { unmarkExport } = await panelChunk(() => import('./pokedex/held.js'));
 
       // The marks go once the other tabs are told, since one still reading the export back would mark them again.
       await inventoryStore.clear();
 
-      if (!unmarkHeld(owned)) {
+      if (!unmarkExport()) {
         tell('This browser could not take the marks off the Pokédex.');
       }
     } catch (e) {
-      tell(failure(`Could not forget ${these}`, e));
+      tell(failure(`Could not forget ${anyPokemon ? these : 'the marks'}`, e));
     }
   }
 
   return (
     <dialog
       ref={dialogRef}
-      class="modal replace"
+      class="modal forget"
       aria-labelledby="forgetLabel"
       onClose={() => setUnmarking(false)}
       {...closeOnBackdrop}
     >
       <form method="dialog">
-        <h2 id="forgetLabel">Forget {anyPokemon ? pokemon : 'the folder PGSharp saves in'}?</h2>
+        <h2 id="forgetLabel">
+          Forget {anyPokemon ? pokemon : marksAlone ? `${marked}’s Pokédex marks` : 'the folder PGSharp saves in'}?
+        </h2>
         <p>
-          {!anyPokemon
-            ? `This site stops reading ${PGSTATS} from it, in every tab. You can choose the folder again.`
-            : (folder === null
-                ? `${theyGo} from this browser, in every tab. You can open the export again to bring ${these} back.`
-                : `${theyGo} from this browser, in every tab, and so does the folder PGSharp saves in. You can ` +
-                  `choose the folder again to bring ${these} back.`) + ' The Pokédex keeps its marks.'}
+          {marksAlone
+            ? 'Every mark the export made goes, even ones you made yourself. You can then open another trainer’s export.'
+            : !anyPokemon
+              ? `This site stops reading ${PGSTATS} from it, in every tab. You can choose the folder again.`
+              : (folder === null
+                  ? `${theyGo} from this browser, in every tab. You can open the export again to bring ${these} back.`
+                  : `${theyGo} from this browser, in every tab, and so does the folder PGSharp saves in. You can ` +
+                    `choose the folder again to bring ${these} back.`) + ' The Pokédex keeps its marks.'}
         </p>
-        {canUnmark && (
+        {!marksAlone && (anyPokemon || marked !== null) && (
           <label class="menu-check">
             <input
               type="checkbox"
               checked={unmarking}
               onChange={(event) => setUnmarking(event.currentTarget.checked)}
             />
-            Take off the marks for {these} too, even ones you made yourself
+            Take off every mark the export made too, even ones you made yourself. Do this to start over with another
+            trainer.
           </label>
         )}
-        <div class="replace-buttons">
-          <button type="submit" class="replace-cancel" autofocus>
+        <div class="forget-buttons">
+          <button type="submit" class="forget-cancel" autofocus>
             Keep
           </button>
-          <button type="button" class="replace-accept" onClick={() => void forget()}>
+          <button type="button" class="forget-accept" onClick={() => void forget()}>
             Forget
           </button>
         </div>
@@ -550,39 +569,13 @@ export function Phone() {
   const { elsewhere: there } = usePhoneTurn();
   const elsewhere = phone === null && lent === null ? there : null;
 
-  // The replace prompt lives in the root rather than inside `{open && …}`'s `Yours`: a read that fires while the panel
-  // is closed — an autohold on load, a plug-in, or a battle handing the phone back — still shows and still decides,
-  // and the dialog stays mounted so Escape's native `close` always reaches `answerReplace`.
   const inventory = useInventory();
-  const { pendingReplace } = inventory;
-  const replaceRef = useRef<HTMLDialogElement>(null);
-
-  // The <dialog> follows `pendingReplace`: opened as modal while a prompt is open, closed once the store has an
-  // answer. Escape and a backdrop click close it, and `close` with no answer resolved means decline.
-  //
-  // Replace is answered by another prompt where another tab has kept somebody else's Pokémon meanwhile. The focus then
-  // goes back to Keep, as in a dialog just opened, so a screen reader says the new name and a second press of Enter
-  // replaces nothing.
-  useEffect(() => {
-    const dialog = replaceRef.current;
-
-    if (dialog === null) {
-      return;
-    }
-
-    if (pendingReplace !== null && !dialog.open) {
-      dialog.showModal();
-    } else if (pendingReplace === null && dialog.open) {
-      dialog.close();
-    } else if (pendingReplace !== null) {
-      dialog.querySelector('button')?.focus();
-    }
-  }, [pendingReplace]);
-
+  const { status: read } = inventory;
+  const marked = useMarksTrainer();
   const forgetRef = useRef<HTMLDialogElement>(null);
 
   // Not over the demo phone's Pokémon, since the export Forget would delete is the reader's own.
-  const canForget = !inventory.madeUp && (hasPokemon(inventory) || inventory.folder !== null);
+  const canForget = !inventory.madeUp && (hasPokemon(inventory) || inventory.folder !== null || marked !== null);
 
   // Forget can go from the panel while its question is open, as when another tab forgets, and takes the question along.
   useLayoutEffect(() => {
@@ -621,6 +614,14 @@ export function Phone() {
   // The chooser is the browser's own and modal, so nothing outside it reaches the page to close the panel while it is
   // up.
   useDismiss(open, close, root);
+
+  // An export refused is said in the panel, beside whose data is here and Forget. It opens for that, since a phone is
+  // read as it is plugged in and the kept folder as the page comes back into view.
+  useEffect(() => {
+    if (read.state === 'failed' && read.refused) {
+      setOpen(true);
+    }
+  }, [read]);
 
   // The panel is where an export carried over a reload was opened, and where what comes of it is said. It is held to
   // the window, since the reload leaves the reader where they were on the page, which can be far below the bar.
@@ -722,7 +723,10 @@ export function Phone() {
       }
     };
 
-    const stops = [phoneStore, phoneTurn, inventoryStore].map((store) => store.subscribe(keep));
+    const stops = [
+      ...[phoneStore, phoneTurn, inventoryStore].map((store) => store.subscribe(keep)),
+      onSavedElsewhere([MARKS_TRAINER], keep),
+    ];
 
     return () => stops.forEach((stop) => stop());
   }, []);
@@ -1071,44 +1075,7 @@ export function Phone() {
         </div>
       )}
 
-      {/*
-       * The replace prompt. A modal <dialog> brings Escape and a focus trap, as the search page's naming dialog does,
-       * and a click on its backdrop counts as a decline. Placed in the root rather than in `Yours` so it stays mounted
-       * while the panel is closed, which keeps its native `close` event — the one that answers decline — firing however
-       * Escape or an outside click gets to it.
-       */}
-      <dialog
-        ref={replaceRef}
-        class="modal replace"
-        aria-labelledby="replaceLabel"
-        onClose={() => {
-          // The store ignores a stray call; this covers Escape and the backdrop click, both of which close the dialog
-          // without clicking a button.
-          inventoryStore.answerReplace(false);
-        }}
-        {...closeOnBackdrop}
-      >
-        <form method="dialog">
-          <h2 id="replaceLabel">
-            Replace {pendingReplace?.previous.name}’s Pokémon with {pendingReplace?.next.name}’s?
-          </h2>
-          <p>
-            The Pokémon just read are <strong>{pendingReplace?.next.name}</strong>’s, not{' '}
-            <strong>{pendingReplace?.previous.name}</strong>’s. The Pokédex keeps its marks and adds{' '}
-            {pendingReplace?.next.name}’s.
-          </p>
-          <div class="replace-buttons">
-            <button type="button" class="replace-cancel" onClick={() => inventoryStore.answerReplace(false)}>
-              Keep {pendingReplace?.previous.name}’s
-            </button>
-            <button type="button" class="replace-accept" onClick={() => inventoryStore.answerReplace(true)}>
-              Replace with {pendingReplace?.next.name}’s
-            </button>
-          </div>
-        </form>
-      </dialog>
-
-      {/* In the root too, since going to another page closes the panel and leaves the question up. */}
+      {/* In the root rather than the panel, since going to another page closes that and leaves the question up. */}
       <ForgetDialog dialogRef={forgetRef} tell={tell} />
     </div>
   );

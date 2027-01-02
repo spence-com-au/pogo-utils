@@ -15,6 +15,7 @@ import { inventoryStore } from './inventory-store.js';
 import { phoneStore } from './phone-store.js';
 import { Phone, ReadBar, Yours } from './phone.js';
 import { markHeld } from './pokedex/held.js';
+import { MARKS_TRAINER } from './pokedex/marks-trainer.js';
 import { loadMarks } from './pokedex/marks.js';
 import { MODES } from './pokedex/state.js';
 import { drawn, press, send } from './testing/drawn.js';
@@ -524,8 +525,8 @@ test('a Forget whose marks could not be looked up deletes nothing and says what 
 
   quiet();
   onTestFinished(() => cleared.mockRestore());
-  Object.assign([...bar.getElementsByTagName('dialog')].at(-1) as Element, { close() {} });
-  tick('Take off the marks');
+  Object.assign(bar.getElementsByTagName('dialog')[0] as Element, { close() {} });
+  tick('Take off every mark');
   pressed('Forget');
   await says('Could not forget these Pokémon. Check your connection and try again.');
   expect(cleared).not.toHaveBeenCalled();
@@ -547,13 +548,13 @@ function forgetting() {
   });
   mocks.loadChunk.mockImplementation((load: () => unknown) => load());
   inventoryStore.rows = ROWS;
-  markHeld(ROWS);
+  markHeld(ROWS, { name: 'Ash' });
 
   const { bar, pressed, ...panel } = openPanel();
   const question = { showModal: vi.fn(), close: vi.fn() };
   const offered = [...bar.getElementsByTagName('button')].find(({ textContent }) => textContent === 'Forget');
 
-  Object.assign([...bar.getElementsByTagName('dialog')].at(-1) as Element, question);
+  Object.assign(bar.getElementsByTagName('dialog')[0] as Element, question);
   press(offered as Element);
   expect(question.showModal).toHaveBeenCalledOnce();
   expect(inventoryStore.rows).toBe(ROWS);
@@ -587,10 +588,10 @@ test('Forget deletes the reader’s Pokémon once they confirm it, and leaves th
   expect(alerts()).toEqual([]);
 });
 
-test('Forget takes the marks those Pokémon gave off the Pokédex too where asked', async () => {
+test('Forget takes the export’s marks off the Pokédex too where asked', async () => {
   const { tick, alerts, confirm } = forgetting();
 
-  tick('Take off the marks');
+  tick('Take off every mark');
   await confirm();
   expect(loadMarks()).toEqual(marksOf());
   expect(alerts()).toEqual([]);
@@ -600,17 +601,66 @@ test('Forget says where the browser could not take the marks off', async () => {
   const { storage, tick, alerts, confirm } = forgetting();
 
   storage.refusesWrites = true;
-  tick('Take off the marks');
+  tick('Take off every mark');
   await confirm();
   expect(alerts()).toEqual(['This browser could not take the marks off the Pokédex.']);
 });
+
+test('the export marks Forget left are still there to forget, which lets another trainer’s export in', async () => {
+  const { storage, confirm } = forgetting();
+
+  await confirm();
+  expect(storage.getItem(MARKS_TRAINER)).toBe('["Ash"]');
+
+  inventoryStore.folder = null;
+
+  const { bar, pressed, alerts } = openPanel();
+  const question = bar.getElementsByTagName('dialog')[0] as Element;
+
+  Object.assign(question, { showModal() {}, close() {} });
+  pressed('Forget');
+  expect(['h2', 'p', 'label'].map((tag) => question.getElementsByTagName(tag)[0]?.textContent)).toEqual([
+    'Forget Ash’s Pokédex marks?',
+    'Every mark the export made goes, even ones you made yourself. You can then open another trainer’s export.',
+    undefined,
+  ]);
+
+  press([...question.getElementsByTagName('button')].at(-1) as Element);
+  await vi.waitFor(() => expect(loadMarks()).toEqual(marksOf()));
+  expect(storage.getItem(MARKS_TRAINER)).toBe('[]');
+  expect(alerts()).toEqual([]);
+  expect(openPanel().bar.textContent).not.toContain('Ash');
+});
+
+test('an export refused opens the panel to say so, as an alert', () => {
+  const refused = { state: 'failed', reason: 'This site has Ash’s data.', refused: true } as const;
+
+  inventoryStore.status = refused;
+  mocks.useEffect.mockReset();
+
+  const bar = drawn(h(Phone, null));
+  const alerts = () =>
+    [...bar.getElementsByTagName('span')]
+      .filter((part) => part.getAttribute('role') === 'alert')
+      .map(({ textContent }) => textContent);
+
+  expect(alerts()).toEqual([]);
+
+  options.debounceRendering = (redraw) => redraw();
+  follow(refused);
+  expect(alerts()).toEqual([refused.reason]);
+});
+
+/** What Forget's box says. */
+const UNMARK =
+  'Take off every mark the export made too, even ones you made yourself. Do this to start over with another trainer.';
 
 test('Forget asks about one Pokémon as one, whether or not its trainer is known', () => {
   /** The question's heading, what is under it and its tick box. */
   const asks = (name: string | null, rows: number) => {
     Object.assign(inventoryStore, { rows: Array(rows).fill({}), trainer: name && { name } });
 
-    const question = [...drawn(h(Phone, null)).getElementsByTagName('dialog')].at(-1) as Element;
+    const question = drawn(h(Phone, null)).getElementsByTagName('dialog')[0] as Element;
 
     return ['h2', 'p', 'label'].map((tag) => question.getElementsByTagName(tag)[0]?.textContent);
   };
@@ -621,7 +671,7 @@ test('Forget asks about one Pokémon as one, whether or not its trainer is known
   const ONE = [
     'It goes from this browser, in every tab. You can open the export again to bring this Pokémon back. The Pokédex ' +
       'keeps its marks.',
-    'Take off the marks for this Pokémon too, even ones you made yourself',
+    UNMARK,
   ];
 
   expect(asks(null, 1)).toEqual(['Forget this Pokémon?', ...ONE]);
@@ -630,7 +680,7 @@ test('Forget asks about one Pokémon as one, whether or not its trainer is known
     'Forget these 2 Pokémon?',
     'They go from this browser, in every tab. You can open the export again to bring these Pokémon back. The Pokédex ' +
       'keeps its marks.',
-    'Take off the marks for these Pokémon too, even ones you made yourself',
+    UNMARK,
   ]);
 
   inventoryStore.folder = { name: 'PGSharp', asks: true };

@@ -27,7 +27,7 @@ import {
   type Gender,
 } from '../pokedex/entry-tiles.js';
 import type { Icons } from '../pokedex/icons.js';
-import { missingOf, type MarkChanges, type MarkList, type Marks } from '../pokedex/marks.js';
+import { missingOf, type MarkList, type Marks } from '../pokedex/marks.js';
 import { ownedForms, type OwnedForms } from '../pokedex/owned.js';
 import { sprites } from '../pokedex/pictures.js';
 import type { Mode } from '../pokedex/state.js';
@@ -399,7 +399,7 @@ export function PokedexEntry({
   rows,
   madeUp,
   marks,
-  inExport,
+  exportMarks,
   onMark,
   refusal,
   onSay,
@@ -416,7 +416,7 @@ export function PokedexEntry({
   rows: readonly Row[] | null;
   madeUp: boolean;
   marks: Marks;
-  inExport: MarkChanges;
+  exportMarks: Marks;
   onMark: (list: MarkList, key: string) => void;
   refusal: string;
   onSay: (words: string) => void;
@@ -540,8 +540,7 @@ export function PokedexEntry({
     setKept({ ...picked, ...change });
   };
 
-  const stays = ({ mark, registered }: EntryTile) =>
-    mark === null || (registered && inExport[mark.list].includes(mark.key));
+  const stays = ({ mark }: EntryTile) => mark === null || exportMarks[mark.list].has(mark.key);
 
   /** Marks a tile, or takes its mark off, or says why neither was done: under the switch, or `among` the tiles. */
   const toggle = (one: EntryTile, among: boolean) => {
