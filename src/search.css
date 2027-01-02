@@ -862,6 +862,17 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
+  .group-by:hover,
+  .add-key:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .sort-key button:hover,
+  .sort-orders button:hover {
+    color: var(--accent);
+  }
+
   .group-by:focus-visible,
   .sort-key button:focus-visible,
   .sort-orders button:focus-visible,
@@ -1032,7 +1043,8 @@ body[data-page='search'] {
   }
 
   .output button.ghost:hover,
-  .tools button.ghost:hover {
+  .tools button.ghost:hover,
+  .send button:hover {
     border-color: var(--accent);
     color: var(--accent);
   }
@@ -1364,8 +1376,7 @@ body[data-page='search'] {
     stroke-width: 3.5;
   }
 
-  .filters .saved .grip:hover,
-  .sort-key .grip:hover {
+  .filters .saved .grip:hover {
     color: var(--accent);
   }
 
@@ -1838,6 +1849,12 @@ body[data-page='search'] {
     color: inherit;
   }
 
+  /* The name off the pill's tint and on the plain ground, which the words of either kind of pill read on. */
+
+  .pill .face:hover {
+    background: var(--panel);
+  }
+
   .pill .open:hover {
     color: var(--text);
   }
@@ -2097,6 +2114,11 @@ body[data-page='search'] {
     text-overflow: ellipsis;
     white-space: nowrap;
     cursor: pointer;
+  }
+
+  .results .back:hover:not([aria-disabled='true']) {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   .results:focus-visible,
