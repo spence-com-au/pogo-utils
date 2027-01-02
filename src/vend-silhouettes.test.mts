@@ -16,12 +16,20 @@ import { decodeSilhouettes, type Silhouettes } from './core/silhouettes.mts';
 import { GAME_MASTER, SILHOUETTES } from './generated.ts';
 import { ICON_DIR } from './pokemon/pogo-assets.ts';
 
+/** Where `ANSWER` keeps the name of each download asked of it, a line each, under the vend's working directory. */
+const ASKED = 'asked.txt';
+
 /** Answers a download with the base64 `UPSTREAM` has for the last part of its address, and any other with a 404. */
 const ANSWER = `
+  import { appendFileSync } from 'node:fs';
+
   const files = JSON.parse(process.env.UPSTREAM);
 
   globalThis.fetch = async (url) => {
-    const file = files[decodeURIComponent(url.split('/').at(-1))];
+    const name = decodeURIComponent(url.split('/').at(-1));
+    const file = files[name];
+
+    appendFileSync('${ASKED}', name + '\\n');
 
     return file === undefined ? new Response('', { status: 404 }) : new Response(Buffer.from(file, 'base64'));
   };`;
@@ -63,6 +71,8 @@ beforeEach(() => {
 
 /** The vend run in `cwd` against `upstream`, with the icons it downloaded and the ones it vended as drawn. */
 async function vend(upstream: Upstream) {
+  rmSync(join(cwd, ASKED), { force: true });
+
   const files = Object.entries(upstream).map(([name, bytes]) => [name, Buffer.from(bytes).toString('base64')]);
 
   const { code, stderr } = await promisify(execFile)(
@@ -79,7 +89,10 @@ async function vend(upstream: Upstream) {
   return {
     code,
     stderr,
-    downloaded: [...stderr.matchAll(/^Downloading .*\/(.*)$/gm)].map(([, name]) => name).sort(),
+    downloaded: readFileSync(join(cwd, ASKED), 'utf8')
+      .split('\n')
+      .filter((name) => NAMES.includes(name))
+      .sort(),
     drawn: [...vended].filter(([, { silhouette }]) => silhouette.includes(1)).map(([name]) => name),
   };
 }
@@ -88,6 +101,7 @@ test('a second vend downloads only the icon upstream has changed, however old th
   const first = await vend({ ...DRAWN_ALL, [LISTING]: listingOf(DRAWN_ALL) });
 
   expect(first).toMatchObject({ code: 0, downloaded: NAMES, drawn: NAMES });
+  expect(first.stderr).toBe('Downloading up to 3 form icons\n');
 
   const lastMonth = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   NAMES.forEach((name) => utimesSync(join(copies, name), lastMonth, lastMonth));
@@ -99,10 +113,10 @@ test('a second vend downloads only the icon upstream has changed, however old th
 });
 
 // The second is GitHub's raw files for the few minutes they can trail a push the listing already shows.
-test.each<[string, Upstream]>([
-  ['cannot be downloaded', {}],
-  ['still downloads as it was', { 'pm2.icon.png': DRAWN }],
-])('an icon upstream has changed that %s is refused, and no copy of it kept', async (_, served) => {
+test.each<[string, Upstream, string]>([
+  ['cannot be downloaded', {}, '404'],
+  ['still downloads as it was', { 'pm2.icon.png': DRAWN }, `its bytes are blob ${blobOf(DRAWN)}`],
+])('an icon upstream has changed that %s is refused, and no copy of it kept', async (_, served, why) => {
   await vend({ ...DRAWN_ALL, [LISTING]: listingOf(DRAWN_ALL) });
 
   const before = readFileSync(join(cwd, SILHOUETTES), 'utf8');
@@ -114,6 +128,7 @@ test.each<[string, Upstream]>([
   });
 
   expect(code).toBe(1);
+  expect(stderr).toContain(`/pm2.icon.png: ${why}`);
   expect(stderr).toContain('only 2 of 3 form icons could be had, so nothing is written');
   expect(readFileSync(join(cwd, SILHOUETTES), 'utf8')).toBe(before);
   expect(readdirSync(copies).sort()).toStrictEqual(['pm1.icon.png', 'pm3.icon.png']);
