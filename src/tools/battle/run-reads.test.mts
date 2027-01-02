@@ -499,8 +499,9 @@ test('holds for the move worth the most with no label read, by the order of the 
 
 /**
  * The same with Moonblast's label drawn `px` right of its own button and none under it: under Close Combat's, as OCR
- * placed Focus Blast's under Psystrike's button in a recorded GBL battle, or between the two, as it placed Behemoth
- * Blade's in another. Close Combat lights first, and is not taken for Moonblast, nor for a move unknown.
+ * placed Focus Blast's under Psystrike's button in a GBL battle recorded on a Pixel 11 Pro XL (#3830), or between the
+ * two, as it placed Behemoth Blade's in another. Close Combat lights first, and is not taken for Moonblast, nor for a
+ * move unknown.
  */
 test.each([
   ['under another button', 137],

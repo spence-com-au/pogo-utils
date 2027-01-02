@@ -275,11 +275,12 @@ export interface Out {
 /**
  * Our charged moves by their buttons' x, named by `all`, every one the card has, in the order its panel lists them. The
  * game lays the buttons out in that order, left to right, a Mega's mega move between the other two: 2,631 of 2,634
- * labels read off 66 recorded runs of six Pokémon stood so, as do those of Palkia and Xerneas among the fixtures. The
- * other three were Psystrike's read under Focus Blast's button, so a label of the card's own read anywhere else is set
- * aside. Behemoth Blade's, read between its button and Close Combat's, otherwise left Zacian the one move for 23s of a
- * recorded battle. Where a label names a move the card does not have, the card is misread or another's, and the moves
- * are as `read` off the labels alone.
+ * labels read off 66 recorded runs of six Pokémon stood so, as do those of Palkia and Xerneas among the fixtures. Every
+ * label found out of that order was itself misplaced, so one of the card's own read anywhere else is set aside. In one
+ * recorded battle Psystrike's was read under Focus Blast's button, in another Focus Blast's under Psystrike's, and in a
+ * third Behemoth Blade's between its button and Close Combat's, which left Zacian the one move for 23s. Where a label
+ * names a move the card does not have, the card is misread or another's, and the moves are as `read` off the labels
+ * alone.
  */
 function cardNamed(read: ReadonlyMap<number, string>, all: readonly string[]): ReadonlyMap<number, string> {
   const [first, second, mega] = all;
