@@ -25,7 +25,7 @@ import { cardsView } from './events-cards.js';
 import { FiltersPanel, useFilters } from './events-filters.js';
 import { useLinked } from './events-linked.js';
 import { useLoading } from './events-loading.js';
-import { shownOf } from './events-shown.js';
+import { hidersOf, shownOf } from './events-shown.js';
 import { Subscribe } from './events-subscribe.js';
 import { tracksView, useTimeline } from './events-tracks.js';
 
@@ -155,13 +155,19 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         : cardsView(store, shown, filters);
 
   /**
-   * The matches of the search that the view would draw were their type not hidden, so that **Show them** brings as many
-   * as the line over the view says.
+   * The matches of the search that the view would draw were their type and their status not hidden, so that **Show
+   * them** brings as many as the line over the view says.
    */
-  const missed = shown.hiddenByType.filter(drawn.draws);
+  const missed = shown.keptOut.filter(drawn.draws);
+  const hiders = hidersOf(missed, shown, view);
 
   function showMissed() {
-    filters.setUnhidden(new Set([...unhidden, ...missed.map((ev) => ev.eventType)]));
+    filters.setUnhidden(new Set([...unhidden, ...hiders.types]));
+    filters.setReveals({
+      ...reveals,
+      showPast: reveals.showPast || hiders.ended,
+      showUndated: reveals.showUndated || hiders.undated,
+    });
 
     // The button goes once pressed, and the focus with it. The line it was in is just ahead of the events it brings,
     // where the search box would raise a phone's keyboard over them. Not `<main>`, which would take the focus at every
@@ -312,11 +318,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         <p class="missed" ref={missedRef} tabIndex={-1} aria-live="polite">
           {missed.length > 0 && (
             <>
-              <span>
-                {missed.length === 1
-                  ? '1 more event matches, but the type filters hide it.'
-                  : `${missed.length} more events match, but the type filters hide them.`}
-              </span>
+              <span>{hiders.line}</span>
               <button type="button" class="navbtn" onClick={showMissed}>
                 {missed.length === 1 ? 'Show it' : 'Show them'}
               </button>

@@ -2,12 +2,12 @@
 
 import { beforeEach, expect, test } from 'vitest';
 
-import { KEYS } from '../event-prefs.js';
+import { KEYS, type View } from '../event-prefs.js';
 import type { ParsedEvent } from '../event-schedule.js';
 import { NOTHING_REVEALED, type EventStore } from '../event-store.js';
 import { feedEvent, shownIn, storeOf } from '../testing/events.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
-import { shownOf, type Shown } from './events-shown.js';
+import { hidersOf, shownOf, type Shown } from './events-shown.js';
 
 let storage: FakeStorage;
 
@@ -57,7 +57,7 @@ test('a card just dismissed is there to undo that, but not where the page shows 
   expect(offered()).toEqual([]);
 });
 
-test('the matches a type filter hides are those nothing else does, and only the event a link landed on', async () => {
+test('the matches the filters hide are not dismissed ones, and are only the event a link landed on', async () => {
   storage.setItem(KEYS.hiddenTypes, JSON.stringify(['raid-day']));
   storage.setItem(KEYS.dismissed, JSON.stringify(['Kanto Three']));
 
@@ -71,8 +71,8 @@ test('the matches a type filter hides are those nothing else does, and only the 
 
   const kanto = shownIn(store, 'cards', { search: 'kanto' });
 
-  expect(names(kanto.hiddenByType)).toEqual(['Kanto Two']);
-  expect(names(shownIn(store, 'cards').hiddenByType)).toEqual([]);
+  expect(names(kanto.keptOut)).toEqual(['Kanto Two']);
+  expect(names(shownIn(store, 'cards').keptOut)).toEqual([]);
 
   const linked = shownOf(store, {
     view: 'cards',
@@ -82,5 +82,34 @@ test('the matches a type filter hides are those nothing else does, and only the 
   });
 
   expect(visible(store, linked)).toEqual(['Kanto One']);
-  expect(names(linked.hiddenByType)).toEqual([]);
+  expect(names(linked.keptOut)).toEqual([]);
+});
+
+test('the line over a search says what hides its matches, and a view that goes by no status blames the type', async () => {
+  storage.setItem(KEYS.hiddenTypes, JSON.stringify(['raid-day']));
+
+  const [raid, over, undated] = [
+    { eventType: 'raid-day' },
+    { start: '2099-01-02T10:00:00.000', end: '2099-01-02T20:00:00.000' },
+    { start: null, end: null },
+  ];
+  const store = await storeOf(
+    feedEvent('Kanto Raid', raid),
+    feedEvent('Kanto Over', over),
+    feedEvent('Kanto Undated', undated),
+    feedEvent('Kanto Both', { ...raid, ...over }),
+  );
+
+  const line = (search: string, view: View = 'cards') => {
+    const shown = shownIn(store, view, { search });
+
+    return hidersOf(shown.keptOut, shown, view).line;
+  };
+
+  expect(line('raid')).toBe('1 more event matches, but the type filters hide it.');
+  expect(line('over')).toBe('1 more event matches, but it has ended.');
+  expect(line('undated')).toBe('1 more event matches, but it has no date.');
+  expect(line('both')).toBe('1 more event matches, but the filters hide it.');
+  expect(line('kanto')).toBe('4 more events match, but the filters hide them.');
+  expect(line('kanto', 'calendar')).toBe('2 more events match, but the type filters hide them.');
 });

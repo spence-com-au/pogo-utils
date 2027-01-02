@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
-import { KEYS, loadPrefs } from './event-prefs.js';
+import { KEYS, loadPrefs, type View } from './event-prefs.js';
 import { mergeEvents, timeRange } from './event-schedule.js';
 import {
   admits,
   EventStore,
   fetchEvents,
   foldsFor,
-  matchesHiddenByType,
+  matchesKeptOut,
   NOTHING_REVEALED,
   type CardsFilter,
 } from './event-store.js';
@@ -370,27 +370,34 @@ test("a filter's unhidden types pass the type filters alone", () => {
 });
 
 /**
- * What the page offers to show is what the type filters alone hold back from a search: not an event the search misses,
- * one the reader dismissed, one already on the page or one whose type has been unhidden. With no search there is
- * nothing to offer, the types being hidden on purpose.
+ * What the page offers to show is what the type filters and, in the cards, the status reveals hold back from a search:
+ * not an event the search misses, one the reader dismissed, one already on the page or one whose type has been
+ * unhidden. With no search there is nothing to offer, both being hidden on purpose.
  */
-test('a search counts the matches that only their type hides', () => {
+test('a search counts the matches that only their type or their status hides', () => {
   const prefs = loadPrefs();
-  const hidden = new Set(['raid-hour', 'pokemon-spotlight-hour']);
+
+  prefs.hiddenTypes = new Set(['raid-hour', 'pokemon-spotlight-hour']);
+
   const events = mergeEvents(
     [
       feedEvent('day', { name: 'Latios Raid Day', eventType: 'raid-day' }),
       feedEvent('hour', { name: 'Latios Raid Hour', eventType: 'raid-hour' }),
       feedEvent('dismissed', { name: 'Latias Raid Hour', eventType: 'raid-hour' }),
       feedEvent('spotlight', { name: 'Ralts Spotlight Hour', eventType: 'pokemon-spotlight-hour' }),
+      feedEvent('over', { name: 'Ho-Oh Tour', eventType: 'event', start: null, end: '2020-01-01T10:00:00' }),
+      feedEvent('undated', { name: 'Lugia Tour', eventType: 'event', start: null, end: null }),
+      feedEvent('both', { name: 'Lugia Spotlight', eventType: 'raid-hour', start: null, end: null }),
     ],
     [],
   );
 
   prefs.dismissed.add('dismissed');
 
-  const missed = (filter: Pick<CardsFilter, 'search'> & Partial<CardsFilter>) =>
-    matchesHiddenByType(events, prefs, hidden, { reveals: NOTHING_REVEALED, ...filter }).map((ev) => ev.eventID);
+  const missed = (filter: Pick<CardsFilter, 'search'> & Partial<CardsFilter>, view: View = 'cards') =>
+    matchesKeptOut(events, prefs, view, { reveals: NOTHING_REVEALED, now: new Date(2026, 0, 1), ...filter }).map(
+      (ev) => ev.eventID,
+    );
 
   expect(missed({ search: '' })).toEqual([]);
   expect(missed({ search: '  ' })).toEqual([]);
@@ -400,6 +407,11 @@ test('a search counts the matches that only their type hides', () => {
   expect(missed({ search: ' HOUR ' })).toEqual(['hour', 'spotlight']);
   expect(missed({ search: 'hour', unhidden: new Set(['raid-hour']) })).toEqual(['spotlight']);
   expect(missed({ search: 'raid', reveals: { ...NOTHING_REVEALED, showHidden: true } })).toEqual(['hour', 'dismissed']);
+
+  expect(missed({ search: 'tour' })).toEqual(['over', 'undated']);
+  expect(missed({ search: 'tour', reveals: { ...NOTHING_REVEALED, showPast: true } })).toEqual(['undated']);
+  expect(missed({ search: 'lugia' })).toEqual(['undated', 'both']);
+  expect(missed({ search: 'lugia' }, 'tracks')).toEqual(['both']);
 });
 
 /**
