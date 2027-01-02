@@ -403,10 +403,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     lastOpened = { search: mine, names: openedUp };
   }, [mine, openedUp]);
 
-  // A filter whose pills are typed away is no longer one opened up in this search. Told as the box is opened and left,
-  // since a pill pressed can be pressed back, and text half changed is not yet what the reader wants. Each filter is
-  // looked for by itself, since `places` gives a pill that two of them have to one alone.
+  // A filter whose pills are typed away is no longer one opened up in this search. Told as the box is left with
+  // something typed in it, since text half changed is not yet what the reader wants, and a pill pressed can be pressed
+  // back. Told as it is opened too where no pill is left, since what is typed there is another search. Each filter is
+  // looked for by itself, as `places` gives a pill that two of them have to one alone.
   useLayoutEffect(() => {
+    if (editing ? root.parts.length > 0 : state.tree !== typedAs?.tree) {
+      return;
+    }
+
     const gone = openedUp.filter((name) => collapsible(root, [name], known).length === 0);
 
     if (gone.length > 0) {

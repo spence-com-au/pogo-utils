@@ -93,11 +93,15 @@ function box(query: string) {
       send(all('pills')[0] as Element, { type: 'click', target, composedPath: () => path });
     },
 
-    /** Has the box opened, `typed` read from it in place of what it held, and left. */
-    type(typed: string) {
+    /** Has the box opened, `typed` read from it in place of what it held if anything is typed, and left. */
+    type(typed?: string) {
       options.debounceRendering = (redraw) => redraw();
       handed.inputs.setEditing(true);
-      handed.inputs.setTree(treeOf(typed), {}, []);
+
+      if (typed !== undefined) {
+        handed.inputs.setTree(treeOf(typed), {}, []);
+      }
+
       handed.inputs.setEditing(false);
       options.debounceRendering = () => {};
     },
@@ -162,6 +166,17 @@ test('Collapse goes once a pill is changed and comes back once it is changed bac
   expect(nundo.collapses()).toEqual(['Collapse filter(Nundo)']);
 });
 
+test('Collapse comes back once a pill is changed back, though the box was opened and left in between', () => {
+  const nundo = box(linkTo('filter(Nundo)'));
+
+  nundo.press('open');
+  nundo.press('face');
+  nundo.type();
+  expect(nundo.collapses()).toEqual([]);
+  nundo.press('face');
+  expect(nundo.collapses()).toEqual(['Collapse filter(Nundo)']);
+});
+
 describe('a filter of one pill opened up', () => {
   const SHINY = linkTo('shiny');
   const tinted = ['Collapse filter(My shinies)'];
@@ -184,6 +199,14 @@ describe('a filter of one pill opened up', () => {
     page.press('ghost');
     page.type('shiny & pikachu');
     expect(page.faces()).toEqual(['✓Shiny', '✓pikachu']);
+    expect(page.collapses()).toEqual([]);
+  });
+
+  test('is forgotten once its pill is removed and another search is typed', () => {
+    const page = shinies();
+
+    page.press('drop');
+    page.type('shiny & pikachu');
     expect(page.collapses()).toEqual([]);
   });
 
