@@ -191,6 +191,26 @@ test('shadow, purified, Dynamax and Gigantamax come off their enums', () => {
   expect(byDex(3)?.max).toBe('gigantamax');
 });
 
+test('the Gigantamax state only Rapid Strike Urshifu has counts as Gigantamax, and the Crowned forms’ as neither', () => {
+  const venusaur = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 3);
+
+  if (!venusaur?.pokemonDisplay) {
+    throw new Error('the fixture has no Venusaur');
+  }
+
+  const display = venusaur.pokemonDisplay;
+  const maxOf = (pokemonId: number, formName: string, breadModeEnum: number) =>
+    rowsOf(
+      { ...SNAPSHOT, pokemons: [{ ...venusaur, pokemonId, pokemonDisplay: { ...display, formName, breadModeEnum } }] },
+      DATA,
+    )[0]?.max;
+
+  expect(maxOf(892, 'UrshifuSingleStrike', 2)).toBe('gigantamax');
+  expect(maxOf(892, 'UrshifuRapidStrike', 3)).toBe('gigantamax');
+  expect(maxOf(892, 'UrshifuRapidStrike', 1)).toBe('dynamax');
+  expect(maxOf(888, 'ZacianCrownedSword', 4)).toBeNull();
+});
+
 test('the Max move levels come off breadMoves, 0 for one not listed', () => {
   // Charmander has its attack at 2 and Max Spirit at 1, Venusaur its attack at 1, and Pikachu has none.
   expect(byDex(4)?.maxMoves).toEqual({ attack: 2, guard: 0, spirit: 1 });
