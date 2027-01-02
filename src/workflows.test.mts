@@ -41,8 +41,8 @@ function matrix(workflow: string, key: string): string[] {
 /** The `<prefix>:<name>` scripts `package.json` defines, less the `:fix` variants, which rewrite rather than check. */
 const scriptsOf = (prefix: string) =>
   Object.keys(scripts)
-    .map((script) => new RegExp(`^${prefix}:([\\w-]+)$`).exec(script)?.[1])
-    .filter((name) => name !== undefined && name !== 'fix');
+    .map((script) => new RegExp(`^${prefix}:([\\w:-]+)$`).exec(script)?.[1])
+    .filter((name) => name !== undefined && !/(^|:)fix$/.test(name));
 
 /** The pathspecs of `.github/workflows/<workflow>`'s `push` trigger, which Git matches the way `git add` does. */
 const triggers = (workflow: string) => {
@@ -121,7 +121,7 @@ test.each(['vend', 'prune'])('`%s.yaml` runs when a file its scripts load change
 });
 
 test('`vend.yaml` runs only `vend:*` scripts `package.json` defines', () => {
-  const vended = [...read('.github/workflows/vend.yaml').matchAll(/^ +vend: '([\w-]+)'$/gm)].map(
+  const vended = [...read('.github/workflows/vend.yaml').matchAll(/^ +vend: '([\w:-]+)'$/gm)].map(
     ([, name = '']) => name,
   );
 

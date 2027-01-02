@@ -10,7 +10,7 @@
  *
  * Usage, from the repository root:
  *
- *   pnpm vend:pgsharp
+ *   pnpm vend:releases:pgsharp
  *     Look up the current release and write it to `data/pgsharp-release.json`.
  *
  * `--help` or `-h` prints this.

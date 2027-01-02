@@ -11,7 +11,7 @@
  *
  * Usage, from the repository root:
  *
- *   pnpm vend:coin-bag
+ *   pnpm vend:releases:coin-bag
  *     Look up the current release and write it to `data/coin-bag-release.json`.
  *
  * `--help` or `-h` prints this.
