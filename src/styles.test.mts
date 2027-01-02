@@ -971,6 +971,24 @@ test("Search's card is printed in its own place rather than where it was stuck",
   expect(printed.get('.output position')).toBe('relative');
 });
 
+test("an open Pokémon's detail is printed once, all of it, by itself", () => {
+  // It was on every page the results behind it took, each time cut off at the height of the window (#3589).
+  const printed = queriedIn('search', (params) => params === 'print');
+  const behind = '&:has(.mon-detail[open]) #root :not(:has(.mon-detail), .mon-detail, .mon-detail *)';
+
+  for (const left of [behind, '.mon-detail .buttons', '.mon-detail::backdrop']) {
+    expect(printed.get(`${left} display`), left).toBe('none');
+  }
+
+  expect(printed.get('.mon-detail position')).toBe('absolute');
+  expect(printed.get('.mon-detail bottom')).toBe('auto');
+  expect(printed.get('.mon-detail height')).toBe('auto');
+  expect(printed.get('.mon-detail max-height')).toBe('none');
+  expect(printed.get('.mon-detail overflow')).toBe('visible');
+  expect(printed.get('.mon-detail .step visibility')).toBe('hidden');
+  expect(printed.get('.mon-detail .facts-section break-inside')).toBe('avoid');
+});
+
 test('the foot of a printed page cuts no card on Events, nor a day of its calendar', () => {
   const style = declaredIn('events');
 

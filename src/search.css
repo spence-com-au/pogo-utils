@@ -3151,4 +3151,38 @@ body[data-page='search'] {
       position: relative;
     }
   }
+
+  /**
+   * A browser prints an open dialog on every page, over what is there, and no more of it than the window shows. So a
+   * Pokémon's detail is printed as the Pokédex's entry is: once, all of it, by itself, without the buttons.
+   */
+
+  @media print {
+    &:has(.mon-detail[open]) #root :not(:has(.mon-detail), .mon-detail, .mon-detail *),
+    .mon-detail .buttons,
+    .mon-detail::backdrop {
+      display: none;
+    }
+
+    .mon-detail {
+      position: absolute;
+      bottom: auto;
+      height: auto;
+      max-height: none;
+      overflow: visible;
+      box-shadow: none;
+    }
+
+    .mon-detail .body {
+      padding-bottom: 16px;
+    }
+
+    .mon-detail .step {
+      visibility: hidden;
+    }
+
+    .mon-detail .facts-section {
+      break-inside: avoid;
+    }
+  }
 }
