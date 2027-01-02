@@ -31,6 +31,9 @@ export function useLeafletMap(
   /** The view of the map the reader left, where they have come back to it. */
   const [left, keepView] = useKeptPlace<{ centre: L.LatLng; zoom: number }>('view');
 
+  /** Whether the map has been moved since it was made, which only the reader does until its entries are on it. */
+  const moved = useRef(false);
+
   const mapNode = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
 
@@ -50,8 +53,9 @@ export function useLeafletMap(
 
     goStraight(map);
 
-    // Not until it has been moved from there, as a turn of the phone ends a move of its own.
+    // From the first move to start, as a turn of the phone ends a move of its own without starting one.
     map.once('movestart', () => {
+      moved.current = true;
       map.on('moveend', () => keepView({ centre: map.getCenter(), zoom: map.getZoom() }));
     });
 
@@ -152,5 +156,5 @@ export function useLeafletMap(
     return () => document.removeEventListener('keydown', escape, { capture: true });
   }, []);
 
-  return { mapNode, footRef, returned: left !== undefined, tilesFailed, setTilesFailed };
+  return { mapNode, footRef, returned: left !== undefined, moved, tilesFailed, setTilesFailed };
 }

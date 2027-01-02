@@ -270,6 +270,23 @@ test('the count goes by what is shown, and says so where everything is hidden', 
   expect(page.count()).toBe('1 route · 2 waypoints');
 });
 
+test.each([
+  ['goes to every entry', false],
+  ['stays where the reader has moved it', true],
+])('the map %s as its files arrive', async (_, moves) => {
+  vi.stubGlobal('requestAnimationFrame', (act: () => void) => act());
+
+  const page = opened();
+  const opening = view.told;
+
+  if (moves) {
+    happen('movestart');
+  }
+
+  await page;
+  expect(view.told).toEqual(moves ? opening : 'fitted');
+});
+
 test('the map is where it was left on coming back to its history entry, and has every entry in view at another', async () => {
   const entry = { key: 'a' };
 

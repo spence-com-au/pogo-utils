@@ -14,7 +14,8 @@ import type { Toasts } from './map-toast.js';
 
 /**
  * Selects what the page's `fragment` names, and answers what has it do so once the files are read. `returned` is
- * whether the reader has come back to the map, which then stays as they left it.
+ * whether the reader has come back to the map, which then stays as they left it, and `moved` whether they have moved it
+ * by then.
  */
 export function useArrival(
   fragment: string,
@@ -22,6 +23,7 @@ export function useArrival(
   { latest, pending, select, moveTo, showAll }: Pick<Selection, 'latest' | 'pending' | 'select' | 'moveTo' | 'showAll'>,
   setFilter: (typed: string) => void,
   returned: boolean,
+  moved: RefObject<boolean>,
   { say, warn }: Pick<Toasts, 'say' | 'warn'>,
 ) {
   /**
@@ -114,14 +116,18 @@ export function useArrival(
   }
 
   /**
-   * Goes to what the fragment names as the files have been read, or to every entry on the map. A reader who has come
-   * back has what it names selected and the map as they left it.
+   * Goes to what the fragment names as the files have been read, or to every entry on the map, unless the reader has
+   * moved it while they waited. A reader who has come back has what it names selected and the map as they left it.
    */
   function land(read: Loaded) {
     // One fit or the other: with both, the map would zoom to every entry and only then to those named. Neither is made
     // at once, the entries being put on the map as this is drawn.
     if (!focusNamed(read, returned) && !returned) {
-      moveTo(latest.current, (map) => fitAll(map, read));
+      moveTo(latest.current, (map) => {
+        if (!moved.current) {
+          fitAll(map, read);
+        }
+      });
     }
   }
 
