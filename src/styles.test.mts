@@ -1651,6 +1651,19 @@ test('the Pokédex region list says what is open and how much is registered in a
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
 });
 
+test("the Map's list marks the selected row alone, and which kind each entry is, in a contrast theme", () => {
+  // Such a theme draws a clear border in the colour of its text, and takes every fill that is not one of its own.
+  const forced = forcedIn('map');
+
+  expect(declaredIn('map').get('.route border-left')).toBe('3px solid transparent');
+  expect(forced.get('.route border-left-color')).toBe('Canvas');
+  expect(forced.get('.route.active border-left-color')).toBe('Highlight');
+
+  for (const marker of ['.route', '.route.waypoint', '.route:has(.eventline)']) {
+    expect(forced.get(`${marker}::before background`), marker).toBe('CanvasText');
+  }
+});
+
 test('a box that is off on Battle is as faint as Stop is, in a browser that would leave it as it was', () => {
   const declared = declaredIn('battle');
 
