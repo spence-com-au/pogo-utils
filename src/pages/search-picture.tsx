@@ -408,10 +408,15 @@ export function SavePicture<T>({
   const limit = grid === undefined ? MOST_CARDS : grid.columns * grid.rows;
   const total = Math.ceil(listed.length / limit);
 
-  // What went wrong, said for as long as the page lists the cards it went wrong for.
-  const [problem, setProblem] = useState<{ of: readonly T[]; words: string } | null>(null);
-  const tell = (words: string) => setProblem({ of: listed, words });
-  const told = problem?.of === listed ? problem.words : null;
+  const listedNow = useRef(listed);
+
+  listedNow.current = listed;
+
+  // What went wrong, said until the page next lists other cards, as it is then those that saving again would save. The
+  // ones it lists as this is said can be other than the ones saved, since the search can be changed meanwhile.
+  const [problem, setProblem] = useState<{ beside: readonly T[]; words: string } | null>(null);
+  const tell = (words: string) => setProblem({ beside: listedNow.current, words });
+  const told = problem?.beside === listed ? problem.words : null;
 
   // The images asked for as the dialog opened, until it saves them or closes, and what stops those being saved.
   const early = useRef<ReturnType<typeof fetchImages> | null>(null);
@@ -535,7 +540,11 @@ export function SavePicture<T>({
 
   return (
     <div class="saving offer" hidden={(folded || listed.length === 0) && !saving && told === null}>
-      <button type="button" class={label === 'Saved' ? 'back worked' : 'back'} {...greyed(saving, ask)}>
+      <button
+        type="button"
+        class={label === 'Saved' ? 'back worked' : 'back'}
+        {...greyed(saving || listed.length === 0, ask)}
+      >
         {label}
       </button>
       {saving && <progress value={(share + drawn) / 2} aria-label="Drawing the picture" />}
