@@ -5,7 +5,7 @@
  * species to see the changes for those alone.
  */
 
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, ComponentProps } from 'preact';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import type { GameData } from '../core/game-master.mts';
@@ -584,7 +584,32 @@ function Changes({
   );
 }
 
-/** The settings, folded away until the reader opens them. A box is read as the reader leaves it, not at each letter. */
+/**
+ * A box of the settings, read as the reader leaves it, not at each letter. Until then it shows what they have typed,
+ * since the panel is drawn again meanwhile as their Pokémon load.
+ */
+function SettingBox({
+  saved,
+  onLeave,
+  ...box
+}: ComponentProps<'input'> & { saved: string | number; onLeave: (box: HTMLInputElement) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+
+  return (
+    <input
+      {...box}
+      value={typed ?? saved}
+      onInput={({ currentTarget }) => setTyped(currentTarget.value)}
+      onChange={({ currentTarget }) => {
+        setTyped(null);
+        onLeave(currentTarget);
+      }}
+      onBlur={() => setTyped(null)}
+    />
+  );
+}
+
+/** The settings, folded away until the reader opens them. */
 function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (settings: Settings) => void }) {
   const { tagNames } = useInventory();
   const [folded, setFolded] = useState(loadFolded);
@@ -630,13 +655,13 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
                   <tr key={rule}>
                     <th scope="row">{RULE_NAMES[rule]}</th>
                     <td>
-                      <input
+                      <SettingBox
                         type="text"
                         list="ownTags"
                         placeholder="Off"
                         aria-label={`Tag for ${RULE_NAMES[rule]}`}
-                        value={settings.tags[rule]}
-                        onChange={({ currentTarget: { value } }) =>
+                        saved={settings.tags[rule]}
+                        onLeave={({ value }) =>
                           onChange({ ...settings, tags: { ...settings.tags, [rule]: value.trim() } })
                         }
                       />
@@ -665,18 +690,13 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
             {(Object.keys(VALUE_NAMES) as (keyof Settings['quantities'])[]).map((value) => (
               <label key={value}>
                 {VALUE_NAMES[value]}
-                <input
+                <SettingBox
                   type="number"
                   min={0}
-                  value={settings.quantities[value]}
-                  onChange={({ currentTarget }) => {
-                    if (currentTarget.value !== '' && isQuantity(currentTarget.valueAsNumber)) {
-                      onChange({
-                        ...settings,
-                        quantities: { ...settings.quantities, [value]: currentTarget.valueAsNumber },
-                      });
-                    } else {
-                      currentTarget.value = String(settings.quantities[value]);
+                  saved={settings.quantities[value]}
+                  onLeave={({ value: typed, valueAsNumber }) => {
+                    if (typed !== '' && isQuantity(valueAsNumber)) {
+                      onChange({ ...settings, quantities: { ...settings.quantities, [value]: valueAsNumber } });
                     }
                   }}
                 />

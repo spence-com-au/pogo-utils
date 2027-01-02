@@ -15,7 +15,7 @@ import { read as parse } from '../search/parse.js';
 import { judging } from '../search/judge.js';
 import { shownName } from '../search/results.js';
 import type { Judge } from '../search/stand-in.js';
-import { drawn, press, send } from '../testing/drawn.js';
+import { drawn, fill, press, send } from '../testing/drawn.js';
 import { byForm, JUDGE, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { crossesOf, pressCross, windowHeld } from '../testing/presses.js';
@@ -44,8 +44,17 @@ vi.mock('../dom.js', async (original) => ({ ...(await original<object>()), ...do
 vi.mock('../organise/meta.js', () => ({ metaOf: () => meta.isMeta }));
 vi.mock('../pokedex/tables.js', () => ({ useTable: () => ({}) }));
 
+/** What the page does as its settings are saved in another tab. */
+const elsewhere = vi.hoisted(() => ({ saved: () => {} }));
+
 // The page listens to other tabs in an effect, and no browser stands behind it here to listen with.
-vi.mock('../saved-elsewhere.js', () => ({ onSavedElsewhere: () => () => {} }));
+vi.mock('../saved-elsewhere.js', () => ({
+  onSavedElsewhere(_keys: readonly string[], saved: () => void) {
+    elsewhere.saved = saved;
+
+    return () => {};
+  },
+}));
 
 beforeEach(() => {
   installFakeStorage();
@@ -290,14 +299,40 @@ test('a number to keep is a whole one, or goes back to what it was', () => {
     ['-1', -1],
     ['1.5', 1.5],
   ] as const) {
-    const currentTarget = { value, valueAsNumber };
-
-    send(high, { type: 'change', currentTarget });
-    expect(currentTarget.value).toBe('5');
+    fill(high, value);
+    expect(high.getAttribute('value')).toBe(value);
+    send(high, { type: 'change', currentTarget: { value, valueAsNumber } });
+    expect(high.getAttribute('value')).toBe('5');
   }
 
   send(high, { type: 'change', currentTarget: { value: '0', valueAsNumber: 0 } });
   expect(loadSettings().quantities.high).toBe(0);
+});
+
+test('what is being typed in a box of the settings stays as the Pokémon load, and is saved as the box is left', () => {
+  const { all, box, later } = opened();
+  const perfect = box('Tag for Perfect IVs');
+  const [high] = all('input').filter((one) => one.getAttribute('type') === 'number') as [Element];
+
+  fill(perfect, 'My');
+  later(0);
+  expect(perfect.getAttribute('value')).toBe('My');
+  fill(perfect, 'My perfect ones ');
+  send(perfect, { type: 'change', currentTarget: { value: 'My perfect ones ' } });
+  expect(perfect.getAttribute('value')).toBe('My perfect ones');
+  expect(loadSettings().tags.perfect).toBe('My perfect ones');
+
+  fill(high, '1');
+  later(0);
+  expect(high.getAttribute('value')).toBe('1');
+
+  // Typed back to what it was, which the browser takes for no change.
+  fill(high, '5');
+  send(high, { type: 'blur' });
+  storeSettings({ ...DEFAULTS, quantities: { ...DEFAULTS.quantities, high: 7 } });
+  elsewhere.saved();
+  later(0);
+  expect(high.getAttribute('value')).toBe('7');
 });
 
 test('Copy search copies a search that finds the group and says where to paste it', async () => {
