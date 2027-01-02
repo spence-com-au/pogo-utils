@@ -282,17 +282,17 @@ export function activeOf(
 
 /**
  * Which slot to send in after a faint, of those not fainted, and why it over the next best: first one whose energy
- * banked on the bench finishes the opponent the moment it lands, by `finishing`'s move for it, then one the opponent
- * cannot hit super effectively, then one it cannot with any move it has been `seen` to throw, then the one with the
- * hardest hit on it, then the first. A banked finish comes before safety, the opponent gone before it can land what we
- * would be unsafe from: live, a Galarian Moltres at a tenth of its HP went back in with Fly banked and finished a
- * Buzzwole before it could fast-move again. A move seen counts for more than one the opponent only might have: in a
- * recorded GO Battle League battle, a Kyogre sent in to a Mega Mewtwo Y that had thrown two Thunderbolt fainted to the
- * third 13s later, a Zacian that Thunderbolt hits neutrally left on the bench. Hardest out of the moves `judgedBy`
- * gives it. A card whose species was not read is never safe, its types unknown, from the moves seen or the rest, and
- * hits for what its charged moves land without STAB where all were read. Otherwise it is not known to hit either, so it
- * goes in only where its banked energy finishes, where nothing named is left, or where it is first and nothing named
- * hits at all or is safe, if only from the moves seen.
+ * banked on the bench finishes the opponent the moment it lands, by `finishing`'s move for it, then one a shield was
+ * `keptFor`, to beat the opponent with, then one the opponent cannot hit super effectively, then one it cannot with any
+ * move it has been `seen` to throw, then the one with the hardest hit on it, then the first. A banked finish comes
+ * before safety, the opponent gone before it can land what we would be unsafe from: live, a Galarian Moltres at a tenth
+ * of its HP went back in with Fly banked and finished a Buzzwole before it could fast-move again. A move seen counts
+ * for more than one the opponent only might have: in a recorded GO Battle League battle, a Kyogre sent in to a Mega
+ * Mewtwo Y that had thrown two Thunderbolt fainted to the third 13s later, a Zacian that Thunderbolt hits neutrally
+ * left on the bench. Hardest out of the moves `judgedBy` gives it. A card whose species was not read is never safe, its
+ * types unknown, from the moves seen or the rest, and hits for what its charged moves land without STAB where all were
+ * read. Otherwise it is not known to hit either, so it goes in only where its banked energy finishes, where nothing
+ * named is left, or where it is first and nothing named hits at all or is safe, if only from the moves seen.
  */
 export function nextOut(
   data: GameData,
@@ -302,6 +302,7 @@ export function nextOut(
   meta?: Meta | null,
   finishing: ReadonlyMap<number, string> = new Map(),
   seen: ReadonlySet<string> = new Set(),
+  keptFor: readonly number[] = [],
 ): { slot: number; why: string } | undefined {
   const theirs = formsOf(data, opponent);
   const scored = benched(data, party, undefined, fainted, opponent, meta, seen).map((candidate) => {
@@ -310,6 +311,7 @@ export function nextOut(
     return {
       ...candidate,
       finishes: finishing.get(candidate.slot),
+      kept: keptFor.includes(candidate.slot),
 
       // The moves seen that it is not safe from.
       hitBy: [...seen].filter(
@@ -321,6 +323,7 @@ export function nextOut(
   scored.sort(
     (a, b) =>
       Number(b.finishes !== undefined) - Number(a.finishes !== undefined) ||
+      Number(b.kept) - Number(a.kept) ||
       Number(b.safe) - Number(a.safe) ||
       Number(a.hitBy.length > 0) - Number(b.hitBy.length > 0) ||
       b.hardest - a.hardest ||
@@ -340,13 +343,15 @@ export function nextOut(
     ? 'the last left'
     : best.finishes !== undefined && next.finishes === undefined
       ? `its banked ${best.finishes} finishes ${opponent.species ?? 'the opponent'}`
-      : best.safe !== next.safe
-        ? `the only one ${safety}`
-        : best.hitBy.length === 0 && next.hitBy.length > 0
-          ? `none ${safety}; the only one safe from the ${thrown} it has thrown`
-          : best.hardest !== next.hardest
-            ? `${best.safe ? `${safety}, and` : `none ${safety};`} hits hardest (${best.move})`
-            : 'first card, nothing to choose between them';
+      : best.kept !== next.kept
+        ? `beats ${opponent.species ?? 'the opponent'} with the shield kept for the bench`
+        : best.safe !== next.safe
+          ? `the only one ${safety}`
+          : best.hitBy.length === 0 && next.hitBy.length > 0
+            ? `none ${safety}; the only one safe from the ${thrown} it has thrown`
+            : best.hardest !== next.hardest
+              ? `${best.safe ? `${safety}, and` : `none ${safety};`} hits hardest (${best.move})`
+              : 'first card, nothing to choose between them';
 
   return { slot: best.slot, why };
 }

@@ -455,6 +455,15 @@ export const WANDER = 0.02;
 export interface Shielding {
   shield: boolean;
   why: string;
+
+  /** The slots on the bench a shield is kept for, where that is why it is. */
+  keptFor?: readonly number[];
+}
+
+/** Why a shield is better kept for the bench, and for which of its slots. */
+export interface ForBench {
+  slots: readonly number[];
+  why: string;
 }
 
 /** The opponent's fast moves, as `energy.mts` measures and counts them. */
@@ -559,7 +568,7 @@ export function wouldShield(
   hp: number | null,
   shields: number,
   cycle: Cycle,
-  forBench: (coming: Hit) => string | undefined = () => undefined,
+  forBench: (coming: Hit) => ForBench | undefined = () => undefined,
 ): Shielding {
   const { hardest, share, worst } = verdict;
 
@@ -589,7 +598,9 @@ export function wouldShield(
   const taking = worthwhile(data, why, likely, shown, hp, shields, cycle);
   const bench = taking.shield ? forBench(likely) : undefined;
 
-  return bench === undefined ? taking : { shield: false, why: `${taking.why}; kept for the bench: ${bench}` };
+  return bench === undefined
+    ? taking
+    : { shield: false, why: `${taking.why}; kept for the bench: ${bench.why}`, keptFor: bench.slots };
 }
 
 /**

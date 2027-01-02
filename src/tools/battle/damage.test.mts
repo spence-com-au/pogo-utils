@@ -507,7 +507,7 @@ test.each<[string, number, number, boolean, string | undefined]>([
   const shielding = wouldShield(DATA, verdict, hp, shields, THUNDER_SHOCK, ({ name }) => {
     weighed.push(name);
 
-    return 'Kyogre beats Zapdos with it and not without';
+    return { slots: [1], why: 'Kyogre beats Zapdos with it and not without' };
   });
 
   expect(shielding.shield).toBe(shield);
@@ -515,6 +515,7 @@ test.each<[string, number, number, boolean, string | undefined]>([
   expect(shielding.why.endsWith('; kept for the bench: Kyogre beats Zapdos with it and not without')).toBe(
     asked !== undefined,
   );
+  expect(shielding.keptFor).toEqual(asked === undefined ? undefined : [1]);
 });
 
 /**
