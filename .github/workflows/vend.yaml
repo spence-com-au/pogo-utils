@@ -50,8 +50,8 @@ on:
 
   workflow_dispatch: {}
 
-# Nothing here uses the default `GITHUB_TOKEN`: the app's installation token does the clone and the push, and is what
-# the vend step sends to GitHub's API for the game master's artwork listing.
+# No leg uses the default `GITHUB_TOKEN`: the app's installation token does the clone and the push, and is what the vend
+# step sends to GitHub's API for the game master's artwork listing. Only `assets` does, to clone.
 permissions: {}
 
 # Shared with `prune.yaml`: both push to `master` without pulling first, so the second of two at once is rejected.
@@ -164,7 +164,23 @@ jobs:
         if: "matrix.vend == 'game-master'"
         run: 'pnpm check:game-master'
 
-      # After the commit for the same reason, and on this leg because it reads what the game master's wrote as well.
-      - name: 'Check that everything in the game has a picture'
-        if: "matrix.vend == 'availability'"
-        run: 'pnpm check:assets'
+  # A job of its own, so that a missing picture fails the workflow under its own name, and after every leg, since it
+  # reads what several of them wrote. It runs whether or not one failed, as the files it reads are still there.
+  assets:
+    name: 'Assets'
+    needs: 'vend'
+    if: '!cancelled()'
+    runs-on: 'ubuntu-latest'
+    permissions:
+      contents: 'read'
+    steps:
+      # `master` for the reason the legs give, or this would check the files as they were before the run.
+      - uses: 'actions/checkout@v7.0.1'
+        with:
+          ref: 'master'
+
+      - uses: 'pnpm/setup@v3.2.0'
+        with:
+          cache: true
+
+      - run: 'pnpm check:assets'

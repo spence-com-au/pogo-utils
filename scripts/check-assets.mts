@@ -9,7 +9,7 @@
  *
  * A script of its own rather than a check in the vends or a test, for the reason `check-game-master.mts` gives: the
  * pictures come from `pogo_assets`, which can be behind the game, and that should fail neither a vend nor a pull
- * request. `vend.yaml` runs it once the availability is committed, so it reads what both vends wrote.
+ * request. `vend.yaml` runs it as a job of its own once every vend is done, and a missing picture fails that workflow.
  *
  * Usage, from the repository root:
  *
