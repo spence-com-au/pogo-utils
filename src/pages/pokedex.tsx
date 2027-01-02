@@ -835,7 +835,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        */}
       <dialog
         ref={dialogRef}
-        class="detail"
+        class="detail printed"
         aria-labelledby="detailName"
         onKeyDown={(event) => stepByArrow(event, step)}
         {...closeOnBackdrop}

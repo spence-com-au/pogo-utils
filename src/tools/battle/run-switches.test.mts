@@ -365,6 +365,52 @@ test('takes a switch of ours that no read tells as gone through, and throws what
   ]);
 });
 
+/**
+ * Giratina switches to Umbreon, as above with our shields held, and faints just after the tap, before the switch takes:
+ * our first Poké Ball goes grey in the fight, as live 0.4s after one, or is first seen grey on the switch prompt. The
+ * prompt's cards are then Umbreon and Latias, where the faint counted against Umbreon has them be Latias and Giratina.
+ */
+test.each([
+  ['in the fight', 400, 'fainting', ['own: Giratina fainted: one fewer of our Poké Balls'], 'own: '],
+  ['on the switch prompt', 600, 'prompt', [], 'own: Giratina fainted; '],
+])('counts a faint just after a switch against the one tapped away from, seen %s', async (_, ms, to, told, gone) => {
+  const icons = withSpecies({ Zeraora: 'Umbreon', Gyarados: 'Giratina' });
+  const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...ALL_BALLS);
+  const mamoswine = painted(red, [224, 161, 238], ...HELD);
+  const unlit = painted(mamoswine, [107, 105, 112], [140 / 360, 635 / 360, 220 / 360, 676 / 360]);
+  const bench = place(BENCH[0] ?? [0, 0], BENCH_ANCHOR, mamoswine);
+  const { phone, clock, visits } = scripted(
+    {
+      ...battleAndBack(),
+      party: { frame: fixture('menu-party-full'), tap: { at: [0.5, 0.87], to: 'loading' } },
+      loading: { frame: fixture('other-vs-fade'), lasts: { ms: 4000, to: 'glaceon' } },
+      glaceon: { frame: fixture('battle-latias'), swipes: { count: 10, to: 'coming' } },
+      coming: { frame: fixture('other-vs-fade'), lasts: { ms: 3200, to: 'mamoswine' } },
+      mamoswine: { frame: mamoswine, tap: { at: bench, to: 'tapped' }, lasts: { ms: 6000, to: 'won' } },
+      tapped: { frame: mamoswine, lasts: { ms, to } },
+      fainting: { frame: painted(unlit, [105, 65, 68], FIRST_BALL), lasts: { ms: 1200, to: 'prompt' } },
+      prompt: {
+        frame: fixture('switch-glaceon'),
+        tap: [
+          { at: [0.33, 0.87], to: 'first' },
+          { at: [0.67, 0.87], to: 'second' },
+        ],
+      },
+      first: flyingIn(),
+      second: flyingIn(),
+    },
+    'party',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, icons, count: 1 }, clock, report);
+
+  const events = report.events.filter((line) => /^own: .*(fainted|sending in|not sent in)/.test(line));
+
+  expect(events).toEqual([...told, `${gone}sending in Umbreon: the only one safe from Mamoswine's moves`]);
+  expect(visits.map(({ scene }) => scene)).toContain('first');
+});
+
 /** A meta in which Mamoswine is run with Powder Snow, Avalanche and Bulldoze: its Avalanche hits Giratina 1.6×. */
 const MAMOSWINE_AVALANCHE: Meta = {
   cup: 'all',

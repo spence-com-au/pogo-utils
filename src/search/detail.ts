@@ -144,8 +144,8 @@ function costumeOf(row: Row): string | null {
 }
 
 /**
- * Which background it shows, `MLB 8 2024`, or its kind where the game data has no name for the card, as its results
- * group names it. Nothing for no background.
+ * Which background it shows, `MLB Chicago White Sox 2025`, or its kind where the game data has no name for the card, as
+ * its results group names it. Nothing for no background.
  */
 const backgroundOf = (row: Row): string | null =>
   row.background === 'none' ? null : (labelOf(row, ['background'])[0]?.text ?? null);

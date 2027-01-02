@@ -134,7 +134,7 @@ test('an entry says so in place of the tab under it', async () => {
 
   await open('m=mega&n=6');
 
-  const dialog = among('dialog', (one) => one.getAttribute('class') === 'detail') as Element;
+  const dialog = among('dialog', (one) => one.getAttribute('class') === 'detail printed') as Element;
 
   const tiles = () =>
     [...dialog.getElementsByTagName('button')]

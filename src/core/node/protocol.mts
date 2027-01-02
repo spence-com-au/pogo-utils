@@ -258,6 +258,13 @@ const CARD_NAMES: Readonly<Record<string, string>> = {
   LC_SPECIALBACKGROUND_EXTRA_2025_01: 'Festival of Colors 2026',
   LC_SPECIALBACKGROUND_PTR_001: 'Duolingo',
 
+  // The event its effect names, `bgfx_Horizons_2026`, rather than the season it fell in.
+  LC_SPECIALBACKGROUND_S24_SEP_2026: 'Pokémon Horizons 2026',
+
+  // The event of https://pokemongo.com/en/news/tw-floral-picnic-2026, by the English name Serebii gives it. Its picture
+  // is `lc_taipeiFlowerFestival_2026`, but `LC_2026_TAIPEI_FLOWER_FESTIVAL` is another card.
+  LC_SPECIALBACKGROUND_EXTRA_2025_02: 'Taipei Floral Picnic 2026',
+
   // Each team by the name the game gives it, rather than its colour: `sb_TeamLeader_blue` is Blanche's.
   LC_SPECIALBACKGROUND_TEAM_BLUE: 'Team Mystic',
   LC_SPECIALBACKGROUND_TEAM_RED: 'Team Valor',
@@ -291,6 +298,28 @@ const CARD_NAMES: Readonly<Record<string, string>> = {
   LC_NT_25: 'National Trust Trelissick',
   LC_NT_26: 'National Trust Tyntesfield',
   LC_NT_27: 'National Trust Wimpole',
+
+  // Major League Baseball's teams, each the one its card's picture names, `lc_MLB_marlins`, and the year of the first
+  // game it was given at, since a later season can give the same card again. The cards from 15 on have no picture to
+  // take a team from.
+  LC_2024_MLB_001: 'MLB Miami Marlins 2024',
+  LC_2024_MLB_002: 'MLB Seattle Mariners 2024',
+  LC_2024_MLB_003: 'MLB Cleveland Guardians 2025',
+  LC_2024_MLB_004: 'MLB Tampa Bay Rays 2025',
+  LC_2024_MLB_005: 'MLB Milwaukee Brewers 2025',
+  LC_2024_MLB_006: 'MLB Washington Nationals 2025',
+  LC_2024_MLB_007: 'MLB Arizona Diamondbacks 2025',
+  LC_2024_MLB_008: 'MLB Chicago White Sox 2025',
+  LC_2024_MLB_009: 'MLB Baltimore Orioles 2025',
+  LC_2024_MLB_010: 'MLB New York Mets 2025',
+  LC_2024_MLB_011: 'MLB San Francisco Giants 2025',
+  LC_2024_MLB_012: 'MLB Boston Red Sox 2025',
+  LC_2024_MLB_013: 'MLB Minnesota Twins 2025',
+  LC_2024_MLB_014: 'MLB Texas Rangers 2025',
+
+  // The National Football League's, in the same way. The cards from 3 on have no picture.
+  LC_2025_NFL_001: 'NFL Arizona Cardinals 2025',
+  LC_2025_NFL_002: 'NFL Arizona Cardinals 2026',
 
   // Nippon Professional Baseball's teams and grounds, each the one its card's picture names:
   // `lc_2026_NPB_yomiuriGiants`.
@@ -404,7 +433,7 @@ function yearLast(name: string): string {
 
 /**
  * Every background's name by its number in the `LocationCard` enum, read off the enum's own name since nothing else
- * names one: `LC_2024_MLB_008` is `MLB 8 2024`, and `LC_SPECIALBACKGROUND_2026_COMMUNITYDAY` is `Community Day 2026`,
+ * names one: `LC_2024_MLB_015` is `MLB 15 2024`, and `LC_SPECIALBACKGROUND_2026_COMMUNITYDAY` is `Community Day 2026`,
  * the year last wherever the card puts it. A card numbered `1` that no other card shares the rest of its name with
  * drops the number, which says nothing there: `LC_2023_NYC_GOFEST_001` is `NYC GO Fest 2023`. A card in `CARD_NAMES`
  * takes its name from there instead, its year moved last too.
@@ -430,7 +459,7 @@ export function backgroundNamesOf(typings: string): Record<number, string> {
     return [number, [...words, ...(species === undefined ? [] : [nameOf(species)])].join(' ')] as const;
   });
 
-  // How many cards share each name but its last number, `2024 MLB` thirty of them, before the year moves.
+  // How many cards share each name but its last number, `2024 MLB` sixteen of them, before the year moves.
   const stems = new Map<string, number>();
 
   for (const [, name] of named) {

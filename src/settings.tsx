@@ -117,9 +117,9 @@ export function Settings() {
   }
 
   /**
-   * Read a site backup back, over whatever is stored now. Keys the file omits are left alone, but for the export marks
-   * of another trainer, so a faithful restore is one into a cleared browser, which is the browser's own site data: an
-   * import writes through whatever keys it holds, and nothing in the app clears them all.
+   * Read a site backup back, over whatever is stored now. What the file omits is left alone, but for the export marks
+   * and the Pokémon of another trainer, so a faithful restore is one into a cleared browser, which is the browser's own
+   * site data: an import writes through whatever keys it holds, and nothing in the app clears them all.
    *
    * A database another tab has open holds the restore until that tab lets it go, which cannot be hurried from here, so
    * the reader is told what to close.
@@ -129,21 +129,27 @@ export function Settings() {
   async function restore(text: string, by: 'import' | 'restore'): Promise<boolean> {
     const names = await restoreBackup(
       text,
-      (brought) => {
+      (brought, takenOut) => {
         eventStore.restored();
-        void inventoryStore.restored(brought.includes(POKEMON));
+        void (takenOut === null ? inventoryStore.restored(brought.includes(POKEMON)) : inventoryStore.takenOut());
         announceImport();
+
+        setStatus({
+          message:
+            `Restored your ${LIST.format(brought)}.` +
+            (takenOut === null ? '' : ` ${takenOut}’s Pokémon were removed, as this backup is another trainer’s.`),
+        });
       },
       () => {
         setBusy(by);
         setStatus({ message: 'Another tab of this site is using its saved data. Close it and this will finish.' });
       },
+      inventoryStore.unsaved,
     );
 
-    setStatus({
-      message:
-        names === null ? 'That backup has nothing saved, so nothing changed.' : `Restored your ${LIST.format(names)}.`,
-    });
+    if (names === null) {
+      setStatus({ message: 'That backup has nothing saved, so nothing changed.' });
+    }
 
     return names !== null;
   }

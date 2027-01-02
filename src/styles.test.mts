@@ -987,20 +987,42 @@ test("Search's card is printed in its own place rather than where it was stuck",
   expect(printed.get('.output position')).toBe('relative');
 });
 
-test("an open Pokémon's detail is printed once, all of it, by itself", () => {
-  // It was on every page the results behind it took, each time cut off at the height of the window (#3589).
-  const printed = queriedIn('search', (params) => params === 'print');
-  const behind = '&:has(.mon-detail[open]) #root :not(:has(.mon-detail), .mon-detail, .mon-detail *)';
+test('an open dialog is printed once, all of it, by itself, or else left out of the page behind it', () => {
+  // A browser puts one on every page, each time cut off at the height of the window (#3589, #3626 and #3816).
+  const printed = queriedIn('chrome', (params) => params === 'print');
 
-  for (const left of [behind, '.mon-detail .buttons', '.mon-detail::backdrop']) {
+  for (const left of [
+    '#root dialog:not(.printed)',
+    '#root:has(.printed[open]) :not(:has(.printed[open]), .printed[open], .printed[open] *)',
+    '#root .printed :is(.buttons, .foot)',
+    '#root .printed::backdrop',
+  ]) {
     expect(printed.get(`${left} display`), left).toBe('none');
   }
 
-  expect(printed.get('.mon-detail position')).toBe('absolute');
-  expect(printed.get('.mon-detail bottom')).toBe('auto');
-  expect(printed.get('.mon-detail height')).toBe('auto');
-  expect(printed.get('.mon-detail max-height')).toBe('none');
-  expect(printed.get('.mon-detail overflow')).toBe('visible');
+  expect(printed.get('#root .printed position')).toBe('absolute');
+  expect(printed.get('#root .printed bottom')).toBe('auto');
+  expect(printed.get('#root .printed height')).toBe('auto');
+  expect(printed.get('#root .printed max-height')).toBe('none');
+  expect(printed.get('#root .printed overflow')).toBe('visible');
+});
+
+test('the dialogs with something to read on paper are the ones printed', () => {
+  const dialogs = sources('.tsx').flatMap((file) =>
+    [...readFileSync(file, 'utf8').matchAll(/<dialog\s[^]*?class="([^"]+)"/g)].map(([, names = '']) =>
+      names.split(' '),
+    ),
+  );
+
+  const printed = dialogs.filter((names) => names.includes('printed')).map((names) => names.at(-2));
+
+  expect(printed.sort()).toEqual(['detail', 'mon-detail', 'subscribe', 'syntax']);
+  expect(dialogs.length).toBeGreaterThan(printed.length);
+});
+
+test("a Pokémon's detail is printed without its arrows, and with no list cut by the foot of a page", () => {
+  const printed = queriedIn('search', (params) => params === 'print');
+
   expect(printed.get('.mon-detail .step visibility')).toBe('hidden');
   expect(printed.get('.mon-detail .facts-section break-inside')).toBe('avoid');
 });
@@ -1028,33 +1050,16 @@ test("a short window lets go of the Pokédex's bar, and keeps what a press on a 
   expect(style.get('.marking position')).toBe('fixed');
 });
 
-test('the Pokédex is printed without its bar, and an open entry once, by itself', () => {
-  // Each was fixed to the window, so it was on every one of 42 pages, over the species (#3626).
-  const printed = new Map<string, string>();
-
-  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkAtRules('media', (media) => {
-    if (media.params === 'print') {
-      media.walkDecls(({ parent, prop, value }) =>
-        (parent as Rule).selectors.forEach((selector) => printed.set(`${selector} ${prop}`, value)),
-      );
-    }
-  });
-
+test('the Pokédex is printed without its bar', () => {
+  // It was fixed to the window, so it was on every one of 42 pages, over the species (#3626).
+  const printed = queriedIn('pokedex', (params) => params === 'print');
   const fixed = [...declaredIn('pokedex')].flatMap(([name, value]) => (value === 'fixed' ? [name.split(' ')[0]] : []));
 
   // The bar is the one thing the sheet fixes, and a browser fixes an open dialog itself.
   expect(fixed.filter((selector) => selector?.startsWith('.'))).toEqual(['.dexbar']);
 
-  for (const left of ['.dexbar', '.sheet', '.detail .foot', '.detail::backdrop']) {
-    expect(printed.get(`${left} display`), left).toBe('none');
-  }
-
+  expect(printed.get('.dexbar display')).toBe('none');
   expect(printed.get('.dexroot --bar')).toBe('0px');
-  expect(printed.get('&:has(.detail[open]) #root :not(:has(.detail), .detail, .detail *) display')).toBe('none');
-  expect(printed.get('.detail position')).toBe('absolute');
-  expect(printed.get('.detail bottom')).toBe('auto');
-  expect(printed.get('.detail max-height')).toBe('none');
-  expect(printed.get('.detail overflow')).toBe('visible');
 });
 
 test('a panel under the top bar takes the height the window has left, and shades its foot while there is more', () => {
@@ -1830,6 +1835,27 @@ test.each(DEXES)('the ring of a window is where it has 3:1, in $dex and $theme',
 
   for (const stop of ['--sky-top', '--sky-name', '--sky-row', '--sky-tabs', '--sky-foot']) {
     expect(contrast(inside, colourOf(`var(${stop})`, palette)), stop).toBeGreaterThanOrEqual(3);
+  }
+});
+
+test.each(DEXES)('the ring on an arrow of an entry has 3:1 on the sky around it, in $dex and $theme', (shown) => {
+  const palette = dexPalette(shown);
+  const declared = declaredIn('pokedex');
+  const rings = [...declared.keys()].filter((declaration) => declaration.includes(':focus-visible outline'));
+
+  // The one for every button of the entry leaves them out of its weight with `:where`, so the arrows' after it wins.
+  const shared = '.entry :where(button, a):focus-visible outline';
+
+  expect(rings).toContain(shared);
+  expect(rings.indexOf('.step:focus-visible outline-color')).toBeGreaterThan(rings.indexOf(shared));
+
+  const ring = colourOf(declared.get('.step:focus-visible outline-color') ?? 'missing', palette);
+
+  // How far down the paler half it reaches is most on a phone held sideways, with its 80px picture: from 23% to 82%.
+  for (const share of [77, 18]) {
+    const sky = colourOf(`color-mix(in srgb, var(--sky-top) ${share}%, var(--sky-name))`, palette);
+
+    expect(contrast(ring, sky), sky).toBeGreaterThanOrEqual(3);
   }
 });
 

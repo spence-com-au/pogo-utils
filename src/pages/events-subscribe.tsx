@@ -18,7 +18,7 @@ export function Subscribe({ dialogRef }: { dialogRef: RefObject<HTMLDialogElemen
   const { label, copied, ref, copy } = useCopy<HTMLElement>(address);
 
   return (
-    <dialog ref={dialogRef} class="modal subscribe" aria-labelledby="subscribeLabel" {...closeOnBackdrop}>
+    <dialog ref={dialogRef} class="modal subscribe printed" aria-labelledby="subscribeLabel" {...closeOnBackdrop}>
       <form method="dialog">
         <h2 id="subscribeLabel">Subscribe in your calendar</h2>
         <p>Paste this address into your calendar app. It adds new events as they are announced, except {LEFT_OUT}.</p>

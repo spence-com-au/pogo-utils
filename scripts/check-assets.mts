@@ -34,12 +34,6 @@ import { existsSync, readFileSync } from 'node:fs';
 flagsOf(import.meta.url);
 reportFailure();
 
-/**
- * The one background known to draw nothing, the 2024 World Championships' in Honolulu (#1705): `pogo_assets` has its
- * picture under another name, `lc_Wcs2024_honolulu.png`.
- */
-const KNOWN = 'lc_wcs2024';
-
 const data = JSON.parse(readFileSync(GAME_MASTER, 'utf8')) as GameData;
 const out = outOn((await fetchJson(CHECKLIST)) as ChecklistShiny[], new Date());
 
@@ -86,7 +80,7 @@ for (const { constant, dex, name } of SPECIES) {
 for (const [number, image] of Object.entries(data.backgroundImages)) {
   const art = backgroundArt(image, data.backgroundEffects[Number(number)] ?? null);
 
-  if (image !== KNOWN && art !== null && !existsSync(decodeURIComponent(art))) {
+  if (art !== null && !existsSync(decodeURIComponent(art))) {
     missing.push(`${art}, the background ${data.backgroundNames[Number(number)]}`);
   }
 }
@@ -98,4 +92,4 @@ if (missing.length > 0) {
   );
 }
 
-console.log(`The ${out.length} shinies out and all else in the game have a picture, but for the background ${KNOWN}`);
+console.log(`The ${out.length} shinies out and all else in the game have a picture`);
