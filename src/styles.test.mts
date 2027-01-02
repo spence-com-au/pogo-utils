@@ -790,6 +790,25 @@ test('a pill takes the same room while it is hovered or in use as it does at res
   expect(moves).toEqual([]);
 });
 
+test('the buttons of the Search card and its results, and those of the Pokédex, change under the mouse', () => {
+  for (const [page, ...buttons] of [
+    ['search', '.pill .face', '.group-by', '.sort-key button', '.add-key', '.send button', '.results .back'],
+    ['pokedex', '.mode', '.round', '.chip', '.ghost'],
+  ] as const) {
+    const hovered = new Set<string>();
+
+    postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkRules(/:hover/, ({ selectors }) => {
+      for (const selector of selectors) {
+        const [, several, one] = /^(?::is\((.+)\)|(.+?)):hover(?::not\(.+\))?$/.exec(selector) ?? [];
+
+        (several?.split(', ') ?? [one ?? '']).forEach((button) => hovered.add(button));
+      }
+    });
+
+    expect([...hovered]).toEqual(expect.arrayContaining([...buttons]));
+  }
+});
+
 test('a pill keeps to the box it is in at every width, so its ✕ stays in sight', () => {
   // A window a little wider than a phone has less room for the box, with Copy and the rest beside it (#2776).
   const declared = declaredIn('search');
