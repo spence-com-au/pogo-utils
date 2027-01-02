@@ -207,8 +207,8 @@ test('a form is found by its species and form name', () => {
 });
 
 /**
- * Every form carries the file its artwork lives in, or null where the game draws none — which is a statement about the
- * game rather than a gap in the data, and so says whether consulting the artwork could narrow a form at all.
+ * Every form carries the name of its icon, which the battle tool outlines and the site draws, or null where
+ * `pogo_assets` holds none for it, as for each of Scatterbug's patterns.
  */
 test('a form names the icon the game draws it with, or says it has none', () => {
   expect(form('Deerling', 'Autumn').icon).toBe('pm585.fAUTUMN.icon.png');
