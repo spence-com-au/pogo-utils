@@ -16,11 +16,17 @@ export interface View {
   zoom: number;
 }
 
+/** Makes the view of an entry from the size of the map and that of its popup. */
+type Place = (size: Pair, popup: Pair) => View;
+
 /** Pixels kept clear around a route, and above a popup, where they take in the tip it stands on as well. */
 const GAP = 24;
 
 /** Pixels kept clear at either side of a popup, as many as Leaflet's own `autoPan` would leave. */
 const SIDE = 5;
+
+/** Pixels between a popup and the point it opens at, which its tip and Leaflet's own offset take. */
+const TIP = 13;
 
 /** Pixels kept clear under a route on a map too short for `GAP` there, or under a place, which their dots need. */
 const FOOT = 8;
@@ -128,3 +134,26 @@ export function pressedView(at: Pair, [x, y]: Pair, zoom: number, size: Pair, po
 
   return lowered({ at, centre, zoom }, size, popup);
 }
+
+/**
+ * `place`, for a map with buttons in its top left corner, which Leaflet draws over a popup. `buttons` is how far they
+ * reach from that corner, and nothing where there are none. A view with the popup under them is made again for only the
+ * part of the map to the right of them.
+ */
+export const clearOfButtons =
+  (place: Place) =>
+  (size: Pair, popup: Pair, buttons: Pair): View => {
+    const view = place(size, popup);
+    const { at, centre, zoom } = view;
+
+    const left = size[0] / 2 + (at[0] - centre[0]) * 2 ** zoom - popup[0] / 2;
+    const top = size[1] / 2 + (at[1] - centre[1]) * 2 ** zoom - TIP - popup[1];
+
+    if (left >= buttons[0] + SIDE || top >= buttons[1] + SIDE) {
+      return view;
+    }
+
+    const beside = place([size[0] - buttons[0], size[1]], popup);
+
+    return { ...beside, centre: [beside.centre[0] - buttons[0] / 2 / 2 ** beside.zoom, beside.centre[1]] };
+  };

@@ -5,7 +5,7 @@
 
 import * as L from 'leaflet';
 
-import { placeView, routeView, type Pair, type View } from '../route-view.js';
+import { clearOfButtons, placeView, routeView, type Pair, type View } from '../route-view.js';
 import type { Loaded } from './map-entries.js';
 
 /** A place as `route-view.ts` takes it. */
@@ -41,12 +41,12 @@ L.Popup.mergeOptions({ autoPan: false });
 
 /**
  * Open a layer's popup and move the map to the view `place` makes for the two of them, from the size of the map and of
- * the popup, which has to be open to have one.
+ * the popup, which has to be open to have one, and how far the + and − buttons reach from the map's top left corner.
  */
 export function show(
   map: L.Map,
   layer: L.Polyline | L.CircleMarker,
-  place: (size: Pair, popup: Pair) => View,
+  place: (size: Pair, popup: Pair, buttons: Pair) => View,
   resized = false,
 ) {
   const popup = layer.getPopup();
@@ -62,7 +62,15 @@ export function show(
 
   const { x, y } = map.getSize();
   const box = popup.getElement();
-  const { at, centre, zoom } = place([x, y], [box?.offsetWidth ?? 0, box?.offsetHeight ?? 0]);
+
+  // All of it is 0 where the stylesheet hides them.
+  const { offsetLeft = 0, offsetTop = 0, offsetWidth = 0, offsetHeight = 0 } = map.zoomControl.getContainer() ?? {};
+
+  const { at, centre, zoom } = place(
+    [x, y],
+    [box?.offsetWidth ?? 0, box?.offsetHeight ?? 0],
+    [offsetLeft + offsetWidth, offsetTop + offsetHeight],
+  );
 
   const [anchor, middle] = [map.unproject([...at], 0), map.unproject([...centre], 0)];
 
@@ -109,7 +117,9 @@ export function visit(map: L.Map, held: Loaded | null, id: string | undefined, s
   if (route) {
     const points = route.latlngs.map((at) => flat(map, at));
 
-    show(map, route.line, (size, popup) => ({ ...routeView(points, size, popup), ...here }));
+    const place = clearOfButtons((size, popup) => routeView(points, size, popup));
+
+    show(map, route.line, (...sizes) => ({ ...place(...sizes), ...here }));
 
     return;
   }
@@ -118,10 +128,8 @@ export function visit(map: L.Map, held: Loaded | null, id: string | undefined, s
 
   if (waypoint) {
     const zoom = Math.max(map.getZoom(), 12);
+    const place = clearOfButtons((size, popup) => placeView(flat(map, waypoint.coords), zoom, size, popup));
 
-    show(map, waypoint.marker, (size, popup) => ({
-      ...placeView(flat(map, waypoint.coords), zoom, size, popup),
-      ...here,
-    }));
+    show(map, waypoint.marker, (...sizes) => ({ ...place(...sizes), ...here }));
   }
 }

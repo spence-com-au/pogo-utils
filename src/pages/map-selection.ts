@@ -6,7 +6,7 @@ import type { RefObject } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 
 import type { Kind } from '../hidden-entries.js';
-import { pressedView } from '../route-view.js';
+import { clearOfButtons, pressedView } from '../route-view.js';
 import { lastQuery } from '../router.js';
 import { matchesFilter } from '../routes.js';
 import { filterIn, record, unname, write, type Named } from './map-address.js';
@@ -114,7 +114,11 @@ export function useSelection(
     moveTo(ids, (map) => {
       const [middle, zoom] = [flat(map, map.getCenter()), map.getZoom()];
 
-      show(map, layer, (size, popup) => pressedView(flat(map, at), middle, zoom, size, popup));
+      show(
+        map,
+        layer,
+        clearOfButtons((size, popup) => pressedView(flat(map, at), middle, zoom, size, popup)),
+      );
     });
   }
 
