@@ -8,6 +8,7 @@ import { Fragment, h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
+import { readFragment, replaceQuery } from '../router.js';
 import type { ResultsGroup } from '../search/groups.js';
 import type { Node } from '../search/tree.js';
 import type { SortKey, View } from '../search/view.js';
@@ -108,6 +109,7 @@ function open(since = 0) {
   vi.stubGlobal('performance', { now: () => 0, timeOrigin: since });
   page = drawn(results());
   location.hash = `#/search?${query}`;
+  readFragment();
   redraw();
 }
 
@@ -148,13 +150,17 @@ beforeEach(() => {
       entries.splice(at, Infinity, { state, hash });
       location.hash = hash;
     },
-    replaceState(state: unknown) {
-      entries[at] = { state, hash: location.hash };
+    replaceState(state: unknown, _: string, hash = location.hash) {
+      entries[at] = { state, hash };
+      location.hash = hash;
     },
-    back() {
-      at -= 1;
+    go(by: number) {
+      at += by;
       location.hash = entries[at]?.hash ?? '';
       browser.dispatchEvent(new Event('popstate'));
+    },
+    back() {
+      history.go(-1);
     },
   });
   open();
@@ -187,9 +193,20 @@ function choose(words: string) {
   redraw();
 }
 
-function back() {
-  history.back();
+/** Goes `by` so many entries, as Back and Forward do, and has the page take the search there. */
+function go(by: number) {
+  history.go(by);
+  readFragment();
   query = location.hash.slice('#/search?'.length);
+  redraw();
+}
+
+const back = () => go(-1);
+
+/** Changes the search in the entry it is in, as typing does. It finds the same here, whatever it says. */
+function retype(search: string) {
+  query = search;
+  replaceQuery('search', query);
   redraw();
 }
 
@@ -197,6 +214,7 @@ function back() {
 function replace(search: string) {
   query = search;
   history.pushState(null, '', `#/search?${query}`);
+  readFragment();
   redraw();
 }
 
@@ -316,6 +334,43 @@ test('a search put in place of another keeps the group open for Back from the de
   back();
   expect(shown()).toEqual(['11 groups', false]);
   expect(at).toBe(0);
+});
+
+test('a search changed in a group stays as Back closes it, Forward having opened the group again or not', () => {
+  choose('2Pikachu');
+
+  for (const search of ['q=A1_Npikachu&g=species', 'q=A1_Tshiny&g=species']) {
+    retype(search);
+    back();
+    expect([at, query, ...shown()]).toEqual([0, search, '11 groups', false]);
+
+    go(1);
+    expect(shown()).toEqual(['2 Pokémon', false]);
+  }
+});
+
+test('a search of the groups stays after Forward and Back, until the search is changed in the group too', () => {
+  choose('2Pikachu');
+  retype('q=A1_Npikachu&g=species');
+  back();
+  retype('q=A1_Tshiny&g=species');
+
+  go(1);
+  expect(query).toBe('q=A1_Npikachu&g=species');
+  back();
+  expect(query).toBe('q=A1_Tshiny&g=species');
+
+  go(1);
+  retype('q=A1_Tlucky&g=species');
+  back();
+  expect(query).toBe('q=A1_Tlucky&g=species');
+});
+
+test('going past the search a group was opened in leaves the address there as it was', () => {
+  choose('2Pikachu');
+  replace('q=A1_Npikachu&g=species');
+  go(-2);
+  expect([at, query]).toEqual([0, 'g=species']);
 });
 
 test('← All groups after a search put in place of another leaves that search', () => {
