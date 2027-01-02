@@ -21,14 +21,28 @@ export const formCalled = ({ species, form }: Pick<Form, 'species' | 'form'>) =>
 
 const byForm = (forms: readonly Form[] = []) => new Map(forms.map((form) => [formCalled(form), form]));
 
+/**
+ * Each move by its name, with its numbers and every kind of move that goes by it: Water Gun is a fast move and a
+ * charged one, and Weather Ball a charged move of five types.
+ */
+function byMove({ moves = [], combat = {} }: Held) {
+  const kindsOf = (wanted: string) =>
+    moves
+      .filter(({ name }) => name === wanted)
+      .map(({ fast, type }) => [fast ? 'fast' : 'charged', type].filter(Boolean).join(' '));
+
+  return new Map(
+    [...new Set([...moves.map(({ name }) => name), ...Object.keys(combat)])].map((name) => [
+      name,
+      { ...combat[name], kinds: kindsOf(name) },
+    ]),
+  );
+}
+
 const KINDS: readonly Kind[] = [
   { what: 'form', fields: ['forms', 'species'], entriesOf: ({ forms }) => byForm(forms) },
   { what: 'Mega', fields: ['megas'], entriesOf: ({ megas }) => byForm(megas) },
-  {
-    what: 'move',
-    fields: ['moves', 'combat'],
-    entriesOf: ({ moves = [], combat = {} }) => new Map(moves.map(({ name }) => [name, combat[name] ?? {}])),
-  },
+  { what: 'move', fields: ['moves', 'combat'], entriesOf: byMove },
   {
     what: 'background',
     fields: ['backgrounds', 'backgroundNames', 'backgroundImages', 'backgroundEffects', 'profileBackgrounds'],

@@ -18,9 +18,10 @@
  */
 
 import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
-import { together } from '../src/core/node/downloads.mts';
+import { cachedAs } from '../src/core/node/download.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import { changesOf, jsonFor, vendText } from '../src/core/node/vended-file.mts';
+import type { Download } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
 import { encodeSilhouettes, formIcons, silhouettesFor, type Silhouettes } from '../src/core/silhouettes.mts';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -33,8 +34,7 @@ reportFailure();
 const data = JSON.parse(readFileSync(GAME_MASTER, 'utf8')) as GameData;
 const wanted = formIcons(data).size;
 const dir = mkdtempSync(join(tmpdir(), 'silhouettes-'));
-const outlined = () =>
-  together({ dir, what: 'form icons', total: wanted }, (download) => silhouettesFor(data, download));
+const download: Download = (file, url, decode) => cachedAs(dir, file, url, decode);
 let icons;
 
 /*
@@ -44,11 +44,11 @@ let icons;
  * missing after it is refused.
  */
 try {
-  icons = await outlined();
+  icons = await silhouettesFor(data, download);
 
   if (icons.size < wanted) {
     console.error(`${wanted - icons.size} of ${wanted} form icons could not be had; asking for them again`);
-    icons = await outlined();
+    icons = await silhouettesFor(data, download);
   }
 } finally {
   rmSync(dir, { recursive: true });

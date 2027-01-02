@@ -54,12 +54,13 @@ export function vendText<T>(
 
 /**
  * `value` as the text of `file`: JSON, through Prettier's own config rather than a width written down twice, so that
- * what a workflow commits passes `lint:prettier`.
+ * what a workflow commits passes `lint:prettier`. Prettier keeps an object it finds already broken over lines, so an
+ * `indent` is what gives each entry of a list a line per field.
  */
-export async function jsonFor(file: string, value: unknown): Promise<string> {
+export async function jsonFor(file: string, value: unknown, indent?: number): Promise<string> {
   const options = await prettier.resolveConfig(file);
 
-  return prettier.format(JSON.stringify(value), { ...options, filepath: file });
+  return prettier.format(JSON.stringify(value, null, indent), { ...options, filepath: file });
 }
 
 /** A line for each of `items`, after `what` became of it, and one counting those past `NAMED`. */

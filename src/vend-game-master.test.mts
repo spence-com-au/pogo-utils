@@ -182,10 +182,6 @@ test('the vend makes the silhouettes again once the form icons are not the ones 
   expect(code, stderr).toBe(0);
   expect(stdout).toContain('  added silhouette: Nihilego (pm793.icon.png)\n');
 
-  // Told of as one, where a line for each would be 1,400 of them.
-  expect(stderr).toContain('Downloading up to 3 form icons\n');
-  expect(stderr).not.toContain('pm150.icon.png');
-
   const made = Object.entries(JSON.parse(after[SILHOUETTES] ?? '') as Record<string, [string, string]>);
 
   expect(Object.fromEntries(made.map(([icon, [species]]) => [icon, species]))).toEqual(ICONS);

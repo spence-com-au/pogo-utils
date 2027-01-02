@@ -15,7 +15,6 @@ on:
       - 'src/core/game-master.mts'
       - 'src/core/node/backgrounds.mts'
       - 'src/core/node/download.mts'
-      - 'src/core/node/downloads.mts'
       - 'src/core/node/flags.mts'
       - 'src/core/node/game-master-changes.mts'
       - 'src/core/node/protocol.mts'

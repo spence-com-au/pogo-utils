@@ -38,6 +38,25 @@ test('a move, a costume and a background are named with what moved, over every f
   ]);
 });
 
+test('a move that changes kind or gains one is named so, whatever else of the moves changed in the same vend', () => {
+  const ball = (type: string) => ({ name: 'Weather Ball', fast: false, type });
+
+  expect(
+    gameMasterChanges(
+      { ...before, moves: [...before.moves, { name: 'Ember', fast: true }, ball('Fire')] },
+      {
+        ...before,
+        moves: [...before.moves, { name: 'Ember', fast: false }, ball('Fire'), ball('Ghost')],
+        combat: { 'Ancient Power': { ...MOVE, power: 60 } },
+      },
+    ),
+  ).toEqual([
+    'changed move: Ancient Power, power 45 → 60',
+    'changed move: Ember, kinds +charged -fast',
+    'changed move: Weather Ball, kinds +charged Ghost',
+  ]);
+});
+
 test('a field nothing is named from is named itself, as one is that only changed order', () => {
   const moves = [...before.moves, { name: 'Rock Throw', fast: true }];
 

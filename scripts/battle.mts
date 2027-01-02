@@ -68,11 +68,11 @@
  */
 
 import { said } from '../src/errors.ts';
-import { together } from '../src/core/node/downloads.mts';
 import { typeIcons } from '../src/tools/battle/assets.mts';
 import { loadMeta } from '../src/tools/battle/meta.mts';
 import { readOptions } from '../src/tools/battle/options.mts';
 import { partyMemory } from '../src/tools/battle/party-memory.mts';
+import { together } from '../src/tools/battle/node/downloads.mts';
 import { pictures } from '../src/tools/battle/node/kitty.mts';
 import { live, plain } from '../src/tools/battle/node/report.mts';
 import { phoneOf } from '../src/tools/battle/phone.mts';
