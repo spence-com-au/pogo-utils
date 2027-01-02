@@ -240,6 +240,19 @@ export function useTimeline({
     searched.current = { from: own, to: timeline.scrollLeft };
   }, [search, open, generation, unhidden]);
 
+  /**
+   * Larger text can move a name to the other side of its bar, and how large it is comes only after the tracks are first
+   * laid out. So a search scrolls again for it, unless the reader has scrolled since.
+   */
+  useLayoutEffect(() => {
+    const timeline = timelineRef.current;
+
+    if (timeline !== null && searched.current?.to === scrolled) {
+      showFirst(timeline, '.bar');
+      searched.current.to = timeline.scrollLeft;
+    }
+  }, [textScale]);
+
   return {
     timelineRef,
     datesRef,

@@ -159,9 +159,13 @@ const barAt = (at: number, width: number, name: number, beside?: 'left' | 'right
 /** The timeline scrolled to `scrollLeft`, which shows 400px of it beside the names of the rows, and a search of it. */
 function timelineAt(scrollLeft: number, bars: readonly object[]) {
   const timeline = { scrollLeft, clientWidth: 532, bars, querySelectorAll: () => timeline.bars };
+  const date = { textContent: '1', addEventListener: vi.fn<(type: string, resize: (size: object) => void) => void>() };
 
   const Timeline = ({ search }: { search: string }) => {
-    useTimeline({ ...opened, search }).timelineRef.current = timeline as never;
+    const { timelineRef, dateRef } = useTimeline({ ...opened, search });
+
+    timelineRef.current = timeline as never;
+    dateRef.current = date as never;
 
     return null;
   };
@@ -176,6 +180,12 @@ function timelineAt(scrollLeft: number, bars: readonly object[]) {
       render(h(Timeline, { search }), root);
 
       return timeline.scrollLeft;
+    },
+
+    /** Has the text come out at twice its size, which the next drawing lays the bars out for, as `larger`. */
+    enlarge: (larger: readonly object[]) => {
+      timeline.bars = larger;
+      date.addEventListener.mock.calls[0]?.[1]({ width: 22 });
     },
   };
 }
@@ -227,6 +237,25 @@ test('a search scrolls to the first match where the names of several are all out
 
   // The last two are in view, each with its name off an edge.
   expect(timelineAt(1050, bars).scrolled('kanto')).toBe(800);
+});
+
+test('a search scrolls on to a name that larger text moves, unless the reader has scrolled since', () => {
+  const [small, large] = [[barAt(1000, 80, 100, 'right')], [barAt(1000, 80, 200, 'left')]];
+  const left = timelineAt(200, small);
+
+  expect(left.scrolled('kanto')).toBe(1000);
+  left.enlarge(large);
+  expect(left.scrolled('kanto')).toBe(800);
+
+  // Clearing it still goes back to where the timeline was before the search.
+  expect(left.scrolled('')).toBe(200);
+
+  const moved = timelineAt(200, small);
+
+  moved.scrolled('kanto');
+  moved.timeline.scrollLeft = 1500;
+  moved.enlarge(large);
+  expect(moved.scrolled('kanto')).toBe(1500);
 });
 
 test('Tab scrolls to where the name of the bar it reaches can be read, and no other key scrolls', async () => {
