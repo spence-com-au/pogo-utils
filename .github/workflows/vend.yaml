@@ -62,6 +62,27 @@ concurrency:
   queue: 'max'
 
 jobs:
+  # A job of its own, so that a missing picture fails the workflow under its own name, and after every leg, since it
+  # reads what several of them wrote. It runs whether or not one failed, as the files it reads are still there.
+  assets:
+    name: 'Assets'
+    needs: 'vend'
+    if: '!cancelled()'
+    runs-on: 'ubuntu-latest'
+    permissions:
+      contents: 'read'
+    steps:
+      # `master` for the reason the legs give, or this would check the files as they were before the run.
+      - uses: 'actions/checkout@v7.0.1'
+        with:
+          ref: 'master'
+
+      - uses: 'pnpm/setup@v3.2.0'
+        with:
+          cache: true
+
+      - run: 'pnpm check:assets'
+
   vend:
     name: '${{ matrix.name }}'
     runs-on: 'ubuntu-latest'
@@ -82,11 +103,13 @@ jobs:
           - name: 'Events'
             vend: 'events'
             message: 'Update the Leek Duck feed'
-            files: 'data/events-feed.json data/events.json *.gpx'
+            files: >-
+              data/events-feed.json data/events.json *.gpx
           - name: 'Game Master'
             vend: 'game-master'
             message: 'Update the game master'
-            files: 'data/backgrounds data/game-master*.json data/silhouettes.json src/pokemon/*.json'
+            files: >-
+              data/backgrounds data/game-master*.json data/silhouettes.json src/pokemon/*.json
           - name: 'Availability'
             vend: 'availability'
             message: 'Update which Pokémon are released and have a shiny'
@@ -163,24 +186,3 @@ jobs:
       - name: 'Check the game master is not stale'
         if: "matrix.vend == 'game-master'"
         run: 'pnpm check:game-master'
-
-  # A job of its own, so that a missing picture fails the workflow under its own name, and after every leg, since it
-  # reads what several of them wrote. It runs whether or not one failed, as the files it reads are still there.
-  assets:
-    name: 'Assets'
-    needs: 'vend'
-    if: '!cancelled()'
-    runs-on: 'ubuntu-latest'
-    permissions:
-      contents: 'read'
-    steps:
-      # `master` for the reason the legs give, or this would check the files as they were before the run.
-      - uses: 'actions/checkout@v7.0.1'
-        with:
-          ref: 'master'
-
-      - uses: 'pnpm/setup@v3.2.0'
-        with:
-          cache: true
-
-      - run: 'pnpm check:assets'
