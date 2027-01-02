@@ -15,7 +15,7 @@
 import { buildUnder, statProduct, type Build } from '../../core/build.mts';
 import { effectiveness, type CombatMove, type Form, type GameData } from '../../core/game-master.mts';
 import type { Meta } from './meta.mts';
-import { chargedOf, formsOf, STAB, stage, thrownBy, type Pick, type Shown } from './strategy.mts';
+import { chargedOf, formsOf, formsWith, STAB, stage, thrownBy, type Pick, type Shown } from './strategy.mts';
 
 /**
  * What a charged move's damage is multiplied by in a trainer battle and not in a raid: the game master's
@@ -133,23 +133,29 @@ export function rankOne(data: GameData, form: Form, cp: number): Build | null {
 }
 
 /**
- * Every form a side could be, as `typesOf` takes them, each built rank 1 for the CP read. None where the species or
- * the CP is unknown, or where the CP is over the league's cap and so misread; no cap is Master League's.
+ * Every form a side could be, as `typesOf` takes them and `formsWith` the charged moves `named`, each built rank 1 for
+ * the CP read. None where the species or the CP is unknown, or where the CP is over the league's cap and so misread; no
+ * cap is Master League's.
  */
-export function buildsOf(data: GameData, side: Side, cap: number | null): Battler[] {
+export function buildsOf(
+  data: GameData,
+  side: Side,
+  cap: number | null,
+  named: ReadonlySet<string> = new Set(),
+): Battler[] {
   const { cp } = side;
 
   if (cp === null || (cap !== null && cp > cap)) {
     return [];
   }
 
-  return formsOf(data, side)
-    .filter((form) => !form.costume)
-    .flatMap((form) => {
-      const build = rankOne(data, form, cp);
+  const forms = formsOf(data, side).filter((form) => !form.costume);
 
-      return build ? [{ form, build }] : [];
-    });
+  return formsWith(forms, named).flatMap((form) => {
+    const build = rankOne(data, form, cp);
+
+    return build ? [{ form, build }] : [];
+  });
 }
 
 /**
@@ -340,8 +346,8 @@ export interface WouldFaintOptions {
  * move of theirs — counts as fainting, a shield being the safe side to err on, and is what `why` names.
  *
  * `seen` is the charged moves this opponent has been seen to use, which outweighs what its players run. Both of them
- * seen, they are all it has, whatever its form, with a Mega's mega move beside them, as `chargedOf` has it. One seen
- * narrows nothing: it is allowed for however few run it, and the other could be any allowed it, the hardest among them.
+ * seen, they are all it has, with a Mega's mega move beside them, as `chargedOf` has it. One seen is allowed for
+ * however few run it, and the other could be any allowed the forms `formsWith` leaves, the hardest among them.
  *
  * Of those, only the ones costing no more than `affordable` where it is given, the energy the opponent is counted as
  * having, unless that leaves none, which says the count is short rather than that nothing was thrown.
@@ -358,7 +364,7 @@ export function wouldFaint(
   { meta, seen, affordable, stages = NO_STAGE_PAIR }: WouldFaintOptions = {},
 ): Verdict {
   const ours = buildsOf(data, own, cap);
-  const theirs = buildsOf(data, capped(opponent, cap), cap);
+  const theirs = buildsOf(data, capped(opponent, cap), cap, seen);
 
   if (hp === null) {
     return { faints: true, why: 'our HP unread' };
