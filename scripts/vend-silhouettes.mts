@@ -5,25 +5,30 @@
  * `vend-game-master.mts` runs this when its forms' icons move.
  *
  * Vended rather than built, for the reason `build-ics.mts` gives: the build touches nothing on the network, and this
- * would be a download per form icon on every deploy and on every pull request's `lint:types`. As with the game master,
- * the icons go into an empty directory rather than `CACHE`, so the output is a function of upstream as it is now and
- * `git diff` after a run says whether any outline has moved.
+ * would be a download per form icon on every deploy and on every pull request's `lint:types`.
+ *
+ * The icons are kept in `FORM_ICONS`, where `pnpm battle` keeps its own, and a copy is read only where its bytes are
+ * the blob `pogo_assets` lists for it now, not for the week `cachedAs` would trust it. So the output is a function of
+ * upstream as it is now, as the game master's is, and `git diff` after a run says whether any outline has moved.
  *
  * Usage, from the repository root:
  *
  *   pnpm vend:silhouettes
- *     Download every form icon and write their outlines to `data/silhouettes.json`.
+ *     Download every form icon that is new or has changed since the copy in `.cache/`, and write the outlines of them
+ *     all to `data/silhouettes.json`.
  *
  * `--help` or `-h` prints this.
  */
 
 import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
-import { cachedAs } from '../src/core/node/download.mts';
+import { blobOf } from '../src/core/node/backgrounds.mts';
+import { cachedAs, FORM_ICONS, iconBlobs } from '../src/core/node/download.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import type { Download } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
 import { encodeSilhouettes, formIcons, silhouettesFor } from '../src/core/silhouettes.mts';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { said } from '../src/errors.ts';
+import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import prettier from 'prettier';
@@ -32,10 +37,39 @@ flagsOf(import.meta.url);
 reportFailure();
 
 const data = JSON.parse(readFileSync(GAME_MASTER, 'utf8')) as GameData;
-const wanted = formIcons(data).size;
-const dir = mkdtempSync(join(tmpdir(), 'silhouettes-'));
+const names = [...formIcons(data).keys()];
+const wanted = names.length;
+
+// Without the listing nothing says which copies are current, so none is read: every icon goes into an empty directory.
+const blobs = await iconBlobs().catch((error: unknown) => {
+  console.error(`  ${said(error)}; downloading every form icon`);
+
+  return null;
+});
+
+const dir = blobs ? FORM_ICONS : mkdtempSync(join(tmpdir(), 'silhouettes-'));
 const download: Download = (file, url, decode) => cachedAs(dir, file, url, decode);
 let icons;
+
+// A copy that is still upstream's has its week in `cachedAs` begun again, and any other is dropped, so that `cachedAs`
+// neither downloads the first nor falls back on the second.
+if (blobs) {
+  const now = new Date();
+
+  for (const name of names) {
+    const path = join(dir, name);
+
+    if (!existsSync(path)) {
+      continue;
+    }
+
+    if (blobOf(readFileSync(path)) === blobs.get(name)) {
+      utimesSync(path, now, now);
+    } else {
+      rmSync(path);
+    }
+  }
+}
 
 /*
  * `silhouettesFor` leaves out an icon it could not have, and a form left out here is one a page can never match. A few
@@ -51,7 +85,9 @@ try {
     icons = await silhouettesFor(data, download);
   }
 } finally {
-  rmSync(dir, { recursive: true });
+  if (!blobs) {
+    rmSync(dir, { recursive: true });
+  }
 }
 
 if (icons.size < wanted) {
