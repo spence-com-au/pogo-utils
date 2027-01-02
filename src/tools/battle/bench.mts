@@ -457,7 +457,8 @@ export class Bench {
     // spent, ours threatened by it banks a move lit by switching to one safe from it, whenever one lights. Neither
     // where a lit move would finish the newcomer, the bench tap going ahead of the throw, nor where ours is doomed,
     // which is logged once per opponent. Nor is it answered at all where the tap, made once the newcomer has flown in,
-    // would come inside our switch timer.
+    // would come inside our switch timer. The answer waits for the newcomer's name where its bar, fuller than that of
+    // the one before as our minigame ends, has it read again.
     const stay = (chosen: Switch | undefined) => {
       if (chosen && doomed) {
         if (this.#stayedFor !== theirName) {
@@ -475,7 +476,7 @@ export class Bench {
       return benched(chosen, false);
     };
 
-    if (this.#answer && slot !== undefined && fighting && !this.#switching) {
+    if (this.#answer && them.species !== null && slot !== undefined && fighting && !this.#switching) {
       const timed = Math.max(now, this.#landing) - this.#swappedAt < TIMER_MS;
 
       this.#answer = false;
