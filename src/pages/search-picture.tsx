@@ -155,6 +155,10 @@ function drawCard(
       context.strokeStyle = COLOURS.lucky[1];
       context.lineWidth = 4;
       context.stroke();
+
+      // Half of the line falls inside the edge, where it would show through the art that is see-through there.
+      context.fillStyle = COLOURS.panel;
+      context.fill();
     }
 
     context.clip();

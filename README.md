@@ -71,8 +71,8 @@ for the `drive.appdata` scope, which reaches nothing else in their Drive. Nothin
 with no server gets an hour's access at a time from Google, and only a press may open the sign-in window that gives it.
 Google's script for that window is the one script the site runs from elsewhere, loaded as the panel opens. Under the
 buttons the panel says when this browser last saved or restored, which [`src/drive-used.ts`](src/drive-used.ts) keeps
-out of the backup. Saving from a browser with no Pokémon over a copy that has some takes a second press, since there is
-only the one copy.
+out of the backup. Where the browser has no Pokémon, Pokédex marks, filters or settings and the copy has some, saving
+takes a second press, since there is only the one copy.
 
 Google asks a site like this for a privacy policy, at an address of its own on the site's domain. That is
 [`privacy.html`](privacy.html), the one page that is not part of the application and runs no script. It says what the

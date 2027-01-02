@@ -14,7 +14,7 @@ import { EXPORT_MARK_KEYS, MARK_KEYS, NO_MARKS } from '../pokedex/marks.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import { readFragment } from '../router.js';
 import { UNSAVED } from '../stored-list.js';
-import { drawn, press, send } from '../testing/drawn.js';
+import { drawn, press, send, spoken } from '../testing/drawn.js';
 import { ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { marksOf } from '../testing/marks.js';
@@ -203,6 +203,7 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
       icons: {},
       types: [],
       data: DATA,
+      unloaded: null,
       rows: [
         { ...pikachu, costume: ['Fall 2018'], caught: 1 },
         { ...pikachu, costume: ['Doctor'], caught: 2 },
@@ -332,6 +333,7 @@ test('the costumes are moved by the arrow keys while editing, into an order that
         icons: {},
         types: [],
         data: DATA,
+        unloaded: null,
         rows: costumes.map((costume, caught) => ({ ...pikachu, costume: [costume], costumeEvolves: true, caught })),
         madeUp: false,
         marks: marksOf(),
@@ -890,6 +892,7 @@ test('an entry opened from the Mega tab is on its first Mega', () => {
       icons: {},
       types: [],
       data: DATA,
+      unloaded: null,
       rows: null,
       madeUp: false,
       marks: marksOf(),
@@ -1127,6 +1130,15 @@ test('a double press turns marking on or off once, and does nothing to the tile 
   press(start);
   press(start, 2);
   expect(start.textContent).toBe('Edit');
+});
+
+test('the picture on a filter is no part of its name', () => {
+  const { button } = grid('');
+
+  expect(['✨ Has a shiny', '🌿 Spawns in the wild'].map((words) => spoken(button(words)))).toEqual([
+    'Has a shiny',
+    'Spawns in the wild',
+  ]);
 });
 
 test('a marked tile goes once the reader changes what the grid shows', () => {

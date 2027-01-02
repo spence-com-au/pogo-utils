@@ -429,6 +429,49 @@ test('a copy in Drive with Pokémon is saved over from a browser with none only 
   expect(JSON.parse(copies()[0] ?? '')).toMatchObject({ keys: { search: { favourites: [{ label: 'Mine' }] } } });
 });
 
+/** Something of the reader's that a new device has after one press there, by its key. */
+const PRESSED = { [KEYS.view]: '"calendar"' };
+const PGSHARP = { 'pgsharp:filters': '[{"label":"Mine"}]' };
+
+test.each([
+  ['Pokédex marks and filters', PRESSED, {}],
+  ['Pokémon, Pokédex marks and filters', PRESSED, { inventory: KEPT }],
+  ['Pokédex marks, filters and settings', PGSHARP, {}],
+])('a save that would lose the %s in Drive names them, and waits for a second press', async (lost, here, databases) => {
+  const theirs = backupOf(
+    {
+      events: { view: 'cards' },
+      pokedex: { marks: { shiny: ['BULBASAUR'] } },
+      search: { favourites: [{ label: 'Theirs' }] },
+    },
+    databases,
+  );
+
+  google.save(theirs);
+  Object.entries(here).forEach(([key, value]) => storage.setItem(key, value));
+
+  const { pressed, says } = openSettings();
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/Press Save to Drive again to replace it\.$/));
+  expect(says().said).toContain(` with ${lost} in it, and this browser has none saved.`);
+  expect(google.copies.get('copy-1')?.text).toBe(theirs);
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/^Saved to your Google Drive, replacing the backup from /));
+  expect(google.copies.get('copy-1')?.text).not.toBe(theirs);
+});
+
+test('a copy in Drive with nothing this browser has none of is saved over on one press', async () => {
+  google.save(backupOf({ search: { favourites: [{ label: 'Theirs' }] }, pgsharp: { filters: [] } }));
+  storage.setItem(FILTERS, '[{"label":"Mine"}]');
+
+  const { pressed, says } = openSettings();
+
+  pressed('Save to Drive');
+  await vi.waitFor(() => expect(says().said).toMatch(/^Saved to your Google Drive, replacing the backup from /));
+});
+
 test('a copy another device saves to Drive before the second press is asked about as well', async () => {
   google.save(backupOf({}, { inventory: KEPT }));
   storage.setItem(FILTERS, '[{"label":"Mine"}]');

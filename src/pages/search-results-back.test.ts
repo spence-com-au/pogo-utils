@@ -11,7 +11,7 @@ import { inventoryStore } from '../inventory-store.js';
 import type { ResultsGroup } from '../search/groups.js';
 import type { Node } from '../search/tree.js';
 import type { SortKey, View } from '../search/view.js';
-import { drawn, send } from '../testing/drawn.js';
+import { drawn, send, spoken } from '../testing/drawn.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { all, keys, treeOf } from '../testing/search.js';
@@ -123,6 +123,13 @@ beforeEach(() => {
   inventoryStore.rows = ROWS;
   Object.assign(XmlElement.prototype, LAID_OUT);
   vi.stubGlobal('getComputedStyle', () => ({ rowGap: '', gridTemplateColumns: '' }));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('cancelAnimationFrame', () => {});
   vi.stubGlobal('scrollBy', () => {});
@@ -269,13 +276,6 @@ test('an open group sorts by what its Pokémon differ by, and a press there leav
 test('the whole page settles once a group is opened, its sort by then the one the group has', () => {
   installFakeStorage();
   Object.assign(document, { addEventListener() {}, removeEventListener() {}, getElementById: () => null });
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
   query = 'vg=species&vo=number';
   page = drawn(h(SearchPage, { query }));
   location.hash = `#/search?${query}`;
@@ -349,6 +349,14 @@ test('← All groups is in one row with Copy a search for these', () => {
 
   expect(copy).toBeDefined();
   expect(copy?.parentNode).toBe(leave?.parentNode);
+});
+
+test('the arrow on ← All groups is no part of its name', () => {
+  choose('2Pikachu');
+
+  const leave = [...page.getElementsByTagName('button')].find(({ textContent }) => textContent === '← All groups');
+
+  expect(spoken(leave as Element)).toBe('All groups');
 });
 
 test('Back from another page returns to the open group', () => {

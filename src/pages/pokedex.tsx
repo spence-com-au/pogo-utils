@@ -12,9 +12,6 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
-import { gameData } from '../core/browser/fetch.js';
-import type { GameData } from '../core/game-master.mts';
-import { said } from '../errors.js';
 import { HUNTS, isHunt, tileNumber, type Entry } from '../pokedex/entries.js';
 import { otherTiles } from '../pokedex/entry-tiles.js';
 import { heldIn } from '../pokedex/held.js';
@@ -65,6 +62,7 @@ import { Sprite } from '../sprite.js';
 import { UNSAVED } from '../stored-list.js';
 import { PGSTATS } from '../inventory/pgstats.mts';
 import { FiltersSheet } from './filters-sheet.js';
+import { UnloadedData, useGameData } from './pokedex-data.js';
 import { Label, PokedexEntry } from './pokedex-entry.js';
 import { UnreadExport } from './unread-export.js';
 
@@ -90,18 +88,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   );
 
   /** The game master, for what only it knows of an entry or a tab, and so fetched as the first of either opens. */
-  const [data, setData] = useState<GameData | null>(null);
   const wanted = state.open !== null || asksGameMaster(state.mode);
-
-  useEffect(() => {
-    if (wanted) {
-      gameData().then(setData, (cause: unknown) =>
-        console.error(
-          `game data: ${said(cause)} — entries will show fewer pictures, genders and tiles, and some tabs no totals`,
-        ),
-      );
-    }
-  }, [wanted]);
+  const { data, unloaded } = useGameData(wanted ? `${state.mode}/${state.open}` : null);
 
   /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
   const { rows, madeUp, unread } = useInventory();
@@ -419,11 +407,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         <p class="marking" role="status">
           {refusal ||
             (markingOn &&
-              (marking
-                ? `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}${
-                    state.mode === 'mega' ? ' One with several Megas opens instead.' : ''
-                  }`
-                : 'Pick another tab to edit.'))}
+              (!marking
+                ? 'Pick another tab to edit.'
+                : total === null
+                  ? 'You can edit this tab once the game data loads.'
+                  : `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}${
+                      state.mode === 'mega' ? ' One with several Megas opens instead.' : ''
+                    }`))}
         </p>
         <div ref={modesRef} class="modes" role="group" aria-label="Mode" onKeyUp={showTabbedTo}>
           {MODES.map(({ id, label }) => (
@@ -536,6 +526,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             <UnreadExport button="ghost" focus=".dexbar .edit" />
           </div>
         )}
+
+        {/* An entry says it itself, over this. */}
+        {open === null && <UnloadedData unloaded={unloaded} />}
 
         <ul class="grid" onKeyDown={pressOnce}>
           {entries.map((entry) => {
@@ -708,7 +701,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                     aria-pressed={state.flags.has(flag.id)}
                     onClick={() => toggleFlag(flag.id)}
                   >
-                    {flag.label}
+                    {/* In one box, as the chip is a flex row and would put its gap after the icon. */}
+                    <span>
+                      {flag.icon !== undefined && <span aria-hidden="true">{flag.icon} </span>}
+                      {flag.label}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -862,6 +859,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 icons={icons}
                 types={types[open.dex]?.[0] ?? []}
                 data={data}
+                unloaded={unloaded}
                 rows={rows}
                 madeUp={madeUp}
                 marks={marks}

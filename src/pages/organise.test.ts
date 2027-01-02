@@ -4,6 +4,7 @@
  * `default-strategy.test.ts`'s to test, and which searches find a group `searches.test.ts`'s.
  */
 
+import { Element as XmlElement } from '@xmldom/xmldom';
 import { h, options, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
@@ -11,6 +12,7 @@ import { inventoryStore } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
 import { loadSettings, storeSettings, storeSpecies } from '../organise/saved.js';
 import { DEFAULTS } from '../organise/settings.js';
+import { workingsOf } from '../organise/workings.js';
 import { read as parse } from '../search/parse.js';
 import { judging } from '../search/judge.js';
 import { shownName } from '../search/results.js';
@@ -82,8 +84,22 @@ async function copied(button: Element) {
   await vi.advanceTimersByTimeAsync(2000);
 }
 
-/** The page opened over `rows`, or with no export where they are null. */
-function opened(rows: readonly Row[] | null = ROWS) {
+/**
+ * `read` as another read of the export has it, which has nothing worked out of it from the test before, and with what
+ * the page works out ahead of its plan done.
+ */
+function workedOut(read: readonly Row[]): readonly Row[] {
+  const rows = [...read];
+
+  Array.from(workingsOf(rows, DATA, JUDGE).steps({ settings: loadSettings(), tags: [], now: Date.now() }));
+
+  return rows;
+}
+
+/** The page opened over `read`, or with no export where that is null. */
+function opened(read: readonly Row[] | null = ROWS) {
+  const rows = read && workedOut(read);
+
   has.rows = rows;
   has.judge = JUDGE;
   Object.assign(inventoryStore, { rows, tagNames: ['Mine'] });
@@ -234,7 +250,7 @@ test('a tick on the demo phone’s plan is kept apart from those on the reader�
   /** The page left open as the demo phone is taken up or let go. */
   const turn = (toDemo: boolean) => {
     madeUp.mockReturnValue(toDemo);
-    has.rows = toDemo ? demo : ROWS;
+    has.rows = workedOut(toDemo ? demo : ROWS);
     later(0);
   };
 
@@ -283,6 +299,111 @@ test('a cleared tag turns its rule off, and what is ticked under the others stay
   send(box('Tag for Perfect IVs'), { type: 'change', currentTarget: { value: ' Perfect ' } });
   expect(loadSettings().tags.perfect).toBe('Perfect');
   expect(step('Add tags', 'Perfect')).toBeDefined();
+});
+
+/** Opens the page with its effects run, which it works out the plan in, over an export it has not seen before. */
+function unworked() {
+  // A device so slow that each Pokémon takes longer than the page is to be held.
+  let now = 0;
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 100));
+
+  onTestFinished(() => {
+    clock.mockRestore();
+    Object.assign(inventoryStore, { rows: null });
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** An export read while the page is open, or before it is. */
+  const read = (rows: readonly Row[], page?: Element) => {
+    has.rows = [...rows];
+    has.judge = JUDGE;
+    Object.assign(inventoryStore, { rows: has.rows, tagNames: [] });
+
+    if (page !== undefined) {
+      run(page);
+    }
+  };
+
+  /** Draws the page again and has it go on by itself from there. */
+  const run = (page: Element) => {
+    options.debounceRendering = (redraw) => redraw();
+    options.requestAnimationFrame = (effects) => effects();
+    render(h(Organise, {}), page);
+  };
+
+  const visit = () => {
+    const page = drawn(h(Organise, {}));
+
+    run(page);
+
+    return page;
+  };
+
+  read(ROWS);
+
+  return { read, visit };
+}
+
+const reading = 'Reading your Pokémon…';
+
+test('the page is free while the plan is first worked out, and has it at once on the next visit', async () => {
+  const { visit } = unworked();
+  const left = visit();
+
+  // Left before it was done, so nothing is drawn of it.
+  expect(left.textContent).toContain(reading);
+  render(null, left);
+
+  const page = visit();
+
+  expect(page.textContent).toContain(reading);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(page.textContent).not.toContain(reading);
+  expect(page.textContent).toContain('Add tags');
+
+  const steps = (within: Element) =>
+    [...within.getElementsByTagName('li')]
+      .map((one) => one.getAttribute('class'))
+      .filter((one) => /^step/.test(`${one}`));
+  const [first] = [...page.getElementsByTagName('li')].filter((one) => one.getAttribute('class') === 'step');
+
+  expect(steps(page)).not.toContain('step done');
+  send(first?.getElementsByTagName('input')[0] as Element, { type: 'change', currentTarget: { checked: true } });
+  render(null, page);
+
+  // The plan is the one kept, and what was ticked off since is ticked.
+  const asked = meta.isMeta.mock.calls.length;
+  const back = visit();
+
+  expect(steps(back)[0]).toBe('step done');
+  expect(steps(back).slice(1)).not.toContain('step done');
+  expect(meta.isMeta).toHaveBeenCalledTimes(asked);
+  render(null, back);
+});
+
+test('an export read while the page is open takes the last plan off it, and leaves the settings', async () => {
+  const { read, visit } = unworked();
+  const page = visit();
+  const [main] = [...page.getElementsByTagName('main')] as [HTMLElement];
+  const typed = () => [...page.getElementsByTagName('input')].find((one) => one.getAttribute('value') === 'Da');
+
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(page.textContent).toContain('Add tags');
+  fill([...page.getElementsByTagName('input')][0] as Element, 'Da');
+  expect(typed()).toBeDefined();
+
+  Object.assign(main, { offsetHeight: 2000, style: {} });
+  read(ROWS.slice(1), page);
+  expect(page.textContent).toContain(reading);
+  expect(page.textContent).not.toContain('Add tags');
+  expect(typed()).toBeDefined();
+  expect(main.style.minHeight).toBe('2000px');
+
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(page.textContent).toContain(`${ROWS.length - 1} Pokémon`);
+  expect(main.style.minHeight).toBe('');
+  render(null, page);
 });
 
 test('a change of settings asks nothing again of a Pokémon already asked about', () => {
@@ -484,6 +605,115 @@ test('a group of more than a few folds to their pictures, and lists them all onc
 
   press(more);
   expect(listed()).toEqual([]);
+});
+
+/** A browser's layout of a list `top` pixels down the window, its Pokémon 60 pixels apart in three columns. */
+function laidOut(top: number) {
+  const browser = new EventTarget();
+  const list = { top, width: 752 };
+  let resized = () => {};
+
+  const layout = {
+    getBoundingClientRect: () => ({ ...list, height: 50 }),
+    querySelector: () => null,
+    querySelectorAll(this: Element) {
+      return [...this.getElementsByTagName('li')];
+    },
+  };
+
+  Object.assign(XmlElement.prototype, layout);
+  onTestFinished(() => Object.keys(layout).forEach((name) => Reflect.deleteProperty(XmlElement.prototype, name)));
+
+  Object.assign(document, { body: {}, querySelector: () => null });
+  vi.stubGlobal('innerHeight', 900);
+  vi.stubGlobal('getComputedStyle', () => ({ rowGap: '10px', gridTemplateColumns: '240px 240px 240px' }));
+  vi.stubGlobal('addEventListener', browser.addEventListener.bind(browser));
+  vi.stubGlobal('removeEventListener', browser.removeEventListener.bind(browser));
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  vi.stubGlobal('requestAnimationFrame', (run: () => void) => run());
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resized = callback;
+      }
+
+      observe() {}
+      disconnect() {}
+    },
+  );
+
+  /** What the page does once something above the list has folded or opened, which leaves it `to` pixels down. */
+  const move = (to: number, width = list.width) => {
+    Object.assign(list, { top: to, width });
+    options.debounceRendering = (redraw) => redraw();
+    resized();
+  };
+
+  return { browser, move };
+}
+
+/** The first list on the page opened, which is of all of `count` Pokémon with a perfect IV. */
+function listOf(count: number) {
+  const { classed, all } = opened(Array.from({ length: count }, (_, index) => shiny(MAROWAK, index, 40 * DAY)));
+  const long = classed('step').find((one) => classed('more', one).length > 0) as Element;
+
+  press(classed('more', long)[0] as Element);
+
+  /** The place each Pokémon drawn says it has in the list, or 0 where it says none. */
+  return () => all('li', classed('mons', long)[0]).map((mon) => Number(mon.getAttribute('aria-posinset')));
+}
+
+test('a list of hundreds draws only those near the window, and all of them on paper', () => {
+  const { browser } = laidOut(0);
+  const mons = listOf(1000);
+  const near = mons();
+
+  expect(near.length).toBeGreaterThan(45);
+  expect(near.length).toBeLessThan(200);
+  expect(near).toEqual(near.map((_, at) => at + 1));
+
+  browser.dispatchEvent(new Event('beforeprint'));
+  expect(mons()).toHaveLength(1000);
+});
+
+test('a Pokémon in a list of hundreds has its lines in its title, as they can be cut short there', () => {
+  laidOut(0);
+
+  const { classed } = opened(Array.from({ length: 201 }, (_, index) => shiny(MAROWAK, index, 40 * DAY)));
+  const first = () => classed('about')[0] as Element;
+
+  expect(first().getAttribute('title')).toBeNull();
+
+  press(classed('more')[0] as Element);
+
+  const lines = [...first().childNodes].map((line) => line.textContent);
+
+  expect(lines).toHaveLength(3);
+  expect(first().getAttribute('title')).toBe(lines.join('\n'));
+});
+
+test('a list of no more than two hundred is drawn whole', () => {
+  laidOut(100_000);
+  expect(listOf(200)()).toHaveLength(200);
+  expect(listOf(201)().length).toBeLessThan(200);
+});
+
+test('a long list draws those near the window once something folds above it, and keeps them while it is folded', () => {
+  const { move } = laidOut(100_000);
+  const mons = listOf(1000);
+
+  expect(mons()).toEqual([1, 2, 3]);
+
+  move(-6000);
+
+  const near = mons();
+
+  expect(near).toContain(301);
+  expect(near).not.toContain(1);
+
+  move(0, 0);
+  expect(mons()).toEqual(near);
 });
 
 test('each button that copies a search or lists a group is named for the group, with no two alike', () => {

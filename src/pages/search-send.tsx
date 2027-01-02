@@ -731,7 +731,7 @@ function Sender({ phone, folded, own, hidden, order }: Shown & { phone: Phone })
             setView(running ? 'progress' : 'picking');
           }}
         >
-          📱 Send to phone
+          <span aria-hidden="true">📱</span> Send to phone
         </button>{' '}
         <span role="status">{line}</span>
       </p>

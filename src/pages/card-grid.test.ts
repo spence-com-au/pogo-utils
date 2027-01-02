@@ -1,0 +1,147 @@
+/**
+ * Which rows of cards a grid draws for where it sits against the window: the rows in view and a few past each edge, and
+ * never none while it has a row, since a grid drawing no card has none to measure itself by. And that measuring what it
+ * drew comes to an end, whatever heights its cards have, and that the card at the reader's place in the grid is found
+ * again once its rows change.
+ */
+
+import { afterEach, expect, test, vi } from 'vitest';
+
+import { anchorAt, downTo, hasNeighbours, linesInView, nextLines, shapeOf } from './card-grid.js';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** A window 900 pixels high over a grid of 1,000 rows 250 pixels apart. */
+const at = (top: number, lines = 1000) => linesInView(top, 900, 250, lines);
+
+test('draws the rows in view and four past each edge', () => {
+  expect(at(100)).toEqual({ first: 0, last: 8 });
+  expect(at(-25_000)).toEqual({ first: 96, last: 108 });
+});
+
+test('draws the nearest row of a grid far below the window, so it still has a card to measure', () => {
+  expect(at(5000)).toEqual({ first: 0, last: 1 });
+});
+
+test('draws the last row of a grid far above the window, and of one a new search has cut short', () => {
+  expect(at(-1_000_000)).toEqual({ first: 999, last: 1000 });
+  expect(at(-25_000, 3)).toEqual({ first: 2, last: 3 });
+});
+
+test('draws nothing of a grid with no rows', () => {
+  expect(at(0, 0)).toEqual({ first: 0, last: 0 });
+});
+
+test('finds the card at the reader’s place again as the columns and the row height change', () => {
+  const upright = { height: 250, columns: 2 };
+  const onItsSide = { height: 300, columns: 3 };
+
+  // Half way down the row of cards 257 and 258, the first of which is the second of its row in three columns.
+  const anchor = { card: 256, share: 0.5 };
+
+  expect(anchorAt(128.5 * 250, upright)).toEqual(anchor);
+  expect(downTo(anchor, upright)).toBe(128.5 * 250);
+  expect(downTo(anchor, onItsSide)).toBe(85.5 * 300);
+  expect(downTo(anchor, { ...upright, height: 300 })).toBe(128.5 * 300);
+
+  // And back, to a row of the same cards.
+  const back = { card: 255, share: 0.5 };
+
+  expect(anchorAt(85.5 * 300, onItsSide)).toEqual(back);
+  expect(downTo(back, upright)).toBe(127.5 * 250);
+});
+
+test('has no place to keep above the grid, nor before a card has been measured', () => {
+  expect(anchorAt(-1, { height: 250, columns: 2 })).toBeNull();
+  expect(anchorAt(0, { height: 250, columns: 2 })).toEqual({ card: 0, share: 0 });
+  expect(anchorAt(100, { height: 0, columns: 3 })).toBeNull();
+});
+
+test('a card keeps the focus only while Tab has a card to go to on both sides of it', () => {
+  // Card 151 of 300 in three columns, as Page Down draws rows further and further on.
+  expect([40, 49, 50, 51].map((first) => hasNeighbours(50, first, first + 12, 100))).toEqual([
+    true,
+    true,
+    false,
+    false,
+  ]);
+
+  // And of Page Up.
+  expect([45, 39, 38].map((first) => hasNeighbours(50, first, first + 12, 100))).toEqual([true, false, false]);
+
+  // The first and the last row are where the grid ends.
+  expect([hasNeighbours(0, 0, 12, 100), hasNeighbours(99, 88, 100, 100)]).toEqual([true, true]);
+  expect([hasNeighbours(0, 1, 12, 100), hasNeighbours(99, 88, 99, 100)]).toEqual([false, false]);
+});
+
+/**
+ * Follows a grid of 3,000 cards in three columns, `top` from the top of the window, from the measurement a scroll
+ * starts to the one that changes nothing, `heightAt` saying how tall each row is. Gives up after 100.
+ */
+function settled(top: number, heightAt: (row: number) => number, from: number) {
+  let view = { ...linesInView(top, 900, from, 1000), height: from, columns: 3 };
+  let least = 0;
+
+  for (let turn = 0; turn < 100; turn++) {
+    const rows = Array.from({ length: view.last - view.first }, (_, index) => heightAt(view.first + index));
+    const next = nextLines(view, { height: Math.max(...rows), columns: 3 }, least, top, 900, 3000);
+
+    if (next === view) {
+      return view;
+    }
+
+    least = next.height;
+    view = next;
+  }
+
+  return null;
+}
+
+test('settles where the cards differ in height, wherever the window is', () => {
+  // Runs of short and tall rows longer than a grid draws at once. Far enough down, counting rows at either height draws
+  // a run of the other, which a grid that took what it last measured would go on swapping between.
+  const uneven = (row: number) => (Math.floor(row / 24) % 2 === 0 ? 202 : 222);
+  const tops = Array.from({ length: 400 }, (_, index) => -500 * index);
+
+  expect(tops.filter((top) => settled(top, uneven, 202) === null)).toEqual([]);
+  expect(tops.filter((top) => settled(top, uneven, 222) === null)).toEqual([]);
+});
+
+test('counts rows shorter again once a scroll or a resize finds them so', () => {
+  expect(settled(-25_000, () => 202, 222)).toEqual({ first: 119, last: 133, height: 202, columns: 3 });
+});
+
+test('takes a height a 64th of a pixel off for the one it had, so that no row moves', () => {
+  const was = { first: 490, last: 510, height: 81.015625, columns: 1 };
+  const { first, last } = linesInView(-40_500, 900, was.height, 8000);
+  const settledOn = { ...was, first, last };
+
+  for (const off of [-1 / 64, 1 / 64]) {
+    expect(nextLines(settledOn, { height: was.height + off, columns: 1 }, 0, -40_500, 900, 8000)).toBe(settledOn);
+  }
+});
+
+test('keeps the height and the columns it had where the page cannot tell', () => {
+  const was = { first: 0, last: 8, height: 250, columns: 2 };
+
+  expect(nextLines(was, { height: 0, columns: 0 }, 0, 100, 900, 3000)).toBe(was);
+});
+
+test('waits for a card to measure', () => {
+  const was = { first: 0, last: 8, height: 0, columns: 3 };
+
+  expect(nextLines(was, { height: 0, columns: 2 }, 0, 100, 900, 3000)).toBe(was);
+});
+
+test('measures a row to the fraction of a pixel, by its tallest card', () => {
+  const cards = [257.765625, 257.78125].map((height) => ({
+    offsetHeight: Math.round(height),
+    getBoundingClientRect: () => ({ height }),
+  }));
+
+  vi.stubGlobal('getComputedStyle', () => ({ rowGap: '14px', gridTemplateColumns: '290px 290px 290px' }));
+
+  expect(shapeOf({ querySelectorAll: () => cards } as never)).toEqual({ height: 271.78125, columns: 3 });
+});

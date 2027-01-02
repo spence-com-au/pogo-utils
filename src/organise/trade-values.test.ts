@@ -9,10 +9,11 @@
 
 import { MADE_FORMS } from './made-forms.js';
 import { TRADE_VALUES, tradeValueOf, type TradeValue } from './trade-values.js';
+import { judging } from '../search/judge.js';
 import { read } from '../search/parse.js';
 import { RANGES_BY_ID, TERMS_BY_ID } from '../search/terms.js';
 import { group, isGroup, leafText, type Leaf, type Node } from '../search/tree.js';
-import { byForm, holding, JUDGE as judge, ROWS } from '../testing/export.js';
+import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf } from '../testing/search.js';
 import type { Row } from '../inventory/snapshot.mts';
@@ -286,4 +287,27 @@ test.each<[what: string, fields: Partial<Row>, value: TradeValue | null]>([
 test('a Pokémon every search finds is high, and one the judge is unsure about has no value', () => {
   expect(tradeValueOf(() => 'yes')(PLAIN)).toBe('high');
   expect(tradeValueOf(() => 'unsure')(PLAIN)).toBeNull();
+});
+
+test('no search reads the time, so a value holds for as long as the export and the game data do', () => {
+  let reads = 0;
+
+  const clock = {
+    valueOf() {
+      reads += 1;
+
+      return NOW;
+    },
+  };
+
+  const timed = judging({ rows: ROWS, data: DATA, now: clock as unknown as number });
+  const evolved = { ...byForm('PikachuNormal'), tempEvolution: { kind: 1, until: NOW } };
+  const ask = (leaf: Leaf) => [...ROWS, evolved].forEach((row) => timed(leaf, row));
+
+  TRADE_VALUES.flatMap(({ search }) => leavesOf(read(search).tree as Node)).forEach(ask);
+  expect(reads).toBe(0);
+
+  // As one that does would.
+  leavesOf(treeOf('age0')).forEach(ask);
+  expect(reads).toBeGreaterThan(0);
 });

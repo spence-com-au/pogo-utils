@@ -809,6 +809,22 @@ test('the buttons of the Search card and its results, and those of the Pokédex,
   }
 });
 
+test('the buttons of a prompt from the top bar are drawn as those of a dialog on Search are', () => {
+  const [nav, search] = [declaredIn('nav'), declaredIn('search')];
+
+  for (const prop of ['min-width', 'border', 'border-radius', 'background', 'color', 'font-size', 'font-weight']) {
+    expect(nav.get(`.replace-buttons button ${prop}`), prop).toBe(search.get(`button.use ${prop}`) ?? 'missing');
+  }
+
+  for (const prop of ['background', 'color']) {
+    expect(nav.get(`.replace-buttons .replace-accept ${prop}`), prop).toBe(
+      search.get(`.naming button.confirm ${prop}`) ?? 'missing',
+    );
+  }
+
+  expect(nav.get('.replace-buttons button padding')).toBe(search.get('.naming .buttons button padding') ?? 'missing');
+});
+
 test('a pill keeps to the box it is in at every width, so its ✕ stays in sight', () => {
   // A window a little wider than a phone has less room for the box, with Copy and the rest beside it (#2776).
   const declared = declaredIn('search');
@@ -969,6 +985,24 @@ test("Search's card is printed in its own place rather than where it was stuck",
 
   expect(declaredIn('search').get('.output position')).toBe('sticky');
   expect(printed.get('.output position')).toBe('relative');
+});
+
+test("an open Pokémon's detail is printed once, all of it, by itself", () => {
+  // It was on every page the results behind it took, each time cut off at the height of the window (#3589).
+  const printed = queriedIn('search', (params) => params === 'print');
+  const behind = '&:has(.mon-detail[open]) #root :not(:has(.mon-detail), .mon-detail, .mon-detail *)';
+
+  for (const left of [behind, '.mon-detail .buttons', '.mon-detail::backdrop']) {
+    expect(printed.get(`${left} display`), left).toBe('none');
+  }
+
+  expect(printed.get('.mon-detail position')).toBe('absolute');
+  expect(printed.get('.mon-detail bottom')).toBe('auto');
+  expect(printed.get('.mon-detail height')).toBe('auto');
+  expect(printed.get('.mon-detail max-height')).toBe('none');
+  expect(printed.get('.mon-detail overflow')).toBe('visible');
+  expect(printed.get('.mon-detail .step visibility')).toBe('hidden');
+  expect(printed.get('.mon-detail .facts-section break-inside')).toBe('avoid');
 });
 
 test('the foot of a printed page cuts no card on Events, nor a day of its calendar', () => {
@@ -1635,6 +1669,24 @@ test('a switch that only says what is on show is not filled as a button that doe
   }
 });
 
+test('a mark a stylesheet draws is no part of a name, and is drawn by a browser that cannot be told so', () => {
+  const marks: string[][] = [];
+
+  for (const path of sources('.css')) {
+    postcss.parse(readFileSync(path, 'utf8')).walkRules((rule) => {
+      const drawn = rule.nodes.flatMap((node) => (node.type === 'decl' && node.prop === 'content' ? node.value : []));
+
+      // Something to see, with no letter to read.
+      if (/^'[^\p{Letter}]+'/u.test(drawn[0] ?? '')) {
+        marks.push(drawn);
+      }
+    });
+  }
+
+  expect(marks.length).toBeGreaterThan(0);
+  expect(marks).toEqual(marks.map(([mark]) => [mark, `${mark} / ''`]));
+});
+
 test('every box centred by `left: 50%` is given a width', () => {
   // One with none is only ever as wide as the half of its container to the right of its `left` (#1967).
   const sized = new Map<string, boolean>();
@@ -2270,9 +2322,9 @@ const FILLS = ['var(--accent)', 'var(--track)'];
 test.each(['light', 'dark'] as const)('the accent and the text on a fill read at 4.5:1 in the %s theme', (theme) => {
   /*
    * The accent is one red both to read, as words on the page, on a panel and on its own pale tint, and to read words
-   * on, as the fill of a button. The blue of `--track` is a link's colour, and fills a button as well. A hover that
-   * brightens the button takes white closer to it, and one that mixes another colour in may too, so a fill is weighed
-   * that way as well.
+   * on, as the fill of a button. The blue of `--track` is a link's colour, and is weighed as a fill wherever a sheet
+   * puts words on it. A hover that brightens the button takes white closer to it, and one that mixes another colour in
+   * may too, so a fill is weighed that way as well.
    */
   const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const faint: string[] = [];
@@ -2342,8 +2394,8 @@ test.each(['light', 'dark'] as const)('the accent and the text on a fill read at
 
   expect(faint).toEqual([]);
 
-  // And that both fills were read, and a hover of each with them.
-  expect([...hovered].sort()).toEqual(FILLS);
+  // And that the red buttons were read, and a hover of one with them.
+  expect([...hovered]).toContain('var(--accent)');
 });
 
 /**
