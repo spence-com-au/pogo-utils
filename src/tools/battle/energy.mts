@@ -31,7 +31,7 @@
  * fast moves takes of our bar, it says whether the move we hold for fills before those fast moves faint us: `wornDown`.
  */
 
-import type { GameData } from '../../core/game-master.mts';
+import { effectiveness, type GameData } from '../../core/game-master.mts';
 import { median } from '../../core/png.mts';
 import {
   buildsOf,
@@ -44,10 +44,11 @@ import {
   type Verdict,
   WANDER,
 } from './damage.mts';
+import type { Effect } from './effect.mts';
 import { JUMP, PIXEL } from './health.mts';
 import type { Meta } from './meta.mts';
 import type { Card } from './party.mts';
-import { chargedOf, formsOf, lowersDefense, type Shown } from './strategy.mts';
+import { chargedOf, chargedPool, formsOf, lowersDefense, type Shown, typesOf } from './strategy.mts';
 
 /** As much energy as a Pokémon can hold. */
 export const FULL = 100;
@@ -81,6 +82,9 @@ const SETTLE_MS = 300;
  * as the bar loses a pixel now and again with no hit.
  */
 const SPARE_COUNT = 1;
+
+/** How much a hit the game called each effect tells against a fast move it should have called another. */
+const AGAINST: Record<Effect, number> = { [-1]: 1, 0: 0.25, 1: 1 };
 
 /**
  * How long a bar must hold within `WANDER` of one reading after a drop before the drop is counted, in milliseconds. A
@@ -122,6 +126,9 @@ class Steps {
   /** Every clean step seen, which outlive a throw: they say what one hit takes. */
   steps: readonly number[] = [];
 
+  /** What the game called each hit counted, where that was read. */
+  called: readonly Effect[] = [];
+
   /** The bar at its lowest yet, which the next drop goes below, and when it was last read without one. */
   #low: number | null = null;
   #at = 0;
@@ -134,10 +141,17 @@ class Steps {
 
   /**
    * For each drop counted since the last pause, the reading it was measured from and what had been counted before it,
-   * the clean steps as they were: what taking it back restores. And where the drop was a clean step, or part of one,
-   * when the bar was last read before that hit.
+   * the clean steps and what the hits were called as they were: what taking it back restores. And where the drop was a
+   * clean step, or part of one, when the bar was last read before that hit.
    */
-  #before: { low: number; at: number; lost: number; steps: readonly number[]; hitAt: number | undefined }[] = [];
+  #before: {
+    low: number;
+    at: number;
+    lost: number;
+    steps: readonly number[];
+    called: readonly Effect[];
+    hitAt: number | undefined;
+  }[] = [];
 
   /** Whether the bar is yet to hold for `SETTLE_MS` since a pause, its drops until then no fast move's. */
   #settling = false;
@@ -148,7 +162,8 @@ class Steps {
    */
   #landing: { hp: number; since: number; high: number } | undefined;
 
-  read(at: number, hp: number): void {
+  /** `effectOf` says what the game calls a hit, and is asked only as one is counted. */
+  read(at: number, hp: number, effectOf: () => Effect | undefined = () => undefined): void {
     if (this.#low === null) {
       this.#low = hp;
       this.#at = at;
@@ -173,6 +188,7 @@ class Steps {
         this.#at = before.at;
         this.lost = before.lost;
         this.steps = before.steps;
+        this.called = before.called;
       }
     }
 
@@ -228,10 +244,17 @@ class Steps {
         at: this.#at,
         lost: this.lost,
         steps: this.steps,
+        called: this.called,
         hitAt: late ? hitAt : clean ? this.#at : undefined,
       });
       this.lost += low - landing.high;
       this.ms = this.fought;
+
+      const effect = late ? undefined : effectOf();
+
+      if (effect !== undefined) {
+        this.called = [...this.called, effect];
+      }
 
       if (hitAt !== undefined) {
         this.steps = this.steps.with(-1, late ? previous + step : previous);
@@ -342,6 +365,9 @@ class Stretch extends Steps {
 interface Tally {
   stretches: Stretch[];
 
+  /** The charged moves a banner has named it using, which say which of its species' forms it is. */
+  named: Set<string>;
+
   /** Its energy when it last threw, what was left after the throw. */
   carried: number;
 
@@ -406,9 +432,10 @@ export class Energy {
 
   /**
    * Our bar read at `at` milliseconds, outside anything that pauses the fight. A new matchup — either side sent in, or
-   * a species or CP read since — starts a stretch of its own, the drop across the change not being a hit.
+   * a species or CP read since — starts a stretch of its own, the drop across the change not being a hit. `effectOf`
+   * says what the game calls a hit, and is asked only as one is counted, which is while the game still says it.
    */
-  read(at: number, hp: number, matchup: Matchup): void {
+  read(at: number, hp: number, matchup: Matchup, effectOf: () => Effect | undefined = () => undefined): void {
     const species = matchup.opponent.species;
 
     // The stretch left behind counts a drop it was still waiting to see rest, as a pause does.
@@ -434,7 +461,7 @@ export class Energy {
       tally.stretches.push(this.#stretch);
     }
 
-    this.#stretch.read(at, hp);
+    this.#stretch.read(at, hp, effectOf);
   }
 
   /** Anything the fight pauses for, or our bar unread across: the next reading is measured from afresh. */
@@ -599,14 +626,16 @@ export class Energy {
   /**
    * The banner named the charged move `species` threw last, which settles what the throw cost: what it had then, less
    * the move's own cost rather than the cheapest it could have been, for `most` as for the count. Had it less than the
-   * move costs, the count was short, and nothing is left. A banner for a throw not counted, or already settled, changes
-   * nothing. Whether it settled one.
+   * move costs, the count was short, and nothing is left. A banner for a throw not counted, or already settled, says
+   * only which form it is. Whether it settled one.
    */
   named(species: string, move: string): boolean {
-    const tally = this.#tallies.get(species);
+    const tally = this.#tallyOf(species);
     const cost = costOf(this.#data, move);
 
-    if (tally?.had === undefined || cost <= 0) {
+    tally.named.add(move);
+
+    if (tally.had === undefined || cost <= 0) {
       return false;
     }
 
@@ -689,7 +718,12 @@ export class Energy {
   }
 
   #tallyOf(species: string): Tally {
-    const tally = this.#tallies.get(species) ?? { stretches: [], carried: 0, most: { carried: 0, ms: 0 } };
+    const tally = this.#tallies.get(species) ?? {
+      stretches: [],
+      named: new Set(),
+      carried: 0,
+      most: { carried: 0, ms: 0 },
+    };
     this.#tallies.set(species, tally);
 
     return tally;
@@ -701,16 +735,23 @@ export class Energy {
    * is not `#tooSlow`: a Suicune's Snarl and Ice Fang take the same of our Mega Mewtwo Y's bar, and gain it 13 energy
    * and 6. Before any step, PvPoke's recommended one where it ranks the species, and otherwise the one gaining energy
    * fastest, which counts the most energy.
+   *
+   * Its forms are those holding every charged move `named`, where any does: Fusion Flare is White Kyurem's alone, and
+   * so rules out Black Kyurem's Shadow Claw, whose hit on our Kyogre is the size of White Kyurem's Ice Fang. And its
+   * moves are those `#heard`: Metagross's Bullet Punch and Shadow Claw take within half a pixel of each other of our
+   * Mega Mewtwo Y's bar, and only Shadow Claw is called super effective.
    */
   #fastOf(opponent: Shown & { species: string }, tally: Tally): string | undefined {
     const { species } = opponent;
-    const forms = formsOf(this.#data, opponent).filter((form) => !form.costume);
+    const shown = formsOf(this.#data, opponent).filter((form) => !form.costume);
+    const able = shown.filter((form) => [...tally.named].every((move) => chargedPool(form).includes(move)));
+    const forms = able.length > 0 ? able : shown;
     const pool = [...new Set(forms.flatMap((form) => form.moves.filter((m) => m.fast).map((m) => m.name)))].filter(
       (name) => name in this.#data.combat,
     );
     const moveset = this.#meta?.movesets.get(species);
     const plausible = moveset ? pool.filter((name) => moveset.fastMoves.includes(name)) : [];
-    const candidates = plausible.length > 0 ? plausible : pool;
+    const candidates = this.#heard(plausible.length > 0 ? plausible : pool, tally);
 
     // Only stretches the model can check: one read before our CP, or theirs with no cap to take it as, has no build to
     // say what a hit takes, and would rule out every move alike rather than any one.
@@ -745,6 +786,35 @@ export class Energy {
     };
 
     return [...candidates].sort((a, b) => rate(b) - rate(a))[0];
+  }
+
+  /**
+   * Those of `fasts` that go with what the game called the hits counted, over every stretch. The hits called something
+   * else than a move is on ours tell against it, by `AGAINST`, and it goes where they come to a whole hit more than
+   * tell against another: a hit misread is outweighed by those after it.
+   */
+  #heard(fasts: readonly string[], { stretches }: Tally): string[] {
+    const calls = stretches
+      .map(({ matchup, called }) => ({ called, typings: typesOf(this.#data, matchup.own) }))
+      .filter(({ typings }) => typings.length > 0);
+
+    const against = fasts.map((fast) => {
+      const type = this.#data.combat[fast]?.type ?? '';
+
+      return total(
+        calls.map(({ called, typings }) =>
+          Math.min(
+            ...typings.map((types) => {
+              const due = Math.sign(effectiveness(this.#data, type, types) - 1);
+
+              return total(called.map((effect) => (effect === due ? 0 : AGAINST[effect])));
+            }),
+          ),
+        ),
+      );
+    });
+
+    return fasts.filter((_, i) => (against[i] ?? 0) < Math.min(...against) + 1);
   }
 
   /**

@@ -22,6 +22,7 @@ import {
   pasted,
   play,
   recorder,
+  RED,
   type Scene,
   scripted,
   SELECTION,
@@ -418,6 +419,35 @@ function xerneasLeads(held: Image): { scenes: Record<string, Scene>; icons: Retu
     icons: withSpecies({ Palkia: 'Xerneas' }),
   };
 }
+
+/**
+ * Garchomp's Dragon Tail is not very effective on Xerneas, which the game says over our bar at each hit, and its Mud
+ * Shot is neither, of which the game says nothing. With the text painted over, the same hits are Mud Shot's.
+ */
+test.each([
+  ['NOT VERY EFFECTIVE...', [], 'Dragon Tail'],
+  ['nothing', [[0, 225 / 360, 145 / 360, 238 / 360]], 'Mud Shot'],
+])('with %s said over our bar of each hit, their fast move is told from that', async (_, over, fast) => {
+  const at = (px: number) =>
+    painted(
+      painted(painted(xerneas(), [90, 130, 160], ...over), RED, [22 / 360, 242 / 360, 122 / 360, 248 / 360]),
+      [22, 31, 36],
+      [(22 + px) / 360, 242 / 360, 122 / 360, 248 / 360],
+    );
+  const hits = [18, 16, 14, 12, 10].map((px, i): [string, Scene] => [
+    `hit ${i}`,
+    { frame: at(px), lasts: { ms: 1000, to: i < 4 ? `hit ${i + 1}` : 'won' } },
+  ]);
+  const { phone, clock } = scripted(
+    { ...masterParty(), fight: { frame: at(20), lasts: { ms: 1000, to: 'hit 0' } }, ...Object.fromEntries(hits) },
+    'party',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: { mode: 'training', leader: 'blanche', league: 'master' }, count: 1 }, clock, report);
+
+  expect(report.fights.at(-1)?.energy?.fast).toBe(fast);
+});
 
 /** The game master with Close Combat costing 25, so that a second fill of its lit button shows the energy for it. */
 const CHEAP_CLOSE_COMBAT: GameData = {

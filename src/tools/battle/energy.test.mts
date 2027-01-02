@@ -5,6 +5,7 @@
 
 import { expect, test } from 'vitest';
 import { NO_STAGES, type Verdict, wouldFaint, wouldShield } from './damage.mts';
+import type { Effect } from './effect.mts';
 import {
   Energy,
   holding,
@@ -31,8 +32,9 @@ const COUNTER = 6 / 132;
 
 /** `Energy` told the fight's time with each reading of the bar, as `countEnergy` tells it of a frame of the fight. */
 class Watched extends Energy {
-  override read(at: number, hp: number, matchup: Matchup): void {
-    super.read(at, hp, matchup);
+  override read(...reading: Parameters<Energy['read']>): void {
+    const [at, , matchup] = reading;
+    super.read(...reading);
     this.fought(at, matchup);
   }
 
@@ -43,19 +45,19 @@ class Watched extends Energy {
 }
 
 /** A bar read at `hp` every 100ms for 200ms from `at`: long enough to have come to rest there. */
-function rest(energy: Pick<Energy, 'read'>, at: number, hp: number, matchup = MATCHUP): void {
+function rest(energy: Pick<Energy, 'read'>, at: number, hp: number, matchup = MATCHUP, effect?: Effect): void {
   for (let t = 0; t <= 200; t += 100) {
-    energy.read(at + t, hp, matchup);
+    energy.read(at + t, hp, matchup, () => effect);
   }
 }
 
 /**
  * A bar read every `every` ms through `hits` seconds, a hit taking `step` off it each second, from `from`, and read on
- * after the last until it has come to rest.
+ * after the last until it has come to rest, the game calling each `effect`.
  */
 function fight(
   energy: Pick<Energy, 'read'>,
-  { from = 1, step, hits, start = 0, every = 100 }: Fight,
+  { from = 1, step, hits, start = 0, every = 100, effect }: Fight,
   matchup = MATCHUP,
 ): number {
   let hp = from;
@@ -63,14 +65,14 @@ function fight(
 
   for (let hit = 0; hit < hits; hit++) {
     for (let t = 0; t < 1000; t += every) {
-      energy.read(at + t, hp, matchup);
+      energy.read(at + t, hp, matchup, () => effect);
     }
 
     hp -= step;
     at += 1000;
   }
 
-  rest(energy, at, hp, matchup);
+  rest(energy, at, hp, matchup, effect);
 
   return hp;
 }
@@ -81,6 +83,7 @@ interface Fight {
   hits: number;
   start?: number;
   every?: number;
+  effect?: Effect | undefined;
 }
 
 test('nothing has landed yet: no energy, counted by the fast move gaining it fastest', () => {
@@ -836,6 +839,83 @@ test.each([
   expect(energy.fastFaints(MATCHUP, 0.08, lowered)).toBe(
     'their next fast move would faint us, Counter modelled at ~7% with 8% left',
   );
+});
+
+/**
+ * A White Kyurem's Ice Fang takes as much of our Kyogre's bar as a Black Kyurem's Shadow Claw, both in two turns and
+ * off the same two types, and gains it 6 energy to 8. Only White Kyurem has Fusion Flare.
+ */
+const KYUREM: Matchup = {
+  own: { species: 'Kyogre', cp: 4107 },
+  opponent: { species: 'Kyurem', cp: 4500, types: ['Dragon', 'Ice'] },
+  cap: null,
+};
+
+test('a charged move named leaves the fast moves of the forms that have it', () => {
+  const energy = new Watched(DATA);
+
+  fight(energy, { step: 0.0281, hits: 5 }, KYUREM);
+  expect(energy.estimate(KYUREM)).toStrictEqual({ energy: 40, fast: 'Shadow Claw', gain: 8 });
+
+  energy.named('Kyurem', 'Fusion Flare');
+  expect(energy.estimate(KYUREM)).toStrictEqual({ energy: 30, fast: 'Ice Fang', gain: 6 });
+});
+
+/**
+ * Metagross's Bullet Punch takes 2.94% of our Mega Mewtwo Y's bar and its Shadow Claw 3.43%, half a pixel apart and
+ * both in two turns, so either can measure as the other (#3765). The game calls Shadow Claw super effective on it, and
+ * says nothing of Bullet Punch.
+ */
+test.each([
+  ['is not read', 0.0294, undefined, 'Bullet Punch'],
+  ['is not read', 0.0343, undefined, 'Shadow Claw'],
+  ['is that they are super effective', 0.0294, 1, 'Shadow Claw'],
+  ['is nothing', 0.0343, 0, 'Bullet Punch'],
+] as const)('where what the game says of its hits %s, at %f each, with %s: %s', (_, step, effect, fast) => {
+  const metagross: Matchup = {
+    own: { species: 'Mega Mewtwo Y', cp: 7267 },
+    opponent: { species: 'Metagross', cp: 3791 },
+    cap: null,
+  };
+  const fastMoves = ['Shadow Claw', 'Fury Cutter', 'Bullet Punch'];
+  const energy = new Watched(DATA, {
+    cup: 'mega',
+    cap: null,
+    movesets: new Map([['Metagross', { fast: 'Shadow Claw', fastMoves, chargedMoves: [] }]]),
+  });
+
+  fight(energy, { step, hits: 6, effect }, metagross);
+
+  expect(energy.estimate(metagross)?.fast).toBe(fast);
+});
+
+/** One hit's text read wrong, as one still up from a charged move, rules the right move out no longer than that. */
+test('a hit the game is misread as calling something else is outweighed by those after it', () => {
+  const energy = new Watched(DATA);
+
+  const hp = fight(energy, { step: 0.0281, hits: 1, effect: 0 }, KYUREM);
+  expect(energy.estimate(KYUREM)?.fast).toBe('Shadow Claw');
+
+  fight(energy, { from: hp, step: 0.0281, hits: 2, start: 1300, effect: -1 }, KYUREM);
+  expect(energy.estimate(KYUREM)?.fast).toBe('Ice Fang');
+});
+
+/**
+ * A bar shaken by a hit, or by nothing, can rest short for long enough to be counted as one, and be called something.
+ * Called −1 twice, the one hit there was would rule Shadow Claw out until five more were called nothing.
+ */
+test.each([
+  ['no hit', 1, undefined],
+  ['a hit, which is called once', 1 - 0.0281, 0],
+] as const)('a drop taken back as a misread takes its call with it, leaving %s', (_, hp, effect) => {
+  const energy = new Watched(DATA);
+
+  rest(energy, 0, 1, KYUREM);
+  rest(energy, 300, 0.8, KYUREM, -1);
+  rest(energy, 600, hp, KYUREM, -1);
+  fight(energy, { from: hp, step: 0.0281, hits: 2, start: 900, effect }, KYUREM);
+
+  expect(energy.estimate(KYUREM)?.fast).toBe('Shadow Claw');
 });
 
 /**

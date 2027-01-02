@@ -84,6 +84,9 @@ for text and done every few seconds.
   searched for: a strip of the fill's green, yellow or red with the bar's outline around it. Where a strip starts across
   the screen says whose it is. Our bar is looked for again, by a paler red, where none of that is found: the video
   washes out the last few pixels of one almost empty.
+- **[`effect.mts`](effect.mts)** reads what the game says of a hit on ours, `SUPER EFFECTIVE!`, `NOT VERY EFFECTIVE...`
+  or nothing, off the text it draws just above our bar. It is told by its shape rather than read, once for each hit
+  counted, which takes about 2.5ms.
 - **[`typing.mts`](typing.mts)** reads each side's types from the round icons above its panel, one per type: ours from
   the left edge, the opponent's from the right. Each icon is told by its colour against the game's own icon for each
   type, and from the empty sky beside a single type by the white emblem on it. This is what tells a species' forms
@@ -696,11 +699,26 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
   much energy each hit gains. Before one is measured, the count uses PvPoke's recommended fast move (or, in Training,
   the one gaining energy fastest), at the smallest hit any build would land. That counts the most hits, erring towards
   more energy.
+- **Where two are nearly the same size.** A Metagross's Bullet Punch takes 2.94% of our Mega Mewtwo Y's bar and its
+  Shadow Claw 3.43%, half a pixel apart. Two things rule moves out before their sizes are compared:
+  - **The charged moves the banner has named.** They say which of its species' forms the opponent is. Only White Kyurem
+    has Fusion Flare, so its hits are not Black Kyurem's Shadow Claw.
+  - **What the game says of each hit.** Shadow Claw is super effective on Mega Mewtwo Y and Bullet Punch is neither. A
+    move goes once the hits that should have been called something else come to a whole one more for it than for
+    another. A hit the game says nothing of counts as a quarter of one, since 3 in 10 of the hits due a text had none up
+    yet. A text that is up is surer: of 1,258 hits that were due none, 18 had one, and each was there on the screen, the
+    replay having read the wrong Pokémon as out.
+
+  Over the 101 ranked battles kept with video, this names another fast move for 52 of 289 opponents. The move named
+  before each hit went with the text then read on 837 of 911 hits, against 723 without it. Over the 85 battles held out
+  until the rule was settled, 31 of those and 54 in practice, it was 416 of 470 against 377.
+
 - **Where two take the same.** A Suicune's Snarl and Ice Fang take the same of our Mega Mewtwo Y's bar, and gain it 13
-  energy and 6. The first of the species' moves is taken, unless more hits have landed than it could have in the time.
-  Two are allowed for: one that lands as soon as ours comes in, each time one does, and one for a pixel lost with no
-  hit. Snarl lands every 1.5s and Ice Fang every 1s, so Ice Fang is told from its seventh hit at the soonest. Only moves
-  that tie are ruled out by this. A faster move cannot be, as the opponent may not have used every turn.
+  energy and 6. Until what the game says of its hits tells them apart, the first of the species' moves is taken, unless
+  more hits have landed than it could have in the time. Two are allowed for: one that lands as soon as ours comes in,
+  each time one does, and one for a pixel lost with no hit. Snarl lands every 1.5s and Ice Fang every 1s, so Ice Fang is
+  told from its seventh hit at the soonest. Only moves that tie are ruled out by this. A faster move cannot be, as the
+  opponent may not have used every turn.
 - **Throws.**
   - A shield prompt that holds for three frames counts as the opponent's throw, once, though our tap dims its shield for
     a frame or two. It's taken to be its cheapest allowed move until the banner names it; then the throw is settled at
