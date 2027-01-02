@@ -473,6 +473,24 @@ test('lists what each side did, the latest first, apart from what the run did', 
   ]);
 });
 
+test.for([
+  ['a side', 'own', 'did'],
+  ['the run', undefined, 'runs'],
+] as const)(
+  'an event of %s draws its own list alone, as an empty one would be a bare line across the panel',
+  async ([, side, list]) => {
+    const { page, report, tick } = await playing();
+    const lists = () => [...page.getElementsByTagName('ol')].map((one) => one.getAttribute('class'));
+
+    expect(lists()).toEqual([]);
+
+    report.event('an event', side);
+    await tick(16);
+
+    expect(lists()).toEqual([list]);
+  },
+);
+
 test('a line of what each side did keeps its element as more come in, for the browser to hold it in place', async () => {
   const { page, report, tick } = await playing();
   const lines = () => classed(page, 'did').flatMap((one) => [...one.getElementsByTagName('li')]);
