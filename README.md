@@ -693,7 +693,8 @@ own Pokédex: a grid of glass tiles, each the species' picture over its number, 
 **Regions** sheet picks a region — every generation's card carries its starters and how much of it is registered — and a
 search sheet narrows the grid by name, type or number, by whether a species is in the game yet, and by toggles for a
 shiny, a wild spawn, a category (Legendary, Mythical, Ultra Beast, Baby, Regional) or what is not yet marked as
-registered. The whole name of a type finds the species whose entry shows it, beside those with the word in a name.
+registered. The whole name of a type finds the species whose entry shows it for any form, beside those with the word in
+a name.
 
 The tabs along the foot — Pokémon, Shiny, Lucky, XXL, XXS, G-Max, Mega, Shadow, Purified and 100%, in the game's order —
 redraw the grid as that dex. The Pokémon tab fills a tile for every species in the game; each of the others fills a tile
@@ -812,10 +813,10 @@ The pictures are the game's own, hotlinked from [PokeMiners' `pogo_assets`](http
 the same 256×256 renders [`src/core/game-master.mts`](src/core/game-master.mts) matches a screenshot against, so the two
 cannot disagree about what a species looks like. Most of the dex is `pm{dex}.icon.png`, which the number alone derives;
 `build:sprites` ([`scripts/build-sprites.mts`](scripts/build-sprites.mts)) writes the ones it does not — and beside
-them, in `data/pokemon-types.json`, each species' types off the same form, which its entry shows and which a search for
-a type goes by — read out of the committed game master so the build reaches no network, and prints how many species that
-leaves drawing a render. Scatterbug and Spewpa draw the species' render though none of their patterns has one. The rest
-have no artwork in the game at all, being species it has not released, and fall back to
+them, in `data/form-types.json`, each species' types off the same form and then its other forms', which its entry shows
+and which a search for a type goes by — read out of the committed game master so the build reaches no network, and
+prints how many species that leaves drawing a render. Scatterbug and Spewpa draw the species' render though none of
+their patterns has one. The rest have no artwork in the game at all, being species it has not released, and fall back to
 [PokeAPI](https://github.com/PokeAPI/sprites), which covers the dex by number. A species whose picture does not load
 keeps its number, and the picture is asked for again once the browser is back online.
 
