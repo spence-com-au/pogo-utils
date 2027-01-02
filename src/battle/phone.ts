@@ -47,7 +47,7 @@ export async function battlePhone(
   const shellEnded = held.ended.then((why) =>
     closed
       ? new Promise<never>(() => {})
-      : new Error(`the phone's shell ended${why ? `: ${why}` : ''}; is the phone still connected?`),
+      : new Error(`the phone’s shell ended${why ? `: ${why}` : ''}; is the phone still connected?`),
   );
 
   try {

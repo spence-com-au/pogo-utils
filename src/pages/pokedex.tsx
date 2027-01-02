@@ -962,7 +962,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           filters on the <a href={toHash('integrations', '')}>Integrations</a> page watch for the rest.
         </p>
         <p>
-          Pictures are the game's own, from JabLuszko's copy of PokeMiners' files, or PokeAPI's sprite where the game
+          Pictures are the game’s own, from JabLuszko’s copy of PokeMiners’ files, or PokeAPI’s sprite where the game
           has none. The link updates as you filter, so you can share or bookmark a view. A link holds the filters but
           not what you have marked, so somebody you send a Missing list to sees their own.
         </p>

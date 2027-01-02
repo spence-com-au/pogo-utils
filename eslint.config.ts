@@ -16,6 +16,11 @@ const { config: shared } = ts.readConfigFile(join(import.meta.dirname, 'tsconfig
   config: { include: string[] };
 };
 
+/** What keeps a straight apostrophe out of the site's strings and the text in its markup. */
+const STRAIGHT_APOSTROPHE = [":matches(Literal, JSXText)[value=/'/]", "TemplateElement[value.raw=/'/]"].map(
+  (selector) => ({ selector, message: 'Write the apostrophe as `’`, as the rest of the site does.' }),
+);
+
 export default defineConfig([
   // Whatever the repository does not track goes unlinted, so a checkout lints as CI's fresh clone of it does: `dist/`
   // would be a second copy of every module, `.types/` is generated declarations, `.claude/worktrees/` is another
@@ -91,18 +96,31 @@ export default defineConfig([
     },
   },
 
-  // Preact sets attributes in the order they are written, and an `<img>` asks for its picture as soon as it has a
-  // `src`. One made `lazy` after that has been asked for already, however far down the page it is.
+  // The site's own code. The blocks below for `src/core/`, `src/pokemon/`, the battle tool, Send to phone and Organise
+  // set `no-restricted-syntax` again and so drop all of this, which their shell quoting, the messages of a command line
+  // and the names from the game would fail.
   {
-    files: ['src/**/*.tsx'],
+    files: ['src/**/*.ts', 'src/**/*.tsx', 'src/inventory/**/*.mts'],
+    ignores: ['**/*.test.*', 'src/testing/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
+
+        // Preact sets attributes in the order they are written, and an `<img>` asks for its picture as soon as it has a
+        // `src`. One made `lazy` after that has been asked for already, however far down the page it is.
         {
           selector:
             "JSXOpeningElement[name.name='img'] > JSXAttribute[name.name='src'] ~ JSXAttribute[name.name='loading']",
           message: 'Write `loading` before `src`, or the browser asks for the picture before it knows to wait.',
         },
+
+        // What a reader types into a search is in a `<code>`, and its quotes are straight. In a string a `"` is mostly
+        // a selector's or a search's, so only the text in the markup is held to this.
+        {
+          selector: ":not(JSXElement[openingElement.name.name='code']) > JSXText[value=/\"/]",
+          message: 'Write quotation marks as `“` and `”`, as the rest of the site does.',
+        },
+        ...STRAIGHT_APOSTROPHE,
       ],
     },
   },
@@ -173,6 +191,7 @@ export default defineConfig([
             "MemberExpression[property.name='raw']:not([object.name='String']), ObjectPattern > Property[key.name='raw']",
           message: 'Search reads the `Row` that `rowsOf` decoded, not the export’s own enums under `raw`.',
         },
+        ...STRAIGHT_APOSTROPHE,
       ],
     },
   },

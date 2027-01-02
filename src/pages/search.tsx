@@ -844,7 +844,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       <header class="page">
         <h1 class="sr">Search Strings</h1>
         <p class="sub">
-          Build a search string for Pokémon GO's storage screen, with the game set to English. Type a term or a Pokémon
+          Build a search string for Pokémon GO’s storage screen, with the game set to English. Type a term or a Pokémon
           into the box and pick it from the list.
         </p>
       </header>
@@ -1168,7 +1168,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
              */}
             <p id="localNote" class="help" aria-atomic="true" hidden={localOnly.length === 0}>
               This search uses {listed(localOnly)}, which {localOnly.length === 1 ? 'only works' : 'only work'} locally,
-              on your PGSharp export, so it can't be copied into Pokémon GO. You can still save it.
+              on your PGSharp export, so it can’t be copied into Pokémon GO. You can still save it.
             </p>
 
             {/*
@@ -1176,7 +1176,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
              * that does not carry its search. Copy is off, as the game would be sent the search without it.
              */}
             <p id="unknownNote" class="broken" aria-atomic="true" hidden={unknown.length === 0}>
-              This browser has no {unknown.length === 1 ? 'filter' : 'filters'} named {listed(unknown)}, so it can't be
+              This browser has no {unknown.length === 1 ? 'filter' : 'filters'} named {listed(unknown)}, so it can’t be
               copied. Save {unknown.length === 1 ? 'one under that name' : 'them under those names'}, or take{' '}
               {unknown.length === 1 ? 'it' : 'them'} out.
             </p>
@@ -1203,7 +1203,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   arrange({ tree, said: saidOpened(state, tree, laidOutBy) });
                 }}
               >
-                Use the link's
+                Use the link’s
               </button>
             </p>
 

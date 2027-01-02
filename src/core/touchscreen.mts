@@ -202,7 +202,7 @@ export async function touchscreen(transport: Transport): Promise<Touchscreen> {
   await send(`command exec ${FD}<>/dev/uhid ${IDLE_FD}<>/dev/uhid`).catch((error: unknown) => {
     const reason = said(error);
 
-    throw new Error(`the phone's shell could not open /dev/uhid for a touchscreen: ${reason}`);
+    throw new Error(`the phone’s shell could not open /dev/uhid for a touchscreen: ${reason}`);
   });
 
   await send(write(create()));

@@ -74,7 +74,7 @@ export const tooLong = (query: string) => query.length > MOST_CHARACTERS;
 /** What the page says of a search string too long for the game, or nothing of one that fits. */
 export const lengthNote = (query: string) =>
   tooLong(query)
-    ? `This search is ${query.length.toLocaleString(LOCALE)} characters long. The game's limit is ` +
+    ? `This search is ${query.length.toLocaleString(LOCALE)} characters long. The game’s limit is ` +
       `${MOST_CHARACTERS.toLocaleString(LOCALE)}, so it may not work there.`
     : '';
 

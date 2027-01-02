@@ -100,7 +100,7 @@ test('a model that is not the pinned one is refused before anything is read with
 
   const engine = tesseractWasm({ langPath: 'somewhere', workers: 1, cache: false });
 
-  await expect(engine.tsv(image, 7)).rejects.toThrow(/somewhere is not tessdata_fast 4.1.0's/);
+  await expect(engine.tsv(image, 7)).rejects.toThrow(/somewhere is not tessdata_fast 4.1.0’s/);
 });
 
 /** Tesseract can crash on a damaged copy, so only `refresh`, which reads none, gets past it. */

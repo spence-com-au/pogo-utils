@@ -146,10 +146,10 @@ const RANGE_HELP = 'Add a number or a span.';
  * the IVs and nothing else.
  */
 const IV_HELP =
-  "IVs count in the appraisal's bars: `0` is an IV of 0, `1` is 1–5, `2` is 6–10, `3` is 11–14 and `4` is 15.";
+  'IVs count in the appraisal’s bars: `0` is an IV of 0, `1` is 1–5, `2` is 6–10, `3` is 11–14 and `4` is 15.';
 
 /** What is said of `hp`, which HP and HP IV Bars both write: the side the number goes on tells the two apart. */
-const HP_HELP = `A number after \`hp\` is the Pokémon's HP, as in \`hp100-\`. One in front is its HP IV. ${IV_HELP}`;
+const HP_HELP = `A number after \`hp\` is the Pokémon’s HP, as in \`hp100-\`. One in front is its HP IV. ${IV_HELP}`;
 
 /**
  * What the rows for the move slots say, `SLOTS` naming each. A bare `@` asks about every slot at once, which the Moves

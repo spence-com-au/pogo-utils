@@ -565,7 +565,7 @@ function Changes({
         <section aria-labelledby="createLabel">
           <h2 id="createLabel">Create tags</h2>
           <p class="help">
-            You don't have these tags yet. To use one of your own instead, change its name in Settings.
+            You don’t have these tags yet. To use one of your own instead, change its name in Settings.
           </p>
           <ul class="panel steps">
             <Step
@@ -645,13 +645,13 @@ function Changes({
         <p class="empty">
           Not listed for transfer:{' '}
           {plan.trades
-            ? `${plan.leftAlone.length.toLocaleString(LOCALE)} rare Pokémon that can't go in a Remote Trade.`
+            ? `${plan.leftAlone.length.toLocaleString(LOCALE)} rare Pokémon that can’t go in a Remote Trade.`
             : `${counted(plan.leftAlone.length)} kept as rare or worth trading.`}
         </p>
       )}
 
       {plan.unknown.length > 0 && (
-        <p class="empty">Not checked: {counted(plan.unknown.length)} the site doesn't know yet.</p>
+        <p class="empty">Not checked: {counted(plan.unknown.length)} the site doesn’t know yet.</p>
       )}
     </>
   );

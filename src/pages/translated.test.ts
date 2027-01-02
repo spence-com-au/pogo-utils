@@ -90,8 +90,8 @@ test('the count on Search follows the search', () => {
   };
 
   expect(search(treeOf('pikachu'))).toBe('2 of 12 match');
-  expect(search(treeOf('evolve'))).toBe("Can't check Can Evolve Now against your export");
-  expect(search(treeOf('@weather'))).toBe("Can't check Weather Boosted against your export");
+  expect(search(treeOf('evolve'))).toBe('Can’t check Can Evolve Now against your export');
+  expect(search(treeOf('@weather'))).toBe('Can’t check Weather Boosted against your export');
   expect(search(all())).toBe('12 of 12 match');
 });
 

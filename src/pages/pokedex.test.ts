@@ -573,7 +573,7 @@ test('a kept export that could not be read back is said over the grid, with a wa
   // One that no other try would read.
   restoring.mockReturnValue(false);
   inventoryStore.unread = 'corrupt';
-  expect(over().says).toBe("The export kept from last time can't be read. Open a new one with 📱 in the top bar.");
+  expect(over().says).toBe('The export kept from last time can’t be read. Open a new one with 📱 in the top bar.');
 
   // Pokémon read since are the ones on show, whatever became of the kept ones.
   inventoryStore.rows = ROWS;

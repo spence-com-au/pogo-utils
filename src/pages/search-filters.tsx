@@ -673,7 +673,7 @@ function NamingDialog({
                   `The site has a filter called ${builtIn.label}. Searches that use that name will use yours instead.`}
         </p>
         <p class="broken" role="alert" hidden={!unreadable}>
-          A search can't name this filter. Leave out , &amp; | ! ; : and brackets.
+          A search can’t name this filter. Leave out , &amp; | ! ; : and brackets.
         </p>
         {refusals}
         {/* The second press of a double click would press a filter behind the dialog, or answer what Save asks. */}
@@ -776,7 +776,7 @@ function EditingDialog({
       refusals={
         <>
           <p class="broken" role="alert" hidden={!looping}>
-            This filter's search uses a filter with that name, so it would use itself. Pick another name.
+            This filter’s search uses a filter with that name, so it would use itself. Pick another name.
           </p>
           <p class="broken" role="alert" hidden={!unsaved}>
             This browser could not save your changes.

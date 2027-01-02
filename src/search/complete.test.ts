@@ -1139,7 +1139,7 @@ test('a range or a move slot taken from the list says what goes with it, and has
 });
 
 test('HP and HP IV Bars both say which side of `hp` a number goes on for each', () => {
-  const said = /^A number after `hp` is the Pokémon's HP, as in `hp100-`\. One in front is its HP IV\. .*`4` is 15\.$/;
+  const said = /^A number after `hp` is the Pokémon’s HP, as in `hp100-`\. One in front is its HP IV\. .*`4` is 15\.$/;
 
   // HP leaves the caret after what it writes, and the IV in front of it.
   expect(hintAt('hp|')).toMatch(said);

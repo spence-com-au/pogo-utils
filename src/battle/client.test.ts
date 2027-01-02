@@ -416,7 +416,7 @@ test('ends the run when the phone is unplugged, saying so once the page has trie
 
 test.for([
   ['its screen recording', 1, /^screen recording ended: /],
-  ['its shell', 0, /^the phone's shell ended; is the phone still connected\?$/],
+  ['its shell', 0, /^the phone’s shell ended; is the phone still connected\?$/],
 ] as const)('ends the run when %s ends, with no frame asked for', async ([, which, reason]) => {
   const log: string[] = [];
   const there = fakeConnection('pixel', H264, log);

@@ -530,7 +530,7 @@ test.concurrent.each([
   const { device, views, favourites } = saving({ corrects: gboard });
 
   await expect(phoneFavourites(device, { views, write }).save('ho-oh', 'Birds')).rejects.toThrow(
-    'ho-oh was not saved: the phone\'s keyboard typed "no-one" for "ho-oh". Turn off its autocorrect and send again.',
+    'ho-oh was not saved: the phone’s keyboard typed "no-one" for "ho-oh". Turn off its autocorrect and send again.',
   );
   expect(favourites).toEqual([]);
 });
@@ -542,7 +542,7 @@ test.concurrent(
     const { device, views, favourites } = saving();
 
     await expect(phoneFavourites(device, { views }).save('Zog%', 'Percent')).rejects.toThrow(
-      "Zog% was not saved: the phone's keyboard can't type it. Leave it out and send again.",
+      'Zog% was not saved: the phone’s keyboard can’t type it. Leave it out and send again.',
     );
     expect(favourites).toEqual([]);
   },
@@ -564,7 +564,7 @@ test.concurrent('a bar that keeps other text than was written stops the save', {
   const folded = (text: string) => write(text.normalize('NFD').replaceAll('\u0301', ''));
 
   await expect(phoneFavourites(device, { views, write: folded }).save('flabébé', 'Fairy')).rejects.toThrow(
-    'flabébé was not saved: the game\'s text box took "flabebe" for "flabébé". Leave it out and send again.',
+    'flabébé was not saved: the game’s text box took "flabebe" for "flabébé". Leave it out and send again.',
   );
   expect(favourites).toEqual([]);
 });
@@ -742,7 +742,7 @@ test.concurrent('a list of favourites that runs past the foot of the screen is r
   const { device } = holding({ width, height, data: headless });
 
   await expect(phoneFavourites(device).read()).rejects.toThrow(
-    "the favourite searches run past the foot of the screen, which Send to phone can't read",
+    'the favourite searches run past the foot of the screen, which Send to phone can’t read',
   );
 });
 

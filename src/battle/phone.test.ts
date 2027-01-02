@@ -122,7 +122,7 @@ test('fails with why the shell ended, where it said, once the phone stops answer
     phone.processes[0]?.kill();
 
     await expect(battle.failed).resolves.toEqual(
-      new Error("the phone's shell ended: sh: killed; is the phone still connected?"),
+      new Error('the phone’s shell ended: sh: killed; is the phone still connected?'),
     );
   } finally {
     battle.close();
