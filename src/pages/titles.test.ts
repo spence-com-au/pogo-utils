@@ -12,13 +12,7 @@ import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import { parseXml } from '../testing/xml.js';
 
-// A map that draws nothing: whatever is asked of it answers with itself, to be asked for more.
-vi.mock('leaflet', () => {
-  const map: unknown = new Proxy(() => {}, { get: () => map, apply: () => map });
-
-  return { Popup: map, map, tileLayer: map, polyline: map, circleMarker: map, featureGroup: map };
-});
-
+vi.mock('leaflet', () => import('../testing/leaflet.js'));
 vi.mock('../still-map.js', () => ({ goStraight() {} }));
 
 const waypoint = (name: string, event = '') =>

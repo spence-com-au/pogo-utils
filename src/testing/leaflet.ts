@@ -20,6 +20,9 @@ export const view = {
   told: null as unknown,
 };
 
+/** The HTML of the map's credit: Leaflet's own part of it, and the background map's. */
+export const credit = { leaflet: '', tiles: '' };
+
 /** What the last map made calls as anything else happens to it, by the name of the event. */
 const heard = new Map<string, (() => void)[]>();
 
@@ -78,7 +81,11 @@ export function map() {
   };
 
   const made = fake({
-    attributionControl: { getContainer: () => null },
+    attributionControl: {
+      options: { prefix: '<a href="https://leafletjs.com">Leaflet</a>' },
+      setPrefix: (prefix: string) => void (credit.leaflet = prefix),
+      getContainer: () => null,
+    },
     removeLayer: (layer: object) => onMap.delete(layer),
     hasLayer: (layer: object) => onMap.has(layer),
     getPane: () => undefined,
@@ -97,7 +104,11 @@ export function map() {
   return made;
 }
 
-export const tileLayer = () => fake({});
+export function tileLayer(_url: string, { attribution }: { attribution: string }) {
+  credit.tiles = attribution;
+
+  return fake({});
+}
 
 export const polyline = () => layerOf('route');
 

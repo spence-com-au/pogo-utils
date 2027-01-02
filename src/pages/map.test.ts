@@ -12,7 +12,7 @@ import { KEYS } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
 import { HIDDEN_KEYS } from '../hidden-entries.js';
 import { drawn, press, send } from '../testing/drawn.js';
-import { happen, onMap, view } from '../testing/leaflet.js';
+import { credit, happen, onMap, view } from '../testing/leaflet.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 
 vi.mock('leaflet', () => import('../testing/leaflet.js'));
@@ -324,6 +324,14 @@ test('the map is where it was left on coming back to its history entry, and has 
   entry.key = 'b';
   await opened();
   expect(view.told).toBe('fitted');
+});
+
+test('each link in the credit on the map opens a new tab, as the one at the foot of the list does', async () => {
+  await opened();
+
+  for (const html of Object.values(credit)) {
+    expect(html).toMatch(/^[^<]*<a [^>]*target="_blank"[^>]*>/);
+  }
 });
 
 test('a route has a mark while its line is too small to see, unless it is selected or hidden', async () => {
