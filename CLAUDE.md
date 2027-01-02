@@ -79,11 +79,12 @@
   hooks were in its checkout runs the bare `adb` until it restarts.
 - **Cover the account in every capture of the phone.** A fixture, a PR screenshot or a recording hides each of the
   account's trainer names — on the VS screen, under the avatar on the map and as the partner under "OBTAINED IN A TRADE"
-  on a detail screen — and the Nearby Battle QR code on the Battle tab, which is tied to the account. Fill them solid,
-  since text can be read back out of a mosaic, and check every frame before the first push: the repository is public,
-  and a pushed LFS object outlives a force-push. Rewrite an edited capture with `encodePng` from `src/core/png.mts`,
-  because other tools drop the `Viewport` `tEXt` chunk a stitched capture carries. The map's location needs nothing,
-  since the in-game location is spoofed.
+  on a detail screen — and the Nearby Battle QR code on the Battle tab, which is tied to the account. A detail screen
+  also hides where and when its Pokémon was caught, in the CAUGHT panel and on the date badge at the top right. Fill
+  them solid, since text can be read back out of a mosaic, and check every frame before the first push: the repository
+  is public, and a pushed LFS object outlives a force-push. Rewrite an edited capture with `encodePng` from
+  `src/core/png.mts`, because other tools drop the `Viewport` `tEXt` chunk a stitched capture carries. The map's
+  location needs nothing, since the in-game location is spoofed.
 - **Make up any value that stands in for an export's.** The repository is public and what merges stays in its history,
   so a test, a fixture, a comment or a doc never copies one from a real export: no Pokémon or tag ID, no catch or export
   time, no trainer name or nickname, no name of a tag, a game favourite or a battle team, and nothing of where a Pokémon
