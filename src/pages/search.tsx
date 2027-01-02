@@ -140,7 +140,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** Whether the box is being typed in, which is the text field rather than the pills. */
   const [editing, setEditing] = useState(false);
 
-  const { rows, data, restoring, owned, judge } = useExport(editing);
+  const { rows, data, restoring, owned, judge } = useExport({ editing, countries: true });
   const bounds = useSpanBounds();
 
   /** What the Filters panel and the saving dialog share: the saved lists and whether a write of them was refused. */
