@@ -173,6 +173,18 @@ function opened(read: readonly Row[] | null = ROWS) {
   return { page, all, classed, step, status, copies, searched, tick, box, numbers, later, headings, pick };
 }
 
+/**
+ * Puts `value` in a box as Firefox does for a suggestion picked from its list, with no `change` until the box is left,
+ * and as it does for a corrected spelling. Gives back the box as the event has it.
+ */
+function replaced(box: Element, value: string, offered: readonly string[]) {
+  const currentTarget = { value, list: { options: offered.map((option) => ({ value: option })) } };
+
+  send(box, { type: 'input', inputType: 'insertReplacementText', currentTarget });
+
+  return currentTarget;
+}
+
 test('with no export open the page says what one is for and asks for nothing', () => {
   const { page, headings } = opened(null);
 
@@ -481,6 +493,19 @@ test('what is being typed in a box of the settings stays as the Pokémon load, a
   elsewhere.saved();
   later(0);
   expect(high.getAttribute('value')).toBe('7');
+});
+
+test('a tag picked from the list is saved at once in Firefox, which a corrected spelling is not', () => {
+  const { box } = opened();
+  const perfect = box('Tag for Perfect IVs');
+
+  replaced(perfect, 'Perfect', ['Mine']);
+  expect(perfect.getAttribute('value')).toBe('Perfect');
+  expect(loadSettings().tags.perfect).toBe(DEFAULTS.tags.perfect);
+
+  replaced(perfect, 'Mine', ['Mine']);
+  expect(perfect.getAttribute('value')).toBe('Mine');
+  expect(loadSettings().tags.perfect).toBe('Mine');
 });
 
 test('Copy search copies a search that finds the group and says where to paste it', async () => {
@@ -924,6 +949,33 @@ test('the page lists the changes for the species picked alone, and for all again
   press(next.classed('drop')[0] as Element, 0);
   expect(next.classed('summary')[0]?.textContent).toMatch(/^3 Pokémon/);
   expect(next.headings()).toEqual(before);
+});
+
+test('a species picked from the list is taken at once in Firefox, which one typed or corrected is not', () => {
+  const { all, classed, status } = opened(TWO_SPECIES);
+  const box = all('input').find((one) => one.getAttribute('list') === 'ownSpecies') as Element;
+  const offered = ['Charmander', 'Venusaur'];
+  const chosen = () => classed('drop').map((one) => one.getAttribute('aria-label'));
+
+  const eventOver = () => {
+    options.debounceRendering = (redraw) => redraw();
+    vi.advanceTimersByTime(0);
+  };
+
+  // The reader may be on the way to a longer name, as Mew is to Mewtwo.
+  send(box, { type: 'input', inputType: 'insertText', currentTarget: { value: 'Venusaur' } });
+  replaced(box, 'Char', offered);
+  eventOver();
+  expect(chosen()).toEqual([]);
+  expect(status(classed('species')[0] as Element)).toBe('');
+
+  const picked = replaced(box, 'Charmander', offered);
+
+  // Emptied any sooner, the box would take no name typed in it later.
+  expect(picked.value).toBe('Charmander');
+  eventOver();
+  expect(picked.value).toBe('');
+  expect(chosen()).toEqual(['Remove Charmander']);
 });
 
 test('a ✕ on a species pressed again in the same place takes out the next one, and does nothing after the last', () => {

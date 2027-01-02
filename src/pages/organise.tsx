@@ -5,7 +5,7 @@
  * species to see the changes for those alone.
  */
 
-import type { ComponentChildren, ComponentProps } from 'preact';
+import type { ComponentChildren, ComponentProps, TargetedInputEvent } from 'preact';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import type { GameData } from '../core/game-master.mts';
@@ -658,8 +658,15 @@ function Changes({
 }
 
 /**
- * A box of the settings, read as the reader leaves it, not at each letter. Until then it shows what they have typed,
- * since the panel is drawn again meanwhile as their Pokémon load.
+ * Whether what was put in a box is a suggestion picked from its `<datalist>`. Firefox sends only an `input` event for
+ * one, and `change` once the box is left. It sends the same for a corrected spelling, hence the look at the list.
+ */
+const isPicked = ({ inputType, currentTarget: { list, value } }: TargetedInputEvent<HTMLInputElement>) =>
+  inputType === 'insertReplacementText' && [...(list?.options ?? [])].some((option) => option.value === value);
+
+/**
+ * A box of the settings, read as the reader leaves it or picks a suggestion, not at each letter. Until then it shows
+ * what they have typed, since the panel is drawn again meanwhile as their Pokémon load.
  *
  * One for a number is a text box too, since Chrome changes what is typed in a number box as the mouse wheel turns over
  * it. The up and down arrow keys still change it by one.
@@ -680,7 +687,7 @@ function SettingBox({
     <input
       {...box}
       value={typed ?? saved}
-      onInput={({ currentTarget }) => setTyped(currentTarget.value)}
+      onInput={(event) => (isPicked(event) ? leave : setTyped)(event.currentTarget.value)}
       onChange={({ currentTarget }) => leave(currentTarget.value)}
       onKeyDown={(event) => {
         if (typeof saved === 'number' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
@@ -846,6 +853,9 @@ function SpeciesPanel({
           autocomplete="off"
           spellcheck={false}
           onChange={({ currentTarget }) => add(currentTarget)}
+
+          // Not until the event is over: Firefox sends no more `change` from a box emptied during it and then left.
+          onInput={(event) => isPicked(event) && setTimeout(add, 0, event.currentTarget)}
         />
       </label>
       <datalist id="ownSpecies">
