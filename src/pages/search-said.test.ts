@@ -155,6 +155,7 @@ test('a name no Pokémon has and a missing `&` are each said in that region, a f
   ]);
   expect(saidOn('+pikchu')).toEqual(['No Pokémon is called pikchu.']);
   expect(saidOn('shiny legendary')).toEqual(['Put & between terms: shiny & legendary.']);
+  expect(saidOn('alolan vulpix')).toEqual(['Put & between terms: alola & vulpix.']);
   expect(saidOn('pikachu')).toEqual([]);
 });
 
