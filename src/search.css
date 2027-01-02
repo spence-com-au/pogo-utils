@@ -1823,8 +1823,11 @@ body[data-page='search'] {
     text-decoration: none;
   }
 
+  /* As tall as the pill, so that its end takes a press above and below the sign too. */
+
   .pill .open,
   .pill .drop {
+    align-self: stretch;
     padding: 0 6px;
     border: 0;
     background: none;
@@ -1833,6 +1836,12 @@ body[data-page='search'] {
     font-size: 11px;
     line-height: 1;
     cursor: pointer;
+  }
+
+  /* Its focus ring follows the pill's end. */
+
+  .pill .drop {
+    border-radius: 0 16px 16px 0;
   }
 
   /* The arrow on a filter's pill, which points the other way once it is opened up. */
@@ -2861,8 +2870,7 @@ body[data-page='search'] {
 
     /**
      * A phone is pressed with a finger, so every pill and every row of the list is sized up to around the 44px a
-     * fingertip wants. A pill's ✕ takes the pill's full height rather than the width of its glyph alone. The ends wrap
-     * where they are too wide for the column by themselves, as enlarged text makes them.
+     * fingertip wants. The ends wrap where they are too wide for the column by themselves, as enlarged text makes them.
      */
 
     .pill,
@@ -2898,8 +2906,11 @@ body[data-page='search'] {
 
     .pill .open,
     .pill .drop {
-      align-self: stretch;
       padding: 0 14px;
+    }
+
+    .pill .drop {
+      border-radius: 0 22px 22px 0;
     }
 
     /* What is pressed inside a pill, as tall as the pill has room for, and the dash wide enough to hit. */
