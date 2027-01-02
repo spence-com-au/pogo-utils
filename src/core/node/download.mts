@@ -197,8 +197,7 @@ export const FORM_ICONS = join(CACHE, 'icons');
 
 /**
  * The files one directory of `pogo_assets` holds, cached as `file`, or none where it cannot be read, `without` saying
- * what that costs. An improvement rather than a prerequisite for both of its callers, so failing to read one costs a
- * run nothing more than that.
+ * what that costs. Whether to go on without them is left to whoever asked for the game data.
  */
 async function listingOf(dir: string, file: string, url: string, without: string): Promise<ReadonlySet<string>> {
   try {
@@ -213,12 +212,8 @@ async function listingOf(dir: string, file: string, url: string, without: string
   }
 }
 
-/**
- * The artwork's listing, which makes a form's artwork addressable without probing for it: fetching the files that exist
- * beats probing every candidate name, and it is what lets a family short of one icon be reported once ahead of the
- * download rather than discovered as a 404 per form on every run.
- */
-const iconIndex = (dir: string) => listingOf(dir, ICON_CACHE, ICON_INDEX, 'no form is narrowed by its artwork');
+/** The form icons there are, which a form's icon is named from without asking for each name it could have. */
+const iconIndex = (dir: string) => listingOf(dir, ICON_CACHE, ICON_INDEX, 'no form has an icon');
 
 export async function loadGameData(cacheDir: string): Promise<GameData> {
   const templates = (await cachedJson(cacheDir, GAME_MASTER_CACHE, GAME_MASTER)) as Template[];
