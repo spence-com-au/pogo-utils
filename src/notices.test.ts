@@ -13,7 +13,7 @@ import { coinBagReleaseStore } from './coin-bag/release-store.js';
 import { eventStore, EventStore } from './event-store.js';
 import { eventNotice, noneWaiting, Notices, SOURCES } from './notices.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
-import { drawn, press } from './testing/drawn.js';
+import { drawn, press, send } from './testing/drawn.js';
 import { installFakeStorage } from './testing/storage.js';
 
 import type { ReleaseStore } from './release-store.js';
@@ -287,6 +287,8 @@ function opened() {
     button,
     titles: () => links().map(titleOf),
     choose: (title: string) => press(links().find((link) => titleOf(link) === title) as Element),
+    auxClick: (title: string, which: number) =>
+      send(links().find((link) => titleOf(link) === title) as Element, { type: 'auxclick', button: which }),
     clear: (name: string) =>
       press(
         [...page.getElementsByTagName('button')].find(
@@ -345,4 +347,22 @@ test('Clear all leaves no notice of any kind', () => {
   clear('Clear all');
 
   expect(titles()).toEqual([]);
+});
+
+test('the middle button takes the release it opens off the list, which stays open, and the right one does not', () => {
+  const { button, titles, auxClick } = opened();
+
+  for (const title of WAITING) {
+    auxClick(title, 2);
+  }
+
+  expect(titles()).toEqual(WAITING);
+
+  for (const title of WAITING) {
+    auxClick(title, 1);
+  }
+
+  // An event goes once its own page has opened.
+  expect(titles()).toEqual(['a', 'b']);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
 });
