@@ -587,22 +587,33 @@ function Changes({
 /**
  * A box of the settings, read as the reader leaves it, not at each letter. Until then it shows what they have typed,
  * since the panel is drawn again meanwhile as their Pokémon load.
+ *
+ * One for a number is a text box too, since Chrome changes what is typed in a number box as the mouse wheel turns over
+ * it. The up and down arrow keys still change it by one.
  */
 function SettingBox({
   saved,
   onLeave,
   ...box
-}: ComponentProps<'input'> & { saved: string | number; onLeave: (box: HTMLInputElement) => void }) {
+}: ComponentProps<'input'> & { saved: string | number; onLeave: (value: string) => void }) {
   const [typed, setTyped] = useState<string | null>(null);
+
+  const leave = (value: string) => {
+    setTyped(null);
+    onLeave(value);
+  };
 
   return (
     <input
       {...box}
       value={typed ?? saved}
       onInput={({ currentTarget }) => setTyped(currentTarget.value)}
-      onChange={({ currentTarget }) => {
-        setTyped(null);
-        onLeave(currentTarget);
+      onChange={({ currentTarget }) => leave(currentTarget.value)}
+      onKeyDown={(event) => {
+        if (typeof saved === 'number' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+          event.preventDefault();
+          leave(String(Math.max(Number(event.currentTarget.value) + (event.key === 'ArrowUp' ? 1 : -1), 0)));
+        }
       }}
       onBlur={() => setTyped(null)}
     />
@@ -661,9 +672,7 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
                         placeholder="Off"
                         aria-label={`Tag for ${RULE_NAMES[rule]}`}
                         saved={settings.tags[rule]}
-                        onLeave={({ value }) =>
-                          onChange({ ...settings, tags: { ...settings.tags, [rule]: value.trim() } })
-                        }
+                        onLeave={(value) => onChange({ ...settings, tags: { ...settings.tags, [rule]: value.trim() } })}
                       />
                     </td>
                     {kind === 'keep' && (
@@ -691,12 +700,15 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
               <label key={value}>
                 {VALUE_NAMES[value]}
                 <SettingBox
-                  type="number"
-                  min={0}
+                  type="text"
+                  inputMode="numeric"
+                  autocomplete="off"
                   saved={settings.quantities[value]}
-                  onLeave={({ value: typed, valueAsNumber }) => {
-                    if (typed !== '' && isQuantity(valueAsNumber)) {
-                      onChange({ ...settings, quantities: { ...settings.quantities, [value]: valueAsNumber } });
+                  onLeave={(typed) => {
+                    const quantity = Number(typed);
+
+                    if (typed.trim() !== '' && isQuantity(quantity)) {
+                      onChange({ ...settings, quantities: { ...settings.quantities, [value]: quantity } });
                     }
                   }}
                 />
