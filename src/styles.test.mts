@@ -1678,6 +1678,11 @@ test('Tracks marks today and a new event, and Search a lucky Pokémon, in a cont
   expect(forcedIn('search').get('.mon.lucky .portrait outline')).toBe('2px solid');
 });
 
+test('the sides of the results on Search have no line down them in a contrast theme', () => {
+  expect(declaredIn('search').get('.results border-inline')).toBe('1px solid transparent');
+  expect(forcedIn('search').get('.results border-color')).toBe('Canvas');
+});
+
 test('Copy and Send on Search are in the grey of a contrast theme while they are off', () => {
   const forced = forcedIn('search');
 
