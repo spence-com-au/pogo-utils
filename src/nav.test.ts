@@ -1,17 +1,19 @@
 /**
  * What a press of the open page's own tab does: what it adds to the browser's history, where Back is to leave the page,
- * and that it tries a page that failed to load again.
+ * and that it tries a page that failed to load again. And which tab the row scrolls to.
  */
 
 import { h } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { showIn } from './dom.js';
 import { storeTool } from './integration-tools.js';
 import { Nav } from './nav.js';
 import { readFragment, toHash, type Page } from './router.js';
 import { drawn, send } from './testing/drawn.js';
 import { installFakeStorage } from './testing/storage.js';
 
+vi.mock('./dom.js', async (original) => ({ ...(await original<object>()), showIn: vi.fn() }));
 vi.mock('./notices.js', () => ({ Notices: () => null }));
 vi.mock('./phone.js', () => ({ Phone: () => null }));
 vi.mock('./settings.js', () => ({ Settings: () => null }));
@@ -77,6 +79,13 @@ test('the tab of Integrations adds an entry at a tool a link opened where none w
 
 test.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('a press with `%s` held is left to the browser', (held) => {
   expect(pressedAt(tabOf('integrations'), 'integrations', '', { [held]: true })).toBeNull();
+});
+
+test('the row scrolls to the tab the keyboard reaches, and is left alone by the press of one', () => {
+  const nav = tabOf('organise').parentNode as Element;
+
+  send(nav, { type: 'focusin' });
+  expect(showIn).toHaveBeenCalledExactlyOnceWith(nav, '.tab:focus-visible');
 });
 
 /** At an address the page is at already, which alone would have the shell load nothing. */
