@@ -740,6 +740,14 @@ test('a name only its signs tell from another finds the species Compact writes f
   expect(found('hooh')).toEqual([250]);
   expect(found('!nidoran♀')).toEqual([32, 250, 163, 25]);
 
+  for (const name of ['nidoran♀', '"Nidoran♀"', '“nidoran ♀”', 'doran♀', '♀']) {
+    expect(found(`species(${name})`), name).toEqual([29]);
+  }
+
+  // Each is in a family of its own.
+  expect(['family(nidoran♀)', 'family("Nidoran♀")'].map(found)).toEqual([[29], [29]]);
+  expect(['species(nidoran)', 'species("nidoran")', 'family("nidoran")'].map(found)).toEqual(Array(3).fill([29, 32]));
+
   // Only a species is found without its sign.
   expect(ask('nidoran♀', { ...PIKACHU, nickname: 'Nidoran' })).toBe('no');
 });

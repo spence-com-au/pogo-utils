@@ -9,7 +9,7 @@
 
 import { MAX_LEVEL } from '../core/game-master.mts';
 import { formTitle } from '../pokemon/forms.js';
-import { fold } from '../pokemon/names.js';
+import { fold, otherSign } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
 import { formShown } from '../pokemon/variants.js';
 import { remembered } from '../remembered.js';
@@ -127,14 +127,15 @@ export const startsAsWritten = (name: string, typed: string) => name.toLowerCase
 
 /**
  * Whether a name the game gives, such as a species' or a move's, starts with what was typed, folded as the Search
- * page's suggestions fold a name, so `mrmime` finds Mr. Mime. Text the fold leaves nothing of, such as `ミミ`, is
- * compared as typed instead: folded to nothing, it would be the start of every name.
+ * page's suggestions fold a name, so `mrmime` finds Mr. Mime. A sign typed is still the name's own, as `nidoran♀` finds
+ * one Nidoran. Text the fold leaves nothing of, such as `ミミ`, is compared as typed instead: folded to nothing, it would
+ * be the start of every name.
  */
 export function starts(name: string, typed: string) {
   const asked = fold(typed);
   const [one, other] = asked === '' ? [name.toLowerCase(), typed.toLowerCase()] : [fold(name), asked];
 
-  return one.startsWith(other);
+  return one.startsWith(other) && !otherSign(name, typed);
 }
 
 /**
@@ -143,6 +144,7 @@ export function starts(name: string, typed: string) {
  * under "Mid-name Search", but neither a nickname nor a family by its `+`.
  */
 export const startsWord = (name: string, typed: string) =>
+  !otherSign(name, typed) &&
   name.split(/[^\p{Letter}\p{Number}]+/u).some((_, at, parts) => starts(parts.slice(at).join(' '), typed));
 
 /**
@@ -176,7 +178,7 @@ countryName.help = prefix.help;
 export function same(name: string, typed: string) {
   const asked = fold(typed);
 
-  return asked === '' ? name.toLowerCase() === typed.toLowerCase() : fold(name) === asked;
+  return asked === '' ? name.toLowerCase() === typed.toLowerCase() : fold(name) === asked && !otherSign(name, typed);
 }
 
 /** Whether the fold leaves nothing of a needle. */
@@ -215,6 +217,22 @@ export function among(
 
   return hits === 0 ? false : hits === names.length ? true : null;
 }
+
+/** Part of a species' name, kept as typed, for `inSpecies` to read the sign in it. */
+export function speciesName(value: string): string {
+  text(value);
+
+  return value;
+}
+
+speciesName.help = text.help;
+
+/**
+ * Whether a species' name has what was typed in it, or with `exact` is all of it, and has no other sign: `nidoran♀` is
+ * in one Nidoran's name and `nidoran` in both. Null where the species is not known.
+ */
+export const inSpecies = (typed: string, species: string | null, exact = false) =>
+  species === null ? null : !otherSign(species, typed) && among(text(typed), [species], exact);
 
 /**
  * Whether a needle starts `shown`, a form's name on the Pokédex page, with its first word whole. Many names there share

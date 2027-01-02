@@ -12,7 +12,7 @@ import { expect, test } from 'vitest';
 
 import POKEMON, { speciesNamed } from './pokedex.js';
 import type Pokemon from './pokemon.js';
-import { fold, foldKeepingSymbols, formNameOf } from './names.js';
+import { fold, foldKeepingSymbols, formNameOf, otherSign } from './names.js';
 import { nameOf } from './species.js';
 
 /** Every species' constant, which is all `nameOf` is asked for but the odd one the game master names ahead of it. */
@@ -163,6 +163,16 @@ test('no species calls one of its forms a Form and another a Forme', () => {
 
   expect(CONSTANTS.filter((constant) => suffixes(speciesNamed(constant)).size > 1)).toEqual([]);
   expect([formNameOf('PIROUETTE_FORME'), formNameOf('CORE_FORM')]).toEqual(['Pirouette Forme', 'Core Form']);
+});
+
+test('a sign typed tells a name from one with another sign, and from no name without one', () => {
+  expect(otherSign('Nidoran♀', 'nidoran♂')).toBe(true);
+  expect(otherSign('Nidoran♀', 'Nidoran ♀')).toBe(false);
+  expect(otherSign('Nidoran♀', 'nidoran')).toBe(false);
+  expect(otherSign('Pikachu', 'pikachu♂')).toBe(false);
+
+  // A phone's keyboard can write a sign as its emoji, which is the sign with an invisible mark after it.
+  expect(otherSign('Nidoran♀', 'nidoran♀\uFE0F')).toBe(false);
 });
 
 test('a name folded with its symbols kept is told from one with other symbols, and from nothing else', () => {
