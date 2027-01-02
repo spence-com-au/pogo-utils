@@ -45,6 +45,12 @@ const waypointStyle = (place: Waypoint, faded = false) =>
 /** A route mark, in its line's colour and smaller than a waypoint's dot, as most routes start beside one. */
 const markStyle = (route: Route, faded = false) => dotStyle(4, routeColour(route), faded);
 
+/**
+ * How near to each other a route's ends are where it comes back to the place it starts at, in metres. Of the 24 routes
+ * here 15 do, to within 3 m, and the ends of the rest are 41 m apart or more.
+ */
+const SAME_PLACE = 20;
+
 /** How far a route's line has to reach on the screen to stand for the route without its mark, in pixels. */
 const SEEN = 16;
 
@@ -234,14 +240,20 @@ export function useLayers(
       }
 
       // Neither has a popup to stop a press on it reaching the map, which would deselect the route it is on.
-      const dot = (at: [number, number], color: string, label: string) =>
+      const dot = (at: [number, number], radius: number, color: string, label: string) =>
         makeDot(
           at,
-          { radius: 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1, bubblingMouseEvents: false },
+          { radius, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1, bubblingMouseEvents: false },
           label,
         ).addTo(map);
 
-      markers.current.set(route.id, [dot(a, 'var(--start)', 'Start'), dot(b, 'var(--end)', 'End')]);
+      // At one place the End dot is drawn over the Start one, which is made large enough to show as a ring round it.
+      const together = routeDistance([a, b]) < SAME_PLACE;
+
+      markers.current.set(route.id, [
+        dot(a, together ? 11 : 6, 'var(--start)', together ? 'Start and end' : 'Start'),
+        dot(b, 6, 'var(--end)', together ? 'Start and end' : 'End'),
+      ]);
     }
 
     for (const waypoint of loaded.waypoints) {

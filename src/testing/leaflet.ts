@@ -6,6 +6,9 @@
 /** The kind of each layer on the map, the last of them drawn over the rest. */
 export const onMap = new Map<object, string>();
 
+/** How large each dot is and the name it shows under the pointer. */
+export const dots = new WeakMap<object, { radius: number; name: string | null }>();
+
 /** The map's zoom, and what it calls as one ends. */
 export const view = { zoom: 0, ended: new Set<() => void>() };
 
@@ -16,8 +19,9 @@ function fake(own: object): object {
   return layer;
 }
 
-function layerOf(kind: string) {
+function layerOf(kind: string, own: object = {}) {
   const layer = fake({
+    ...own,
     addTo: () => (onMap.set(layer, kind), layer),
     remove: () => (onMap.delete(layer), layer),
     bringToFront: () => {
@@ -62,5 +66,10 @@ export const tileLayer = () => fake({});
 
 export const polyline = () => layerOf('route');
 
-export const circleMarker = (_at: unknown, { fillColor }: { fillColor: string }) =>
-  layerOf(ends[fillColor] ?? (fillColor === 'var(--track)' ? 'mark' : 'waypoint'));
+export function circleMarker(_at: unknown, { fillColor, radius }: { fillColor: string; radius: number }) {
+  const dot = layerOf(ends[fillColor] ?? (fillColor === 'var(--track)' ? 'mark' : 'waypoint'), {
+    bindTooltip: ({ textContent }: Element) => (dots.set(dot, { radius, name: textContent }), dot),
+  });
+
+  return dot;
+}

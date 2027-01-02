@@ -8,7 +8,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { NOTHING_HIDDEN } from '../hidden-entries.js';
 import type { Route } from '../routes.js';
 import { drawn } from '../testing/drawn.js';
-import { onMap, view } from '../testing/leaflet.js';
+import { dots, onMap, view } from '../testing/leaflet.js';
 import { routeEntry, useLayers, waypointEntry } from './map-layers.js';
 
 vi.mock('leaflet', () => import('../testing/leaflet.js'));
@@ -35,18 +35,19 @@ beforeEach(() => {
   vi.stubGlobal('document', { createElement: () => ({}) });
 });
 
+const hiding = {
+  hidden: NOTHING_HIDDEN,
+  showHidden: false,
+  dismissedEvents: new Set<string>(),
+  isHidden: () => false,
+  isDrawn: () => true,
+};
+
 test('a selected route is over the other layers with its Start and End dots, until it is let go', () => {
   const map = L.map('map');
   const loaded = {
     routes: [routeEntry(map, route(1), 'r0', HEARD), routeEntry(map, route(2), 'r1', HEARD)],
     waypoints: [waypointEntry({ ...place, coords: [3, 3], coordStr: '3,3' }, 'w0', HEARD)],
-  };
-  const hiding = {
-    hidden: NOTHING_HIDDEN,
-    showHidden: false,
-    dismissedEvents: new Set<string>(),
-    isHidden: () => false,
-    isDrawn: () => true,
   };
 
   function Layers({ selected }: { selected: readonly string[] }) {
@@ -65,4 +66,30 @@ test('a selected route is over the other layers with its Start and End dots, unt
 
   render(h(Layers, { selected: [] }), root);
   expect([...onMap.values()]).toEqual(['route', 'route', 'waypoint']);
+});
+
+test.each([
+  ['apart', [1, 1.01], ['Start', 'End'], false],
+  ['at one place', [1, 1.00001], ['Start and end', 'Start and end'], true],
+] as const)('a selected route with its ends %s has both dots in sight, each named', (_, ends, names, ringed) => {
+  const map = L.map('map');
+  const walk = ends.map((lat): [number, number] => [lat, 1]);
+  const loaded = {
+    routes: [routeEntry(map, { ...route(1), latlngs: [...walk.slice(0, 1), [2, 2], ...walk.slice(1)] }, 'r0', HEARD)],
+    waypoints: [],
+  };
+
+  drawn(
+    h(() => {
+      useLayers({ current: map }, loaded, { selected: ['r0'], chosen: new Set(['r0']) }, hiding);
+
+      return null;
+    }, {}),
+  );
+
+  // The last is drawn over the one before it.
+  const [start, end] = [...onMap.keys()].slice(-2).map((dot) => dots.get(dot));
+
+  expect([start?.name, end?.name]).toEqual(names);
+  expect((start?.radius ?? 0) > (end?.radius ?? 0)).toBe(ringed);
 });
