@@ -267,6 +267,21 @@ test('Collapse takes off the sort that opening the filter up put in the box', ()
   expect(before).not.toContain('sort by !cp');
 });
 
+test('a ruled-out filter opened up keeps the results as they were, whatever a filter it rules out says', () => {
+  storeOwnFilters([
+    { label: 'Keepers', fragment: linkTo('shiny', { group: ['species'], sort: keys('cp') }) },
+    { label: 'Transfer', fragment: linkTo('eevee & !filter(Keepers)') },
+  ]);
+
+  const transfer = box(linkTo('!filter(Transfer)'));
+
+  transfer.press('open');
+  expect(transfer.faces()).toEqual(['!eevee', '✓filter(Keepers)', 'group by nothing', 'sort by recent']);
+  vi.advanceTimersByTime(AGAIN);
+  transfer.press('collapse');
+  expect(transfer.faces()).toEqual(['!filter(Transfer)']);
+});
+
 test('the second press of a double click on a pill goes to that pill, though the tint going has moved it', () => {
   const nundo = box(linkTo('filter(Nundo)'));
 

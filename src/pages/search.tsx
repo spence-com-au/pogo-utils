@@ -41,6 +41,7 @@ import {
   loadCollapsed,
   ownPressed,
   relaid,
+  saidCollapsed,
   saidOpened,
   sayingOf,
   storeCollapsed,
@@ -755,7 +756,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     bounds.dropHeld();
     edit(
       (tree) => putBack(tree, place),
-      ({ said }, tree) => unrepeated({ tree, said }, laidOutBy),
+      (was, tree) => saidCollapsed(was, tree, laidOutBy),
     );
   }
 

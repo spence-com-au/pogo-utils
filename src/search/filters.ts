@@ -399,35 +399,43 @@ export function relaid<T extends State>(state: T, view: View, filters: Views): T
 
 /**
  * What a search's tail has to say once filters it names are opened up into what they hold, which leaves `tree`: what it
- * said, and what they said that the filters named there now do not, so that its finds stay laid out as they were.
+ * said, and what they said that the filters named there now do not, so that its finds stay laid out as they were. A
+ * filter ruled out inside a ruled-out one is asked for once that is opened up, so it can say a part of the view that
+ * nothing said before. That part stays as the reader picked it.
  */
-export const saidOpened = (search: Boxed, tree: Node, filters: Views): Partial<View> =>
-  firstSaid(search.said, unrepeated({ tree, said: sayingOf(search, filters) }, filters));
+export const saidOpened = (state: State, tree: Node, filters: Views): Partial<View> =>
+  firstSaid(state.said, saidInLink({ ...state, tree, said: sayingOf(state, filters) }, filters));
+
+/**
+ * What the tail has to say once a filter opened up is collapsed, which leaves `tree`: what it said, but for what
+ * `saidOpened` put there.
+ */
+export const saidCollapsed = ({ tree: open, said, chosen }: State, tree: Node, filters: Views): Partial<View> =>
+  without(said, orChosen(broughtBy(tree, filters), broughtBy(open, filters), chosen));
 
 /** What a tail after `tree` says but for each part that only repeats what the filters named there say. */
-export function unrepeated({ tree, said }: Boxed, filters: Views): Partial<View> {
-  const brought = broughtBy(tree, filters);
+export const unrepeated = ({ tree, said }: Boxed, filters: Views): Partial<View> =>
+  without(said, broughtBy(tree, filters));
 
-  return {
-    group: said.group && brought.group && sameGroup(said.group, brought.group) ? undefined : said.group,
-    sort: said.sort && brought.sort && sameSort(said.sort, brought.sort) ? undefined : said.sort,
-  };
-}
+/** What `said` says but for each part that `other` says the same. */
+const without = (said: Partial<View>, other: Partial<View>): Partial<View> => ({
+  group: said.group && other.group && sameGroup(said.group, other.group) ? undefined : said.group,
+  sort: said.sort && other.sort && sameSort(said.sort, other.sort) ? undefined : said.sort,
+});
+
+/** What `said` says, and each part that only `brought` says as the reader has `chosen` it. */
+const orChosen = (said: Partial<View>, brought: Partial<View>, chosen: View): Partial<View> => ({
+  group: said.group ?? (brought.group && chosen.group),
+  sort: said.sort ?? (brought.sort && chosen.sort),
+});
 
 /**
  * What the tail of a search that came in a link says, for its finds to be laid out as the link has them whatever the
  * filters it names say here. The link has each part as the search said it, itself or by a filter, or as the reader who
  * sent it had picked it. So a part that a filter here says differently goes in the tail.
  */
-export function saidInLink({ tree, said, chosen }: State, filters: Views): Partial<View> {
-  const brought = broughtBy(tree, filters);
-  const sent = {
-    group: said.group ?? (brought.group && chosen.group),
-    sort: said.sort ?? (brought.sort && chosen.sort),
-  };
-
-  return unrepeated({ tree, said: sent }, filters);
-}
+export const saidInLink = ({ tree, said, chosen }: State, filters: Views): Partial<View> =>
+  unrepeated({ tree, said: orChosen(said, broughtBy(tree, filters), chosen) }, filters);
 
 /**
  * `filter(Name)` for a built-in, which is what pressing it in the Filters panel puts in the box: one pill in place of a
