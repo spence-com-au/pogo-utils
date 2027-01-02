@@ -249,11 +249,11 @@ export function writeTitle(page: Page, open = '') {
 }
 
 /**
- * Has the current history entry hold `held` in place of what it held, for a page to read as the reader returns to the
- * entry. As far behind the page as the address can be while a key is held.
+ * Has the current history entry hold `held` beside what else it holds, for a page to read as the reader returns to the
+ * entry or reloads it. As far behind the page as the address can be while a key is held.
  */
 export const replaceHeld = (held: Readonly<Record<string, unknown>>) =>
-  overwrite('state', () => history.replaceState(held, ''));
+  overwrite('state', () => history.replaceState({ ...history.state, ...held }, ''));
 
 /**
  * `replaceQuery` for one press that puts another query in place of one the reader built, over an entry of its own, so

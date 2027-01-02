@@ -8,6 +8,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import EventsPage from './events.js';
 import { EventStore, eventStore } from '../event-store.js';
+import { readFragment } from '../router.js';
 import { drawn, press } from '../testing/drawn.js';
 import { installFakeStorage } from '../testing/storage.js';
 import { useLinked } from './events-linked.js';
@@ -158,4 +159,36 @@ test('a link to an event no longer listed leaves nothing of the one before it, w
 
   await follow('event=raid-day');
   expect(box()).toMatchObject({ search: 'Raid Day', unlisted: false });
+});
+
+test('a link gone back to or reloaded after a view was picked keeps to that view, and a fresh one is in the cards', async () => {
+  feed = [feedEvent('raid-day', 'Raid Day'), feedEvent('super-mega', 'Super Mega Raid Day')];
+
+  const store = new EventStore();
+  const entry = { state: { month: 24_000 } as object | null, replaceState: (state: object) => (entry.state = state) };
+
+  vi.stubGlobal('history', entry);
+
+  const first = boxOf(store);
+
+  first.box();
+  await first.landed();
+  expect(first.box().arrived).toBe(true);
+
+  // The page writes over the entry only at an address the shell has read.
+  readFragment();
+  first.box().leave();
+  expect(first.box()).toMatchObject({ search: 'Raid Day', arrived: false });
+  expect(entry.state).toEqual({ month: 24_000, picked: true });
+
+  const again = boxOf(store);
+
+  again.box();
+  await again.landed();
+  expect(again.box()).toMatchObject({ search: 'Raid Day', arrived: false });
+
+  // Another link adds an entry of its own, which holds nothing.
+  entry.state = null;
+  await again.follow('event=super-mega');
+  expect(again.box()).toMatchObject({ search: 'Super Mega Raid Day', arrived: true });
 });
