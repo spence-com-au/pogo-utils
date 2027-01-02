@@ -96,10 +96,6 @@ jobs:
 
       matrix:
         include:
-          - name: 'Availability'
-            vend: 'availability'
-            message: 'Update which Pokémon are released and have a shiny'
-            files: 'src/pokemon/availability.json'
           - name: 'Coin Bag'
             vend: 'coin-bag'
             message: 'Update the Coin Bag release'
@@ -119,6 +115,10 @@ jobs:
               data/game-master*.json
               data/silhouettes.json
               src/pokemon/*.json
+          - name: 'Availability'
+            vend: 'availability'
+            message: 'Update which Pokémon are released and have a shiny'
+            files: 'src/pokemon/availability.json'
           - name: 'Meta'
             vend: 'meta'
             message: 'Update the PvP meta'

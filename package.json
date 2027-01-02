@@ -35,7 +35,6 @@
     "lint:prettier:fix": "prettier --write .",
     "lint:types": "pnpm build",
     "lint:xml": "node scripts/validate-gpx.mts",
-    "prune": "npm-run-all --continue-on-error --parallel --print-label 'prune:*'",
     "prune:events": "node scripts/prune-events.mts",
     "serve": "node scripts/serve.mts",
     "shot": "node scripts/shot.mts",
