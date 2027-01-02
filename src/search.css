@@ -2022,6 +2022,10 @@ body[data-page='search'] {
     cursor: progress;
   }
 
+  .saving[hidden] {
+    display: none !important;
+  }
+
   /* Taken out of the row while it has nothing to say, so that the button ends where the cards do. */
 
   .saving [role='status']:empty {
