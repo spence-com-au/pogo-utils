@@ -942,7 +942,7 @@ function useWorkings(
 
 export default function Organise() {
   const { rows, data, judge } = useExport({ editing: false, countries: false });
-  const { madeUp } = useInventory();
+  const { rows: exported, madeUp } = useInventory();
   const [settings, setSettings] = useState(loadSettings);
   const [species, setSpecies] = useState<readonly string[]>(loadSpecies);
   const [ownDone, setOwnDone] = useState(loadDone);
@@ -962,8 +962,9 @@ export default function Organise() {
 
   const workings = useWorkings(rows, data, judge, settings);
 
-  // What was ticked off of another export's plan says nothing of this one's.
-  const print = useMemo(() => exportPrint(rows ?? []), [rows]);
+  // What was ticked off of another export's plan says nothing of this one's. By the Pokémon as they were exported, as
+  // `rows` has another CP for one once its Mega Evolution ends.
+  const print = useMemo(() => exportPrint(exported ?? []), [exported]);
   const done = madeUp ? demoDone : ownDone;
   const ticked = done?.export === print ? done.ticked : {};
 
