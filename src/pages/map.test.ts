@@ -463,9 +463,10 @@ const LEFT_WITH = [
   ['a place', `waypoint=${encodeURIComponent('Museum, Australia')}`],
 ] as const;
 
+let entries = 0;
+
 /** The history entry the page is at, whose key no other test has, as the views kept with one outlast a test. */
 const entry = { key: '' };
-let entries = 0;
 
 const newEntry = () => void (entry.key = `entry ${(entries += 1)}`);
 
