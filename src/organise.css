@@ -603,6 +603,19 @@ body[data-page='organise'] {
     }
   }
 
+  /* A small phone, where a name beside its button would break in the middle of a word, so the button goes under it. */
+
+  @media (width < 360px) {
+    .step {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .searches > ul {
+      grid-area: auto;
+      margin: 8px 0 0 var(--inset);
+    }
+  }
+
   /* A phone at 200% page zoom, where each tag's boxes go under what it is for, and the margins are the banner's. */
 
   @media (width <= 280px) {
@@ -610,15 +623,6 @@ body[data-page='organise'] {
 
     .organise {
       padding-inline: 10px;
-    }
-
-    .step {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .searches > ul {
-      grid-area: auto;
-      margin-top: 8px;
     }
 
     .more.line {
