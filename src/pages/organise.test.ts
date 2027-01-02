@@ -127,6 +127,10 @@ function opened(rows: readonly Row[] | null = ROWS) {
 
   const box = (label: string) => all('input').find((one) => one.getAttribute('aria-label') === label) as Element;
 
+  /** The boxes of how many to keep for trade: high, medium and low. */
+  const numbers = () =>
+    all('fieldset').flatMap((one) => all('input', one)) as [high: Element, medium: Element, low: Element];
+
   /** The page left open for `ms`, with the judge made afresh for its age and the plan worked out by it. */
   const later = (ms: number) => {
     const now = NOW + ms;
@@ -150,7 +154,7 @@ function opened(rows: readonly Row[] | null = ROWS) {
     return currentTarget.value;
   };
 
-  return { page, all, classed, step, status, copies, searched, tick, box, later, headings, pick };
+  return { page, all, classed, step, status, copies, searched, tick, box, numbers, later, headings, pick };
 }
 
 test('with no export open the page says what one is for and asks for nothing', () => {
@@ -291,28 +295,51 @@ test('a change of settings asks nothing again of a Pokémon already asked about'
 });
 
 test('a number to keep is a whole one, or goes back to what it was', () => {
-  const { all } = opened();
-  const [high] = all('input').filter((one) => one.getAttribute('type') === 'number') as [Element];
+  const { numbers } = opened();
+  const [high] = numbers();
 
-  for (const [value, valueAsNumber] of [
-    ['', NaN],
-    ['-1', -1],
-    ['1.5', 1.5],
-  ] as const) {
+  for (const value of ['', ' ', '-1', '1.5', 'a']) {
     fill(high, value);
     expect(high.getAttribute('value')).toBe(value);
-    send(high, { type: 'change', currentTarget: { value, valueAsNumber } });
+    send(high, { type: 'change', currentTarget: { value } });
     expect(high.getAttribute('value')).toBe('5');
   }
 
-  send(high, { type: 'change', currentTarget: { value: '0', valueAsNumber: 0 } });
+  send(high, { type: 'change', currentTarget: { value: '0' } });
   expect(loadSettings().quantities.high).toBe(0);
 });
 
+test('a number to keep is in a text box, which the mouse wheel leaves alone, and the arrow keys change it by one', () => {
+  const { numbers, box } = opened();
+  const [high] = numbers();
+  const preventDefault = vi.fn<() => void>();
+
+  const arrow = (within: Element, key: string) =>
+    send(within, { type: 'keydown', key, preventDefault, currentTarget: { value: within.getAttribute('value') } });
+
+  expect(numbers().map((one) => one.getAttribute('type'))).toEqual(['text', 'text', 'text']);
+
+  fill(high, '1');
+  arrow(high, 'ArrowUp');
+  expect(high.getAttribute('value')).toBe('2');
+  expect(loadSettings().quantities.high).toBe(2);
+
+  for (const left of [1, 0, 0]) {
+    arrow(high, 'ArrowDown');
+    expect(loadSettings().quantities.high).toBe(left);
+  }
+
+  // Left to the browser: a key that is no arrow, and an arrow in a tag's box, which goes through the tags offered.
+  preventDefault.mockClear();
+  arrow(high, '7');
+  arrow(box('Tag for Perfect IVs'), 'ArrowDown');
+  expect(preventDefault).not.toHaveBeenCalled();
+});
+
 test('what is being typed in a box of the settings stays as the Pokémon load, and is saved as the box is left', () => {
-  const { all, box, later } = opened();
+  const { box, numbers, later } = opened();
   const perfect = box('Tag for Perfect IVs');
-  const [high] = all('input').filter((one) => one.getAttribute('type') === 'number') as [Element];
+  const [high] = numbers();
 
   fill(perfect, 'My');
   later(0);
