@@ -957,6 +957,20 @@ test('a narrow and short window lets go of what Events and Search pin over most 
   }
 });
 
+test("Search's card is printed in its own place rather than where it was stuck", () => {
+  // Scrolled down the results, it was printed over the cards there and left a gap where it belongs (#3588).
+  const printed = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkAtRules('media', (media) => {
+    if (media.params === 'print') {
+      media.walkDecls(({ parent, prop, value }) => void printed.set(`${(parent as Rule).selector} ${prop}`, value));
+    }
+  });
+
+  expect(declaredIn('search').get('.output position')).toBe('sticky');
+  expect(printed.get('.output position')).toBe('relative');
+});
+
 test("a short window lets go of the Pokédex's bar, and keeps what a press on a tile did in sight", () => {
   // At 400% zoom, a window of 1280x900 is 320px wide and 225px high, and the bar covered over half of it (#3619).
   const style = new Map<string, string>();
