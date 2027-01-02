@@ -1651,6 +1651,10 @@ test('the Pokédex region list says what is open and how much is registered in a
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
 });
 
+test('Done is at the right of every sheet on the Pokédex, a count beside it or not', () => {
+  expect(declaredIn('pokedex').get('.controls .meta justify-content')).toBe('flex-end');
+});
+
 test('a box that is off on Battle is as faint as Stop is, in a browser that would leave it as it was', () => {
   const declared = declaredIn('battle');
 
