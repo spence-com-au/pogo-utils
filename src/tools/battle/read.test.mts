@@ -128,11 +128,12 @@ test('gives the opponent a name whose line OCR begins left of the middle', async
   expect(sighting).toMatchObject({ own: 'Zacian', opponent: 'Mega Garchomp' });
 });
 
-// As OCR read them in GO Battle League runs. On a Pixel 11 Pro XL the opponent's CP and name came as a line each, sky
-// before the CP read as `See`, one edit from Seel. On a Pixel 8 Pro their CP, its first digit read as a letter, ran on
-// from ours, which left our name nowhere near its own length.
-test.each<[string, [text: string, left: number, width: number][]]>([
+// As OCR read them in GO Battle League runs, left edge and width of a band twice the screen's width. On a Pixel 11 Pro
+// XL sky before the opponent's CP was read as `See`, one edit from Seel, and so was its `CP 3821` as `seer`. On a Pixel
+// 8 Pro their CP, its first digit read as a letter, ran on from ours, which left our name nowhere near its own length.
+test.each<[string, string, [text: string, left: number, width: number][]]>([
   [
+    'Mega Mewtwo Y',
     'Kyurem',
     [
       [') Mega Mewtwo ¥ CP 7267 |', 0, 292],
@@ -141,17 +142,28 @@ test.each<[string, [text: string, left: number, width: number][]]>([
     ],
   ],
   [
+    'Kyogre',
+    'Salamence',
+    [
+      [', seer', 332, 184],
+      ['Kyogre', 30, 66],
+      ['CP 4107', 202, 82],
+      ['Salamence', 590, 100],
+    ],
+  ],
+  [
+    'Mega Mewtwo Y',
     'Zacian',
     [
       ['S Mega Mewtwo¥ CP 7267 [nn CP S629', 0, 520],
       ['Zacian', 618, 72],
     ],
   ],
-])('takes no name from the far side of a CP: %s', async (opponent, texts) => {
+])('takes no name from the far side of a CP: %s and %s', async (own, opponent, texts) => {
   const lines = texts.map(([text, left, width]) => ({ text, left, top: 0, width, height: 20 }));
   const sighting = await readBattle(fixture('battle-pixel11-zacian'), DATA, () => Promise.resolve(lines));
 
-  expect(sighting).toMatchObject({ own: 'Mega Mewtwo Y', opponent });
+  expect(sighting).toMatchObject({ own, opponent });
 });
 
 // Mega Mewtwo Y's three buttons, off a Pixel 8 Pro in a GO Battle League run: Focus Blast and Psystrike under the outer
