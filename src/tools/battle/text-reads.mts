@@ -169,7 +169,7 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
   }
 
   // The switch of ours under way judged ahead of a newcomer of theirs the same read names, so that a drop counts
-  // against the one it was tapped against. A read begun too soon to judge by has the next begin as soon as one can.
+  // against the one it was tapped against. A read begun too soon to judge by says when the next is due.
   const judged = battle.bench.judge(read, at, party, clock.now());
 
   // Refused, ours gets back what the tap forgot of it: its moves too, which the labels may not show again before its
@@ -199,9 +199,11 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
     read.own !== null &&
     [...battle.fainted].some((i) => party[i]?.species === read.own);
 
+  // So is our side of a read too soon to judge a switch of ours by, which may be of the one tapped away from: merged,
+  // its labels would name its lit button, which would be thrown rather than banked.
   battle.seen = merge(
     battle.seen,
-    fallen ? { ...read, own: null, ownCp: null, ownTypes: null, moves: new Map() } : read,
+    fallen || judged?.kind === 'early' ? { ...read, own: null, ownCp: null, ownTypes: null, moves: new Map() } : read,
     battle.cps,
   );
 

@@ -33,7 +33,7 @@ import { checkOverlay, named, swipeAround } from './overlay.mts';
 import type { Phone } from './phone.mts';
 import type { Fight, Reporter } from './reporter.mts';
 import { Battle } from './battle.mts';
-import { SWITCHED_MS, type Field } from './bench.mts';
+import { NAMED_MS, type Field } from './bench.mts';
 import { MenuReader, ranking } from './menu-reader.mts';
 import { countEnergy, countFaints, countHud, countThrows, fewer, hudUp, outOf, readBars } from './hud.mts';
 import { beginRead, lookForBanner, lookForReady, mergeRead, READ_MS } from './text-reads.mts';
@@ -397,7 +397,7 @@ async function tap(
     battle.bench.tapped(field, battle.seen.moves);
     battle.sent = to;
     battle.forgetOwn();
-    battle.readAt = clock.now() - READ_MS + SWITCHED_MS;
+    battle.readAt = clock.now() - READ_MS + NAMED_MS;
   } else {
     log(`tap ${action.what}`, 'own', undefined, true);
   }

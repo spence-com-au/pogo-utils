@@ -237,7 +237,8 @@ test('tries a dropped tap once more, then nothing more for `REFUSED_MS`', () => 
   bench.tapped({ ...field, now: 3_000 }, read);
 
   expect(bench.switching).toBe(true);
-  expect(bench.judge(tyranitar, 4_000, field.party, 4_000), 'read too soon').toEqual({ kind: 'early', due: 5_000 });
+  expect(bench.judge(tyranitar, 4_000, field.party, 4_000), 'read too soon').toEqual({ kind: 'early', due: 4_500 });
+  expect(bench.judge(tyranitar, 4_600, field.party, 4_600), 'read too soon').toEqual({ kind: 'early', due: 5_000 });
   expect(bench.judge(tyranitar, 5_000, field.party, 5_500)).toEqual({
     kind: 'refused',
     from: 0,
@@ -310,7 +311,8 @@ test('has either of the two a switch under way is between as the one that may be
     { own: { species: 'Kyogre', cp: 2490 }, stages: NO_STAGES },
   ]);
 
-  bench.judge(hud('Kyogre'), 5_000, field.party, 5_000);
+  // Named within the 2s it takes to tell that a switch was not taken.
+  expect(bench.judge(hud('Kyogre'), 3_600, field.party, 3_600)).toEqual({ kind: 'took' });
   expect(bench.between).toBe(undefined);
 });
 
@@ -392,7 +394,7 @@ test('takes a switch no read tells as gone through after three reads', () => {
   const { bench, events, party } = nicknamed([2400, 2400], 2400);
   const untold = hud(null, 2400);
 
-  expect(bench.judge(untold, 4_000, party, 4_000), 'read too soon').toEqual({ kind: 'early', due: 5_000 });
+  expect(bench.judge(untold, 4_000, party, 4_000), 'read too soon').toEqual({ kind: 'early', due: 4_500 });
   expect(bench.judge(untold, 5_000, party, 5_000)).toBe(undefined);
   expect(bench.judge(untold, 8_000, party, 8_000)).toBe(undefined);
   expect(bench.switching).toBe(true);

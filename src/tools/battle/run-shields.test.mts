@@ -14,6 +14,7 @@ import {
   fixture,
   OUR_SECOND_SHIELD,
   painted,
+  pasted,
   play,
   recorder,
   scripted,
@@ -206,10 +207,12 @@ const weakened = (share: number): GameData => ({
  * Gengar switched out for Latias against Golem as in `run-reads.test.mts`, and Golem's charged move coming before the
  * HUD has said which is out, every move at `share` of its power. Golem's bar on the prompt is painted down to where it
  * was. With `struck`, one of Golem's fast moves first takes our bar from 38% to 17%, where the prompt finds it, and
- * without it the prompt's bar is at 87%. Answers the scenes tapped and what was said of the shield.
+ * without it the prompt's bar is at 87%. With `named`, the one switched to is Swampert, Latias's icon standing for it,
+ * and the HUD names it for 1.2s before the prompt. Answers the scenes tapped and what was said of the shield.
  */
-async function betweenTwo(share: number, struck = false) {
+async function betweenTwo(share: number, { struck = false, named = false } = {}) {
   const golem = fixture('battle-gengar-label-short');
+  const swampert = pasted(golem, fixture('playing-minigame-swampert'), [0, 0.13, 0.41, 0.19]);
   const prompt = painted(fixture('shield-charizard-high'), [36, 58, 66], [232 / 360, 291 / 360, 300 / 360, 298 / 360]);
   const { phone, clock, taps } = scripted(
     {
@@ -218,7 +221,9 @@ async function betweenTwo(share: number, struck = false) {
       loading: { frame: fixture('other-vs-fade'), lasts: { ms: 4000, to: 'glaceon' } },
       glaceon: { frame: fixture('battle-latias'), swipes: { count: 10, to: 'golem' } },
       golem: { frame: golem, tap: { at: [0.903, 0.608], to: 'coming' } },
-      coming: { frame: golem, lasts: { ms: 600, to: struck ? 'struck' : 'prompt' } },
+      coming: named
+        ? { frame: swampert, lasts: { ms: 1200, to: 'prompt' } }
+        : { frame: golem, lasts: { ms: 600, to: struck ? 'struck' : 'prompt' } },
       struck: {
         frame: painted(golem, [42, 36, 60], [41 / 360, 455 / 360, 66 / 360, 463 / 360]),
         lasts: { ms: 600, to: 'prompt' },
@@ -232,13 +237,9 @@ async function betweenTwo(share: number, struck = false) {
     'party',
   );
   const report = recorder();
+  const icons = withSpecies({ Zeraora: 'Gengar', ...(named && { Latias: 'Swampert' }) });
 
-  await play(
-    phone,
-    { mode: ULTRA, data: weakened(share), icons: withSpecies({ Zeraora: 'Gengar' }), typeIcons: {}, count: 1 },
-    clock,
-    report,
-  );
+  await play(phone, { mode: ULTRA, data: weakened(share), icons, typeIcons: {}, count: 1 }, clock, report);
 
   return {
     tapped: taps.filter((scene) => scene === 'prompt'),
@@ -263,9 +264,23 @@ test.each([
   expect(await betweenTwo(share)).toEqual({ tapped, said: [said] });
 });
 
+/**
+ * Named, it is known to be in, a second before the HUD could say that the switch had not taken, and the hit is weighed
+ * on it alone. In a recorded GBL battle a shield went on a Crunch that would have hurt the one it replaced (#3817).
+ */
+test('weighs a charged move on the one switched to alone once the HUD names it', async () => {
+  expect(await betweenTwo(1, { named: true })).toEqual({
+    tapped: [],
+    said: [
+      'own: kept shield: Earthquake would take ~57%, with 87% left; leaves ~30%, more than the ~15% of 9 fast moves ' +
+        'before their next charged move, Mud Shot modelled at ~2% a hit',
+    ],
+  });
+});
+
 /** Nothing says which of the two the hit was measured on, so a faint by the next does not keep the shield. */
 test('keeps no shield for a fast move measured while a switch is under way', async () => {
-  expect(await betweenTwo(1, true)).toEqual({
+  expect(await betweenTwo(1, { struck: true })).toEqual({
     tapped: ['prompt'],
     said: ['own: took shield: for Gengar, Earthquake would take ~155%, with 18% left; that would faint us'],
   });
