@@ -20,17 +20,21 @@ is left for a person is one of three things:
   picture of something that is out.
 - **A fact kept by hand:** a name or a flag no upstream states.
 
-| To update                                         | Run                                                | Where that is not enough                         |
-| ------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------ |
-| The game master, and the lists made from it       | `pnpm vend:game-master`                            | [The game master](#the-game-master)              |
-| The backgrounds' pictures                         | `pnpm vend:game-master`                            | [`backgrounds.md`](backgrounds.md)               |
-| The Pokémon icons, and a Mega's debut             | `pnpm vend:game-master`, which vends their names   | [`icons.md`](icons.md)                           |
-| The battle silhouettes                            | `pnpm vend:silhouettes`                            | [`icons.md`](icons.md#battle-silhouettes)        |
-| What is in the game, and what has a shiny         | `pnpm vend:availability`                           | [`availability.md`](availability.md)             |
-| The PvP meta                                      | `pnpm vend:meta`                                   | [`hand-kept.md`](hand-kept.md#after-a-rebalance) |
-| The PGSharp and Coin Bag releases                 | `pnpm vend:pgsharp`, `pnpm vend:coin-bag`          | The script's own header                          |
-| Costume, background and form names                | Nothing: they are kept by hand                     | [`hand-kept.md`](hand-kept.md)                   |
-| A `pokemon` or `@na-ji/pogo-protos` Dependabot PR | `pnpm vend:game-master` on its branch, if it fails | [`hand-kept.md`](hand-kept.md#the-two-packages)  |
+| To update                                         | Where it comes from                                                                                                                                                   | Run                                                | Where that is not enough                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------ |
+| The game master, and the lists made from it       | [`alexelgt/game_masters`](https://github.com/alexelgt/game_masters), with the English text in `pogo_assets` and the numbering in `@na-ji/pogo-protos`                 | `pnpm vend:game-master`                            | [The game master](#the-game-master)              |
+| The backgrounds' pictures                         | `pogo_assets`. Stills are found by hand, [on Dittobase first](backgrounds.md#finding-a-still)                                                                         | `pnpm vend:game-master`                            | [`backgrounds.md`](backgrounds.md)               |
+| The Pokémon icons, and a Mega's debut             | `pogo_assets`. The day is set by hand, from Leek Duck or Niantic's news                                                                                               | `pnpm vend:game-master`, which vends their names   | [`icons.md`](icons.md)                           |
+| The battle silhouettes                            | Made from the icons in `pogo_assets`                                                                                                                                  | `pnpm vend:silhouettes`                            | [`icons.md`](icons.md#battle-silhouettes)        |
+| What is in the game, and what has a shiny         | [PvPoke](https://github.com/pvpoke/pvpoke)'s game master and Leek Duck's [shiny checklist](https://leekduck.com/shiny/)                                               | `pnpm vend:availability`                           | [`availability.md`](availability.md)             |
+| The PvP meta                                      | PvPoke's game master and its rankings                                                                                                                                 | `pnpm vend:meta`                                   | [`hand-kept.md`](hand-kept.md#after-a-rebalance) |
+| The PGSharp and Coin Bag releases                 | Where [PGSharp](https://www.pgsharp.com)'s download link leads, and the latest release of [`na-ji/pokemon-go-coin-bag`](https://github.com/na-ji/pokemon-go-coin-bag) | `pnpm vend:pgsharp`, `pnpm vend:coin-bag`          | The script's own header                          |
+| Costume, background and form names                | Niantic's [news](https://pokemongo.com/en/news), Leek Duck or the picture itself                                                                                      | Nothing: they are kept by hand                     | [`hand-kept.md`](hand-kept.md)                   |
+| A `pokemon` or `@na-ji/pogo-protos` Dependabot PR | npm                                                                                                                                                                   | `pnpm vend:game-master` on its branch, if it fails | [`hand-kept.md`](hand-kept.md#the-two-packages)  |
+
+`pogo_assets` is a fork of PokeMiners' repository, [`JabLuszko/pogo_assets`](https://github.com/JabLuszko/pogo_assets)
+for now. `REPOSITORY` in [`src/pokemon/pogo-assets.ts`](../../../src/pokemon/pogo-assets.ts) says which, and the README
+[says why](../../../README.md#where-the-pictures-come-from).
 
 The header of each `scripts/vend-*.mts` says what it reads, writes and refuses, and why. Read it before changing one.
 

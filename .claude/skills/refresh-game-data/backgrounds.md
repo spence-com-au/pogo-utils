@@ -40,7 +40,8 @@ gh api --paginate 'repos/PokeMiners/pogo_assets/forks?per_page=100' \
 
 Where another copy has it, say so and offer the choice: wait for the site's own copy to catch up, or change
 `REPOSITORY`, which moves every icon, picture and name to the new one. The README says
-[what else changes with it](../../../README.md#where-the-pictures-come-from).
+[what else changes with it](../../../README.md#where-the-pictures-come-from), and [`SKILL.md`](SKILL.md) names it under
+its first table.
 
 Where none has it, take it from [the sources below](#finding-a-still), where the first check there does not apply, and
 convert it [as a still is](#adding-a-still). It goes in `backgrounds/`, since the next vend would remove it from
