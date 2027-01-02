@@ -193,9 +193,11 @@ export const TRADE_VALUES: readonly { search: string; value: TradeValue }[] = [
   {
     value: 'high',
     search: `shiny & !shadow & !costume & species("Pikachu") &
-      background("MLB 1 2024"),background("MLB 2 2024"),background("MLB 3 2024"),background("MLB 4 2024"),
-      background("MLB 5 2024"),background("MLB 6 2024"),background("MLB 7 2024"),background("MLB 8 2024"),
-      background("MLB 9 2024")`,
+      background("MLB Miami Marlins 2024"),background("MLB Seattle Mariners 2024"),
+      background("MLB Cleveland Guardians 2025"),background("MLB Tampa Bay Rays 2025"),
+      background("MLB Milwaukee Brewers 2025"),background("MLB Washington Nationals 2025"),
+      background("MLB Arizona Diamondbacks 2025"),background("MLB Chicago White Sox 2025"),
+      background("MLB Baltimore Orioles 2025")`,
   },
 
   // Global Raid Background
