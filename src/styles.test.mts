@@ -1833,6 +1833,27 @@ test.each(DEXES)('the ring of a window is where it has 3:1, in $dex and $theme',
   }
 });
 
+test.each(DEXES)('the ring on an arrow of an entry has 3:1 on the sky around it, in $dex and $theme', (shown) => {
+  const palette = dexPalette(shown);
+  const declared = declaredIn('pokedex');
+  const rings = [...declared.keys()].filter((declaration) => declaration.includes(':focus-visible outline'));
+
+  // The one for every button of the entry leaves them out of its weight with `:where`, so the arrows' after it wins.
+  const shared = '.entry :where(button, a):focus-visible outline';
+
+  expect(rings).toContain(shared);
+  expect(rings.indexOf('.step:focus-visible outline-color')).toBeGreaterThan(rings.indexOf(shared));
+
+  const ring = colourOf(declared.get('.step:focus-visible outline-color') ?? 'missing', palette);
+
+  // How far down the paler half it reaches is most on a phone held sideways, with its 80px picture: from 23% to 82%.
+  for (const share of [77, 18]) {
+    const sky = colourOf(`color-mix(in srgb, var(--sky-top) ${share}%, var(--sky-name))`, palette);
+
+    expect(contrast(ring, sky), sky).toBeGreaterThanOrEqual(3);
+  }
+});
+
 test.each(DEXES)('the words of an entry read on its sky, its tiles and its counts, in $dex and $theme', (shown) => {
   const palette = dexPalette(shown);
   const declared = declaredIn('pokedex');

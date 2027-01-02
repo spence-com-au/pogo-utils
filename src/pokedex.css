@@ -1347,7 +1347,7 @@ body[data-page='pokedex'] {
     visibility: hidden;
   }
 
-  .entry :is(button, a):focus-visible {
+  .entry :where(button, a):focus-visible {
     outline: 3px solid var(--on-sky);
     outline-offset: 3px;
   }
