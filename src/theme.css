@@ -66,8 +66,7 @@
 
   /**
    * A ticked checkbox is otherwise the browser's own blue — the one colour on these pages coming from outside the
-   * palette. Inherited, and the same on every page but the Pokédex, which has a palette of its own. The type chips on
-   * the Events page override it with their own hue.
+   * palette. Inherited, and the same on every page but the Pokédex, which has a palette of its own.
    */
   accent-color: var(--track);
 }

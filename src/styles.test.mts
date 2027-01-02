@@ -1886,8 +1886,7 @@ test('a ticked box is one colour on every page but the Pokédex, which has a pal
     });
   }
 
-  // An event type's chip is ticked in the colour of its type.
-  expect(set.filter((one) => !/^(pokedex|events)\.css /.test(one))).toEqual(['theme.css :root,\n#map: var(--track)']);
+  expect(set.filter((one) => !one.startsWith('pokedex.css '))).toEqual(['theme.css :root,\n#map: var(--track)']);
 });
 
 test('every copy of a theme colour outside the stylesheets matches the token it copies', () => {
