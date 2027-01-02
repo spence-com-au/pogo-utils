@@ -995,6 +995,7 @@ test('the Pokédex is printed without its bar, and an open entry once, by itself
 
   expect(printed.get('&:has(.detail[open]) #root :not(:has(.detail), .detail, .detail *) display')).toBe('none');
   expect(printed.get('.detail position')).toBe('absolute');
+  expect(printed.get('.detail bottom')).toBe('auto');
   expect(printed.get('.detail max-height')).toBe('none');
   expect(printed.get('.detail overflow')).toBe('visible');
 });
