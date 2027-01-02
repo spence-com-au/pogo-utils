@@ -845,19 +845,20 @@ test.each([
  * A White Kyurem's Ice Fang takes as much of our Kyogre's bar as a Black Kyurem's Shadow Claw, both in two turns and
  * off the same two types, and gains it 6 energy to 8. Only White Kyurem has Fusion Flare.
  */
+const KYUREM: Matchup = {
+  own: { species: 'Kyogre', cp: 4107 },
+  opponent: { species: 'Kyurem', cp: 4500, types: ['Dragon', 'Ice'] },
+  cap: null,
+};
+
 test('a charged move named leaves the fast moves of the forms that have it', () => {
-  const kyurem: Matchup = {
-    own: { species: 'Kyogre', cp: 4107 },
-    opponent: { species: 'Kyurem', cp: 4500, types: ['Dragon', 'Ice'] },
-    cap: null,
-  };
   const energy = new Watched(DATA);
 
-  fight(energy, { step: 0.0281, hits: 5 }, kyurem);
-  expect(energy.estimate(kyurem)).toStrictEqual({ energy: 40, fast: 'Shadow Claw', gain: 8 });
+  fight(energy, { step: 0.0281, hits: 5 }, KYUREM);
+  expect(energy.estimate(KYUREM)).toStrictEqual({ energy: 40, fast: 'Shadow Claw', gain: 8 });
 
   energy.named('Kyurem', 'Fusion Flare');
-  expect(energy.estimate(kyurem)).toStrictEqual({ energy: 30, fast: 'Ice Fang', gain: 6 });
+  expect(energy.estimate(KYUREM)).toStrictEqual({ energy: 30, fast: 'Ice Fang', gain: 6 });
 });
 
 /**
@@ -890,18 +891,13 @@ test.each([
 
 /** One hit's text read wrong, as one still up from a charged move, rules the right move out no longer than that. */
 test('a hit the game is misread as calling something else is outweighed by those after it', () => {
-  const kyogre: Matchup = {
-    own: { species: 'Kyogre', cp: 4107 },
-    opponent: { species: 'Kyurem', cp: 4500, types: ['Dragon', 'Ice'] },
-    cap: null,
-  };
   const energy = new Watched(DATA);
 
-  const hp = fight(energy, { step: 0.0281, hits: 1, effect: 0 }, kyogre);
-  expect(energy.estimate(kyogre)?.fast).toBe('Shadow Claw');
+  const hp = fight(energy, { step: 0.0281, hits: 1, effect: 0 }, KYUREM);
+  expect(energy.estimate(KYUREM)?.fast).toBe('Shadow Claw');
 
-  fight(energy, { from: hp, step: 0.0281, hits: 2, start: 1300, effect: -1 }, kyogre);
-  expect(energy.estimate(kyogre)?.fast).toBe('Ice Fang');
+  fight(energy, { from: hp, step: 0.0281, hits: 2, start: 1300, effect: -1 }, KYUREM);
+  expect(energy.estimate(KYUREM)?.fast).toBe('Ice Fang');
 });
 
 /**
