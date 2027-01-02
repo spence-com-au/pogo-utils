@@ -27,11 +27,21 @@ import {
 } from './strategy.mts';
 
 /**
- * How long after a bench card's tap our HUD is read again to see whether the switch took, in milliseconds. Recorded on
- * the Pixel 4 XL, the bench showed the switch by 135.5s and the HUD, hidden behind a banner meanwhile, came back naming
- * the newcomer at 136.3s; a read before then could still find the Pokémon tapped away from.
+ * How long after a bench card's tap a read of our HUD can say that the switch did not take, in milliseconds. Recorded
+ * on the Pixel 4 XL, the bench showed the switch by 135.5s and the HUD, hidden behind a banner meanwhile, came back
+ * naming the newcomer at 136.3s; a read before then could still find the Pokémon tapped away from.
  */
-export const SWITCHED_MS = 2_000;
+const SWITCHED_MS = 2_000;
+
+/**
+ * How often our HUD is read until then, from the tap on, in milliseconds: the newcomer's name says that the switch took
+ * as soon as it is read, and nothing else read so soon says anything. Of 60 switches tapped over the recorded GO Battle
+ * League sets, the HUD named the newcomer within `SWITCHED_MS` in 36 of the 38 that took, 1.1s after the tap by the
+ * median, and in none of the 22 that did not. Judged no sooner than `SWITCHED_MS`, a switch is still between two as a
+ * shield prompt comes up first: a shield so went on a Crunch that would have hurt the one switched away from, and that
+ * Zacian, named for 1.2s, resists (#3817).
+ */
+export const NAMED_MS = 500;
 
 /**
  * How many reads telling nothing of a switch of ours it waits through for one that does, after which it is taken to
@@ -147,9 +157,10 @@ export class Bench {
   // Whether the opponent's switch just read is still to be answered, and the switch of ours chosen, tapped on the first
   // frame `Player` lets a bench card be once the opponent's newcomer has flown in, at `landing`: a counter to the
   // opponent's switch, or a switch to bank energy, `strip` where it is to draw a shield. Once tapped, the switch is
-  // judged by the first read from `SWITCHED_MS` on to tell it, by our name, our CP, our types or our labels: the one
-  // tapped away from still out is the tap refused, which leaves it out, and `UNTOLD_READS` telling nothing are the tap
-  // taken to have gone through. And whether a tap has been dropped since the newcomer came in.
+  // judged by the first read to name the one sent in, or from `SWITCHED_MS` on to tell it by our name, our CP, our
+  // types or our labels: the one tapped away from still out is the tap refused, which leaves it out, and `UNTOLD_READS`
+  // telling nothing are the tap taken to have gone through. And whether a tap has been dropped since the newcomer came
+  // in.
   #answer = false;
   #chosen: Chosen | undefined;
   #landing = -Infinity;
@@ -248,8 +259,9 @@ export class Bench {
    * The switch under way judged by our HUD as a read begun at `at` shows it, at `now`: by which of the two it names,
    * where it names either and they differ, before our CP, that before our types, and those before the labels. Palkia's
    * `CP 4673` read as `CP 44673`, and so as no CP at all, for 16s after its switch was dropped, its name read
-   * throughout; a nickname names neither. Undefined where nothing is under way, or the read tells neither and is not
-   * yet the `UNTOLD_READS`th to, which takes the switch to have gone through.
+   * throughout; a nickname names neither. Within `SWITCHED_MS` of the tap, by the newcomer's name alone. Undefined
+   * where nothing is under way, or the read tells neither and is not yet the `UNTOLD_READS`th to, which takes the
+   * switch to have gone through.
    */
   judge(
     { own, ownCp, ownTypes, moves }: Pick<Sighting, 'own' | 'ownCp' | 'ownTypes' | 'moves'>,
@@ -263,12 +275,13 @@ export class Bench {
       return undefined;
     }
 
-    if (at - switching.at < SWITCHED_MS) {
-      return { kind: 'early', due: switching.at + SWITCHED_MS };
-    }
-
     const was = party[switching.from]?.species;
     const byName = own !== null && was !== switching.to && (own === was || own === switching.to);
+    const due = switching.at + SWITCHED_MS;
+
+    if (at < due && !(byName && own === switching.to)) {
+      return { kind: 'early', due: Math.min(at + NAMED_MS, due) };
+    }
 
     // Our CP as read before the tap, or failing that as its card shows it, tells only where the card switched to shows
     // another, which two near the league's cap may not. Any CP but the one read before the tap is the newcomer's, but a

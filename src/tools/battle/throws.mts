@@ -594,9 +594,9 @@ export function choose(
   // is unnamed, for as long as the read takes, about 70ms: thrown unnamed, a move could be the weaker of two, and its
   // minigame's bubbles would be of no colour known. That covers one of ours sent in after a faint with energy banked,
   // lit at once and read at once. So too until a read judges a switch of ours under way, or `UNTOLD_READS` tell nothing
-  // of it, whose tap forgot our moves: its first read waits out `SWITCHED_MS`, and a move lit as it was tapped, which
-  // the switch was to bank, would otherwise be thrown on the next frame, of no type known (#994). Not a named move that
-  // is to go now, a finish or a throw for fear of fainting, the turn waited being what either is thrown to save.
+  // of it, whose tap forgot our moves: one may take `SWITCHED_MS` to, and a move lit as it was tapped, which the switch
+  // was to bank, would otherwise be thrown on the next frame, of no type known (#994). Not a named move that is to go
+  // now, a finish or a throw for fear of fainting, the turn waited being what either is thrown to save.
   const naming =
     (finish ?? now) === undefined &&
     (battle.sighting?.from === battle.seen || fadingIn(battle, clock) || battle.bench.switching) &&
