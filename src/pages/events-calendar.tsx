@@ -382,7 +382,7 @@ export function calendarView(
               showMonth(shown + 1);
             }}
           >
-            {monthNameFmt.format(next)} ›
+            {monthNameFmt.format(next)} <span aria-hidden="true">›</span>
           </button>
         </div>
       </>
