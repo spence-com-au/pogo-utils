@@ -8,7 +8,7 @@
 
 import { claimantsOf, declaredAsForms, type Variant } from '../pokemon/variants.js';
 import type { Row } from '../inventory/snapshot.mts';
-import type { Entry } from './entries.js';
+import { ENTRIES, type Entry } from './entries.js';
 import { type Mode } from './state.js';
 
 /**
@@ -34,6 +34,17 @@ export const FITS: Readonly<Record<Mode, (row: Row) => boolean>> = {
 /** The dex numbers the reader owns at least one of that fits the `mode`. */
 export const ownedSpecies = (rows: readonly Row[], mode: Mode): ReadonlySet<number> =>
   new Set(rows.flatMap((row) => (row.dex !== null && FITS[mode](row) ? [row.dex] : [])));
+
+/**
+ * Every entry, a species the reader holds being in the game whatever `availability.json` says, since one can be out
+ * before that file has it. What else there is to know of such a species waits for the file: its shiny, its hunts and
+ * whether it spawns.
+ */
+export function entriesFor(rows: readonly Row[] | null): readonly Entry[] {
+  const held = ownedSpecies(rows ?? [], 'pokemon');
+
+  return ENTRIES.map((entry) => (!entry.released && held.has(entry.dex) ? { ...entry, released: true } : entry));
+}
 
 /** Whether `variant` is `other` or a form of it, whose key carries the regional variant's ahead of its own part. */
 const isWithin = (variant: Variant, other: Variant) => `${variant.key}/`.startsWith(`${other.key}/`);

@@ -289,9 +289,13 @@ const UNMARKED: Marks = { shiny: NONE, xxl: NONE, xxs: NONE, perfect: NONE, tile
  * The entry tiles of each species that are no hunt's, by dex number: what the grid has to register in the modes that
  * are none either. They are Lucky alone until the game master lands.
  */
-export const otherTiles = (data: GameData | null, icons: Icons): ReadonlyMap<number, readonly Markable[]> =>
+export const otherTiles = (
+  data: GameData | null,
+  icons: Icons,
+  entries: readonly Entry[] = ENTRIES,
+): ReadonlyMap<number, readonly Markable[]> =>
   new Map(
-    ENTRIES.map((entry) => {
+    entries.map((entry) => {
       const tiles = formsOf(entry, data, icons)
         .filter(({ main }) => main)
         .flatMap((form) => tilesOf({ entry, form, gender: null, data, marks: UNMARKED }));

@@ -745,7 +745,10 @@ which are there only while the export holds one. Its shiny fills in once the exp
 
 The arrows step through the species the filters left, and the address carries the mode, the filters and the open
 species. A tile on the grid is a link to that address, so it opens in a new tab as any link does, except while a press
-on it marks it. The tile of a species not in the game yet is faded and opens nothing, and the arrows pass over it.
+on it marks it. The tile of a species not in the game yet is faded and opens nothing, and the arrows pass over it. A
+species that the export holds is in the game, whether or not [`availability.json`](src/pokemon/availability.json) has it
+yet. Until it does, its entry has no Shiny, 100%, XXL or XXS tile, and a dash under **Info** for whether it has a shiny
+or spawns.
 
 A **Pokédex mark** says the reader has a species registered, and is made with that switch, with **Edit** for several of
 one entry's tiles or, for many species at once, with the round **Edit** button under the tabs, which has a press on a
