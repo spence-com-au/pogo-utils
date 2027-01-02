@@ -1,6 +1,6 @@
 /**
  * What the Search page has of an open export: its Pokémon with their countries, the judge once they have them, and
- * another judge once that one is an hour old.
+ * another judge once that one is an hour old. And what Organise has of it, which wants no countries.
  */
 
 import { h, render } from 'preact';
@@ -26,16 +26,16 @@ beforeEach(() => {
 });
 
 /** Opens the page, whose borders come as `borders` does. What it answers has the page draw itself again and ask. */
-function opened(borders: Promise<unknown>) {
+function opened(borders: Promise<unknown>, countries = true) {
   let has: ReturnType<typeof useExport> | undefined;
 
   const Page = () => {
-    has = useExport(false);
+    has = useExport({ editing: false, countries });
 
     return null;
   };
 
-  vi.mocked(loadChunk).mockReturnValue(borders);
+  vi.mocked(loadChunk).mockReset().mockReturnValue(borders);
 
   const root = drawn(h(Page, {}));
 
@@ -73,6 +73,14 @@ test('an export is still searched where the borders do not load, with no countri
   await vi.waitFor(() => expect(page()?.judge).not.toBeNull());
   expect(page()?.rows).toBe(inventoryStore.rows);
   expect(error).toHaveBeenCalledExactlyOnceWith('the borders: Failed to fetch — no countries to show');
+});
+
+test('a page that wants no countries has a judge as the game data comes, and loads no borders', async () => {
+  const page = opened(new Promise(() => {}), false);
+
+  await vi.waitFor(() => expect(page()?.judge).not.toBeNull());
+  expect(page()?.rows).toBe(inventoryStore.rows);
+  expect(loadChunk).not.toHaveBeenCalled();
 });
 
 const MINUTE = 60 * 1000;
