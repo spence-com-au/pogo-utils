@@ -4,10 +4,10 @@
  */
 
 import { h, options, render } from 'preact';
-import { useLayoutEffect } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
-import { writeTitle } from './router.js';
+import { replaceQuery, writeTitle } from './router.js';
 import { Shell } from './shell.js';
 import { drawn, press } from './testing/drawn.js';
 
@@ -143,6 +143,40 @@ test('no title is left behind from the page before, whether the next loads, fail
   await settled();
   expect(page.textContent).toMatch(/Could not load the Map page/);
   expect(document.title).toBe('Map');
+});
+
+test('a page that wrote the address itself is not built again for it, as one that the reader went to is', async () => {
+  const built = vi.fn();
+
+  function Dex() {
+    useState(built);
+
+    return h('main', {});
+  }
+
+  chunks.pokedex.mockResolvedValue({ default: Dex });
+
+  const { go } = visited();
+
+  vi.stubGlobal('history', {
+    state: null,
+    replaceState: (_: unknown, __: string, hash: string) => Object.assign(location, { hash }),
+  });
+  go('#/pokedex');
+  await settled();
+  replaceQuery('pokedex', 'q=pika');
+
+  // The search is taken out again in a sheet over the page, and goes along to the entry beneath.
+  replaceQuery('pokedex', '');
+  go('#/pokedex');
+  await settled();
+  expect(built).toHaveBeenCalledOnce();
+
+  // And by a press on the page's tab.
+  replaceQuery('pokedex', 'q=pika');
+  go('#/pokedex');
+  await settled();
+  expect(built).toHaveBeenCalledTimes(2);
 });
 
 /** The Map page once its chunk has failed to load, with the next try for that held until it `arrives` or `fails`. */

@@ -7,7 +7,7 @@
  * Keying each by its dex number is what holds the reconciler to that.
  *
  * What is chosen lives in the fragment, as on the search page, so a filtered view or an open species is a link. An open
- * species is a history entry of its own as well, so that Back closes it.
+ * species or sheet is a history entry of its own as well, so that Back closes it.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -51,7 +51,7 @@ import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
 import { pressOnce, showTabbedTo, usePinned } from '../focus.js';
 import { POKEMON_ICONS, FORM_TYPES } from '../generated.js';
 import { GENERATIONS, regionsOf } from '../pokemon/generations.js';
-import { toHash, writeQuery, writeTitle } from '../router.js';
+import { addOpened, carryAddress, replaceHeld, toHash, writeQuery, writeTitle } from '../router.js';
 import { useInventory } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
 import { MayDelete } from '../may-delete.js';
@@ -76,6 +76,15 @@ const REFUSALS = {
   'from-export': `This one came from ${PGSTATS}, so it stays marked.`,
   'unsaved': UNSAVED,
 } as const;
+
+/**
+ * An open sheet with no address of its own, as its history entry holds it: which it is, and the number that the entry
+ * it was opened over holds as `under`.
+ */
+interface OpenSheet {
+  name: 'search' | 'regions';
+  over: number;
+}
 
 export default function PokedexPage({ query: fragment }: { query: string }) {
   const [state, setState] = useState<State>(() => fromFragment(fragment));
@@ -109,6 +118,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const queryRef = useRef<HTMLInputElement>(null);
   const regionsRef = useRef<HTMLDialogElement>(null);
+  const sheetRefs = { search: searchRef, regions: regionsRef } as const;
+
+  /** The sheet the current history entry holds, for once the reader has left that. */
+  const inEntry = useRef<OpenSheet | null>(null);
 
   /** The page as the search sheet opened over it, for telling whether the sheet changed which species are shown. */
   const searchedFrom = useRef('');
@@ -199,7 +212,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   // Keyed on the fragment for the reason the search page's is: on the render a link arrives on, the state is still the
   // previous visit's, and writing it back would overwrite the link the reader had just pasted.
   useLayoutEffect(() => {
-    writeQuery('pokedex', mine, (query) => fromFragment(query).open !== null);
+    writeQuery('pokedex', mine, (query) => {
+      const named = fromFragment(query);
+
+      return named.open !== null || named.pgsharp;
+    });
   }, [mine]);
 
   useLayoutEffect(() => writeTitle('pokedex', open?.name ?? describe(state)));
@@ -238,6 +255,50 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       dialog.close();
     }
   }, [open]);
+
+  // Opens the sheet the history entry holds, as Forward or a reload comes to it, and closes one that Back has left.
+  useEffect(() => {
+    const moved = () => {
+      const left = inEntry.current;
+      const entered = history.state as { sheet?: OpenSheet; under?: number } | null;
+
+      inEntry.current = entered?.sheet ?? null;
+
+      // What was picked in the sheet stays as Back closes it. An entry further back keeps the address it has.
+      if (left !== null && left.over === entered?.under) {
+        carryAddress();
+      }
+
+      for (const [name, { current: dialog }] of Object.entries(sheetRefs)) {
+        if (name !== inEntry.current?.name) {
+          dialog?.close();
+        } else if (!dialog?.open) {
+          dialog?.showModal();
+        }
+      }
+    };
+
+    moved();
+    addEventListener('popstate', moved);
+
+    return () => removeEventListener('popstate', moved);
+  }, []);
+
+  function openSheet(name: OpenSheet['name']) {
+    const over = Date.now();
+
+    sheetRefs[name].current?.showModal();
+    inEntry.current = { name, over };
+    replaceHeld({ under: over });
+    addOpened({ sheet: inEntry.current });
+  }
+
+  /** Takes off the history entry of a sheet closed any other way than by Back. */
+  function dropSheet() {
+    if (inEntry.current !== null) {
+      history.back();
+    }
+  }
 
   /** Step to the neighbouring species a tile opens, so the arrows walk the list the reader sees. */
   function step(by: number) {
@@ -452,7 +513,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             onKeyDown={pressOnce}
             onClick={() => {
               searchedFrom.current = mine;
-              searchRef.current?.showModal();
+              openSheet('search');
             }}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -500,12 +561,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
               </svg>
             </button>
           )}
-          <button
-            type="button"
-            class="round regions"
-            onKeyDown={pressOnce}
-            onClick={() => regionsRef.current?.showModal()}
-          >
+          <button type="button" class="round regions" onKeyDown={pressOnce} onClick={() => openSheet('regions')}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="6" y="3" width="12" height="6" rx="3" />
               <rect x="3" y="10" width="18" height="4" rx="2" />
@@ -647,6 +703,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           if (mine !== searchedFrom.current) {
             window.scrollTo({ top: 0 });
           }
+
+          dropSheet();
         }}
       >
         <section class="controls">
@@ -769,6 +827,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         aria-labelledby="regionsTitle"
         {...closeOnBackdrop}
         onKeyDown={pressOnce}
+        onClose={dropSheet}
       >
         <div class="listhead">
           <h2 id="regionsTitle">Pokédex</h2>

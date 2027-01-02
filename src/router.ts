@@ -202,6 +202,12 @@ export function readFragment() {
   return known;
 }
 
+/**
+ * Whether the address is the one the open page goes by, as `carryAddress` leaves it, and not one the reader has just
+ * gone to.
+ */
+export const isKnown = () => location.hash === known;
+
 /** Whether the current history entry is one `writeQuery` or `addOpened` added, which is marked in its state. */
 export const isOpened = () => (history.state as { opened?: unknown } | null)?.opened === true;
 
@@ -292,13 +298,13 @@ export const replaceOpened = (held: Readonly<Record<string, unknown>>) =>
   });
 
 /**
- * Has the entry gone back to, from one `addOpened` added over it, take the address that one was left with, so that Back
- * takes away what was opened and not what the reader has changed since. For a `popstate`, which comes before the shell
- * reads the address.
+ * Has the entry gone back to, from one added over it for something opened, take `address`, the one that was left with,
+ * so that Back takes away what was opened and not what the reader has changed since. For a `popstate`, which comes
+ * before the shell reads the address.
  */
-export function carryAddress() {
-  if (known !== undefined && location.hash !== known) {
-    history.replaceState(history.state, '', known);
+export function carryAddress(address = known) {
+  if (address !== undefined && location.hash !== address) {
+    history.replaceState(history.state, '', address);
   }
 }
 
@@ -338,6 +344,9 @@ export function writeQuery(page: Page, query: string, names: (query: string) => 
 
     case 'back':
       settle();
+
+      // What closes it can change the rest of the query too, as opening a saved filter does.
+      addEventListener('popstate', () => carryAddress(toHash(page, query)), { once: true });
       history.back();
 
       // It lands a moment later. Until the shell has read where, a write would be over the entry being left.

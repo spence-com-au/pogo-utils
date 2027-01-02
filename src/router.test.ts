@@ -198,6 +198,7 @@ test('opening something over a page and going back from it is not a new visit', 
 /** A browser at one history entry, as far as the router reads and writes it, whose fragment the shell has read. */
 function browse(hash: string, state: unknown = null) {
   const entries = [{ hash, state }];
+  const browser = new EventTarget();
   let at = 0;
 
   const location = {
@@ -222,9 +223,14 @@ function browse(hash: string, state: unknown = null) {
     },
 
     replaceState: (next: unknown, _title: string, url = location.hash) => (entries[at] = { hash: url, state: next }),
-    back: () => (at -= 1),
+
+    back() {
+      at -= 1;
+      browser.dispatchEvent(new Event('popstate'));
+    },
   };
 
+  vi.stubGlobal('addEventListener', browser.addEventListener.bind(browser));
   vi.stubGlobal('location', location);
   vi.stubGlobal('history', history);
   readFragment();
@@ -397,6 +403,23 @@ test('what a page opens over itself adds one history entry, and closing it takes
   write('q=charm');
   expect(location.hash).toBe('#/pokedex?q=charm');
   expect(entries).toHaveLength(2);
+});
+
+test('what closes something open can change the rest of the query too, once and for the entry beneath alone', () => {
+  const { location, entries } = browse(toHash('pokedex', 'g=1'));
+  const write = (query: string) => writeQuery('pokedex', query, (one) => one.includes('s='));
+
+  write('g=1&s=pgsharp');
+  write('g=2');
+  expect(entries.map(({ hash }) => hash)).toEqual(['#/pokedex?g=2', '#/pokedex?g=1&s=pgsharp']);
+
+  // Back to another page, later on.
+  readFragment();
+  location.hash = toHash('events');
+  readFragment();
+  location.hash = toHash('map');
+  history.back();
+  expect(location.hash).toBe('#/events');
 });
 
 test('what the reader changed while something was open can stay as they go back from it', () => {
