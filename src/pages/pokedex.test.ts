@@ -32,7 +32,7 @@ beforeEach(() => {
 function entry(query: string) {
   const dialogs = [...drawn(h(PokedexPage, { query })).getElementsByTagName('dialog')];
 
-  return dialogs.find((dialog) => dialog.getAttribute('class') === 'detail') as Element;
+  return dialogs.find((dialog) => dialog.getAttribute('class') === 'detail printed') as Element;
 }
 
 /** The words on every button drawn, in their order. */
@@ -642,7 +642,7 @@ test('the tile of a species not in the game cannot be pressed in any mode, and t
   // A link still opens one, whose own tile could not take the focus as it closes.
   const linked = grid(`n=${out.dex}`);
   const [dialog] = [...linked.page.getElementsByTagName('dialog')].filter(
-    (one) => one.getAttribute('class') === 'detail',
+    (one) => one.getAttribute('class') === 'detail printed',
   );
   const focus = vi.fn();
 
@@ -671,7 +671,9 @@ test('a species the export holds is in the game, whether or not the list of thos
 
   press(tile(number));
 
-  const [dialog] = [...page.getElementsByTagName('dialog')].filter((one) => one.getAttribute('class') === 'detail');
+  const [dialog] = [...page.getElementsByTagName('dialog')].filter(
+    (one) => one.getAttribute('class') === 'detail printed',
+  );
   const opened = dialog as Element;
 
   expect(switchOf(opened).says).toBe('Registered');
@@ -722,7 +724,7 @@ test('an empty tile holds its picture, the plain one on the Shiny tab where no s
 test('an entry that closes gives the focus to its tile, or to a neighbour once a mark takes it off the grid', () => {
   const { page, tile } = grid('m=xxl&q=saur&f=hunt-xxl&n=2');
   const all = [...page.getElementsByTagName('*')];
-  const [dialog] = all.filter((one) => one.getAttribute('class') === 'detail') as [Element];
+  const [dialog] = all.filter((one) => one.getAttribute('class') === 'detail printed') as [Element];
   const [search] = all.filter((one) => one.getAttribute('class') === 'round search') as [Element];
   const focused: string[] = [];
 
@@ -754,7 +756,9 @@ test('an entry that closes gives the focus to its tile, or to a neighbour once a
 
 test('an entry that closes leaves its title in the history, and the grid beneath has its own again', () => {
   const { page, tile } = grid('q=pika');
-  const [dialog] = [...page.getElementsByTagName('dialog')].filter((one) => one.getAttribute('class') === 'detail');
+  const [dialog] = [...page.getElementsByTagName('dialog')].filter(
+    (one) => one.getAttribute('class') === 'detail printed',
+  );
 
   // As a browser has it: a history entry goes by the last title there was while the browser was at it.
   const entries = [{ hash: '#/pokedex?q=pika', title: '' }];
@@ -1039,7 +1043,7 @@ test('a mark the export made stays on when its tile or switch is pressed, and th
   press(tile('0001'));
 
   const dialog = [...page.getElementsByTagName('dialog')].find(
-    (one) => one.getAttribute('class') === 'detail',
+    (one) => one.getAttribute('class') === 'detail printed',
   ) as Element;
 
   press(switchOf(dialog).one);

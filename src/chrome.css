@@ -233,6 +233,32 @@ progress::-moz-progress-bar {
 }
 
 /**
+ * A browser prints an open dialog on every page, over what is there, and no more of it than the window shows. So one
+ * with the class `printed`, which has something to read on paper, is printed once, all of it, by itself and without the
+ * buttons at its foot. Any other is left out, and the page behind it is printed as if it were closed.
+ *
+ * Here so that a new dialog prints well without rules of its own. `#root` is what outranks each page's own rules.
+ */
+
+@media print {
+  #root dialog:not(.printed),
+  #root:has(.printed[open]) :not(:has(.printed[open]), .printed[open], .printed[open] *),
+  #root .printed :is(.buttons, .foot),
+  #root .printed::backdrop {
+    display: none;
+  }
+
+  #root .printed {
+    position: absolute;
+    bottom: auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+  }
+}
+
+/**
  * The tabs `src/tabs.tsx` draws over the panes of one page: a segmented control rather than the underlined tabs
  * `nav.css` draws across the top of every page. Those are destinations and these are views within one, so they are
  * deliberately not the same control — underlined the same way, a reader would read *PGSharp* as another page and expect
