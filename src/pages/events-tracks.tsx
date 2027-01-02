@@ -46,6 +46,7 @@ const TRACKS = [
   { type: 'season', label: 'Season' },
   { type: 'pokemon-spotlight-hour', label: 'Spotlight Hour' },
   { type: 'timed-research', label: 'Timed Research' },
+  { type: 'twitch-drops', label: 'Twitch Drops' },
   { type: 'wild-area', label: 'Wild Area' },
 ];
 
