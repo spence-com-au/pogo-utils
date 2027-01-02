@@ -101,14 +101,15 @@ export function fitAll(map: L.Map, held: Loaded | null) {
   }
 }
 
-/** Move the map to one entry and its popup. */
-export function visit(map: L.Map, held: Loaded | null, id: string | undefined) {
+/** Move the map to one entry and its popup, or only open the popup, for the map to `stay` where it is. */
+export function visit(map: L.Map, held: Loaded | null, id: string | undefined, stay = false) {
+  const here = stay ? { centre: flat(map, map.getCenter()), zoom: map.getZoom() } : {};
   const route = held?.routes.find((candidate) => candidate.id === id);
 
   if (route) {
     const points = route.latlngs.map((at) => flat(map, at));
 
-    show(map, route.line, (size, popup) => routeView(points, size, popup));
+    show(map, route.line, (size, popup) => ({ ...routeView(points, size, popup), ...here }));
 
     return;
   }
@@ -118,6 +119,9 @@ export function visit(map: L.Map, held: Loaded | null, id: string | undefined) {
   if (waypoint) {
     const zoom = Math.max(map.getZoom(), 12);
 
-    show(map, waypoint.marker, (size, popup) => placeView(flat(map, waypoint.coords), zoom, size, popup));
+    show(map, waypoint.marker, (size, popup) => ({
+      ...placeView(flat(map, waypoint.coords), zoom, size, popup),
+      ...here,
+    }));
   }
 }

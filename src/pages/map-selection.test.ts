@@ -69,7 +69,7 @@ test('the map goes to the entry selected last, once it can move', () => {
   expect(visit).not.toHaveBeenCalled();
 
   waiting.forEach((act) => act());
-  expect(visit).toHaveBeenCalledExactlyOnceWith(MAP, LOADED, 'w0');
+  expect(visit).toHaveBeenCalledExactlyOnceWith(MAP, LOADED, 'w0', false);
 });
 
 test('what is selected is let go of as it leaves the map, and is out of the address once none is left', () => {
