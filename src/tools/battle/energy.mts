@@ -13,14 +13,13 @@
  * face each other, a step being a fraction of whichever bar of ours it came off. HP lost across anything else — a
  * charged move, a prompt, the minigame, a banner over the HUD — is not counted, the drop across it not being a fast
  * move's, nor is what the bar goes on losing after it until it holds. A hit landing in such a gap goes uncounted with
- * it, which the slack the caller allows covers. What one hit takes says too whether the next would faint us:
- * `fastFaints`.
+ * it, which `most` covers. What one hit takes says too whether the next would faint us: `fastFaints`.
  *
  * The count misses hits too small for our bar to show, under a pixel of its 100, and hits landing while the bar goes
  * unread. So a charged move is ruled out by it only where the fight's time since the opponent's last throw could not
  * have paid for it either: `most`, every turn of that time going on its fast move, as a player counts the opponent's
- * energy by its fast moves' rhythm. The count goes no higher than that, where our bar falls faster than the hits it is
- * priced by.
+ * energy by its fast moves' rhythm. Some of that time the HUD does not show, which is allowed for. The count goes no
+ * higher than `most`, where our bar falls faster than the hits it is priced by.
  *
  * Our own fast moves' hits are measured off the opponent's bar the same way, and with the count they say whether those
  * alone finish it before it can throw, and so whether our charged moves are better kept for the next one: `spare`. And
@@ -49,6 +48,14 @@ import { JUMP, PIXEL } from './health.mts';
 import type { Meta } from './meta.mts';
 import type { Card } from './party.mts';
 import { chargedOf, formsOf, formsWith, lowersDefense, type Shown, typesOf } from './strategy.mts';
+
+/**
+ * How long the fight can have been back before the HUD shows it, in milliseconds. After a charged move or a faint the
+ * opponent's fast moves are under way again while the HUD is still to fade in. Told by its first hit after a charged
+ * move in the recorded ranked battles this was chosen on: of 95 by a fast move of three turns or more, 91 landed no
+ * more than this sooner than one begun as the HUD came back would have.
+ */
+const UNSEEN_MS = 1_000;
 
 /** As much energy as a Pokémon can hold. */
 export const FULL = 100;
@@ -414,8 +421,9 @@ export class Energy {
   /** The CP last read for each species of ours, its party card's before any, and the opponent's, for `#withCps`. */
   readonly #cps = { own: new Map<string | null, number>(), opponent: new Map<string | null, number>() };
 
-  /** When `fought` was last told of the fight, since anything it stood still for. */
+  /** When `fought` was last told of the fight, and whether it has stood still for anything since. */
   #foughtAt: number | undefined;
+  #stood = false;
 
   /** The fight's time with the opponent out unnamed, which goes to the next one named. */
   #unnamed = 0;
@@ -472,18 +480,22 @@ export class Energy {
 
   /**
    * The fight seen at `at` milliseconds with `matchup`'s two out: the time since it was last seen went on the
-   * opponent's fast moves, for `most` and for which they are. With the opponent unnamed, it goes to the next one named,
-   * the newcomer whose coming in cleared the name.
+   * opponent's fast moves, for `most` and for which they are. Where it has `stood` still since, only what `UNSEEN_MS`
+   * allows of that time did, for `most` alone. With the opponent unnamed, it goes to the next one named, the newcomer
+   * whose coming in cleared the name.
    */
   fought(at: number, matchup: Matchup): void {
     const species = matchup.opponent.species;
-    const ms = this.#foughtAt === undefined ? 0 : at - this.#foughtAt;
-    this.#unnamed += ms;
-    this.#foughtAt = at;
+    const since = at - (this.#foughtAt ?? at);
+    this.#unnamed += this.#stood ? Math.min(since, UNSEEN_MS) : since;
 
-    if (this.#stretch) {
-      this.#stretch.fought += ms;
+    // A hit landing before the HUD shows is not counted off our bar, so its time says nothing of which move it was.
+    if (this.#stretch && !this.#stood) {
+      this.#stretch.fought += since;
     }
+
+    this.#foughtAt = at;
+    this.#stood = false;
 
     if (species !== null) {
       this.#tallyOf(species).most.ms += this.#unnamed;
@@ -491,9 +503,17 @@ export class Energy {
     }
   }
 
-  /** Anything the fight stands still for, a charged move or a prompt: the time across it gains the opponent nothing. */
+  /**
+   * `species` switched in and named up to `ms` of the fight later: the time until then went to the one named before it,
+   * and may have been its own.
+   */
+  cameIn(species: string, ms: number): void {
+    this.#tallyOf(species).most.ms += ms;
+  }
+
+  /** Anything the fight stands still for, a charged move or a prompt: no more than `UNSEEN_MS` of it gains energy. */
   stood(): void {
-    this.#foughtAt = undefined;
+    this.#stood = true;
   }
 
   /**
@@ -501,11 +521,11 @@ export class Energy {
    * gain for every one the fight's time since could have held, the time `fought` saw it out, at the fast move the count
    * goes by. Undefined for an opponent not named, or with no fast move known.
    *
-   * The count off our bar is short of what the opponent throws far more often than its slack covers. Of the 52 shield
-   * decisions logged in the runs kept to 2026-11-10 that priced the hit by the moves the count afforded, 40 had the
-   * move thrown named by the banner after, and 18 of those cost more than the count with its slack: Melmetal's Dynamic
-   * Punch at 45 against 36, twice in one battle and once in another, and Groudon's Solar Beam at 80 against 72 and 63.
-   * The fight's time off the same logs, taking nothing as kept over a throw, afforded 11 of the 18.
+   * The count off our bar is short of what the opponent throws far more often than a hit's slack covers. Of the 52
+   * shield decisions logged in the runs kept to 2026-11-10 that priced the hit by the moves the count afforded, 40 had
+   * the move thrown named by the banner after, and 18 of those cost more than the count with that slack: Melmetal's
+   * Dynamic Punch at 45 against 36, twice in one battle and once in another, and Groudon's Solar Beam at 80 against 72
+   * and 63. The fight's time off the same logs, taking nothing as kept over a throw, afforded 11 of the 18.
    */
   most(matchup: Matchup): number | undefined {
     const species = matchup.opponent.species;
@@ -1029,18 +1049,18 @@ export interface Hold {
  * answers yes to where the hit would faint us or where any charged move the opponent has would take 1/1.4 of the HP
  * left (line 1221).
  *
- * Held only while `verdict`, `wouldFaint`'s on `affordable`, the counted energy and a fast move's more for a hit the
- * count missed, names the hardest move that energy affords, and while `shielding`, `wouldShield`'s answer with none of
- * our shields left, would not take one: PvPoke's test, nothing it allows for taking 1/1.4 of the HP left. With no
- * shield of ours left the throw puts up no prompt, and its banner is read only after it has played, if at all; what
- * says it landed is the count, which `Energy.threw` lowers by the opponent's cheapest allowed charged move once its
- * countdown has shown, and `Energy.named` settles at the move's own cost once its banner is read. Affording none of the
- * opponent's moves, the count lets the throw go, as it lets go one never held, and so does no count at all; still
- * affording one, a second throw may be still to come, and the hold goes on, until the banner, correcting the count to
- * the move's own cost, leaves it affording none, or the time below runs out. A hit that would faint us, charged or
- * fast, leaves no defense to save: the caller lets the throw go on that fear, as `beforeFainting` throws on it,
- * whatever this answers, so a hold it keeps is of a hit we would survive. Anything unread lets the throw go too, as
- * `verdict.why` names it, and so do our fast moves not known, which leave no time to hold for.
+ * Held only while `verdict`, `wouldFaint`'s on `affordable`, the most energy the opponent can hold, names the hardest
+ * move that energy affords, and while `shielding`, `wouldShield`'s answer with none of our shields left, would not take
+ * one: PvPoke's test, nothing it allows for taking 1/1.4 of the HP left. With no shield of ours left the throw puts up
+ * no prompt, and its banner is read only after it has played, if at all; what says it landed is the count, which
+ * `Energy.threw` lowers by the opponent's cheapest allowed charged move once its countdown has shown, and
+ * `Energy.named` settles at the move's own cost once its banner is read. Affording none of the opponent's moves, the
+ * count lets the throw go, as it lets go one never held, and so does no count at all; still affording one, a second
+ * throw may be still to come, and the hold goes on, until the banner, correcting the count to the move's own cost,
+ * leaves it affording none, or the time below runs out. A hit that would faint us, charged or fast, leaves no defense
+ * to save: the caller lets the throw go on that fear, as `beforeFainting` throws on it, whatever this answers, so a
+ * hold it keeps is of a hit we would survive. Anything unread lets the throw go too, as `verdict.why` names it, and so
+ * do our fast moves not known, which leave no time to hold for.
  *
  * And only until `waited` reaches `filling`'s time. PvPoke stops waiting at 100 energy of ours, past which our fast
  * moves gain nothing; the bot cannot see ours, so it stops at the soonest it could be full, against an opponent holding

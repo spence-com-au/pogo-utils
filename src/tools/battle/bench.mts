@@ -562,6 +562,7 @@ export class Bench {
     // for another is banked by the switch, as the refuge banks one. Not inside `TIMER_MS` of a switch of ours, as no
     // switch is, a faint starting no timer.
     const { estimate, affordable } = field;
+    const soon = estimate && affordable !== undefined ? affordable + estimate.gain : undefined;
 
     if (
       !this.#chosen &&
@@ -573,12 +574,12 @@ export class Bench {
       field.anchored &&
       slot !== undefined &&
       estimate &&
-      affordable !== undefined &&
+      soon !== undefined &&
       now >= this.#calmAt
     ) {
       const chosen = resisterOf(data, party, slot, us, fainted, them, field.seen, meta);
 
-      if (chosen && affordable >= chosen.cost) {
+      if (chosen && soon >= chosen.cost) {
         const why = `${chosen.move} affordable after one more ${estimate.fast}; ${chosen.why}`;
         const card = benched({ ...chosen, why }, false);
 
@@ -616,7 +617,7 @@ export class Bench {
     }
 
     // Nor is there anything left to switch ahead of once the charged move feared has been thrown, during that pause.
-    if (this.#chosen?.cost !== undefined && affordable !== undefined && affordable < this.#chosen.cost) {
+    if (this.#chosen?.cost !== undefined && soon !== undefined && soon < this.#chosen.cost) {
       this.#chosen = undefined;
     }
   }

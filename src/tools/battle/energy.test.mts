@@ -621,17 +621,51 @@ test('the most it can hold is a fast move for each the fight’s time could have
 
   energy.stood();
   fought(energy, 10_000, 10_400);
-  expect(energy.most(MATCHUP), 'the time across a stand gaining nothing').toBe(36);
+  expect(energy.most(MATCHUP), 'a second of the time across a stand').toBe(45);
   fought(energy, 10_500, 10_600);
-  expect(energy.most(MATCHUP)).toBe(45);
+  expect(energy.most(MATCHUP)).toBe(54);
 
   energy.stood();
   fought(energy, 20_000, 30_000, azumarill);
-  expect(energy.most(MATCHUP), 'nor the time another is out').toBe(45);
+  expect(energy.most(MATCHUP), 'nothing of the time another is out').toBe(54);
 
   energy.stood();
   fought(energy, 40_000, 60_000);
   expect(energy.most(MATCHUP), 'capped').toBe(100);
+});
+
+/**
+ * Medicham throws Ice Punch, 40 energy, the moment its Psycho Cuts have paid for it, and after each throw they go on
+ * for 0.9s before the HUD shows the fight. Uncounted, each 0.9s would leave the most a Psycho Cut further short
+ * (#3902).
+ */
+test('the most is never short of what is thrown, however often the fight is back before the HUD shows it', () => {
+  const energy = new Energy(DATA);
+  let back = 0;
+  let held = 0;
+
+  for (const [thrown, unseen] of [0, 900, 900, 900].entries()) {
+    const cuts = Math.ceil((40 - held) / 9);
+    const at = back + cuts * 1000;
+
+    fought(energy, back + unseen, at);
+    held += cuts * 9;
+    expect(energy.most(MATCHUP), `throw ${thrown + 1}`).toBeGreaterThanOrEqual(held);
+
+    energy.threw(MATCHUP);
+    energy.named('Medicham', 'Ice Punch');
+    energy.stood();
+    held -= 40;
+    back = at + 10_000;
+  }
+});
+
+test('a newcomer may have had the time before its name was read', () => {
+  const energy = new Energy(DATA);
+
+  energy.cameIn('Medicham', 2000);
+  fought(energy, 0, 1000);
+  expect(energy.most(MATCHUP), 'three Psycho Cuts, two of them unnamed').toBe(27);
 });
 
 // Mewtwo's hits on our Dragonite landing once a second, as Psycho Cut does, and each taking 4% of its bar where no
@@ -684,7 +718,7 @@ test('a throw settles the most it kept by the cheapest move it could be, and the
 
   energy.stood();
   fought(energy, 20_000, 21_000);
-  expect(energy.most(MATCHUP), 'and a Psycho Cut since').toBe(54);
+  expect(energy.most(MATCHUP), 'and two Psycho Cuts since, one of them before the HUD was back').toBe(63);
   expect(energy.estimate(MATCHUP)?.energy, 'the count on its own reckoning').toBe(0);
 });
 

@@ -231,6 +231,11 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
       battle.stages = { ...battle.stages, their: NO_STAGES };
       battle.anchored = false;
       battle.bench.newcomer(at, !gone);
+
+      // A faint clears the name, and a switch leaves the one before named until the next read.
+      if (!gone && battle.seen.opponent !== null) {
+        battle.energy.cameIn(battle.seen.opponent, READ_MS);
+      }
     }
 
     battle.leftAtName = left;

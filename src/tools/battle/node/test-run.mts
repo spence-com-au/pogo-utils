@@ -404,10 +404,9 @@ export const minigameNoneFainted = (): Scene => ({
  * The same Giratina against Mamoswine, our shields spent and its two up, our grey Poké Ball painted red and each frame
  * then `paint`ed, through Mamoswine's Powder Snow taking our bar, repainted, down each of `bars`, one for its 2 turns
  * and each on the bar half a second before the time since the battle's first frame allows for it, Shadow Sneak's button
- * painted unlit; and then `lit`, our bar at the last of `bars` and the button lit. Five hits, 40 energy, and one for
- * the count afford Ancient Power's 45, which takes 27% of a rank-1 Giratina, where Bulldoze, the hardest Mamoswine is
- * run with in `MAMOSWINE_RUN`, takes 43%: less than 1/1.4 of 76%, and not of 54%. `ours` is the frame with our bar run
- * on to `px`.
+ * painted unlit; and then `lit`, our bar at the last of `bars` and the button lit. Five hits, 40 energy, and one more
+ * afford Ancient Power's 45, which takes 27% of a rank-1 Giratina, where Bulldoze, the hardest Mamoswine is run with in
+ * `MAMOSWINE_RUN`, takes 43%: less than 1/1.4 of 76%, and not of 54%. `ours` is the frame with our bar run on to `px`.
  */
 export function sneaking(
   bars: readonly number[],

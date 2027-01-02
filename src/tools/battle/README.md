@@ -509,29 +509,29 @@ and only a mirror's is sure to know our fast move. Logged as
 `threw Avalanche: bait, Hydro Pump lit beside it`.
 
 **Holding energy.** Once it has picked a move, it waits for that button to light, even while a weaker move is already
-ready, except when it may not live that long: with no shield to take, and the opponent's counted energy (with the
-[one-hit allowance](#the-opponents-energy)) affording a move that would faint us, it throws whichever lit button is
-worth the most now, whatever it costs, even while baiting. A shield drawn or damage dealt beats fainting with the energy
-stored, and a throw that may be the last is worth what it hits for. A lit button whose move wasn't read isn't weighed,
-and a faint feared only for something unread doesn't count, since only the count says a fainting move can come now. It
-is logged as `threw Ancient Power: Iron Head would faint us, 56 energy affords it; not holding for Flamethrower`. Where
-the move picked is lit as well, as Body Slam is when Earthquake lights beside it, the throw passes it over rather than
-holds for it, logged as `threw Earthquake: Psyshock would faint us, 40 energy affords it; worth more than Body Slam`.
+ready, except when it may not live that long: with no shield to take, and the most energy the opponent can have
+([below](#the-opponents-energy)) affording a move that would faint us, it throws whichever lit button is worth the most
+now, whatever it costs, even while baiting. A shield drawn or damage dealt beats fainting with the energy stored, and a
+throw that may be the last is worth what it hits for. A lit button whose move wasn't read isn't weighed, and a faint
+feared only for something unread doesn't count, since only the count says a fainting move can come now. It is logged as
+`threw Ancient Power: Iron Head would faint us, 56 energy affords it; not holding for Flamethrower`. Where the move
+picked is lit as well, as Body Slam is when Earthquake lights beside it, the throw passes it over rather than holds for
+it, logged as `threw Earthquake: Psyshock would faint us, 40 energy affords it; worth more than Body Slam`.
 
 **Charge-move priority.** Where both sides throw a charged move on the same turn, the one with the higher attack stat
 throws first, and a hit that faints the other leaves its move never thrown: charge-move priority, or CMP. So where ours
 isn't sure to win it, the throw above goes a fast move sooner: once _one more_ of the opponent's fast moves would let
-its counted energy, with the allowance, afford a move that would faint us. Ours then lands before a tie can arise. Who
-wins is the higher attack of each side's rank-1 build for the CP read, as [below](#when-to-shield)
-([`damage.mts`](damage.mts)'s `chargePriority`), unrounded. The shadow bonus and stat stages count for nothing: PvPoke's
-battle compares the two Pokémon's `stats.atk`, base plus IV times the CP multiplier, and applies the shadow multiplier
-and buffs only in `getEffectiveStat`, which the comparison doesn't call (`Battle.js` lines 259–265 and 782–785,
-`Pokemon.js` lines 380 and 2099–2115, at pvpoke/pvpoke@e02bde7), and its
-[CMP chart](https://pvpoke.com/attack-cmp-chart/) says the same: "Damage multipliers such as the Shadow bonus or stat
-buffs/debuffs have no effect on CMP". On an exact tie the two disagree: the chart says the winner is random, where the
-battle lets both moves land. Either way ours isn't sure to go first, so a tie counts as a loss, as does an overlap
-between the attacks of the forms either side could be, too close to call, and anything unread, the opponent's CP
-included. The builds are guesses at rank 1, a Pokémon built otherwise having another attack. Losing it is logged as
+that energy afford a move that would faint us. Ours then lands before a tie can arise. Who wins is the higher attack of
+each side's rank-1 build for the CP read, as [below](#when-to-shield) ([`damage.mts`](damage.mts)'s `chargePriority`),
+unrounded. The shadow bonus and stat stages count for nothing: PvPoke's battle compares the two Pokémon's `stats.atk`,
+base plus IV times the CP multiplier, and applies the shadow multiplier and buffs only in `getEffectiveStat`, which the
+comparison doesn't call (`Battle.js` lines 259–265 and 782–785, `Pokemon.js` lines 380 and 2099–2115, at
+pvpoke/pvpoke@e02bde7), and its [CMP chart](https://pvpoke.com/attack-cmp-chart/) says the same: "Damage multipliers
+such as the Shadow bonus or stat buffs/debuffs have no effect on CMP". On an exact tie the two disagree: the chart says
+the winner is random, where the battle lets both moves land. Either way ours isn't sure to go first, so a tie counts as
+a loss, as does an overlap between the attacks of the forms either side could be, too close to call, and anything
+unread, the opponent's CP included. The builds are guesses at rank 1, a Pokémon built otherwise having another attack.
+Losing it is logged as
 `threw Avalanche: Entei wins CMP (atk ~214 v ~212), Overheat affordable after one more Fire Spin; not holding for Hydro Pump`.
 Winning it changes nothing, but the throw it saved is logged once, as
 `not throwing Avalanche yet: Kyogre wins CMP (atk ~212 v ~211), Overheat affordable after one more Fire Spin`. A
@@ -667,8 +667,7 @@ What goes into "the hardest move the opponent could be throwing":
   - Only what the forms that can hold every move the banner has shown can hold. White and Black Kyurem have the same
     types, so either fits until the banner names Fusion Flare, which only White Kyurem has, and then Black Kyurem's
     Fusion Bolt is ruled out. Where no form can hold them all, as with a banner misread, every form stays in.
-- **What it can afford.** Only moves costing no more than its counted energy, plus one fast move's worth for a hit the
-  count missed ([below](#the-opponents-energy)).
+- **What it can afford.** Only moves costing no more than the most energy it can have ([below](#the-opponents-energy)).
 - **Stat stages.** Their attack and our defense, as the charged moves thrown so far have moved them: ours as each of our
   throws [plays](#the-run-loop), theirs off the banners. Only changes that always happen are counted. A side's stages
   reset when its Pokémon leaves the field. A shield stops the damage, not the stat change.
@@ -754,9 +753,16 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
     where the bar held and the next one from there: from the low, a Dragonite's Dragon Tail measured 5% rather than 8%,
     nearer its Steel Wing, which gains 5 energy to 12.
 
-The count can only run low through hits it can't see, such as one landing behind a banner or one smaller than a pixel of
-the bar. The one-hit allowance covers a single miss. When the allowance still leaves no move the opponent could afford,
-the count must be short, and every move is allowed for again.
+The count runs low through hits it can't see, such as one landing behind a banner or one smaller than a pixel of the
+bar. So a charged move is ruled out not by the count but by the most energy the fight's time allows, as above, whatever
+our bar shows. That has to take in time the HUD doesn't show:
+
+- **After a pause.** The opponent's fast moves are under way again before the HUD has faded back in, by up to a second
+  in 91 of 95 measured. So a second of each pause counts.
+- **After a switch.** A newcomer is named only once the HUD's name is read, every 3s, and until then its time goes to
+  the one before it. So a newcomer starts with 3s.
+
+When that still leaves no move the opponent could afford, it must be short, and every move is allowed for again.
 
 ### After a faint
 

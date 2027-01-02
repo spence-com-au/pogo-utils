@@ -313,17 +313,22 @@ async function betweenTwo(share: number, { struck = false, named = false } = {})
 }
 
 /**
- * At its own power Earthquake would faint Gengar, should the switch be undone, and the shield is taken for it. With
- * every move at a tenth of its power, neither needs one, by the CP read before the tap and the one on Latias's card,
- * and it is kept.
+ * At its own power Wild Charge, the hardest move that the most energy Golem can have affords, would faint Gengar,
+ * should the switch be undone, and the shield is taken for it. With every move at a tenth of its power, neither needs
+ * one, by the CP read before the tap and the one on Latias's card, and it is kept.
  */
 test.each([
-  [1, ['prompt'], 'own: took shield: for Gengar, Earthquake would take ~155%, with 87% left; that would faint us'],
+  [
+    1,
+    ['prompt'],
+    'own: took shield: for Gengar, Wild Charge would take ~81%, with 87% left, the hardest 45 energy affords; that ' +
+      'would faint us',
+  ],
   [
     0.1,
     [],
-    'own: kept shield: for Latias, Earthquake would take ~10%, with 87% left; leaves ~77%, more than the ~8% of 9 ' +
-      'fast moves before their next charged move, Mud Shot modelled at ~1% a hit',
+    'own: kept shield: for Latias, Wild Charge would take ~6%, with 87% left, the hardest 45 energy affords; leaves ' +
+      '~81%, more than the ~6% of 6 fast moves before their next charged move, Mud Shot modelled at ~1% a hit',
   ],
 ])('weighs a charged move, at %d of its power, on both a switch is between', async (share, tapped, said) => {
   expect(await betweenTwo(share)).toEqual({ tapped, said: [said] });
@@ -337,8 +342,8 @@ test('weighs a charged move on the one switched to alone once the HUD names it',
   expect(await betweenTwo(1, { named: true })).toEqual({
     tapped: [],
     said: [
-      'own: kept shield: Earthquake would take ~57%, with 87% left; leaves ~30%, more than the ~15% of 9 fast moves ' +
-        'before their next charged move, Mud Shot modelled at ~2% a hit',
+      'own: kept shield: Wild Charge would take ~30%, with 87% left, the hardest 54 energy affords; leaves ~57%, more ' +
+        'than the ~10% of 6 fast moves before their next charged move, Mud Shot modelled at ~2% a hit',
     ],
   });
 });
@@ -347,7 +352,10 @@ test('weighs a charged move on the one switched to alone once the HUD names it',
 test('keeps no shield for a fast move measured while a switch is under way', async () => {
   expect(await betweenTwo(1, { struck: true })).toEqual({
     tapped: ['prompt'],
-    said: ['own: took shield: for Gengar, Earthquake would take ~155%, with 18% left; that would faint us'],
+    said: [
+      'own: took shield: for Gengar, Wild Charge would take ~81%, with 18% left, the hardest 54 energy affords; that ' +
+        'would faint us',
+    ],
   });
 });
 
