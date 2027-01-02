@@ -603,6 +603,27 @@ body[data-page='map'] {
     background: var(--bg);
   }
 
+  /* Inside the map, as most of a ring round it would be under the top bar or off the window. */
+
+  #map:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: -2px;
+  }
+
+  /**
+   * The same ring again over the tiles, which cover the map's own, and over the credit in the corner. Inherited, as a
+   * browser can count a press on the map as focus to show, and Leaflet then takes the outline off the map.
+   */
+  #map:focus-visible::after {
+    content: '';
+    position: absolute;
+    z-index: 1000;
+    inset: 0;
+    outline: inherit;
+    outline-offset: inherit;
+    pointer-events: none;
+  }
+
   /**
    * A pressed dot can keep the focus, and Chrome rings an SVG element in focus however it came by it, where anything
    * else is ringed only for a keyboard. Tab passes over the dots (see `makeDot` in `map-layers.ts`), but a key pressed
