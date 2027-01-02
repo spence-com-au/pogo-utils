@@ -1216,7 +1216,7 @@ test('what the shell draws over the Pokédex lines up with the card and the grid
     });
   }
 
-  // On a phone the two went out to 10px from the edge, and the banner over them stayed 22px from it (#3657).
+  // What the shell draws over the two can only follow `--gutter`, so neither may set a side of its own.
   expect([...sides]).toEqual(['padding var(--gutter)']);
 
   const lined = [...declaredIn('chrome'), ...declaredIn('nav')].filter(([, value]) => value.includes('--content-w, '));
