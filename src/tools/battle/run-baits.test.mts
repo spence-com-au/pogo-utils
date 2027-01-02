@@ -88,6 +88,43 @@ test.each([
 });
 
 /**
+ * The same Giratina fights Mamoswine at 4%, both shields spent, with Shadow Sneak unlit, and Salamence is sent in, its
+ * name and CP up before its HP bar is drawn. Shadow Sneak lights then, and would finish it at Mamoswine's 4%, as Surf
+ * was to finish a full Palkia at 6% in a recorded GO Battle League battle.
+ */
+test('takes a newcomer’s HP as unread until its bar is drawn, not as that of the one before', async () => {
+  const balls = painted(fixture('charged-shadow-sneak'), [200, 60, 60], FIRST_BALL, [0.879, 0.19, 0.905, 0.215]);
+  const hud = painted(balls, [111, 81, 118], [0.7, 0.195, 0.78, 0.222]);
+  const unlit = painted(hud, [107, 105, 112], [140 / 360, 635 / 360, 220 / 360, 676 / 360]);
+  const renamed = pasted(hud, fixture('battle-crunch-salamence'), [0.595, 0.145, 0.99, 0.188]);
+  const newcomer = painted(renamed, [36, 84, 62], [212 / 360, 261 / 360, 318 / 360, 274 / 360]);
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      fight: { frame: unlit, lasts: { ms: 2000, to: 'newcomer' } },
+      newcomer: {
+        frame: painted(newcomer, [107, 105, 112], [140 / 360, 635 / 360, 220 / 360, 676 / 360]),
+        lasts: { ms: 4000, to: 'lit' },
+      },
+      lit: { frame: newcomer, tap: { at: [0.499, 0.889], to: 'minigame' } },
+      minigame: minigameNoneFainted(),
+    },
+    'party',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  const hps = (species: string) =>
+    new Set(report.fights.filter(({ opponent }) => opponent.species === species).map(({ opponent }) => opponent.hp));
+
+  expect([...hps('Mamoswine')].map((hp) => Math.round((hp ?? 0) * 100))).toEqual([4]);
+  expect(report.events).toContain('opponent: switched to Salamence');
+  expect([...hps('Salamence')]).toEqual([null]);
+  expect(report.events.filter((line) => line.startsWith('own: threw'))).toEqual(['own: threw Shadow Sneak']);
+});
+
+/**
  * The same Giratina against Mamoswine with its shields spent, our fast moves seen taking it from 16%, once the battle's
  * first read has named it, to 10% and to the 4% the frame shows, steps 200ms apart, with Shadow Sneak's button painted
  * unlit until it lights at 4%; and one Powder Snow taking our 58% to 55%. One hit more finishes it, before that Powder

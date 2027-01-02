@@ -564,8 +564,8 @@ throw for fear of fainting, since the opponent gone can't land the hit we feared
 leave it standing. Its damage is judged as for shielding [below](#when-to-shield), with our attack and their defense
 stages, at the least it would take of any form either side could be. It must take nine tenths of that at least 2 points
 more than the opponent's bar shows, for the builds being guesses and the bar wandering a point or two frame to frame.
-Anything unknown leaves the move held for, the opponent's CP unread included. The throw is logged with the reason, such
-as `threw Hydro Cannon: would finish Giratina at 12%`.
+Anything unknown leaves the move held for, the opponent's CP unread included, and a newcomer's HP until its own bar is
+drawn. The throw is logged with the reason, such as `threw Hydro Cannon: would finish Giratina at 12%`.
 
 **Not overkilling.** Ahead of all of these, a throw about to go is held, every charged move with it, where our fast
 moves alone will finish an opponent with another to come before it can throw ([`energy.mts`](energy.mts)'s `spare`). The
