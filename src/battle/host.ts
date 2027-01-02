@@ -55,7 +55,8 @@ export function host(
   };
 
   // `run` takes no signal, so what ends one that is stopped is a throw. This makes its sleeps throw, the one under way
-  // at once. A turn of its loop that taps or swipes has no sleep, but its touch throws once `stop` closes the phone.
+  // at once. In a battle, taps and swipes can follow one another with no sleep between, but throw once `stop` closes
+  // the phone.
   const halted = new AbortController();
 
   const clock: Clock = {
