@@ -45,20 +45,29 @@ function declaredIn(page: string) {
   return declared;
 }
 
-/** What a page's sheet declares up to a width, by default a phone's at 200% page zoom, as `declaredIn` has it. */
-function narrowIn(page: string, width = 280) {
-  const narrow = new Map<string, string>();
+/** What a page's sheet declares in the media queries asked for, each value by its selector and property. */
+function queriedIn(page: string, asked: (params: string) => boolean) {
+  const queried = new Map<string, string>();
 
   postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
-    if (media.params === `(width <= ${width}px)`) {
+    if (asked(media.params)) {
+      // The rules are inside the query, or the query is inside the rule.
       media.walkDecls(({ parent, prop, value }) => {
-        (parent as Rule).selectors.forEach((selector) => narrow.set(`${selector} ${prop}`, value));
+        const rule = (parent === media ? media.parent : parent) as Rule;
+
+        rule.selectors.forEach((selector) => queried.set(`${selector} ${prop}`, value));
       });
     }
   });
 
-  return narrow;
+  return queried;
 }
+
+/** What a page's sheet declares up to a width, by default a phone's at 200% page zoom. */
+const narrowIn = (page: string, width = 280) => queriedIn(page, (params) => params === `(width <= ${width}px)`);
+
+/** What a page's sheet declares for a contrast theme. */
+const forcedIn = (page: string) => queriedIn(page, (params) => params.includes('forced-colors'));
 
 /** The padding at each side of a box on a phone at 200% page zoom, which the last rule there to set it decides. */
 function sidesIn(page: string, selector: string) {
@@ -76,24 +85,6 @@ function sidesIn(page: string, selector: string) {
   });
 
   return sides;
-}
-
-/** What a page's sheet declares for a contrast theme, each value by its selector and property. */
-function forcedIn(page: string) {
-  const forced = new Map<string, string>();
-
-  postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
-    if (media.params.includes('forced-colors')) {
-      // The rules are inside the query, or the query is inside the rule.
-      media.walkDecls(({ parent, prop, value }) => {
-        const rule = (parent === media ? media.parent : parent) as Rule;
-
-        rule.selectors.forEach((selector) => forced.set(`${selector} ${prop}`, value));
-      });
-    }
-  });
-
-  return forced;
 }
 
 /**
