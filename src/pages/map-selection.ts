@@ -75,11 +75,17 @@ export function useSelection(
     }
   }
 
-  /** Put the map back to how it opens, with every entry on it in view and none selected. */
-  function showAll() {
-    deselect();
+  /** Put the map back to how it opens, with every entry on it in view and none selected, and leave the address be. */
+  function reset() {
+    select([]);
     mapRef.current?.closePopup();
     moveTo(latest.current, (map) => fitAll(map, loadedRef.current));
+  }
+
+  /** The same for a reader who asks for it, which leaves nothing selected in the address either. */
+  function showAll() {
+    reset();
+    write(unname);
   }
 
   /** Move the map to a selection once it can move, unless something else is selected or the page is left by then. */
@@ -131,6 +137,7 @@ export function useSelection(
     letGo,
     press,
     moveTo,
+    reset,
     showAll,
 
     /** What is selected, to look an entry up in. */
