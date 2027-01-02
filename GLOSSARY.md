@@ -161,7 +161,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
   pressed, and Connect automatically in the phone panel turns it off in every tab until it is turned on again, and keeps
   the phone turn from following the tab in view meanwhile. The tab it is turned on in holds a phone plugged in already,
   taking the phone turn to do so unless another tab has a phone, held or in a battle.
-- **Background name:** Which background a Pokémon shows, such as `MLB 8 2024`, read off the card's name in the game's
+- **Background name:** Which background a Pokémon shows, such as `MLB 15 2024`, read off the card's name in the game's
   `LocationCard` enum, since the game's own text names none. Its _kind_ is Location or Event, its _picture_ is the one
   the game master's `imageUrl` names, and its _effect_ is the animation its `vfxAddress` names, which the game plays
   over the picture. Its _art_ is what the site draws behind the Pokémon on its card: a still of the effect where the

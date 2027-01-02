@@ -73,7 +73,8 @@ const gaps: Record<string, string[]> = {
     .map(({ line }) => line),
 
   // A picture several backgrounds share, or one that is numbered itself, says no more than the name does. A season with
-  // no title is a number too: `Season 24 Sep 2026`, where one with a title is `Season 17 Dual Destiny 2025`.
+  // no title is a number too, with a month or without: `Season 24 2026`, where one with a title is `Season 17 Dual
+  // Destiny 2025`.
   'Backgrounds named by a number, whose picture or effect says more': backgrounds
     .filter(
       ({ name, image }) =>
