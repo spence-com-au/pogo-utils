@@ -4,7 +4,7 @@
  * loaded.
  */
 
-import { HAS_ZONE } from './event-feed.ts';
+import { HAS_ZONE, type StampedEvent } from './event-feed.ts';
 import { icsDate } from './ics.mts';
 import type { FeedEvent } from './types.js';
 
@@ -22,10 +22,10 @@ import type { FeedEvent } from './types.js';
  * datetime with no seconds, which the page takes, and one whose fields roll over (`"2026-04-31T…"`, `"T24:00:00"`),
  * zoned or not, which the page reads as a real instant on the next day or month. A reversed pair — `start` after `end`
  * — is refused too, since the calendar drops the VEVENT and the page draws a negative span, and so is a pair that mixes
- * a zoned and a floating datetime, whose end the calendar leaves out. And `name` is held to a non-empty string, which
- * the calendar's `SUMMARY` in `ics.mts` and the page's search, `matches` in `event-store.ts`, both take for granted.
- * That search takes `eventType` and `heading` for strings too, and one entry without them would stop it for every
- * event.
+ * a zoned and a floating datetime, whose end the calendar writes some hours out. And `name` is held to a non-empty
+ * string, which the calendar's `SUMMARY` in `ics.mts` and the page's search, `matches` in `event-store.ts`, both take
+ * for granted. That search takes `eventType` and `heading` for strings too, and one entry without them would stop it
+ * for every event.
  */
 export function eventProblems(events: readonly FeedEvent[]): string[] {
   const problems: string[] = [];
@@ -68,7 +68,8 @@ export function eventProblems(events: readonly FeedEvent[]): string[] {
     // DTEND before DTSTART makes the calendar refuse the VEVENT and the page draws it as a negative span, so a
     // reversed pair is refused here rather than after the merge. Compared as instants only when both ends carry a zone
     // or both float, since that is what `Date.parse` is on the same footing for. A pair that mixes the two is refused
-    // on its own account: RFC 5545 has `DTEND` float exactly when `DTSTART` does, so the calendar drops such an end.
+    // on its own account: RFC 5545 has `DTEND` float exactly when `DTSTART` does, so the calendar writes such an end
+    // some hours out.
     if (event.start !== null && event.end !== null && readable(event.start) && readable(event.end)) {
       if (HAS_ZONE.test(event.start) !== HAS_ZONE.test(event.end)) {
         problems.push(`${eventID}: start "${event.start}" and end "${event.end}" mix a zoned and a floating time`);
@@ -79,6 +80,31 @@ export function eventProblems(events: readonly FeedEvent[]): string[] {
   }
 
   return problems;
+}
+
+/**
+ * `event` as the vend adopts it into `data/events.json`, with the first of these dates that `eventProblems` has nothing
+ * against:
+ *
+ * - Its own.
+ * - Its start in the end's form, digit for digit, where one has a zone and the other floats. That can be some hours
+ *   out, as the end `vevent` writes for such a pair can be, but with no start the page has an event yet to begin as
+ *   happening now, and the calendar one of weeks as a moment at its end.
+ * - The end without the start, then the start without the end. An adopted event with no end is one `prunable` reads as
+ *   over, so the next prune takes it and the references to it.
+ * - Neither, which leaves nothing to refuse: `vendable` gives every event the rest of what `eventProblems` asks for.
+ */
+export function adoptable(event: StampedEvent): StampedEvent {
+  const { start, end } = event;
+  const passing = [
+    { start, end },
+    { start: `${start}`.replace(HAS_ZONE, ''), end },
+    { start: `${start}Z`, end },
+    { start: null, end },
+    { start, end: null },
+  ].find((dates) => eventProblems([{ ...event, ...dates }]).length === 0);
+
+  return { ...event, ...(passing ?? { start: null, end: null }) };
 }
 
 /**

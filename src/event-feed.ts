@@ -126,9 +126,9 @@ const text = (value: unknown) => (typeof value === 'string' ? value : '');
  * a string throws in `ics.mts`'s `escape`, failing every build, and in the page's search, both calling string methods
  * on it. The previous copy is committed, so a refusal here leaves the pages serving what they already held.
  *
- * A missing type is not worth that, since a refusal holds back every other event with it. So an `eventType` that is
- * empty or not a string becomes the feed's own generic one, `event`, and a `heading` that is not a string an empty one,
- * which the page draws as the type.
+ * An empty name or a missing type is not worth that, since a refusal holds back every other event with it. So an empty
+ * `name` becomes the `eventID`, an `eventType` that is empty or not a string the feed's own generic one, `event`, and a
+ * `heading` that is not a string an empty one, which the page draws as the type.
  */
 export function vendable(raw: unknown, previous: ReadonlyMap<string, FeedDates> = new Map()): FeedEvent[] {
   if (!Array.isArray(raw) || raw.length === 0) {
@@ -152,7 +152,7 @@ export function vendable(raw: unknown, previous: ReadonlyMap<string, FeedDates> 
      */
     return {
       eventID: ev.eventID,
-      name: ev.name,
+      name: ev.name || ev.eventID,
       eventType: text(ev.eventType) || 'event',
       heading: text(ev.heading),
       link: ev.link,

@@ -644,6 +644,35 @@ const validated = (gpxContents: string, local = [event('local-2999')]) =>
     'data/Japan.gpx': gpxContents,
   });
 
+test('vend adopts an event with dates and an ID that validate takes, and says what it changed', async () => {
+  // The feed is held to none of the rules `data/events.json` is. One adopted entry that breaks one would fail the Vend
+  // workflow's check on this run and, nothing being committed, on every later run as well.
+  const mixed = event('mixed', { added: '2026-01-01T00:00:00.000Z', end: '2999-01-01T00:00:00.000' });
+  const { directory, stdout } = await vend(
+    {
+      'resources/gpx.xsd': SCHEMA,
+      'data/events-feed.json': json([mixed, event('twice', { name: 'Hidden' }), event('twice', { name: 'Shown' })]),
+      'data/events.json': json([]),
+      'data/Australia.gpx': place('twice').replace('Japan', 'Australia'),
+      'data/Japan.gpx': place('mixed'),
+    },
+    [event('live')],
+  );
+
+  const { code, stderr } = await run(directory, [VALIDATE]);
+
+  expect(stderr).toBe('');
+  expect(code).toBe(0);
+  expect(events(directory, 'data/events.json')).toEqual([
+    { ...mixed, start: '2020-01-01T00:00:00.000', adopted: true },
+    { ...event('twice', { name: 'Shown' }), adopted: true },
+  ]);
+  expect(stdout).toContain(
+    'data/events.json: mixed: start "2020-01-01T00:00:00.000Z" and end "2999-01-01T00:00:00.000" mix a zoned and a ' +
+      'floating time, so it was adopted with start "2020-01-01T00:00:00.000" and end "2999-01-01T00:00:00.000"',
+  );
+});
+
 test('validate writes both indexes for files that pass, an event from either list counting as known', async () => {
   const directory = repository({
     'resources/gpx.xsd': SCHEMA,
