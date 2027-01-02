@@ -219,6 +219,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
   owns the tags its settings name, putting them on and taking them off, and touches no other.
 - **Trade variant:** What a trader tells a Pokémon by: its form, costume, background, whether it is shiny and whether it
   is Dynamax or Gigantamax. How many to keep for trade is counted for each.
+- **Workings:** What Organise works out from an export to make the plan: which Pokémon are meta-relevant and what each is
+  worth in trade, with the last plan made from them. They are kept while the export is open, and made again for other
+  game data.
 
 ## Battle
 
