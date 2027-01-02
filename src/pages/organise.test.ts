@@ -361,12 +361,23 @@ test('the page is free while the plan is first worked out, and has it at once on
   await vi.advanceTimersByTimeAsync(60_000);
   expect(page.textContent).not.toContain(reading);
   expect(page.textContent).toContain('Add tags');
+
+  const steps = (within: Element) =>
+    [...within.getElementsByTagName('li')]
+      .map((one) => one.getAttribute('class'))
+      .filter((one) => /^step/.test(`${one}`));
+  const [first] = [...page.getElementsByTagName('li')].filter((one) => one.getAttribute('class') === 'step');
+
+  expect(steps(page)).not.toContain('step done');
+  send(first?.getElementsByTagName('input')[0] as Element, { type: 'change', currentTarget: { checked: true } });
   render(null, page);
 
+  // The plan is the one kept, and what was ticked off since is ticked.
   const asked = meta.isMeta.mock.calls.length;
   const back = visit();
 
-  expect(back.textContent).toContain('Add tags');
+  expect(steps(back)[0]).toBe('step done');
+  expect(steps(back).slice(1)).not.toContain('step done');
   expect(meta.isMeta).toHaveBeenCalledTimes(asked);
   render(null, back);
 });
