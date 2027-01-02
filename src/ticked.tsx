@@ -8,7 +8,7 @@ const CODE = /(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/s;
  * having begun outside a pair. A space inside each end of the code is no part of it, being there to hold a backtick of
  * the text's own apart from those around it, as `asCode` puts one.
  *
- * **An unpaired tick is prose rather than markup**, so the rest of the sentence is left as text. `terms.test.js` holds
+ * **An unpaired tick is prose rather than markup**, so the rest of the sentence is left as text. `terms.test.ts` holds
  * the help table to pairs, and this holds the strings that arrive from outside any table, such as an error in the phone
  * note.
  */

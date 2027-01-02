@@ -98,7 +98,7 @@ export const pickable = (
    * highest on nought the lowest does, each end pinning the other and so leaving one of them free. A span the floor and
    * the ceiling hold *both* ends of — `buddy0-5`, which only typing or a link supplies — pins each by the other, so it
    * empties in three: a level moved, and then each end cleared in turn. Three is the worst any state takes, which
-   * `controls.test.js` walks the transitions for rather than this sentence claiming it. Refusing to open a span already
+   * `controls.test.ts` walks the transitions for rather than this sentence claiming it. Refusing to open a span already
    * open would be the wrong reading of this: what is refused is opening one that is not.
    */
   const opens = shut || bound === null || (edge === 'from' ? other !== range.max : other !== floor);

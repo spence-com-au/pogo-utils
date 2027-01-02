@@ -365,7 +365,7 @@ const asks = (node: Node) => new Set((isGroup(node) && node.junction === 'all' ?
  * types. Dropping those clauses afterwards cannot help, the cap being reached while they are built.
  *
  * Here rather than in `optimise.js` because it is not optional: that toggle is for reductions a reader might want
- * undone, where this changes only how much work the distribution is. `clauses.test.js` holds it to the same clauses
+ * undone, where this changes only how much work the distribution is. `clauses.test.ts` holds it to the same clauses
  * either way, over a sweep of arrangements with something in common between their parts.
  *
  * A part asking for *nothing but* what is shared needs no case of its own — it is left an `all` of nothing, which the
