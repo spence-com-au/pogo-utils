@@ -248,12 +248,20 @@ export const CATEGORIES: readonly Category[] = [
         leftToGame: 'The export carries no language tag.',
         help: 'Has a tag that gives its name in other languages, from Duolingo research.',
       },
+
+      /**
+       * The community phrase list: "Does not include best buddies or mega evolutions boosted past 40." Only the Best
+       * Buddy has been checked in the game. A Mega is boosted at Super Max alone, by the game master's
+       * `selfCpBoostAdditionalLevel`: 2 levels, or 4 for Glalie. `judge.ts` takes off no such boost, since how the
+       * export records one is not known (#3853).
+       */
       {
         id: 'candyxl',
         term: 'candyxl',
         label: 'Over Level 40',
-        help: 'Misses a Best Buddy boosted past 40.',
+        help: 'Misses a Best Buddy or Mega boosted past 40.',
       },
+
       {
         id: 'hypertraining',
         term: 'hypertraining',

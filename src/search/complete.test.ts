@@ -521,7 +521,7 @@ test('a term row carries its own help, else its category’s, and a range row sa
   expect(appraisal?.help).toBeDefined();
   expect(help('4*')).toBe(appraisal?.help);
   expect(help('exraid')).toMatch(/finds nothing now/);
-  expect(help('candyxl')).toMatch(/Best Buddy/);
+  expect(help('candyxl')).toMatch(/Best Buddy or Mega/);
 
   // The rows beside them, which a note on the category would have told of those instead.
   expect(help('traded')).toBeUndefined();
