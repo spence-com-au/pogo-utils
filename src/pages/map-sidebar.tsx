@@ -20,7 +20,7 @@ import type { Files } from './map-files.js';
 import type { Hiding } from './map-hiding.js';
 import type { List } from './map-list.js';
 import type { Selection } from './map-selection.js';
-import type { Toasts } from './map-toast.js';
+import { UndoButton, type Toasts } from './map-toast.js';
 
 /**
  * A copy button that says how it went: the Search page's copy icon, turned to a tick for a moment once a copy has
@@ -222,6 +222,24 @@ function EntryRow({
   );
 }
 
+/**
+ * The row that the keyboard's focus goes to as `gone` is hidden, which is for `keepFocus` to say: the next one in an
+ * open group, or else the last. None where that leaves no row in sight, and the focus goes to the filter.
+ */
+function focusedAfter(gone: Row, groups: Groups, open: ReadonlySet<string>) {
+  const rows = groups.flatMap(([continent, countries]) =>
+    countries.flatMap(([country, held]) => {
+      const inSight = open.has(continent) && open.has(`${continent}/${country}`);
+
+      return held.filter((row) => row === gone || (inSight && isListed(row)));
+    }),
+  );
+
+  const place = rows.indexOf(gone);
+
+  return rows[place + 1] ?? rows[place - 1];
+}
+
 /** `all` is a row for every entry, and `groups` holds the same rows. */
 export function Sidebar({
   files: { loaded, fatal },
@@ -242,9 +260,9 @@ export function Sidebar({
   list: Pick<List, 'opened' | 'rows' | 'toggle'>;
   selection: Pick<Selection, 'chosen' | 'select' | 'letGo'>;
   hiding: Pick<Hiding, 'hiddenCount' | 'showHidden' | 'setShowHidden' | 'hide'>;
-  toasts: Pick<Toasts, 'say' | 'sayCopied'>;
+  toasts: Pick<Toasts, 'toast' | 'say' | 'sayCopied'>;
 }) {
-  const { hiddenCount, showHidden, setShowHidden } = hiding;
+  const { hiddenCount, showHidden, setShowHidden, hide } = hiding;
   const term = termOf(filter);
   const open = opened.keys;
   const drawn = all.filter((row) => row.drawn);
@@ -260,6 +278,16 @@ export function Sidebar({
           : term !== ''
             ? `${drawn.filter((row) => row.hit).length} of ${drawn.length} match`
             : routeSummary({ routes: routeCount, waypoints: drawn.length - routeCount });
+
+  // An entry hidden while the hidden ones are shown is still in the list, with the focus on the eye that puts it back.
+  const gone = all.find((row) => row.id === toasts.toast?.undo?.id && !isListed(row));
+  const undoAfter = gone && focusedAfter(gone, groups, open);
+
+  /**
+   * The **Undo** of the message at the foot of the map again, for the keyboard and a screen reader, which reach that
+   * one only past the rest of the list. This comes straight after the row that has the focus, or after the filter.
+   */
+  const undo = gone && <UndoButton key="undo" justHidden={gone} hide={hide} />;
 
   return (
     <aside id="sidebar">
@@ -301,6 +329,8 @@ export function Sidebar({
             Show {hiddenCount} hidden
           </label>
         )}
+
+        {!undoAfter && undo}
       </div>
 
       <div id="list">
@@ -358,7 +388,7 @@ export function Sidebar({
                       </button>
 
                       <div class="country-items">
-                        {held.map((row) => (
+                        {held.map((row) => [
                           <EntryRow
                             key={row.id}
                             row={row}
@@ -368,8 +398,9 @@ export function Sidebar({
                             select={select}
                             hiding={hiding}
                             toasts={toasts}
-                          />
-                        ))}
+                          />,
+                          row === undoAfter && undo,
+                        ])}
                       </div>
                     </div>
                   );

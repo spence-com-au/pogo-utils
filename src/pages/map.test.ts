@@ -150,7 +150,19 @@ async function opened(query = '') {
         .sort();
     },
     toggle: () => withClass('label', 'toggle')[0]?.textContent,
-    undo: () => withClass('button', 'undo')[0],
+    undo: () => withClass('button', 'undo').at(-1),
+    open: () => ['continent', 'country'].forEach((group) => press(withClass('button', group)[0] as Element)),
+
+    /** The name of the stop just before the Undo in the sidebar, for a keyboard. */
+    beforeUndo: () => {
+      const stops = [...(root.getElementsByTagName('aside')[0]?.getElementsByTagName('*') ?? [])].filter(
+        ({ tagName }) => ['a', 'button', 'input'].includes(tagName),
+      );
+
+      const stop = stops[stops.findIndex((one) => one.getAttribute('class') === 'undo') - 1];
+
+      return stop?.getAttribute('aria-label') ?? stop?.parentNode?.textContent;
+    },
     show: (checked: boolean) =>
       send(withClass('label', 'toggle')[0]?.getElementsByTagName('input')[0] as Element, {
         type: 'change',
@@ -241,6 +253,32 @@ test('Undo puts an entry just hidden back, and goes a few seconds later unless t
   vi.advanceTimersByTime(5000);
   expect(page.undo()).toBeUndefined();
   expect(page.listed()).toEqual(['Museum waypoint', 'Pier waypoint']);
+});
+
+test('a keyboard has Undo next after the row its focus goes to as one is hidden, or after the filter', async () => {
+  const page = await opened();
+  const eye = 'Hide, and leave out of the PGSharp backup';
+
+  page.open();
+
+  // The first of the three, for which the focus goes to the next.
+  page.pressEye('Museum waypoint');
+  expect(page.beforeUndo()).toBe(`Pier, waypoint: ${eye}`);
+  press(page.undo() as Element, 0);
+  expect(page.beforeUndo()).toBeUndefined();
+
+  // The last, for which it goes to the one before.
+  page.pressEye('Pier route');
+  expect(page.beforeUndo()).toBe(`Pier, waypoint: ${eye}`);
+
+  // With the hidden ones shown, the entry stays and so does the focus on its own eye.
+  page.show(true);
+  expect(page.beforeUndo()).toBeUndefined();
+  page.show(false);
+
+  page.pressEye('Museum waypoint');
+  page.pressEye('Pier waypoint');
+  expect(page.beforeUndo()).toBe('Show 3 hidden');
 });
 
 test('what was hidden before, or was added for a dismissed event, is not drawn as the page opens', async () => {
