@@ -28,16 +28,17 @@ test('a release the file already holds is written back unchanged, newline-termin
   writeFileSync(file, text);
   writeRelease(file, release, 'Coin Bag');
   expect(readFileSync(file, 'utf8')).toBe(text);
-  expect(console.log).toHaveBeenCalledWith(`${file}: Coin Bag r9`);
+  expect(console.log).toHaveBeenCalledWith(`${file}: unchanged, Coin Bag r9`);
 });
 
-test('a release the file does not hold is stamped with the clock', () => {
+test('a release the file does not hold is stamped with the clock, and told of beside the one before it', () => {
   writeFileSync(
     file,
     JSON.stringify({ version: 'r8', url: 'https://github.com/example/releases/tag/r8', firstSeen: FIRST_SEEN }),
   );
   writeRelease(file, release, 'Coin Bag');
   expect(JSON.parse(readFileSync(file, 'utf8')).firstSeen).not.toBe(FIRST_SEEN);
+  expect(console.log).toHaveBeenCalledWith(`${file}: changed, Coin Bag r8 → r9\n  ${release.url}`);
 });
 
 test('a redirect is answered with where it goes, made absolute against the URL asked', async () => {

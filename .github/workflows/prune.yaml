@@ -11,6 +11,7 @@ on:
       - 'src/code-unit.ts'
       - 'src/core/node/flags.mts'
       - 'src/core/node/usage.mts'
+      - 'src/core/node/vended-file.mts'
       - 'src/errors.ts'
       - 'src/event-feed.ts'
       - 'src/event-files.mts'

@@ -14,6 +14,7 @@ import { expect, onTestFinished, test } from 'vitest';
 
 import { BACKGROUND_CACHE, GAME_MASTER_CACHE, ICON_CACHE, STRINGS_CACHE } from './core/node/download.mts';
 import { reads } from './core/node/test-cache.mts';
+import type { GameData } from './core/game-master.mts';
 import { GAME_MASTER, GAME_MASTER_VERSION, PICTURES, SILHOUETTES } from './generated.ts';
 import { BACKGROUND_DIR, ICON_DIR } from './pokemon/pogo-assets.ts';
 
@@ -81,6 +82,7 @@ const filesIn = (dir: string) =>
 async function vend(
   { species = SPECIES, background = BACKGROUND, pictures = [PICTURE], unlisted }: Upstream = {},
   silhouettes = outlines(ICONS),
+  gameMaster = '"before"',
 ) {
   const cwd = mkdtempSync(join(tmpdir(), 'pogo-game-master-'));
 
@@ -99,7 +101,7 @@ async function vend(
   onTestFinished(() => [cwd, upstream].forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
   const before = {
-    [GAME_MASTER]: '"before"',
+    [GAME_MASTER]: gameMaster,
     [GAME_MASTER_VERSION]: '"before"',
     [SILHOUETTES]: silhouettes,
     [join(PICTURES, 'index.json')]: JSON.stringify({ [PICTURE]: BLOB }),
@@ -133,16 +135,16 @@ async function vend(
     .filter(([name]) => name !== `master:${unlisted}`)
     .map(([name, file]) => [name, join(cache, file)]);
 
-  const { code, stderr } = await promisify(execFile)(
+  const { code, stdout, stderr } = await promisify(execFile)(
     process.execPath,
     ['--import', `data:text/javascript,${encodeURIComponent(ANSWER)}`, VEND],
     { cwd, env: { ...process.env, UPSTREAM: JSON.stringify(Object.fromEntries(answered)) } },
   ).then(
-    (ran) => ({ code: 0, stderr: ran.stderr }),
-    (error: { code: number; stderr: string }) => error,
+    (ran) => ({ code: 0, ...ran }),
+    (error: { code: number; stdout: string; stderr: string }) => error,
   );
 
-  return { code, stderr, before, after: filesIn(cwd) };
+  return { code, stdout, stderr, before, after: filesIn(cwd) };
 }
 
 test.each<[string, Upstream, string]>([
@@ -172,9 +174,13 @@ test.each<[string, Upstream, string]>([
 });
 
 test('the vend makes the silhouettes again once the form icons are not the ones they are of', async () => {
-  const { code, stderr, after } = await vend({}, outlines({ 'pm150.icon.png': 'Mewtwo', 'pm151.icon.png': 'Mew' }));
+  const { code, stdout, stderr, after } = await vend(
+    {},
+    outlines({ 'pm150.icon.png': 'Mewtwo', 'pm151.icon.png': 'Mew' }),
+  );
 
   expect(code, stderr).toBe(0);
+  expect(stdout).toContain('  added silhouette: Nihilego (pm793.icon.png)\n');
 
   const made = Object.entries(JSON.parse(after[SILHOUETTES] ?? '') as Record<string, [string, string]>);
 
@@ -194,4 +200,31 @@ test('the vend leaves the silhouettes alone while the form icons are the ones th
     mythical: [151],
     ultraBeast: [793],
   });
+});
+
+test('the vend says what each file holds, and what moved in the game master', async () => {
+  const held = (await vend()).after[GAME_MASTER] ?? '';
+  const again = await vend({}, outlines(ICONS), held);
+
+  expect(again.code, again.stderr).toBe(0);
+  expect(again.stdout).toMatch(/^data\/game-master\.json: unchanged, 3 forms over 3 species, .*\n(?! )/);
+  expect(again.stdout).toContain(
+    'data/game-master-version.json: changed, batch 1798061602638, dumped 2026-12-23T21:33:22.638Z\n',
+  );
+  expect(again.stdout).toContain('data/backgrounds/: unchanged, 1 pictures\n');
+
+  const older = JSON.parse(held) as GameData;
+  const moved = older.forms.map((form) => (form.species === 'Mewtwo' ? { ...form, candyKm: 3 } : form));
+  const { code, stdout, stderr } = await vend(
+    {},
+    outlines(ICONS),
+    JSON.stringify({ ...older, forms: moved.filter(({ species }) => species !== 'Mew'), cpm: [] }),
+  );
+
+  expect(code, stderr).toBe(0);
+  expect(stdout.split('\ndata/')[0]?.split('\n').slice(1)).toEqual([
+    '  added form: Mew',
+    `  changed form: Mewtwo, candyKm 3 → ${older.forms[0]?.candyKm ?? 'none'}`,
+    '  changed field: cpm',
+  ]);
 });

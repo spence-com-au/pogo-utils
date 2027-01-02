@@ -24,14 +24,14 @@ import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
 import { blobOf } from '../src/core/node/backgrounds.mts';
 import { cachedAs, FORM_ICONS, iconBlobs } from '../src/core/node/download.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
+import { changesOf, jsonFor, vendText } from '../src/core/node/vended-file.mts';
 import type { Download } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
-import { encodeSilhouettes, formIcons, silhouettesFor } from '../src/core/silhouettes.mts';
+import { encodeSilhouettes, formIcons, silhouettesFor, type Silhouettes } from '../src/core/silhouettes.mts';
 import { said } from '../src/errors.ts';
-import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import prettier from 'prettier';
 
 flagsOf(import.meta.url);
 reportFailure();
@@ -106,10 +106,17 @@ if (icons.size < wanted) {
   throw new Error(`only ${icons.size} of ${wanted} form icons could be had, so nothing is written`);
 }
 
-// Through Prettier, as `vend-game-master.mts` writes its own, which puts each form's entry on lines of its own.
-const options = await prettier.resolveConfig(SILHOUETTES);
-const text = await prettier.format(JSON.stringify(encodeSilhouettes(icons)), { ...options, filepath: SILHOUETTES });
+const text = await jsonFor(SILHOUETTES, encodeSilhouettes(icons));
 
-writeFileSync(SILHOUETTES, text);
-
-console.error(`${SILHOUETTES}: ${icons.size} silhouettes in ${Math.round(Buffer.byteLength(text) / 1024)} KB`);
+vendText<Silhouettes>(
+  SILHOUETTES,
+  text,
+  `${icons.size} silhouettes in ${Math.round(Buffer.byteLength(text) / 1024)} KB`,
+  (was, is) =>
+    changesOf(
+      'silhouette',
+      new Map(Object.entries(was)),
+      new Map(Object.entries(is)),
+      (icon, [species]) => `${species} (${icon})`,
+    ),
+);

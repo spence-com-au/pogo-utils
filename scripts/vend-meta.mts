@@ -20,11 +20,12 @@
 import { fetchJson } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
+import { formCalled } from '../src/core/node/game-master-changes.mts';
+import { changesOf, jsonFor, vendText } from '../src/core/node/vended-file.mts';
 import { PVPOKE, PVPOKE_GAME_MASTER, type PvPokeData, type Ranking } from '../src/core/pvpoke.mts';
 import { GAME_MASTER } from '../src/generated.ts';
-import { pvpMetaOf } from '../src/organise/pvp-meta.mts';
-import { readFileSync, writeFileSync } from 'node:fs';
-import prettier from 'prettier';
+import { pvpMetaOf, type Listing } from '../src/organise/pvp-meta.mts';
+import { readFileSync } from 'node:fs';
 
 flagsOf(import.meta.url);
 reportFailure();
@@ -44,10 +45,20 @@ const meta = pvpMetaOf(
   pvpoke as PvPokeData,
   Object.fromEntries(Object.keys(LEAGUES).map((league, index) => [league, rankings[index] as Ranking[]])),
 );
-const options = await prettier.resolveConfig(PVP_META);
+const speciesOf = new Map(data.forms.map(({ dex, species }) => [dex, species]));
 
-writeFileSync(PVP_META, await prettier.format(JSON.stringify(meta), { ...options, filepath: PVP_META }));
+const named = (listings: readonly Listing[]) =>
+  new Map(
+    listings.map((one) => {
+      const called = formCalled({ species: speciesOf.get(one.dex) ?? `#${one.dex}`, form: one.form });
 
-const count = (shadow: boolean) => meta.filter((one) => one.shadow === shadow).length;
+      return [one.shadow ? `Shadow ${called}` : called, one];
+    }),
+  );
 
-console.error(`${PVP_META}: ${meta.length} Pokémon, ${count(true)} of them Shadows`);
+vendText<Listing[]>(
+  PVP_META,
+  await jsonFor(PVP_META, meta),
+  `${meta.length} Pokémon, ${meta.filter(({ shadow }) => shadow).length} of them Shadows`,
+  (was, is) => changesOf('Pokémon', named(was), named(is)),
+);

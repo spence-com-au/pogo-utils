@@ -21,6 +21,7 @@
 import { fetchJson } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
+import { itemised, jsonFor, vendText } from '../src/core/node/vended-file.mts';
 import { PVPOKE_GAME_MASTER } from '../src/core/pvpoke.mts';
 import { GAME_MASTER } from '../src/generated.ts';
 import {
@@ -32,8 +33,7 @@ import {
   type PvPokeEntry,
 } from '../src/pokemon/availability.mts';
 import POKEMON from '../src/pokemon/pokedex.ts';
-import { readFileSync, writeFileSync } from 'node:fs';
-import prettier from 'prettier';
+import { readFileSync } from 'node:fs';
 
 flagsOf(import.meta.url);
 reportFailure();
@@ -57,11 +57,19 @@ if (lost.length > 0) {
   );
 }
 
-const options = await prettier.resolveConfig(AVAILABILITY);
+// A Pokémon not in the game has no shiny either, though the file lists it only as not in the game.
+const without = ({ unreleased, shinyless }: Availability) => [...unreleased, ...shinyless];
+const gone = (from: readonly string[], to: readonly string[]) => from.filter((name) => !to.includes(name));
 
-writeFileSync(AVAILABILITY, await prettier.format(JSON.stringify(next), { ...options, filepath: AVAILABILITY }));
-
-console.error(
-  `${AVAILABILITY}: ${next.unreleased.length} Pokémon not in the game, ${next.shinyless.length} in the game without ` +
-    `a shiny and ${next.shinylessCostumes.length} costumes without a shiny`,
+vendText<Availability>(
+  AVAILABILITY,
+  await jsonFor(AVAILABILITY, next),
+  `${next.unreleased.length} Pokémon not in the game, ${next.shinyless.length} in the game without a shiny and ` +
+    `${next.shinylessCostumes.length} costumes without a shiny`,
+  (was, is) => [
+    ...itemised('now in the game', gone(was.unreleased, is.unreleased)),
+    ...itemised('shiny now out', gone(without(was), without(is))),
+    ...itemised('added costume without a shiny', gone(is.shinylessCostumes, was.shinylessCostumes)),
+    ...itemised('removed costume without a shiny', gone(was.shinylessCostumes, is.shinylessCostumes)),
+  ],
 );
