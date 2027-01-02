@@ -18,7 +18,7 @@ import type { Toasts } from './map-toast.js';
 export function useArrival(
   fragment: string,
   loadedRef: RefObject<Loaded | null>,
-  { latest, pending, select, moveTo, showAll }: Pick<Selection, 'latest' | 'pending' | 'select' | 'moveTo' | 'showAll'>,
+  { latest, pending, select, moveTo, reset }: Pick<Selection, 'latest' | 'pending' | 'select' | 'moveTo' | 'reset'>,
   setFilter: (typed: string) => void,
   returned: boolean,
   moved: RefObject<boolean>,
@@ -131,18 +131,18 @@ export function useArrival(
   // which case `land` spends it once they have. Keyed on the fragment alone: keyed on `loaded` too, the render the
   // load's own `setLoaded` causes would read it back into `pending` and apply it a second time.
   useEffect(() => {
-    pending.current = namedIn(fragment);
-    setFilter(filterIn(fragment));
-
     const held = loadedRef.current;
 
-    if (held === null) {
-      return;
+    setFilter(filterIn(fragment));
+
+    // What the last link selected goes first, as what this one names may not be there.
+    if (held !== null) {
+      reset();
     }
 
-    if (pending.current === null) {
-      showAll();
-    } else {
+    pending.current = namedIn(fragment);
+
+    if (held !== null) {
       focusNamed(held);
     }
   }, [fragment]);

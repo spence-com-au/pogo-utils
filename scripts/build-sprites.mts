@@ -187,7 +187,7 @@ let rendered = 0;
  * which is the silent return to pixel sprites the floor below is here to stop, arriving by a route that passes it.
  */
 if (forms.size === 0) {
-  throw new Error(`${GAME_MASTER}: holds no forms at all, so the fixture is unreadable`);
+  throw new Error(`${GAME_MASTER}: holds no forms at all, so the game master is unreadable`);
 }
 
 for (let dex = 1; dex <= last; dex++) {
@@ -212,13 +212,13 @@ for (let dex = 1; dex <= last; dex++) {
 }
 
 /*
- * A reader that had stopped recognising the fixture's shape would answer `null` for every species and write a table
+ * A reader that had stopped recognising the game master's shape would answer `null` for every species and write a table
  * saying the game has no artwork at all — which looks like a successful build and silently returns the page to pixel
  * sprites. Counted against the forms read rather than against a number written down here, so the floor holds as
  * upstream releases species.
  */
 if (rendered < last / 2) {
-  throw new Error(`${GAME_MASTER}: only ${rendered} of ${last} species have an icon, so the fixture is unreadable`);
+  throw new Error(`${GAME_MASTER}: only ${rendered} of ${last} species have an icon, so the game master is unreadable`);
 }
 
 writeFileSync(POKEMON_ICONS, JSON.stringify(icons satisfies Icons));

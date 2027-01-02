@@ -22,6 +22,8 @@ hand because that file does not have them, each with the source it was read off 
 - **The precedence rule** the whole of `src/search/clauses.ts` rests on: a `,` binds tighter than an `&`.
 - **The negation caveats**: `MISHANDLED` in the same file, the IV, mega level and buddy level terms whose negation the
   game gets wrong, read off SearchPhrases and the Reddit thread it cites for the buddy level.
+- **The regional forms a region term keeps out**: `excludedBy` in the same file, read off the `{region}` row of
+  SearchPhrases and checked in the game (#3846).
 - **The species that cannot be traded**: `NEVER_TRADED` and `TRADED_MYTHICALS` in `src/pokemon/trades.ts`, which the
   `tradeable` built-in filter and the Pok√©dex's Lucky tiles read: Zygarde, Eternatus and every Mythical but Meltan and
   Melmetal. Organise reads `NEVER_TRADED` too, in `isTradeable` in `src/organise/default-strategy.ts`, so a species
@@ -86,7 +88,8 @@ Work through all six. Each ends when every row on both sides is accounted for ‚Ä
      moves p337 lists that are left out.
 5. **The caveats.** Compare what `phraseData` says the game does with a negated IV, mega level or buddy level term with
    `MISHANDLED`, both ways. A caveat the source no longer gives, or one it now gives that `MISHANDLED` lacks, is a
-   defect: the page warns of a bug Niantic has fixed, or writes a negation the game misreads without a word.
+   defect: the page warns of a bug Niantic has fixed, or writes a negation the game misreads without a word. Compare the
+   `{region}` row's notes with `excludedBy` the same way.
 6. **The species that cannot be traded.** List the species with no `isTradable` in the game master, a species being a
    dex number none of whose templates has it, and compare them with what the `tradeable` built-in filter rules out, both
    ways. Two differences are already settled. The doc comment above the filter names seven forms the game has no search

@@ -1,6 +1,6 @@
 /**
  * The prose convention `ticked` draws, as a claim about a string rather than a render. `help` in `search/terms.js` is
- * prose this repository authors, and `terms.test.js` holds it to balanced ticks; a refusal from `search/parse.js`
+ * prose this repository authors, and `terms.test.ts` holds it to balanced ticks; a refusal from `search/parse.js`
  * quotes a token the reader typed, which no table can hold. So this is the other half of that invariant, taken from the
  * side this repository does not get to author.
  */

@@ -125,7 +125,7 @@ export interface Range {
   /**
    * What each value is called where the game names them, indexed by the value itself: a range carrying these draws
    * named dropdowns in place of its two number boxes, so it has to run from 0 to `max` for an index to be a value.
-   * `terms.test.js` holds whichever ranges have them to that.
+   * `terms.test.ts` holds whichever ranges have them to that.
    */
   levels?: readonly string[];
 
@@ -161,7 +161,7 @@ export interface Range {
  * in `filters.ts`).
  *
  * A misspelt word in a query reads as a name pill rather than failing, and the exclusion it meant goes missing in
- * silence, so `query.test.js` pins the names each built-in's query holds and fails on one nobody listed.
+ * silence, so `query.test.ts` pins the names each built-in's query holds and fails on one nobody listed.
  *
  * `id` is what a reader's hidden built-ins, their order and their pick to send are stored by (`HIDDEN_KEY`,
  * `ORDER_KEY` and `PICKED_KEY` in `filters.ts`), so a renamed one leaves its old id in `RENAMED_BUILT_INS` there, or it
@@ -557,14 +557,13 @@ export const CATEGORIES: readonly Category[] = [
      * names the exception outright — Kanto through Unova "permanently exclude regional forms", which "also makes
      * Hisuian Decidueye the only pokemon which can be found by searching for two regions together", Decidueye
      * being an Alola species. So `alola&hisui` matches one Pokémon, and declaring the fact would license
-     * `optimise.js` to write `alola&!hisui` as `alola` — dropping exactly that one, quietly. Kalos is unchecked
-     * against regional forms: `homeOf`'s generation-7 cutoff drops them from `kalos` as well, by inference from
-     * the same rule rather than the source. The four confirmed pairings and `kalos&hisui` all keep empty either
-     * way: `johto&hisui` misses Hisuian Typhlosion because `johto` already does.
+     * `optimise.js` to write `alola&!hisui` as `alola` — dropping exactly that one, quietly. Kalos leaves them out
+     * as well, as `excludedBy` in `clauses.js` found in the game: `kalos&hisui` is empty there, and `johto&hisui`
+     * misses Hisuian Typhlosion because `johto` already does.
      */
     help:
       '`kanto` leaves out regional variants, so it is narrower than Gen 1: `1-151` matches an Alolan ' +
-      'Vulpix and `kanto` does not. `johto` through `unova` work the same way. `alola` leaves out Meltan and Melmetal.',
+      'Vulpix and `kanto` does not. `johto` through `kalos` work the same way. `alola` leaves out Meltan and Melmetal.',
 
     terms: [
       { id: 'kanto', term: 'kanto', label: 'Kanto', aliases: ['Kantonian'] },
@@ -1092,7 +1091,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
  * Every range by id, for the readers that are handed one and need the range behind it: the pill writer, the pill
  * labeller, the pill renderer, the link reader, the shortcut a typed phrase stands for, the built-in filter builder,
  * `clauses.js`'s caveat patterns and the optimiser's own `dex` lookup. Each had scanned `RANGES` for itself, and no
- * lookup by id goes any other way now — which is what makes the duplicate `id` that `terms.test.js` refuses worth
+ * lookup by id goes any other way now — which is what makes the duplicate `id` that `terms.test.ts` refuses worth
  * refusing: `parse.js` walks `RANGES` in order where every reader here takes the last row of a repeated id, so two
  * rows sharing one would have a typed `hp300-` read against one row's bounds and written against another's.
  *

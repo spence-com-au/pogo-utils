@@ -53,7 +53,7 @@ const GENDER_WORDS: Readonly<Record<Gender, string>> = { male: 'Male', female: '
 /** Why the switch changes nothing for a costume's tile, neither of which takes a mark. */
 const UNMARKED = {
   costume: `This costume is here because ${PGSTATS} has one.`,
-  costumeShiny: `This tile fills in by itself once ${PGSTATS} has one.`,
+  costumeMissing: `This tile fills in by itself once ${PGSTATS} has one.`,
 } as const;
 
 /**
@@ -548,7 +548,7 @@ export function PokedexEntry({
 
     if (one.mark === null) {
       // The form's plain tile takes no mark either and has nothing to say, so it only clears what was said before.
-      onSay(costume === undefined ? '' : UNMARKED[one.shiny ? 'costumeShiny' : 'costume']);
+      onSay(costume === undefined ? '' : UNMARKED[one.registered ? 'costume' : 'costumeMissing']);
     } else {
       onMark(one.mark.list, one.mark.key);
     }

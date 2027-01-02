@@ -31,8 +31,8 @@
  */
 
 import { type Row } from '../inventory/snapshot.mts';
-import { CLAUSES } from './clauses.js';
-import { type Verdict } from './judge.js';
+import { CLAUSES, excludedBy } from './clauses.js';
+import { formedIn, type Verdict } from './judge.js';
 import { read as parse } from './parse.js';
 import { compose, copyable } from './query.js';
 import { writeable } from './species.js';
@@ -196,7 +196,8 @@ function best(candidates: readonly Literal[], ...scores: ((one: Literal) => numb
 /**
  * What a results group's stand-in keeps of the reader's own search: the clauses Copy sends the game for it and the tree
  * the game reads them as, or null where Copy is off for it. A clause with a term the game gets wrong is left out, but
- * for a buddy level, which it gets right once it has loaded, and without which a Best Buddy could be found.
+ * for a buddy level, which it gets right once it has loaded, and without which a Best Buddy could be found, and a
+ * region, which the judge reads as the game does.
  *
  * The page has put each filter's search in where `search` named it. Any name still there is one it has no filter under,
  * which Copy is off for, so there are no filters to hand over.
@@ -208,7 +209,12 @@ function kept(search: Node): { clauses: string[]; tree: Node } | null {
     return null;
   }
 
-  const wrong = new Set(written.mishandled.map(({ term }) => term).filter((term) => !term.startsWith('!buddy')));
+  const wrong = new Set(
+    written.mishandled
+      .map(({ term }) => term)
+      .filter((term) => !term.startsWith('!buddy') && excludedBy(term).length === 0),
+  );
+
   const clauses = written.tight.split('&').filter((clause) => !clause.split(',').some((term) => wrong.has(term)));
   const { tree } = parse(clauses.join('&'));
 
@@ -442,14 +448,19 @@ export function* standInSteps(
   const pills: Leaf[] = [
     ...[...CATEGORY_OF.keys()].flatMap((id) => [false, true].map((negated): Leaf => ({ kind: 'term', id, negated }))),
     ...[...tags].flatMap((tag) => [false, true].map((negated): Leaf => ({ kind: 'name', text: `#${tag}`, negated }))),
-  ];
+  ].filter((leaf) => {
+    // A region that keeps the form of a Pokémon wanted out of the whole search is in none that finds it.
+    const regions = excludedBy(leafText(leaf) ?? '');
+
+    return regions.length === 0 || want.every((at) => formedIn(regions, rows[at] as Row) === false);
+  });
 
   /*
    * How far the search has got, which only ever grows. Judging pills counts against every pill judged of every
    * Pokémon, the pills turned round costing nothing. Building clauses for the Pokémon left over takes it half the rest
    * of the way as they are ruled out, and checking the search the last of it.
    */
-  const everything = (pills.length / 2) * rows.length;
+  const everything = (CATEGORY_OF.size + tags.size) * rows.length;
   let shown = 0;
 
   const share = (done = asked.answered / everything) => {

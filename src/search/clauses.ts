@@ -32,11 +32,13 @@
  * that term, and a ruled-out IV span, written as the spans left over because the game ignores the `!` on one.
  */
 
+import { GENERATIONS } from '../pokemon/generations.js';
+import { VARIANT_REGIONS } from '../pokemon/regions.js';
 import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
 import { expanded, FILTER, isNothing, references, unknown } from './references.js';
 import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
-import { type AtomLeaf, group, isGroup, leafText, whole, type Leaf, type Lookup, type Node } from './tree.js';
+import { type AtomLeaf, group, isGroup, leafText, leavesOf, whole, type Leaf, type Lookup, type Node } from './tree.js';
 
 /**
  * As many clauses as the distribution is let reach. A query ORing a dozen pairs is 4096 clauses out of 24 pills, and
@@ -141,6 +143,28 @@ const MISHANDLED = [
       'transfer',
   },
 ];
+
+const REGIONS = Object.keys(VARIANT_REGIONS);
+
+/** The regions of the generations before the first whose region has variants, Alola's, as a search names them. */
+export const EARLY_REGIONS: readonly string[] = GENERATIONS.map(({ region }) => region.toLowerCase()).slice(
+  0,
+  GENERATIONS.findIndex(({ region }) => REGIONS.includes(region.toLowerCase())),
+);
+
+/**
+ * The regions whose forms a term, as it is written, keeps out of a search whatever else in it finds them: every one
+ * for an early region, and its own for a region with variants ruled out.
+ *
+ * The community phrase list has both halves, the early regions "permanently exclude regional forms" and "Regional forms
+ * excluded by !Alola, !Galar, !Hisui, and !Paldea cannot be unexcluded". Checked in the game on 2027-01-02 (#3846),
+ * over 509 regional forms, 193 of them Alolan: `!alola,alola` is short of every Pokémon by the 193 and `!johto,johto`
+ * and `!kalos,kalos` by the 509. `!alola,vulpix` and `johto,vulpix` each leave out the 15 Alolan Vulpix that `vulpix`
+ * finds, and so does `vulpix,johto`. An early region ruled out keeps none out: `!kanto,!johto` finds every Pokémon.
+ */
+export function excludedBy(term: string): readonly string[] {
+  return EARLY_REGIONS.includes(term) ? REGIONS : REGIONS.filter((region) => term === `!${region}`);
+}
 
 /** One phrase worth a caveat, written as the reader will see it, and what the game does with it. */
 export interface Mishandled {
@@ -365,7 +389,7 @@ const asks = (node: Node) => new Set((isGroup(node) && node.junction === 'all' ?
  * types. Dropping those clauses afterwards cannot help, the cap being reached while they are built.
  *
  * Here rather than in `optimise.js` because it is not optional: that toggle is for reductions a reader might want
- * undone, where this changes only how much work the distribution is. `clauses.test.js` holds it to the same clauses
+ * undone, where this changes only how much work the distribution is. `clauses.test.ts` holds it to the same clauses
  * either way, over a sweep of arrangements with something in common between their parts.
  *
  * A part asking for *nothing but* what is shared needs no case of its own — it is left an `all` of nothing, which the
@@ -834,6 +858,25 @@ function mishandling(clauses: readonly (readonly Leaf[])[]): Mishandled[] {
 }
 
 /**
+ * The region terms that leave out forms the rest of their clause may find, each named once. An early region finds no
+ * regional form, so `kanto,johto` loses none.
+ */
+function excluding(clauses: readonly (readonly Leaf[])[]): Mishandled[] {
+  const terms = clauses.flatMap((leaves) => {
+    const texts = leaves.map(written);
+    const finders = texts.filter((text) => !EARLY_REGIONS.includes(text));
+
+    return texts.filter((text) => excludedBy(text).length > 0 && finders.some((finder) => finder !== text));
+  });
+
+  return [...new Set(terms)].map((term) => {
+    const variant = EARLY_REGIONS.includes(term) ? 'regional' : VARIANT_REGIONS[term.slice(1)];
+
+    return { term, note: `the game leaves out every ${variant} variant here, even one that another word finds` };
+  });
+}
+
+/**
  * The tree rewritten to be measured against the caps, the point of both rewrites being to bring it under them. Names
  * are read as species only where the exact writing is past one, the alternative then being no string at all, and
  * `loose` says so.
@@ -878,6 +921,18 @@ function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
       .map(clause)
       .filter((one) => one !== null),
   );
+}
+
+/**
+ * The regions whose forms a search keeps out, by every term in it (`excludedBy`): each clause has to hold, so a form
+ * one clause leaves out is out of the search. Read off the clauses the game is sent, since a term that changes nothing
+ * is not in them: `vulpix & (vulpix, !alola)` is sent as `vulpix`, which finds an Alolan Vulpix.
+ */
+export function excludedFrom(tree: Node): readonly string[] {
+  const excluded = (leaves: readonly Leaf[]) => [...new Set(leaves.map(written).flatMap(excludedBy))];
+  const arranged = excluded(leavesOf(tree));
+
+  return arranged.length === 0 ? arranged : excluded(spreadOut(rewrite(tree))?.flat() ?? leavesOf(tree));
 }
 
 /**
@@ -934,7 +989,7 @@ export function clausesOf(node: Node, filters: Lookup): Written {
   return {
     clauses: game.map((leaves) => leaves.map(written).join(',')),
     error: null,
-    mishandled: [...mishandling(game), ...swallowed(game), ...inert(game)],
+    mishandled: [...mishandling(game), ...excluding(game), ...swallowed(game), ...inert(game)],
     localOnly,
     unknown: missing,
   };

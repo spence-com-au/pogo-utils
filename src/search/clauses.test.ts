@@ -599,6 +599,34 @@ test('the same term is named once however many clauses it reached', () => {
   ).toEqual([{ term: '!1hp', note: expect.stringContaining('ignores a negation') }]);
 });
 
+test('a region term is named where it keeps out forms that the rest of its clause may find', () => {
+  const note = (variant: string) =>
+    `the game leaves out every ${variant} variant here, even one that another word finds`;
+
+  const noted = (node: Node) => clausesOf(node).mishandled.map((one) => [one.term, one.note]);
+
+  for (const [region, variant] of [
+    ['alola', 'Alolan'],
+    ['galar', 'Galarian'],
+    ['hisui', 'Hisuian'],
+    ['paldea', 'Paldean'],
+  ] as const) {
+    expect(noted(any(no(region), named('vulpix')))).toEqual([[`!${region}`, note(variant)]]);
+  }
+
+  for (const region of ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos']) {
+    expect(noted(any(yes('alola'), yes(region)))).toEqual([[region, note('regional')]]);
+  }
+
+  // Each of these keeps out nothing that it would not on its own.
+  for (const node of [no('alola'), all(no('alola'), yes('shiny')), any(yes('kanto'), yes('johto'))]) {
+    expect(noted(node)).toEqual([]);
+  }
+
+  expect(noted(any(no('kanto'), named('vulpix')))).toEqual([]);
+  expect(noted(any(yes('alola'), named('vulpix')))).toEqual([]);
+});
+
 /*
  * A span over the whole of its range is the one note computed rather than looked up, so it is swept over every range
  * and every way a span can reach both bounds: open at either end, or filled the wrong way round. A range only some

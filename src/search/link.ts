@@ -36,11 +36,8 @@ export type Boxed = Pick<State, 'tree' | 'said'>;
 export const emptyState = (): State => ({ tree: emptyTree(), optimise: false, said: {}, chosen: emptyView() });
 
 /**
- * A link into the Search page asking for one pill.
- *
- * Built by writing a state out rather than by spelling the fragment, so the one place that knows the encoding is the
- * writer below: the Pokédex's link was `t=` while the name box was a box, and a fragment hand-made at the call site is
- * a fragment that goes on saying so after the page it points at has stopped reading it.
+ * A link into the Search page asking for one pill. Built by writing a state out rather than by spelling the fragment,
+ * so that `toFragment` is the one place that knows how a link is written.
  */
 const pillFragment = (pill: Leaf) => toFragment({ ...emptyState(), tree: group('all', [pill]) });
 
@@ -200,9 +197,8 @@ function skip(all: readonly string[], at: Cursor, count: number) {
 }
 
 /**
- * One node from the tokens, or null where the token describes nothing the tables carry. A dropped pill is the same
- * answer the earlier fragment reader gave an id that named no term: a link that has rotted past a rename restores the
- * pills that still mean something rather than failing whole.
+ * One node from the tokens, or null where the token describes nothing the tables carry. Only that pill is dropped, so a
+ * link that has rotted past a rename restores the pills that still mean something rather than failing whole.
  *
  * A group always consumes the parts it declared, dropped or not, so one bad pill cannot shift everything after it. The
  * count is clamped to the tokens actually left, so a link claiming a billion parts is a short tree rather than a hang.
