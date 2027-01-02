@@ -18,12 +18,13 @@
  *
  * **Quotes ask for the whole name.** An atom that looks a name up takes its value in quotes as an exact match:
  * `form(a)` is every form with an `a` in it and `form("A")` Unown's A alone. Folding still applies, so case, accents
- * and punctuation are no part of it, and `species("Nidoran♀")` finds both Nidoran, which `29` and `32` tell apart. Only
- * a tag is compared as written, as its plain value is: `tag("keep")` finds no `★Keep`. The quotes can be straight or
- * curly, as text pasted from a chat app or a document often has the curly kind. They stay on the pill's value, which is
- * what the pill writes back, and only count where they wrap the whole of it, so a nickname with a `"` inside it is
- * still found by `nickname(…)`, and one opened and never closed is refused as a value still being typed. No game term
- * asks for a whole name, so an exact atom is always local-only, `tag("keep")` included.
+ * and punctuation are no part of it. The sign in a species' name is, in quotes or out of them, as it is all that tells
+ * the two Nidoran apart: `species("Nidoran♀")` finds one, and `species("Nidoran")` both. Only a tag is compared as
+ * written, as its plain value is: `tag("keep")` finds no `★Keep`. The quotes can be straight or curly, as text pasted
+ * from a chat app or a document often has the curly kind. They stay on the pill's value, which is what the pill writes
+ * back, and only count where they wrap the whole of it, so a nickname with a `"` inside it is still found by
+ * `nickname(…)`, and one opened and never closed is refused as a value still being typed. No game term asks for a whole
+ * name, so an exact atom is always local-only, `tag("keep")` included.
  */
 
 import { type Variant } from '../core/game-master.mts';
@@ -40,12 +41,14 @@ import {
   dateRange,
   holds,
   inForm,
+  inSpecies,
   LEVEL_SPAN,
   levelRange,
   numberRangeUpTo,
   prefix,
   same,
   sameValue,
+  speciesName,
   starts,
   startsAsWritten,
   startsWord,
@@ -309,9 +312,9 @@ const REGISTRY: readonly Atom[] = [
       description: 'Part of a species name, anywhere in it. Nicknames are left out.',
       example: 'species(saur)',
     },
-    text,
-    (needle, row) => among(needle, row.species === null ? null : [row.species]),
-    { exact: (needle, row) => among(needle, row.species === null ? null : [row.species], true) },
+    speciesName,
+    (typed, row) => inSpecies(typed, row.species),
+    { exact: (typed, row) => inSpecies(typed, row.species, true) },
   ),
 
   /*
