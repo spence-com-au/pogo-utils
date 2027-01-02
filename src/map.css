@@ -201,8 +201,8 @@ body[data-page='map'] {
   /**
    * How many entries the group holds. Every group starts collapsed, so without this the page is five bare continent
    * names and no hint of what is behind them. Right-aligned to line up with the distance each route row already shows
-   * there, and the count follows the filter (see `setFilter` in `map.tsx`) so it never contradicts what is on screen.
-   * The ring is faded and the number not, since a country's grey has no contrast to spare.
+   * there, and the count follows the filter (see `Sidebar` in `map-sidebar.tsx`) so it never contradicts what is on
+   * screen. The ring is faded and the number not, since a country's grey has no contrast to spare.
    */
 
   .continent .gcount,
