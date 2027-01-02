@@ -351,8 +351,8 @@ export function* standInSteps(
 
   /*
    * A pill as a literal, or null where the export leaves any Pokémon unsure of it or it answers every one the same. A
-   * pill ruled out is judged as the pill turned round, the judge only ever swapping `yes` and `no` on one, which halves
-   * the judging: the terms over every Pokémon are most of the time this takes.
+   * pill ruled out is judged as the pill turned round, the judge swapping `yes` and `no` on each that gets here, which
+   * halves the judging: the terms over every Pokémon are most of the time this takes.
    */
   const literal = (leaf: Leaf): Literal | null => {
     const text = leafText(leaf);

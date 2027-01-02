@@ -135,8 +135,8 @@ test('a results group keeps the search it is in, beside its species', () => {
 });
 
 test('a results group keeps only what the game reads as the search means it', () => {
-  // The game ignores the `!` on a Mega level, and gets a buddy level right once it has loaded.
-  expect(ofSpecies(4, '!mega1- & !shiny')).toBe('4&!shiny');
+  // The game answers a ruled-out Mega level with less than it asks for, and a buddy level right once it has loaded.
+  expect(ofSpecies(149, '!mega1- & !shiny')).toBe('149&!shiny');
   expect(ofSpecies(4, '!buddy5 & !shiny')).toBe('4&!buddy5&!shiny');
 
   // Copy is off for the whole of a search with a function only the export answers.

@@ -6,8 +6,9 @@
  * where the reader is. `terms.ts` marks each pill that asks one with `leftToGame` and says why. A pill asked one of
  * those is `unsure`, and it stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in
  * an `all` is a `no` and a `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps
- * `yes` and `no` and leaves `unsure` as it is, which is why a pill that cannot be judged is not simply dropped:
- * `!evolve` dropped would match everything, where every Pokémon it touches is one this cannot answer for.
+ * `yes` and `no`, except on a Mega level (`holdsNone`), and leaves `unsure` as it is, which is why a pill that cannot
+ * be judged is not simply dropped: `!evolve` dropped would match everything, where every Pokémon it touches is one this
+ * cannot answer for.
  *
  * Where the game's own matching is not written down this takes the reading that is likeliest and says so beside it: a
  * name matches the start of a species, of a later word in one or of a nickname, `@move` the start of a move's name, and
@@ -1116,6 +1117,14 @@ export function judging({ rows, data, now }: Collection) {
     return RANGES_BY_ID.has(id) ? value(id, row) : unknown;
   }
 
+  /**
+   * Whether a pill asks for a Mega level of a Pokémon with no Mega to take, which it is a `no` on ruled out as well. In
+   * the community phrase list's words, "negated 'mega{N}' only returns pokemon capable of mega evolution, instead of all
+   * pokemon", and `MISHANDLED` in `clauses.ts` tells the reader so. It was not tried in the game.
+   */
+  const holdsNone = (pill: Leaf, row: Row) =>
+    pill.kind === 'range' && pill.id === 'megalevel' && megasOf(row)?.length === 0;
+
   function judge(node: Node, row: Row): Verdict {
     if (!isGroup(node)) {
       // A pill that writes nothing asks nothing, which is the search for everything, and so does one the game drops.
@@ -1125,7 +1134,7 @@ export function judging({ rows, data, now }: Collection) {
 
       const answer = leaf(node, row);
 
-      return verdict(answer === null ? null : answer !== node.negated);
+      return verdict(answer === null ? null : answer !== node.negated && !holdsNone(node, row));
     }
 
     // The first part that settles the group settles it, whatever the parts after it say.

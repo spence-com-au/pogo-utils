@@ -625,6 +625,27 @@ test('a Mega level is held only where the form can take a Mega, and never by a s
   }
 });
 
+/** The community phrase list's word for it, which was not tried in the game. */
+test('a ruled-out Mega level finds only what can take a Mega, as the note under the box says', () => {
+  const mewtwo: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo' };
+  const x: Row = { ...mewtwo, megaEvolved: [2], megaLevel: 1 };
+
+  expect(ask('!mega1-', mewtwo)).toBe('yes');
+  expect(ask('!mega1-', x)).toBe('no');
+  expect(ask('!mega2', x)).toBe('yes');
+
+  for (const row of [CHARMANDER, { ...mewtwo, shadow: true }]) {
+    expect(ask('!mega1-', row)).toBe('no');
+    expect(ask('!mega1-, shiny', { ...row, shiny: true })).toBe('yes');
+  }
+
+  // Each that can take a Mega holds a level, so nothing is left.
+  expect(ROWS.filter((row) => ask('!mega0-', row) === 'yes')).toEqual([]);
+
+  // A species the game data does not know may be one that can.
+  expect(ask('!mega1-', UNKNOWN)).toBe('unsure');
+});
+
 /**
  * What the game found in #1606's searches: of the Mewtwo, `mega1-` found every one that has been Mega Mewtwo X or Y,
  * `mega0` every one that has not been both, and `mega4` one the export gives no level.
