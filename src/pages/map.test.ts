@@ -4,6 +4,8 @@
  * draws nothing here, and is asked only which layers it was given.
  */
 
+import type * as L from 'leaflet';
+
 import { Element as XmlElement } from '@xmldom/xmldom';
 import { h, options, render } from 'preact';
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
@@ -71,7 +73,7 @@ beforeEach(() => {
   onMap.clear();
 
   // Close enough for a route's line to be seen.
-  view.zoom = 10;
+  Object.assign(view, { zoom: 10, centre: { lat: 0, lng: 0 }, size: { x: 0, y: 0 }, popup: false });
 
   const nothing = () => {};
 
@@ -440,13 +442,53 @@ test.each([
   expect(view.told).toBe('fitted');
 });
 
-test('the map is where it was left on coming back to its history entry, and has every entry in view at another', async () => {
-  const entry = { key: 'a' };
+/** The view the map was last told of. */
+const told = () => (Array.isArray(view.told) ? view.told.slice(0, 2) : view.told);
 
+/** Has the map come to rest at the view it was last told of, or at another that the reader has moved it to. */
+function rest(moved?: Pick<typeof view, 'centre' | 'zoom'>) {
+  const [centre, zoom] = Array.isArray(view.told) ? view.told : [AT_REST.centre, FITTED + view.size.y / 100];
+
+  Object.assign(view, { centre, zoom, ...moved });
+  happen('movestart');
+  happen('moveend');
+}
+
+const UPRIGHT = { x: 0, y: 0 };
+const TURNED = { x: 0, y: 100 };
+
+const LEFT_WITH = [
+  ['every entry', ''],
+  ["an event's several entries", 'event=fossils'],
+  ['a place', `waypoint=${encodeURIComponent('Museum, Australia')}`],
+] as const;
+
+/** The history entry the page is at, whose key no other test has, as the views kept with one outlast a test. */
+const entry = { key: '' };
+let entries = 0;
+
+const newEntry = () => void (entry.key = `entry ${(entries += 1)}`);
+
+/** Has history entries to keep the map's view with, and both waypoints be of the event. */
+function keeping() {
+  const ofEvent = '<pgr:country>Australia</pgr:country><pgr:event>fossils</pgr:event>';
+
+  serve({ ...FILES, 'Australia.gpx': GPX.replace('<pgr:country>Australia</pgr:country>', ofEvent) });
   vi.stubGlobal('window', { navigation: true });
   vi.stubGlobal('navigation', { currentEntry: entry });
   vi.stubGlobal('requestAnimationFrame', (act: () => void) => act());
+  newEntry();
+}
 
+/** Leaves the page for the history entry it is now at, on a phone held so that the map has `size`. */
+async function comeTo(query: string, size: typeof view.size) {
+  render(null, root);
+  Object.assign(view, { size, popup: false });
+  await opened(query);
+}
+
+test('the map is where it was left on coming back to its history entry, and has every entry in view at another', async () => {
+  keeping();
   await opened();
   expect(view.told).toBe('fitted');
 
@@ -461,9 +503,67 @@ test('the map is where it was left on coming back to its history entry, and has 
   expect(view.told).toEqual([centre, 7]);
   render(null, root);
 
-  entry.key = 'b';
+  newEntry();
   await opened();
   expect(view.told).toBe('fitted');
+});
+
+test.each(LEFT_WITH)('a map left with %s in view has the same in view for a phone turned since', async (_, query) => {
+  keeping();
+  view.size = TURNED;
+  await opened(query);
+
+  const turned = told();
+
+  newEntry();
+  await comeTo(query, UPRIGHT);
+  rest();
+  await comeTo(query, UPRIGHT);
+  rest();
+  view.size = TURNED;
+  happen('resize');
+  expect(told(), 'turned after coming back').toEqual(turned);
+
+  newEntry();
+  await comeTo(query, UPRIGHT);
+  rest();
+  await comeTo(query, TURNED);
+  expect(told(), 'turned before coming back').toEqual(turned);
+});
+
+test.each(LEFT_WITH)('a map moved from %s is where the reader left it, turned or not', async (_, query) => {
+  const moved = { centre: { lat: 35, lng: 139 }, zoom: 7 };
+
+  keeping();
+  await opened(query);
+  rest();
+  rest(moved);
+
+  await comeTo(query, UPRIGHT);
+  expect(told()).toEqual([moved.centre, 7]);
+
+  rest();
+  view.size = TURNED;
+  happen('resize');
+  expect(told()).toEqual([moved.centre, 7]);
+});
+
+test('a map fitted to every entry is so again for a phone turned after an entry was pressed and let go of', async () => {
+  keeping();
+  view.size = TURNED;
+  await opened();
+  rest();
+
+  const [line] = [...onMap].find(([, kind]) => kind === 'route') ?? [];
+
+  (line as L.Polyline).fire('click', { latlng: AT_REST.centre });
+  expect([told(), view.popup]).toEqual(['fitted', true]);
+  rest();
+
+  await comeTo('', TURNED);
+  Object.assign(view, { told: null, size: UPRIGHT });
+  happen('resize');
+  expect(told()).toBe('fitted');
 });
 
 test('leaving the page removes the map only once a zoom that the mouse wheel asked for would have begun', async () => {

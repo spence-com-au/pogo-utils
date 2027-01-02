@@ -15,16 +15,17 @@ export const dots = new WeakMap<object, { radius: number; name: string | null }>
  */
 export const WHEEL_WAIT = 2;
 
-/** The zoom that has all of any bounds in view, whatever the size of the map. */
+/** The zoom that has all of any bounds in view on a map of no height. Each 100 pixels of height add a level. */
 export const FITTED = 3;
 
 /**
- * The map's zoom and middle, what it calls as a zoom ends, what it was last told to show, which is a middle and a zoom
- * or `fitted` to its entries, whether a popup is open on it, which only a test opens, and whether it has been removed.
+ * The map's zoom, middle and size, what it calls as a zoom ends, what it was last told to show, which is a middle and a
+ * zoom or `fitted` to its entries, whether a popup is open on it and whether it has been removed.
  */
 export const view = {
   zoom: 0,
   centre: { lat: 0, lng: 0 },
+  size: { x: 0, y: 0 },
   ended: new Set<() => void>(),
   told: null as unknown,
   popup: false,
@@ -55,8 +56,19 @@ function fake(own: object): object {
 }
 
 function layerOf(kind: string, own: object = {}) {
+  let opensAt: unknown;
+
+  const popup = fake({
+    isOpen: () => view.popup,
+    getElement: () => undefined,
+    setLatLng: (at: unknown) => void (opensAt = at),
+    getLatLng: () => opensAt,
+  });
+
   const layer = fake({
     ...own,
+    getPopup: () => popup,
+    openPopup: () => void (view.popup = true),
     addTo: () => (onMap.set(layer, kind), layer),
     remove: () => (onMap.delete(layer), layer),
     bringToFront: () => {
@@ -87,6 +99,8 @@ const ends: Record<string, string> = { 'var(--start)': 'start', 'var(--end)': 'e
 
 export const Popup = { mergeOptions() {} };
 
+export const latLng = (lat: number, lng: number) => ({ lat, lng });
+
 /** Around the middle that the map starts at, whatever they hold. */
 export const latLngBounds = () => ({
   isValid: () => true,
@@ -95,6 +109,8 @@ export const latLngBounds = () => ({
 });
 
 export function map() {
+  const fitted = () => FITTED + view.size.y / 100;
+
   const on = (name: string, act: () => void) => {
     if (name === 'zoomend') {
       view.ended.add(act);
@@ -122,6 +138,7 @@ export function map() {
       setPrefix: (prefix: string) => void (credit.leaflet = prefix),
       getContainer: () => null,
     },
+    zoomControl: { getContainer: () => null },
     removeLayer: (layer: object) => onMap.delete(layer),
     hasLayer: (layer: object) => onMap.has(layer),
     getPane: (name: string) => (name === 'popupPane' ? { childElementCount: Number(view.popup) } : undefined),
@@ -134,12 +151,12 @@ export function map() {
 
       return view.centre;
     },
-    setView: (...told: unknown[]) => ((view.told = told[1] === FITTED ? 'fitted' : told), made),
-    getBoundsZoom: () => FITTED,
-    getSize: () => ({ ...point(0, 0), divideBy: () => point(0, 0) }),
-    latLngToContainerPoint: ({ lat, lng }: typeof view.centre) => point(lng - view.centre.lng, lat - view.centre.lat),
+    setView: (...told: unknown[]) => ((view.told = told[1] === fitted() ? 'fitted' : told), made),
+    getBoundsZoom: fitted,
+    getSize: () => view.size,
     closePopup: () => void (view.popup = false),
-    project: ([y, x]: [number, number]) => ({ x, y }),
+    project: (at: [number, number] | typeof view.centre) =>
+      Array.isArray(at) ? point(at[1], at[0]) : point(at.lng, at.lat),
     unproject: ([x, y]: [number, number]) => ({ lat: y, lng: x }),
     on,
     once,

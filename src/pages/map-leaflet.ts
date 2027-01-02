@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useKeptPlace } from '../kept.js';
 import { goStraight } from '../still-map.js';
 import { followCopies } from '../world-copies.js';
-import { afterZoom } from './map-moves.js';
+import { afterZoom, goOn, viewOf, type MapView } from './map-moves.js';
 import type { Selection } from './map-selection.js';
 
 /**
@@ -30,9 +30,12 @@ export function useLeafletMap(
   const [tilesFailed, setTilesFailed] = useState(false);
 
   /** The view of the map the reader left, where they have come back to it. */
-  const [left, keepView] = useKeptPlace<{ centre: L.LatLng; zoom: number }>('view');
+  const [left, keepView] = useKeptPlace<MapView>('view');
 
-  /** Whether the map has been moved since it was made, which only the reader does until its entries are on it. */
+  /**
+   * Whether the map has been moved since it was made, which only the reader does until its entries are on it. Not asked
+   * of a map the reader has come back to, which `goOn` can move as well.
+   */
   const moved = useRef(false);
 
   const mapNode = useRef<HTMLDivElement>(null);
@@ -62,7 +65,7 @@ export function useLeafletMap(
       map.on('moveend', () => {
         // A zoom under way as the reader leaves ends after that, with the map gone and another page's history entry.
         if (mapRef.current !== null) {
-          keepView({ centre: map.getCenter(), zoom: map.getZoom() });
+          keepView(viewOf(map));
         }
       });
     });
@@ -89,6 +92,11 @@ export function useLeafletMap(
         setTilesFailed(false);
       })
       .addTo(map);
+
+    // After the background map, which has the closest zoom that the map can be fitted at.
+    if (left !== undefined) {
+      goOn(map, left);
+    }
 
     // Leaflet's credit takes more lines the larger the text, so Show all and the message are kept on top of it.
     const credit = map.attributionControl.getContainer();
