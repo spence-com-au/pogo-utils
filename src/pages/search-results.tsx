@@ -1256,6 +1256,39 @@ export function Results({
     );
   }
 
+  const groupCount =
+    groups === null ? null : `${groups.length.toLocaleString(LOCALE)} ${groups.length === 1 ? 'group' : 'groups'}`;
+  const inGroups = groupCount === null ? '' : ` · ${groupCount}`;
+  const openedHeading = opened === null ? null : `${textOf(opened.label)} · ${counted(opened.rows.length)}`;
+
+  // In the same place whatever the search finds, since a picture being saved stops as its button goes.
+  const picture = (
+    <SavePicture
+      folded={folded}
+      listed={opened?.rows ?? groups ?? ungrouped}
+      cardOf={(one: Row | ResultsGroup) => {
+        if (!('rows' in one)) {
+          // By its species, as its nickname is the reader's own.
+          const name = shownName({ ...one, nickname: null });
+
+          return pictured(one, spriteOf(one), { number: `CP ${one.cp}`, name, extra: extraOf(one) });
+        }
+
+        const sample = sampleOf(one, looks);
+        const [first, ...rest] = one.label;
+
+        return pictured(sample, hasPicture(one, looks) ? spriteOf(sample) : undefined, {
+          number: `×${one.rows.length.toLocaleString(LOCALE)}`,
+          name: first?.text ?? '',
+          extra: textOf(rest),
+        });
+      }}
+      title={openedHeading ?? `${counted(matches?.length ?? 0)}${inGroups}`}
+      uncounted={opened === null ? groupCount : null}
+      exportedOn={exportedOn}
+    />
+  );
+
   /*
    * The same heading as the count, so the live region a screen reader is following stays the one element and reads the
    * refusal out as it would a new count.
@@ -1269,6 +1302,7 @@ export function Results({
           <h2 id="resultsLabel" aria-live="polite">
             Can't check {pills} against your export
           </h2>
+          {picture}
         </div>
         {whyUnchecked(found.unchecked, tree, filters).map((why) => (
           <p key={why} class="empty">
@@ -1293,11 +1327,6 @@ export function Results({
   // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.
   const wanted = opened?.rows ?? found.matches;
   const offered = !folded && (local || opened !== null) && wanted.length > 0 && wanted.length < rows.length;
-  const groupCount =
-    groups === null ? null : `${groups.length.toLocaleString(LOCALE)} ${groups.length === 1 ? 'group' : 'groups'}`;
-  const inGroups = groupCount === null ? '' : ` · ${groupCount}`;
-  const openedHeading = opened === null ? null : `${textOf(opened.label)} · ${counted(opened.rows.length)}`;
-  const listed: readonly (Row | ResultsGroup)[] = opened?.rows ?? groups ?? ungrouped;
 
   // A Pokémon's card shows its CP whatever the sort.
   const besideCp = sortShown(view, openRows).sort.filter(({ by }) => by !== 'cp');
@@ -1321,32 +1350,7 @@ export function Results({
             )}
           </button>
         </h2>
-        {matches !== null && matches.length > 0 && (
-          <SavePicture
-            folded={folded}
-            listed={listed}
-            cardOf={(one) => {
-              if (!('rows' in one)) {
-                // By its species, as its nickname is the reader's own.
-                const name = shownName({ ...one, nickname: null });
-
-                return pictured(one, spriteOf(one), { number: `CP ${one.cp}`, name, extra: extraOf(one) });
-              }
-
-              const sample = sampleOf(one, looks);
-              const [first, ...rest] = one.label;
-
-              return pictured(sample, hasPicture(one, looks) ? spriteOf(sample) : undefined, {
-                number: `×${one.rows.length.toLocaleString(LOCALE)}`,
-                name: first?.text ?? '',
-                extra: textOf(rest),
-              });
-            }}
-            title={openedHeading ?? `${counted(matches.length)}${inGroups}`}
-            uncounted={opened === null ? groupCount : null}
-            exportedOn={exportedOn}
-          />
-        )}
+        {picture}
       </div>
 
       {/* Outside the fold, since a reader counting on the cards needs these whether or not they are shown. */}
