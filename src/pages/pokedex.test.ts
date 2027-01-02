@@ -785,6 +785,7 @@ test('an entry that closes leaves its title in the history, and the grid beneath
     replaceState: (state: unknown) => Object.assign(history, { state }),
     back: () => (at -= 1),
   });
+  vi.stubGlobal('addEventListener', () => {});
   vi.stubGlobal('document', {
     set title(title: string) {
       Object.assign(entries[at] ?? {}, { title });

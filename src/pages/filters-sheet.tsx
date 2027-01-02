@@ -4,7 +4,7 @@
  */
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { isModified } from '../dom.js';
 import { keepFocus } from '../focus.js';
@@ -177,6 +177,10 @@ export function FiltersSheet({
 
   useEffect(() => ref.current?.showModal(), []);
 
+  // Back takes the sheet off the page while it is open, and closing it first is what hands the focus back. A layout
+  // effect, since one of the others is cleaned up only once the sheet is gone.
+  useLayoutEffect(() => () => ref.current?.close(), []);
+
   // It is said beside Done, which a long list can have out of sight as Escape is pressed.
   useEffect(() => {
     if (told) {
@@ -343,7 +347,6 @@ export function FiltersSheet({
                         onClick={(event) => {
                           // As for Done, the second press of a double one is no answer to what the first had said.
                           if (ref.current !== null && !isRepeated(event) && !staysOpen(ref.current, 'Open')) {
-                            ref.current.close();
                             onOpen(own.search);
                           }
                         }}

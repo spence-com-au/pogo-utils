@@ -67,8 +67,13 @@ const said = () => ({
 
 beforeEach(() => {
   installFakeStorage();
+
+  // What the page asks of each dialog, none of which is a sheet left open.
+  Object.assign(XmlElement.prototype, { close() {} });
+
   vi.stubGlobal('addEventListener', () => {});
   vi.stubGlobal('removeEventListener', () => {});
+  vi.stubGlobal('history', { state: null });
   vi.spyOn(console, 'error').mockReturnValue();
   gameData.mockReset().mockRejectedValue(new TypeError('Failed to fetch'));
 });

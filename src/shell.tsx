@@ -18,6 +18,7 @@ import {
   arrive,
   arriveBeside,
   fromHash,
+  isKnown,
   isOpened,
   pageOf,
   readFragment,
@@ -57,7 +58,16 @@ function useRoute(): Arrival {
       }
     };
 
-    const reread = () => setRoute((last) => arrive(last, readFragment(), isOpened(), returned));
+    const reread = () => {
+      // The page took its address along as something closed over it, so it shows what that says and is not built again.
+      const shown = isKnown();
+
+      setRoute((last) => {
+        const next = arrive(last, readFragment(), isOpened(), returned);
+
+        return shown ? { ...next, visit: last.visit } : next;
+      });
+    };
 
     entries?.addEventListener('currententrychange', moved);
     addEventListener('hashchange', reread);
