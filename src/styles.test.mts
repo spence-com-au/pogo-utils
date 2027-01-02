@@ -1460,6 +1460,20 @@ test("the Map's list fits on a phone at 200% zoom", () => {
   expect(narrow.get('.route .end flex-wrap')).toBe('wrap');
 });
 
+test('a step on Organise has its button under its name on a phone too small for both on a line', () => {
+  const small = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'organise.css'), 'utf8')).walkAtRules('media', (media) => {
+    // The names of the tags that the settings start with break inside a word beside it at 350px, and not at 360px.
+    if (Number(/^\(width < (\d+)px\)$/.exec(media.params)?.[1]) >= 360) {
+      media.walkDecls(({ parent, prop, value }) => void small.set(`${(parent as Rule).selector} ${prop}`, value));
+    }
+  });
+
+  expect(small.get('.step grid-template-columns')).toBe('minmax(0, 1fr)');
+  expect(small.get('.searches > ul grid-area')).toBe('auto');
+});
+
 test("a card's × has a line of its own over the type on a phone at 200% zoom, where no picture is under it", () => {
   const declared = declaredIn('events');
   const under = parseInt(narrowIn('events').get('.card:not(:has(.thumb)) .body padding-top') ?? '', 10);
