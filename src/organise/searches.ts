@@ -15,7 +15,7 @@ import { GENERATIONS, regionsOf } from '../pokemon/generations.js';
 import type { Verdict } from '../search/judge.js';
 import { tooLong } from '../search/query.js';
 import { shownName } from '../search/results.js';
-import { goesByAge, standInSteps, type Judge, type StandIn } from '../search/stand-in.js';
+import { goesByAge, nothingAsked, standInSteps, type Asked, type Judge, type StandIn } from '../search/stand-in.js';
 import { isGroup, type Node } from '../search/tree.js';
 import type { Row } from '../inventory/snapshot.mts';
 import type { Group } from './groups.js';
@@ -124,9 +124,18 @@ function spanned(rows: readonly Row[]): Part {
   };
 }
 
-/** The searches that find `part` among `rows`, a step at a time, each step saying how far it has got from 0 to 1. */
-function* searching(rows: readonly Row[], part: Part, judge: Judge): Generator<number, Searches, undefined> {
-  const steps = standInSteps(rows, part.rows, judge);
+/**
+ * The searches that find `part` among `rows`, a step at a time, each step saying how far it has got from 0 to 1. Every
+ * part of a group goes on from what the last ones have `asked`, or a group of many would judge most terms dozens of
+ * times over.
+ */
+function* searching(
+  rows: readonly Row[],
+  part: Part,
+  judge: Judge,
+  asked: Asked,
+): Generator<number, Searches, undefined> {
+  const steps = standInSteps(rows, part.rows, judge, undefined, asked);
   let step = steps.next();
 
   while (step.done !== true) {
@@ -143,7 +152,7 @@ function* searching(rows: readonly Row[], part: Part, judge: Judge): Generator<n
   let done = 0;
 
   for (const one of parts) {
-    const inner = searching(rows, one, judge);
+    const inner = searching(rows, one, judge, asked);
     let next = inner.next();
 
     while (next.done !== true) {
@@ -166,6 +175,7 @@ export const searchesFor = (rows: readonly Row[], group: Group, others: readonly
     rows,
     { name: null, rows: group.rows.toSorted((one, two) => one.number - two.number) },
     steady(judge, others),
+    nothingAsked(),
   );
 
 /**

@@ -16,6 +16,7 @@ import { judging } from '../search/judge.js';
 import { read as parse } from '../search/parse.js';
 import { tooLong } from '../search/query.js';
 import type { Judge } from '../search/stand-in.js';
+import { isGroup, leafText } from '../search/tree.js';
 import { JUDGE, NOW, ROWS } from '../testing/export.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
@@ -128,6 +129,32 @@ test('each group of the demo phone’s plan is found by its searches, whichever 
 
   // The favourites and what could be transferred, at the least, or none of this has tried one in parts.
   expect(split).toBeGreaterThan(1);
+});
+
+test('a pill is asked of a Pokémon once for a whole group, however many parts it is found in', () => {
+  const rows = placed(rowsOf(DEMO, DATA));
+  const judge = judging({ rows, data: DATA, now: NOW });
+  const asked = new Map<string, number>();
+
+  const counting: Judge = Object.assign(
+    (...[node, row]: Parameters<Judge>) => {
+      const pill = isGroup(node) ? null : leafText(node);
+
+      if (pill !== null) {
+        const key = `${pill} of ${row.index}`;
+
+        asked.set(key, (asked.get(key) ?? 0) + 1);
+      }
+
+      return judge(node, row);
+    },
+    { reading: judge.reading },
+  );
+
+  const { found } = worked(searchesFor(rows, groupOf(rows.filter((_, at) => at % 4 === 0)), [], counting));
+
+  expect(found.length).toBeGreaterThan(3);
+  expect([...asked].filter(([, times]) => times > 1)).toEqual([]);
 });
 
 const [FIRST] = ROWS as [Row, ...Row[]];
