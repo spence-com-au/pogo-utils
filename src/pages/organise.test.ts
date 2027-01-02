@@ -9,7 +9,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
 import { LOCALE } from '../locale.js';
-import { loadSettings, storeSettings } from '../organise/saved.js';
+import { loadSettings, storeSettings, storeSpecies } from '../organise/saved.js';
 import { DEFAULTS } from '../organise/settings.js';
 import { read as parse } from '../search/parse.js';
 import { judging } from '../search/judge.js';
@@ -618,6 +618,28 @@ test('a ✕ on a species pressed again in the same place takes out the next one,
   // Nothing has moved up into its place.
   expect(pressed(100, 200)).toBe(false);
   expect(chosen()).toEqual(['Remove Charmander']);
+});
+
+test('a name typed without the sign that tells two species apart picks both, and with it the one it is of', () => {
+  const [female, male] = [
+    { species: 'Nidoran♀', number: 29 },
+    { species: 'Nidoran♂', number: 32 },
+  ];
+  const both = opened([shiny(MAROWAK, 901, DAY, female), shiny(MAROWAK, 902, DAY, male)]);
+  const chosen = () => both.classed('drop').map((button) => button.getAttribute('aria-label'));
+
+  expect(both.pick('nidoran♂')).toBe('');
+  expect(chosen()).toEqual(['Remove Nidoran♂']);
+  expect(both.pick('nidoran')).toBe('');
+  expect(chosen()).toEqual(['Remove Nidoran♂', 'Remove Nidoran♀']);
+
+  storeSpecies([]);
+
+  // The other one is not what was asked for.
+  const one = opened([shiny(MAROWAK, 901, DAY, female)]);
+
+  expect(one.pick('nidoran♂')).toBe('nidoran♂');
+  expect(one.status(one.classed('species')[0] as Element)).toBe('You have no species called nidoran♂.');
 });
 
 test('a name that is no species the reader has is left in the box, with a word about it', () => {

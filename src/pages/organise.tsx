@@ -50,7 +50,7 @@ import type { Icons } from '../pokedex/icons.js';
 import { sprites } from '../pokedex/pictures.js';
 import { useTable } from '../pokedex/tables.js';
 import { wornTitles } from '../pokemon/costumes.js';
-import { foldKeepingSymbols } from '../pokemon/names.js';
+import { fold as foldName, foldKeepingSymbols } from '../pokemon/names.js';
 import { pressAgain } from '../press.js';
 import { remembered } from '../remembered.js';
 import { writeTitle } from '../router.js';
@@ -712,15 +712,20 @@ function SpeciesPanel({
 
   function add(box: HTMLInputElement) {
     const typed = box.value.trim();
-    const name = held.find((one) => foldKeepingSymbols(one) === foldKeepingSymbols(typed));
+    const asked = foldKeepingSymbols(typed);
 
-    setUnheld(typed === '' || name !== undefined ? null : typed);
+    // Typed without its sign, Nidoran is both of them.
+    const names = held.filter((one) => [foldKeepingSymbols(one), foldName(one)].includes(asked));
 
-    if (name !== undefined) {
+    setUnheld(typed === '' || names.length > 0 ? null : typed);
+
+    if (names.length > 0) {
+      const added = names.filter((one) => !species.includes(one));
+
       box.value = '';
 
-      if (!species.includes(name)) {
-        onChange([...species, name]);
+      if (added.length > 0) {
+        onChange([...species, ...added]);
       }
     }
   }
