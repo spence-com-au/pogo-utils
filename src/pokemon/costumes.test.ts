@@ -19,17 +19,14 @@ test.each([
   ['Wcs 2026', 'World Championships 2026'],
   ['Tcg 2022', 'TCG 2022'],
   ['Flying 5th Anniv', 'Flying 5th Anniversary'],
+  ['Jan 2020', 'January 2020'],
+  ['Feb 2019', 'February 2019'],
 
   // A last `01` beside a year goes, and one that tells two costumes apart stays.
   ['Winter 2026 01', 'Winter 2026'],
-  ['Wildarea 2026 01', 'GO Wild Area 2026'],
   ['Anniversary 2026 Malaysia 01', 'Anniversary 2026 Malaysia'],
   ['Tshirt 01', 'T-shirt 01'],
   ['Flying 01', 'Flying 01'],
-
-  // The letter of Sinistea's or Polteageist's form.
-  ['A Halloween 2026 01', 'Halloween 2026'],
-  ['P Halloween 2026 01', 'Halloween 2026'],
 
   // Nobody has settled what these are, and the rest read well already.
   ['Bb 2026', 'Bb 2026'],
@@ -38,6 +35,31 @@ test.each([
 ])('%s is shown as %s, and found by both', (name, title) => {
   expect(costumeTitle(name, null)).toBe(title);
   expect(new Set(costumeSpellings(name, null))).toEqual(new Set([title, name]));
+});
+
+test.each([
+  ['Wildarea 2026 01', 'GO Wild Area 2026', 'Wildarea 2026'],
+  ['Anniversary 2026 Philippine 01', 'Anniversary 2026 Philippines', 'Anniversary 2026 Philippine'],
+
+  // The form of Sinistea, Polteageist or Wooper that is wearing it.
+  ['A Halloween 2026 01', 'Halloween 2026', 'A Halloween 2026'],
+  ['P Halloween 2026 01', 'Halloween 2026', 'P Halloween 2026'],
+  ['Paldea Winter 2026 01', 'Winter 2026', 'Paldea Winter 2026'],
+])('%s is shown as %s, and found by %s as well', (name, title, without) => {
+  expect(costumeTitle(name, null)).toBe(title);
+  expect(costumeSpellings(name, null)).toEqual([title, without, name]);
+});
+
+test('no costume has a title with a month cut short', () => {
+  const names = [
+    ...DATA.forms.flatMap(({ costume, form }) => (costume && form !== null ? [form] : [])),
+    ...DATA.costumeIcons.map(({ name }) => name),
+  ];
+
+  const titles = names.map((name) => costumeTitle(name, null));
+
+  expect(titles).toEqual(expect.arrayContaining(['January 2020', 'February 2019', 'April 2020']));
+  expect(titles.filter((title) => /\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b/.test(title))).toEqual([]);
 });
 
 test.each([

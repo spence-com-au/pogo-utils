@@ -83,8 +83,11 @@ const GOFEST_2022 = { flowers: 'GO Fest 2022 Flowers', scarf: 'GO Fest 2022 Scar
 /** The words that are run together or cut short, as `CARD_WORDS` in `protocol.mts` spells out a background's. */
 const WORDS: Readonly<Record<string, string>> = {
   Anniv: 'Anniversary',
+  Feb: 'February',
   Gofest: 'GO Fest',
   Gotour: 'GO Tour',
+  Jan: 'January',
+  Philippine: 'Philippines',
   Tcg: 'TCG',
   Tshirt: 'T-shirt',
   Wcs: 'World Championships',
@@ -92,10 +95,11 @@ const WORDS: Readonly<Record<string, string>> = {
 };
 
 /**
- * The letter Sinistea's and Polteageist's costumes start with, for the Antique or Phony form underneath, which the name
- * in front of the costume already says: `A Halloween 2026 01`.
+ * The form underneath that a costume's name starts with, which the name in front of the costume already says: Antique
+ * or Phony for Sinistea's and Polteageist's, as in `A Halloween 2026 01`, and Paldean for Wooper's `Paldea Winter 2026
+ * 01`.
  */
-const FORM_LETTER = /^[AP] (?=\p{Letter})/u;
+const FORM = /^(?:[AP]|Paldea) (?=\p{Letter})/u;
 
 /**
  * A last `01` on a name with a year in it, which says nothing there: `Winter 2026 01`. One after a lone letter stays,
@@ -106,7 +110,7 @@ const FIRST = /^(.*\b20\d\d)( .*[^ ]{2})? 01$/u;
 /** The game master's `name` for a costume in whole words: `Wildarea 2026 01` is `GO Wild Area 2026`. */
 const spelledOut = remembered((name) =>
   name
-    .replace(FORM_LETTER, '')
+    .replace(FORM, '')
     .replace(FIRST, '$1$2')
     .split(' ')
     .map((word) => WORDS[word] ?? word)
@@ -118,11 +122,11 @@ export const costumeTitle = (name: string, species: string | null): string =>
   TITLES_BY_SPECIES[name]?.[species ?? ''] ?? TITLES[name] ?? spelledOut(name);
 
 /**
- * What `costume(…)` finds a costume by: its title, and the game master's name for it, in whole words and as it stands,
- * either of which a search saved before the costume had that title is written with.
+ * What `costume(…)` finds a costume by: its title, and the game master's name for it, in whole words, without a last
+ * `01` and as it stands, any of which a search saved before the costume had that title is written with.
  */
 export const costumeSpellings = (name: string, species: string | null): string[] => [
-  ...new Set([costumeTitle(name, species), spelledOut(name), name]),
+  ...new Set([costumeTitle(name, species), spelledOut(name), name.replace(FIRST, '$1$2'), name]),
 ];
 
 /** The names that have a title of their own above, with every title each has. */
