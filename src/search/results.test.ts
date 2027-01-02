@@ -370,7 +370,7 @@ test("the card's name works in the form the game leaves to the sprite", () => {
 
 test('a Pokémon is drawn in its own form, costume and colouring, else as its species', () => {
   // Minior's row of the table `build:sprites` writes, as `icons.test.mts` pins it.
-  const spriteOf = sprites(DATA, { 774: 'pm774.fMETEOR.icon.png' });
+  const spriteOf = sprites(DATA, { 774: 'pm774.fBLUE.icon.png' });
 
   const byName = (name: string) => {
     const row = ROWS.find((one) => shownName(one) === name);
@@ -412,8 +412,8 @@ test('a Pokémon is drawn in its own form, costume and colouring, else as its sp
    */
   const minior: Row = { ...pikachu, dex: 774, species: 'Minior', form: null };
 
-  expect(spriteOf(minior)).toBe(`${ICON_BASE}pm774.fMETEOR.icon.png`);
-  expect(spriteOf({ ...minior, shiny: true })).toBe(`${ICON_BASE}pm774.fMETEOR.s.icon.png`);
+  expect(spriteOf(minior)).toBe(`${ICON_BASE}pm774.fBLUE.icon.png`);
+  expect(spriteOf({ ...minior, shiny: true })).toBe(`${ICON_BASE}pm774.fBLUE.s.icon.png`);
   expect(spriteOf({ ...minior, form: 'Meteor Blue' })).toBe(`${ICON_BASE}pm774.fMETEOR_BLUE.icon.png`);
 
   // Scatterbug's patterns are all named and none has artwork, so each draws the species' render, shiny and all.

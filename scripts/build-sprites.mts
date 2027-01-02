@@ -100,7 +100,7 @@ const { first: declared, split } = readSpecies();
 /** The last number in the dex. */
 const last = Object.keys(POKEMON).length;
 
-/** How often the pick below had to fall back, which only Spinda should reach. */
+/** The species the pick below had to fall back for, which should be Spinda and Minior alone. */
 const guessed: number[] = [];
 
 /**
@@ -113,6 +113,9 @@ const guessed: number[] = [];
  * offered `Shield`. Order alone cannot stand in for it — the vend sorts by dex and leaves each species' forms
  * alphabetical, which picked Mimikyu with its disguise already broken and the white Galarian Darmanitan for the plain
  * Unovan species.
+ *
+ * It does stand in where the declared form matches no name: Spinda's patterns are numbered, and Minior's Core Form is
+ * seven colours, the first of them blue.
  */
 function formOf(dex: number): GameData['forms'][number] | undefined {
   const plain = (forms.get(dex) ?? []).filter(({ costume, icon }) => !costume && icon !== null);
@@ -227,7 +230,8 @@ console.error(
 );
 
 // Named rather than counted, so a species whose declared form stops matching says which it is rather than joining a
-// tally nobody reads. Spinda is the standing one: its patterns are numbered where `pokedex.ts` names them.
+// tally nobody reads. Spinda and Minior are the standing ones: the game master numbers the patterns `pokedex.ts` names,
+// and has a form for each colour of the one Core Form there.
 if (guessed.length > 0) {
   console.error(`${POKEMON_ICONS}: no declared form matched for ${guessed.join(', ')}, so the first was taken`);
 }
