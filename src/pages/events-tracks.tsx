@@ -144,6 +144,27 @@ function placeOf(element: HTMLElement, room: number) {
 }
 
 /**
+ * Scrolls the timeline to its first bar, where none of them is in view with its name. By `scrollLeft`, as
+ * `scrollIntoView` could move the page too.
+ */
+function showFirst(timeline: HTMLElement) {
+  const from = timeline.scrollLeft;
+  const room = timeline.clientWidth - TRACK_LABEL_PX;
+  const inSight = (span: { from: number; to: number }) => Math.min(span.to, from + room) - Math.max(span.from, from);
+
+  const places = Array.from(timeline.querySelectorAll<HTMLElement>('.bar'), (bar) => placeOf(bar, room));
+  const first = places.sort((a, b) => a.bar.from - b.bar.from)[0];
+
+  // The space on one side of a name can be cut, and the name still be whole.
+  const isRead = ({ bar, name, takes }: (typeof places)[number]) =>
+    inSight(bar) > 0 && inSight(name) >= Math.min(takes, room) - TRACK_PAD_PX;
+
+  if (first && !places.some(isRead)) {
+    timeline.scrollLeft = first.stop;
+  }
+}
+
+/**
  * How far along the timeline is scrolled, while the Tracks view is `open` and drawn for the `generation` of events a
  * load brought, and how large its text comes out.
  */
@@ -176,8 +197,7 @@ export function useTimeline({
   /**
    * Scroll the timeline to the first bar a search finds, where none of them is in view with its name: a bar can be
    * months off, and the reader would be told of matches over an empty grid, or shown a bar that could be any event.
-   * Only as the search or what it is held against changes, so a reader who has since scrolled away is left there. By
-   * `scrollLeft`, as `scrollIntoView` could move the page too.
+   * Only as the search or what it is held against changes, so a reader who has since scrolled away is left there.
    *
    * Clearing the search puts the timeline back where it was, unless the reader has scrolled it since: Tracks has no
    * Today button to lead back with.
@@ -203,23 +223,22 @@ export function useTimeline({
       return;
     }
 
-    const from = timeline.scrollLeft;
-    const room = timeline.clientWidth - TRACK_LABEL_PX;
-    const inSight = (span: { from: number; to: number }) => Math.min(span.to, from + room) - Math.max(span.from, from);
-
-    const places = Array.from(timeline.querySelectorAll<HTMLElement>('.bar'), (bar) => placeOf(bar, room));
-    const first = places.sort((a, b) => a.bar.from - b.bar.from)[0];
-
-    // The space on one side of a name can be cut, and the name still be whole.
-    const isRead = ({ bar, name, takes }: (typeof places)[number]) =>
-      inSight(bar) > 0 && inSight(name) >= Math.min(takes, room) - TRACK_PAD_PX;
-
-    if (first && !places.some(isRead)) {
-      timeline.scrollLeft = first.stop;
-    }
-
+    showFirst(timeline);
     searched.current = { from: own, to: timeline.scrollLeft };
   }, [search, open, generation, unhidden]);
+
+  /**
+   * Larger text can move a name to the other side of its bar, and how large it is comes only after the tracks are first
+   * laid out. So a search scrolls again for it, unless the reader has scrolled since.
+   */
+  useLayoutEffect(() => {
+    const timeline = timelineRef.current;
+
+    if (timeline !== null && searched.current?.to === scrolled) {
+      showFirst(timeline);
+      searched.current.to = timeline.scrollLeft;
+    }
+  }, [textScale]);
 
   return {
     timelineRef,
