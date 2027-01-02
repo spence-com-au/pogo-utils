@@ -972,7 +972,6 @@ test("Search's card is printed in its own place rather than where it was stuck",
 });
 
 test('the foot of a printed page cuts no card on Events, nor a day of its calendar', () => {
-  // Printed on A4, a row of cards was cut in two by every page but the last (#3625).
   const style = declaredIn('events');
 
   for (const whole of ['.card', '.agenda-all', '.agenda-day']) {
