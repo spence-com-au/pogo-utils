@@ -394,12 +394,13 @@ const keyOf = ({ own, opponent }: Matchup) =>
 export const costOf = (data: GameData, move: string) => -(data.combat[move]?.energy ?? 0);
 
 /**
- * What the cheapest charged move `opponent` is allowed for costs: of any `seen`, and those `chargedOf` allows its forms
- * given them. Infinity where none is known to cost anything.
+ * What the cheapest charged move `opponent` is allowed for costs: of any `seen`, and those `chargedOf` allows, given
+ * them, the forms that can hold them. Infinity where none is known to cost anything.
  */
 function cheapestOf(data: GameData, opponent: Side, seen: ReadonlySet<string>, meta?: Meta | null): number {
   const moveset = opponent.species === null ? undefined : meta?.movesets.get(opponent.species);
-  const names = [...seen, ...formsOf(data, opponent).flatMap((form) => chargedOf(form, moveset, seen))];
+  const forms = formsWith(formsOf(data, opponent), seen);
+  const names = [...seen, ...forms.flatMap((form) => chargedOf(form, moveset, seen))];
 
   return Math.min(...names.map((name) => costOf(data, name)).filter((cost) => cost > 0));
 }
