@@ -16,8 +16,8 @@ The [Vend workflow](../../../.github/workflows/vend.yaml) already fetches nearly
 is left for a person is one of three things:
 
 - **A refusal:** a vend that stopped because what it downloaded looks wrong.
-- **A gap:** something upstream does not have. No vend mentions one, and the workflow's `Assets` job only a missing
-  picture of something that is out.
+- **A gap:** something upstream does not have. No vend mentions one. The workflow's `Assets` job reports a missing
+  picture, but a Pokémon's only once it is out.
 - **A fact kept by hand:** a name or a flag no upstream states.
 
 | To update                                         | Where it comes from                                                                                                                                                   | Run                                                | Where that is not enough                         |
@@ -32,9 +32,9 @@ is left for a person is one of three things:
 | Costume, background and form names                | Niantic's [news](https://pokemongo.com/en/news), Leek Duck or the picture itself                                                                                      | Nothing: they are kept by hand                     | [`hand-kept.md`](hand-kept.md)                   |
 | A `pokemon` or `@na-ji/pogo-protos` Dependabot PR | npm                                                                                                                                                                   | `pnpm vend:game-master` on its branch, if it fails | [`hand-kept.md`](hand-kept.md#the-two-packages)  |
 
-`pogo_assets` is a fork of PokeMiners' repository, [`JabLuszko/pogo_assets`](https://github.com/JabLuszko/pogo_assets)
-for now. `REPOSITORY` in [`src/pokemon/pogo-assets.ts`](../../../src/pokemon/pogo-assets.ts) says which, and the README
-[says why](../../../README.md#where-the-pictures-come-from).
+`pogo_assets` is the fork of PokeMiners' repository that `REPOSITORY` in
+[`src/pokemon/pogo-assets.ts`](../../../src/pokemon/pogo-assets.ts) names. The README says
+[whose it is, and why that one](../../../README.md#where-the-pictures-come-from).
 
 The header of each `scripts/vend-*.mts` says what it reads, writes and refuses, and why. Read it before changing one.
 
@@ -57,7 +57,8 @@ Where the last run passed, the site has what upstream has, and a thing still mis
 - **A refusal:** a sentence saying what is wrong with the data. It fails on every run until somebody acts, so look it up
   under [Refusals](#refusals).
 - **A missing picture:** `There is no picture of:` from the `Assets` job, which runs `pnpm check:assets` after the
-  vends. What it names is out and has no picture here, so look for each as in [step 3](#3-look-for-gaps).
+  vends. It names each Pokémon that is out and each background, out or not, with no picture here. Look for each as in
+  [step 3](#3-look-for-gaps).
 
 Done when every failed job has its kind, and a race or an outage has a later run where that job passed.
 
