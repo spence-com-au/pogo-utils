@@ -196,6 +196,7 @@ test('a costume picked has a plain and a shiny tile in place of its form’s, un
       icons: {},
       types: [],
       data: DATA,
+      unloaded: null,
       rows: [
         { ...pikachu, costume: ['Fall 2018'], caught: 1 },
         { ...pikachu, costume: ['Doctor'], caught: 2 },
@@ -324,6 +325,7 @@ test('the costumes are moved by the arrow keys while editing, into an order that
         icons: {},
         types: [],
         data: DATA,
+        unloaded: null,
         rows: costumes.map((costume, caught) => ({ ...pikachu, costume: [costume], costumeEvolves: true, caught })),
         madeUp: false,
         marks: marksOf(),
@@ -881,6 +883,7 @@ test('an entry opened from the Mega tab is on its first Mega', () => {
       icons: {},
       types: [],
       data: DATA,
+      unloaded: null,
       rows: null,
       madeUp: false,
       marks: marksOf(),
