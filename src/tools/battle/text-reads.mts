@@ -212,10 +212,11 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
   }
 
   if (battle.seen.opponent !== null && battle.seen.opponent !== before) {
-    // Types kept from while another species was named are that one's, which a switch the bar did not catch leaves
-    // standing. Those read alongside the new name are its.
+    // Types and HP kept from while another species was named are that one's, which a switch the bar did not catch
+    // leaves standing. The types read alongside the new name are its, and its HP is unread until its own bar is drawn.
     if (prior !== null) {
       battle.seen = { ...battle.seen, opponentTypes: read.opponentTypes };
+      battle.steady.forget('opponent');
     }
 
     if (before !== null) {
