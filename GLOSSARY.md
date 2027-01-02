@@ -182,8 +182,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
   `safari_city_2026_munich_title`, from the export's `originEvents`. Its **event title** is how Search offers it, such
   as `Safari City 2026 Munich`, made from the key's own letters so `event(…)` still finds it.
 - **Form title:** The name Search shows for a form, such as `Hero of Many Battles` on Zacian, in place of the game
-  master's own, `Hero`. It is the Pokédex page's name for the form, less a `Form`, `Forme` or `Style` at the end.
-  `form(…)` finds a form by either, and by its whole name on that page, such as `Plant Cloak` for Burmy's `Plant`.
+  master's own, `Hero`. It is the Pokédex page's name for the form, less a `Form`, `Forme` or `Style` at the end, and a
+  regional form's starts with the adjective, as `Alolan` does. `form(…)` finds a form by either, and by its whole name
+  on that page, such as `Plant Cloak` for Burmy's `Plant`.
 - **Held shell:** One `adb shell` kept open for many commands.
 - **Kept folder:** On Android, the folder the reader picked that PGSharp writes the export to, kept as a folder handle.
   The export in it is found by name and read again whenever it changes, since PGSharp writes each one as a new file.

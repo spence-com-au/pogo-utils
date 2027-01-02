@@ -123,13 +123,15 @@ test('a form is worked into the name beside the species, and is a word of its ow
   expect(named(['species', 'form'], { species: 'Marowak', form: 'Alola' })).toBe('Alolan Marowak');
   expect(named(['species', 'form'], { species: 'Unown', form: 'R' })).toBe('Unown (R)');
   expect(named(['species'], { species: 'Marowak', form: 'Alola' })).toBe('Marowak');
+  expect(named(['form'], { species: 'Tauros', form: 'Paldea Aqua' })).toBe('Paldean Aqua');
+  expect(named(['form', 'region'], { species: 'Marowak', form: 'Alola' })).toBe('Alolan · Alola');
 
   expect(cards(['form'])).toEqual([
     'Antique ×1',
     'Normal form ×6',
     'Blue ×1',
     'Attack ×1',
-    'Alola ×1',
+    'Alolan ×1',
     'R ×1',
     'Unknown form ×1',
   ]);
