@@ -107,11 +107,15 @@ test('a name that larger text makes longer than its bar goes beside it', async (
 const opened = { open: true, generation: 1, unhidden: new Set<string>() };
 
 test('an event goes in the row of its type, and one of a type with no row is counted as in Cards', async () => {
+  // Twitch Drops is among the types hidden until the reader says otherwise.
+  localStorage.setItem(KEYS.hiddenTypes, '[]');
+
   const store = await storeOf(
     eventOf('Kanto'),
     eventOf('Mewtwo', { eventType: 'raid-day' }),
     eventOf('Johto'),
     eventOf('Hoenn', { eventType: 'meetup' }),
+    eventOf('Drops', { eventType: 'twitch-drops' }),
   );
 
   const view = drawn(
@@ -127,12 +131,14 @@ test('an event goes in the row of its type, and one of a type with no row is cou
     /^track-(label|lane)$/.test(one.getAttribute('class') ?? ''),
   );
 
-  expect(view.getElementsByTagName('p')[0]?.textContent).toBe('3 events · 1 more in Cards');
+  expect(view.getElementsByTagName('p')[0]?.textContent).toBe('4 events · 1 more in Cards');
   expect(rows.map((row) => [...row.childNodes].map(({ textContent }) => textContent))).toEqual([
     ['Events'],
     ['Kanto', 'Johto'],
     ['Raid Day'],
     ['Mewtwo'],
+    ['Twitch Drops'],
+    ['Drops'],
   ]);
 });
 
