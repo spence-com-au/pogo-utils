@@ -351,6 +351,7 @@ function ForgetDialog({
 
   // An export still being read back goes too, though there may be nothing of it on show yet.
   const anyPokemon = hasPokemon(inventory) || restoring;
+
   const marksAlone = !anyPokemon && folder === null && marked !== null;
 
   const one = owned?.length === 1;
