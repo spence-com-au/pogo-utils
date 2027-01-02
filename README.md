@@ -805,6 +805,11 @@ looks like exactly that. A species' class is in [`src/pokemon/classes.json`](src
 or a Baby, which do not spawn in the wild, and which single forms are not in the game, or have no shiny, where the rest
 of their species do.
 
+The game master lists a Pokémon long before it comes out, so one with no picture there is often right. What is out and
+has none is what `pnpm check:assets` ([`scripts/check-assets.mts`](scripts/check-assets.mts)) names: a shiny on Leek
+Duck's checklist, a form the Pokédex has in the game or a background. The Vend workflow runs it after it has pushed, so
+a missing picture fails that run and holds nothing back.
+
 [`data/game-master-version.json`](data/game-master-version.json) says which game master is vended. It holds the same two
 fields as the [`timestamp.json`](https://github.com/alexelgt/game_masters/blob/master/timestamp.json) beside the dump it
 is made from, so the vended one is behind whenever the two differ.

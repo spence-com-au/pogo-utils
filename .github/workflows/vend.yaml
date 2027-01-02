@@ -163,3 +163,8 @@ jobs:
       - name: 'Check the game master is not stale'
         if: "matrix.vend == 'game-master'"
         run: 'pnpm check:game-master'
+
+      # After the commit for the same reason, and on this leg because it reads what the game master's wrote as well.
+      - name: 'Check that everything in the game has a picture'
+        if: "matrix.vend == 'availability'"
+        run: 'pnpm check:assets'
