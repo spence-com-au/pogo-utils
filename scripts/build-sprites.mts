@@ -1,7 +1,7 @@
 /**
  * Writes the table the Pokédex page reads a species' picture out of: the icon to ask `pogo_assets` for, where the dex
  * number alone does not derive it. The Search page reads it too, for a group's card drawn as its species. And beside it
- * the types each species' entry is coloured by, read off the same form.
+ * the types of each form in a species' entry, the one in the picture first.
  *
  * Read from the committed game master rather than from PokeMiners' directory listing, so the build stays off the
  * network and the names cannot disagree with the ones the battle tool matches a screenshot against. That file already
@@ -16,8 +16,10 @@ import type { GameData } from '../src/core/game-master.mts';
 import { fold } from '../src/pokemon/names.ts';
 import { ordinaryIcon } from '../src/pokemon/pogo-assets.ts';
 import POKEMON, { speciesNamed } from '../src/pokemon/pokedex.ts';
+import { SPECIES } from '../src/pokemon/species.ts';
+import { placeOf, variantsOf } from '../src/pokemon/variants.ts';
 import type { Types } from '../src/pokedex/types.js';
-import { GAME_MASTER, POKEMON_ICONS, POKEMON_TYPES } from '../src/generated.ts';
+import { GAME_MASTER, POKEMON_ICONS, FORM_TYPES } from '../src/generated.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const DECLARED = 'src/pokemon/pokedex.ts';
@@ -131,15 +133,42 @@ function formOf(dex: number): GameData['forms'][number] | undefined {
   return named ?? plain[0];
 }
 
+/**
+ * The types of a species' other forms, each pair once: those in the row of forms its entry has, which are the ones in
+ * the game. One it takes only in battle is on a row of its own there, and a costume has its form's types.
+ */
+function otherTypes(dex: number, own: readonly string[]): (readonly string[])[] {
+  const { constant = '', name = '' } = SPECIES.find((one) => one.dex === dex) ?? {};
+  const species = POKEMON[constant];
+
+  if (species === undefined) {
+    return [];
+  }
+
+  const variants = variantsOf(species, name, String(dex));
+  const inGame = new Set(variants.filter(({ pokemon }) => pokemon.released).map(({ key }) => key));
+  const others = new Map<string, readonly string[]>();
+
+  for (const { form, costume, battleOnly, types: one } of forms.get(dex) ?? []) {
+    if (!costume && !battleOnly && inGame.has(placeOf({ dex, name, species, variants }, form) ?? '')) {
+      others.set(String(one), one);
+    }
+  }
+
+  others.delete(String(own));
+
+  return [...others.values()];
+}
+
 const icons: Record<string, string | null> = {};
 
 /**
- * The types the Pokédex entry is coloured by, off the same form as its picture so the two cannot disagree — Galarian
- * Darmanitan's ice would otherwise tint the plain fire species. A species with no artwork still has its types, from its
- * ordinary form, or from the first the game master lists that is not a costume where it has no ordinary one.
- * Basculegion, with no form there at all, has no row.
+ * The first types of each species are what its Pokédex entry is coloured by, off the same form as its picture so the
+ * two cannot disagree — Galarian Darmanitan's ice would otherwise tint the plain fire species. A species with no
+ * artwork still has its types, from its ordinary form, or from the first the game master lists that is not a costume
+ * where it has no ordinary one. Basculegion, with no form there at all, has no row.
  */
-const types: Record<string, readonly string[]> = {};
+const types: Record<string, readonly (readonly string[])[]> = {};
 
 let rendered = 0;
 
@@ -167,7 +196,7 @@ for (let dex = 1; dex <= last; dex++) {
   const typed = form ?? plain.find((one) => one.form === null) ?? plain[0];
 
   if (typed !== undefined) {
-    types[dex] = typed.types;
+    types[dex] = [typed.types, ...otherTypes(dex, typed.types)];
   }
 
   if (icon !== null) {
@@ -190,7 +219,7 @@ if (rendered < last / 2) {
 }
 
 writeFileSync(POKEMON_ICONS, JSON.stringify(icons satisfies Icons));
-writeFileSync(POKEMON_TYPES, JSON.stringify(types satisfies Types));
+writeFileSync(FORM_TYPES, JSON.stringify(types satisfies Types));
 
 console.error(
   `${POKEMON_ICONS}: ${rendered} of ${last} species draw the game's own render, and ` +

@@ -200,9 +200,9 @@ export function toFragment(state: State) {
  * `flabebe` still finds Flabébé and `alolan vulpix` finds Vulpix. The names are compared one at a time, so nothing
  * matches across the end of one and the start of the next.
  *
- * A type's name finds the species whose entry shows that type, as well as the names with it in them: `dragon` finds
- * both Dratini and Dragonair. Only the whole of it does, so that part of a name never brings up every species of a
- * type.
+ * A type's name finds the species whose entry shows that type for any of its forms, as `ice` finds Vulpix, as well as
+ * the names with it in them: `dragon` finds both Dratini and Dragonair. Only the whole of it does, so that part of a
+ * name never brings up every species of a type.
  *
  * The digits are bounded because `0*` and an unbounded `\d+` overlap, and a run of zeros that ends in anything but a
  * digit then backtracks quadratically — over a query read out of a shared link, for every entry in the grid. Seven is
@@ -214,7 +214,7 @@ export function matchesQuery(entry: Entry, query: string, types: Types) {
   return number
     ? entry.dex === Number(number[1])
     : [entry, ...entry.variants].some(({ name }) => contains(name, query)) ||
-        types[entry.dex]?.some((type) => fold(type) === fold(query)) === true;
+        types[entry.dex]?.flat().some((type) => fold(type) === fold(query)) === true;
 }
 
 /**

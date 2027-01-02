@@ -49,7 +49,7 @@ const FILES: Readonly<Record<string, string>> = {
   'India.gpx': gpx(both('Fort', 'India')),
   'events-feed.json': '[]',
   'events.json': '[]',
-  'pokemon-types.json': '{}',
+  'form-types.json': '{}',
 };
 
 /** Has the server hand over `files`, and refuse any other. */
@@ -121,7 +121,7 @@ test.each([
   ['data/gpx-paths.json: 503', { 'gpx-paths.json': undefined }],
   ['data/India.gpx: 503', { 'India.gpx': undefined }],
   ['data/India.gpx: <wpt> has no <name>', { 'India.gpx': gpx('<wpt lat="1" lon="1"/>') }],
-  ['data/pokemon-types.json: 503', { 'pokemon-types.json': undefined }],
+  ['data/form-types.json: 503', { 'form-types.json': undefined }],
 ])('a PGSharp backup stopped by “%s” logs that, downloads nothing and can be tried again', async (reason, files) => {
   const logged = vi.spyOn(console, 'error').mockReturnValue();
 

@@ -52,7 +52,7 @@ import { useTable } from '../pokedex/tables.js';
 import { useRoomForTags } from '../pokedex/tags.js';
 import { isComposingKey, isModified, showIn, stepByArrow } from '../dom.js';
 import { pressOnce, showTabbedTo, usePinned } from '../focus.js';
-import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
+import { POKEMON_ICONS, FORM_TYPES } from '../generated.js';
 import { GENERATIONS, regionsOf } from '../pokemon/generations.js';
 import { toHash, writeQuery, writeTitle } from '../router.js';
 import { useInventory } from '../inventory-store.js';
@@ -84,7 +84,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   const icons: Icons = useTable<Icons>(POKEMON_ICONS, 'some species will show no picture');
   const types: Types = useTable<Types>(
-    POKEMON_TYPES,
+    FORM_TYPES,
     'entries will show no types, and a search for one will not find them',
   );
 
@@ -860,7 +860,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 entry={open}
                 mode={state.mode}
                 icons={icons}
-                types={types[open.dex] ?? []}
+                types={types[open.dex]?.[0] ?? []}
                 data={data}
                 rows={rows}
                 madeUp={madeUp}

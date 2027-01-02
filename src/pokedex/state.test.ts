@@ -204,11 +204,21 @@ test('the name of a form or a regional variant finds its species', () => {
 
 /** Beside the names it is in, as Dragonair's is not all a reader typing `dragon` means. */
 test('the whole name of a type finds the species of that type', () => {
-  const types = { 6: ['Fire', 'Flying'], 147: ['Dragon'], 148: ['Dragon'], 149: ['Dragon', 'Flying'] };
+  const types = {
+    6: [['Fire', 'Flying']],
+    37: [['Fire'], ['Ice']],
+    147: [['Dragon']],
+    148: [['Dragon']],
+    149: [['Dragon', 'Flying']],
+  };
+
   const found = (q: string) => admitted({ q, generation: 1 }, marksOf(), types).map((entry) => entry.name);
 
   expect(found('dragon')).toEqual(['Dratini', 'Dragonair', 'Dragonite']);
   expect(found(' FLYING ')).toEqual(['Charizard', 'Dragonite']);
+
+  // Ice is Vulpix's for its Alolan form, which its entry shows as well.
+  expect([found('fire'), found('ice')]).toEqual([['Charizard', 'Vulpix'], ['Vulpix']]);
 
   // Part of a type's name is part of a name still.
   expect(found('drago')).toEqual(['Dragonair', 'Dragonite']);

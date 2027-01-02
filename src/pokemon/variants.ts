@@ -3,12 +3,12 @@
  * two spell a form apart, `Blue` in the game master being `BLUE_FLOWER` in `pokedex.ts`.
  */
 
-import { formConstant } from './forms.js';
-import { fold, formNameOf } from './names.js';
-import POKEMON from './pokedex.js';
+import { formConstant } from './forms.ts';
+import { fold, formNameOf } from './names.ts';
+import POKEMON from './pokedex.ts';
 import type Pokemon from './pokemon.js';
-import { PALDEA } from './regions.js';
-import { SPECIES } from './species.js';
+import { PALDEA } from './regions.ts';
+import { SPECIES } from './species.ts';
 
 /**
  * One form or regional variant under a species, as the Pokédex's forms table reads it. `region` is the adjective a

@@ -30,7 +30,7 @@ const MARKS = marksOf({ xxl: ['25'] });
 const CHOICES: Choices = { off: new Set(['perfect']), own: [{ name: 'XXL · fire', search: 'm=xxl&q=fire' }] };
 
 /** What that filter searches for, so a build that ignored the types would leave it out. */
-const TYPES: Types = { 4: ['Fire'], 7: ['Water'] };
+const TYPES: Types = { 4: [['Fire']], 7: [['Water']] };
 
 /** The feed filters a build with those marks, choices and types carries. */
 const FILTERS = feedItems(feedFilters(MARKS, CHOICES, TYPES));
