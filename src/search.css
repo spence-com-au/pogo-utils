@@ -978,7 +978,6 @@ body[data-page='search'] {
     width: 18px;
     height: 18px;
     margin: 0;
-    accent-color: var(--accent);
   }
 
   /* *Compact* here, and the toggle under the Filters that shows the hidden ones. */
@@ -992,7 +991,6 @@ body[data-page='search'] {
 
   .toggle input {
     margin: 0;
-    accent-color: var(--accent);
     cursor: pointer;
   }
 
@@ -1640,7 +1638,6 @@ body[data-page='search'] {
 
   .sending .pick input {
     margin: 0;
-    accent-color: var(--accent);
     cursor: inherit;
   }
 

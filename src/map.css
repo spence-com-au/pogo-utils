@@ -109,7 +109,6 @@ body[data-page='map'] {
   .toggle input {
     flex: none;
     margin: 0;
-    accent-color: var(--accent);
     cursor: pointer;
   }
 

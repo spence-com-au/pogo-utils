@@ -1877,6 +1877,19 @@ test("nothing in Leaflet's own stylesheet moves or fades for a reader who asked 
   expect(still.has('.leaflet-tile opacity')).toBe(true);
 });
 
+test('a ticked box is one colour on every page but the Pokédex, which has a palette of its own', () => {
+  const set: string[] = [];
+
+  for (const sheet of sources('.css')) {
+    postcss.parse(readFileSync(sheet, 'utf8')).walkDecls('accent-color', ({ parent, value }) => {
+      set.push(`${sheet.slice(STYLES.length + 1)} ${(parent as Rule).selector}: ${value}`);
+    });
+  }
+
+  // An event type's chip is ticked in the colour of its type.
+  expect(set.filter((one) => !/^(pokedex|events)\.css /.test(one))).toEqual(['theme.css :root,\n#map: var(--track)']);
+});
+
 test('every copy of a theme colour outside the stylesheets matches the token it copies', () => {
   /*
    * The browser chrome, the installed app and the tab icon are painted from files that cannot read a custom property —
