@@ -88,7 +88,7 @@ test('a shiny that is out has a picture, whichever table holds it, and one still
 
   expect(await check(data, [...drawn, toCome])).toEqual({
     code: 0,
-    stdout: 'The 5 shinies out and all else in the game have a picture, but for the background lc_wcs2024\n',
+    stdout: 'The 5 shinies out and all else in the game have a picture\n',
     missing: [],
     stderr: '',
   });
@@ -134,6 +134,8 @@ test('a background has a picture of its own or a still, but for the ones drawn a
     ['lc_lost'],
     ['sb_still', 'bgfx_Mega'],
     ['sb_black'],
+
+    // The game's own name for a picture that `RENAMED_PICTURES` finds, vended once `pogo_assets` no longer has it.
     ['lc_wcs2024'],
   ];
 
@@ -149,5 +151,8 @@ test('a background has a picture of its own or a still, but for the ones drawn a
     [backgroundArt('lc_kept', null), backgroundArt('sb_still', 'bgfx_Mega')],
   );
 
-  expect(missing).toEqual([`${PICTURES}lc_lost.png, the background Card lc_lost`]);
+  expect(missing).toEqual([
+    `${PICTURES}lc_lost.png, the background Card lc_lost`,
+    `${PICTURES}lc_wcs2024.png, the background Card lc_wcs2024`,
+  ]);
 });
