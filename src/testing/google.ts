@@ -18,8 +18,10 @@ export class FakeGoogle {
   scripts = 0;
   signIns = 0;
 
-  /** Whether the script loads, and what goes wrong with a sign-in: an error Google answers, or a window's. */
-  loads = true;
+  /** Whether the script loads, or does as an empty file, which is how a content blocker can answer for it. */
+  loads: boolean | 'empty' = true;
+
+  /** What goes wrong with a sign-in: an error Google answers, or a window's. */
   refuses: { answer: string } | { window: 'popup_closed' | 'popup_failed_to_open' } | null = null;
 
   /** How many seconds each sign-in gives. */
@@ -49,9 +51,16 @@ export class FakeGoogle {
   load(script: { src: string; onload(): void; onerror(): void }) {
     this.scripts++;
 
-    queueMicrotask(() =>
-      this.loads && script.src.startsWith('https://accounts.google.com/') ? script.onload() : script.onerror(),
-    );
+    queueMicrotask(() => {
+      if (!this.loads || !script.src.startsWith('https://accounts.google.com/')) {
+        script.onerror();
+
+        return;
+      }
+
+      vi.stubGlobal('google', this.loads === 'empty' ? undefined : this);
+      script.onload();
+    });
   }
 
   readonly accounts = {
