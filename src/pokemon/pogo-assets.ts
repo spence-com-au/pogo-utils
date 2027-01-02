@@ -3,7 +3,11 @@
  * the tools and the scripts all take an address from here, so none of them can disagree about where a file is.
  */
 
-const REPOSITORY = 'PokeMiners/pogo_assets';
+/**
+ * The fork that PokeMiners' own copy is updated from, which that copy can trail by weeks: on 2 January 2027 it still
+ * lacked Mega Clefable's picture, added here on 10 November 2026.
+ */
+const REPOSITORY = 'JabLuszko/pogo_assets';
 
 /** What a file's path in `pogo_assets` follows, to fetch it. */
 export const POGO_ASSETS = `https://raw.githubusercontent.com/${REPOSITORY}/master/`;

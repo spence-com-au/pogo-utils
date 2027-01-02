@@ -809,16 +809,16 @@ of their species do.
 fields as the [`timestamp.json`](https://github.com/alexelgt/game_masters/blob/master/timestamp.json) beside the dump it
 is made from, so the vended one is behind whenever the two differ.
 
-The pictures are the game's own, hotlinked from [PokeMiners' `pogo_assets`](https://github.com/PokeMiners/pogo_assets) —
-the same 256×256 renders [`src/core/game-master.mts`](src/core/game-master.mts) matches a screenshot against, so the two
-cannot disagree about what a species looks like. Most of the dex is `pm{dex}.icon.png`, which the number alone derives;
-`build:sprites` ([`scripts/build-sprites.mts`](scripts/build-sprites.mts)) writes the ones it does not — and beside
-them, in `data/form-types.json`, each species' types off the same form and then its other forms', which its entry shows
-and which a search for a type goes by — read out of the committed game master so the build reaches no network, and
-prints how many species that leaves drawing a render. Scatterbug and Spewpa draw the species' render though none of
-their patterns has one. The rest have no artwork in the game at all, being species it has not released, and fall back to
-[PokeAPI](https://github.com/PokeAPI/sprites), which covers the dex by number. A species whose picture does not load
-keeps its number, and the picture is asked for again once the browser is back online.
+The pictures are the game's own, hotlinked from [the fork](https://github.com/JabLuszko/pogo_assets) that PokeMiners'
+`pogo_assets` is updated from — the same 256×256 renders [`src/core/game-master.mts`](src/core/game-master.mts) matches
+a screenshot against, so the two cannot disagree about what a species looks like. Most of the dex is `pm{dex}.icon.png`,
+which the number alone derives; `build:sprites` ([`scripts/build-sprites.mts`](scripts/build-sprites.mts)) writes the
+ones it does not — and beside them, in `data/form-types.json`, each species' types off the same form and then its other
+forms', which its entry shows and which a search for a type goes by — read out of the committed game master so the build
+reaches no network, and prints how many species that leaves drawing a render. Scatterbug and Spewpa draw the species'
+render though none of their patterns has one. The rest have no artwork in the game at all, being species it has not
+released, and fall back to [PokeAPI](https://github.com/PokeAPI/sprites), which covers the dex by number. A species
+whose picture does not load keeps its number, and the picture is asked for again once the browser is back online.
 
 A species the game draws only as a form — Unown, Burmy, Mimikyu — has no picture of its own, so the table names one of
 its forms. Which one comes from [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts): `addForms` lists a species' forms in

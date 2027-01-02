@@ -11,7 +11,7 @@ import { DATA, siteGameMaster } from '../testing/game-master.mts';
 import { marksOf } from '../testing/marks.js';
 import type { Row } from '../inventory/snapshot.mts';
 import { ENTRIES, ENTRY_BY_DEX, HUNTS, type Entry } from './entries.js';
-import { costumesOf, formsOf, otherTiles, tilesOf, type EntryForm } from './entry-tiles.js';
+import { costumesOf, formsOf, tilesOf, type EntryForm } from './entry-tiles.js';
 import type { Marks } from './marks.js';
 import { sprites } from './pictures.js';
 
@@ -150,20 +150,16 @@ test('the main form has every tile, in the game’s order, and another its plain
   expect(tiles(1017)).toEqual([]);
 });
 
-test('a Mega in the game with no picture of its own has a tile drawn as the species, and one yet to come has none', () => {
-  const clefables = DATA.megas.filter(({ dex }) => dex === 36);
-  const megas = (dex: number, data: GameData) =>
-    tilesOf({ entry: entry(dex), form: formOf(dex), gender: null, data, marks: marksOf() }).filter(
-      ({ icon }) => icon === 'mega',
-    );
+test('the newest Megas have a tile with their own picture', () => {
+  const data = siteGameMaster();
+  const megas = (dex: number) =>
+    tilesOf({ entry: entry(dex), form: formOf(dex), gender: null, data, marks: marksOf() })
+      .filter(({ icon }) => icon === 'mega')
+      .map(({ picture }) => picture);
 
-  expect(clefables.map(({ icon }) => icon)).toEqual([null]);
-  expect(megas(36, DATA)).toMatchObject([{ label: 'Mega', picture: formOf(36).picture(false, null) }]);
-  expect(megas(36, DATA)[0]?.picture).toMatch(/pm36\.icon\.png$/);
-  expect(otherTiles(DATA, {}).get(36)).toContainEqual(expect.objectContaining({ icon: 'mega', picture: null }));
-
-  // As the game master has one that is not out.
-  expect(megas(1, { ...DATA, megas: clefables.map((mega) => ({ ...mega, dex: 1 })) })).toEqual([]);
+  // Clefable and Froslass, which PokeMiners' own copy of the pictures had no Mega of weeks after they were drawn.
+  expect(megas(36)).toEqual([`${ICON_BASE}pm36.fMEGA.icon.png`]);
+  expect(megas(478)).toEqual([`${ICON_BASE}pm478.fMEGA.icon.png`]);
 });
 
 /** The tiles of a species' main form that are there without editing, each as `tiles` has it. */
