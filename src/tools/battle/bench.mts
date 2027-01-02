@@ -372,23 +372,39 @@ export class Bench {
   }
 
   /**
-   * Ours fainted, overtaking the switch under way, whatever the HUD shows next being the card sent in. Which of the two
-   * fainted cannot be told, the CP that would say whether the switch took being cleared with the HUD, so neither is
-   * trusted to have banked: the one switched from loses what the switch banked, which would have it sent back in to
-   * finish if it was the one that fainted, and the one switched to gets back what it had. The switch timer is taken to
-   * run from it, as it does if it took.
+   * Ours fainted at `now`, overtaking the switch under way, whatever the HUD shows next being the card sent in. Answers
+   * the slot tapped away from where it is the one that fainted: within `SWITCHED_MS` of the tap, no read having named
+   * the newcomer, which has no time to faint by then. Of 90 recorded switches that took, none had the newcomer's HP bar
+   * drawn within 1.4s of the tap, and of 113 faints of ours recorded after one was sent in, none came within 11s of it.
+   * The switch never took, so our switch timer is not run from it: live, the bench's cards showed none running after a
+   * faint 0.4s after the tap.
+   *
+   * Later, which of the two fainted cannot be told, the CP that would say whether the switch took being cleared with
+   * the HUD, and the timer is taken to run from the tap, as it does if it took. Either way neither is trusted to have
+   * banked: the one switched from loses what the switch banked, which would have it sent back in to finish if it was
+   * the one that fainted, and the one switched to gets back what it had.
    */
-  fainted(): void {
-    if (this.#switching) {
-      this.#swappedAt = this.#switching.at;
-      this.#banked.delete(this.#switching.from);
+  fainted(now: number): number | undefined {
+    const switching = this.#switching;
 
-      if (this.#switching.bank) {
-        this.#banked.set(this.#switching.slot, this.#switching.bank);
-      }
+    if (!switching) {
+      return undefined;
     }
 
     this.#switching = undefined;
+    this.#banked.delete(switching.from);
+
+    if (switching.bank) {
+      this.#banked.set(switching.slot, switching.bank);
+    }
+
+    if (now - switching.at < SWITCHED_MS) {
+      this.#calmAt = switching.calm;
+      return switching.from;
+    }
+
+    this.#swappedAt = switching.at;
+    return undefined;
   }
 
   /**

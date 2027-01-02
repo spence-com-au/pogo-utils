@@ -217,6 +217,9 @@ export function countFaints(
     return;
   }
 
+  // A switch tapped just before the faint never took, and the one it was tapped away from is the one that fainted.
+  battle.sent = battle.bench.fainted(clock.now()) ?? battle.sent;
+
   // A move read that none of ours still standing can hold is a misread, which says nothing of who is out, and leaves it
   // to the one last sent in: with our name unread a label is matched among every move, and live `TIVE`, the end of
   // SUPER EFFECTIVE beneath Xerneas's Moonblast, read as Dive.

@@ -797,6 +797,12 @@ whose label is unread is thrown. So after three reads that tell nothing, as for 
 the same CP and typing with no label read, the switch is taken to have gone through, as the tap took it, logged as
 `Latias taken as sent in: none of 3 reads told whether it was`.
 
+Ours can faint just after the tap, before the switch takes. Where one of our Poké Balls goes grey, or the switch prompt
+shows, within 2s of the tap (`SWITCHED_MS`) and no read has named the Pokémon tapped, the one that fainted is the one
+tapped away from, and our switch timer isn't taken to run. In the recorded runs a newcomer's HP bar was never drawn
+within 1.4s of the tap, so it has no time to faint by then. Any later, which of the two fainted can't be told, and it is
+taken to be the one tapped.
+
 ### Banking energy
 
 A Pokémon keeps its energy on the bench, so a charged move lit as it switches out is still lit when it comes back in.

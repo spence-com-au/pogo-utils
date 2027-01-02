@@ -642,7 +642,7 @@ export async function run(
         battle.forgetOwn();
         battle.faintAt = clock.now();
         battle.switchAt = battle.faintAt;
-        battle.bench.fainted();
+        battle.sent = battle.bench.fainted(clock.now()) ?? battle.sent;
       }
 
       const bars = readBars(battle, frame, frameKind, reads);
