@@ -972,6 +972,33 @@ test("a short window lets go of the Pokédex's bar, and keeps what a press on a 
   expect(style.get('.marking position')).toBe('fixed');
 });
 
+test('the Pokédex is printed without its bar, and an open entry once, by itself', () => {
+  // Each was fixed to the window, so it was on every one of 42 pages, over the species (#3626).
+  const printed = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkAtRules('media', (media) => {
+    if (media.params === 'print') {
+      media.walkDecls(({ parent, prop, value }) =>
+        (parent as Rule).selectors.forEach((selector) => printed.set(`${selector} ${prop}`, value)),
+      );
+    }
+  });
+
+  const fixed = [...declaredIn('pokedex')].flatMap(([name, value]) => (value === 'fixed' ? [name.split(' ')[0]] : []));
+
+  // The bar is the one thing the sheet fixes, and a browser fixes an open dialog itself.
+  expect(fixed.filter((selector) => selector?.startsWith('.'))).toEqual(['.dexbar']);
+
+  for (const left of ['.dexbar', '.sheet', '.detail .foot', '.detail::backdrop']) {
+    expect(printed.get(`${left} display`), left).toBe('none');
+  }
+
+  expect(printed.get('&:has(.detail[open]) #root :not(:has(.detail), .detail, .detail *) display')).toBe('none');
+  expect(printed.get('.detail position')).toBe('absolute');
+  expect(printed.get('.detail max-height')).toBe('none');
+  expect(printed.get('.detail overflow')).toBe('visible');
+});
+
 test('a panel under the top bar takes the height the window has left, and shades its foot while there is more', () => {
   // One that ends just above its last buttons with room left under it, or between two rows of the bell's list, looks
   // complete (#2723).
