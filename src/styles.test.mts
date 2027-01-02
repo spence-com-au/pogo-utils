@@ -1661,6 +1661,19 @@ test('whether the switch of a Pokédex entry is on is drawn by more than its col
   expect(on - off).toBeGreaterThanOrEqual(20);
 });
 
+test('the number on the bell starts at the middle of it at every width, so the bell stays in sight', () => {
+  const placed: string[] = [];
+
+  postcss.parse(readFileSync(join(STYLES, 'nav.css'), 'utf8')).walkDecls(/^(left|right|inset.*)$/, (declaration) => {
+    if ((declaration.parent as Rule).selector === '.notices-count') {
+      placed.push(`${declaration.prop}: ${declaration.value}`);
+    }
+  });
+
+  // From the button's own edge it would move over the bell where a narrow window has less space beside it.
+  expect(placed).toEqual(['left: 50%']);
+});
+
 test('the dot on the phone button says that a phone is connected by more than its colour', () => {
   const declared = declaredIn('nav');
 
