@@ -1785,6 +1785,18 @@ test.each(DEXES)('the small words on the sky and on a tile read at 4.5:1 on the 
   }
 });
 
+test.each(DEXES)("a region's bar stands out from its card at 3:1 along its empty part, in $dex and $theme", (shown) => {
+  const palette = dexPalette(shown);
+  const declared = declaredIn('pokedex');
+  const card = colourOf(declared.get('.regioncard background') ?? 'missing', palette);
+
+  // By its fill in the dark theme, and by its edge in the light one, where the card is nearly as white.
+  const [, edge] = /^0 0 0 1px (.+)$/.exec(declared.get('.regioncard .bar box-shadow') ?? '') ?? [];
+  const drawn = shown.theme === 'dark' ? declared.get('.regioncard .bar background') : edge;
+
+  expect(contrast(colourOf(drawn ?? 'missing', palette, card), card)).toBeGreaterThanOrEqual(3);
+});
+
 test('everything the Pokédex draws has a focus ring, and every one is as wide', () => {
   const rings = [...declaredIn('pokedex')].filter(([declaration]) => declaration.endsWith(':focus-visible outline'));
 

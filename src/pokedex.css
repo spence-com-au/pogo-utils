@@ -1117,6 +1117,13 @@ body[data-page='pokedex'] {
     overflow: hidden;
     border-radius: 999px;
     background: rgb(255 255 255 / 80%);
+
+    /* The light theme's card is nearly as white as the empty part, so an edge shows how long the bar is. */
+    box-shadow: 0 0 0 1px var(--go-deep);
+
+    @media (prefers-color-scheme: dark) {
+      box-shadow: none;
+    }
   }
 
   .regioncard .bar span {
