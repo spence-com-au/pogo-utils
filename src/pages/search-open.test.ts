@@ -197,6 +197,40 @@ describe('a filter of one pill opened up', () => {
     expect(page.collapses()).toEqual([]);
   });
 
+  test('is forgotten once its pill is typed away, though another filter opened up still has its own', () => {
+    const lucky = ['Collapse filter(Lucky hundos)'];
+
+    storeOwnFilters([
+      { label: 'My shinies', fragment: SHINY },
+      { label: 'Lucky hundos', fragment: linkTo('lucky & 4*') },
+    ]);
+
+    const page = box(linkTo('filter(My shinies) & filter(Lucky hundos)'));
+
+    page.press('open');
+    page.press('open');
+    expect(page.collapses()).toEqual([...tinted, ...lucky]);
+    page.type('lucky & 4*');
+    page.type('lucky & 4* & shiny');
+    expect(page.collapses()).toEqual(lucky);
+  });
+
+  test('is still opened up while its pill is drawn as part of a longer filter, for once it stands alone again', () => {
+    storeOwnFilters([
+      { label: 'My shinies', fragment: SHINY },
+      { label: 'Shiny luckies', fragment: linkTo('shiny & lucky') },
+    ]);
+
+    const page = box(linkTo('filter(My shinies) | filter(Shiny luckies)'));
+
+    page.press('open');
+    page.press('open');
+    page.type('shiny & lucky');
+    expect(page.collapses()).toEqual(['Collapse filter(Shiny luckies)']);
+    page.type('shiny');
+    expect(page.collapses()).toEqual(tinted);
+  });
+
   test('is forgotten by a link to another search', () => {
     const page = shinies();
 
