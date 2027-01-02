@@ -166,11 +166,11 @@ const ranked = (rows: readonly Row[], figures: readonly ((row: Row) => number | 
       byCodeUnit(one.id, two.id),
   );
 
-/** The best of each group that `key` puts `rows` in, `chosen` being whether one was the best already. */
+/** The best of each group that `key` puts `rows` in, `chosen` settling two alike, as by which was the best already. */
 const bestOf = (
   rows: readonly Row[],
   key: (row: Row) => string,
-  chosen: (row: Row) => boolean,
+  chosen: (row: Row) => number | boolean,
   before: readonly ((row: Row) => boolean)[] = [],
 ) =>
   groupsOf(rows, key).flatMap((group) =>
@@ -214,21 +214,30 @@ export function defaultStrategy({ rows, tags, settings, now, tradeValue, isMeta 
   fit('livingCostume', bestOf(known.filter(isCostumed), costumeKey, isChosen('livingCostume')));
   fit('livingBackground', bestOf(known.filter(hasBackground), backgroundKey, isChosen('livingBackground')));
 
+  // Whether a Pokémon loses the tag of a rule that makes favourites. A favourite with none of those tags is the
+  // reader's own, and stays.
+  const losesTag = (row: Row) =>
+    RULE_IDS.some(
+      (rule) => makesFavourite(rule) && has(rule)(row) && !fitsAny(row, (other) => tagOf(other) === tagOf(rule)),
+    );
+
+  // Whether a perfect Pokémon is a favourite by a rule that does not ask for the best of its form.
+  const isFavouriteAnyway = (row: Row) =>
+    fitsAny(row, (rule) => makesFavourite(rule) && (rule !== 'perfect' || isMeta(row)));
+
+  // Of two perfect ones alike, the best is one the reader made a favourite, then one a rule does. Going by the star
+  // alone, the next export could choose another, as the changes put it on the second and can take it off a third.
+  const standing = (row: Row) => (isFavouriteAnyway(row) ? 1 : row.favourite && !losesTag(row) ? 2 : 0);
+
   const perfect = known.filter(FITS.perfect);
-  const bestPerfect = new Set(bestOf(perfect, formKey, ({ favourite }) => favourite));
+  const bestPerfect = new Set(bestOf(perfect, formKey, standing));
   const sparePerfect = new Set(perfect.filter((row) => !bestPerfect.has(row) && !isMeta(row)));
 
   const favourited = (row: Row) =>
     fitsAny(row, (rule) => makesFavourite(rule) && !(rule === 'perfect' && sparePerfect.has(row)));
 
-  // Whether a Pokémon loses the tag of a rule that makes favourites, with no other rule to keep it one. A favourite
-  // with none of those tags is the reader's own, and stays.
-  const unfavourited = (row: Row) =>
-    row.favourite &&
-    !favourited(row) &&
-    RULE_IDS.some(
-      (rule) => makesFavourite(rule) && has(rule)(row) && !fitsAny(row, (other) => tagOf(other) === tagOf(rule)),
-    );
+  // With no other rule to keep it a favourite.
+  const unfavourited = (row: Row) => row.favourite && !favourited(row) && losesTag(row);
 
   const owned = [...new Set(RULE_IDS.filter((rule) => rule !== 'reserved').map(tagOf))].filter((tag) => tag !== '');
   const isTheirs = (tag: string) => !owned.includes(tag);
