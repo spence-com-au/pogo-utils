@@ -28,7 +28,7 @@ interface Part {
 
 /** A search for a part of a group. */
 export interface Found extends Part, StandIn {
-  /** Whether it goes by how long ago each was caught, and so finds other Pokémon a day later. */
+  /** Whether it goes by how long ago each was caught, and so can find other Pokémon within the hour. */
   aging: boolean;
 }
 

@@ -57,7 +57,7 @@ import { writeTitle } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { badgesOf, movesOf } from '../search/detail.js';
 import { levelText, shownName, sorted, withForm } from '../search/results.js';
-import { bySlices, type Judge } from '../search/stand-in.js';
+import { AGING_NOTE, bySlices, type Judge } from '../search/stand-in.js';
 import type { SortKey } from '../search/view.js';
 import { Sprite } from '../sprite.js';
 import { REMOTE_TRADE, type Row } from '../inventory/snapshot.mts';
@@ -308,7 +308,7 @@ function GroupSearch({ rows, group, others, judge, pictures }: { group: Group } 
       <p role="status">
         {found.length === 1 && 'Paste it into the search box in the game.'}
         {found.length > 1 && `This takes ${found.length} searches. Copy one, use it in the game, then the next.`}
-        {found.some(({ aging }) => aging) && ' Use it today, as it goes by how long ago each was caught.'}
+        {found.some(({ aging }) => aging) && ` ${AGING_NOTE}`}
       </p>
       {searches !== null && searches.byHand.length > 0 && (
         <>
