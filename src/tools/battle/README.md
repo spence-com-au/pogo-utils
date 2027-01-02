@@ -709,15 +709,16 @@ Neither the opponent's energy nor its fast move is on screen, so both are counte
     yet. A text that is up is surer: of 1,258 hits that were due none, 18 had one, and each was there on the screen, the
     replay having read the wrong Pokémon as out.
 
-  Over the 101 ranked battles kept with video, this names another fast move for 53 of 289 opponents. The move named
-  before each hit went with the text then read on 834 of 908 hits, against 721 without it, and on 212 of 228 against 194
-  over the 31 battles held out until the rule was settled.
+  Over the 101 ranked battles kept with video, this names another fast move for 52 of 289 opponents. The move named
+  before each hit went with the text then read on 837 of 911 hits, against 723 without it. Over the 85 battles held out
+  until the rule was settled, 31 of those and 54 in practice, it was 415 of 470 against 377.
 
 - **Where two take the same.** A Suicune's Snarl and Ice Fang take the same of our Mega Mewtwo Y's bar, and gain it 13
-  energy and 6. The first of the species' moves is taken, unless more hits have landed than it could have in the time.
-  Two are allowed for: one that lands as soon as ours comes in, each time one does, and one for a pixel lost with no
-  hit. Snarl lands every 1.5s and Ice Fang every 1s, so Ice Fang is told from its seventh hit at the soonest. Only moves
-  that tie are ruled out by this. A faster move cannot be, as the opponent may not have used every turn.
+  energy and 6. Until what the game says of its hits tells them apart, the first of the species' moves is taken, unless
+  more hits have landed than it could have in the time. Two are allowed for: one that lands as soon as ours comes in,
+  each time one does, and one for a pixel lost with no hit. Snarl lands every 1.5s and Ice Fang every 1s, so Ice Fang is
+  told from its seventh hit at the soonest. Only moves that tie are ruled out by this. A faster move cannot be, as the
+  opponent may not have used every turn.
 - **Throws.**
   - A shield prompt that holds for three frames counts as the opponent's throw, once, though our tap dims its shield for
     a frame or two. It's taken to be its cheapest allowed move until the banner names it; then the throw is settled at
