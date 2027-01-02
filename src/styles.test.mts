@@ -1573,6 +1573,16 @@ test('the breaking check reads the one value that narrows a box', () => {
   ).toEqual(new Set(['.a', '.b', '.d']));
 });
 
+test.each([
+  ['integrations', '.backup .body', '.backup .status:empty'],
+  ['pokedex', '.controls', '.controls > p:empty'],
+])('a line on %s that says how a press went costs no gap while it is empty', (page, column, line) => {
+  // The line is drawn even while it is empty, for a screen reader, so its margin has to be as large as that gap.
+  const declared = declaredIn(page);
+
+  expect(declared.get(`${line} margin-top`)).toBe(`-${declared.get(`${column} gap`)}`);
+});
+
 test('a switch that only says what is on show is not filled as a button that does something is', () => {
   const events = declaredIn('events');
   const chrome = declaredIn('chrome');
