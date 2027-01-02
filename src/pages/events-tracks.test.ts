@@ -136,10 +136,23 @@ test('an event goes in the row of its type, and one of a type with no row is cou
   ]);
 });
 
-test('a search scrolls to its first bar, and clearing it scrolls back unless the reader has scrolled since', () => {
-  /** The bars there are to find, and the timeline, which shows 400px of them beside the names of the rows. */
-  let bars = [1400, 1000].map((offsetLeft) => ({ offsetLeft, offsetWidth: 80 }));
-  const timeline = { scrollLeft: 200, clientWidth: 532, querySelectorAll: () => bars };
+/**
+ * A bar of the timeline as a browser lays it out, `width` pixels long from `at`, with its name `beside` it or along it.
+ * A browser gives the place of a name beside a bar from where the bar starts.
+ */
+const barAt = (at: number, width: number, name: number, beside?: 'left' | 'right') => ({
+  offsetLeft: at,
+  offsetWidth: width,
+  firstElementChild: {
+    className: beside ? 'beside' : 'name',
+    offsetLeft: beside === 'left' ? -name : width,
+    offsetWidth: name,
+  },
+});
+
+/** The timeline scrolled to `scrollLeft`, which shows 400px of it beside the names of the rows, and a search of it. */
+function timelineAt(scrollLeft: number, bars: readonly object[]) {
+  const timeline = { scrollLeft, clientWidth: 532, bars, querySelectorAll: () => timeline.bars };
 
   const Timeline = ({ search }: { search: string }) => {
     useTimeline({ ...opened, search }).timelineRef.current = timeline as never;
@@ -149,11 +162,20 @@ test('a search scrolls to its first bar, and clearing it scrolls back unless the
 
   const root = drawn(h(Timeline, { search: '' }));
 
-  const scrolled = (search: string) => {
-    render(h(Timeline, { search }), root);
+  return {
+    timeline,
 
-    return timeline.scrollLeft;
+    /** Where the timeline is once `search` is in the box. */
+    scrolled: (search: string) => {
+      render(h(Timeline, { search }), root);
+
+      return timeline.scrollLeft;
+    },
   };
+}
+
+test('a search scrolls to its first bar, and clearing it scrolls back unless the reader has scrolled since', () => {
+  const { timeline, scrolled } = timelineAt(200, [barAt(1400, 80, 60), barAt(1000, 80, 60)]);
 
   expect(scrolled('kanto')).toBe(1000);
   expect(scrolled('')).toBe(200);
@@ -163,6 +185,40 @@ test('a search scrolls to its first bar, and clearing it scrolls back unless the
   expect(scrolled('')).toBe(700);
 
   // One of them is in view already.
-  bars = [{ offsetLeft: 1000, offsetWidth: 80 }, ...bars];
+  timeline.bars = [barAt(1000, 80, 60), ...timeline.bars];
   expect(scrolled('johto')).toBe(700);
+});
+
+// Each is searched for from far off, and from where its bar is in view and its name is not.
+test.each([
+  ['along its bar', barAt(1000, 600, 200), 1595, 1000],
+  ['after its bar', barAt(1000, 80, 200, 'right'), 605, 1000],
+  ['before its bar', barAt(1000, 80, 200, 'left'), 1020, 800],
+  ['after its bar, whole, where the two do not both fit', barAt(1000, 240, 300, 'right'), 800, 1140],
+  ['before its bar, whole, where the two do not both fit', barAt(1000, 240, 300, 'left'), 1020, 700],
+  ['after its bar, beside 7px of the bar, where it only just fits', barAt(1000, 80, 400, 'right'), 605, 1073],
+  ['before its bar, beside 7px of the bar, where it only just fits', barAt(1000, 80, 400, 'left'), 1020, 607],
+  ['after its bar, beside 7px of the bar, where it does not fit', barAt(1000, 80, 500, 'right'), 605, 1073],
+  ['before its bar, beside 7px of the bar, where it does not fit', barAt(1000, 80, 500, 'left'), 1020, 607],
+])('a search scrolls to a name %s', (_, bar, near, to) => {
+  expect(timelineAt(200, [bar]).scrolled('kanto')).toBe(to);
+  expect(timelineAt(near, [bar]).scrolled('kanto')).toBe(to);
+});
+
+test.each([
+  ['along its bar, wherever on it', 1300, [barAt(1000, 600, 200)]],
+  ['along its bar, and too long to fit', 1100, [barAt(1000, 600, 500)]],
+  ['after its bar', 900, [barAt(1000, 80, 200, 'right')]],
+  ['before its bar', 700, [barAt(1000, 80, 200, 'left')]],
+  ['after a bar that is partly in view', 1060, [barAt(1000, 80, 200, 'right')]],
+  ['of a later match', 1900, [barAt(1000, 80, 200, 'right'), barAt(2000, 80, 200, 'right')]],
+])('a search leaves the timeline where it shows the whole name %s', (_, at, bars) => {
+  expect(timelineAt(at, bars).scrolled('kanto')).toBe(at);
+});
+
+test('a search scrolls to the first match where the names of several are all out of sight', () => {
+  const bars = [barAt(1500, 80, 200, 'left'), barAt(1000, 80, 200, 'left'), barAt(1350, 80, 200, 'right')];
+
+  // The last two are in view, each with its name off an edge.
+  expect(timelineAt(1050, bars).scrolled('kanto')).toBe(800);
 });
