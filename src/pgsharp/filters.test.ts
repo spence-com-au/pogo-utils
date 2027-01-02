@@ -172,7 +172,7 @@ test('a species drops out of a filter of the reader’s own once it is marked', 
   expect(ownItem('m=xxl&q=pikachu', marksOf({ xxl: ['25'] }))).toBeUndefined();
 });
 
-test('a filter saved from a list of the missing watches Meltan, though its entry leaves the tile out', () => {
+test('a filter saved from a list of the missing watches Meltan, the one Mythical that spawns', () => {
   for (const search of ['m=xxl&f=hunt-xxl', 'g=7&f=hunt-xxl']) {
     expect(watchedBy(search, marksOf(), {}).watches, search).toContain(808);
     expect(watchedBy(search, marksOf({ xxl: ['808'] }), {}).watches, search).not.toContain(808);

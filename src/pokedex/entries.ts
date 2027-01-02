@@ -141,13 +141,14 @@ export function entryOf(constant: string, species: Pokemon): Entry {
 }
 
 /**
- * Whether the game leaves a species out of a hunt until it is registered there, where it draws any other species'
- * tile as a silhouette. It does so in the 100%, XXL and XXS hunts for the Mythicals, Meltan among them, and for
- * Eternatus, which it never trades. Zygarde is the one other species that is no Mythical and never traded, and is taken
- * to be the same. The game does it with a Mythical's shiny too, which the page shows all the same, as one to look for.
+ * Whether a species is left out of a hunt until it is registered there, where any other species' tile is drawn as a
+ * silhouette. The game does so in the 100%, XXL and XXS hunts for the Mythicals and for Eternatus, which it never
+ * trades. Zygarde is the one other species that is no Mythical and never traded, and is taken to be the same. The game
+ * does it with a Mythical's shiny too, and with Meltan, which the page shows all the same, as ones to look for: Meltan
+ * is the one of them that spawns.
  */
-export const isLeftOut = ({ name, categories }: Entry, hunt: HuntId) =>
-  hunt !== 'shiny' && (categories.includes('mythical') || NEVER_TRADED.includes(name.toLowerCase()));
+export const isLeftOut = ({ name, categories, spawns }: Entry, hunt: HuntId) =>
+  hunt !== 'shiny' && !spawns && (categories.includes('mythical') || NEVER_TRADED.includes(name.toLowerCase()));
 
 /** One row per species, in dex order. */
 export const ENTRIES: readonly Entry[] = Object.entries(POKEMON).map(([constant, species]) =>

@@ -142,11 +142,12 @@ test('with nothing marked every species that spawns is watched, and with everyth
   expect(watchedFor('xxl', allMarked('xxl'))).toEqual([]);
 });
 
-test('of the species the game leaves out of a hunt only Meltan, which spawns, is missing there', () => {
+test('nothing is missing of a species left out of a hunt, which Meltan is not, as it spawns', () => {
   const leftOut = ENTRIES.filter((one) => isLeftOut(one, 'xxl') && one.slots.xxl.length > 0);
-  const missing = (marks = marksOf()) => leftOut.filter((one) => missingOf(one, 'xxl', marks).length > 0);
+  const missing = (one: Entry, marks = marksOf()) => missingOf(one, 'xxl', marks).map(({ key }) => key);
 
   expect(leftOut.map(({ name }) => name)).toEqual(expect.arrayContaining(['Mew', 'Melmetal', 'Eternatus']));
-  expect(missing().map(({ name }) => name)).toEqual(['Meltan']);
-  expect(missing(marksOf({ xxl: ['808'] }))).toEqual([]);
+  expect(leftOut.flatMap((one) => missing(one))).toEqual([]);
+  expect(missing(entry('Meltan'))).toEqual(['808']);
+  expect(missing(entry('Meltan'), marksOf({ xxl: ['808'] }))).toEqual([]);
 });

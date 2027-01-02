@@ -107,12 +107,9 @@ export function changeMarks(adds: MarkChanges, removes?: MarkChanges): Marks | n
   }
 }
 
-/**
- * What a hunt has yet to register of a species. Where the game leaves the species out until then, that is only what
- * spawns, so Meltan's 100% is missing and Mew's is not.
- */
+/** What a hunt has yet to register of a species, which is nothing where the species is left out until it is. */
 export const missingOf = (entry: Entry, hunt: HuntId, marks: Marks): readonly Slot[] =>
-  entry.slots[hunt].filter(({ key, spawns }) => !marks[hunt].has(key) && (spawns || !isLeftOut(entry, hunt)));
+  isLeftOut(entry, hunt) ? [] : entry.slots[hunt].filter(({ key }) => !marks[hunt].has(key));
 
 /**
  * The dex numbers of the species a hunt is missing something of that the wild turns up, out of `among`. Numbers because

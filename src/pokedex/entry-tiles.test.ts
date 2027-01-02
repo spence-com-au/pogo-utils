@@ -12,7 +12,7 @@ import { marksOf } from '../testing/marks.js';
 import type { Row } from '../inventory/snapshot.mts';
 import { ENTRIES, ENTRY_BY_DEX, HUNTS, type Entry } from './entries.js';
 import { costumesOf, formsOf, tilesOf, type EntryForm } from './entry-tiles.js';
-import type { Marks } from './marks.js';
+import { missingOf, type Marks } from './marks.js';
 import { sprites } from './pictures.js';
 
 const entry = (dex: number) => ENTRY_BY_DEX.get(dex) as Entry;
@@ -157,9 +157,9 @@ const seen = (dex: number, marks = marksOf()) =>
     .map(({ label, registered }) => `${label}${registered ? '*' : ''}`);
 
 test('a Mythical, or a species never traded, has its 100%, XXL and XXS tiles once they are registered', () => {
-  // Mew, Meltan, which is traded, Zygarde and Eternatus.
+  // Mew, Melmetal, which is traded, Zygarde and Eternatus.
   expect(seen(151)).toEqual(['*', 'Shiny']);
-  expect(seen(808)).toEqual(['*', 'Shiny', 'Lucky']);
+  expect(seen(809)).toEqual(['*', 'Shiny', 'Lucky']);
   expect(seen(718)).toEqual(['*']);
   expect(seen(890)).toEqual(['*']);
 
@@ -167,8 +167,22 @@ test('a Mythical, or a species never traded, has its 100%, XXL and XXS tiles onc
   expect(seen(893, marksOf({ xxs: ['893'] }))).toEqual(['*', 'XXS*']);
   expect(seen(386, marksOf({ perfect: ['386'], xxs: ['386'], xxl: ['151'] }))).toEqual(['*', 'Shiny', '100%*', 'XXS*']);
 
-  // Any other species has them from the start, one that is Legendary included.
+  // Any other species has them from the start, one that is Legendary included, and so does Meltan, which spawns.
   expect(seen(150)).toEqual(expect.arrayContaining(['100%', 'XXL', 'XXS']));
+  expect(seen(808)).toEqual(['*', 'Shiny', '100%', 'Lucky', 'XXL', 'XXS']);
+});
+
+test('what is missing of a species has a tile on its entry', () => {
+  for (const one of ENTRIES.filter(({ released }) => released)) {
+    const shown = formsOf(one, null, {})
+      .flatMap((form) => tilesOf({ entry: one, form, gender: null, data: null, marks: marksOf() }))
+      .flatMap(({ mark, hidden }) =>
+        mark === null || mark.list === 'tiles' || hidden ? [] : [`${mark.list} ${mark.key}`],
+      );
+    const missing = HUNTS.flatMap(({ id }) => missingOf(one, id, marksOf()).map(({ key }) => `${id} ${key}`));
+
+    expect(shown.sort(), one.name).toEqual(missing.sort());
+  }
 });
 
 test('a Mythical has a tile for its shiny before it is registered, where the shiny is out', () => {
