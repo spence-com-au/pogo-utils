@@ -72,7 +72,7 @@ test('a site backup is sent to Settings, whichever version it is', async () => {
   const first = JSON.stringify({ 'version': 1, 'pogo-utils:events:hidden-types': ['raid-hour'] });
 
   for (const backup of [await writeBackup(), first]) {
-    expect(await SAYS.export(backup)).toBe(`could not read the export: ${TO_SETTINGS}`);
+    expect(await SAYS.export(backup)).toBe(`Could not read the export: ${TO_SETTINGS}`);
   }
 });
 
@@ -84,6 +84,6 @@ test('a file each button takes is never sent back to it, however damaged', async
 test('a file that is neither of them is told so', async () => {
   for (const text of ['hello there', '{"a":1}', '[]', 'null', '']) {
     expect(await SAYS.backup(text), text).toBe('it is not a backup file');
-    expect(await SAYS.export(text), text).toMatch(/^could not read the export: it is (damaged|not a PGSStats)/);
+    expect(await SAYS.export(text), text).toMatch(/^Could not read the export: it is (damaged|not a PGSStats)/);
   }
 });

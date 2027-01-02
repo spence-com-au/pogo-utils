@@ -19,7 +19,7 @@
 
 import { loadChunk } from './chunks.js';
 import type { Phone } from './core/browser/webusb.js';
-import { said } from './errors.js';
+import { said, sentence } from './errors.js';
 import { allowed, canKeep, exportIn, keepFolder, keptFolder, pickFolder, type Picked } from './export-file.js';
 import { inStore, type Stores } from './indexed-db.js';
 import type { Result } from './inventory-read.js';
@@ -650,7 +650,7 @@ export class InventoryStore extends Store {
       try {
         folder = await pickFolder();
       } catch (error) {
-        this.status = { state: 'failed', reason: `could not open that folder: ${said(error)}` };
+        this.status = { state: 'failed', reason: sentence(`Could not open that folder: ${said(error)}`) };
         this.emit();
         return;
       } finally {
@@ -767,7 +767,7 @@ export class InventoryStore extends Store {
           'the folder it saves in.';
       }
     } catch (error) {
-      reason = `could not read ${PGSTATS}: ${said(error)}`;
+      reason = sentence(`Could not read ${PGSTATS}: ${said(error)}`);
     }
 
     if (this.#fileToken !== token) {

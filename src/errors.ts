@@ -4,6 +4,9 @@
  */
 export const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** `text` with a full stop, unless it ends a sentence already, as a browser's own message may and a question does. */
+export const sentence = (text: string) => (/[.?!]$/.test(text) ? text : `${text}.`);
+
 /**
  * What to tell the reader of storage that is full or blocked, or null for any other failure. By the exception's name,
  * since its message is the browser's own and names the call that failed.

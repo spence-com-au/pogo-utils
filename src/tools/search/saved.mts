@@ -17,7 +17,7 @@
  */
 
 import { GAME_PACKAGE, KEY, typeable, type Device } from '../../core/adb.mts';
-import { said } from '../../errors.ts';
+import { said, sentence } from '../../errors.ts';
 import { BOTTOM, down, place, type Point, type Size } from '../../core/layout.mts';
 import { menuLabel } from '../../core/main-menu.mts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
@@ -297,9 +297,6 @@ class Stopped extends Error {
     this.reason = reason;
   }
 }
-
-/** `text` as a sentence for another to follow, closed already where it asks `is it still plugged in?`. */
-const sentence = (text: string) => (/[.?!]$/.test(text) ? text : `${text}.`);
 
 /**
  * The game's favourites, read and added to by walking Pokémon storage: from the map through the main menu to the

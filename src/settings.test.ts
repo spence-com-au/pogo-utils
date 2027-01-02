@@ -186,7 +186,13 @@ test.each([
     backupOf({ x: 1 }),
     'This browser is not letting the site save anything.',
   ],
-  ['a file that is no backup', {}, 'Milk, eggs', 'Could not restore that file: it is not a backup file'],
+  ['a file that is no backup', {}, 'Milk, eggs', 'Could not restore that file: it is not a backup file.'],
+  [
+    'PGSharp’s export',
+    {},
+    '{"pokemons":[]}',
+    'Could not restore that file: it is PGSharp’s export. Open it with 📱 in the top bar.',
+  ],
 ])('an import that fails on %s says so, and tells the page nothing', async (_, refusing, file, said) => {
   const { pick, says } = openSettings();
 
@@ -209,7 +215,7 @@ test('an export that fails says why, until one works', async () => {
   storage.throws = false;
   vi.spyOn(indexedDB, 'databases').mockRejectedValueOnce(new Error('the disk is gone'));
   pressed('Export');
-  await vi.waitFor(() => expect(says()).toEqual({ said: 'Could not save a backup: the disk is gone', failed: true }));
+  await vi.waitFor(() => expect(says()).toEqual({ said: 'Could not save a backup: the disk is gone.', failed: true }));
   expect(mocks.download).not.toHaveBeenCalled();
 
   pressed('Export');
@@ -491,14 +497,14 @@ test('a save or a restore that fails says why, and can be pressed again', async 
   pressed('Save to Drive');
   await vi.waitFor(() =>
     expect(says()).toEqual({
-      said: 'Could not save to Google Drive: the Google sign-in was not finished',
+      said: 'Could not save to Google Drive: the Google sign-in was not finished.',
       failed: true,
     }),
   );
   pressed('Restore from Drive');
   await vi.waitFor(() =>
     expect(says()).toEqual({
-      said: 'Could not restore from Google Drive: the Google sign-in was not finished',
+      said: 'Could not restore from Google Drive: the Google sign-in was not finished.',
       failed: true,
     }),
   );
@@ -510,7 +516,7 @@ test('a save or a restore that fails says why, and can be pressed again', async 
   await vi.waitFor(() => expect(says().said).toMatch(/again/));
   pressed('Restore from Drive');
   await vi.waitFor(() =>
-    expect(says()).toEqual({ said: 'Could not restore from Google Drive: it is not a backup file', failed: true }),
+    expect(says()).toEqual({ said: 'Could not restore from Google Drive: it is not a backup file.', failed: true }),
   );
   expect(storage.snapshot()).toEqual({ [FILTERS]: '[{"label":"Mine"}]' });
 });

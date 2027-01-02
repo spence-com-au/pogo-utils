@@ -192,8 +192,8 @@ test('a read of a held phone that cannot reach the export keeps the reason and o
   expect(store.status).toStrictEqual({
     state: 'failed',
     reason:
-      'could not read the export off the phone: cat: No such file or directory — ' +
-      "switch PGSharp's inventory export on if it is off",
+      'Could not read the export off the phone: cat: No such file or directory. ' +
+      'Turn on PGSharp’s inventory export if it is off.',
   });
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
 });
@@ -209,7 +209,7 @@ test('a corrupt export or a failed game master fails without the export-off hint
   await phones.hold(device);
   await landed(store);
 
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Unexpected token' });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'Could not read the inventory: Unexpected token.' });
 });
 
 test('a file that cannot be opened fails with the reason', async () => {
@@ -219,7 +219,7 @@ test('a file that cannot be opened fails with the reason', async () => {
   file.text = () => Promise.reject(new Error('permission denied'));
   await store.open(file);
 
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not open that file: permission denied' });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'Could not open that file: permission denied.' });
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
 });
 
@@ -456,7 +456,7 @@ test('an opened file that is not an export fails without the export-off hint', a
   const store = new InventoryStore(phones);
   await store.open(new Blob(['not json']));
 
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Unexpected token' });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'Could not read the inventory: Unexpected token.' });
 });
 
 test('each phone held is read, without being asked', async () => {
@@ -979,7 +979,7 @@ test('a tab whose own read fails shows what another tab kept meanwhile, but not 
     await new Promise((resolve) => setTimeout(resolve, 50));
     fail();
     await opening;
-    expect(first.status).toStrictEqual({ state: 'failed', reason: 'could not open that file: permission denied' });
+    expect(first.status).toStrictEqual({ state: 'failed', reason: 'Could not open that file: permission denied.' });
   };
 
   await first.open(new Blob(['the export']));
@@ -1473,7 +1473,7 @@ test('a kept export that no longer parses says why', async () => {
   await next.restore();
 
   expect(next.rows).toBeNull();
-  expect(next.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Unexpected token' });
+  expect(next.status).toStrictEqual({ state: 'failed', reason: 'Could not read the inventory: Unexpected token.' });
 });
 
 test('a restore that parses clears what an earlier one said', async () => {
@@ -1675,7 +1675,7 @@ test('an export whose Worker fails is parsed on the page, which says why where i
 
   await store.open(new Blob(['not json']));
 
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Unexpected token' });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'Could not read the inventory: Unexpected token.' });
 });
 
 test('an export whose Worker never answers is parsed on the page after a while', async () => {
@@ -2401,7 +2401,7 @@ test('a file that fails once the demo has been let go falls back to the kept cop
   await opening;
 
   await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not open that file: permission denied' });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'Could not open that file: permission denied.' });
 });
 
 test('the reader’s own rows stay as the demo is let go, until the file being read lands', async () => {
@@ -2489,7 +2489,7 @@ test('a file that fails as the demo waits for it says why beside the demo’s ro
   const { store, land } = await demoOverOpening();
 
   land(Promise.reject(new Error('permission denied')));
-  await demoShown(store, { state: 'failed', reason: 'could not open that file: permission denied' });
+  await demoShown(store, { state: 'failed', reason: 'Could not open that file: permission denied.' });
 
   phones.release();
   await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
@@ -2698,7 +2698,7 @@ test('a picker that fails says why', async () => {
   const store = new InventoryStore(phones);
   await store.pick();
 
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not open that folder: not from a press' });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'Could not open that folder: not from a press.' });
 });
 
 test('a folder picked in one tab is followed in the others, which do not read its export again', async () => {
@@ -3110,7 +3110,7 @@ test('an export that can no longer be read says why, and the rows stay', async (
   file.fails = new Error('the file is gone');
   await store.checkFile();
 
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read PGSStats.json: the file is gone' });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'Could not read PGSStats.json: the file is gone.' });
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
 });
 
@@ -3316,5 +3316,5 @@ test("a restore that lands after a check of the kept folder failed leaves the ch
   await next.restore();
 
   expect(next.rows).toStrictEqual([{ dex: 25 }]);
-  expect(next.status).toStrictEqual({ state: 'failed', reason: 'could not read PGSStats.json: the file is gone' });
+  expect(next.status).toStrictEqual({ state: 'failed', reason: 'Could not read PGSStats.json: the file is gone.' });
 });
