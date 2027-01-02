@@ -28,12 +28,15 @@ on:
       - 'src/core/pvpoke.mts'
       - 'src/core/silhouettes.mts'
       - 'src/errors.ts'
+      - 'src/event-checks.mts'
       - 'src/event-feed.ts'
       - 'src/event-files.mts'
       - 'src/generated.ts'
       - 'src/gpx-dialect.ts'
       - 'src/gpx-source.mts'
+      - 'src/ics.mts'
       - 'src/organise/pvp-meta.mts'
+      - 'src/page-table.ts'
       - 'src/pgsharp/release.ts'
       - 'src/pokemon/availability.json'
       - 'src/pokemon/availability.mts'
@@ -44,6 +47,7 @@ on:
       - 'src/pokemon/pokemon.ts'
       - 'src/pokemon/regions.ts'
       - 'src/pokemon/species.ts'
+      - 'src/recurring-types.ts'
       - 'src/release.ts'
 
   # Hourly, though GitHub runs hours behind and folds the slots it missed into one late run, so the gap between runs
@@ -156,9 +160,8 @@ jobs:
         env:
           GITHUB_TOKEN: '${{ steps.token.outputs.token }}'
 
-      # As in `prune.yaml`: `pnpm build` runs this too, so a feed event adopted into `data/events.json` with dates or a
-      # name it rejects, or a GPX file a rename's rewrite broke, would fail every later deploy rather than this run.
-      # Here the commit below never happens.
+      # As in `prune.yaml`: `pnpm build` runs this too, so an entry of `data/events.json` it rejects, or a GPX file a
+      # rename's rewrite broke, would fail every later deploy rather than this run. Here the commit below never happens.
       - name: 'Check what was vended'
         if: "matrix.vend == 'events'"
         run: 'pnpm lint:xml'

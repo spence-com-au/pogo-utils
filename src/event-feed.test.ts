@@ -229,6 +229,10 @@ test('an event whose name is not a string is refused, the calendar and the searc
   expect(() => vendable([upstream('ok-2026'), upstream('x', { name: 42 })])).toThrow(/name/);
 });
 
+test('an event with an empty name is vended under its ID, since `data/events.json` refuses one', () => {
+  expect(vendable([upstream('nameless-2026', { name: '' })])[0]?.name).toBe('nameless-2026');
+});
+
 test('an event with no type is vended under the generic one, and one with no heading under an empty one', () => {
   // Kept rather than refused, the event being real and only its label missing. A number goes the same way, as the
   // search and the calendar both call string methods on what they are given.
