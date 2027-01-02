@@ -1651,6 +1651,10 @@ test('the Pokédex region list says what is open and how much is registered in a
   expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
 });
 
+test('Done is at the right of every sheet on the Pokédex, a count beside it or not', () => {
+  expect(declaredIn('pokedex').get('.controls .meta justify-content')).toBe('flex-end');
+});
+
 test("the Map's list marks the selected row alone, and which kind each entry is, in a contrast theme", () => {
   // Such a theme draws a clear border in the colour of its text, and takes every fill that is not one of its own.
   const forced = forcedIn('map');
