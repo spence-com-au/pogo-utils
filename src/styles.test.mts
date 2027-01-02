@@ -1679,6 +1679,24 @@ test.each(DEXES)('the small words on the sky and on a tile read at 4.5:1 on the 
   }
 });
 
+test('everything the Pokédex draws has a focus ring, and every one is as wide', () => {
+  const rings = [...declaredIn('pokedex')].filter(([declaration]) => declaration.endsWith(':focus-visible outline'));
+
+  expect(rings.map(([declaration]) => declaration)).toContain(':where(.dexroot) :focus-visible outline');
+  expect(rings.filter(([, value]) => !value.startsWith('3px solid '))).toEqual([]);
+});
+
+test.each(DEXES)('the focus ring has 3:1 on the sky of the $dex Pokédex in the $theme theme', (shown) => {
+  const palette = dexPalette(shown);
+  const [, ring = 'missing'] = (declaredIn('pokedex').get(':where(.dexroot) :focus-visible outline') ?? '').split(
+    ' solid ',
+  );
+
+  for (const sky of palette.get('--sky')?.match(/#[\da-f]{6}/g) ?? []) {
+    expect(contrast(colourOf(ring, palette), sky), sky).toBeGreaterThanOrEqual(3);
+  }
+});
+
 test.each(DEXES)('the words of an entry read on its sky, its tiles and its counts, in $dex and $theme', (shown) => {
   const palette = dexPalette(shown);
   const declared = declaredIn('pokedex');

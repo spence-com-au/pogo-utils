@@ -147,6 +147,19 @@ body[data-page='pokedex'] {
     color: var(--go-ink);
   }
 
+  /* The focus ring of everything the page draws. What needs another colour or more room has a rule of its own below. */
+  :where(.dexroot) :focus-visible {
+    outline: 3px solid var(--go-deep);
+    outline-offset: 2px;
+  }
+
+  /* Up against a count and a link, which have another count or a word a few pixels away. */
+  .stats button:focus-visible,
+  .pgsharp a:focus-visible,
+  footer a:focus-visible {
+    outline-offset: 0;
+  }
+
   /**
    * The card heading the grid: the region's name and its count on the top line, and under it the counts for every mode
    * but the plain one — the four hunt modes, the open one among them. The page header's own box, widened to the grid's.
@@ -746,6 +759,12 @@ body[data-page='pokedex'] {
     background: rgb(10 40 50 / 40%);
   }
 
+  /* The keyboard stops on a window that scrolls too. Its ring is against its own ground, as the page past it is dim. */
+  .sheet:focus-visible,
+  .detail:focus-visible {
+    outline-offset: 0;
+  }
+
   .controls {
     display: flex;
     flex-direction: column;
@@ -943,11 +962,6 @@ body[data-page='pokedex'] {
     user-select: none;
   }
 
-  .chip:focus-visible {
-    outline: 3px solid var(--go-deep);
-    outline-offset: 2px;
-  }
-
   .chip[aria-pressed='true'] {
     background: var(--go);
     color: var(--on-go);
@@ -1060,11 +1074,6 @@ body[data-page='pokedex'] {
 
   .regioncard[aria-current='true'] {
     border-color: var(--go);
-  }
-
-  .regioncard:focus-visible {
-    outline: 3px solid var(--go-deep);
-    outline-offset: 2px;
   }
 
   .regioncard .words {
@@ -1236,6 +1245,10 @@ body[data-page='pokedex'] {
   .detail::backdrop {
     background: rgb(20 50 48 / 55%);
     backdrop-filter: blur(2px);
+  }
+
+  .detail:focus-visible {
+    outline-color: var(--on-sky);
   }
 
   .detail .body {
