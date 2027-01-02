@@ -1996,6 +1996,31 @@ test.each(['light', 'dark'] as const)('the words in an empty box read at 4.5:1 i
   }
 });
 
+test.each(['light', 'dark'] as const)('the edge of every box is at 3:1 in the %s theme', (theme) => {
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+  const boxes: string[] = [];
+
+  for (const ground of ['--panel', '--bg']) {
+    const ratio = contrast(colourOf('var(--box-edge)', palette), colourOf(`var(${ground})`, palette));
+
+    expect(ratio, ground).toBeGreaterThanOrEqual(3);
+  }
+
+  for (const page of ['theme', 'chrome', 'nav', 'events', 'map', 'search', 'organise', 'battle', 'integrations']) {
+    for (const [what, value] of declaredIn(page)) {
+      const box = /^(.*(?:\b(?:input|select|textarea)\b[^ ]*|\.field|\.typed|\.pills)) border$/.exec(what)?.[1];
+
+      // The boxes in a pill have an edge in the colour of the pill, and the Search box's own frame is round its field.
+      if (box !== undefined && !box.startsWith('.pill ') && value !== '0') {
+        boxes.push(box);
+        expect(value, box).toBe('1px solid var(--box-edge)');
+      }
+    }
+  }
+
+  expect(boxes.length).toBeGreaterThanOrEqual(10);
+});
+
 test.each(['light', 'dark'] as const)('the green words for what worked read at 4.5:1 in the %s theme', (theme) => {
   const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const words = [
