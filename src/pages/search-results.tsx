@@ -1614,8 +1614,9 @@ export function Results({
             )}
           </button>
         </h2>
-        {!folded && matches !== null && matches.length > 0 && (
+        {matches !== null && matches.length > 0 && (
           <SavePicture
+            folded={folded}
             listed={listed}
             cardOf={(one) => {
               if (!('rows' in one)) {

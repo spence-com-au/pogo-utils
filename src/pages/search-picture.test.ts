@@ -5,13 +5,13 @@
 
 import { XMLSerializer } from '@xmldom/xmldom';
 import { unzipSync } from 'fflate';
-import { h, options } from 'preact';
+import { h, options, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { download } from '../dom.js';
 import { inventoryStore } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
-import { ART_SHOWN, MOST_CARDS } from '../search/picture.js';
+import { ART_SHOWN, MOST_CARDS, type PictureCard } from '../search/picture.js';
 import type { GroupField } from '../search/view.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
 import { byForm, NOW } from '../testing/export.js';
@@ -19,7 +19,7 @@ import { DATA } from '../testing/game-master.mts';
 import { all } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../inventory/snapshot.mts';
-import { COLUMNS_KEY } from './search-picture.js';
+import { COLUMNS_KEY, SavePicture } from './search-picture.js';
 import { Results } from './search-results.js';
 
 // They measure the page, which wants a browser.
@@ -37,7 +37,8 @@ function results(
     group = [],
     status = 200,
     answer = async () => {},
-  }: { group?: GroupField[]; status?: number; answer?: () => Promise<void> } = {},
+    folded = false,
+  }: { group?: GroupField[]; status?: number; answer?: () => Promise<void>; folded?: boolean } = {},
 ) {
   const words: string[] = [];
   const pictures: string[] = [];
@@ -112,7 +113,7 @@ function results(
       tree: all(),
       filters: new Map(),
       view: { group, sort: [{ by: 'number', reversed: false }] },
-      folded: false,
+      folded,
       onFold() {},
       local: false,
       canCopy: true,
@@ -171,6 +172,48 @@ function results(
     form,
     save,
     said: () => said?.textContent,
+  };
+}
+
+/** The button by itself, to draw again as the results are folded and unfolded, with its pictures answered as above. */
+function alone(answers: Parameters<typeof results>[1]) {
+  const card: PictureCard = {
+    name: 'Pikachu',
+    number: 'CP 10',
+    extra: '',
+    lucky: false,
+    clouds: false,
+    marks: [],
+    sprite: 'pikachu.png',
+    art: null,
+  };
+  const listed = [card];
+  const at = (folded: boolean) =>
+    h(SavePicture<PictureCard>, {
+      folded,
+      listed,
+      cardOf: (one) => one,
+      title: '1 Pokémon',
+      uncounted: null,
+      exportedOn: null,
+    });
+
+  results([], answers);
+
+  const page = drawn(at(false));
+  const [form] = page.getElementsByTagName('form');
+
+  Object.assign(form?.parentNode as object, { showModal() {}, close() {} });
+
+  return {
+    fold: (folded: boolean) => render(at(folded), page),
+    hidden: () => (page.firstChild as Element).hasAttribute('hidden'),
+    said: () => page.getElementsByTagName('span')[0]?.textContent,
+    save: () => {
+      press(page.getElementsByTagName('button')[0] as Element);
+      send(form as Element, { type: 'submit', preventDefault() {} });
+      options.debounceRendering = (draw) => draw();
+    },
   };
 }
 
@@ -449,6 +492,38 @@ test('has no more than 500 images coming at once, as Chromium refuses some of th
   expect(new Set(asked.map(({ url }) => url)).size).toBe(600);
   expect(asked).toHaveLength(600);
   expect(said()).toBe('');
+});
+
+test('is hidden while the results are folded, and not taken off the page, which would stop a save', () => {
+  const { button } = results([pikachu], { folded: true });
+
+  expect((button?.parentNode as Element).hasAttribute('hidden')).toBe(true);
+});
+
+test('goes on saving where the results are folded meanwhile, in sight until it has', async () => {
+  let arrive = () => {};
+  const coming = new Promise<void>((resolve) => (arrive = resolve));
+  const { save, fold, hidden } = alone({ answer: () => coming });
+
+  save();
+  fold(true);
+  expect(hidden()).toBe(false);
+
+  arrive();
+  await vi.waitFor(() => expect(hidden()).toBe(true));
+  expect(download).toHaveBeenCalledOnce();
+
+  fold(false);
+  expect(hidden()).toBe(false);
+});
+
+test('stays in sight with what went wrong where the results are folded', async () => {
+  const { save, fold, hidden, said } = alone({ status: 503 });
+
+  save();
+  fold(true);
+  await vi.waitFor(() => expect(said()).toContain('did not load'));
+  expect(hidden()).toBe(false);
 });
 
 test('is not offered for a search that finds nothing', () => {

@@ -366,14 +366,19 @@ async function pictureOf(
  * each and `title` what it calls them where the reader gives it no title of their own. Where the cards are groups, the
  * dialog offers to leave out how many each holds: `uncounted` is the title without the counts, and null for cards that
  * are not.
+ *
+ * Still drawn while the results are `folded`, as a save stops with it, but hidden unless a save is under way or has
+ * gone wrong.
  */
 export function SavePicture<T>({
+  folded,
   listed,
   cardOf,
   title,
   uncounted,
   exportedOn,
 }: {
+  folded: boolean;
   listed: readonly T[];
   cardOf: (one: T) => PictureCard;
   title: string;
@@ -402,6 +407,7 @@ export function SavePicture<T>({
   // What went wrong, said for as long as the page lists the cards it went wrong for.
   const [problem, setProblem] = useState<{ of: readonly T[]; words: string } | null>(null);
   const tell = (words: string) => setProblem({ of: listed, words });
+  const told = problem?.of === listed ? problem.words : null;
 
   // The images asked for as the dialog opened, until it saves them or closes, and what stops those being saved.
   const early = useRef<ReturnType<typeof fetchImages> | null>(null);
@@ -516,13 +522,13 @@ export function SavePicture<T>({
   }
 
   return (
-    <div class="saving offer">
+    <div class="saving offer" hidden={folded && !saving && told === null}>
       <button type="button" class="back" {...greyed(saving, ask)}>
         {label}
       </button>
       {saving && <progress value={(share + drawn) / 2} aria-label="Drawing the picture" />}
       {/* Drawn empty until there is something to say, since a screen reader follows only a region already there. */}
-      <span role="status">{problem?.of === listed && problem.words}</span>
+      <span role="status">{told}</span>
       <dialog
         ref={dialogRef}
         class="modal naming"
