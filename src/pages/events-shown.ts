@@ -4,13 +4,13 @@
  */
 
 import { hiddenFor, type View } from '../event-prefs.js';
-import type { ParsedEvent } from '../event-schedule.js';
+import { statusOf, type ParsedEvent } from '../event-schedule.js';
 import {
   admits,
   isDismissed,
   isNew,
   isRevealed as isRevealedIn,
-  matchesHiddenByType,
+  matchesKeptOut,
   newlyVisible,
   type CardsFilter,
   type EventStore,
@@ -109,8 +109,8 @@ export function shownOf(
     /** The types the chips draw as off and the tracks drop a row for: the stored set, less those unhidden for now. */
     hidden: new Set([...hiddenFor(prefs, view)].filter((eventType) => !unhidden.has(eventType))),
 
-    /** The matches of the search that nothing but their type keeps out of the view that is open. */
-    hiddenByType: matchesHiddenByType(events, prefs, hiddenFor(prefs, view), held).filter(isNarrowedTo),
+    /** The matches of the search that only their type or their status keeps out of the view that is open. */
+    keptOut: matchesKeptOut(events, prefs, view, held).filter(isNarrowedTo),
 
     /** Whether the page is narrowed by a search or by one of those counts, which can leave a view with nothing. */
     narrowed: filter.search.trim() !== '' || filteringNew || filteringDismissed,
@@ -119,3 +119,35 @@ export function shownOf(
 
 /** What the page shows, as the views are handed it. */
 export type Shown = ReturnType<typeof shownOf>;
+
+/**
+ * What hides the matches of a search that `view` leaves out: the types that are off, whether any has ended or has no
+ * date, and the line that says so. Status counts in the cards alone, as no other view goes by it.
+ */
+export function hidersOf(
+  missed: readonly ParsedEvent[],
+  { hidden, isRevealed, filter }: Pick<Shown, 'hidden' | 'isRevealed' | 'filter'>,
+  view: View,
+) {
+  const types = missed.map((ev) => ev.eventType).filter((type) => hidden.has(type));
+  const unrevealed = view === 'cards' ? missed.filter((ev) => !isRevealed(ev)) : [];
+  const undated = unrevealed.filter((ev) => statusOf(ev, filter.now).kind === 'tbd').length;
+  const ended = unrevealed.length - undated;
+  const one = missed.length === 1;
+
+  const why =
+    types.length > 0
+      ? `the ${unrevealed.length > 0 ? '' : 'type '}filters hide ${one ? 'it' : 'them'}`
+      : undated === 0
+        ? `${one ? 'it has' : 'they have'} ended`
+        : ended === 0
+          ? `${one ? 'it has' : 'they have'} no date`
+          : 'the filters hide them';
+
+  return {
+    types,
+    ended: ended > 0,
+    undated: undated > 0,
+    line: `${one ? '1 more event matches' : `${missed.length} more events match`}, but ${why}.`,
+  };
+}

@@ -277,7 +277,8 @@ export function cardsView(store: EventStore, shown: Shown, filters: Filters): Ev
   }
 
   return {
-    draws: isRevealed,
+    // Of any status, each of which a reveal shows.
+    draws: () => true,
 
     /**
      * The dismissed count is a toggle narrowing the cards to the dismissed events, `aria-pressed` saying which way it

@@ -22,6 +22,7 @@ import {
   reloadInto,
   type KEYS,
   type Prefs,
+  type View,
   type Seen,
 } from './event-prefs.js';
 import { mergeEvents, statusOf, type ParsedEvent, type StatusKind } from './event-schedule.js';
@@ -180,22 +181,20 @@ export function newlyVisible(events: readonly ParsedEvent[], prefs: Prefs, filte
 }
 
 /**
- * The events a search matches that nothing but their type keeps out, so that the page can say what its type filters
- * hide from it. None without a search, the types being hidden on purpose. Which of them the open view would draw is the
- * page's to say: the cards leave out a status nobody revealed, the calendar paints one month and the tracks only the
- * types with a row.
+ * The events a search matches that only their type or, in the cards, their status keeps out, so that the page can say
+ * what its filters hide from it. None without a search, both being hidden on purpose. Which of them the open view would
+ * draw is the page's to say: the calendar paints one month and the tracks only the types with a row.
  */
-export function matchesHiddenByType(
-  events: readonly ParsedEvent[],
-  prefs: Prefs,
-  hidden: ReadonlySet<string>,
-  filter: Omit<CardsFilter, 'now'>,
-) {
+export function matchesKeptOut(events: readonly ParsedEvent[], prefs: Prefs, view: View, filter: CardsFilter) {
   if (filter.search.trim() === '') {
     return [];
   }
 
-  return events.filter((ev) => admits(ev, prefs, new Set(), filter) && !admits(ev, prefs, hidden, filter));
+  const hidden = hiddenFor(prefs, view);
+  const isShown = (ev: ParsedEvent) =>
+    admits(ev, prefs, hidden, filter) && (view !== 'cards' || isRevealed(ev, filter));
+
+  return events.filter((ev) => admits(ev, prefs, new Set(), filter) && !isShown(ev));
 }
 
 /**
