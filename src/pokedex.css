@@ -1163,7 +1163,8 @@ body[data-page='pokedex'] {
    * Here the name has 3:1 on `--sky-name`, being large, and everything smaller has 4.5:1 from `--sky-row` down.
    *
    * `--on-sky` is what is written on it, `--case` the glass of a tile and `--on-case` its label, `--shade` the shape of
-   * one not registered, and `--box` the glass the counts are on.
+   * one not registered, and `--box` the glass the counts are on. `--ring` is the focus ring drawn over it on a phone,
+   * which passes both the pale top and the deep foot, so it is black or white to have 3:1 on all of it.
    */
 
   .detail {
@@ -1174,6 +1175,7 @@ body[data-page='pokedex'] {
     --sky-foot: #35719b;
     --on-sky: #fff;
     --on-top: #114b50;
+    --ring: #000;
     --case: rgb(255 255 255 / 42%);
     --on-case: #0b3a40;
     --shade: #3c7d9b;
@@ -1198,6 +1200,7 @@ body[data-page='pokedex'] {
       --sky-tabs: #12435a;
       --sky-foot: #0f3a4d;
       --on-top: #d6f3f5;
+      --ring: #fff;
       --case: rgb(255 255 255 / 12%);
       --on-case: #e3f5f8;
       --shade: #5e93a8;
@@ -2273,6 +2276,18 @@ body[data-page='pokedex'] {
     .detail[open] {
       display: flex;
       flex-direction: column;
+    }
+
+    /**
+     * The ring outside it is off the screen here, and an outline inside it would be under the entry, which is
+     * positioned. So it has a box of its own, drawn over the entry.
+     */
+    .detail:focus-visible::after {
+      position: fixed;
+      inset: 0;
+      border: 3px solid var(--ring);
+      content: '';
+      pointer-events: none;
     }
 
     .detail .body {

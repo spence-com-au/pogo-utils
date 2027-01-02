@@ -45,12 +45,12 @@ function declaredIn(page: string) {
   return declared;
 }
 
-/** What a page's sheet declares for a phone at 200% page zoom, each value by its selector and property. */
-function narrowIn(page: string) {
+/** What a page's sheet declares up to a width, by default a phone's at 200% page zoom, as `declaredIn` has it. */
+function narrowIn(page: string, width = 280) {
   const narrow = new Map<string, string>();
 
   postcss.parse(readFileSync(join(STYLES, `${page}.css`), 'utf8')).walkAtRules('media', (media) => {
-    if (media.params === '(width <= 280px)') {
+    if (media.params === `(width <= ${width}px)`) {
       media.walkDecls(({ parent, prop, value }) => {
         (parent as Rule).selectors.forEach((selector) => narrow.set(`${selector} ${prop}`, value));
       });
@@ -1715,6 +1715,20 @@ test.each(DEXES)('the ring of a window is where it has 3:1, in $dex and $theme',
     const dimmed = colourOf(declared.get('.detail::backdrop background') ?? 'missing', palette, sky);
 
     expect(contrast(ring, dimmed), sky).toBeGreaterThanOrEqual(3);
+  }
+
+  // On a phone the entry fills the screen, so its ring is a box over the entry and its own sky, from top to foot.
+  const narrow = narrowIn('pokedex', 560);
+
+  expect(narrow.get('.detail width')).toBe('100vw');
+  expect(narrow.get('.detail:focus-visible::after position')).toBe('fixed');
+  expect(narrow.get('.detail:focus-visible::after inset')).toBe('0');
+
+  const [, over = 'missing'] = /^3px solid (.+)$/.exec(narrow.get('.detail:focus-visible::after border') ?? '') ?? [];
+  const inside = colourOf(over, palette);
+
+  for (const stop of ['--sky-top', '--sky-name', '--sky-row', '--sky-tabs', '--sky-foot']) {
+    expect(contrast(inside, colourOf(`var(${stop})`, palette)), stop).toBeGreaterThanOrEqual(3);
   }
 });
 
