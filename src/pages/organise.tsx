@@ -26,12 +26,14 @@ import {
   DONE_KEY,
   exportPrint,
   isQuantity,
+  loadDemoDone,
   loadDone,
   loadFolded,
   loadSettings,
   loadSpecies,
   SETTINGS_KEY,
   SPECIES_KEY,
+  storeDemoDone,
   storeDone,
   storeFolded,
   storeSettings,
@@ -784,9 +786,11 @@ function SpeciesPanel({
 
 export default function Organise() {
   const { rows, data, judge } = useExport(false);
+  const { madeUp } = useInventory();
   const [settings, setSettings] = useState(loadSettings);
   const [species, setSpecies] = useState<readonly string[]>(loadSpecies);
-  const [done, setDone] = useState(loadDone);
+  const [ownDone, setOwnDone] = useState(loadDone);
+  const [demoDone, setDemoDone] = useState(loadDemoDone);
 
   useLayoutEffect(() => writeTitle('organise'), []);
 
@@ -795,7 +799,7 @@ export default function Organise() {
       onSavedElsewhere([SETTINGS_KEY, SPECIES_KEY, DONE_KEY], () => {
         setSettings(loadSettings());
         setSpecies(loadSpecies());
-        setDone(loadDone());
+        setOwnDone(loadDone());
       }),
     [],
   );
@@ -807,13 +811,19 @@ export default function Organise() {
 
   // What was ticked off of another export's plan says nothing of this one's.
   const print = useMemo(() => exportPrint(rows ?? []), [rows]);
+  const done = madeUp ? demoDone : ownDone;
   const ticked = done?.export === print ? done.ticked : {};
 
   const tick = (now: Done['ticked']) => {
     const next = { export: print, ticked: now };
 
-    setDone(next);
-    storeDone(next);
+    if (madeUp) {
+      setDemoDone(next);
+      storeDemoDone(next);
+    } else {
+      setOwnDone(next);
+      storeDone(next);
+    }
   };
 
   return (

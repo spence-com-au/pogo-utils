@@ -83,6 +83,18 @@ export const loadDone = () =>
 
 export const storeDone = (done: Done) => storeChoice(DONE_KEY, done);
 
+/**
+ * What is ticked off of the demo phone's plan. Apart from the reader's own, which it would take the place of, and only
+ * for as long as the site is open, as the demo's Pokémon are.
+ */
+let demoDone: Done | null = null;
+
+export const loadDemoDone = () => demoDone;
+
+export const storeDemoDone = (done: Done) => {
+  demoDone = done;
+};
+
 /** How many of a box's items are ticked off. */
 export function countTicked(ticked: Done['ticked'], { key, items }: Tickable): number {
   const off = new Set(ticked[key]);

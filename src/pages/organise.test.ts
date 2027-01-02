@@ -209,6 +209,36 @@ test('a tick folds its group away, lasts to the next visit and goes with the exp
   expect(isDone(opened().step('Add tags', 'Hundo'))).toBe(false);
 });
 
+test('a tick on the demo phone’s plan is kept apart from those on the reader’s own', () => {
+  const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(false);
+
+  onTestFinished(() => madeUp.mockRestore());
+
+  const { step, tick, later } = opened();
+  const demo = ROWS.map((row, at) => (at === 0 ? { ...row, favourite: !row.favourite } : row));
+  const isDone = (within = step) => within('Add tags', 'Hundo')?.getAttribute('class') === 'step done';
+
+  /** The page left open as the demo phone is taken up or let go. */
+  const turn = (toDemo: boolean) => {
+    madeUp.mockReturnValue(toDemo);
+    has.rows = toDemo ? demo : ROWS;
+    later(0);
+  };
+
+  tick(step('Add tags', 'Hundo') as Element, true);
+  turn(true);
+  expect(isDone()).toBe(false);
+
+  tick(step('Add tags', 'Hundo') as Element, true);
+  expect(isDone()).toBe(true);
+  expect(isDone(opened(demo).step)).toBe(true);
+
+  tick(step('Add tags', 'Hundo') as Element, false);
+  turn(false);
+  expect(isDone()).toBe(true);
+  expect(isDone(opened().step)).toBe(true);
+});
+
 test('the settings are folded at first, and list each tag under what it does', () => {
   const { all } = opened();
   const [fold] = all('button').filter((one) => one.getAttribute('aria-controls') === 'settingsBody') as [Element];
