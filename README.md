@@ -1038,7 +1038,8 @@ tag you already have, or clear it to turn its rule off.
 
 Every [meta-relevant](#meta-relevant-pokémon) Pokémon with perfect IVs is made a favourite. Of the rest, only the best
 of each form is, with its Shadow, Dynamax and Gigantamax ones each having a best of their own. The others are listed as
-spares for you to decide on, unless another rule or a tag of your own keeps them.
+spares for you to decide on, unless another rule or a tag of your own keeps them. One that is a favourite is listed too,
+as this rule may have made it one before you had a better one.
 
 A tag comes off a Pokémon that no longer fits its rule, but for Reserved, and every other tag is left alone. A tag of
 your own keeps a Pokémon too, as does a favourite of your own, and so does having three stars or more where it is

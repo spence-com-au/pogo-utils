@@ -199,10 +199,12 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Organise
 
-- **Favourited Pokémon:** One with the game's star. Not a game favourite, which is a search, nor a PGSharp favourite.
+- **Favourited Pokémon:** One with the game's star. Not a game favourite, which is a search, nor a PGSharp favourite. On
+  Organise it is a **favourite of the reader's own** where no rule that makes favourites accounts for the star, by a tag
+  it has or is to get.
 - **Keep tag:** A strategy's tag that is a reason to hold on to a Pokémon, as `Hundo` is, so it is neither offered for
-  trade nor listed for transfer. A tag of the reader's own is one too. A **label** says only what a Pokémon is, as
-  `Shadow` does, and is no such reason.
+  trade nor listed for transfer. A tag of the reader's own is one too, and a favourite of their own is as good a reason.
+  A **label** says only what a Pokémon is, as `Shadow` does, and is no such reason.
 - **Organise plan:** The changes a strategy asks the reader to make by hand in the game: tags, favourites and nicknames,
   then what is theirs to decide and what could be transferred. It is always of the whole export, and **narrowed** to the
   species the reader picks for the page to show.

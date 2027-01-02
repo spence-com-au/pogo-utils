@@ -723,7 +723,7 @@ function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (
       <div id="settingsBody" class="folds" hidden={folded}>
         <p class="help">
           Only these tags are added and removed. Clear a tag to turn it off. A Pokémon with any other tag of yours is
-          kept.
+          kept, and so are your own favourites.
         </p>
         <datalist id="ownTags">
           {[...new Set([...tagNames, REMOTE_TRADE])].map((tag) => (
