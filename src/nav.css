@@ -67,8 +67,12 @@
   border-bottom: 3px solid transparent;
 }
 
-/* The ring round the tab with the focus, drawn inside the tab, since the row scrolls and would clip one outside it. */
-.topnav .tab:focus-visible {
+/**
+ * The ring is drawn inside a tab, as the row scrolls and would clip one outside it, and inside the buttons beside the
+ * row, which reach the edges of the window.
+ */
+.topnav .tab:focus-visible,
+.menu-toggle:focus-visible {
   outline-offset: -3px;
 }
 
@@ -318,12 +322,6 @@
   cursor: pointer;
 }
 
-/* Drawn inside the box, as the panel scrolls and would clip an outline that stood outside it. */
-.notices-clear-all:focus-visible {
-  outline: 2px solid var(--track);
-  outline-offset: -2px;
-}
-
 .notices-empty {
   margin: 0;
   padding: 14px 12px;
@@ -360,6 +358,11 @@
 .notices .menu-panel li a:hover,
 .notices .menu-panel li a:focus-visible {
   background: var(--accent-soft);
+}
+
+/* Drawn inside what has the focus, as the panel scrolls and would clip a ring that stood outside it. */
+.notices .menu-panel :focus-visible {
+  outline-offset: -2px;
 }
 
 .notices-title {
@@ -564,11 +567,6 @@
 .forget-cancel:hover,
 .forget-accept:hover {
   filter: brightness(1.05);
-}
-
-.forget-buttons button:focus-visible {
-  outline: 2px solid var(--track);
-  outline-offset: 1px;
 }
 
 /**

@@ -13,7 +13,7 @@
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import postcss, { Container, Rule, type AtRule, type Declaration, type Node } from 'postcss';
 import { expect, test } from 'vitest';
@@ -1795,6 +1795,31 @@ test.each(DEXES)("a region's bar stands out from its card at 3:1 along its empty
   const drawn = shown.theme === 'dark' ? declared.get('.regioncard .bar background') : edge;
 
   expect(contrast(colourOf(drawn ?? 'missing', palette, card), card)).toBeGreaterThanOrEqual(3);
+});
+
+test('one rule draws the focus ring of every page but the Pokédex', () => {
+  expect(declaredIn('theme').get(':focus-visible outline')).toBe('2px solid var(--track)');
+
+  // A sheet with a whole ring of its own is how two buttons beside each other come to have different ones.
+  const others = sources('.css')
+    .map((path) => basename(path, '.css'))
+    .filter((sheet) => sheet !== 'theme' && sheet !== 'pokedex');
+
+  const own = others.flatMap((sheet) =>
+    [...declaredIn(sheet)].filter(
+      ([declaration, value]) => /:focus(-visible)? outline$/.test(declaration) && value !== 'none',
+    ),
+  );
+
+  expect(own).toEqual([]);
+});
+
+test('the ring of the view that is open is in the colour of its words in a contrast theme', () => {
+  // `chrome.css` keeps the colours of whatever is pressed as written there, so the theme does not change the ring's.
+  const ring = '.viewtoggle button.active:focus-visible outline-color';
+
+  expect(declaredIn('events').get('.viewtoggle button:focus-visible outline-offset')).toBe('-2px');
+  expect(forcedIn('events').get(ring)).toBe('HighlightText');
 });
 
 test('everything the Pokédex draws has a focus ring, and every one is as wide', () => {

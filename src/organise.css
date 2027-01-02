@@ -333,14 +333,6 @@ body[data-page='organise'] {
     background: var(--bg);
   }
 
-  .copy:focus-visible,
-  .more:focus-visible,
-  .drop:focus-visible,
-  .by-hand textarea:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
-  }
-
   /* The pictures of a step's Pokémon, on the button that lists them. */
 
   .more.line {
@@ -565,14 +557,6 @@ body[data-page='organise'] {
 
   :is(td, .species) input::-webkit-calendar-picker-indicator {
     display: none !important;
-  }
-
-  td input:focus-visible,
-  .species input:focus-visible,
-  fieldset input:focus-visible,
-  .tick input:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
   }
 
   fieldset {

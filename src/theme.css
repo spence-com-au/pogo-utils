@@ -118,6 +118,16 @@
 }
 
 /**
+ * The focus ring of every control on every page, so that no two beside each other have different ones. A page's sheet
+ * says only where its ring goes or what colour it is, as inside a box that would clip it, and the Pokédex has a ring of
+ * its own.
+ */
+:focus-visible {
+  outline: 2px solid var(--track);
+  outline-offset: 1px;
+}
+
+/**
  * A window opened over the page, whichever dialog it is, keeps the page behind it where it is. A swipe or the wheel
  * would otherwise go on to the page once the window had no more to scroll. A page can still move itself under one, as
  * Search and the Pokédex do while the reader steps through what the window shows.
