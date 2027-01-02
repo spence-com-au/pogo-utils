@@ -13,18 +13,7 @@ import { expect, test } from 'vitest';
 import { siteGameMaster } from '../testing/game-master.mts';
 import { testEveryZone } from '../testing/zones.js';
 import { NAMES } from '../inventory/country.mts';
-import {
-  among,
-  countryName,
-  dateRange,
-  holds,
-  levelRange,
-  numberRange,
-  numberRangeUpTo,
-  same,
-  startsWord,
-  text,
-} from './kinds.js';
+import { among, countryName, dateRange, holds, levelRange, numberRangeUpTo, same, startsWord, text } from './kinds.js';
 
 /** Local midnight on a day, or its first moment where the clocks skip midnight, as a date range bounds it. */
 const day = (year: number, month: number, date = 1) => new Date(year, month - 1, date).getTime();
@@ -136,6 +125,8 @@ test('an everyday name of a country is read as the name it has here, and any oth
   );
 });
 
+const numberRange = numberRangeUpTo(45, 'An IV total');
+
 test('a number range is read in every spelling it takes', () => {
   expect(numberRange('44')).toEqual({ from: 44, to: 44 });
   expect(numberRange('40-45')).toEqual({ from: 40, to: 45 });
@@ -175,8 +166,19 @@ test('a number range with a top refuses an end past it, giving the range', () =>
   }
 
   // A value that is no range at all, or one backwards, is refused for that before its ends are looked at.
-  expect(refusal(iv, 'abc')).toMatch(/is not a number or a range/);
+  expect(refusal(iv, 'abc')).toBe('`abc` is not a number or a range of them, such as `10-15` or `10..`');
   expect(refusal(iv, '20-16')).toBe('`20-16` runs backwards. Try `16-20`');
+});
+
+test.each([15, 45])('every example given of a number range up to %i is one it reads', (most) => {
+  const range = numberRangeUpTo(most, 'It');
+  const examples = `${refusal(range, 'abc')} ${range.help}`.match(/`\d[^`]*`/g) ?? [];
+
+  expect(examples).toHaveLength(3);
+
+  for (const example of examples) {
+    expect(() => range(example.slice(1, -1)), example).not.toThrow();
+  }
 });
 
 test('a level range takes halves in every spelling a number range does', () => {
