@@ -6,9 +6,13 @@ export const NAMESPACE = 'pogo-utils';
 /** What a version 1 backup has in front of each key. */
 export const OLD_PREFIX = `${NAMESPACE}:`;
 
-/** The database PGSharp's export is kept in, its one store holding the latest read under one key. */
+/** The database PGSharp's export is kept in. */
 export const INVENTORY = 'inventory';
+
+/** The one store in `INVENTORY`. */
 export const EXPORT_STORE = 'export';
+
+/** The key in `EXPORT_STORE` of the latest export read. */
 export const LATEST = 'latest';
 
 /**
