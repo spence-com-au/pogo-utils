@@ -2291,6 +2291,33 @@ test('a name is offered in quotes only where that finds no other name in the lis
   }
 });
 
+test('names told apart by punctuation alone are each offered, and none in quotes, which find them all', () => {
+  const names = ['Trade', 'Trade!', 'Trade later', '(Trade)', '☆', '☆!'];
+  const [holder] = ROWS;
+  const rows = holder ? names.map((name) => ({ ...holder, tags: [name], nickname: name })) : [];
+  const owned = ownedBy(rows);
+
+  expect(owned).toMatchObject({ tag: expect.arrayContaining(names), nickname: expect.arrayContaining(names) });
+
+  // A tag that opens with punctuation is offered only in quotes, as no start of its name fits between the brackets.
+  for (const [atom, offered] of [
+    ['tag', names.filter((name) => name !== '(Trade)')],
+    ['nickname', names],
+  ] as const) {
+    const labels = (text: string) => everyAt(`${atom}(${text}|`, { [atom]: names }).map(({ label }) => label);
+
+    expect(labels(''), atom).toEqual(offered);
+    expect(labels('"'), atom).toEqual(['Only "Trade later"']);
+  }
+
+  expect(everyAt('#trade|', owned).map(({ label }) => label)).toEqual(expect.arrayContaining(['Trade', 'Trade!']));
+  expect(everyAt('tag(|', { tag: ['Trade!'] })[0]).toMatchObject({
+    label: 'Trade!',
+    writes: 'Trade)',
+    help: 'Finds every tag that starts with `Trade`.',
+  });
+});
+
 test('a background whose name others hold is offered alone too, off the names the game master has', () => {
   const owned = possible(DATA);
   const labels = (text: string) => everyAt(text, owned).map((row) => row.label);
@@ -2486,7 +2513,8 @@ test.each(Object.keys(PUNCTUATION))('the row for a nickname with `%s` between tw
 });
 
 test('every row for a tag finds it, and one in quotes finds it alone', () => {
-  const names = ['Keep', '★Keep', 'José', 'PvP:Great', 'PvP:Ultra', '!Best', '"Ace"', '"Ace', 'My Tag', 'MyTag'];
+  const quotedOrSigned = ['!Best', '"Ace"', '"Ace', 'Trade', 'Trade!', 'Trade later'];
+  const names = ['Keep', '★Keep', 'José', 'PvP:Great', 'PvP:Ultra', 'My Tag', 'MyTag', ...quotedOrSigned];
   const [holder] = ROWS;
 
   const finds = (search: string) => {
