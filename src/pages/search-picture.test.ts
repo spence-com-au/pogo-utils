@@ -3,7 +3,7 @@
  * the words and the pictures it is told to draw, there being no browser to draw them.
  */
 
-import { XMLSerializer } from '@xmldom/xmldom';
+import { Element as XmlElement, XMLSerializer } from '@xmldom/xmldom';
 import { unzipSync } from 'fflate';
 import { h, options, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
@@ -12,11 +12,12 @@ import { download } from '../dom.js';
 import { inventoryStore } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
 import { ART_SHOWN, COLOURS, MOST_CARDS, type PictureCard } from '../search/picture.js';
+import type { Node } from '../search/tree.js';
 import type { GroupField } from '../search/view.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
 import { byForm, NOW } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { all } from '../testing/search.js';
+import { all, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../inventory/snapshot.mts';
 import { COLUMNS_KEY, SavePicture } from './search-picture.js';
@@ -95,6 +96,8 @@ function results(
   vi.stubGlobal('history', { state: null });
   vi.stubGlobal('XMLSerializer', XMLSerializer);
   vi.stubGlobal('requestAnimationFrame', () => {});
+  vi.stubGlobal('addEventListener', () => {});
+  vi.stubGlobal('removeEventListener', () => {});
   vi.stubGlobal('getComputedStyle', () => ({ fontFamily: 'sans-serif' }));
   vi.stubGlobal(
     'Image',
@@ -123,10 +126,10 @@ function results(
     vi.restoreAllMocks();
   });
 
-  const page = drawn(
+  const of = (tree: Node) =>
     h(Results, {
       query: '',
-      tree: all(),
+      tree,
       filters: new Map(),
       view: { group, sort: [{ by: 'number', reversed: false }] },
       folded,
@@ -138,8 +141,9 @@ function results(
       rows,
       data: DATA,
       judge: judging({ rows, data: DATA, now: NOW }),
-    }),
-  );
+    });
+
+  const page = drawn(of(all()));
 
   const { ownerDocument } = page;
 
@@ -147,7 +151,11 @@ function results(
     body: null,
     baseURI: 'https://pogo-utils.com/',
     createElement: (tag: string) => (tag === 'canvas' ? canvas : ownerDocument.createElement(tag)),
+    querySelector: () => null,
+    addEventListener() {},
+    removeEventListener() {},
   });
+  Object.assign(XmlElement.prototype, { querySelector: () => null });
 
   const button = [...page.getElementsByTagName('button')].find(({ textContent }) => textContent === 'Save picture');
   const said = [...page.getElementsByTagName('span')].find((line) => line.getAttribute('role') === 'status');
@@ -155,7 +163,7 @@ function results(
   const [form] = page.getElementsByTagName('form');
   const box = [...page.getElementsByTagName('input')].find((one) => one.getAttribute('id') === 'pictureTitle');
   const counts = [...page.getElementsByTagName('label')].find((one) => one.textContent?.includes('in each group'));
-  const dialog = { showModal: vi.fn(), close() {} };
+  const dialog = { showModal: vi.fn(), close: vi.fn() };
 
   if (form !== undefined) {
     Object.assign(form.parentNode as object, dialog);
@@ -192,6 +200,10 @@ function results(
     form,
     save,
     said: () => said?.textContent,
+    hidden: () => (button?.parentNode as Element).hasAttribute('hidden'),
+
+    /** Draws the results again, of a search for `tree`. */
+    change: (tree: Node) => render(of(tree), page),
   };
 }
 
@@ -579,5 +591,37 @@ test('stays in sight with what went wrong where the results are folded', async (
 });
 
 test('is not offered for a search that finds nothing', () => {
-  expect(results([]).button).toBeUndefined();
+  expect(results([]).hidden()).toBe(true);
+});
+
+test.each([
+  ['finds nothing', 'eevee'],
+  ['cannot be checked', 'evolvenew'],
+])('goes on saving where the search is changed to one that %s, in sight until it has', async (_, search) => {
+  let arrive = () => {};
+  const coming = new Promise<void>((resolve) => (arrive = resolve));
+  const { save, change, hidden } = results([pikachu], { answer: () => coming });
+
+  save();
+  change(treeOf(search));
+  expect(hidden()).toBe(false);
+
+  arrive();
+  await vi.waitFor(() => expect(download).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(hidden()).toBe(true));
+});
+
+test('closes its dialog where the page comes to list nothing, rather than leave it open unseen', () => {
+  const { button, change, dialog, form } = results([pikachu]);
+
+  press(button as Element);
+  Object.assign(form?.parentNode as object, { open: true });
+
+  change(treeOf('pikachu'));
+  expect(dialog.close).not.toHaveBeenCalled();
+
+  // The effects of a drawing run as it is next drawn.
+  change(treeOf('eevee'));
+  change(treeOf('eevee'));
+  expect(dialog.close).toHaveBeenCalledOnce();
 });

@@ -371,8 +371,8 @@ async function pictureOf(
  * dialog offers to leave out how many each holds: `uncounted` is the title without the counts, and null for cards that
  * are not.
  *
- * Still drawn while the results are `folded`, as a save stops with it, but hidden unless a save is under way or has
- * gone wrong.
+ * Still drawn while the results are `folded` or none are `listed`, as a save stops with it, but hidden unless a save is
+ * under way or has gone wrong.
  */
 export function SavePicture<T>({
   folded,
@@ -437,6 +437,14 @@ export function SavePicture<T>({
     },
     [],
   );
+
+  // The phone can send other cards while the dialog is open. Left open with none of them listed, and so hidden, it
+  // would block the page with nothing to see.
+  useEffect(() => {
+    if (listed.length === 0 && dialogRef.current?.open) {
+      dialogRef.current.close();
+    }
+  }, [listed]);
 
   function ask() {
     early.current = fetchImages();
@@ -526,7 +534,7 @@ export function SavePicture<T>({
   }
 
   return (
-    <div class="saving offer" hidden={folded && !saving && told === null}>
+    <div class="saving offer" hidden={(folded || listed.length === 0) && !saving && told === null}>
       <button type="button" class={label === 'Saved' ? 'back worked' : 'back'} {...greyed(saving, ask)}>
         {label}
       </button>
