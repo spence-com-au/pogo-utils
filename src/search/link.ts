@@ -197,8 +197,8 @@ function skip(all: readonly string[], at: Cursor, count: number) {
 }
 
 /**
- * One node from the tokens, or null where the token describes nothing the tables carry. Only that pill is dropped, so
- * a link that has rotted past a rename restores the pills that still mean something rather than failing whole.
+ * One node from the tokens, or null where the token describes nothing the tables carry. Only that pill is dropped, so a
+ * link that has rotted past a rename restores the pills that still mean something rather than failing whole.
  *
  * A group always consumes the parts it declared, dropped or not, so one bad pill cannot shift everything after it. The
  * count is clamped to the tokens actually left, so a link claiming a billion parts is a short tree rather than a hang.
