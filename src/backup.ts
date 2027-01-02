@@ -200,7 +200,11 @@ function groupOf(value?: unknown): Record<string, unknown> {
 // Read in the Settings panel after `Could not restore that file:`, so plain words rather than which field failed.
 const NOT_A_BACKUP = 'it is not a backup file';
 const DAMAGED = 'it is damaged or has been edited';
+const CUT_SHORT = 'it is damaged or cut short';
 const OTHER_VERSION = 'it comes from a different version of this site';
+
+/** How every file from version 2 on starts, which one that was cut short still does. */
+const STARTS_AS_BACKUP = new RegExp(`^\\s*\\{\\s*"version":\\s*\\d+,\\s*"namespace":\\s*"${NAMESPACE}"`);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -222,7 +226,7 @@ export function parseBackup(text: string): Backup {
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    throw new Error(otherFile(text, 'backup') ?? NOT_A_BACKUP, { cause: e });
+    throw new Error(STARTS_AS_BACKUP.test(text) ? CUT_SHORT : NOT_A_BACKUP, { cause: e });
   }
 
   if (!isObject(parsed)) {

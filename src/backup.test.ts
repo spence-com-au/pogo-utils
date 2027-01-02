@@ -260,6 +260,28 @@ test.for([
   expect(() => restore(bad)).toThrow(matching);
 });
 
+test('a backup cut short anywhere after its first lines is said to be damaged, and other text is not', async () => {
+  storePrefs();
+
+  const text = await writeBackup();
+  const starts = text.indexOf('"keys"');
+
+  expect(starts).toBeGreaterThan(0);
+
+  for (const length of [starts, starts + 20, Math.floor(text.length / 2), text.length - 2]) {
+    expect(() => parseBackup(text.slice(0, length)), String(length)).toThrow('it is damaged or cut short');
+  }
+
+  for (const other of [
+    '',
+    'milk, eggs, bread',
+    text.slice(0, 12),
+    text.replace('pogo-utils', 'elsewhere').slice(0, -2),
+  ]) {
+    expect(() => parseBackup(other), other).toThrow('it is not a backup file');
+  }
+});
+
 /**
  * Judging a file touches nothing, which is the whole reason the two halves are separate: a file turned away can never
  * leave storage half-written.
