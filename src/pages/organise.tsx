@@ -563,8 +563,8 @@ function Changes({
           </h2>
           <div id="transferBody" class="folds" hidden={folded}>
             <p class="caution">
-              Check each one before you transfer it. This is everything the settings give no reason to keep, so it can
-              hold the only one you have of a form, Lucky Pokémon and ones with a legacy move.
+              Check each one before you transfer it. The settings give no reason to keep these, but they can include the
+              only one you have of a form, Lucky Pokémon and ones with a legacy move.
             </p>
             <ul class="steps">
               <GroupStep
@@ -575,6 +575,15 @@ function Changes({
             </ul>
           </div>
         </section>
+      )}
+
+      {plan.leftAlone.length > 0 && (
+        <p class="empty">
+          Not listed for transfer:{' '}
+          {plan.trades
+            ? `${plan.leftAlone.length.toLocaleString(LOCALE)} rare Pokémon that can't go in a Remote Trade.`
+            : `${counted(plan.leftAlone.length)} kept as rare or worth trading.`}
+        </p>
       )}
 
       {plan.unknown.length > 0 && (
