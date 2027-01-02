@@ -664,6 +664,9 @@ What goes into "the hardest move the opponent could be throwing":
     used one.
   - Any move the banner has shown, however few players run it. Once it has shown both of its moves, only those two, and
     a Mega's mega move.
+  - Only what the forms that can hold every move the banner has shown can hold. White and Black Kyurem have the same
+    types, so either fits until the banner names Fusion Flare, which only White Kyurem has, and then Black Kyurem's
+    Fusion Bolt is ruled out. Where no form can hold them all, as with a banner misread, every form stays in.
 - **What it can afford.** Only moves costing no more than its counted energy, plus one fast move's worth for a hit the
   count missed ([below](#the-opponents-energy)).
 - **Stat stages.** Their attack and our defense, as the charged moves thrown so far have moved them: ours as each of our

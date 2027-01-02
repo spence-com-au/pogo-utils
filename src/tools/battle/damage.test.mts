@@ -155,6 +155,21 @@ test('in a league PvPoke ranks, only the charged moves the opponent’s players 
   ).toBe(true);
 });
 
+/** White and Black Kyurem have the same types, and only the one Fusion Flare and the other Fusion Bolt. */
+test.each([
+  [[], true, 'Fusion Bolt'],
+  [['Blizzard'], true, 'Fusion Bolt'],
+  [['Fusion Flare'], false, 'Dragon Pulse'],
+])('with %j named, the hardest move a Kyurem can afford into Kyogre would faint it: %s', (named, faints, hardest) => {
+  const kyogre = { species: 'Kyogre', cp: 4107 };
+  const kyurem = { species: 'Kyurem', cp: 4500, types: ['Dragon', 'Ice'] };
+
+  expect(wouldFaint(DATA, kyogre, kyurem, 0.6, null, { seen: new Set(named), affordable: 60 })).toMatchObject({
+    faints,
+    hardest,
+  });
+});
+
 test('only the charged moves the opponent can afford are allowed for, where its energy is counted', () => {
   // At 50%, Fire Blast's 71 of the 74 left faints; Flamethrower, Scorching Sands and Fire Punch do not.
   expect(wouldFaint(DATA, CHARIZARD, MAGMAR, 0.5, ULTRA, { affordable: 60 }).faints, 'short of Fire Blast’s 80').toBe(

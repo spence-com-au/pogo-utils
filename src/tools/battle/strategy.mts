@@ -160,6 +160,16 @@ export function stage(stages = 0): number {
 export const chargedPool = (form: Form): string[] => form.moves.filter((move) => !move.fast).map((move) => move.name);
 
 /**
+ * Those of `forms` that can hold every charged move `named`, as only White Kyurem can Fusion Flare. All of `forms`
+ * where none can hold them all, as with a banner misread or a Mega's mega move.
+ */
+export function formsWith(forms: readonly Form[], named: ReadonlySet<string>): readonly Form[] {
+  const able = forms.filter((form) => [...named].every((move) => chargedPool(form).includes(move)));
+
+  return able.length > 0 ? able : forms;
+}
+
+/**
  * The charged moves an opponent's form is allowed for having: all `heldOf` says it holds, once it has been `seen` to
  * throw both of its own, and otherwise any seen, however few run it, and those it may hold. Given its species' moveset
  * out of PvPoke's meta, those are the ones of its pool the meta finds plausible, Return among them where players run
@@ -186,7 +196,7 @@ export function likeliest(
   meta?: Meta | null,
   seen: ReadonlySet<string> = new Set(),
 ): string[] {
-  const forms = formsOf(data, opponent);
+  const forms = formsWith(formsOf(data, opponent), seen);
   const pool = new Set(forms.flatMap(chargedPool));
   const used = meta?.movesets.get(opponent.species ?? '')?.chargedMoves ?? [];
   const mega = forms.flatMap((form) => form.megaMove ?? []);
@@ -304,7 +314,7 @@ export function nextOut(
   seen: ReadonlySet<string> = new Set(),
   keptFor: readonly number[] = [],
 ): { slot: number; why: string } | undefined {
-  const theirs = formsOf(data, opponent);
+  const theirs = formsWith(formsOf(data, opponent), seen);
   const scored = benched(data, party, undefined, fainted, opponent, meta, seen).map((candidate) => {
     const typings = typesOf(data, { species: candidate.card.species });
 
@@ -615,10 +625,10 @@ export function stripperOf(
 
 /**
  * The charged moves the opponent may hold, as `resisterOf` fears them: all `heldOf` says it holds, once the banner has
- * named both of a form's; otherwise any it has named and those of its forms' pools that its players run, by PvPoke's
- * moveset for its species. Never every move its forms can hold, as `chargedOf` falls back on, a switch for a move
- * nobody runs costing the switch timer for nothing; so nothing at all where the banner has named nothing and PvPoke
- * does not rank it, as in Training.
+ * named both of a form's; otherwise any it has named and those of the pools of its forms, `formsWith` any named, that
+ * its players run, by PvPoke's moveset for its species. Never every move its forms can hold, as `chargedOf` falls back
+ * on, a switch for a move nobody runs costing the switch timer for nothing; so nothing at all where the banner has
+ * named nothing and PvPoke does not rank it, as in Training.
  */
 function heldBy(data: GameData, opponent: Shown, seen: ReadonlySet<string>, meta?: Meta | null): string[] {
   const moveset = opponent.species === null ? undefined : meta?.movesets.get(opponent.species);
@@ -626,7 +636,7 @@ function heldBy(data: GameData, opponent: Shown, seen: ReadonlySet<string>, meta
   return [
     ...new Set([
       ...seen,
-      ...formsOf(data, opponent).flatMap((form) => {
+      ...formsWith(formsOf(data, opponent), seen).flatMap((form) => {
         const pool = chargedPool(form);
 
         return heldOf(form, seen) ?? (moveset ? pool.filter((name) => moveset.chargedMoves.includes(name)) : []);
@@ -670,7 +680,7 @@ export function resisterOf(
   }
 
   const ours = typesOf(data, own);
-  const theirs = formsOf(data, opponent);
+  const theirs = formsWith(formsOf(data, opponent), seen);
   const moves = heldBy(data, opponent, seen, meta).flatMap((name) =>
     thrownBy(data, name, theirs).flatMap((move) => (move.energy < 0 ? [{ name, ...move }] : [])),
   );
@@ -719,17 +729,17 @@ const hitsHard = (data: GameData, move: CombatMove, typings: readonly Typing[]):
 
 /**
  * Whether `opponent` threatens `own`: unless both species are known and none of the opponent's charged moves would be
- * super effective against any typing ours could have. Every move its forms are allowed for by `chargedOf`, since which
- * two this one has is shown only as it throws them, which is what `seen` holds: legacy and elite ones among them, or in
- * a league PvPoke ranks, those its players run. Which switch to make and who to send in turn on it; whether to shield
- * does not, being `wouldShield`'s.
+ * super effective against any typing ours could have. Every move its forms, `formsWith` any `seen`, are allowed for by
+ * `chargedOf`, since which two this one has is shown only as it throws them, which is what `seen` holds: legacy and
+ * elite ones among them, or in a league PvPoke ranks, those its players run. Which switch to make and who to send in
+ * turn on it; whether to shield does not, being `wouldShield`'s.
  */
 export function threatened(
   data: GameData,
   own: Shown,
   opponent: Shown,
   meta?: Meta | null,
-  seen?: ReadonlySet<string>,
+  seen: ReadonlySet<string> = new Set(),
 ): boolean {
   const typings = typesOf(data, own);
 
@@ -738,7 +748,7 @@ export function threatened(
   }
 
   const moveset = meta?.movesets.get(opponent.species);
-  const theirs = formsOf(data, opponent);
+  const theirs = formsWith(formsOf(data, opponent), seen);
   const moves = [...new Set(theirs.flatMap((form) => chargedOf(form, moveset, seen)))].flatMap((name) =>
     thrownBy(data, name, theirs),
   );
