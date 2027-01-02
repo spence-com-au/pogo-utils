@@ -10,14 +10,21 @@ export const onMap = new Map<object, string>();
 export const dots = new WeakMap<object, { radius: number; name: string | null }>();
 
 /**
- * The map's zoom and middle, what it calls as a zoom ends, and what it was last told to show: a middle and a zoom, or
- * `fitted` to its entries.
+ * How long the map takes to start a zoom after a turn of the mouse wheel, in milliseconds. Leaflet takes up to 40,
+ * which is long for a test to wait.
+ */
+export const WHEEL_WAIT = 2;
+
+/**
+ * The map's zoom and middle, what it calls as a zoom ends, what it was last told to show, which is a middle and a zoom
+ * or `fitted` to its entries, and whether it has been removed.
  */
 export const view = {
   zoom: 0,
   centre: { lat: 0, lng: 0 },
   ended: new Set<() => void>(),
   told: null as unknown,
+  removed: false,
 };
 
 /** The HTML of the map's credit: Leaflet's own part of it, and the background map's. */
@@ -80,7 +87,11 @@ export function map() {
     }
   };
 
+  let removed = false;
+
   const made = fake({
+    options: { wheelDebounceTime: WHEEL_WAIT },
+    remove: () => void (removed = view.removed = true),
     attributionControl: {
       options: { prefix: '<a href="https://leafletjs.com">Leaflet</a>' },
       setPrefix: (prefix: string) => void (credit.leaflet = prefix),
@@ -90,7 +101,14 @@ export function map() {
     hasLayer: (layer: object) => onMap.has(layer),
     getPane: () => undefined,
     getZoom: () => view.zoom,
-    getCenter: () => view.centre,
+    getCenter() {
+      // As Leaflet's does, which measures from a part of the map that goes with it.
+      if (removed) {
+        throw new TypeError("Cannot read properties of undefined (reading '_leaflet_pos')");
+      }
+
+      return view.centre;
+    },
     setView: (...told: unknown[]) => ((view.told = told), made),
     fitBounds: () => void (view.told = 'fitted'),
     project: ([y, x]: [number, number]) => ({ x, y }),
@@ -100,6 +118,7 @@ export function map() {
   });
 
   heard.clear();
+  view.removed = false;
 
   return made;
 }
