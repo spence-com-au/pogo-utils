@@ -824,6 +824,17 @@ body[data-page='map'] {
     }
   }
 
+  /**
+   * The +/- buttons crowd the map beside the list too, on a small phone held sideways. They reach 44px from its edge
+   * and a popup is up to 346px wide, so any wider map has room for both, with 5px clear at either side of the popup.
+   */
+
+  @container (width <= 400px) {
+    .leaflet-control-zoom {
+      display: none;
+    }
+  }
+
   /* A phone at 200% page zoom. */
 
   @media (width <= 280px) {
