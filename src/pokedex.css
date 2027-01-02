@@ -1246,9 +1246,12 @@ body[data-page='pokedex'] {
     backdrop-filter: blur(2px);
   }
 
-  /* Outside it, on the dimmed page, since the top of its sky is too pale for it. */
+  /**
+   * Outside it, on the dimmed page, since the top of its sky is too pale for it. White rather than `--on-sky`, which
+   * goes by the tile picked and not by the page: a shiny one's is brown, which is too dark for the blue Pokédex.
+   */
   .detail:focus-visible {
-    outline-color: var(--on-sky);
+    outline-color: #fff;
     outline-offset: 0;
   }
 
