@@ -29,6 +29,7 @@ import {
   folded,
   inForm,
   inSpecies,
+  oneName,
   readings,
   same,
   sameValue,
@@ -663,21 +664,21 @@ export interface Owned {
 }
 
 /**
- * The names, each with how many times it was met. Two that an atom would write alike are one name, spelt the way it was
- * first met.
+ * The names, each with how many times it was met. Two that `oneName` has as one are spelt the way the first was met. A
+ * name an atom could hold nothing of, as `!!!`, is left out.
  */
 function distinct(names: readonly string[]) {
   const counts = new Map<string, { name: string; count: number }>();
 
   for (const name of names) {
-    const value = sameValue(name);
-    const seen = counts.get(value);
+    const key = oneName(name);
+    const seen = counts.get(key);
 
-    if (value === '') {
-      continue;
+    if (seen !== undefined) {
+      seen.count += 1;
+    } else if (atomValue(name) !== '') {
+      counts.set(key, { name, count: 1 });
     }
-
-    counts.set(value, { name: seen?.name ?? name, count: (seen?.count ?? 0) + 1 });
   }
 
   return [...counts.values()];
@@ -977,8 +978,8 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
  *
  * `findsAlone` is whether the value in quotes finds no other, without which an exact row would not find what it says.
  * An exact value is compared as `same` compares one, its signs, spaces and accents folded away, so `"Ace%"` finds
- * `~Ace%` as well, but for a species' sign. A tag is compared as written, so in quotes it finds itself alone, and so
- * does a country, as no two share a name.
+ * `~Ace%` as well, but for a species' sign. A tag is compared as written but for the punctuation the brackets cannot
+ * hold, so `"Trade"` finds `Trade!` as well. A country finds itself alone, as no two share a name.
  *
  * Most species find no other, so `findsMore` walks all thousand of them for each row offered, on every key typed. The
  * names are therefore folded ahead of the checks, and `sameValue`, which is slower still, is asked only of a name the
@@ -986,10 +987,12 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
  */
 function findingAmong(atom: string, names: readonly string[]) {
   if (atom === 'tag') {
+    const alike = sharedBy(names.map((name) => ({ name, comparedAs: [sameValue(name)] })));
+
     return {
       findsMore: (name: string) =>
         names.some((other) => startsAsWritten(other, tagStart(name)) && sameValue(other) !== sameValue(name)),
-      findsAlone: () => true,
+      findsAlone: (name: string) => !alike.has(sameValue(name)),
     };
   }
 
@@ -1015,21 +1018,15 @@ function findingAmong(atom: string, names: readonly string[]) {
   const ofSpecies = atom === 'species' || atom === 'family';
   const reduce = ofSpecies ? foldKeepingSymbols : fold;
 
-  // What two names or more fold to. Not nothing, as names of signs alone are compared as typed.
-  const shared = new Set<string>();
-  const met = new Map<string, string>();
+  // A name of signs alone folds to nothing, and is compared as typed.
+  const exactly = (text: string, name: string) => reduce(text) || sameValue(name);
 
-  for (const one of all) {
-    for (const text of ofSpecies ? [reduce(one.name)] : one.texts.map(reduce)) {
-      const other = met.get(text);
-
-      if (other === undefined) {
-        met.set(text, one.name);
-      } else if (text !== '' && sameValue(other) !== sameValue(one.name)) {
-        shared.add(text);
-      }
-    }
-  }
+  const shared = sharedBy(
+    all.map((one) => ({
+      name: one.name,
+      comparedAs: (ofSpecies ? [one.name] : one.texts).map((text) => exactly(text, one.name)),
+    })),
+  );
 
   return {
     findsMore: (name: string) => {
@@ -1046,8 +1043,28 @@ function findingAmong(atom: string, names: readonly string[]) {
       );
     },
 
-    findsAlone: (name: string) => !shared.has(reduce(name)),
+    findsAlone: (name: string) => !shared.has(exactly(name, name)),
   };
+}
+
+/** What two names or more have in common of all that each is compared as in quotes. */
+function sharedBy(names: readonly { name: string; comparedAs: readonly string[] }[]): ReadonlySet<string> {
+  const met = new Map<string, string>();
+  const shared = new Set<string>();
+
+  for (const { name, comparedAs } of names) {
+    for (const text of comparedAs) {
+      const other = met.get(text);
+
+      if (other === undefined) {
+        met.set(text, name);
+      } else if (oneName(other) !== oneName(name)) {
+        shared.add(text);
+      }
+    }
+  }
+
+  return shared;
 }
 
 /**
@@ -1107,7 +1124,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
     ...(help !== undefined && { help }),
   });
 
-  // Two names written alike are offered once, the first met, as `distinct` keeps them in what an export holds.
+  // Two that are one name are offered once, the first met, as `distinct` keeps them in what an export holds.
   const offered = new Set<string>();
 
   return nearestFirst(names, sought, spellings)
@@ -1115,11 +1132,11 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
     .flatMap((name) => {
       const plain = atomValue(name);
 
-      if (plain === '' || offered.has(plain.toLowerCase())) {
+      if (plain === '' || offered.has(oneName(name))) {
         return [];
       }
 
-      offered.add(plain.toLowerCase());
+      offered.add(oneName(name));
 
       const tag = word.atom === 'tag';
       const lower = word.atom === 'family' || word.atom === 'species';
