@@ -523,7 +523,7 @@ export function SavePicture<T>({
 
   return (
     <div class="saving offer" hidden={folded && !saving && told === null}>
-      <button type="button" class="back" {...greyed(saving, ask)}>
+      <button type="button" class={label === 'Saved' ? 'back worked' : 'back'} {...greyed(saving, ask)}>
         {label}
       </button>
       {saving && <progress value={(share + drawn) / 2} aria-label="Drawing the picture" />}

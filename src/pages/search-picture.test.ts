@@ -347,6 +347,15 @@ test('saves one picture as itself where all the cards are within the limit picke
   expect(words[1]).toMatch(/2026$/);
 });
 
+test('the button says that it saved, in the look every page gives a press that worked', async () => {
+  const { button, save } = results([pikachu]);
+
+  expect(button?.getAttribute('class')).toBe('back');
+  save();
+  await vi.waitFor(() => expect(button?.textContent).toBe('Saved'));
+  expect(button?.getAttribute('class')).toBe('back worked');
+});
+
 test('asks for every image at once, so that none waits on another', async () => {
   const rows = Array.from({ length: 40 }, (_, index) => ({ ...pikachu, index, dex: 2000 + index }));
   let asked = 0;
