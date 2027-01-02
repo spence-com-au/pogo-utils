@@ -557,14 +557,13 @@ export const CATEGORIES: readonly Category[] = [
      * names the exception outright — Kanto through Unova "permanently exclude regional forms", which "also makes
      * Hisuian Decidueye the only pokemon which can be found by searching for two regions together", Decidueye
      * being an Alola species. So `alola&hisui` matches one Pokémon, and declaring the fact would license
-     * `optimise.js` to write `alola&!hisui` as `alola` — dropping exactly that one, quietly. Kalos is unchecked
-     * against regional forms: `homeOf`'s generation-7 cutoff drops them from `kalos` as well, by inference from
-     * the same rule rather than the source. The four confirmed pairings and `kalos&hisui` all keep empty either
-     * way: `johto&hisui` misses Hisuian Typhlosion because `johto` already does.
+     * `optimise.js` to write `alola&!hisui` as `alola` — dropping exactly that one, quietly. Kalos leaves them out
+     * as well, as `excludedBy` in `clauses.js` found in the game: `kalos&hisui` is empty there, and `johto&hisui`
+     * misses Hisuian Typhlosion because `johto` already does.
      */
     help:
       '`kanto` leaves out regional variants, so it is narrower than Gen 1: `1-151` matches an Alolan ' +
-      'Vulpix and `kanto` does not. `johto` through `unova` work the same way. `alola` leaves out Meltan and Melmetal.',
+      'Vulpix and `kanto` does not. `johto` through `kalos` work the same way. `alola` leaves out Meltan and Melmetal.',
 
     terms: [
       { id: 'kanto', term: 'kanto', label: 'Kanto', aliases: ['Kantonian'] },

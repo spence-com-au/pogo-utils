@@ -25,7 +25,7 @@ import { unnamed, withoutHiddenPower, type Verdict } from './judge.js';
 import { ivTotal, MOST_IV, unquoted } from './atoms.js';
 import { expanded, isReference } from './references.js';
 import { RANGES_BY_ID, TERMS_BY_ID } from './terms.js';
-import { isGroup, leafLabel, leafText, type AtomLeaf, type Leaf, type Lookup, type Node } from './tree.js';
+import { leafLabel, leafText, leavesOf, type AtomLeaf, type Leaf, type Lookup, type Node } from './tree.js';
 import { sortInGroup, sortKeys, sortOf, type Sort, type SortKey, type View } from './view.js';
 
 /**
@@ -181,10 +181,6 @@ export type Results = { matches: Row[]; unknown: Row[]; hiddenPower: Row[] } | {
  */
 export const isUnknown = (row: Row) =>
   row.dex === null || row.unknownForm || row.costume === null || row.costume.length > 1 || unnamed(row.slots);
-
-function leavesOf(node: Node): Leaf[] {
-  return isGroup(node) ? node.parts.flatMap(leavesOf) : [node];
-}
 
 /**
  * Whether the type of its Hidden Power is all that is in doubt of a Pokémon: every pill unsure of it settles once the

@@ -235,6 +235,11 @@ function text(leaf: Leaf): string | null {
   return single ? spanned(range, `${low}`) : spanned(range, `${low}-${high}`);
 }
 
+/** Every pill in a tree, in the order they are written. */
+export function leavesOf(node: Node): Leaf[] {
+  return isGroup(node) ? node.parts.flatMap(leavesOf) : [node];
+}
+
 /**
  * Whether a span pill takes in every value its range holds, and so cannot change what a query matches — `cp0-`,
  * `hp-500` and `buddy0-5` alike. Read off the range's own bounds rather than any one spelling, so it reaches a span
