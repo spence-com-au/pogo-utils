@@ -27,10 +27,15 @@ const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 const savedFmt = dateFormat({ day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 /**
- * The copy in Drive where it has Pokémon in it, or null, as for `asked`, the one the reader has just been asked about:
- * another device can save a newer one before they answer. One that is no backup this page can read has none to lose.
+ * What a save to Drive would lose: the copy there, and the names of what it has of the reader's that this browser has
+ * none of, `here` naming what it has. Null where that is nothing, and for `asked`, the copy the reader has just been
+ * asked about: another device can save a newer one before they answer. One that is no backup this page can read has
+ * none to lose.
  */
-async function copyWithPokemon(asked?: DriveCopy): Promise<DriveCopy | null> {
+async function losing(
+  here: readonly string[],
+  asked?: DriveCopy,
+): Promise<{ copy: DriveCopy; names: string[] } | null> {
   const copy = await findCopy();
 
   if (copy === null || (copy.id === asked?.id && copy.saved.getTime() === asked.saved.getTime())) {
@@ -40,7 +45,9 @@ async function copyWithPokemon(asked?: DriveCopy): Promise<DriveCopy | null> {
   const text = await readCopy(copy);
 
   try {
-    return namesIn(parseBackup(text)).includes(POKEMON) ? copy : null;
+    const names = namesIn(parseBackup(text)).filter((name) => !here.includes(name));
+
+    return names.length === 0 ? null : { copy, names };
   } catch {
     return null;
   }
@@ -55,14 +62,14 @@ export function Settings() {
    * toast, since a refusal is the one thing here a reader may need to read twice and act on.
    *
    * `found` is the copy in Drive that the message asks about, which the next press of Restore from Drive restores, and
-   * `losing` the one whose Pokémon it asks whether to save over, which the next press of Save to Drive does. Kept with
-   * the message, so that neither press does it once the reader can no longer see what it would do.
+   * `over` the one it asks whether to save over, which the next press of Save to Drive does. Kept with the message, so
+   * that neither press does it once the reader can no longer see what it would do.
    */
   const [status, setStatus] = useState<{
     message: string;
     failed?: boolean;
     found?: DriveCopy;
-    losing?: DriveCopy;
+    over?: DriveCopy;
   } | null>(null);
 
   /**
@@ -161,11 +168,12 @@ export function Settings() {
 
   /**
    * Save over the copy in Drive, but for a browser with nothing of the reader's saved: that is a new device, where the
-   * copy is what they came for, and Save is beside Restore. Where the copy has Pokémon and this browser has none, it
-   * takes two presses, as `restoreFromDrive` does: there is the one copy, so what is saved over is gone.
+   * copy is what they came for, and Save is beside Restore. Where the copy has something that this browser has none of,
+   * such as filters, it takes two presses, as `restoreFromDrive` does: there is the one copy, so what is saved over is
+   * gone. Some of it here is enough for one press, or two devices in use would be asked about at every save.
    */
   async function saveToDrive() {
-    const asked = status?.losing;
+    const asked = status?.over;
 
     setBusy('save');
     setStatus(null);
@@ -180,14 +188,14 @@ export function Settings() {
         return;
       }
 
-      const losing = names.includes(POKEMON) ? null : await copyWithPokemon(asked);
+      const lost = await losing(names, asked);
 
-      if (losing !== null) {
+      if (lost !== null) {
         setStatus({
           message:
-            `Your Google Drive has a backup from ${savedFmt.format(losing.saved)} with Pokémon in it, and this ` +
-            'browser has none saved. Press Save to Drive again to replace it.',
-          losing,
+            `Your Google Drive has a backup from ${savedFmt.format(lost.copy.saved)} with ${LIST.format(lost.names)} ` +
+            'in it, and this browser has none saved. Press Save to Drive again to replace it.',
+          over: lost.copy,
         });
 
         return;
