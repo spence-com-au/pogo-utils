@@ -703,6 +703,29 @@ test('a count is how many of the species the collection holds', () => {
   expect(ask('count2-', UNKNOWN)).toBe('no');
 });
 
+test('a word a shortcut swallows finds what its span does, as the note under the box says', () => {
+  const fighter: Row = { ...MAROWAK, nickname: 'Countess', tags: ['counters'], slots: ['Counter', null, null] };
+
+  for (const row of [...ROWS, fighter]) {
+    for (const [swallowed, span] of [
+      ['counter', 'count2-'],
+      ['COUNTESS', 'count2-'],
+      ['@counter', 'count2-'],
+      ['@count', 'count2-'],
+      ['@dynamax cannon', 'dynamax1-'],
+      ['gigantamaximum', 'gigantamax1-'],
+    ] as const) {
+      expect(ask(swallowed, row), swallowed).toBe(ask(span, row));
+      expect(ask(`!${swallowed}`, row), swallowed).toBe(ask(`!${span}`, row));
+    }
+  }
+
+  // A `#` is the way out for a tag, and nothing is recorded of a move behind its slot.
+  expect(ask('#counter', fighter)).toBe('yes');
+  expect(ask('@1counter', fighter)).toBe('yes');
+  expect(ask('@1counter', MAROWAK)).toBe('no');
+});
+
 test('a species the game data does not know is unsure on a name, settled on its nickname', () => {
   expect(ask('pika', UNKNOWN)).toBe('unsure');
   expect(ask('fire', UNKNOWN)).toBe('unsure');
