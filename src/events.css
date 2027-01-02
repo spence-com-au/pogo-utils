@@ -1208,13 +1208,6 @@ body[data-page='events'] {
     outline-offset: -2px;
   }
 
-  /* A contrast theme fills the lit segment with its highlight, which the blue is too near. */
-  @media (forced-colors: active) {
-    .viewtoggle button.active:focus-visible {
-      outline-color: HighlightText;
-    }
-  }
-
   /**
    * Raised rather than filled, as the tabs over the panes of a page are, since a fill is how the buttons that do
    * something are drawn and this one only says what is on show.

@@ -391,7 +391,13 @@ progress::-moz-progress-bar {
   #root :is([aria-pressed='true'], [aria-selected='true']) {
     background: linear-gradient(Highlight, Highlight) Canvas;
     color: HighlightText;
+    outline-color: CanvasText;
     forced-color-adjust: none;
+  }
+
+  /* These have their focus ring inside the highlight, where the others have it around them on the page. */
+  #root :is(.viewtoggle, .views) > [aria-pressed='true'] {
+    outline-color: HighlightText;
   }
 
   #root :is([aria-pressed='true'], [aria-selected='true']) * {

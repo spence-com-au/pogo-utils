@@ -1814,12 +1814,28 @@ test('one rule draws the focus ring of every page but the Pokédex', () => {
   expect(own).toEqual([]);
 });
 
-test('the ring of the view that is open is in the colour of its words in a contrast theme', () => {
-  // `chrome.css` keeps the colours of whatever is pressed as written there, so the theme does not change the ring's.
-  const ring = '.viewtoggle button.active:focus-visible outline-color';
+test('the focus ring of what is pressed stands out from what it is drawn on in a contrast theme', () => {
+  // `chrome.css` opts what is pressed out of the theme's colours, and so its ring, which would otherwise be the site's.
+  const forced = forcedIn('chrome');
+  const pressed = "#root :is([aria-pressed='true'], [aria-selected='true'])";
 
-  expect(declaredIn('events').get('.viewtoggle button:focus-visible outline-offset')).toBe('-2px');
-  expect(forcedIn('events').get(ring)).toBe('HighlightText');
+  expect(forced.get(`${pressed} forced-color-adjust`)).toBe('none');
+
+  // A ring around the fill is on the page, where the fill's own text colour can be next to the page's.
+  expect(forced.get(`${pressed} outline-color`)).toBe('CanvasText');
+
+  // One inside the fill is on that, as the text is.
+  const inside = Object.entries({ events: '.viewtoggle', pokedex: '.views' });
+
+  for (const [page, group] of inside) {
+    const offset = declaredIn(page).get(`${group} button:focus-visible outline-offset`);
+
+    expect(parseFloat(offset ?? ''), group).toBeLessThan(0);
+  }
+
+  const groups = inside.map(([, group]) => group).join(', ');
+
+  expect(forced.get(`#root :is(${groups}) > [aria-pressed='true'] outline-color`)).toBe('HighlightText');
 });
 
 test('everything the Pokédex draws has a focus ring, and every one is as wide', () => {
