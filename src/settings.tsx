@@ -13,7 +13,7 @@ import { backupName, parseBackup, restoreBackup, writeBackup } from './backup.js
 import { download } from './dom.js';
 import { keepUse, lastUse, type DriveUse } from './drive-used.js';
 import { findCopy, loadSignIn, readCopy, saveCopy, type DriveCopy } from './drive.js';
-import { said, storageRefusal } from './errors.js';
+import { said, sentence, storageRefusal } from './errors.js';
 import { eventStore } from './event-store.js';
 import { greyed } from './focus.js';
 import { inventoryStore } from './inventory-store.js';
@@ -79,7 +79,7 @@ export function Settings() {
       download(await writeBackup(), backupName(new Date()), 'application/json');
       setStatus(null);
     } catch (e) {
-      setStatus({ message: storageRefusal(e) ?? `Could not save a backup: ${said(e)}`, failed: true });
+      setStatus({ message: storageRefusal(e) ?? sentence(`Could not save a backup: ${said(e)}`), failed: true });
     }
   }
 
@@ -119,7 +119,7 @@ export function Settings() {
     try {
       await restore(await file.text(), 'import');
     } catch (e) {
-      setStatus({ message: storageRefusal(e) ?? `Could not restore that file: ${said(e)}`, failed: true });
+      setStatus({ message: storageRefusal(e) ?? sentence(`Could not restore that file: ${said(e)}`), failed: true });
     } finally {
       setBusy(null);
     }
@@ -161,7 +161,7 @@ export function Settings() {
             : `Saved to your Google Drive, replacing the backup from ${savedFmt.format(before.saved)}.`,
       });
     } catch (e) {
-      setStatus({ message: storageRefusal(e) ?? `Could not save to Google Drive: ${said(e)}`, failed: true });
+      setStatus({ message: storageRefusal(e) ?? sentence(`Could not save to Google Drive: ${said(e)}`), failed: true });
     } finally {
       setBusy(null);
     }
@@ -197,7 +197,10 @@ export function Settings() {
             },
       );
     } catch (e) {
-      setStatus({ message: storageRefusal(e) ?? `Could not restore from Google Drive: ${said(e)}`, failed: true });
+      setStatus({
+        message: storageRefusal(e) ?? sentence(`Could not restore from Google Drive: ${said(e)}`),
+        failed: true,
+      });
     } finally {
       setBusy(null);
     }

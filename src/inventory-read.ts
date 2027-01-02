@@ -8,7 +8,7 @@ import { Device } from './core/adb.mts';
 import { gameData } from './core/browser/fetch.js';
 import type { Phone } from './core/browser/webusb.js';
 import { type GameData } from './core/game-master.mts';
-import { said } from './errors.js';
+import { said, sentence } from './errors.js';
 import { lastFound } from './export-path.js';
 import { otherFile } from './site-files.js';
 import { PGSTATS, readExport, unreadExport } from './inventory/pgstats.mts';
@@ -105,7 +105,7 @@ export async function textRows(text: string): Promise<Result> {
       console.error(`could not read the inventory: ${said(error)}`);
     }
 
-    return { reason: `could not read the ${wrong ?? `inventory: ${said(error)}`}`, corrupt: true };
+    return { reason: sentence(`Could not read the ${wrong ?? `inventory: ${said(error)}`}`), corrupt: true };
   }
 }
 
@@ -148,7 +148,7 @@ export async function fileRows(file: Blob): Promise<Result> {
   try {
     text = await file.text();
   } catch (error) {
-    return { reason: `could not open that file: ${said(error)}` };
+    return { reason: sentence(`Could not open that file: ${said(error)}`) };
   }
 
   return textRows(text);

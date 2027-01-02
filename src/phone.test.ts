@@ -312,7 +312,7 @@ test('Connect puts back the stay-awake setting a battle left changed, and says w
   shell.mockClear();
   shell.mockRejectedValueOnce(new Error('the phone was unplugged'));
   pressed('Connect');
-  await says('Could not restore the stay-awake setting a battle changed: the phone was unplugged');
+  await says('Could not restore the stay-awake setting a battle changed: the phone was unplugged.');
   expect(store.phone).toBe(phone);
 
   pressed('Disconnect');
@@ -381,7 +381,7 @@ test('Use here says why the browser would not let this tab have the phone', asyn
   claim.mockRejectedValue(new Error('the browser refused the lock'));
   pressed('Use here');
   await vi.advanceTimersByTimeAsync(0);
-  expect(alerts()).toEqual(['Could not move the phone to this tab: the browser refused the lock']);
+  expect(alerts()).toEqual(['Could not move the phone to this tab: the browser refused the lock.']);
   expect(store.phone).toBeNull();
 });
 
@@ -473,7 +473,7 @@ test('a phone that refuses the connection says why', async () => {
 
   mocks.loadChunk.mockResolvedValue({ connect: () => Promise.reject(new Error('the phone is in use')) });
   pressed('Connect');
-  await says('Could not connect: the phone is in use');
+  await says('Could not connect: the phone is in use.');
 });
 
 test.each([
@@ -481,7 +481,7 @@ test.each([
   [
     'a phone that refuses the connection',
     () => Promise.reject(new Error('it is in use')),
-    'Could not connect: it is in use',
+    'Could not connect: it is in use.',
   ],
 ])('%s has its say until a phone is held', async (_, connect, said) => {
   mocks.useEffect.mockReset();
@@ -721,7 +721,7 @@ test('Pokémon that were read are not drawn as a failure', () => {
 });
 
 test('a read that failed is, in the panel and on the read bar', () => {
-  const reason = 'could not read the export: it is damaged or cut short.';
+  const reason = 'Could not read the export: it is damaged or cut short.';
 
   inventoryStore.status = { state: 'failed', reason };
 
