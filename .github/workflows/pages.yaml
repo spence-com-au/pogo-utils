@@ -18,22 +18,12 @@ jobs:
     name: 'Build'
     runs-on: 'ubuntu-latest'
     steps:
-      - uses: 'actions/checkout@v7.0.1'
+      # The demo phone's screens and the backgrounds' pictures and stills are in Git LFS, which this takes from the
+      # Actions cache, as `test.yaml` does. `assemble` fails the build over a file left as a pointer.
+      - uses: 'nschloe/action-cached-lfs-checkout@v1.2.5'
       - uses: 'pnpm/setup@v3.2.0'
         with:
           cache: true
-
-      # The demo phone's screens and the backgrounds' pictures and stills are in LFS, which the checkout leaves as
-      # pointers. Only what the site publishes is pulled, rather than every capture the tests read, and `assemble` fails
-      # the build over a pointer this missed.
-      - id: 'published'
-        run: |
-          paths="$(node scripts/published.mts)"
-          echo "paths=${paths}" >> "${GITHUB_OUTPUT}"
-      - uses: './.github/actions/lfs'
-        with:
-          name: 'published'
-          include: '${{ steps.published.outputs.paths }}'
       - run: 'pnpm build'
 
       - uses: 'actions/upload-pages-artifact@v5.0.1'

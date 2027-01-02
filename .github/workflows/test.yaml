@@ -33,14 +33,10 @@ jobs:
           - '2'
           - '3'
     steps:
-      - uses: 'actions/checkout@v7.0.1'
-
-      # The captures the tests read are in Git LFS, which the checkout leaves as pointers. The backgrounds' pictures stay
-      # pointers: no test reads one, and they are 110 MB of the pull.
-      - uses: './.github/actions/lfs'
-        with:
-          name: 'captures'
-          exclude: 'data/backgrounds'
+      # The captures the tests read are in Git LFS, and GitHub bills every download of one against the owner's
+      # bandwidth, a workflow's included. So this checks them out of the Actions cache and downloads only what it lacks.
+      # The backgrounds' pictures come too, which no test reads, so that `lint.yaml` and `pages.yaml` share the one cache.
+      - uses: 'nschloe/action-cached-lfs-checkout@v1.2.5'
 
       # Tesseract for its model alone, which the tests hand to tesseract.js in place of a download. Restored from the
       # Actions cache, so a slow Ubuntu mirror only costs the run that misses it.
