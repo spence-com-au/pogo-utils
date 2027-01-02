@@ -979,6 +979,9 @@ test('a ruled-out filter opened up keeps its view over what a filter ruled out i
     ['!filter(Rest)', { group: ['region'], sort: linkSort('name') }, '| group by region | sort by name'],
     ['!filter(Rest) | sort by hp', emptyView(), '| group by nothing | sort by hp'],
 
+    // What the reader typed stays as it is collapsed, though they picked the same.
+    ['!filter(Rest) | group by nothing', emptyView(), '| group by nothing | sort by recent'],
+
     // What the reader picked is what the filter in it says too, so there is nothing to keep.
     ['!filter(Rest)', FORMS_BY_CP, ''],
     ['!filter(Rest) & filter(Mine)', byRegion, ''],
@@ -990,7 +993,7 @@ test('a ruled-out filter opened up keeps its view over what a filter ruled out i
     expect(writeTail(now.said), typed).toBe(tail);
     expect(viewIn(now, filters), typed).toEqual(viewIn(was, filters));
 
-    const collapsed = { ...now, tree: was.tree, said: saidCollapsed(now, was.tree, filters) };
+    const collapsed = { ...now, tree: was.tree, said: saidCollapsed(now, was.tree, filters, was.said) };
 
     expect(boxed(collapsed)).toBe(typed);
     expect(viewIn(collapsed, filters), typed).toEqual(viewIn(was, filters));

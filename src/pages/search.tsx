@@ -106,6 +106,9 @@ const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 
  */
 const openedUp = new Set<string>();
 
+/** What the view tail said before each filter was opened up, by the filter's name, for collapsing it to leave alone. */
+const saidBefore = new Map<string, Partial<View>>();
+
 /** The text of the box with each word wrapped in a tint, the spaces and punctuation between them left as they are. */
 function tinted(text: string, rows: readonly Row[]) {
   const parts = [];
@@ -667,6 +670,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   return;
                 }
 
+                saidBefore.set(reference, state.said);
                 bounds.dropHeld();
                 openedUp.add(reference);
                 edit(
@@ -756,7 +760,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     bounds.dropHeld();
     edit(
       (tree) => putBack(tree, place),
-      (was, tree) => saidCollapsed(was, tree, laidOutBy),
+      (was, tree) => saidCollapsed(was, tree, laidOutBy, saidBefore.get(place.pill.value) ?? {}),
     );
   }
 

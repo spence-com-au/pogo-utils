@@ -282,6 +282,21 @@ test('a ruled-out filter opened up keeps the results as they were, whatever a fi
   expect(transfer.faces()).toEqual(['!filter(Transfer)']);
 });
 
+test('Collapse leaves a grouping typed in the box, though opening the filter up would have put the same there', () => {
+  storeOwnFilters([
+    { label: 'Keepers', fragment: linkTo('shiny', { group: ['species'], sort: keys('cp') }) },
+    { label: 'Transfer', fragment: linkTo('eevee & !filter(Keepers)') },
+  ]);
+
+  const transfer = box(linkTo('!filter(Transfer)', { group: [] }));
+
+  transfer.press('open');
+  expect(transfer.faces()).toEqual(['!eevee', '✓filter(Keepers)', 'group by nothing', 'sort by recent']);
+  vi.advanceTimersByTime(AGAIN);
+  transfer.press('collapse');
+  expect(transfer.faces()).toEqual(['!filter(Transfer)', 'group by nothing']);
+});
+
 test('the second press of a double click on a pill goes to that pill, though the tint going has moved it', () => {
   const nundo = box(linkTo('filter(Nundo)'));
 

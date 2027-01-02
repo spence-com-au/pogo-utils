@@ -408,10 +408,19 @@ export const saidOpened = (state: State, tree: Node, filters: Views): Partial<Vi
 
 /**
  * What the tail has to say once a filter opened up is collapsed, which leaves `tree`: what it said, but for what
- * `saidOpened` put there.
+ * `saidOpened` put there. A part that the tail said `before` the filter was opened up is the reader's own, and stays
+ * even where it reads the same as one put there.
  */
-export const saidCollapsed = ({ tree: open, said, chosen }: State, tree: Node, filters: Views): Partial<View> =>
-  without(said, orChosen(broughtBy(tree, filters), broughtBy(open, filters), chosen));
+export function saidCollapsed(
+  { tree: open, said, chosen }: State,
+  tree: Node,
+  filters: Views,
+  before: Partial<View>,
+): Partial<View> {
+  const left = without(said, orChosen(broughtBy(tree, filters), broughtBy(open, filters), chosen));
+
+  return { group: before.group ? said.group : left.group, sort: before.sort ? said.sort : left.sort };
+}
 
 /** What a tail after `tree` says but for each part that only repeats what the filters named there say. */
 export const unrepeated = ({ tree, said }: Boxed, filters: Views): Partial<View> =>
