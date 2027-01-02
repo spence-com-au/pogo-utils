@@ -32,9 +32,8 @@
  * non-string `name` only leaves the trainer unnamed, battle teams missing or in another shape leave every Pokémon on
  * none, as an export older than the block does anyway, and Send to phone does without saved searches that are missing
  * or do not decode. `time` stays unpinned too, since the phone panel leaves its day out where it is missing or not a
- * date. Pinning the six sections nothing reads would make the check fire on every cosmetic release — today's two-sample
- * diff (v1 → v2) shows no field-level drift in the sections we read, only new data filling previously empty maps in
- * `account` and a handful of consumables used — and would add maintenance cost for a signal we do not need.
+ * date. Pinning the six sections nothing reads would make the check fire on releases that change nothing the site
+ * reads, and would add maintenance cost for a signal we do not need.
  *
  * ## After the reviver
  *
