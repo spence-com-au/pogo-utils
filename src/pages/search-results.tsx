@@ -512,7 +512,7 @@ function NotChecked({ count, why, canCopy }: { count: number; why: string; canCo
       Not checked: {counted(count)} {why}.{' '}
       {canCopy
         ? `Run this search in the game to include ${count === 1 ? 'it' : 'them'}.`
-        : `${count === 1 ? "It isn't" : "They aren't"} among these.`}
+        : `${count === 1 ? 'It isn’t' : 'They aren’t'} among these.`}
     </p>
   );
 }
@@ -1320,7 +1320,7 @@ export function Results({
       <section class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
         <div class="results-head">
           <h2 id="resultsLabel" aria-live="polite" aria-atomic="true">
-            Can't check {pills} against your export
+            Can’t check {pills} against your export
           </h2>
           {picture}
         </div>
@@ -1374,10 +1374,10 @@ export function Results({
       </div>
 
       {/* Outside the fold, since a reader counting on the cards needs these whether or not they are shown. */}
-      <NotChecked count={found.unknown.length} why="the site doesn't know yet" canCopy={canCopy} />
+      <NotChecked count={found.unknown.length} why="the site doesn’t know yet" canCopy={canCopy} />
       <NotChecked
         count={found.hiddenPower.length}
-        why="with Hidden Power, as your export doesn't say its type"
+        why="with Hidden Power, as your export doesn’t say its type"
         canCopy={canCopy}
       />
 

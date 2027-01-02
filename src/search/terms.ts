@@ -675,7 +675,7 @@ export const TIME_WORDS: readonly string[] = ['today', 'yesterday', 'days', 'wee
  * What the rows of the three ranges of appraisal bars say, to tell each from the atom for the same IV: `4attack` is the
  * game's own search, where `attack(14)` is not one it has.
  */
-const BARS_HELP = "The appraisal's bars, from `0` to `4`. The game can search by these.";
+const BARS_HELP = 'The appraisal’s bars, from `0` to `4`. The game can search by these.';
 
 /** What the rows of the two counts of unlocked Max moves say. */
 const UNLOCKED_HELP = 'How many of its three Max moves are unlocked, from `1` to `3`.';

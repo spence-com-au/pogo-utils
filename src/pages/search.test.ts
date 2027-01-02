@@ -65,15 +65,15 @@ test('a note under the box names the first few and counts the rest, but for one 
 
 test('a backtick in a name leaves the notes under the box whole', () => {
   expect(notes('nickname(a`b) & costume(c),filter(d`e)')).toEqual([
-    "This search uses [nickname(a`b)] and [costume(c)], which only work locally, on your PGSharp export, so it can't be " +
+    'This search uses [nickname(a`b)] and [costume(c)], which only work locally, on your PGSharp export, so it can’t be ' +
       'copied into Pokémon GO. You can still save it.',
-    "This browser has no filter named [d`e], so it can't be copied. Save one under that name, or take it out.",
+    'This browser has no filter named [d`e], so it can’t be copied. Save one under that name, or take it out.',
   ]);
 });
 
 test('the note on two filters this browser does not have says to save them under those names', () => {
   expect(notes('filter(Raiders) & filter(Trade fodder)')).toEqual([
-    "This browser has no filters named [Raiders] and [Trade fodder], so it can't be copied. Save them under those " +
+    'This browser has no filters named [Raiders] and [Trade fodder], so it can’t be copied. Save them under those ' +
       'names, or take them out.',
   ]);
 });
@@ -91,7 +91,7 @@ test('Copy says how long a search over the 1,024 characters the game allows is, 
 
   // 1,019 characters with the commas between them, of tags, which Compact leaves as they are.
   const tags = Array.from({ length: 102 }, (_, at) => `#keep${1000 + at}`);
-  const words = "characters long. The game's limit is 1,024, so it may not work there.";
+  const words = 'characters long. The game’s limit is 1,024, so it may not work there.';
 
   expect(copying([...tags, '#abc'])).toEqual(['false', undefined, undefined]);
   expect(copying([...tags, '#abcd'])).toEqual(['false', false, `This search is 1,025 ${words}`]);
@@ -261,14 +261,14 @@ test('a filter that is another search in the link is said to be, with a button t
       .filter((line) => line.getAttribute('class') === 'caveat' && !line.hasAttribute('hidden'))
       .map(({ textContent }) => textContent);
 
-  expect(said(one)).toEqual(["Transfer is a different search in this link. Yours is used. Use the link's"]);
+  expect(said(one)).toEqual(['Transfer is a different search in this link. Yours is used. Use the link’s']);
 
   const page = drawn(h(SearchPage, { query: `${link}&f=raids.A1_Tstar0` }));
   const crosses = crossesOf(() => page);
-  const button = [...page.getElementsByTagName('button')].find((each) => each.textContent === "Use the link's");
+  const button = [...page.getElementsByTagName('button')].find((each) => each.textContent === 'Use the link’s');
 
   expect(said(page)).toEqual([
-    "Transfer and Raids are different searches in this link. Yours are used. Use the link's",
+    'Transfer and Raids are different searches in this link. Yours are used. Use the link’s',
   ]);
   vi.stubGlobal(
     'ResizeObserver',

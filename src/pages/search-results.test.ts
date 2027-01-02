@@ -109,7 +109,7 @@ test('Copy a search for these copies one longer than the game allows, and says h
 
   expect(query.length).toBeGreaterThan(1024);
   expect(region?.textContent).toBe(
-    `This search is ${query.length.toLocaleString('en-AU')} characters long. The game's limit is 1,024, so it may not ` +
+    `This search is ${query.length.toLocaleString('en-AU')} characters long. The game’s limit is 1,024, so it may not ` +
       'work there. Copied. It finds these Pokémon while your storage matches this export.',
   );
 });

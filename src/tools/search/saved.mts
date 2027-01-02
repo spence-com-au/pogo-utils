@@ -479,7 +479,7 @@ export function phoneFavourites(
       await device.type(text);
       held = (await bar())?.text ?? '';
     } else if (write === undefined) {
-      throw new Stopped("the phone's keyboard can't type it", 'Leave it out and send again.');
+      throw new Stopped('the phone’s keyboard can’t type it', 'Leave it out and send again.');
     }
 
     if (write !== undefined && held !== text) {
@@ -508,8 +508,8 @@ export function phoneFavourites(
       const instead = `${JSON.stringify(got)} for ${JSON.stringify(text)}`;
 
       throw typeable(text)
-        ? new Stopped(`the phone's keyboard typed ${instead}`, 'Turn off its autocorrect and send again.')
-        : new Stopped(`the game's text box took ${instead}`, 'Leave it out and send again.');
+        ? new Stopped(`the phone’s keyboard typed ${instead}`, 'Turn off its autocorrect and send again.')
+        : new Stopped(`the game’s text box took ${instead}`, 'Leave it out and send again.');
     }
   };
 
@@ -635,7 +635,7 @@ export function phoneFavourites(
     const found = await panel('compact');
 
     if (found.overflows) {
-      throw new Error("the favourite searches run past the foot of the screen, which Send to phone can't read");
+      throw new Error('the favourite searches run past the foot of the screen, which Send to phone can’t read');
     }
 
     return found.tiles;

@@ -351,7 +351,7 @@ holds no filter under, such as one you have removed, is a dashed pill that turns
 with that of any other of yours inside it put in. A built-in goes by its name alone, since every browser has it. So the
 link finds the same Pokémon in a browser with no filter of that name, where the pill opens up into the search. Where the
 browser has another filter of that name, that one is used, since nothing in a link tells somebody else's filter from
-your own before you last saved it. The page then says that the two differ, and **Use the link's** puts the link's search
+your own before you last saved it. The page then says that the two differ, and **Use the link’s** puts the link's search
 in the box in place of the pill. It does so for a built-in's name too where one of yours shares it. Until the search is
 changed, the address keeps what the link had. A filter you save has only the names in it.
 [`src/search/carried.ts`](src/search/carried.ts) compares the two.

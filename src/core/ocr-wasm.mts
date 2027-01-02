@@ -158,7 +158,7 @@ export function tesseractWasm(options: WasmOptions): Engine & { load(): Promise<
 
     await worker.terminate();
 
-    throw new Error(`the OCR model from ${options.langPath} is not tessdata_fast 4.1.0's, so nothing was read with it`);
+    throw new Error(`the OCR model from ${options.langPath} is not tessdata_fast 4.1.0’s, so nothing was read with it`);
   };
 
   /**

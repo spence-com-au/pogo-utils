@@ -896,7 +896,7 @@ test('the Pokémon too new to tag are listed to the first few, with the rest a p
 test('the Pokémon the site does not know are counted as not checked, where there are any', () => {
   const unknown = byForm('MysterymonNormal');
 
-  expect(opened([MAROWAK, unknown]).page.textContent).toContain("Not checked: 1 Pokémon the site doesn't know yet.");
+  expect(opened([MAROWAK, unknown]).page.textContent).toContain('Not checked: 1 Pokémon the site doesn’t know yet.');
   expect(opened([MAROWAK]).page.textContent).not.toContain('Not checked');
 });
 
@@ -905,7 +905,7 @@ test('the rare Pokémon left out of what could be transferred are counted, where
   const old = [shiny(VENUSAUR, 901, 900 * DAY, shadow), shiny(VENUSAUR, 902, 800 * DAY, shadow)];
   const { page, pick, headings } = opened([...old, MAROWAK]);
 
-  expect(page.textContent).toContain("Not listed for transfer: 1 rare Pokémon that can't go in a Remote Trade.");
+  expect(page.textContent).toContain('Not listed for transfer: 1 rare Pokémon that can’t go in a Remote Trade.');
   expect(headings().at(-1)).not.toMatch(/^Could be transferred/);
 
   pick('Marowak');

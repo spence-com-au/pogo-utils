@@ -257,12 +257,12 @@ test('a name that will not do is refused with nothing changed, and the same one 
   expect(says()).toEqual(['Save (off)']);
 
   type('Trade, foder');
-  expect(says()).toEqual(["A search can't name this filter. Leave out , & | ! ; : and brackets.", 'Save (off)']);
+  expect(says()).toEqual(['A search can’t name this filter. Leave out , & | ! ; : and brackets.', 'Save (off)']);
 
   type('Gone');
   save();
   expect(says()).toEqual([
-    "This filter's search uses a filter with that name, so it would use itself. Pick another name.",
+    'This filter’s search uses a filter with that name, so it would use itself. Pick another name.',
     'Save',
   ]);
 

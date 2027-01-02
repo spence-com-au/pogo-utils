@@ -631,7 +631,7 @@ const REGISTRY: readonly Atom[] = [
     {
       name: 'filter',
       label: 'Search Filter',
-      help: "Type a filter's whole name, or pick it from the list.",
+      help: 'Type a filter’s whole name, or pick it from the list.',
       description:
         'One of the filters in the Filters panel, by its name. Copy writes its search in its place, and saving the filter again changes every search that names it.',
       example: 'filter(Nundo)',

@@ -364,7 +364,7 @@ async function connected(device: AdbDaemonWebUsbDevice, name: string): Promise<P
     const shell = adb.subprocess.shellProtocol;
 
     if (shell === undefined) {
-      throw new Error("this phone's adb has no shell protocol, so it needs Android 7 or later");
+      throw new Error('this phone’s adb has no shell protocol, so it needs Android 7 or later');
     }
 
     return whileOpen(closed.signal, shell.spawn(command));

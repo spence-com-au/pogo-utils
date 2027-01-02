@@ -51,7 +51,7 @@ export function UnreadExport({ button, focus }: { button: string; focus: string 
       ? 'Reading your Pokémon…'
       : unread === 'failed'
         ? 'Your Pokémon are kept, but could not be read just now.'
-        : `The export kept from last time can't be read. ${
+        : `The export kept from last time can’t be read. ${
             readButton === null
               ? 'Open a new one with 📱 in the top bar.'
               : `Press ${readButton} in 📱 in the top bar to read a new one.`
