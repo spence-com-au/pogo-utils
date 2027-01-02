@@ -732,3 +732,12 @@ test('so is a read the browser could not save, and that alone', () => {
 
   expect(failures(yours())).toEqual(['This browser could not save them, so they last until you close the page.']);
 });
+
+test('the file is said to stay in the browser unless the browser could not save it', () => {
+  const STAYS = 'The file stays in this browser unless you back it up.';
+
+  expect(yours().textContent).toContain(STAYS);
+
+  inventoryStore.unkept = true;
+  expect(yours().textContent).not.toContain(STAYS);
+});
