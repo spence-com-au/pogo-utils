@@ -26,8 +26,13 @@ afterEach(() => {
 
 function sheet(query = 's=pgsharp') {
   const dialogs = [...drawn(h(PokedexPage, { query })).getElementsByTagName('dialog')];
+  const open = dialogs.find((dialog) => dialog.getAttribute('class') === 'sheet pgsharp') as Element;
 
-  return dialogs.find((dialog) => dialog.getAttribute('class') === 'sheet pgsharp') as Element;
+  // All the sheet looks for is a name that is not saved.
+  return Object.assign(open, {
+    querySelector: () =>
+      [...open.getElementsByTagName('form')].find((form) => form.hasAttribute('data-unsaved')) ?? null,
+  });
 }
 
 /** What the sheet says beside Done. */
@@ -37,10 +42,8 @@ const saying = (open: Element) =>
 /** Asks the sheet to close, as Escape, Done and a press beside it do, answering whether it does and what it says. */
 function close(open: Element) {
   const preventDefault = vi.fn();
-  const querySelector = () =>
-    [...open.getElementsByTagName('form')].find((form) => form.hasAttribute('data-unsaved')) ?? null;
 
-  send(open, { type: 'cancel', currentTarget: { querySelector }, preventDefault });
+  send(open, { type: 'cancel', currentTarget: open, preventDefault });
 
   return { closes: preventDefault.mock.calls.length === 0, says: saying(open) };
 }
@@ -82,10 +85,10 @@ function regions(query?: string) {
 
   const from = sheet(query);
 
-  const press = (name: string) => {
+  const press = (name: string, detail = 1) => {
     const button = [...from.getElementsByTagName('button')].find((one) => nameOf(one) === name) as Element;
 
-    send(button, { type: 'click', currentTarget: { closest: () => ({ offsetHeight: 80 }) } });
+    send(button, { type: 'click', detail, currentTarget: { closest: () => ({ offsetHeight: 80 }) } });
   };
 
   const flip = (name: string) => {
@@ -234,6 +237,85 @@ test('a filter renamed while another can be put back is not asked about for its 
   expect(from.textContent).not.toContain('Replace it?');
   expect(buttons(from)).toContain('Rename Region 2');
   expect(kept()).toEqual(['Region 2', 'Region 3']);
+});
+
+/** What is in each box for a name, and none where no filter is being renamed. */
+const typedIn = (from: Element) =>
+  [...from.getElementsByTagName('input')]
+    .filter((one) => one.getAttribute('type') === 'text')
+    .map((one) => one.getAttribute('value'));
+
+test('a name being typed is kept through whatever else is pressed in the sheet', () => {
+  const { from, press, flip } = regions();
+
+  press('Rename Region 1');
+  typing('My hunt', from);
+
+  for (const change of [
+    () => flip('XXL'),
+    () => flip('Region 2'),
+    () => press('Delete Region 2'),
+    () => press('Undo deleting Region 2'),
+  ]) {
+    change();
+    expect(typedIn(from)).toEqual(['My hunt']);
+  }
+
+  // Another has a box of its own, which Cancel takes away alone.
+  press('Rename Region 2');
+  expect(typedIn(from)).toEqual(['My hunt', 'Region 2']);
+
+  const [, second] = [...from.getElementsByTagName('form')];
+
+  send([...(second as Element).getElementsByTagName('button')].at(-1) as Element, { type: 'click' });
+  expect(typedIn(from)).toEqual(['My hunt']);
+
+  save(from);
+  expect(typedIn(from)).toEqual([]);
+  expect(kept()).toEqual(['My hunt', 'Region 2', 'Region 3']);
+
+  // A save that the browser refused keeps it as well.
+  press('Rename Region 2');
+  typing('Johto', from);
+  Object.assign(localStorage, { refusesWrites: true });
+  save(from);
+  expect(typedIn(from)).toEqual(['Johto']);
+  expect(saying(from)).toBe(UNSAVED);
+});
+
+test('a filter that is replaced while it is being renamed is no longer being renamed', () => {
+  const { from, press } = regions();
+
+  press('Rename Region 2');
+  press('Rename Region 1');
+  typing('Region 2', from);
+  save(from);
+  save(from);
+
+  expect(loadChoices().own).toEqual([
+    { name: 'Region 2', search: 'g=1' },
+    { name: 'Region 3', search: 'g=3' },
+  ]);
+  expect(typedIn(from)).toEqual([]);
+});
+
+test('Open asks once before it leaves a new name unsaved, and not by the second press of a double one', () => {
+  const { from, press } = regions();
+  const shut = vi.fn();
+
+  Object.assign(from, { close: shut });
+  vi.stubGlobal('window', { scrollTo() {} });
+
+  press('Rename Region 1');
+  typing('My hunt', from);
+
+  press('Open Region 2');
+  press('Open Region 2', 2);
+  expect(saying(from)).toBe('Press Save to keep the new name, or Open again to leave without it.');
+  expect(shut).not.toHaveBeenCalled();
+
+  press('Open Region 2');
+  expect(shut).toHaveBeenCalledOnce();
 });
 
 test('the sheet stays open once to say that a new name is not saved, and closes where it has nothing to say', () => {
