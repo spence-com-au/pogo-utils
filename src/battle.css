@@ -89,7 +89,6 @@ body[data-page='battle'] {
    * As tall as a text box: a line of the page's 1.4, the padding and the border. A browser gives a list the line height
    * of its font, whatever the sheet says, and that differs with the font.
    */
-
   :where(.battle) select {
     height: calc(1.4em + 16px);
   }
