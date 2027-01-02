@@ -37,6 +37,7 @@ import { type Row } from '../inventory/snapshot.mts';
 import {
   among,
   asCode,
+  atomValue,
   countryName,
   dateRange,
   holds,
@@ -183,7 +184,34 @@ const wholeFamilies = (value: string) =>
   linesNamed(value).every((named, at) => [0, LINES[at]?.length].includes(named.length));
 
 /** The punctuation that would mean something outside an atom, and so is refused inside one. */
-const OUTSIDE = /([,&|!;:])/u;
+const OUTSIDE = /[,&|!;:]/u;
+
+/**
+ * A value with that punctuation in it, as the reader would write it outside the brackets: each of its names in an atom
+ * of its own, with the operators between them. It is empty where the value has no name in it, as `!!!` has none.
+ *
+ * An operator with no name on one side of it is left out. A `!` means _not_ in front of a name, and after one it is the
+ * name's own, as in `Hey! You`, which an atom cannot hold. In quotes it becomes a space, as a name is compared there
+ * without its punctuation. Without quotes the name ends at it, since a tag is compared as written and `tag(Hey You)`
+ * would not find that one.
+ */
+function outside(atomName: string, value: string): string {
+  const whole = quoted(value);
+
+  return [...(whole ?? value).matchAll(/([,&|;:]?)([\s!]*)([^,&|;:]*)/gu)]
+    .map(([, operator = '', not = '', rest = '']) => {
+      const exact = whole !== null || quoted(rest) !== null;
+
+      // A bracket whose pair is in another name, as in `a (b, c)`, would open or close the atom.
+      const plain = () => rest.replace(/!.*/su, '').replace(/(\([^()]*\))|[()]/gu, '$1');
+      const name = (exact ? atomValue(rest) : plain()).trim();
+
+      return { operator, name, written: `${not.replace(/\s/gu, '')}${atomName}(${exact ? `"${name}"` : name})` };
+    })
+    .filter(({ name }) => name !== '')
+    .map(({ operator, written }, at) => (at === 0 ? written : `${operator}${written}`))
+    .join('');
+}
 
 /** What an atom says of itself, as against what its kind and judge do. Its `help` is its kind's where it gives none. */
 type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'> &
@@ -252,14 +280,13 @@ function atom<T>(
       }
 
       if (OUTSIDE.test(body)) {
-        // The reader's own pieces, each in an atom of its own, with the punctuation between them where it means that.
-        const wrap = (piece: string) => (inner === null ? piece : `"${piece}"`);
-        const outside = body
-          .split(OUTSIDE)
-          .map((piece) => (OUTSIDE.test(piece) ? piece : piece.trim() && `${name}(${wrap(piece.trim())})`))
-          .join('');
+        const meant = outside(name, value);
 
-        throw new Error(`\`${name}(…)\` takes one value. Try ${asCode(outside)}`);
+        throw new Error(
+          meant === ''
+            ? `${asCode(body)} has nothing to look for`
+            : `\`${name}(…)\` takes one value. Try ${asCode(meant)}`,
+        );
       }
 
       kind(body);
