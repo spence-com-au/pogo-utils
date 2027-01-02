@@ -294,7 +294,10 @@ body[data-page='pokedex'] {
     font-size: 13px;
   }
 
-  /* That the reader's Pokémon could not be read back, in the page's ink as it is on the bare sky. */
+  /**
+   * That the reader's Pokémon could not be read back, or that the game data did not load, in the page's ink as it is on
+   * the bare sky.
+   */
   .unread {
     display: flex;
     flex-wrap: wrap;
@@ -1670,6 +1673,15 @@ body[data-page='pokedex'] {
     display: none;
   }
 
+  /* As the line above it is, with a button like the others on an entry's sky. */
+  .entry .unread {
+    position: relative;
+    margin: 10px 16px 0;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
   /* The tabs, over a rule that the open one has a thicker white bar on. */
   .views {
     position: relative;
@@ -1768,7 +1780,8 @@ body[data-page='pokedex'] {
     margin-right: -12px;
   }
 
-  .editbar button {
+  .editbar button,
+  .entry .unread button {
     min-height: 32px;
     padding: 0 16px;
     border: 1.5px solid;
@@ -1779,7 +1792,8 @@ body[data-page='pokedex'] {
     text-transform: uppercase;
   }
 
-  .editbar button:hover {
+  .editbar button:hover,
+  .entry .unread button:hover {
     background: rgb(255 255 255 / 12%);
   }
 

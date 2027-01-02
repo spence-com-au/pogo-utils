@@ -44,6 +44,7 @@ import { UNSAVED } from '../stored-list.js';
 import { PGSTATS } from '../inventory/pgstats.mts';
 import type { Row } from '../inventory/snapshot.mts';
 import { GENDER_ICONS, POKE_BALL, TILE_ICONS } from './entry-icons.js';
+import { UnloadedData, type Unloaded } from './pokedex-data.js';
 
 const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
 
@@ -385,8 +386,8 @@ interface Picked {
 }
 
 /**
- * The entry itself. `data` is null until the game master lands and `rows` until an export has been read. `onSay` puts a
- * line in `refusal`, which the page clears on a step to another species.
+ * The entry itself. `data` is null until the game master lands, with `unloaded` set where it did not, and `rows` until
+ * an export has been read. `onSay` puts a line in `refusal`, which the page clears on a step to another species.
  */
 export function PokedexEntry({
   entry,
@@ -394,6 +395,7 @@ export function PokedexEntry({
   icons,
   types,
   data,
+  unloaded,
   rows,
   madeUp,
   marks,
@@ -410,6 +412,7 @@ export function PokedexEntry({
   icons: Icons;
   types: readonly string[];
   data: GameData | null;
+  unloaded: Unloaded;
   rows: readonly Row[] | null;
   madeUp: boolean;
   marks: Marks;
@@ -712,6 +715,8 @@ export function PokedexEntry({
         <p class="refusal" role="status">
           {!amongTiles && refusal}
         </p>
+
+        <UnloadedData unloaded={unloaded} />
 
         <div class="views" role="group" aria-label="Show">
           {[
