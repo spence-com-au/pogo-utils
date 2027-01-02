@@ -1331,10 +1331,12 @@ body[data-page='events'] {
 
   /**
    * Today takes the accent on its border and its date, and the label under the date says it in words, for a reader the
-   * colour does not reach.
+   * colour does not reach. The button that scrolls to it leaves it clear of the toolbar, and of the window's foot, by
+   * the gap between two days.
    */
 
   .agenda-day.today {
+    scroll-margin-block: calc(var(--pinned-h) + 12px) 12px;
     border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
     background: color-mix(in srgb, var(--accent) 4%, var(--panel));
   }

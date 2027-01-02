@@ -1,6 +1,6 @@
 /** The Events page's Calendar view: a month listed as the days its events start and end on or run through. */
 
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import {
   agendaOf,
@@ -68,7 +68,7 @@ export function useCalendar(now: Date, toStart: () => void) {
 
   /**
    * A month opened from the foot of the last one starts at its own bar, where the page would otherwise stay as far down
-   * as that foot was. The arrows and Today are in the bar, so a reader pressing one of those is there already.
+   * as that foot was. The arrows are in the bar, so a reader pressing one of those is there already.
    *
    * A layout effect, so the month is never painted at the old depth. Focus stays on the button at the foot, so that
    * pressing it again from the keyboard opens the month after.
@@ -80,8 +80,26 @@ export function useCalendar(now: Date, toStart: () => void) {
     }
   }, [calMonth]);
 
+  /** The day the calendar marks as today, which is drawn in the current month alone. */
+  const todayRef = useRef<HTMLElement>(null);
+
+  /** How often Today has been pressed: a count, since the month it opens may be the one on show already. */
+  const [todayPresses, setTodayPresses] = useState(0);
+
+  /**
+   * Today brings its day into sight, which the earlier days or the events of the whole month can have pushed down the
+   * page. `nearest` moves the page only where some of the day is out of sight, and goes to the start of one taller than
+   * the window.
+   */
+  useLayoutEffect(() => {
+    if (todayPresses > 0) {
+      todayRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [todayPresses]);
+
   return {
     fromFoot,
+    todayRef,
     showAllMonth,
     setShowAllMonth,
     showAllDay,
@@ -102,6 +120,9 @@ export function useCalendar(now: Date, toStart: () => void) {
       setCalMonth(held);
       replaceHeld({ month: held });
     },
+
+    /** Have the month about to be drawn scrolled to today. */
+    seekToday: () => setTodayPresses(todayPresses + 1),
   };
 }
 
@@ -161,6 +182,8 @@ export function calendarView(
     month: shown,
     showMonth,
     fromFoot,
+    todayRef,
+    seekToday,
     showAllMonth,
     setShowAllMonth,
     showAllDay,
@@ -259,7 +282,14 @@ export function calendarView(
           <button type="button" class="navbtn" aria-label="Next month" onClick={() => showMonth(shown + 1)}>
             ›
           </button>
-          <button type="button" class="navbtn" onClick={() => showMonth(null)}>
+          <button
+            type="button"
+            class="navbtn"
+            onClick={() => {
+              showMonth(null);
+              seekToday();
+            }}
+          >
             Today
           </button>
         </div>
@@ -295,6 +325,7 @@ export function calendarView(
             return (
               <section
                 key={+day}
+                ref={isToday ? todayRef : undefined}
                 class={`agenda-day${isToday ? ' today' : +day < today ? ' past' : ''}`}
                 aria-current={isToday ? 'date' : undefined}
               >
