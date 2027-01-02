@@ -225,8 +225,8 @@ test.each([
 
 /**
  * The shield kept for Venusaur, and Charizard then fainting. Swampert alone is safe from Magmar's moves and hits it
- * hardest, and goes in where the shield kept does not say otherwise: one spent since, another opponent out, Glaceon off
- * `battle-latias`, or Magmar's own Poké Ball gone grey.
+ * hardest, and goes in where the shield kept does not say otherwise: one spent since, another opponent out (Glaceon off
+ * `battle-latias`) or Magmar's own Poké Ball gone grey.
  */
 test.each<[string, string, (fight: Image) => Image]>([
   ['Magmar still out', 'Venusaur: beats Magmar with the shield kept for the bench', (fight) => fight],
