@@ -250,6 +250,16 @@ test('a tick folds its group away, lasts to the next visit and goes with the exp
   expect(isDone(opened().step('Add tags', 'Hundo'))).toBe(false);
 });
 
+test('a tick stays as a Mega Evolution ends, which gives its Pokémon another CP', () => {
+  const { step, tick, later } = opened();
+  const isDone = () => step('Add tags', 'Hundo')?.getAttribute('class') === 'step done';
+
+  tick(step('Add tags', 'Hundo') as Element, true);
+  has.rows = workedOut(ROWS.map((row) => (row.dex === 3 ? { ...row, cp: 3139 } : row)));
+  later(0);
+  expect(isDone()).toBe(true);
+});
+
 test('a tick on the demo phone’s plan is kept apart from those on the reader’s own', () => {
   const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(false);
 
@@ -263,6 +273,7 @@ test('a tick on the demo phone’s plan is kept apart from those on the reader�
   const turn = (toDemo: boolean) => {
     madeUp.mockReturnValue(toDemo);
     has.rows = workedOut(toDemo ? demo : ROWS);
+    inventoryStore.rows = has.rows;
     later(0);
   };
 

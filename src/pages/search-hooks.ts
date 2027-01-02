@@ -11,7 +11,7 @@ import type { GameData } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { useInventory } from '../inventory-store.js';
 import { ownedBy, possible } from '../search/complete.js';
-import { judging } from '../search/judge.js';
+import { judging, megaAt } from '../search/judge.js';
 import type { Row } from '../inventory/snapshot.mts';
 
 /**
@@ -26,12 +26,39 @@ type Placed = (rows: readonly Row[]) => readonly Row[];
 
 const unplaced: Placed = (rows) => rows;
 
+/** What `shownAt` last made of the Pokémon of each export. An export that is let go goes. */
+const lastShown = new WeakMap<readonly Row[], readonly Row[]>();
+
+/**
+ * `rows` with the CP the game shows each at, which is its Mega's while it is Mega Evolved, or its own where the export
+ * leaves the Mega's out. The same array as the last time where none has changed, since Organise keeps what it works out
+ * by it.
+ */
+function shownAt(rows: readonly Row[], now: number): readonly Row[] {
+  const last = lastShown.get(rows) ?? rows;
+  const shown = rows.map((row, at) => {
+    const was = last[at] ?? row;
+    const cp = megaAt(row, now)?.cp ?? row.cp;
+
+    return was.cp === cp ? was : { ...row, cp };
+  });
+
+  if (shown.every((row, at) => row === last[at])) {
+    return last;
+  }
+
+  lastShown.set(rows, shown);
+
+  return shown;
+}
+
 /**
  * The export's Pokémon, the game data it was read against and the judge over them.
  *
  * The store's Pokémon have no country, since the borders that say it load for this alone, so for a page that wants
  * `countries` each is given its own here. The judge waits for that as it does for the game data, or a search for a
- * country would find none at first.
+ * country would find none at first. Nor does the store say which of them are Mega Evolved, which goes by the clock: one
+ * that is has its Mega's CP here, by the time the judge goes by, so a page shows it at the CP a search finds it by.
  *
  * The game data is fetched once by the read and so answered from memory here, and the judge is what the results are
  * found by: inside an atom's brackets the box offers the names on the Pokémon the rest of the query finds. With no
@@ -45,8 +72,8 @@ export function useExport({ editing, countries }: { editing: boolean; countries:
   const { rows: read, restoring } = useInventory();
   const [data, setData] = useState<GameData | null>(null);
   const [place, setPlace] = useState<Placed | null>(() => (countries ? null : unplaced));
-  const rows = useMemo(() => (read && place ? place(read) : read), [read, place]);
-  const held = rows !== null;
+  const exported = useMemo(() => (read && place ? place(read) : read), [read, place]);
+  const held = exported !== null;
 
   /**
    * How many judges have been made for their age, and when the last was made. The time is read as each is made rather
@@ -54,6 +81,8 @@ export function useExport({ editing, countries }: { editing: boolean; countries:
    */
   const [renewals, setRenewals] = useState(0);
   const madeRef = useRef(0);
+  const now = useMemo(() => (madeRef.current = Date.now()), [exported, data, renewals]);
+  const rows = useMemo(() => exported && shownAt(exported, now), [exported, now]);
 
   useEffect(() => {
     const renew = () => {
@@ -110,15 +139,10 @@ export function useExport({ editing, countries }: { editing: boolean; countries:
      */
     owned: useMemo(() => (rows === null ? possible(data) : ownedBy(rows)), [rows, data]),
 
-    judge: useMemo(() => {
-      if (rows === null || data === null || place === null) {
-        return null;
-      }
-
-      madeRef.current = Date.now();
-
-      return judging({ rows, data, now: madeRef.current });
-    }, [rows, data, place, renewals]),
+    judge: useMemo(
+      () => (rows === null || data === null || place === null ? null : judging({ rows, data, now })),
+      [rows, data, place, now],
+    ),
   };
 }
 

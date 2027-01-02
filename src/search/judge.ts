@@ -381,6 +381,10 @@ export function formIn(byKey: ReadonlyMap<string, Form>, { dex, form, costume }:
   return worn ?? byKey.get(`${dex}|${form ?? ''}`) ?? null;
 }
 
+/** The Mega Evolution a Pokémon is in at `now`, null for none. The export goes on naming the last one after it ends. */
+export const megaAt = ({ tempEvolution }: Row, now: number) =>
+  tempEvolution !== null && tempEvolution.until > now ? tempEvolution : null;
+
 /** Every Pokémon judged against one collection. */
 export function judging({ rows, data, now }: Collection) {
   const counts = new Map<number, number>();
@@ -402,17 +406,13 @@ export function judging({ rows, data, now }: Collection) {
     return mega === undefined ? undefined : (mega.megaMove ?? null);
   };
 
-  // The Mega Evolution a Pokémon is in now, null for none. The export goes on naming the last one long after it ends.
-  const megaNow = ({ tempEvolution }: Row) =>
-    tempEvolution !== null && tempEvolution.until > now ? tempEvolution : null;
-
   /*
    * The move in a Pokémon's fourth slot, which `@4` and a bare `@` read: its Mega's mega move while the Mega Evolution
    * lasts, and null once it ends and for a Pokémon never Mega Evolved. With two Mewtwo last Mega Evolved into Mega
    * Mewtwo Y and neither still Mega Evolved, `@4future` finds nothing in the game (#1483).
    */
   const megaMoveOf = (row: Row): string | null | undefined => {
-    const mega = megaNow(row);
+    const mega = megaAt(row, now);
 
     return mega && megaMoveBy(row, mega.kind);
   };
@@ -685,7 +685,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'cp':
         // The Mega's while a Mega Evolution lasts. With a Mewtwo of CP 4724 out as a Mega Mewtwo Y, the game listed it
         // at CP 7441 and found nothing for `adventureeffect&mewtwo&cp4724` (#1593), and `cp7441` found it (#3388).
-        return known((megaNow(row) ?? row).cp);
+        return known((megaAt(row, now) ?? row).cp);
       case 'hp':
         return known(row.hp);
       case 'dex':
