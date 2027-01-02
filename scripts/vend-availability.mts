@@ -25,6 +25,7 @@ import { PVPOKE_GAME_MASTER } from '../src/core/pvpoke.mts';
 import { GAME_MASTER } from '../src/generated.ts';
 import {
   availabilityOf,
+  CHECKLIST,
   withdrawn,
   type Availability,
   type ChecklistShiny,
@@ -38,7 +39,6 @@ flagsOf(import.meta.url);
 reportFailure();
 
 const AVAILABILITY = 'src/pokemon/availability.json';
-const CHECKLIST = 'https://leekduck.com/shiny/pms.json';
 
 const [{ pokemon: pvpoke }, checklist] = (await Promise.all([fetchJson(PVPOKE_GAME_MASTER), fetchJson(CHECKLIST)])) as [
   { pokemon: PvPokeEntry[] },

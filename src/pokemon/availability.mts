@@ -46,6 +46,13 @@ export interface ChecklistShiny {
   aa_fn: string;
 }
 
+/** Leek Duck's shiny checklist. */
+export const CHECKLIST = 'https://leekduck.com/shiny/pms.json';
+
+/** The shinies of `checklist` that are out on `now`, each from its day in UTC. */
+export const outOn = (checklist: readonly ChecklistShiny[], now: Date) =>
+  checklist.filter(({ released_date }) => Date.parse(released_date.replaceAll('/', '-')) <= now.getTime());
+
 /** As much of a form in the game master as says whose picture a shiny is of. */
 type Artwork = Pick<Form, 'costume' | 'form' | 'icon'>;
 
@@ -105,7 +112,7 @@ export function availabilityOf(
   },
   now: Date,
 ): Availability {
-  const out = checklist.filter(({ released_date }) => Date.parse(released_date.replaceAll('/', '-')) <= now.getTime());
+  const out = outOn(checklist, now);
   const released = releasedOf(pvpoke);
   const shinies = shiniesOf(out, forms);
   const unreleased: string[] = [];
