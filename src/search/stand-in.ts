@@ -120,9 +120,12 @@ const CATEGORY_OF = new Map(
   ),
 );
 
-/** Whether a search holds an `age` span, and so finds other Pokémon a day later with nothing in storage changed. */
+/** Whether a search holds an `age` span, and so can find other Pokémon within the hour with no change in storage. */
 export const goesByAge = (node: Node): boolean =>
   isGroup(node) ? node.parts.some(goesByAge) : node.kind === 'range' && node.id === 'age';
+
+/** What a page says of a search that `goesByAge`. */
+export const AGING_NOTE = 'It goes by how long ago each was caught, so use it now and copy it again later.';
 
 /** Whether `holds` is true of any of the Pokémon at `places`. */
 function some(places: Iterable<number>, holds: (at: number) => boolean): boolean {
