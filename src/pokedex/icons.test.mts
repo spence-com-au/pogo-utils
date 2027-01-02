@@ -108,6 +108,9 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
   // rather than a copy of the dex.
   expect(rows.filter(([dex, icon]) => icon === ordinaryIcon(Number(dex)))).toEqual([]);
 
+  // None is of a form taken only in battle, which an entry does not open on either.
+  expect(DATA.forms.filter(({ dex, icon, battleOnly }) => battleOnly && icons[dex] === icon)).toEqual([]);
+
   // Every name belongs to the species it is filed under. A table keyed one row out would still parse, still have the
   // right length, and give most of the dex somebody else's picture.
   expect(rows.filter(([dex, icon]) => icon !== null && !icon.startsWith(`pm${dex}.`))).toEqual([]);
@@ -136,7 +139,6 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
     681: 'pm681.fSHIELD.icon.png',
     745: 'pm745.fMIDDAY.icon.png',
     746: 'pm746.fSOLO.icon.png',
-    774: 'pm774.fMETEOR.icon.png',
     778: 'pm778.fDISGUISED.icon.png',
     854: 'pm854.fPHONY.icon.png',
     876: 'pm876.fMALE.icon.png',
@@ -146,8 +148,10 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
     1012: 'pm1012.fCOUNTERFEIT.icon.png',
   });
 
-  // Spinda is the one species the declared form cannot name, its patterns being numbered, so it does take the first.
-  expect(icons).toHaveProperty('327', 'pm327.f00.icon.png');
+  // The declared form names no picture of two species, which do take the first: Spinda's patterns are numbered, and
+  // Minior's Core Form is seven colours.
+  expect(stderr).toContain('no declared form matched for 327, 774, so the first was taken');
+  expect(icons).toMatchObject({ 327: 'pm327.f00.icon.png', 774: 'pm774.fBLUE.icon.png' });
 
   /*
    * Four of the species the report above names as splitting their forms, pinned to the form the game shows. In all four

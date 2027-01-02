@@ -368,7 +368,7 @@ const BY_HAND: Readonly<Record<string, (species: Pokemon) => void>> = {
       'STEEL',
       'WATER',
     ),
-  MINIOR: (species) => species.addForm('METEOR_FORM').doesNotSpawn().addForm('CORE_FORM'),
+  MINIOR: (species) => species.addForm('CORE_FORM').addForm('METEOR_FORM').doesNotSpawn(),
   MIMIKYU: (species) => species.addForm('DISGUISED_FORM').addForm('BUSTED_FORM').doesNotSpawn(),
   BUZZWOLE: (species) => species.isRegional(),
   PHEROMOSA: (species) => species.isRegional(),

@@ -848,8 +848,9 @@ load keeps its number, and the picture is asked for again once the browser is ba
 
 A species the game draws only as a form — Unown, Burmy, Mimikyu — has no picture of its own, so the table names one of
 its forms. Which one comes from [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts): `addForms` lists a species' forms in
-the game's order, so the first is the one that stands for the species. Only Spinda reaches no answer that way, its
-patterns being numbered where that table names them, and the build says so when it happens.
+the game's order, so the first is the one that stands for the species. Spinda and Minior alone reach no answer that way,
+Spinda's patterns being numbered where that table names them and Minior's Core Form being seven colours, and take the
+first the game master lists. The build names each species that does.
 
 ## Import into PGSharp
 
