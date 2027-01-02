@@ -206,9 +206,8 @@ progress::-moz-progress-bar {
 }
 
 /**
- * The centred modal `<dialog>` box the Search page's `.naming` and `.sending` and the phone panel's `.forget` wear:
- * the panel border and radius, the lifted shadow, the dimmed backdrop and the form padding. Each dialog keeps its own
- * width and its own `h2` margin.
+ * The box of a modal `<dialog>`: the panel border and radius, the lifted shadow, the dimmed backdrop and the form
+ * padding. Each dialog keeps its own width and its own `h2` margin.
  */
 
 .modal {
