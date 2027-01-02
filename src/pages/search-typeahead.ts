@@ -16,7 +16,6 @@ import {
   awaiting,
   browse,
   finished,
-  footerHelp,
   hint,
   inKind,
   joined,
@@ -933,10 +932,10 @@ export function useTypeahead({
     activeRow,
 
     /**
-     * What is said under the list: the help of the row the keyboard is on, where the list does not draw it itself, or,
-     * with no row to offer between an atom's brackets or after a range's phrase, what goes there.
+     * What is said in place of the list, with no row to offer: what goes between an atom's brackets or after a range's
+     * phrase, or how to go on from a row just taken.
      */
-    footer: footerHelp(offered, active) ?? (offered.length === 0 ? (hint(raw, word) ?? picked) : undefined),
+    footer: offered.length === 0 ? (hint(raw, word) ?? picked) : undefined,
 
     inputRef,
     tintsRef,
