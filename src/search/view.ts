@@ -261,13 +261,18 @@ export const namesNoGroups = (typed: string): boolean => fold(typed) === NO_GROU
 /** The `!` in front of a sort key that runs it from high to low, spaces allowed after it. */
 const DESCENDING = /^\s*!\s*/u;
 
+/** A sign in a sort key, which could say a way to run it and which `named` would drop, reading `-cp` as `cp`. */
+const SIGN = /[^\p{Letter}\p{Mark}\p{Number}\s]/u;
+
 /**
  * The sort key a typed key names: an order as `named` finds one, run from low to high, or from high to low where a `!`
- * is in front of it. So `cp` is CP lowest first, `!cp` CP highest first and `recent` the newest first.
+ * is in front of it. So `cp` is CP lowest first, `!cp` CP highest first and `recent` the newest first. A key with any
+ * other sign is none, as `-cp` is.
  */
 export function sortKeyOf(typed: string): SortKey | undefined {
   const descending = DESCENDING.exec(typed);
-  const order = named(SORTS, descending === null ? typed : typed.slice(descending[0].length));
+  const key = descending === null ? typed : typed.slice(descending[0].length);
+  const order = SIGN.test(key) ? undefined : named(SORTS, key);
 
   return order === undefined ? undefined : { by: order.id, reversed: (descending !== null) === order.rising };
 }
@@ -376,6 +381,30 @@ export function tailOf(text: string): Tail {
   }
 
   return { said, start, parts };
+}
+
+/**
+ * Why `tailOf` leaves the sort part that a text ends in as search, where that is for a sign in one of its keys, as in
+ * `shiny | sort by -cp`, or null. Read as search, it would ask for a Pokémon named `sort by -cp`.
+ */
+export function signRefused(text: string): string | null {
+  const value = /\|\s*sort\s+by\s+([^|]*)$/iu.exec(text)?.[1] ?? '';
+
+  // A `!` is one of those signs where it is not the one in front of a key, as in `cp!` and `!!cp`.
+  const keys = plainValue('sort', value.replaceAll('!', '')) ? value.split(',').map((one) => one.trim()) : [];
+
+  for (const key of keys) {
+    const order = sortKeyOf(key) === undefined ? named(SORTS, key) : undefined;
+
+    if (order !== undefined) {
+      const word = viewWord(order);
+      const [rising, falls] = order.rising ? order.ways : [order.ways[1], order.ways[0]];
+
+      return `\`${key}\` is not a way to sort. Type \`${word}\` (${rising}) or \`!${word}\` (${falls})`;
+    }
+  }
+
+  return null;
 }
 
 /** Whether two groupings are the same fields, in whatever order. */

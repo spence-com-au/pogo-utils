@@ -2079,6 +2079,16 @@ test('the box reads a view tail off the end, and the search in front of it as it
     leftOut: [],
   });
 
+  // A sort key with a sign the tail has no reading for is refused too, rather than searched for as a name.
+  for (const front of ['shiny | sort by pokedex, -cp', '| sort by -cp']) {
+    expect(readBox(`${front} | group by species`), front).toEqual({
+      tree: null,
+      error: '`-cp` is not a way to sort. Type `cp` (Lowest first) or `!cp` (Highest first)',
+      said: { group: ['species'] },
+      leftOut: [],
+    });
+  }
+
   // A part the tail refused stays search, though finishing drops the `&` that made it so.
   expect(readBox('x | group by species & | sort by hp')).toEqual({
     ...read('x | group by species'),
