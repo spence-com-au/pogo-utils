@@ -3,7 +3,7 @@
  * each looks and the tiles of each, in the game's order.
  */
 
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import type { GameData } from '../core/game-master.mts';
 import { ICON_BASE } from '../pokemon/pogo-assets.js';
@@ -150,15 +150,22 @@ test('the main form has every tile, in the game’s order, and another its plain
   expect(tiles(1017)).toEqual([]);
 });
 
-test('the newest Megas have a tile with their own picture', () => {
+test('a Mega has a tile with its own picture, from the day it comes out', () => {
   const data = siteGameMaster();
   const megas = (dex: number) =>
     tilesOf({ entry: entry(dex), form: formOf(dex), gender: null, data, marks: marksOf() })
       .filter(({ icon }) => icon === 'mega')
       .map(({ picture }) => picture);
 
-  // Clefable and Froslass, which PokeMiners' own copy of the pictures had no Mega of weeks after they were drawn.
+  onTestFinished(() => void vi.useRealTimers());
+
+  // Clefable's has been out since November 2026.
+  vi.setSystemTime(new Date(2027, 0, 8, 23, 59));
   expect(megas(36)).toEqual([`${ICON_BASE}pm36.fMEGA.icon.png`]);
+  expect(megas(478)).toEqual([]);
+
+  vi.setSystemTime(new Date(2027, 0, 9));
+
   expect(megas(478)).toEqual([`${ICON_BASE}pm478.fMEGA.icon.png`]);
 });
 

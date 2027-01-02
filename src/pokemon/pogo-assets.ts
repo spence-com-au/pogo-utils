@@ -1,6 +1,6 @@
 /**
- * Where PokeMiners' `pogo_assets` keeps the game's pictures and text, and the name it gives a species' icon. The pages,
- * the tools and the scripts all take an address from here, so none of them can disagree about where a file is.
+ * Where `pogo_assets` keeps the game's pictures and text, and the name it gives a species' icon. The pages, the tools
+ * and the scripts all take an address from here, so none of them can disagree about where a file is.
  */
 
 /**

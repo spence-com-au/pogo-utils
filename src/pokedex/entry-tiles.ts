@@ -161,6 +161,17 @@ const isUntradeable = ({ name, categories }: Entry) =>
     ? !TRADED_MYTHICALS.includes(name.toLowerCase())
     : NEVER_TRADED.includes(name.toLowerCase());
 
+/**
+ * When each Mega that is not in the game yet comes out, by the reader's clock. `pogo_assets` gets a Mega's artwork two
+ * or three weeks ahead, so one left out of here has its tile that early. One that is out can go.
+ */
+const COMING_MEGAS: Readonly<Record<string, Date>> = {
+  // https://leekduck.com/events/froslass-super-mega-raid-day-2027/
+  'Mega Froslass': new Date(2027, 0, 9),
+};
+
+const isComing = (mega: string) => Date.now() < (COMING_MEGAS[mega]?.getTime() ?? 0);
+
 const huntLabel = (hunt: HuntId) => HUNTS.find(({ id }) => id === hunt)?.label ?? hunt;
 
 const plainTile = (picture: string | null): EntryTile => ({
@@ -176,9 +187,8 @@ const plainTile = (picture: string | null): EntryTile => ({
 
 /**
  * The tiles of `form`, in the game's order. The species' main form has them all and every other its plain and shiny
- * ones alone, as Alolan Meowth has. A shiny that is not out has no tile, nor has a Mega with no artwork, which
- * `pogo_assets` gets some weeks before the Mega comes out: Clefable's came on 10 November 2026 and its Mega on the
- * 28th. One that is `hidden` is among them, for the page to leave out.
+ * ones alone, as Alolan Meowth has. A shiny that is not out has no tile, nor has a Mega with no artwork or one of
+ * `COMING_MEGAS`. One that is `hidden` is among them, for the page to leave out.
  */
 export function tilesOf({
   entry,
@@ -253,8 +263,8 @@ export function tilesOf({
     ...(isUntradeable(entry) ? [] : [other('lucky', 'lucky', 'Lucky')]),
     ...hunted('xxl'),
     ...hunted('xxs'),
-    ...megas.flatMap(({ tempEvolution = 1, icon }) =>
-      icon === null
+    ...megas.flatMap(({ species, tempEvolution = 1, icon }) =>
+      icon === null || isComing(species)
         ? []
         : [other(`mega-${tempEvolution}`, 'mega', MEGA_LABELS[tempEvolution] ?? 'Mega', ICON_BASE + icon)],
     ),
