@@ -417,8 +417,7 @@ one is times the cost is our energy ([`recognise.mts`](recognise.mts)'s `buttonF
 
 - **Off the cheapest move unlit**, whose button fills the most for each point. A lit one proves at least its move's
   cost.
-- **By the card's moves until the labels are read**, which can take seconds once ours is sent in: a Mega's middle button
-  is its mega move's, and of the rest the fuller a button, the cheaper its move.
+- **By the card's moves where a button's own is not known**: the fuller a button, the cheaper its move.
 - **Believed once two frames agree**, a rise being drawn over about five and a swipe's trail crossing a button now and
   then. A fall, or a rise of more than one fast move, has to hold still for 0.3s first: a lit button is taken for unlit
   now and then and its second fill read, and one coming back after a throw is drawn draining. A button with no fill to
@@ -426,10 +425,10 @@ one is times the cost is our energy ([`recognise.mts`](recognise.mts)'s `buttonF
 - **Settled at each throw** of ours, at what is left after the move's own cost, until the buttons are back.
 - **Kept per card**, across a switch, as a Pokémon keeps its energy on the bench.
 
-The move under a button is the one its label names. A label can take seconds to be read once ours is sent in, so where
-all but one are, the last button's is the move of the card's that is left (`lastNamed` in [`hud.mts`](hud.mts)): a card
-whose second charged move is locked needs none read, one of two moves needs one and a Mega needs two. With fewer read it
-waits, the panel not saying which button is whose.
+The move under a button is the one its label names. A label can take seconds to be read once ours is sent in, so until
+then the card says which it is (`cardNamed` in [`hud.mts`](hud.mts)): the game lays the buttons out left to right in the
+order the card's panel lists the moves, a Mega's mega move between the other two. Where a label read says otherwise, the
+buttons go by the labels alone.
 
 It is shown under our HP bar, as the opponent's is under theirs, as `energy 45 by Geomancy`. A card whose fast move
 wasn't read shows none, what each one gains being unknown, and plays without it.

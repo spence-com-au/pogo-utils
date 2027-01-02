@@ -475,6 +475,29 @@ test('goes by the card for the one button whose label is not read', async () => 
 });
 
 /**
+ * The same with neither label read, both crossed out throughout: Close Combat, 45 energy to Moonblast's 50, lights
+ * first, and is not what hits Garchomp hardest. In a recorded GBL battle Mega Mewtwo Y so threw the first move to light
+ * at a Zacian that the next would have finished (#3819).
+ */
+test('holds for the move worth the most with no label read, by the order of the card’s', async () => {
+  const crossed = (image: Image) => painted(image, [20, 26, 30], [0, 760 / 360, 1, 766 / 360]);
+  const lit = (left: number) => crossed(pasted(filled(45), fixture(XERNEAS_LIT), [left, 1.85, 1, 802 / 360]));
+  const { scenes, icons } = xerneasLeads(fixture('menu-pixel8-held-xerneas'));
+  const { events } = await fightThen(
+    {
+      ...scenes,
+      fight: { frame: crossed(filled(20)), lasts: { ms: 3000, to: 'one' } },
+      one: { frame: lit(0.5), tap: { at: [0.69, 0.895], to: 'minigame' }, lasts: { ms: 1500, to: 'both' } },
+      both: { frame: lit(0), tap: { at: [0.31, 0.895], to: 'minigame' } },
+      minigame: minigameNoneFainted(),
+    },
+    { mode: GBL, icons },
+  );
+
+  expect(events.filter((event) => event.startsWith('own: threw'))).toEqual(['own: threw Moonblast']);
+});
+
+/**
  * Xerneas with one button, in the middle, at `energy` of Close Combat's 45, or lit without: Shadow Sneak's off a Pixel
  * 4 XL's frame, set on the same foot, whose label is no move of Xerneas's and so names none.
  */
