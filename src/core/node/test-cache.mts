@@ -1,3 +1,4 @@
+import { blobOf } from './backgrounds.mts';
 import { BACKGROUND_CACHE, GAME_MASTER_CACHE, ICON_CACHE, STRINGS_CACHE } from './download.mts';
 import { encodePng } from '../png.mts';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -70,21 +71,25 @@ export function reads(forms: readonly unknown[], icons: readonly string[]): stri
   const cache = join(dir, '.cache', 'inventory');
   const levels = Array.from({ length: 100 }, (_, i) => 0.1 + i / 100);
 
+  const files = icons.map((path, at) => {
+    const pixel = Uint8Array.of(at % 2 === 0 ? 255 : 0, 0, at % 2 === 0 ? 0 : 255, 255);
+
+    return { path, bytes: encodePng({ width: 1, height: 1, data: pixel }) };
+  });
+
   seedCache(
     cache,
     [{ templateId: 'PLAYER_LEVEL_SETTINGS', data: { playerLevel: { cpMultiplier: levels } } }, ...forms],
     {
-      listing: { tree: icons.map((path) => ({ path })) },
+      listing: { tree: files.map(({ path, bytes }) => ({ path, type: 'blob', sha: blobOf(bytes) })) },
     },
   );
 
-  if (icons.length > 0) {
+  if (files.length > 0) {
     mkdirSync(join(cache, 'icons'), { recursive: true });
 
-    for (const [at, name] of icons.entries()) {
-      const pixel = Uint8Array.of(at % 2 === 0 ? 255 : 0, 0, at % 2 === 0 ? 0 : 255, 255);
-
-      writeFileSync(join(cache, 'icons', name), encodePng({ width: 1, height: 1, data: pixel }));
+    for (const { path, bytes } of files) {
+      writeFileSync(join(cache, 'icons', path), bytes);
     }
   }
 

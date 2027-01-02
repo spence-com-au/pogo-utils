@@ -24,6 +24,7 @@
 import { namesIn } from './backup-names.js';
 import { byCodeUnit } from './code-unit.js';
 import { databaseNames, readDatabase, replaceDatabase, type Stores } from './indexed-db.js';
+import { marksToEmpty } from './pokedex/marks-trainer.js';
 import { otherFile } from './site-files.js';
 import { BACKED_UP, NAMESPACE, OLD_PREFIX } from './storage-names.js';
 
@@ -429,7 +430,8 @@ async function putDatabasesBack(before: Map<string, Stores | null>, onBlocked?: 
 /**
  * Read a backup back over whatever is stored now: the orchestration `parseBackup`, `applyDatabases` and `applyBackup`
  * are the parts of, kept here rather than in the settings panel so that its order can be tested without a DOM. The
- * databases go first, being the writes that can be put back whole, and are put back if the keys then fail.
+ * databases go first, being the writes that can be put back whole, and are put back if the keys then fail. With the
+ * keys go the export marks that another trainer's file leaves behind, as `marksToEmpty` says.
  *
  * Answers what of the reader's came back, as `namesIn` names it, or null where the file has nothing of theirs. That is
  * nothing to change, the site's own notes included, which this browser has made for itself. Leaving before the
@@ -460,7 +462,7 @@ export async function restoreBackup(
   const before = await applyDatabases(databases, onBlocked);
 
   try {
-    applyBackup(keys);
+    applyBackup([...keys, ...marksToEmpty(backup, keysOf(localStorage))]);
   } catch (e) {
     await putDatabasesBack(before, onBlocked);
     throw e;

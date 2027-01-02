@@ -647,7 +647,10 @@ test('a Mega level is held only where the form can take a Mega, and never by a s
   }
 });
 
-/** The community phrase list's word for it, which was not tried in the game. */
+/**
+ * What the game found on 2027-01-02 (#3786): 896 Pokémon under `!mega1-`, the 1,087 under `mega0-` less the 191 under
+ * `mega1-`, and none under `!mega0-`. `!mega1-,!shiny` found `!shiny`'s 9,829 and the 207 shiny ones of the 896.
+ */
 test('a ruled-out Mega level finds only what can take a Mega, as the note under the box says', () => {
   const mewtwo: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo' };
   const x: Row = { ...mewtwo, megaEvolved: [2], megaLevel: 1 };

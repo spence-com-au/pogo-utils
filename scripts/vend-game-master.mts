@@ -15,7 +15,8 @@
  * It writes `src/pokemon/evolutions.json` and `src/pokemon/lines.json` from the same forms as well, which is all the
  * Search page needs of them before it has the game master, and `src/pokemon/classes.json`, which `pokedex.ts` marks its
  * species from, and runs `vend-silhouettes.mts` when their icons no longer match `data/silhouettes.json`, the outlines
- * the battle tool reads a party card against in a page. Only then, since that downloads every form icon.
+ * the battle tool reads a party card against in a page. Only then, since that downloads every form icon it has no
+ * current copy of, which on `vend.yaml`'s runners is all of them.
  *
  * `GAME_MASTER_VERSION` says which dump it was made from, and so moves with every dump, including one that changes
  * nothing kept here.

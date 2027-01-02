@@ -90,7 +90,7 @@ import { stderrLog } from '../src/core/node/debug-log.mts';
 import { phoneDebug, setPhoneLog } from '../src/core/phone-log.mts';
 import { Device } from '../src/core/adb.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
-import { CACHE, cachedAs, loadGameData } from '../src/core/node/download.mts';
+import { CACHE, cachedAs, FORM_ICONS, loadGameData } from '../src/core/node/download.mts';
 import type { Download } from '../src/core/fetch-ok.mts';
 import type { GameData } from '../src/core/game-master.mts';
 import { formIcons, silhouettesFor, type Icon } from '../src/core/silhouettes.mts';
@@ -196,7 +196,7 @@ const cache: Download = (file, url, decode) => cachedAs(CACHE, file, url, decode
  */
 async function silhouettes(data: GameData, warn: (line: string) => void): Promise<Icon[]> {
   const wanted = formIcons(data).size;
-  const read = await together({ dir: join(CACHE, 'icons'), what: 'form icons', total: wanted }, (download) =>
+  const read = await together({ dir: FORM_ICONS, what: 'form icons', total: wanted }, (download) =>
     silhouettesFor(data, download),
   );
 

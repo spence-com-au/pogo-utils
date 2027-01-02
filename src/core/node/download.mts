@@ -91,6 +91,31 @@ const ownerOf = (url: string) => new URL(url).pathname.split('/')[1]?.toLowerCas
 const listingCache = (kind: string, dir: string) =>
   `${kind}-${ownerOf(POGO_ASSETS)}-${dir.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;
 
+/** What GitHub lists a directory of `pogo_assets` as holding. */
+interface Listing {
+  tree?: { path: string; type: string; sha: string }[];
+  truncated?: boolean;
+}
+
+/**
+ * The listing in `bytes`, refused rather than read where it is truncated, which is the stale directory's failure by
+ * another route: every name it carries resolves, and the ones it dropped go unread with nothing to say so. Headroom
+ * under the tree endpoint's 7 MB limit is not a guard.
+ */
+function listingIn(bytes: Buffer): Listing {
+  const listing = JSON.parse(String(bytes)) as Listing;
+
+  if (listing.truncated) {
+    throw new Error('the listing is truncated, so it names only some of the files');
+  }
+
+  return listing;
+}
+
+/** Each file `listing` names, against the blob git holds it as. */
+const blobsIn = ({ tree = [] }: Listing): ReadonlyMap<string, string> =>
+  new Map(tree.filter((entry) => entry.type === 'blob').map((entry) => [entry.path, entry.sha]));
+
 /** The English string table, from `pogo_assets`, there being none beside alexelgt's game master. */
 const STRINGS = `${POGO_ASSETS}Texts/Latest%20APK/JSON/i18n_english.json`;
 
@@ -130,9 +155,20 @@ export function backgroundBlobs(dir: string): ReadonlyMap<string, string> | null
     return null;
   }
 
-  const listing = JSON.parse(readFileSync(path, 'utf8')) as { tree?: { path: string; type: string; sha: string }[] };
+  return blobsIn(listingIn(readFileSync(path)));
+}
 
-  return new Map((listing.tree ?? []).filter((entry) => entry.type === 'blob').map((entry) => [entry.path, entry.sha]));
+/**
+ * Each form icon `pogo_assets` holds as of now, against the blob git holds it as, for `vend-silhouettes.mts` to tell
+ * which of its copies are still upstream's. Downloaded every time, since a listing out of a cache could only say what
+ * was upstream's when it was kept.
+ */
+export async function iconBlobs(): Promise<ReadonlyMap<string, string>> {
+  try {
+    return blobsIn(listingIn(await download(ICON_INDEX)));
+  } catch (error) {
+    throw new Error(`${ICON_INDEX}: ${messageOf(error)}`, { cause: error });
+  }
 }
 
 /**
@@ -156,6 +192,9 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
  */
 export const CACHE = resolve('.cache/inventory');
 
+/** Where the form icons are kept, for `pnpm battle` and `pnpm vend:silhouettes` to share the one copy of each. */
+export const FORM_ICONS = join(CACHE, 'icons');
+
 /**
  * The files one directory of `pogo_assets` holds, cached as `file`, or none where it cannot be read, `without` saying
  * what that costs. An improvement rather than a prerequisite for both of its callers, so failing to read one costs a
@@ -163,18 +202,8 @@ export const CACHE = resolve('.cache/inventory');
  */
 async function listingOf(dir: string, file: string, url: string, without: string): Promise<ReadonlySet<string>> {
   try {
-    // Refused rather than read: a truncated listing is the stale directory's failure by another route — every name it
-    // carries resolves, and the ones it dropped go unread with nothing to say so. Thrown from the decode so `cachedAs`
-    // never keeps it, which would answer for the week. Headroom under the tree endpoint's 7 MB limit is not a guard.
-    const listing = await cachedAs(dir, file, url, (bytes) => {
-      const parsed = JSON.parse(String(bytes)) as { tree?: { path: string }[]; truncated?: boolean };
-
-      if (parsed.truncated) {
-        throw new Error('the listing is truncated, so it names only some of the files');
-      }
-
-      return parsed;
-    });
+    // `listingIn` as the decode, so that `cachedAs` never keeps a listing it refuses, which would answer for the week.
+    const listing = await cachedAs(dir, file, url, listingIn);
 
     return new Set((listing.tree ?? []).map((entry) => entry.path));
   } catch (error) {
