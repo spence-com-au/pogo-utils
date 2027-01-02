@@ -1,6 +1,6 @@
 /**
- * The privacy policy, `privacy.html`: a column of text to read, in the site's colours. It is a document of its own, so
- * there is no `data-page` to scope this to, and its one class is what keeps it off every other page.
+ * The privacy policy, `privacy.html`, and what `index.html` says with JavaScript off: a column of text to read, in the
+ * site's colours. Neither has a `data-page` to scope this to, so its one class is what keeps it off every other page.
  */
 
 .privacy {
