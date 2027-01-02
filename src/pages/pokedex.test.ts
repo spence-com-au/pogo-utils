@@ -649,6 +649,51 @@ test('the tile of a species not in the game cannot be pressed in any mode, and t
   expect(focus).toHaveBeenCalledOnce();
 });
 
+test('a species the export holds is in the game, whether or not the list of those has it', () => {
+  // One that is not on the list today, of those with forms and that can be traded, for the Lucky tab to have it.
+  const { dex, name, variants } = ENTRIES.find(
+    (one) => !one.released && one.variants.length > 1 && one.categories.length === 0,
+  ) as Entry;
+  const number = tileNumber(dex);
+  const [form] = variants;
+
+  onTestFinished(() => void Object.assign(inventoryStore, { rows: null }));
+  inventoryStore.rows = [{ ...(ROWS[0] as Row), dex, species: name, form: form?.form ?? null, costume: null }];
+
+  const { page, tile, shown } = grid('a=in');
+
+  expect(shown()).toContain(`${number}*`);
+  expect(tile(number).getAttribute('href')).toBe(`#/pokedex?a=in&n=${dex}`);
+  expect(tile(number).getAttribute('aria-label')).toBe(`${number} ${name}, in your collection`);
+  expect(grid('a=out').shown()).not.toContain(number);
+
+  press(tile(number));
+
+  const [dialog] = [...page.getElementsByTagName('dialog')].filter((one) => one.getAttribute('class') === 'detail');
+  const opened = dialog as Element;
+
+  expect(switchOf(opened).says).toBe('Registered');
+  expect(picks(opened, 'case')).toEqual(['Normal*', 'Lucky, not registered']);
+  expect(answers(opened)).toEqual(['Yours: 1', 'Registered: 0 / 1']);
+  expect([...opened.getElementsByTagName('a')].map((link) => link.textContent)).toEqual([`See all ${name}`]);
+
+  // Its shiny and where it spawns are for the list to say, so neither is answered.
+  press([...opened.getElementsByTagName('button')].find((one) => one.textContent === 'Info') as Element);
+  expect(answers(opened).slice(3)).toEqual(['In Pokémon GO: Yes', 'Shiny: —', 'In the wild: —']);
+
+  // The form that is held is in the game, and the others are not said to be.
+  const inGo = [...opened.getElementsByTagName('tr')].slice(1).map((row) => row.childNodes[2]?.textContent);
+
+  expect(inGo.map((words) => words?.includes('not released'))).toEqual(variants.map((_, at) => at !== 0));
+
+  // What there is to mark from its entry, there is from its tile.
+  const lucky = grid('m=lucky');
+
+  press(lucky.button('Edit'));
+  press(lucky.tile(number));
+  expect(lucky.shown()).toContain(`${number}*`);
+});
+
 test('an empty tile names its species under a mouse, and is announced as before', () => {
   localStorage.setItem(MARK_KEYS.xxl, JSON.stringify(['1']));
 

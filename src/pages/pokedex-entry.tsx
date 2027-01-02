@@ -123,7 +123,7 @@ function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) 
                   </td>
                 )}
                 <td>
-                  <YesNo value={pokemon.released} yes="released" no="not released" />
+                  <YesNo value={pokemon.released || owned?.get(name) === 'yours'} yes="released" no="not released" />
                 </td>
                 <td>
                   <YesNo value={pokemon.released && pokemon.shinyEligible} yes="shiny available" no="no shiny" />
@@ -150,18 +150,22 @@ function Facts({ entry, marks }: { entry: Entry; marks: Marks }) {
   const missing = HUNTS.filter(({ id }) => missingOf(entry, id, marks).length > 0);
   const silent = missing.filter(({ id }) => !missingOf(entry, id, marks).some(({ spawns }) => spawns));
 
+  // What says whether a species has a shiny or spawns is the list of those in the game, which one that is held can be
+  // missing from.
+  const listed = [entry.species, ...entry.variants.map(({ pokemon }) => pokemon)].some(({ released }) => released);
+
   const facts: readonly { name: string; value: ComponentChildren }[] = [
     {
       name: 'Region',
       value: entry.generation === null ? '?' : `${regionOf(entry.dex) ?? '?'} — generation ${entry.generation}`,
     },
     { name: 'In Pokémon GO', value: entry.released ? 'Yes' : 'Not yet' },
-    { name: 'Shiny', value: entry.shiny ? 'Available' : entry.released ? 'Not yet' : '—' },
+    { name: 'Shiny', value: entry.shiny ? 'Available' : listed ? 'Not yet' : '—' },
     {
       name: 'In the wild',
       value: (
         <>
-          {entry.spawns ? 'Spawns' : entry.released ? 'No' : '—'}
+          {entry.spawns ? 'Spawns' : listed ? 'No' : '—'}
           {silent.length > 0 && (
             <p class="note">
               {silent.length === missing.length
