@@ -301,20 +301,24 @@ function Panel() {
        * Newest at the foot, kept in view by laying the list out from the foot up. Each line is its event's own element,
        * which the browser holds in place for a reader who has scrolled up, as more go in under it.
        */}
-      <ol class="did">
-        {sides.reverse().map((one) => (
-          <li key={one} class={one.side}>
-            <Line told={one} />
-          </li>
-        ))}
-      </ol>
-      <ol class="runs">
-        {runs.map((one, i) => (
-          <li key={i}>
-            <Line told={one} />
-          </li>
-        ))}
-      </ol>
+      {sides.length > 0 && (
+        <ol class="did">
+          {sides.reverse().map((one) => (
+            <li key={one} class={one.side}>
+              <Line told={one} />
+            </li>
+          ))}
+        </ol>
+      )}
+      {runs.length > 0 && (
+        <ol class="runs">
+          {runs.map((one, i) => (
+            <li key={i}>
+              <Line told={one} />
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   );
 }
