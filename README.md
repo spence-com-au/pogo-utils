@@ -1010,7 +1010,7 @@ time. The plan is still worked out from every Pokémon you have, and a search fi
 The settings, the species picked and the ticks are kept in the browser and go in the site backup. A tick is of the
 Pokémon in its group, so one made for some species stays when you pick others, and a group only part done has a dash in
 its box. The ticks are of one export: opening the same one again keeps them, and opening one written after a change
-clears them.
+clears them. Those on the demo phone's plan are kept apart from yours, and only until the site is closed or reloaded.
 
 ### Meta-relevant Pokémon
 
