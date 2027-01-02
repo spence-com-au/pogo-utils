@@ -1586,6 +1586,24 @@ test('a switch that only says what is on show is not filled as a button that doe
   }
 });
 
+test('a mark a stylesheet draws is no part of a name, and is drawn by a browser that cannot be told so', () => {
+  const marks: string[][] = [];
+
+  for (const path of sources('.css')) {
+    postcss.parse(readFileSync(path, 'utf8')).walkRules((rule) => {
+      const drawn = rule.nodes.flatMap((node) => (node.type === 'decl' && node.prop === 'content' ? node.value : []));
+
+      // Something to see, with no letter to read.
+      if (/^'[^\p{Letter}]+'/u.test(drawn[0] ?? '')) {
+        marks.push(drawn);
+      }
+    });
+  }
+
+  expect(marks.length).toBeGreaterThan(0);
+  expect(marks).toEqual(marks.map(([mark]) => [mark, `${mark} / ''`]));
+});
+
 test('every box centred by `left: 50%` is given a width', () => {
   // One with none is only ever as wide as the half of its container to the right of its `left` (#1967).
   const sized = new Map<string, boolean>();

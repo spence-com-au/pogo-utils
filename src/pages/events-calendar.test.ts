@@ -7,7 +7,7 @@ import EventsPage from './events.js';
 import { KEYS } from '../event-prefs.js';
 import { eventStore, type EventStore } from '../event-store.js';
 import { readFragment } from '../router.js';
-import { drawn, press } from '../testing/drawn.js';
+import { drawn, press, spoken } from '../testing/drawn.js';
 import { feedEvent as eventOf, shownIn, storeOf } from '../testing/events.js';
 import { installFakeStorage } from '../testing/storage.js';
 import { calendarView, useCalendar } from './events-calendar.js';
@@ -152,4 +152,10 @@ test('the month today is in is held as no month, so that the calendar follows th
 
   drawnAt(new Date(2099, 1, 1));
   expect(count()).toBe('February 2099 · 0 events');
+});
+
+test('the arrow on the button for the next month under the list is no part of its name', async () => {
+  const { button } = calendarOf(await storeOf());
+
+  expect(spoken(button('February ›'))).toBe('February');
 });

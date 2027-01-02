@@ -44,6 +44,14 @@ export function drawn(page: ComponentChild): Element {
   return root;
 }
 
+/** What a screen reader says of the text in an element, which is all but the parts hidden from one. */
+export const spoken = (element: Element): string =>
+  [...(element.childNodes as unknown as Iterable<Element>)]
+    .filter((node) => node.nodeType !== 1 || node.getAttribute('aria-hidden') !== 'true')
+    .map((node) => (node.nodeType === 1 ? spoken(node) : node.textContent))
+    .join('')
+    .trim();
+
 /** Types `value` into a box in place of what it holds, as `send` does. */
 export const fill = (box: Element, value: string) => send(box, { type: 'input', currentTarget: { value } });
 

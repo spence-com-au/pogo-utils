@@ -312,13 +312,20 @@ progress::-moz-progress-bar {
   border-radius: 4px;
 }
 
+/**
+ * A mark a stylesheet draws has its `content` twice: the second gives it no words, which keeps it out of the name a
+ * screen reader says, and a browser that cannot read that draws it by the first.
+ */
+
 .fold::before {
   content: '▾';
+  content: '▾' / '';
   font-size: 9px;
 }
 
 .fold[aria-expanded='false']::before {
   content: '▸';
+  content: '▸' / '';
 }
 
 /**

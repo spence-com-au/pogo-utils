@@ -324,7 +324,9 @@ export function Sidebar({
                 aria-expanded={open.has(continent)}
                 onClick={() => toggle(continent)}
               >
-                <span class="chev">▾</span>
+                <span class="chev" aria-hidden="true">
+                  ▾
+                </span>
                 <span>{continent}</span>
                 <span class="gcount">{shownHere}</span>
               </button>
@@ -352,7 +354,9 @@ export function Sidebar({
                         aria-expanded={open.has(key)}
                         onClick={() => toggle(key)}
                       >
-                        <span class="chev">▾</span>
+                        <span class="chev" aria-hidden="true">
+                          ▾
+                        </span>
                         <span>{country}</span>
                         <span class="gcount">{shown}</span>
                       </button>

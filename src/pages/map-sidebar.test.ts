@@ -4,7 +4,7 @@ import { h, render } from 'preact';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { eventStore } from '../event-store.js';
-import { drawn, press } from '../testing/drawn.js';
+import { drawn, press, spoken } from '../testing/drawn.js';
 import { grouped, type Loaded, type Row } from './map-entries.js';
 import { useList, useListUpdates } from './map-list.js';
 import { Sidebar } from './map-sidebar.js';
@@ -103,6 +103,13 @@ test('the filter opens the groups of what it finds, and emptied leaves open thos
 
   press(having(root, 'button', 'data-country', 'Australia')[0] as Element);
   expect(open()).toEqual(['Oceania']);
+});
+
+test('the triangle on a group is no part of its name', () => {
+  const root = drawn(h(Page, { typed: '', selected: [] }));
+  const groups = ['true', 'false'].flatMap((open) => having(root, 'button', 'aria-expanded', open));
+
+  expect(groups.map(spoken)).toEqual(['Asia1', 'India1', 'Oceania1', 'Australia1']);
 });
 
 test('the row selected is scrolled to again as the events load, unless the reader has scrolled since', () => {

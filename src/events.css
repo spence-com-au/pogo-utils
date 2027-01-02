@@ -1005,6 +1005,7 @@ body[data-page='events'] {
 
   .card .rel.soon::before {
     content: '⏳ ';
+    content: '⏳ ' / '';
   }
 
   /**
@@ -1029,6 +1030,7 @@ body[data-page='events'] {
 
   .card .routes::before {
     content: '🌏 ';
+    content: '🌏 ' / '';
   }
 
   .card .routes:hover,
