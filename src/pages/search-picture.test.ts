@@ -11,7 +11,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { download } from '../dom.js';
 import { inventoryStore } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
-import { ART_SHOWN, MOST_CARDS, type PictureCard } from '../search/picture.js';
+import { ART_SHOWN, COLOURS, MOST_CARDS, type PictureCard } from '../search/picture.js';
 import type { GroupField } from '../search/view.js';
 import { drawn, fill, press, send } from '../testing/drawn.js';
 import { byForm, NOW } from '../testing/export.js';
@@ -30,6 +30,12 @@ vi.mock('../dom.js', async (original) => ({ ...(await original<object>()), downl
 // So that the limit one test picks is not kept for the next.
 beforeEach(() => void installFakeStorage());
 
+/** Whether a point is in a box made larger by `more` on every side, its round corners left out. */
+const within =
+  ([left = 0, top = 0, width = 0, height = 0]: readonly number[], more = 0) =>
+  (x: number, y: number) =>
+    x > left - more && x < left + width + more && y > top - more && y < top + height + more;
+
 /** The results of a search for all of `rows`, each picture they ask for answered with `status`. */
 function results(
   rows: readonly Row[],
@@ -45,6 +51,8 @@ function results(
   const cropped: number[][] = [];
   const asked: { url: string; signal: AbortSignal }[] = [];
   const gradient = { addColorStop() {} };
+  const painted: { color: unknown; over: (x: number, y: number) => boolean }[] = [];
+  let shape: number[] = [];
 
   const context = new Proxy({} as Record<string, unknown>, {
     get: (set, name) =>
@@ -61,6 +69,14 @@ function results(
           }
         },
         createRadialGradient: () => gradient,
+        roundRect: (...at: number[]) => void (shape = at),
+        fill: () => void painted.push({ color: set.fillStyle, over: within(shape) }),
+        stroke: () => {
+          const half = Number(set.lineWidth ?? 1) / 2;
+          const [outer, inner] = [within(shape, half), within(shape, -half)];
+
+          painted.push({ color: set.strokeStyle, over: (x, y) => outer(x, y) && !inner(x, y) });
+        },
       })[String(name)] ??
       set[String(name)] ??
       (() => {}),
@@ -162,6 +178,10 @@ function results(
     words,
     pictures,
     cropped,
+
+    /** The last colour painted at a point of the picture, the pictures drawn there left out. */
+    colorAt: (x: number, y: number) => painted.findLast(({ over }) => over(x, y))?.color,
+
     asked,
     png,
     button,
@@ -258,6 +278,29 @@ test('draws a background’s art whole across and in its own shape', async () =>
 
   expect([left, top, width, height]).toEqual([0, 0, 256, 256 * ART_SHOWN]);
   expect(Number(across) / Number(down)).toBeCloseTo(Number(width) / Number(height));
+});
+
+test('draws the gold frame of a lucky Pokémon outside the edge of its background alone, on every side', async () => {
+  // Some art is see-through along its foot, where the frame was twice as thick for showing through it (#3660).
+  const { cropped, colorAt, save } = results([
+    { ...pikachu, lucky: true, background: 'location', backgroundImage: 'lc_GoFest2024_madrid' },
+  ]);
+
+  save();
+  await vi.waitFor(() => expect(download).toHaveBeenCalled());
+
+  const [left = 0, top = 0, width = 0, height = 0] = cropped[0]?.slice(4) ?? [];
+
+  /** The colour `away` outwards from the middle of each side of the art: its top, its right, its foot and its left. */
+  const sides = (away: number) => [
+    colorAt(left + width / 2, top - away),
+    colorAt(left + width + away, top + height / 2),
+    colorAt(left + width / 2, top + height + away),
+    colorAt(left - away, top + height / 2),
+  ];
+
+  expect(sides(1)).toEqual(Array(4).fill(COLOURS.lucky[1]));
+  expect(sides(-1)).toEqual(Array(4).fill(COLOURS.panel));
 });
 
 test('leaves out how many each group holds where that is unticked, which only groups have to untick', async () => {

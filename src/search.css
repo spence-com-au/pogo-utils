@@ -1974,7 +1974,7 @@ body[data-page='search'] {
 
   /**
    * The reader's own Pokémon the search finds, as cards in three columns the way the game's storage screen lays them
-   * out. Every card is the same height, which `search-results.tsx` counts on to draw only the rows near the window: the
+   * out. Every card is the same height, which `card-grid.tsx` counts on to draw only the rows near the window: the
    * name runs to one line and the costume and background share another, each held even when empty, the moves to two and
    * the corner marks to one, cut short past it, since one card taller than the rest would put every row under it out of
    * place.
@@ -3149,6 +3149,40 @@ body[data-page='search'] {
   @media print {
     .output {
       position: relative;
+    }
+  }
+
+  /**
+   * A browser prints an open dialog on every page, over what is there, and no more of it than the window shows. So a
+   * Pokémon's detail is printed as the Pokédex's entry is: once, all of it, by itself, without the buttons.
+   */
+
+  @media print {
+    &:has(.mon-detail[open]) #root :not(:has(.mon-detail), .mon-detail, .mon-detail *),
+    .mon-detail .buttons,
+    .mon-detail::backdrop {
+      display: none;
+    }
+
+    .mon-detail {
+      position: absolute;
+      bottom: auto;
+      height: auto;
+      max-height: none;
+      overflow: visible;
+      box-shadow: none;
+    }
+
+    .mon-detail .body {
+      padding-bottom: 16px;
+    }
+
+    .mon-detail .step {
+      visibility: hidden;
+    }
+
+    .mon-detail .facts-section {
+      break-inside: avoid;
     }
   }
 }

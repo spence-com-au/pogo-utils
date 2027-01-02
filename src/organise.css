@@ -418,13 +418,6 @@ body[data-page='organise'] {
     gap: 10px;
   }
 
-  /* A group can hold thousands, so once all of them are listed, one out of sight is neither laid out nor drawn. */
-
-  .mons.all li {
-    content-visibility: auto;
-    contain-intrinsic-height: auto 54px;
-  }
-
   .organise :is(.sprite, .unknown) {
     flex: none;
     width: 48px;
@@ -439,6 +432,23 @@ body[data-page='organise'] {
     color: var(--muted);
     font-size: 12px;
     line-height: 1.45;
+  }
+
+  /**
+   * In a list that draws only those near the window, every Pokémon is the same height, which `card-grid.tsx` counts on:
+   * four lines, the name's a little taller than the rest. What goes past them is cut short, and whole in the title.
+   */
+
+  .slot .about {
+    display: -webkit-box;
+    height: 4.1lh;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+
+  .slot .about > span {
+    display: block;
   }
 
   .mon-name {

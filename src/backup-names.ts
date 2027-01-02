@@ -1,7 +1,7 @@
 /**
- * What a site backup holds, in the reader's words, for Settings to name what an import brought back. Apart from
- * `backup.ts`, which carries every key without knowing any: one left out here still travels, and is named with the
- * settings.
+ * What a site backup holds, in the reader's words, for Settings to name what an import brought back and what a save to
+ * Drive would lose. Apart from `backup.ts`, which carries every key without knowing any: one left out here still
+ * travels, and is named with the settings.
  */
 
 import type { Backup } from './backup.js';
