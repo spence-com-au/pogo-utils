@@ -61,6 +61,7 @@ import { AGING_NOTE, bySlices, type Judge } from '../search/stand-in.js';
 import type { SortKey } from '../search/view.js';
 import { Sprite } from '../sprite.js';
 import { REMOTE_TRADE, type Row } from '../inventory/snapshot.mts';
+import { Grid } from './card-grid.js';
 import { useExport } from './search-hooks.js';
 import { AsOf, NoRows } from './unread-export.js';
 
@@ -104,6 +105,12 @@ const ORDER: readonly SortKey[] = (['number', 'cp'] as const).map((by) => ({ by,
 
 const counted = (count: number) => `${count.toLocaleString(LOCALE)} Pokémon`;
 
+/**
+ * How many Pokémon a list draws whole. A longer one draws only those near the window, which is all that Find in page or
+ * Select all then reaches.
+ */
+const WHOLE = 200;
+
 /** What a Pokémon is beyond its name and its figures, so far as it bears on what to do with it. */
 function wordsOf(row: Row): string {
   const { fast, charged } = movesOf(row);
@@ -124,6 +131,37 @@ function Picture({ row, pictures }: { row: Row; pictures: Pictures }) {
   const picture = pictures(row);
 
   return picture === null ? <span class="unknown" /> : <Sprite src={picture} size={48} />;
+}
+
+/**
+ * A Pokémon's picture with three lines beside it, `says` going ahead of what it is. One whose lines may be `cut` short
+ * has them whole in its title.
+ */
+function Mon({
+  row,
+  pictures,
+  says,
+  cut = false,
+}: {
+  row: Row;
+  pictures: Pictures;
+  says?: (row: Row) => string;
+  cut?: boolean;
+}) {
+  const name = shownName(row);
+  const figures = `CP ${row.cp} · Level ${levelText(row.level)} · ${row.iv.attack}/${row.iv.defense}/${row.iv.stamina}`;
+  const rest = [says?.(row), wordsOf(row)].filter(Boolean).join(' · ');
+
+  return (
+    <>
+      <Picture row={row} pictures={pictures} />
+      <span class="about" title={cut ? [name, figures, rest].filter(Boolean).join('\n') : undefined}>
+        <span class="mon-name">{name}</span>
+        <span>{figures}</span>
+        <span>{rest}</span>
+      </span>
+    </>
+  );
 }
 
 /**
@@ -167,21 +205,26 @@ function Mons({
   return (
     <>
       {line && more}
-      {listed.length > 0 && (
-        <ul class={all ? 'mons all' : 'mons'}>
-          {listed.map((row) => (
-            <li key={row.index}>
-              <Picture row={row} pictures={pictures} />
-              <span class="about">
-                <span class="mon-name">{shownName(row)}</span>
-                <span>
-                  CP {row.cp} · Level {levelText(row.level)} · {row.iv.attack}/{row.iv.defense}/{row.iv.stamina}
-                </span>
-                <span>{[says?.(row), wordsOf(row)].filter(Boolean).join(' · ')}</span>
-              </span>
+      {listed.length > WHOLE ? (
+        <Grid
+          items={listed}
+          keyOf={({ index }) => index}
+          card={(row, place, of) => (
+            <li class="slot" aria-posinset={place} aria-setsize={of}>
+              <Mon row={row} pictures={pictures} says={says} cut />
             </li>
-          ))}
-        </ul>
+          )}
+        />
+      ) : (
+        listed.length > 0 && (
+          <ul class="mons">
+            {listed.map((row) => (
+              <li key={row.index}>
+                <Mon row={row} pictures={pictures} says={says} />
+              </li>
+            ))}
+          </ul>
+        )
       )}
       {!line && more}
     </>

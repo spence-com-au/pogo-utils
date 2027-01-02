@@ -4,6 +4,7 @@
  * `default-strategy.test.ts`'s to test, and which searches find a group `searches.test.ts`'s.
  */
 
+import { Element as XmlElement } from '@xmldom/xmldom';
 import { h, options, render } from 'preact';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
@@ -484,6 +485,115 @@ test('a group of more than a few folds to their pictures, and lists them all onc
 
   press(more);
   expect(listed()).toEqual([]);
+});
+
+/** A browser's layout of a list `top` pixels down the window, its Pokémon 60 pixels apart in three columns. */
+function laidOut(top: number) {
+  const browser = new EventTarget();
+  const list = { top, width: 752 };
+  let resized = () => {};
+
+  const layout = {
+    getBoundingClientRect: () => ({ ...list, height: 50 }),
+    querySelector: () => null,
+    querySelectorAll(this: Element) {
+      return [...this.getElementsByTagName('li')];
+    },
+  };
+
+  Object.assign(XmlElement.prototype, layout);
+  onTestFinished(() => Object.keys(layout).forEach((name) => Reflect.deleteProperty(XmlElement.prototype, name)));
+
+  Object.assign(document, { body: {}, querySelector: () => null });
+  vi.stubGlobal('innerHeight', 900);
+  vi.stubGlobal('getComputedStyle', () => ({ rowGap: '10px', gridTemplateColumns: '240px 240px 240px' }));
+  vi.stubGlobal('addEventListener', browser.addEventListener.bind(browser));
+  vi.stubGlobal('removeEventListener', browser.removeEventListener.bind(browser));
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  vi.stubGlobal('requestAnimationFrame', (run: () => void) => run());
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resized = callback;
+      }
+
+      observe() {}
+      disconnect() {}
+    },
+  );
+
+  /** What the page does once something above the list has folded or opened, which leaves it `to` pixels down. */
+  const move = (to: number, width = list.width) => {
+    Object.assign(list, { top: to, width });
+    options.debounceRendering = (redraw) => redraw();
+    resized();
+  };
+
+  return { browser, move };
+}
+
+/** The first list on the page opened, which is of all of `count` Pokémon with a perfect IV. */
+function listOf(count: number) {
+  const { classed, all } = opened(Array.from({ length: count }, (_, index) => shiny(MAROWAK, index, 40 * DAY)));
+  const long = classed('step').find((one) => classed('more', one).length > 0) as Element;
+
+  press(classed('more', long)[0] as Element);
+
+  /** The place each Pokémon drawn says it has in the list, or 0 where it says none. */
+  return () => all('li', classed('mons', long)[0]).map((mon) => Number(mon.getAttribute('aria-posinset')));
+}
+
+test('a list of hundreds draws only those near the window, and all of them on paper', () => {
+  const { browser } = laidOut(0);
+  const mons = listOf(1000);
+  const near = mons();
+
+  expect(near.length).toBeGreaterThan(45);
+  expect(near.length).toBeLessThan(200);
+  expect(near).toEqual(near.map((_, at) => at + 1));
+
+  browser.dispatchEvent(new Event('beforeprint'));
+  expect(mons()).toHaveLength(1000);
+});
+
+test('a Pokémon in a list of hundreds has its lines in its title, as they can be cut short there', () => {
+  laidOut(0);
+
+  const { classed } = opened(Array.from({ length: 201 }, (_, index) => shiny(MAROWAK, index, 40 * DAY)));
+  const first = () => classed('about')[0] as Element;
+
+  expect(first().getAttribute('title')).toBeNull();
+
+  press(classed('more')[0] as Element);
+
+  const lines = [...first().childNodes].map((line) => line.textContent);
+
+  expect(lines).toHaveLength(3);
+  expect(first().getAttribute('title')).toBe(lines.join('\n'));
+});
+
+test('a list of no more than two hundred is drawn whole', () => {
+  laidOut(100_000);
+  expect(listOf(200)()).toHaveLength(200);
+  expect(listOf(201)().length).toBeLessThan(200);
+});
+
+test('a long list draws those near the window once something folds above it, and keeps them while it is folded', () => {
+  const { move } = laidOut(100_000);
+  const mons = listOf(1000);
+
+  expect(mons()).toEqual([1, 2, 3]);
+
+  move(-6000);
+
+  const near = mons();
+
+  expect(near).toContain(301);
+  expect(near).not.toContain(1);
+
+  move(0, 0);
+  expect(mons()).toEqual(near);
 });
 
 test('each button that copies a search or lists a group is named for the group, with no two alike', () => {
