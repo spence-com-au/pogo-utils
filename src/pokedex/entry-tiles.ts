@@ -161,6 +161,12 @@ const isUntradeable = ({ name, categories }: Entry) =>
     ? !TRADED_MYTHICALS.includes(name.toLowerCase())
     : NEVER_TRADED.includes(name.toLowerCase());
 
+/**
+ * The species whose Mega is in the game with no picture in `pogo_assets`. Mega Froslass has none either, and
+ * [comes out on 9 January 2027](https://leekduck.com/events/froslass-super-mega-raid-day-2027/).
+ */
+const UNDRAWN_MEGAS: readonly string[] = ['Clefable'];
+
 const huntLabel = (hunt: HuntId) => HUNTS.find(({ id }) => id === hunt)?.label ?? hunt;
 
 const plainTile = (picture: string | null): EntryTile => ({
@@ -177,7 +183,8 @@ const plainTile = (picture: string | null): EntryTile => ({
 /**
  * The tiles of `form`, in the game's order. The species' main form has them all and every other its plain and shiny
  * ones alone, as Alolan Meowth has. A shiny that is not out has no tile, nor has a Mega with no artwork, which
- * `pogo_assets` gets as the Mega comes out. One that is `hidden` is among them, for the page to leave out.
+ * `pogo_assets` mostly gets as the Mega comes out: one of `UNDRAWN_MEGAS` is drawn as the species. One that is `hidden`
+ * is among them, for the page to leave out.
  */
 export function tilesOf({
   entry,
@@ -253,9 +260,16 @@ export function tilesOf({
     ...hunted('xxl'),
     ...hunted('xxs'),
     ...megas.flatMap(({ tempEvolution = 1, icon }) =>
-      icon === null
+      icon === null && !UNDRAWN_MEGAS.includes(entry.name)
         ? []
-        : [other(`mega-${tempEvolution}`, 'mega', MEGA_LABELS[tempEvolution] ?? 'Mega', ICON_BASE + icon)],
+        : [
+            other(
+              `mega-${tempEvolution}`,
+              'mega',
+              MEGA_LABELS[tempEvolution] ?? 'Mega',
+              icon === null ? ordinary : ICON_BASE + icon,
+            ),
+          ],
     ),
     ...(gigantamax === undefined ? [] : [other('gigantamax', 'gigantamax', 'G-Max', ICON_BASE + gigantamax.icon)]),
     ...(form.hasShadow ? [other('shadow', 'shadow', 'Shadow'), other('purified', 'purified', 'Purified')] : []),
