@@ -2282,6 +2282,31 @@ body[data-page='pokedex'] {
     }
   }
 
+  /**
+   * The bar is let go of in a window this short, as 1280x900 is at 400% zoom, where it would cover some 40% of it or
+   * more. It is then above the grid, where the page has it, and scrolls away with the rest. What a press on a tile does
+   * or why it changed nothing stays over the foot of the window, in sight of the tile pressed.
+   */
+  @media (height <= 320px) {
+    .dexroot {
+      --bar: 0px;
+    }
+
+    .dexbar {
+      position: static;
+    }
+
+    .marking {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      left: 12px;
+      z-index: 3;
+      width: fit-content;
+      margin: 0 auto;
+    }
+  }
+
   @media (width <= 340px) {
     /* The pill gives up some of its width on the narrowest phones, so "All regions" is drawn whole beside it. */
     .dexhead .count {
