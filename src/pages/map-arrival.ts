@@ -12,12 +12,16 @@ import { fitAll } from './map-moves.js';
 import type { Selection } from './map-selection.js';
 import type { Toasts } from './map-toast.js';
 
-/** Selects what the page's `fragment` names, and answers what has it do so once the files are read. */
+/**
+ * Selects what the page's `fragment` names, and answers what has it do so once the files are read. `moved` is whether
+ * the map has been moved by then.
+ */
 export function useArrival(
   fragment: string,
   loadedRef: RefObject<Loaded | null>,
   { latest, pending, select, moveTo, showAll }: Pick<Selection, 'latest' | 'pending' | 'select' | 'moveTo' | 'showAll'>,
   setFilter: (typed: string) => void,
+  moved: RefObject<boolean>,
   { say, warn }: Pick<Toasts, 'say' | 'warn'>,
 ) {
   /**
@@ -106,12 +110,19 @@ export function useArrival(
     return true;
   }
 
-  /** Goes to what the fragment names as the files have been read, or to every entry on the map. */
+  /**
+   * Goes to what the fragment names as the files have been read, or to every entry on the map, unless the reader has
+   * moved it while they waited.
+   */
   function land(read: Loaded) {
     // One fit or the other: with both, the map would zoom to every entry and only then to those named. Neither is made
     // at once, the entries being put on the map as this is drawn.
     if (!focusNamed(read)) {
-      moveTo(latest.current, (map) => fitAll(map, read));
+      moveTo(latest.current, (map) => {
+        if (!moved.current) {
+          fitAll(map, read);
+        }
+      });
     }
   }
 

@@ -12,7 +12,7 @@ import { KEYS } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
 import { HIDDEN_KEYS } from '../hidden-entries.js';
 import { drawn, press, send } from '../testing/drawn.js';
-import { onMap, view } from '../testing/leaflet.js';
+import { happen, onMap, view } from '../testing/leaflet.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 
 vi.mock('leaflet', () => import('../testing/leaflet.js'));
@@ -268,6 +268,23 @@ test('the count goes by what is shown, and says so where everything is hidden', 
 
   page.show(true);
   expect(page.count()).toBe('1 route · 2 waypoints');
+});
+
+test.each([
+  ['goes to every entry', false],
+  ['stays where the reader has moved it', true],
+])('the map %s as its files arrive', async (_, moves) => {
+  vi.stubGlobal('requestAnimationFrame', (act: () => void) => act());
+
+  const page = opened();
+  const opening = view.told;
+
+  if (moves) {
+    happen('movestart');
+  }
+
+  await page;
+  expect(view.told).toEqual(moves ? opening : 'fitted');
 });
 
 test('a route has a mark while its line is too small to see, unless it is selected or hidden', async () => {

@@ -6,8 +6,22 @@
 /** The kind of each layer on the map, the last of them drawn over the rest. */
 export const onMap = new Map<object, string>();
 
-/** The map's zoom, and what it calls as one ends. */
-export const view = { zoom: 0, ended: new Set<() => void>() };
+/**
+ * The map's zoom and middle, what it calls as a zoom ends, and what it was last told to show: a middle and a zoom, or
+ * `fitted` to its entries.
+ */
+export const view = {
+  zoom: 0,
+  centre: { lat: 0, lng: 0 },
+  ended: new Set<() => void>(),
+  told: null as unknown,
+};
+
+/** What the last map made calls as anything else happens to it, by the name of the event. */
+const heard = new Map<string, (() => void)[]>();
+
+/** Has `name` happen to the map. */
+export const happen = (name: string) => heard.get(name)?.forEach((act) => act());
 
 /** Leaflet hands most of what is called on it back to be called again, and so does this. */
 function fake(own: object): object {
@@ -48,15 +62,36 @@ const ends: Record<string, string> = { 'var(--start)': 'start', 'var(--end)': 'e
 
 export const Popup = { mergeOptions() {} };
 
-export const map = () =>
-  fake({
+export const featureGroup = () => ({ getBounds: () => ({ isValid: () => true }) });
+
+export function map() {
+  const on = (name: string, act: () => void) => {
+    if (name === 'zoomend') {
+      view.ended.add(act);
+    } else {
+      heard.set(name, [...(heard.get(name) ?? []), act]);
+    }
+  };
+
+  const made = fake({
     attributionControl: { getContainer: () => null },
     removeLayer: (layer: object) => onMap.delete(layer),
+    hasLayer: (layer: object) => onMap.has(layer),
+    getPane: () => undefined,
     getZoom: () => view.zoom,
+    getCenter: () => view.centre,
+    setView: (...told: unknown[]) => ((view.told = told), made),
+    fitBounds: () => void (view.told = 'fitted'),
     project: ([y, x]: [number, number]) => ({ x, y }),
-    on: (name: string, act: () => void) => name === 'zoomend' && view.ended.add(act),
+    on,
+    once: on,
     off: (_name: string, act: () => void) => view.ended.delete(act),
   });
+
+  heard.clear();
+
+  return made;
+}
 
 export const tileLayer = () => fake({});
 
