@@ -15,7 +15,8 @@
     // tree — `scripts/tsconfig.tsbuildinfo`, a cache among the files it is a cache of.
     "tsBuildInfoFile": "../.types/scripts.tsbuildinfo",
 
-    // `tsc -b` in `build:types` builds both projects from one command, and build mode requires this of each of them.
+    // `tsc --build` in `build:types` builds both projects from one command, and build mode requires this of each of
+    // them.
     "composite": true,
 
     "strict": true,
