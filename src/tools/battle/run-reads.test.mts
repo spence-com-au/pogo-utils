@@ -498,6 +498,44 @@ test('holds for the move worth the most with no label read, by the order of the 
 });
 
 /**
+ * The same with Moonblast's label drawn `px` right of its own button and none under it: under Close Combat's, as OCR
+ * placed Focus Blast's under Psystrike's button in a recorded GBL battle, or between the two, as it placed Behemoth
+ * Blade's in another. Close Combat lights first, and is not taken for Moonblast, nor for a move unknown.
+ */
+test.each([
+  ['under another button', 137],
+  ['between the buttons', 68],
+])('goes by the card where a label of its own is read %s', async (_, px) => {
+  const misplaced = (image: Image) => {
+    const clear = painted(image, [20, 26, 30], [0, 758 / 360, 1, 778 / 360]);
+
+    for (let y = 758; y < 778; y++) {
+      const [start, end] = [60, 165].map((x) => (y * image.width + x) * 4);
+
+      clear.data.set(image.data.subarray(start, end), (y * image.width + 60 + px) * 4);
+    }
+
+    return clear;
+  };
+
+  const lit = (left: number) => misplaced(pasted(filled(45), fixture(XERNEAS_LIT), [left, 1.85, 1, 802 / 360]));
+  const { scenes, icons } = xerneasLeads(fixture('menu-pixel8-held-xerneas'));
+  const { events, visits } = await fightThen(
+    {
+      ...scenes,
+      fight: { frame: misplaced(filled(20)), lasts: { ms: 4000, to: 'one' } },
+      one: { frame: lit(0.5), tap: { at: [0.69, 0.895], to: 'minigame' }, lasts: { ms: 1500, to: 'both' } },
+      both: { frame: lit(0), tap: { at: [0.31, 0.895], to: 'minigame' } },
+      minigame: minigameNoneFainted(),
+    },
+    { mode: GBL, icons },
+  );
+
+  expect(visits.map(({ scene }) => scene)).toContain('both');
+  expect(events.filter((event) => event.startsWith('own: threw'))).toEqual(['own: threw Moonblast']);
+});
+
+/**
  * Xerneas with one button, in the middle, at `energy` of Close Combat's 45, or lit without: Shadow Sneak's off a Pixel
  * 4 XL's frame, set on the same foot, whose label is no move of Xerneas's and so names none.
  */

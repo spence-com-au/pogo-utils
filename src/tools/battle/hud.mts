@@ -250,12 +250,11 @@ export interface Out {
   charged: readonly string[] | undefined;
 
   /**
-   * Our charged moves by their buttons' x, as the HUD's labels name them and, where unread, the card, as `cardNamed`
-   * says: labels can take seconds to be read once ours is sent in, five for Zamazenta in a recorded GBL battle, and
-   * with none read Mega Mewtwo Y threw Psystrike, the first to light, at an unshielded Zacian that Focus Blast would
-   * have finished (#3819). Not while a switch of ours is still to be judged, when the one out may yet be the one
-   * before. Never put in `Battle.seen`, whose moves tell which slot is out: the card's own would bear out whichever
-   * slot it was taken from.
+   * Our charged moves by their buttons' x, as the card names them or else the HUD's labels, as `cardNamed` says: labels
+   * can take seconds to be read once ours is sent in, five for Zamazenta in a recorded GBL battle, and with none read
+   * Mega Mewtwo Y threw Psystrike, the first to light, at an unshielded Zacian that Focus Blast would have finished
+   * (#3819). Not while a switch of ours is still to be judged, when the one out may yet be the one before. Never put in
+   * `Battle.seen`, whose moves tell which slot is out: the card's own would bear out whichever slot it was taken from.
    */
   moves: ReadonlyMap<number, string>;
 
@@ -274,10 +273,13 @@ export interface Out {
 }
 
 /**
- * Our charged moves by their buttons' x: `read` off the labels, and the rest by `all`, every one the card has, in the
- * order its panel lists them. The game lays the buttons out in that order, left to right, a Mega's mega move between
- * the other two: 2,631 of 2,634 labels read off 66 recorded runs of six Pokémon stood so, as do those of Palkia and
- * Xerneas among the fixtures, the other three being Psystrike misplaced. As read where a label says otherwise.
+ * Our charged moves by their buttons' x, named by `all`, every one the card has, in the order its panel lists them. The
+ * game lays the buttons out in that order, left to right, a Mega's mega move between the other two: 2,631 of 2,634
+ * labels read off 66 recorded runs of six Pokémon stood so, as do those of Palkia and Xerneas among the fixtures. The
+ * other three were Psystrike's read under Focus Blast's button, so a label of the card's own read anywhere else is set
+ * aside. Behemoth Blade's, read between its button and Close Combat's, otherwise left Zacian the one move for 23s of a
+ * recorded battle. Where a label names a move the card does not have, the card is misread or another's, and the moves
+ * are as `read` off the labels alone.
  */
 function cardNamed(read: ReadonlyMap<number, string>, all: readonly string[]): ReadonlyMap<number, string> {
   const [first, second, mega] = all;
@@ -290,7 +292,7 @@ function cardNamed(read: ReadonlyMap<number, string>, all: readonly string[]): R
     }),
   );
 
-  return [...read].every(([x, move]) => named.get(x) === move) ? named : read;
+  return [...read.values()].every((move) => all.includes(move)) ? named : read;
 }
 
 /** Who is out on each side, with `cap` the league's CP cap, `undefined` while it is unread. */
