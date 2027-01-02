@@ -20,7 +20,7 @@ test.each([
   ['a list of events', () => fetchEvents('data/events-feed.json')],
   ['the game master', () => gameData()],
   ['the list of route files', () => loadManifest()],
-  ['a table a page waits for', () => loadTable('data/pokemon-types.json', PATIENCE_MS)],
+  ['a table a page waits for', () => loadTable('data/form-types.json', PATIENCE_MS)],
 ])('%s that never arrives is given up', async (_what, load) => {
   const timeout = AbortSignal.timeout.bind(AbortSignal);
 

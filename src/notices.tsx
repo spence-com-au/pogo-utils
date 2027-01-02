@@ -244,6 +244,15 @@ export function Notices() {
                       notice.clear();
                     }
                   }}
+
+                  // The middle button opens it in a tab behind this one, so the list stays open for the next. The right
+                  // one's menu is an `auxclick` too.
+                  onAuxClick={({ button }) => {
+                    if (button === 1 && notice.external) {
+                      keepFocus('.notices .menu-toggle, .notices-clear');
+                      notice.clear();
+                    }
+                  }}
                 >
                   <span class="notices-title">{notice.title}</span>
                   <span class="notices-detail">

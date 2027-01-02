@@ -203,7 +203,9 @@ test('a filter saved from a search for a type watches the species of that type',
   const own = [{ name: 'Mine', search: 'm=xxl&q=water' }];
   const marks = marksOf({ xxl: ['8'] });
 
-  expect(itemsFor(marks, { own }, { 7: ['Water'], 8: ['Water'], 25: ['Electric'] }).at(-1)?.pokemons).toEqual([7]);
+  expect(itemsFor(marks, { own }, { 7: [['Water']], 8: [['Water']], 25: [['Electric']] }).at(-1)?.pokemons).toEqual([
+    7,
+  ]);
 });
 
 test('every filter writes the same fields in the same order, the reader’s own among them', () => {

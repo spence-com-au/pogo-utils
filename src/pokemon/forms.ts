@@ -7,7 +7,7 @@
  * looked up by. Its own module rather than part of `names.ts`, which every page loads for `contains` and `fold`.
  */
 
-import { fold, formNameOf } from './names.js';
+import { fold, formNameOf } from './names.ts';
 
 /** The constants of Spinda's patterns, which the game master counts from `00` and `pokedex.ts` from `PATTERN_1`. */
 const PATTERNS = Object.fromEntries(

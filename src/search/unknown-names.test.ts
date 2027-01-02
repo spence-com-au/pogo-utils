@@ -34,6 +34,26 @@ test('a family no Pokémon has is told apart, a `+` finding neither a nickname n
   expect(said('+keepers', [{ nickname: 'Keepers', tags: ['Keepers'] }])).toEqual({ names: ['keepers'], family: true });
 });
 
+test('so is a name in `family(…)` or `species(…)` that no Pokémon has, and in quotes one that is not a whole name', () => {
+  for (const name of ['pikchu', '25', 'alolan vulpix', 'shiny pikachu']) {
+    for (const asks of ['family', 'species']) {
+      expect(said(`shiny, !${asks}(${name})`), `${asks}(${name})`).toEqual({ names: [name], family: true });
+    }
+  }
+
+  expect(said('pikchu, family(Pikchu)')).toEqual({ names: ['Pikchu'], family: true });
+  expect(said('family(keepers)', [{ nickname: 'Keepers', tags: ['Keepers'] }])).toEqual({
+    names: ['keepers'],
+    family: true,
+  });
+
+  expect(said('family("pik")')).toEqual({ names: ['pik'], family: true });
+
+  for (const query of ['family(pik)', 'species(saur)', 'family("mr. mime")', 'species("Flabebe")']) {
+    expect(said(query), query).toEqual({});
+  }
+});
+
 test('terms with only a space between them are found with the `&` put in, and not as a name as well', () => {
   expect(said('shiny legendary')).toEqual({ unjoined: ['shiny & legendary'] });
   expect(said('shiny  cp1500- 1-151, lucky')).toEqual({ unjoined: ['shiny & cp1500- & 1-151'] });

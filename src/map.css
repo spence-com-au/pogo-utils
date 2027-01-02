@@ -295,6 +295,27 @@ body[data-page='map'] {
   }
 
   /**
+   * A contrast theme draws a transparent border in the text's colour, which would have every row look selected, and
+   * drops the fill a marker is drawn with. Its shape is what still says which kind the entry is.
+   */
+
+  @media (forced-colors: active) {
+    .route {
+      border-left-color: Canvas;
+    }
+
+    .route.active {
+      border-left-color: Highlight;
+    }
+
+    .route::before,
+    .route.waypoint::before,
+    .route:has(.eventline)::before {
+      background: CanvasText;
+    }
+  }
+
+  /**
    * Pushed to the right edge from here rather than by `space-between` on the row, which would spread the free space
    * either side of the name and leave it floating away from the marker that belongs to it.
    */

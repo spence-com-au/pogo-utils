@@ -1655,6 +1655,19 @@ test('Done is at the right of every sheet on the Pokédex, a count beside it or 
   expect(declaredIn('pokedex').get('.controls .meta justify-content')).toBe('flex-end');
 });
 
+test("the Map's list marks the selected row alone, and which kind each entry is, in a contrast theme", () => {
+  // Such a theme draws a clear border in the colour of its text, and takes every fill that is not one of its own.
+  const forced = forcedIn('map');
+
+  expect(declaredIn('map').get('.route border-left')).toBe('3px solid transparent');
+  expect(forced.get('.route border-left-color')).toBe('Canvas');
+  expect(forced.get('.route.active border-left-color')).toBe('Highlight');
+
+  for (const marker of ['.route', '.route.waypoint', '.route:has(.eventline)']) {
+    expect(forced.get(`${marker}::before background`), marker).toBe('CanvasText');
+  }
+});
+
 test('a box that is off on Battle is as faint as Stop is, in a browser that would leave it as it was', () => {
   const declared = declaredIn('battle');
 
@@ -1680,6 +1693,11 @@ test('Tracks marks today and a new event, and Search a lucky Pokémon, in a cont
   expect(events.get('.track-today background')).toBe('CanvasText');
   expect(events.get('.bar.new:not(.dismissed, :focus-visible) outline')).toBe('2px solid');
   expect(forcedIn('search').get('.mon.lucky .portrait outline')).toBe('2px solid');
+});
+
+test('the sides of the results on Search have no line down them in a contrast theme', () => {
+  expect(declaredIn('search').get('.results border-inline')).toBe('1px solid transparent');
+  expect(forcedIn('search').get('.results border-color')).toBe('Canvas');
 });
 
 test('Copy and Send on Search are in the grey of a contrast theme while they are off', () => {

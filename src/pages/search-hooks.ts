@@ -21,11 +21,17 @@ import type { Row } from '../inventory/snapshot.mts';
  */
 const STALE = 60 * 60 * 1000;
 
+/** The Pokémon of an export, each with the country it was caught in where that is asked for and has loaded. */
+type Placed = (rows: readonly Row[]) => readonly Row[];
+
+const unplaced: Placed = (rows) => rows;
+
 /**
  * The export's Pokémon, the game data it was read against and the judge over them.
  *
- * The store's Pokémon have no country, since the borders that say it load for this alone, so each is given its own
- * here. The judge waits for that as it does for the game data, or a search for a country would find none at first.
+ * The store's Pokémon have no country, since the borders that say it load for this alone, so for a page that wants
+ * `countries` each is given its own here. The judge waits for that as it does for the game data, or a search for a
+ * country would find none at first.
  *
  * The game data is fetched once by the read and so answered from memory here, and the judge is what the results are
  * found by: inside an atom's brackets the box offers the names on the Pokémon the rest of the query finds. With no
@@ -35,10 +41,10 @@ const STALE = 60 * 60 * 1000;
  * The judge goes by the time it was made, which `age` counts back from, so a page left open makes another once it is
  * `STALE`: as the page comes back into view, or on a timer where it never left it.
  */
-export function useExport(editing: boolean) {
+export function useExport({ editing, countries }: { editing: boolean; countries: boolean }) {
   const { rows: read, restoring } = useInventory();
   const [data, setData] = useState<GameData | null>(null);
-  const [place, setPlace] = useState<((rows: readonly Row[]) => readonly Row[]) | null>(null);
+  const [place, setPlace] = useState<Placed | null>(() => (countries ? null : unplaced));
   const rows = useMemo(() => (read && place ? place(read) : read), [read, place]);
   const held = rows !== null;
 
@@ -75,7 +81,7 @@ export function useExport(editing: boolean) {
   }, [held, editing]);
 
   useEffect(() => {
-    if (held) {
+    if (held && countries) {
       // Never reloaded for, since the export can be one that is nowhere but in this document.
       loadChunk(
         () => import('../inventory/country.mts'),
@@ -84,11 +90,11 @@ export function useExport(editing: boolean) {
         ({ placed }) => setPlace(() => placed),
         (cause: unknown) => {
           console.error(`the borders: ${said(cause)} — no countries to show`);
-          setPlace(() => (unplaced: readonly Row[]) => unplaced);
+          setPlace(() => unplaced);
         },
       );
     }
-  }, [held]);
+  }, [held, countries]);
 
   return {
     rows,

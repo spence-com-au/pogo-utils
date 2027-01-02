@@ -7,11 +7,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import type { ParsedEvent } from '../event-schedule.js';
 import { eventNamed, isNew, type EventStore } from '../event-store.js';
-import { replaceQuery } from '../router.js';
+import { replaceHeld, replaceQuery } from '../router.js';
 import type { Filters } from './events-filters.js';
 
 /** The search a fragment carries, which is typed into the box as the page opens. */
 const searchIn = (fragment: string) => new URLSearchParams(fragment).get('q') ?? '';
+
+/** Whether the reader has picked a view at this history entry, which then has the say over the link's own. */
+const hasPicked = () => (history.state as { picked?: unknown } | null)?.picked === true;
 
 /**
  * The search box and the link, read off the `fragment` the page was opened at or has since been sent to. `load` is the
@@ -27,7 +30,8 @@ export function useLinked(
 
   /**
    * Whether an `?event=` link has shown the cards over the saved view. Only the cards can be made to draw any event, so
-   * that is where a link lands. Held for the visit rather than saved, so the next one opens on the reader's choice.
+   * that is where a link lands. Held for the visit rather than saved, so the next one opens on the reader's choice, as
+   * does a reload of the link or Back to it once they have picked a view there, which `hasPicked` says.
    */
   const [arrived, setArrived] = useState(false);
 
@@ -77,7 +81,7 @@ export function useLinked(
 
     searchFor(match.name);
     setLinked(match.eventID);
-    setArrived(true);
+    setArrived(!hasPicked());
     showLinked(match);
 
     // Arriving on the event is reading it, as opening its card is. A notification's link relies on this to take itself
@@ -139,7 +143,10 @@ export function useLinked(
       replaceQuery('events', typed.trim() && `${new URLSearchParams({ q: typed.trim() })}`);
     },
 
-    /** Go back to the view the reader saved, or to the one they are picking now. */
-    leave: () => setArrived(false),
+    /** Go to the view the reader is picking, here and as they come back to this address. */
+    leave: () => {
+      setArrived(false);
+      replaceHeld({ picked: true });
+    },
   };
 }

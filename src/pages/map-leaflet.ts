@@ -61,8 +61,15 @@ export function useLeafletMap(
 
     const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> ' +
+        'contributors',
     });
+
+    // Leaflet's own link, which has no option for a new tab.
+    map.attributionControl.setPrefix(
+      String(map.attributionControl.options.prefix).replace('<a ', '<a target="_blank" rel="noopener" '),
+    );
 
     // `load` is Leaflet's word for every tile in view having loaded or failed, so one missing among many says nothing.
     const settled = () => setTilesFailed(true);

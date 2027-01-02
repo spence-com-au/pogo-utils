@@ -19,7 +19,7 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
 import { backgroundArt, FOUND, spriteOf, STILL_DIR, STILLS, type Icons } from './icons.js';
-import { GAME_MASTER, PICTURES, POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
+import { GAME_MASTER, PICTURES, POKEMON_ICONS, FORM_TYPES } from '../generated.js';
 import { ICON_BASE, ordinaryIcon } from '../pokemon/pogo-assets.js';
 import { DATA, GAME_MASTER_FIXTURE, siteGameMaster } from '../testing/game-master.mts';
 import { TYPE_COLOURS, type Types } from './types.js';
@@ -172,28 +172,30 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
 });
 
 /**
- * The types written beside the icons, which colour each entry. Read off the same form as the picture, so a species
- * whose ordinary form and regional one differ is drawn in the colour of the one shown.
+ * The types written beside the icons, the first of which colour each entry. Those are read off the same form as the
+ * picture, so a species whose ordinary form and regional one differ is drawn in the colour of the one shown.
  */
 test('`build:sprites` writes the types of every species the game master holds, from the form its picture is', () => {
-  const types: Types = JSON.parse(readFileSync(join(TREE, POKEMON_TYPES), 'utf8'));
+  const types: Types = JSON.parse(readFileSync(join(TREE, FORM_TYPES), 'utf8'));
 
   // Every type named is one the page has a colour for, or that entry would be drawn in the page's fallback colour.
-  expect([...new Set(Object.values(types).flat())].sort()).toEqual(Object.keys(TYPE_COLOURS).sort());
+  expect([...new Set(Object.values(types).flat(2))].sort()).toEqual(Object.keys(TYPE_COLOURS).sort());
 
   expect(types).toMatchObject({
-    1: ['Grass', 'Poison'],
-    25: ['Electric'],
+    1: [['Grass', 'Poison']],
+    25: [['Electric']],
 
-    // The plain Unovan Darmanitan rather than the Galarian one, whose ice would tint the fire species.
-    555: ['Fire'],
+    // The plain Unovan Darmanitan rather than the Galarian one, whose ice would tint the fire species. Zen Mode's types
+    // are for a battle alone.
+    555: [['Fire'], ['Ice']],
 
     // A dual type comes through in its order, which is what the band blends from and the badges read in.
-    681: ['Steel', 'Ghost'],
+    681: [['Steel', 'Ghost']],
 
-    // Neither has artwork, and both have an ordinary form that the game master lists after others of another type.
-    773: ['Normal'],
-    898: ['Psychic', 'Grass'],
+    // Neither has artwork, and both have an ordinary form that the game master lists after others of another type. None
+    // of the others is in the game.
+    773: [['Normal']],
+    898: [['Psychic', 'Grass']],
   });
 
   // Basculegion has no form in the game master, so no types either; the entry is simply drawn without them.

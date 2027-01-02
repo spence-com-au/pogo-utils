@@ -12,7 +12,7 @@ import { KEYS } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
 import { HIDDEN_KEYS } from '../hidden-entries.js';
 import { drawn, press, send } from '../testing/drawn.js';
-import { happen, onMap, view } from '../testing/leaflet.js';
+import { credit, happen, onMap, view } from '../testing/leaflet.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 
 vi.mock('leaflet', () => import('../testing/leaflet.js'));
@@ -160,6 +160,19 @@ async function opened(query = '') {
     },
   };
 }
+
+test('a route and a waypoint of one name are told apart by the names of their links and of their eyes', async () => {
+  await opened();
+
+  const named = ['a', 'button'].flatMap((tag) =>
+    [...root.getElementsByTagName(tag)].map((one) => one.getAttribute('aria-label')),
+  );
+
+  for (const kind of ['route', 'waypoint']) {
+    expect(named).toContain(`Pier, ${kind}`);
+    expect(named).toContain(`Pier, ${kind}: Hide, and leave out of the PGSharp backup`);
+  }
+});
 
 test('a hidden entry goes from the map and the list, and comes back faded to be put back', async () => {
   const page = await opened();
@@ -311,6 +324,14 @@ test('the map is where it was left on coming back to its history entry, and has 
   entry.key = 'b';
   await opened();
   expect(view.told).toBe('fitted');
+});
+
+test('each link in the credit on the map opens a new tab, as the one at the foot of the list does', async () => {
+  await opened();
+
+  for (const html of Object.values(credit)) {
+    expect(html).toMatch(/^[^<]*<a [^>]*target="_blank"[^>]*>/);
+  }
 });
 
 test('a route has a mark while its line is too small to see, unless it is selected or hidden', async () => {

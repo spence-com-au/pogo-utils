@@ -67,13 +67,18 @@ test('a date-only end is not read as a time, leaving a point at the start', () =
 });
 
 test.for([
-  ['2026-05-01T10:00:00', '2026-05-01T12:00:00Z'],
-  ['2026-05-01T10:00:00Z', '2026-05-01T12:00:00'],
-])('an end in the other time form from the start is left out, RFC 5545 forbidding the mix', ([start, end]) => {
-  const lines = vevent(event({ start, end }), {});
+  ['2026-05-01T10:00:00', '2026-06-12T12:00:00Z', '20260501T100000', '20260612T120000'],
+  ['2026-05-01T10:00:00Z', '2026-06-12T12:00:00', '20260501T100000Z', '20260612T120000Z'],
+] as const)('an end in the other time form takes the form of the start %s', ([start, end, from, until]) => {
+  // RFC 5545 forbids the mix, and has an event with no end finish as it starts.
+  expect(props(event({ start, end }))).toMatchObject({ DTSTART: from, DTEND: until });
+});
 
-  expect(lines.some((line) => line.startsWith('DTSTART'))).toBe(true);
-  expect(lines.some((line) => line.startsWith('DTEND'))).toBe(false);
+test.for([
+  ['2026-05-01T20:00:00Z', '2026-05-01T18:00:00'],
+  ['2026-05-01T20:00:00', '2026-05-01T20:00:00Z'],
+] as const)('an end that is no later than the start %s once in its form is left out', ([start, end]) => {
+  expect(props(event({ start, end }))).not.toHaveProperty('DTEND');
 });
 
 test('an event with only an end is a point at its end', () => {

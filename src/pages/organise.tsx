@@ -785,7 +785,7 @@ function SpeciesPanel({
 }
 
 export default function Organise() {
-  const { rows, data, judge } = useExport(false);
+  const { rows, data, judge } = useExport({ editing: false, countries: false });
   const { madeUp } = useInventory();
   const [settings, setSettings] = useState(loadSettings);
   const [species, setSpecies] = useState<readonly string[]>(loadSpecies);

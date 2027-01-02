@@ -7,6 +7,7 @@
 import { fold } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { nameOf } from '../pokemon/species.js';
+import { quoted, unquoted } from './atoms.js';
 import { swallowing } from './clauses.js';
 import { isOwn } from './complete.js';
 import { words } from './parse.js';
@@ -15,10 +16,10 @@ import type { Row } from '../inventory/snapshot.mts';
 
 /** What `unknownNames` finds, each once whatever its capitals. */
 export interface UnknownNames {
-  /** The names, without the `+` of one that asks for a family. */
+  /** The names, without the `+` of one that asks for a family, or what a `family(…)` or `species(…)` is around. */
   names: string[];
 
-  /** Whether any had a `+`, by which the game looks for no nickname or tag. */
+  /** Whether any had a `+` or was in a function, neither of which looks for a nickname or tag. */
   family: boolean;
 
   /** Terms with only spaces between them, with the `&` put in. */
@@ -64,6 +65,18 @@ export function unknownNames(tree: Node, rows: readonly Pick<Row, 'nickname' | '
   const look = (node: Node) => {
     if (isGroup(node)) {
       node.parts.forEach(look);
+
+      return;
+    }
+
+    // These two ask for a Pokémon by name alone, in quotes by the whole of it.
+    if (node.kind === 'atom' && ['family', 'species'].includes(node.name)) {
+      const asked = unquoted(node.value);
+
+      if (quoted(node.value) === null ? !inSpecies(asked) : !SPECIES.has(fold(asked))) {
+        names.set(asked.toLowerCase(), asked);
+        family = true;
+      }
 
       return;
     }

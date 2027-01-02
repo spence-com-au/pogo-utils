@@ -21,7 +21,7 @@ import { said } from '../errors.js';
 import { eventStore } from '../event-store.js';
 import { greyed, keepFocus } from '../focus.js';
 import { fetchOrCached, PATIENCE_MS } from '../core/fetch-ok.mts';
-import { GPX_PATHS, POKEMON_TYPES } from '../generated.js';
+import { GPX_PATHS, FORM_TYPES } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
 import { storeTool, toolOf, TOOLS, type Tool } from '../integration-tools.js';
@@ -141,7 +141,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
   // Without the types a filter that searches for one is short of species here. In the file it never is: `run` asks for
   // them again, and builds nothing without them.
-  const types: Types = useTable<Types>(POKEMON_TYPES, 'a filter for a type will be missing or watch too few here');
+  const types: Types = useTable<Types>(FORM_TYPES, 'a filter for a type will be missing or watch too few here');
 
   /** The feed filters a backup built now would carry. */
   const filters = feedFilters(marks, choices, types).filter(isWritten);
@@ -228,7 +228,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
     try {
       const repo = await buildRepoFavourites();
-      const known = await loadTable<Types>(POKEMON_TYPES, PATIENCE_MS);
+      const known = await loadTable<Types>(FORM_TYPES, PATIENCE_MS);
       const backup = await buildBackup(repo, loadMarks(), loadChoices(), known, DEFAULT_BACKUP_PASSWORD);
 
       download(backup.bytes, backupFileName(new Date()), 'application/octet-stream');
@@ -343,8 +343,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
                 Live PokeMap
               </a>{' '}
               display filter for every wild species with a shiny you have not marked on the{' '}
-              <a href={toHash('pokedex', 'm=shiny')}>Pokédex</a>. It hides every other species, apart from XXL, XXS and
-              100%, which Live PokeMap always shows.
+              <a href={toHash('pokedex', 'm=shiny')}>Pokédex</a>. It hides every other species, apart from XXL, XXS, 0%,
+              100% and rare ones, which Live PokeMap always shows.
             </p>
 
             <p class="note">

@@ -525,5 +525,31 @@ test('once every change is made, a new export asks for no more', () => {
   );
 
   expect(read({ ...second, sparePerfect: [], unvalued: [], tooNew: [], transfer: [], unknown: [] })).toEqual({});
-  expect(second.transfer.map(({ id }) => id)).toEqual(first.transfer.map(({ id }) => id));
+
+  for (const kind of ['sparePerfect', 'transfer'] as const) {
+    expect(
+      second[kind].map(({ id }) => id),
+      kind,
+    ).toEqual(first[kind].map(({ id }) => id));
+  }
+});
+
+test('of two perfect ones alike, the spare stays the same one once the changes have made the other a favourite', () => {
+  const buddy = { ...PERFECT, display: { pokemonBadge: 1 } };
+  const own = { ...PERFECT, favorite: true };
+  const lapsed = { ...PERFECT, favorite: true, tags: ['Living Shiny'] };
+
+  for (const [held, spare] of [
+    // The Best Buddy is kept for that, so there is nothing to decide.
+    [[buddy, own], undefined],
+    [[PERFECT, buddy], 'a'],
+    [[PERFECT, own], 'a'],
+    [[PERFECT, lapsed], 'b'],
+  ] as const) {
+    const first = exportOf(held);
+    const made = planOf(first);
+
+    expect(read(made)['sparePerfect']).toBe(spare);
+    expect(read(planOf(applied(first, made)))).toEqual(spare === undefined ? {} : { sparePerfect: spare });
+  }
 });

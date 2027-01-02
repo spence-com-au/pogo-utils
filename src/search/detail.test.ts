@@ -280,7 +280,7 @@ test('names a costume the export settled on, and every one it might be where it 
     'Costume: GO Fest 2026 Cap Red',
   );
   expect(dialog({ ...row(1), costume: ['Jan 2020', 'Copy 2019'] })['Identity']).toContain(
-    'Costume: One of: Jan 2020, Clone',
+    'Costume: One of: January 2020, Clone',
   );
   expect(dialog({ ...row(1), dex: 150, species: 'Mewtwo', costume: ['A'] })['Identity']).toEqual(
     expect.arrayContaining(['Species: Mewtwo', 'Costume: Armored']),

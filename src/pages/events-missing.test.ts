@@ -1,4 +1,4 @@
-/** What the Events page says of events that do not load, that have gone or that its type filters hide from a search. */
+/** What the Events page says of events that do not load, that have gone or that its filters hide from a search. */
 
 import { h, options, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -134,7 +134,7 @@ test('a link to an event in a list that has not loaded opens on that event once 
   expect(page.count()).toBe('1 event');
 });
 
-test('a search counts what it finds of the types turned off, and Show them shows as many', async () => {
+test('a search counts what it finds of the types turned off and of the ended, and Show them shows as many', async () => {
   storage.setItem(KEYS.hiddenTypes, JSON.stringify(['raid-day', 'go-pass']));
   lists = {
     feed: [
@@ -143,8 +143,9 @@ test('a search counts what it finds of the types turned off, and Show them shows
       feedEvent('Kanto Pass', 'go-pass'),
       feedEvent('Johto Raid Day', 'raid-day'),
 
-      // Over, and so left out by more than its type.
+      // Each over, and one of them left out by its type too.
       feedEvent('Kanto Raid Day 2020', 'raid-day', 2020),
+      feedEvent('Kanto Tour 2021', 'event', 2021),
     ],
     local: [],
   };
@@ -152,12 +153,18 @@ test('a search counts what it finds of the types turned off, and Show them shows
   const page = await opened('q=kanto');
 
   await until(() => expect(page.cards()).toEqual(['Kanto Tour']));
-  expect(page.missed()).toBe('2 more events match, but the type filters hide them.Show them');
+  expect(page.missed()).toBe('4 more events match, but the filters hide them.Show them');
 
   // Where the focus goes as the button does.
   Object.assign(Object.getPrototypeOf(root), { focus() {} });
 
   press([...root.getElementsByTagName('button')].find((one) => one.textContent === 'Show them') as Element);
-  expect(page.cards()).toEqual(['Kanto Tour', 'Kanto Raid Day', 'Kanto Pass']);
+  expect(page.cards()).toEqual([
+    'Kanto Tour',
+    'Kanto Raid Day',
+    'Kanto Pass',
+    'Kanto Tour 2021',
+    'Kanto Raid Day 2020',
+  ]);
   expect(page.missed()).toBe('');
 });

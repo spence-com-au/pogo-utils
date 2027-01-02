@@ -4,11 +4,15 @@
  */
 
 /**
- * Each species' types by dex number, which `build:sprites` reads off the same form as its picture. A species missing
- * from it — the table not yet arrived, or Basculegion, which the game master holds no form for — simply has none shown,
- * and a search for a type finds it by name alone.
+ * The types of each species' forms by dex number, as `build:sprites` reads them: first those of the form in its
+ * picture, which its entry opens on, then those of any other form in the row under its name that differ. A species
+ * missing from it — the table not yet arrived, or Basculegion, which the game master holds no form for — simply has
+ * none shown, and a search for a type finds it by name alone.
+ *
+ * A new shape wants a new file name. A tab left open over a deploy reads the new file with the old code, and GitHub
+ * Pages has a browser keep the old file for ten minutes, where a missing one only leaves an entry without its types.
  */
-export type Types = Readonly<Record<string, readonly string[]>>;
+export type Types = Readonly<Record<string, readonly (readonly string[])[]>>;
 
 /**
  * The game's own type colours, as its type icons and the bands on a Pokémon's detail screen paint them. Keyed by the

@@ -1964,6 +1964,12 @@ body[data-page='search'] {
     gap: 12px;
     padding-inline: 16px;
     border-inline: 1px solid transparent;
+
+    /* A contrast theme draws a clear border in the colour of the text. */
+
+    @media (forced-colors: active) {
+      border-color: Canvas;
+    }
   }
 
   .results > .empty {
