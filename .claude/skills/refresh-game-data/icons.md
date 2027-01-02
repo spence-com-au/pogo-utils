@@ -52,8 +52,9 @@ generated from the icons, so there is nothing to look for:
 pnpm vend:silhouettes
 ```
 
-It downloads some 1,400 icons and takes under a minute. `pnpm vend:game-master` runs it by itself, but only where the
-icons' names have changed. Run it by hand where they have not:
+The first run downloads some 1,400 icons, in under a minute, and a later one only those that are new or have changed.
+`pnpm vend:game-master` runs it by itself, but only where the icons' names have changed. Run it by hand where they have
+not:
 
 - **An icon was redrawn under the same name.** No vend notices. A run with no diff means no outline has moved.
 - **The way an icon is outlined changed**: `GRID`, `CARD_HALF`, `ICON` or `silhouetteOfIcon` in

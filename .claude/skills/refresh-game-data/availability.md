@@ -15,7 +15,7 @@ has it.
 
 1. Look for the Pokémon in `availability.json`, by its constant: `PHIONE`, or `Hisuian ZORUA` for a regional variant.
 2. Look it up in the two lists, whose addresses are `PVPOKE_GAME_MASTER` in `src/core/pvpoke.mts` and `CHECKLIST` in
-   `scripts/vend-availability.mts`. PvPoke is matched by `dex` and a region in `tags`, Leek Duck by `aa_fn`, the
+   `src/pokemon/availability.mts`. PvPoke is matched by `dex` and a region in `tags`, Leek Duck by `aa_fn`, the
    picture's name.
 3. Settle what is true from Niantic's own words: the [news](https://pokemongo.com/en/news), which
    `node .claude/skills/find-missing-events/scripts/read-article.mts <slug>` prints an article of.
@@ -57,9 +57,8 @@ Eggs, raids or research alone, and a wrong flag sends the feed filters after a P
 what has come into the game since a date, which can be no earlier than 25 December 2026, as the file is no older:
 
 ```sh
-comm -23 \
-  <(git show "$(git rev-list -1 --before=<date> HEAD):src/pokemon/availability.json" | jq -r '.unreleased[]' | sort) \
-  <(jq -r '.unreleased[]' src/pokemon/availability.json | sort)
+git show "$(git rev-list -1 --before=<date> HEAD):src/pokemon/availability.json" | jq -r '.unreleased[]' |
+  grep -vxFf <(jq -r '.unreleased[]' src/pokemon/availability.json)
 ```
 
 For each, read the news for how it is caught:

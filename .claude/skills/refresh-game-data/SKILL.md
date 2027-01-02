@@ -16,20 +16,25 @@ The [Vend workflow](../../../.github/workflows/vend.yaml) already fetches nearly
 is left for a person is one of three things:
 
 - **A refusal:** a vend that stopped because what it downloaded looks wrong.
-- **A gap:** something upstream does not have, which a vend passes without mentioning.
+- **A gap:** something upstream does not have. No vend mentions one. The workflow's `Assets` job reports a missing
+  picture, but a Pokémon's only once it is out.
 - **A fact kept by hand:** a name or a flag no upstream states.
 
-| To update                                         | Run                                                | Where that is not enough                         |
-| ------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------ |
-| The game master, and the lists made from it       | `pnpm vend:game-master`                            | [The game master](#the-game-master)              |
-| The backgrounds' pictures                         | `pnpm vend:game-master`                            | [`backgrounds.md`](backgrounds.md)               |
-| The Pokémon icons, and a Mega's debut             | `pnpm vend:game-master`, which vends their names   | [`icons.md`](icons.md)                           |
-| The battle silhouettes                            | `pnpm vend:silhouettes`                            | [`icons.md`](icons.md#battle-silhouettes)        |
-| What is in the game, and what has a shiny         | `pnpm vend:availability`                           | [`availability.md`](availability.md)             |
-| The PvP meta                                      | `pnpm vend:meta`                                   | [`hand-kept.md`](hand-kept.md#after-a-rebalance) |
-| The PGSharp and Coin Bag releases                 | `pnpm vend:pgsharp`, `pnpm vend:coin-bag`          | The script's own header                          |
-| Costume, background and form names                | Nothing: they are kept by hand                     | [`hand-kept.md`](hand-kept.md)                   |
-| A `pokemon` or `@na-ji/pogo-protos` Dependabot PR | `pnpm vend:game-master` on its branch, if it fails | [`hand-kept.md`](hand-kept.md#the-two-packages)  |
+| To update                                         | Where it comes from                                                                                                                                                   | Run                                                | Where that is not enough                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------ |
+| The game master, and the lists made from it       | [`alexelgt/game_masters`](https://github.com/alexelgt/game_masters), with the English text in `pogo_assets` and the numbering in `@na-ji/pogo-protos`                 | `pnpm vend:game-master`                            | [The game master](#the-game-master)              |
+| The backgrounds' pictures                         | `pogo_assets`. Stills are found by hand, [on Dittobase first](backgrounds.md#finding-a-still)                                                                         | `pnpm vend:game-master`                            | [`backgrounds.md`](backgrounds.md)               |
+| The Pokémon icons, and a Mega's debut             | `pogo_assets`. The day is set by hand, from Leek Duck or Niantic's news                                                                                               | `pnpm vend:game-master`, which vends their names   | [`icons.md`](icons.md)                           |
+| The battle silhouettes                            | Made from the icons in `pogo_assets`                                                                                                                                  | `pnpm vend:silhouettes`                            | [`icons.md`](icons.md#battle-silhouettes)        |
+| What is in the game, and what has a shiny         | [PvPoke](https://github.com/pvpoke/pvpoke)'s game master and Leek Duck's [shiny checklist](https://leekduck.com/shiny/)                                               | `pnpm vend:availability`                           | [`availability.md`](availability.md)             |
+| The PvP meta                                      | PvPoke's game master and its rankings                                                                                                                                 | `pnpm vend:meta`                                   | [`hand-kept.md`](hand-kept.md#after-a-rebalance) |
+| The PGSharp and Coin Bag releases                 | Where [PGSharp](https://www.pgsharp.com)'s download link leads, and the latest release of [`na-ji/pokemon-go-coin-bag`](https://github.com/na-ji/pokemon-go-coin-bag) | `pnpm vend:pgsharp`, `pnpm vend:coin-bag`          | The script's own header                          |
+| Costume, background and form names                | Niantic's [news](https://pokemongo.com/en/news), Leek Duck or the picture itself                                                                                      | Nothing: they are kept by hand                     | [`hand-kept.md`](hand-kept.md)                   |
+| A `pokemon` or `@na-ji/pogo-protos` Dependabot PR | npm                                                                                                                                                                   | `pnpm vend:game-master` on its branch, if it fails | [`hand-kept.md`](hand-kept.md#the-two-packages)  |
+
+`pogo_assets` is the fork of PokeMiners' repository that `REPOSITORY` in
+[`src/pokemon/pogo-assets.ts`](../../../src/pokemon/pogo-assets.ts) names. The README says
+[whose it is, and why that one](../../../README.md#where-the-pictures-come-from).
 
 The header of each `scripts/vend-*.mts` says what it reads, writes and refuses, and why. Read it before changing one.
 
@@ -43,7 +48,7 @@ gh run list --workflow vend.yaml --limit 5
 ```
 
 Where the last run passed, the site has what upstream has, and a thing still missing is a gap. Where one failed, read
-`gh run view <run id> --log-failed` and sort each failed leg into one of these:
+`gh run view <run id> --log-failed` and sort each failed job into one of these:
 
 - **A push race:** `! [rejected] master -> master (non-fast-forward)`. A pull request merged while the leg ran. The next
   run does the same work again, so there is nothing to fix.
@@ -51,8 +56,11 @@ Where the last run passed, the site has what upstream has, and a thing still mis
   next run asks again.
 - **A refusal:** a sentence saying what is wrong with the data. It fails on every run until somebody acts, so look it up
   under [Refusals](#refusals).
+- **A missing picture:** `There is no picture of:` from the `Assets` job, which runs `pnpm check:assets` after the
+  vends. It names each Pokémon that is out and each background, out or not, with no picture here. Look for each as in
+  [step 3](#3-look-for-gaps).
 
-Done when every failed leg has its kind, and a race or an outage has a later run where that leg passed.
+Done when every failed job has its kind, and a race or an outage has a later run where that job passed.
 
 ## 2. Vend by hand
 
@@ -81,7 +89,8 @@ It reads the checkout alone and prints each list with its count. What to do abou
   [`backgrounds.md`](backgrounds.md#finding-a-picture-pogo_assets-lacks).
 - **Backgrounds too dark to draw, or drawn without their effect:** [`backgrounds.md`](backgrounds.md#finding-a-still).
 - **Backgrounds named by a number:** [`hand-kept.md`](hand-kept.md#backgrounds).
-- **Species, Megas and costumes with no picture:** [`icons.md`](icons.md#finding-a-missing-one).
+- **Species, Megas and costumes with no picture:** [`icons.md`](icons.md#finding-a-missing-one). `pnpm check:assets`
+  says which are out.
 - **Costumes named by a code:** [`hand-kept.md`](hand-kept.md#costumes).
 
 Two things it cannot see, so look on every pass, going back a month unless you know when somebody last did:
