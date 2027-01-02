@@ -18,15 +18,14 @@
  */
 
 import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
-import { cachedAs } from '../src/core/node/download.mts';
+import { together } from '../src/core/node/downloads.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
-import type { Download } from '../src/core/fetch-ok.mts';
+import { changesOf, jsonFor, vendText } from '../src/core/node/vended-file.mts';
 import type { GameData } from '../src/core/game-master.mts';
-import { encodeSilhouettes, formIcons, silhouettesFor } from '../src/core/silhouettes.mts';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { encodeSilhouettes, formIcons, silhouettesFor, type Silhouettes } from '../src/core/silhouettes.mts';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import prettier from 'prettier';
 
 flagsOf(import.meta.url);
 reportFailure();
@@ -34,7 +33,8 @@ reportFailure();
 const data = JSON.parse(readFileSync(GAME_MASTER, 'utf8')) as GameData;
 const wanted = formIcons(data).size;
 const dir = mkdtempSync(join(tmpdir(), 'silhouettes-'));
-const download: Download = (file, url, decode) => cachedAs(dir, file, url, decode);
+const outlined = () =>
+  together({ dir, what: 'form icons', total: wanted }, (download) => silhouettesFor(data, download));
 let icons;
 
 /*
@@ -44,11 +44,11 @@ let icons;
  * missing after it is refused.
  */
 try {
-  icons = await silhouettesFor(data, download);
+  icons = await outlined();
 
   if (icons.size < wanted) {
     console.error(`${wanted - icons.size} of ${wanted} form icons could not be had; asking for them again`);
-    icons = await silhouettesFor(data, download);
+    icons = await outlined();
   }
 } finally {
   rmSync(dir, { recursive: true });
@@ -58,10 +58,17 @@ if (icons.size < wanted) {
   throw new Error(`only ${icons.size} of ${wanted} form icons could be had, so nothing is written`);
 }
 
-// Through Prettier, as `vend-game-master.mts` writes its own, which puts each form's entry on lines of its own.
-const options = await prettier.resolveConfig(SILHOUETTES);
-const text = await prettier.format(JSON.stringify(encodeSilhouettes(icons)), { ...options, filepath: SILHOUETTES });
+const text = await jsonFor(SILHOUETTES, encodeSilhouettes(icons));
 
-writeFileSync(SILHOUETTES, text);
-
-console.error(`${SILHOUETTES}: ${icons.size} silhouettes in ${Math.round(Buffer.byteLength(text) / 1024)} KB`);
+vendText<Silhouettes>(
+  SILHOUETTES,
+  text,
+  `${icons.size} silhouettes in ${Math.round(Buffer.byteLength(text) / 1024)} KB`,
+  (was, is) =>
+    changesOf(
+      'silhouette',
+      new Map(Object.entries(was)),
+      new Map(Object.entries(is)),
+      (icon, [species]) => `${species} (${icon})`,
+    ),
+);

@@ -365,7 +365,11 @@ test('vend carries a renamed event’s stamp and points its references at the ne
   const options = await prettier.resolveConfig(VENDED);
 
   expect(await prettier.check(read(directory, VENDED), { ...options, filepath: VENDED })).toBe(true);
-  expect(stdout).toContain('placeholder renamed revealed');
+  expect(stdout).toContain(
+    'data/events-feed.json: changed, 1 events\n' +
+      '  changed event: revealed (revealed), eventID placeholder → revealed, name placeholder → revealed, ' +
+      'renamedFrom +placeholder\n',
+  );
   expect(stdout).toContain('data/one.gpx: pointed 1 reference(s) at a renamed event');
 });
 
@@ -451,6 +455,32 @@ test('vend keeps a renamed event’s earlier IDs on every later run', async () =
   const { directory } = await vend({ 'data/events-feed.json': json([revealed]) }, [event('revealed')]);
 
   expect(events(directory, 'data/events-feed.json')).toEqual([revealed]);
+});
+
+test('vend says which events the feed added, dropped and changed', async () => {
+  const stamped = (ev: StampedEvent) => ({ ...ev, added: '2026-01-01T00:00:00.000Z' });
+  const before = [event('dropped', { name: 'Dropped Raid Hour' }), event('held'), event('moved')].map(stamped);
+  const { stdout } = await vend({ 'data/events-feed.json': json(before) }, [
+    event('held'),
+    event('listed', { name: 'Listed Hatch Day', eventType: 'event' }),
+    event('moved', { start: '2020-01-02T00:00:00.000Z' }),
+  ]);
+
+  expect(stdout).toBe(
+    `${[
+      'data/events-feed.json: changed, 3 events',
+      '  added event: Listed Hatch Day (listed)',
+      '  removed event: Dropped Raid Hour (dropped)',
+      '  changed event: moved (moved), start 2020-01-01T00:00:00.000Z → 2020-01-02T00:00:00.000Z',
+    ].join('\n')}\n`,
+  );
+});
+
+test('vend says so of a feed that has not moved', async () => {
+  const held = event('held', { added: '2026-01-01T00:00:00.000Z' });
+  const { stdout } = await vend({ 'data/events-feed.json': json([held]) }, [event('held')]);
+
+  expect(stdout).toBe('data/events-feed.json: unchanged, 1 events\n');
 });
 
 test('vend leaves a stamped data/events.json exactly as it was', async () => {

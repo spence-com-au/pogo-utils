@@ -40,17 +40,18 @@
 
 import { GAME_MASTER, GAME_MASTER_VERSION, PICTURES, SILHOUETTES } from '../src/generated.ts';
 import { fetchOk } from '../src/core/fetch-ok.mts';
-import { classesOf, familiesOf, linesOf } from '../src/core/game-master.mts';
+import { classesOf, familiesOf, linesOf, type GameData } from '../src/core/game-master.mts';
 import { vendPictures } from '../src/core/node/backgrounds.mts';
 import { backgroundBlobs, gameMasterVersion, loadGameData } from '../src/core/node/download.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
+import { gameMasterChanges } from '../src/core/node/game-master-changes.mts';
+import { itemised, jsonFor, report, vendText } from '../src/core/node/vended-file.mts';
 import { formIcons, type Silhouettes } from '../src/core/silhouettes.mts';
 import { BACKGROUND_BASE, BACKGROUND_DIR } from '../src/pokemon/pogo-assets.ts';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import prettier from 'prettier';
 
 flagsOf(import.meta.url);
 reportFailure();
@@ -112,13 +113,21 @@ if (wanted.size === 0) {
   throw new Error(`no background the game master names is in the listing of ${BACKGROUND_DIR}`);
 }
 
-// Formatted here rather than by a `prettier --write` chained after this in `package.json`, so that running the script
-// on its own cannot leave the tree failing `lint:prettier` — and through Prettier's own config resolution rather than a
-// width written down twice, which is also what keeps the 30,000-line diff of a re-vend readable.
-const options = await prettier.resolveConfig(GAME_MASTER);
+vendText<Partial<GameData>>(
+  GAME_MASTER,
+  await jsonFor(GAME_MASTER, data),
+  `${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +
+    `${data.moves.length} moves, ${data.types.length} types, ${data.cpm.length} levels, ` +
+    `${Object.keys(data.backgrounds).length} backgrounds (${data.profileBackgrounds.length} for the profile), ` +
+    `${Object.keys(data.costumes).length} numbered costumes`,
+  gameMasterChanges,
+);
 
-writeFileSync(GAME_MASTER, await prettier.format(JSON.stringify(data), { ...options, filepath: GAME_MASTER }));
-writeFileSync(GAME_MASTER_VERSION, `${JSON.stringify(version, null, 2)}\n`);
+vendText(
+  GAME_MASTER_VERSION,
+  `${JSON.stringify(version, null, 2)}\n`,
+  `batch ${version.batchId}, dumped ${new Date(Number(version.uploadTime)).toISOString()}`,
+);
 
 // The families on their own, each as the dex numbers of its species — `[4, 5, 6]` is the three the game's
 // `+charmander` finds — which the Search page's Compact folds `+charmander` into `4-6` with: a file the bundle inlines
@@ -126,30 +135,26 @@ writeFileSync(GAME_MASTER_VERSION, `${JSON.stringify(version, null, 2)}\n`);
 // In `src/` rather than beside the game master because `data/` is published whole for the pages to fetch, and nothing
 // fetches this. `families.test.ts` holds the two together all the same, as `silhouettes.test.mts` does the silhouettes.
 const FAMILIES = 'src/pokemon/evolutions.json';
+const families = familiesOf(data.forms);
 
-writeFileSync(
-  FAMILIES,
-  await prettier.format(JSON.stringify(familiesOf(data.forms)), { ...options, filepath: FAMILIES }),
-);
+vendText(FAMILIES, await jsonFor(FAMILIES, families), `${families.length} families`);
 
 // Each species' class, for `pokedex.ts` to mark it by without the game master fetched.
 const CLASSES = 'src/pokemon/classes.json';
 
-writeFileSync(CLASSES, await prettier.format(JSON.stringify(classes), { ...options, filepath: CLASSES }));
+vendText(
+  CLASSES,
+  await jsonFor(CLASSES, classes),
+  `${classes.legendary.length} Legendary species, ${classes.mythical.length} Mythical and ` +
+    `${classes.ultraBeast.length} Ultra Beasts`,
+);
 
 // The lines of the few families a regional form splits. They are inlined, as the families are, because Copy works with
 // no game master fetched and has to know which `family(…)` finds less than the game's `+`.
 const LINES = 'src/pokemon/lines.json';
+const lines = linesOf(data.forms);
 
-writeFileSync(LINES, await prettier.format(JSON.stringify(linesOf(data.forms)), { ...options, filepath: LINES }));
-
-console.error(
-  `${GAME_MASTER}: batch ${version.batchId}, ` +
-    `${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +
-    `${data.moves.length} moves, ${data.types.length} types, ${data.cpm.length} levels, ` +
-    `${Object.keys(data.backgrounds).length} backgrounds (${data.profileBackgrounds.length} for the profile), ` +
-    `${Object.keys(data.costumes).length} numbered costumes`,
-);
+vendText(LINES, await jsonFor(LINES, lines), `${lines.length} families a regional form splits`);
 
 const pictures = await vendPictures(PICTURES, wanted, async (image) => {
   const url = `${BACKGROUND_BASE}${encodeURIComponent(image)}.png`;
@@ -159,9 +164,10 @@ const pictures = await vendPictures(PICTURES, wanted, async (image) => {
   return new Uint8Array(await (await fetchOk(url)).arrayBuffer());
 });
 
-console.error(
-  `${PICTURES}: ${wanted.size} pictures, ${pictures.fetched.length} downloaded and ${pictures.removed.length} removed`,
-);
+report(PICTURES, `${wanted.size} pictures`, pictures.fetched.length + pictures.removed.length > 0, [
+  ...itemised('downloaded', pictures.fetched),
+  ...itemised('removed', pictures.removed),
+]);
 
 // Whether the silhouettes still cover this file's form icons, by `silhouettes.test.mts`'s own check, which needs only
 // the icons' names. `vend-silhouettes.mts` reads the game master from disk, so it outlines the one just written.

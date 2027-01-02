@@ -44,8 +44,9 @@ import {
 } from '../src/event-feed.ts';
 import { fetchJson } from '../src/core/fetch-ok.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
+import { changesOf, vendText } from '../src/core/node/vended-file.mts';
 import { eventRefs, gpxSources, parseGpx, renameRefs } from '../src/gpx-source.mts';
-import { readEvents, writeEvents } from '../src/event-files.mts';
+import { eventsFor, readEvents, writeEvents } from '../src/event-files.mts';
 import { writeFileSync } from 'node:fs';
 
 flagsOf(import.meta.url);
@@ -95,12 +96,15 @@ const rewrites = sources.flatMap(({ fileName, contents, refs }) => {
   return renamings.length > 0 ? [{ fileName, contents: renameRefs(contents, renamings), count: renamings.length }] : [];
 });
 
-await writeEvents(VENDED_EVENTS, events);
-console.log(`${VENDED_EVENTS}: ${events.length} events`);
-
-for (const [to, old] of renamed) {
-  console.log(`${VENDED_EVENTS}: ${old.eventID} renamed ${to}`);
-}
+// A renamed event is looked for under its new ID, so that it reads as one that changed.
+vendText<StampedEvent[]>(VENDED_EVENTS, await eventsFor(VENDED_EVENTS, events), `${events.length} events`, (was, is) =>
+  changesOf(
+    'event',
+    new Map(was.map((ev) => [renamedTo.get(ev.eventID) ?? ev.eventID, ev])),
+    new Map(is.map((ev) => [ev.eventID, ev])),
+    (eventID, { name }) => `${name} (${eventID})`,
+  ),
+);
 
 for (const { fileName, contents, count } of rewrites) {
   writeFileSync(fileName, contents);
