@@ -1147,7 +1147,8 @@ export function judging({ rows, data, now }: Collection) {
   /**
    * Whether a pill asks for a Mega level of a Pokémon with no Mega to take, which it is a `no` on ruled out as well. In
    * the community phrase list's words, "negated 'mega{N}' only returns pokemon capable of mega evolution, instead of
-   * all pokemon", and `MISHANDLED` in `clauses.ts` tells the reader so. It was not tried in the game.
+   * all pokemon", and `MISHANDLED` in `clauses.ts` tells the reader so. Checked in the game on 2027-01-02 (#3786):
+   * `!mega1-` found 896 Pokémon, the 1,087 under `mega0-` less the 191 under `mega1-`.
    */
   const holdsNone = (pill: Leaf, row: Row) =>
     pill.kind === 'range' && pill.id === 'megalevel' && megasOf(row)?.length === 0;
