@@ -14,6 +14,7 @@ import {
   flyingIn,
   HELD,
   minigameNoneFainted,
+  nameless,
   painted,
   pasted,
   play,
@@ -43,6 +44,53 @@ test('stays in when the type icons show a form that does not threaten ours', asy
   await play(phone, { mode: ULTRA, count: 1 }, clock);
 
   expect(taps.filter((scene) => scene === 'golem')).toEqual([]);
+});
+
+/** Empoleon run with Hydro Cannon and Drill Peck, neither of which hits Latias or Giratina super effectively. */
+const EMPOLEON: Meta = {
+  cup: 'all',
+  cap: 2500,
+  movesets: new Map([
+    ['Empoleon', { fast: 'Waterfall', fastMoves: ['Waterfall'], chargedMoves: ['Hydro Cannon', 'Drill Peck'] }],
+  ]),
+};
+
+/**
+ * Empoleon is switched in for a hurt Glaceon as Mamoswine throws Avalanche, and named through our minigame. Its bar,
+ * drawn before the HUD is back and fuller than Glaceon's, has its name read again, and Latias counters it once it is.
+ * Answered before then, as nobody, it was countered by none of ours, as Hydreigon was in the replay of a recorded GBL
+ * battle.
+ */
+test('counters an opponent switched in as we throw', async () => {
+  const red = (name: string) => painted(fixture(name), [200, 60, 60], FIRST_BALL, ...THEIR_BALLS);
+  const theirHud = [0.59, 0.07, 1, 0.24];
+  const [empoleon, glaceon] = [red('charged-avalanche'), red('playing-minigame-mamoswine')];
+  const hurt = painted(pasted(empoleon, glaceon, theirHud), [60, 80, 75], [260 / 360, 294 / 360, 326 / 360, 300 / 360]);
+  const back = painted(empoleon, [107, 105, 112], [140 / 360, 635 / 360, 220 / 360, 676 / 360]);
+  const { phone, clock, taps } = scripted(
+    {
+      ...battleAndBack(),
+      fight: { frame: hurt, tap: { at: [0.499, 0.889], to: 'minigame' } },
+      minigame: { frame: pasted(glaceon, empoleon, theirHud), swipes: { count: 40, to: 'played' } },
+      played: { frame: fixture('other-vs-fade'), lasts: { ms: 1000, to: 'landing' } },
+      landing: { frame: painted(back, [130, 190, 220], [0, 0.06, 1, 0.24]), lasts: { ms: 500, to: 'back' } },
+      back: {
+        frame: back,
+        tap: { at: place(BENCH[0] ?? [0, 0], BENCH_ANCHOR, back), to: 'won' },
+        lasts: { ms: 6000, to: 'won' },
+      },
+    },
+    'party',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, meta: EMPOLEON, count: 1 }, clock, report);
+
+  expect(taps).toContain('back');
+  expect(report.events.filter((line) => /^(own: switching|opponent: switched)/.test(line))).toEqual([
+    'opponent: switched to Empoleon',
+    "own: switching to Latias against Empoleon: Mamoswine is hit super effectively; Thunder is, and nothing of Empoleon's is",
+  ]);
 });
 
 /** Glaceon gives way to Sneasel, which no card of ours counters, a Hisuian one's Close Combat beating Mamoswine. */
@@ -544,7 +592,7 @@ test.each([
       mamoswine: { frame: dark, lasts: { ms: unlit, to: 'avalanche' } },
       avalanche: { frame: avalanche, tap: { at: [0.499, 0.889], to: 'thrown' } },
       thrown: {
-        frame: painted(fixture('playing-minigame-mamoswine'), [200, 60, 60], FIRST_BALL),
+        frame: nameless(painted(fixture('playing-minigame-mamoswine'), [200, 60, 60], FIRST_BALL)),
         swipes: { count: 40, to: 'played' },
       },
       played: { frame: fixture('other-vs-fade'), lasts: { ms: 1000, to: 'again' } },
@@ -565,10 +613,7 @@ test.each([
       data: SNEAK_DROPS,
       meta: {
         ...MAMOSWINE_AVALANCHE,
-        movesets: new Map([
-          ...MAMOSWINE_AVALANCHE.movesets,
-          ['Empoleon', { fast: 'Waterfall', fastMoves: ['Waterfall'], chargedMoves: ['Hydro Cannon', 'Drill Peck'] }],
-        ]),
+        movesets: new Map([...MAMOSWINE_AVALANCHE.movesets, ...EMPOLEON.movesets]),
       },
       count: 1,
     },
@@ -636,10 +681,7 @@ test.each([
       data: SNEAK_DROPS,
       meta: {
         ...MAMOSWINE_AVALANCHE,
-        movesets: new Map([
-          ...MAMOSWINE_AVALANCHE.movesets,
-          ['Empoleon', { fast: 'Waterfall', fastMoves: ['Waterfall'], chargedMoves: ['Hydro Cannon', 'Drill Peck'] }],
-        ]),
+        movesets: new Map([...MAMOSWINE_AVALANCHE.movesets, ...EMPOLEON.movesets]),
       },
       count: 1,
     },

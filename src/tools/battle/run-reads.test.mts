@@ -13,6 +13,7 @@ import {
   DATA,
   disc,
   fightThen,
+  FIRST_BALL,
   fixture,
   masterParty,
   minigameNoneFainted,
@@ -25,6 +26,7 @@ import {
   scripted,
   SELECTION,
   sneaking,
+  THEIR_BALLS,
   ULTRA,
   unnamed,
   withSpecies,
@@ -782,6 +784,45 @@ test.each([
   await play(phone, { mode: ULTRA, count: 1 }, clock, report);
 
   expect(report.events.filter((line) => line.startsWith('opponent: ') && !line.includes('shielded'))).toEqual(said);
+});
+
+/**
+ * The opponent switches Empoleon in for Mamoswine as we throw, to take Shadow Sneak: it faints to it, and Mamoswine
+ * comes back in, its bar no fuller than as it left. In a recorded GBL battle Garchomp so stood in for Mega Mewtwo Y,
+ * which was told as having fainted, and its next two fast moves counted as Garchomp's (#3818).
+ */
+test('tells a faint to our charged move as the Pokémon’s switched in to take it', async () => {
+  const red = (image: Image) => painted(image, [200, 60, 60], FIRST_BALL, ...THEIR_BALLS);
+  const greyed = (image: Image) => painted(red(image), [100, 76, 78], THEIR_BALLS[0] ?? []);
+  const sneak = fixture('charged-shadow-sneak');
+  const minigame = fixture('playing-minigame-giratina');
+  const { phone, clock, visits } = scripted(
+    {
+      ...battleAndBack(),
+      fight: { frame: red(sneak), tap: { at: [0.499, 0.889], to: 'minigame' } },
+      minigame: { frame: red(minigame), lasts: { ms: 8000, to: 'played' } },
+      played: { frame: fixture('other-vs-fade'), lasts: { ms: 1000, to: 'fainted' } },
+      fainted: { frame: greyed(minigame), lasts: { ms: 1000, to: 'back' } },
+      back: { frame: greyed(sneak), lasts: { ms: 3000, to: 'won' } },
+    },
+    'fight',
+  );
+  const report = recorder();
+  let named = Infinity;
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, {
+    ...report,
+    event: (...told) => {
+      named = told[0] === 'Empoleon fainted; sent in Mamoswine' ? clock.now() : named;
+      report.event(...told);
+    },
+  });
+
+  expect(report.events.filter((line) => line.startsWith('opponent: '))).toEqual([
+    'opponent: switched to Empoleon',
+    'opponent: Empoleon fainted; sent in Mamoswine',
+  ]);
+  expect(named - (visits.find(({ scene }) => scene === 'back')?.at ?? NaN)).toBeLessThan(700);
 });
 
 /**
