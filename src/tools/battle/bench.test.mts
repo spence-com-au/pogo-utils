@@ -457,16 +457,24 @@ test('keeps what a switch taken to have gone through banked', () => {
   });
 });
 
-// Which of the two fainted cannot be told, so Giratina is not trusted to have Dragon Pulse banked.
-test('keeps nothing banked by a switch a faint overtakes', () => {
+// Tapped away from at 3s, Giratina is the one that fainted for 2s, the switch never having taken, and our switch timer
+// does not run: Tyranitar, sent in, counters Salamence with Kyogre. Later, which of the two fainted cannot be told, and
+// the timer is taken to run. Either way Giratina is not trusted to have Dragon Pulse banked.
+test.each([
+  ['just after the tap', 4_999, 0, 1],
+  ['later', 5_000, undefined, undefined],
+])('keeps nothing banked by a switch a faint overtakes: %s', (_, at, gone, counter) => {
   const { bench, party } = giratinaBanked();
 
-  bench.fainted();
-
+  expect(bench.fainted(at)).toBe(gone);
   expect(bench.switching).toBe(false);
   expect(bench.next(fieldOf(party, 1, SALAMENCE_LOW), new Set([1]))).toEqual(
     nextOut(DATA, cards(party), new Set([1]), { species: 'Salamence' }, null),
   );
+
+  bench.newcomer(8_000, true);
+  bench.decide(fieldOf(party, 2, { now: 10_000, fainted: new Set([0]) }));
+  expect(bench.chosen?.slot).toBe(counter);
 });
 
 // Kyogre's Blizzard would finish Salamence but for its last shield, which Giratina's banked Dragon Pulse draws.
