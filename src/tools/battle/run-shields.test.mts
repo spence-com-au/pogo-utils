@@ -476,6 +476,38 @@ test('prices the hit by every move the fight’s time affords, where the count o
 });
 
 /**
+ * Glaceon, at half its HP, gives way to a full Magmar for 6.5s before the prompt. Its bar says at once that Magmar is
+ * in, so Magmar's time is counted from there, and no more of it allowed for: 54 energy, short of the 80 Fire Blast
+ * costs.
+ */
+test('counts a newcomer whose fuller bar gives it away only the time it has been in', async () => {
+  const half = [251 / 360, 292 / 360, 303 / 360, 301 / 360];
+  const glaceon = painted(pasted(charizard(), fixture('battle-latias'), THEIR_HUD), [52, 86, 97], half);
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      glaceon: { frame: glaceon, lasts: { ms: 4000, to: 'magmar' } },
+      magmar: { frame: charizard(), lasts: { ms: 6500, to: 'prompt' } },
+      prompt: {
+        frame: fixture('shield-charizard-high'),
+        tap: { at: [0.5, 0.82], to: 'won' },
+        lasts: { ms: 3000, to: 'won' },
+      },
+    },
+    'glaceon',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect(report.events).toContain('opponent: switched to Magmar');
+  expect(report.events.filter((line) => line.includes(' shield'))).toEqual([
+    'own: kept shield: Scorching Sands would take ~23%, with 87% left, the hardest 54 energy affords; leaves ~64%, ' +
+      'more than 2 × the ~14% of 7 fast moves before their next charged move, Ember modelled at ~2% a hit',
+  ]);
+});
+
+/**
  * The prompt at 10% as above, but with Magmar's fast move measured taking 8 points of Charizard rather than 2: the next
  * faints Charizard whether or not it shields Fire Blast, so the shield is kept for the next Pokémon, as a low Galarian
  * Corsola's was not in the Baltimore 2027 Regional grand final, which shielded Discharge and fainted to the Volt Switch

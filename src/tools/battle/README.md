@@ -759,8 +759,9 @@ our bar shows. That has to take in time the HUD doesn't show:
 
 - **After a pause.** The opponent's fast moves are under way again before the HUD has faded back in, by up to a second
   in 91 of 95 measured. So a second of each pause counts.
-- **After a switch.** A newcomer is named only once the HUD's name is read, every 3s, and until then its time goes to
-  the one before it. So a newcomer starts with 3s.
+- **After a switch.** A newcomer whose bar reads no fuller than the one before's is known only once its name is read,
+  every 3s, and until then its time goes to the one before. So it starts with 3s. One whose bar reads fuller is known at
+  once, and starts with none.
 
 When that still leaves no move the opponent could afford, it must be short, and every move is allowed for again.
 

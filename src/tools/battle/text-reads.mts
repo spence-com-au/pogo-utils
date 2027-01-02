@@ -232,8 +232,9 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
       battle.anchored = false;
       battle.bench.newcomer(at, !gone);
 
-      // A faint clears the name, and a switch leaves the one before named until the next read.
-      if (!gone && battle.seen.opponent !== null) {
+      // Named straight over the one before, it had been in since some time after the last read. One whose fuller bar
+      // cleared the name, or sent in after a faint, was nobody until now, and `fought` gives it that time itself.
+      if (!gone && prior !== null && battle.seen.opponent !== null) {
         battle.energy.cameIn(battle.seen.opponent, READ_MS);
       }
     }
