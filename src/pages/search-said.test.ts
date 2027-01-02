@@ -1,15 +1,16 @@
 /**
  * What the Search page has a screen reader read out: the search in its box, off the page as a link opens it, that the
- * search was copied, and the notes under it, which also say why Copy is off.
+ * search was copied, the notes under it, which also say why Copy is off, and what a term picked in it still needs.
  */
 
+import { Element as XmlElement } from '@xmldom/xmldom';
 import { h, render } from 'preact';
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
 import { storeOwnFilters } from '../search/filters.js';
 import { emptyState, nameFragment, toFragment } from '../search/link.js';
-import { drawn, press } from '../testing/drawn.js';
+import { drawn, press, send } from '../testing/drawn.js';
 import { ROWS } from '../testing/export.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
@@ -213,4 +214,75 @@ test('Copy can be reached while it is off, does nothing and is described by the 
 
   expect(copyOn(linkTo('!counter'))).toEqual({ off: false, why: undefined });
   expect(writeText).toHaveBeenCalledOnce();
+});
+
+test('what a term still needs describes its row, and is read out once as the row is taken', () => {
+  // What the box asks of its input as the reader types, and xmldom's has not got.
+  Object.assign(XmlElement.prototype, { value: '', focus() {}, setSelectionRange() {} });
+  vi.stubGlobal('document', { execCommand() {} });
+
+  const page = drawn(h(SearchPage, { query: '' }));
+  const elements = (tag: string) => [...page.getElementsByTagName(tag)];
+
+  press(elements('button').find((one) => one.textContent === 'Type to add…') as Element);
+
+  const [input] = elements('input');
+  const region = elements('ul')[0]?.parentElement?.lastChild as Element;
+  const key = (name: string) => send(input as Element, { type: 'keydown', key: name, preventDefault() {} });
+
+  const type = (text: string) => {
+    Object.assign(input as Element, { value: text, selectionStart: text.length, selectionEnd: text.length });
+    send(input as Element, { type: 'input' });
+  };
+
+  /** What each row offered is described by. */
+  const described = () =>
+    elements('li')
+      .filter((one) => one.getAttribute('role') === 'option')
+      .map((row) => {
+        const about = elements('span').find((one) => one.getAttribute('id') === row.getAttribute('aria-describedby'));
+
+        return { row: row.getAttribute('aria-label'), about: about?.textContent };
+      });
+
+  expect(region.getAttribute('role')).toBe('status');
+
+  for (const [typed, row, needs] of [
+    ['cp', 'CP Ranges', 'Add a number or a span.'],
+    ['distance', 'Kilometres from Current Location Ranges', 'Add a number or a span.'],
+    ['level', 'Level Ranges', expect.stringMatching(/^Type a level from 1 to 51 between the brackets/)],
+    ['@1', 'Fast Move Move slots', expect.stringMatching(/^Follow it with a move or a type: @3crunch/)],
+  ]) {
+    type(typed);
+
+    // Before the keyboard is on the row, and the same once it is, with nothing read out beside it.
+    expect(described()[0], typed).toEqual({ row, about: needs });
+    key('ArrowDown');
+    expect(described()[0], typed).toEqual({ row, about: needs });
+    expect(region.textContent, typed).toBe('');
+
+    key('Enter');
+    expect(described(), typed).toEqual([]);
+    expect(region.textContent, typed).toEqual(needs);
+  }
+
+  // Up as the value is typed, and left as it is, so that no key has it read out again.
+  type('level(4)');
+  Object.assign(input as Element, { value: 'level(4', selectionStart: 7, selectionEnd: 7 });
+  send(input as Element, { type: 'input' });
+
+  const line = region.firstChild;
+
+  expect(line?.textContent).toMatch(/^Type a level/);
+  type('level(40');
+  expect(region.firstChild).toBe(line);
+  expect(line?.textContent).toMatch(/^Type a level/);
+
+  // The list shut takes the line with it, and leaves the region there for the next.
+  key('ArrowLeft');
+  expect(region.textContent).toBe('');
+
+  for (let at: Element | null = region; at !== null; at = at.parentElement) {
+    expect(at.getAttribute('hidden')).toBeNull();
+  }
 });

@@ -42,6 +42,7 @@ import {
   withRenames,
   type StampedEvent,
 } from '../src/event-feed.ts';
+import { adoptable, eventProblems } from '../src/event-checks.mts';
 import { fetchJson } from '../src/core/fetch-ok.mts';
 import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import { changesOf, vendText } from '../src/core/node/vended-file.mts';
@@ -120,6 +121,10 @@ for (const { fileName, contents, count } of rewrites) {
  * `vendable` carries forward when upstream blanks them, so the adopted entry is taken with the dates it ran — or none,
  * for an event the feed never dated, which `prunable` reads as over already.
  *
+ * Nothing holds the feed to the rules `data/events.json` has, and one entry that breaks them would hold back this vend
+ * and every later one, which would adopt it again. So `adoptable` changes the dates that do, and an ID the previous
+ * copy lists twice is adopted once, as the later of the two, which is the one the page and the calendar show.
+ *
  * Marked `adopted` so that it is released, removed again, once the feed lists it anew: left in place it would override
  * the feed's entry for the rest of the event's life, hiding any reschedule or rename upstream makes.
  */
@@ -127,12 +132,11 @@ const vendedNow = new Map(events.map((event) => [event.eventID, event]));
 const released = local.filter((ev) => ev.adopted && vendedNow.has(ev.eventID)).map((ev) => ev.eventID);
 const kept = local.filter((ev) => !released.includes(ev.eventID));
 const localIds = new Set(kept.map(({ eventID }) => eventID));
-const adopted = previous
-  .filter(
-    ({ eventID }) =>
-      referenced.has(eventID) && !renamedTo.has(eventID) && !localIds.has(eventID) && !vendedNow.has(eventID),
-  )
-  .map((ev): StampedEvent => ({ ...ev, adopted: true }));
+const dropped = [...new Map(previous.map((ev) => [ev.eventID, ev])).values()].filter(
+  ({ eventID }) =>
+    referenced.has(eventID) && !renamedTo.has(eventID) && !localIds.has(eventID) && !vendedNow.has(eventID),
+);
+const adopted = dropped.map((ev): StampedEvent => ({ ...adoptable(ev), adopted: true }));
 
 // Looked for under every earlier ID rather than the one just renamed, since an override can merge after the run that
 // found the rename. The old entry is at hand in that run alone. An ID the feed lists again is an event of its own, and
@@ -177,6 +181,17 @@ if (unstamped.length > 0) {
 
 if (adopted.length > 0) {
   console.log(`${LOCAL_EVENTS}: adopted ${adopted.map(({ eventID }) => eventID).join(', ')} from the previous feed`);
+}
+
+for (const ev of dropped) {
+  const problems = eventProblems([ev]);
+
+  if (problems.length > 0) {
+    const { start, end } = adoptable(ev);
+    const dates = `start ${JSON.stringify(start)} and end ${JSON.stringify(end)}`;
+
+    console.log(`${LOCAL_EVENTS}: ${problems.join('; ')}, so it was adopted with ${dates}`);
+  }
 }
 
 if (released.length > 0) {

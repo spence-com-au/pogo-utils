@@ -119,6 +119,20 @@ test('a clause true of everything earns no clause', () => {
   ]);
 });
 
+test('a Mega level beside its opposite keeps its clause, as neither finds what cannot Mega Evolve', () => {
+  expect(clausesFor(treeOf('mega1-,!mega1-'))).toEqual(['mega1-,!mega1-']);
+  expect(clausesFor(treeOf('mega,!mega'))).toEqual(['mega0-,!mega0-']);
+  expect(clausesFor(treeOf('(mega1- & shiny),(!mega1- & lucky)'))).toEqual([
+    'mega1-,!mega1-',
+    'mega1-,lucky',
+    'shiny,!mega1-',
+    'shiny,lucky',
+  ]);
+
+  // A Buddy level, the other level the page has a note for, is every Pokémon's.
+  expect(clausesFor(treeOf('buddy5,!buddy5'))).toEqual([]);
+});
+
 test('a clause offering everything another offers earns no clause of its own', () => {
   expect(clausesFor(all(yes('shiny'), any(yes('shiny'), yes('lucky'))))).toEqual(['shiny']);
   expect(clausesFor(all(any(yes('fire'), yes('water')), any(yes('water'), yes('fire'))))).toEqual(['fire,water']);

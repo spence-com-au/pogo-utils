@@ -15,6 +15,7 @@ import {
   counterOf,
   damage,
   formsOf,
+  formsWith,
   likeliest,
   nextOut,
   refugeOf,
@@ -1074,6 +1075,37 @@ test('an opponent’s form is allowed for what its players run, of what it can h
     kantonian && chargedOf(kantonian, marowak, new Set(['Dig', 'Bone Club'])),
     'two seen, all it has',
   ).toStrictEqual(['Dig', 'Bone Club']);
+});
+
+test('an opponent’s form is told by the charged moves it is named using', () => {
+  const able = (...named: string[]) =>
+    formsWith(formsOf(DATA, { species: 'Kyurem' }), new Set(named)).map((form) => form.form);
+
+  expect(able()).toStrictEqual(['Black', null, 'White']);
+  expect(able('Blizzard'), 'which every form can hold').toStrictEqual(['Black', null, 'White']);
+  expect(able('Blizzard', 'Fusion Flare')).toStrictEqual(['White']);
+  expect(able('Fusion Flare', 'Fusion Bolt'), 'one of them misread, no form having both').toStrictEqual([
+    'Black',
+    null,
+    'White',
+  ]);
+});
+
+/** Black Kyurem's Fusion Bolt is super effective against Kyogre, and nothing of White Kyurem's is. */
+test('the moves of a form the opponent cannot be are not allowed for', () => {
+  const kyogre = { species: 'Kyogre' };
+  const kyurem = { species: 'Kyurem', types: ['Dragon', 'Ice'] };
+  const meta = metaOf('Kyurem', ['Fusion Bolt', 'Fusion Flare', 'Ice Burn']);
+  const flare = new Set(['Fusion Flare']);
+  const bolt = metaOf('Kyurem', ['Fusion Bolt']);
+  const resister = (seen?: ReadonlySet<string>) =>
+    resisterOf(DATA, cards(['Kyogre', 'Zekrom']), 0, kyogre, new Set(), kyurem, seen, bolt)?.move;
+
+  expect(threatened(DATA, kyogre, kyurem, meta)).toBe(true);
+  expect(threatened(DATA, kyogre, kyurem, meta, flare)).toBe(false);
+  expect(resister()).toBe('Fusion Bolt');
+  expect(resister(flare)).toBe(undefined);
+  expect(likeliest(DATA, kyurem, meta, flare)).toStrictEqual(['Fusion Flare', 'Ice Burn']);
 });
 
 test('a fight is worked out against the moves an opponent most likely holds', () => {

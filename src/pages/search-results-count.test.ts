@@ -1,21 +1,25 @@
-/** What the heading over the results on Search counts, and how old or from which phone it says the count is. */
+/**
+ * What the heading over the results on Search counts, how old or from which phone it says the count is, and that it is
+ * read out whole.
+ */
 
 import { h } from 'preact';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { inventoryStore } from '../inventory-store.js';
+import type { Node } from '../search/tree.js';
 import type { GroupField } from '../search/view.js';
 import { drawn } from '../testing/drawn.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { all } from '../testing/search.js';
+import { all, treeOf } from '../testing/search.js';
 import { Results } from './search-results.js';
 
 // They measure the page, which wants a browser.
 vi.mock('preact/hooks', async (original) => ({ ...(await original<object>()), useLayoutEffect() {} }));
 
-/** The heading over every Pokémon in the fixture, the results in groups by `group`, at `now`. */
-function heading(now: string, group: GroupField[] = []) {
+/** The heading over what `tree` finds in the fixture, the results in groups by `group`, at `now`. */
+function drawnHeading(now: string, group: GroupField[] = [], tree: Node = all()) {
   vi.setSystemTime(now);
   vi.stubGlobal('window', {});
   vi.stubGlobal('history', { state: null });
@@ -26,7 +30,7 @@ function heading(now: string, group: GroupField[] = []) {
 
   const results = h(Results, {
     query: '',
-    tree: all(),
+    tree,
     filters: new Map(),
     view: { group, sort: [] },
     folded: true,
@@ -40,8 +44,10 @@ function heading(now: string, group: GroupField[] = []) {
     judge: JUDGE,
   });
 
-  return drawn(results).getElementsByTagName('h2')[0]?.textContent;
+  return drawn(results).getElementsByTagName('h2')[0];
 }
+
+const heading = (...of: Parameters<typeof drawnHeading>) => drawnHeading(...of)?.textContent;
 
 test('the count says how many days ago it is from once that is more than one', () => {
   inventoryStore.rows = ROWS;
@@ -67,4 +73,15 @@ test('the count says that it is of the demo phone’s Pokémon', () => {
   onTestFinished(() => madeUp.mockRestore());
   inventoryStore.rows = ROWS;
   expect(heading('2026-12-24T21:00:00')).toBe(`${ROWS.length} of ${ROWS.length} match, from the demo`);
+});
+
+test('the heading is read out whole as part of it changes, for a search that cannot be checked as well', () => {
+  inventoryStore.rows = ROWS;
+
+  for (const tree of [all(), treeOf('evolve')]) {
+    const one = drawnHeading('2026-12-24T21:00:00', [], tree);
+
+    expect(one?.getAttribute('aria-live')).toBe('polite');
+    expect(one?.getAttribute('aria-atomic')).toBe('true');
+  }
 });

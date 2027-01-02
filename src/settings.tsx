@@ -9,7 +9,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { namesIn, POKEMON } from './backup-names.js';
-import { backupName, parseBackup, restoreBackup, writeBackup } from './backup.js';
+import { backupName, OtherVersion, parseBackup, restoreBackup, writeBackup } from './backup.js';
+import { latestBuild } from './chunks.js';
 import { download } from './dom.js';
 import { keepUse, lastUse, type DriveUse } from './drive-used.js';
 import { findCopy, loadSignIn, readCopy, saveCopy, type DriveCopy } from './drive.js';
@@ -29,13 +30,13 @@ const savedFmt = dateFormat({ day: 'numeric', month: 'short', year: 'numeric', h
 /**
  * What a save to Drive would lose: the copy there, and the names of what it has of the reader's that this browser has
  * none of, `here` naming what it has. Null where that is nothing, and for `asked`, the copy the reader has just been
- * asked about: another device can save a newer one before they answer. One that is no backup this page can read has
- * none to lose.
+ * asked about: another device can save a newer one before they answer. One that is no backup has none to lose, and one
+ * from a newer version of the site has names this page cannot tell, so they are null.
  */
 async function losing(
   here: readonly string[],
   asked?: DriveCopy,
-): Promise<{ copy: DriveCopy; names: string[] } | null> {
+): Promise<{ copy: DriveCopy; names: string[] | null } | null> {
   const copy = await findCopy();
 
   if (copy === null || (copy.id === asked?.id && copy.saved.getTime() === asked.saved.getTime())) {
@@ -48,8 +49,8 @@ async function losing(
     const names = namesIn(parseBackup(text)).filter((name) => !here.includes(name));
 
     return names.length === 0 ? null : { copy, names };
-  } catch {
-    return null;
+  } catch (e) {
+    return e instanceof OtherVersion ? { copy, names: null } : null;
   }
 }
 
@@ -175,8 +176,9 @@ export function Settings() {
   /**
    * Save over the copy in Drive, but for a browser with nothing of the reader's saved: that is a new device, where the
    * copy is what they came for, and Save is beside Restore. Where the copy has something that this browser has none of,
-   * such as filters, it takes two presses, as `restoreFromDrive` does: there is the one copy, so what is saved over is
-   * gone. Some of it here is enough for one press, or two devices in use would be asked about at every save.
+   * such as filters, or is from a newer version of the site and so may have, it takes two presses, as
+   * `restoreFromDrive` does: there is the one copy, so what is saved over is gone. Some of it here is enough for one
+   * press, or two devices in use would be asked about at every save.
    */
   async function saveToDrive() {
     const asked = status?.over;
@@ -199,10 +201,19 @@ export function Settings() {
       if (lost !== null) {
         setStatus({
           message:
-            `Your Google Drive has a backup from ${savedFmt.format(lost.copy.saved)} with ${LIST.format(lost.names)} ` +
-            'in it, and this browser has none saved. Press Save to Drive again to replace it.',
+            `Your Google Drive has a backup from ${savedFmt.format(lost.copy.saved)}` +
+            (lost.names === null
+              ? ', saved by a newer version of this site. Reload this page to update it, or press Save to Drive again ' +
+                'to replace the backup.'
+              : ` with ${LIST.format(lost.names)} in it, and this browser has none saved. Press Save to Drive again ` +
+                'to replace it.'),
           over: lost.copy,
         });
+
+        // So that one reload is enough: within ten minutes of the last, it would run this same version again.
+        if (lost.names === null) {
+          void latestBuild();
+        }
 
         return;
       }

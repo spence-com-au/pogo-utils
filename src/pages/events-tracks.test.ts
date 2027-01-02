@@ -1,4 +1,4 @@
-/** What the Events page's Tracks view calls its bars and its rows, and where a search scrolls it to. */
+/** What the Events page's Tracks view calls its bars and its rows, and where a search and Tab scroll it to. */
 
 import { Fragment, h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -107,11 +107,15 @@ test('a name that larger text makes longer than its bar goes beside it', async (
 const opened = { open: true, generation: 1, unhidden: new Set<string>() };
 
 test('an event goes in the row of its type, and one of a type with no row is counted as in Cards', async () => {
+  // Twitch Drops is among the types hidden until the reader says otherwise.
+  localStorage.setItem(KEYS.hiddenTypes, '[]');
+
   const store = await storeOf(
     eventOf('Kanto'),
     eventOf('Mewtwo', { eventType: 'raid-day' }),
     eventOf('Johto'),
     eventOf('Hoenn', { eventType: 'meetup' }),
+    eventOf('Drops', { eventType: 'twitch-drops' }),
   );
 
   const view = drawn(
@@ -127,12 +131,14 @@ test('an event goes in the row of its type, and one of a type with no row is cou
     /^track-(label|lane)$/.test(one.getAttribute('class') ?? ''),
   );
 
-  expect(view.getElementsByTagName('p')[0]?.textContent).toBe('3 events · 1 more in Cards');
+  expect(view.getElementsByTagName('p')[0]?.textContent).toBe('4 events · 1 more in Cards');
   expect(rows.map((row) => [...row.childNodes].map(({ textContent }) => textContent))).toEqual([
     ['Events'],
     ['Kanto', 'Johto'],
     ['Raid Day'],
     ['Mewtwo'],
+    ['Twitch Drops'],
+    ['Drops'],
   ]);
 });
 
@@ -250,4 +256,31 @@ test('a search scrolls on to a name that larger text moves, unless the reader ha
   moved.timeline.scrollLeft = 1500;
   moved.enlarge(large);
   expect(moved.scrolled('kanto')).toBe(1500);
+});
+
+test('Tab scrolls to where the name of the bar it reaches can be read, and no other key scrolls', async () => {
+  const tracks = await tracksOf([feedEvent('days2', 1)]);
+  const scroller = [...tracks.getElementsByTagName('div')].find((one) => one.getAttribute('class') === 'tracks-scroll');
+
+  const reached = Object.assign(barAt(1000, 80, 200, 'right'), { scrollIntoView: vi.fn() });
+  const bars = [barAt(300, 80, 60), reached];
+
+  // The bar is in view at the right edge, where the browser leaves it, and its name is past that.
+  const timeline = {
+    scrollLeft: 680,
+    clientWidth: 532,
+    querySelectorAll: (which: string) => (which === '.bar:focus' ? [reached] : bars),
+  };
+
+  const letGo = (code: string) => {
+    send(scroller as Element, { type: 'keyup', code, target: reached, currentTarget: timeline });
+
+    return timeline.scrollLeft;
+  };
+
+  expect(letGo('ArrowLeft')).toBe(680);
+  expect(reached.scrollIntoView).not.toHaveBeenCalled();
+
+  expect(letGo('Tab')).toBe(1000);
+  expect(reached.scrollIntoView).toHaveBeenCalledOnce();
 });

@@ -84,11 +84,6 @@ body[data-page='map'] {
     font-size: 13px;
   }
 
-  .search input[type='search']:focus {
-    outline: 2px solid var(--track);
-    outline-offset: -1px;
-  }
-
   /**
    * The toggle that shows the hidden entries, there while any is hidden. As wide as its words, so a press beside them
    * does nothing, and padded for a thumb out of the space round it.
@@ -194,15 +189,14 @@ body[data-page='map'] {
   .country:focus-visible,
   .route .name:focus-visible,
   #sidebar .undo:focus-visible {
-    outline: 2px solid var(--track);
     outline-offset: -2px;
   }
 
   /**
    * How many entries the group holds. Every group starts collapsed, so without this the page is five bare continent
    * names and no hint of what is behind them. Right-aligned to line up with the distance each route row already shows
-   * there, and the count follows the filter (see `setFilter` in `map.tsx`) so it never contradicts what is on screen.
-   * The ring is faded and the number not, since a country's grey has no contrast to spare.
+   * there, and the count follows the filter (see `Sidebar` in `map-sidebar.tsx`) so it never contradicts what is on
+   * screen. The ring is faded and the number not, since a country's grey has no contrast to spare.
    */
 
   .continent .gcount,
@@ -604,7 +598,7 @@ body[data-page='map'] {
   }
 
   #toast .undo:focus-visible {
-    outline: 2px solid currentcolor;
+    outline-color: currentcolor;
     outline-offset: -4px;
   }
 
@@ -632,6 +626,14 @@ body[data-page='map'] {
     background: var(--bg);
   }
 
+  /* Drawn inside a button over the map, whose tiles can be too near the ring's colour. */
+
+  .show-all:focus-visible,
+  .leaflet-bar a:focus-visible,
+  .leaflet-popup-close-button:focus-visible {
+    outline-offset: -2px;
+  }
+
   /* A map this narrow has no room for a message beside Show all, so it goes above. */
 
   @container (width <= 560px) {
@@ -651,7 +653,6 @@ body[data-page='map'] {
   /* Inside the map, as most of a ring round it would be under the top bar or off the window. */
 
   #map:focus-visible {
-    outline: 2px solid var(--track);
     outline-offset: -2px;
   }
 

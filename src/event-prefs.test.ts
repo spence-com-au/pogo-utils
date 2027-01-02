@@ -11,6 +11,7 @@ import {
   type Prefs,
 } from './event-prefs.js';
 import RECURRING_TYPES from './recurring-types.js';
+import { fixture } from './testing/fixture.mts';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
 let storage: FakeStorage;
@@ -68,6 +69,14 @@ test('the default hidden set is the recurring types and the standing states', ()
     'go-pass',
     'twitch-drops',
   ]);
+});
+
+// No event of some of these is in the feed for months on end, so nothing on the page would show a colour missing.
+test('each type in the default hidden set has a colour in the sheet, and another for the dark theme', () => {
+  const sheet = new TextDecoder().decode(fixture(new URL('events.css', import.meta.url)));
+  const coloured = [...sheet.matchAll(/\.type-([\w-]+) \{\s+--type-color: /g)].map(([, type]) => type);
+
+  expect(DEFAULT_HIDDEN.filter((type) => coloured.filter((one) => one === type).length !== 2)).toEqual([]);
 });
 
 /**

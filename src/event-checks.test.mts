@@ -6,7 +6,7 @@
  * Written out rather than read from `data/`, which holds only a list that passes.
  */
 
-import { eventProblems } from './event-checks.mts';
+import { adoptable, eventProblems } from './event-checks.mts';
 import type { FeedEvent } from './types.js';
 import { expect, test } from 'vitest';
 
@@ -168,4 +168,51 @@ test('every entry is checked, so one fix does not reveal the next', () => {
   expect(
     eventProblems([event({ eventID: 'a', end: '2026-12-31' }), event({ eventID: 'b', start: '2026-07-18' })]),
   ).toHaveLength(2);
+});
+
+test.each([
+  { fault: 'none', dates: ['2026-11-17T01:00:00.000Z', '2026-12-31T23:59:00.000Z'] },
+  { fault: 'no dates', dates: [null, null] },
+  {
+    fault: 'a floating end after a zoned start',
+    dates: ['2026-11-17T01:00:00.000Z', '2026-12-31T23:59:00.000'],
+    adopted: ['2026-11-17T01:00:00.000', '2026-12-31T23:59:00.000'],
+  },
+  {
+    fault: 'a floating end after a start with an offset',
+    dates: ['2026-11-17T01:00:00.000+10:00', '2026-12-31T23:59:00.000'],
+    adopted: ['2026-11-17T01:00:00.000', '2026-12-31T23:59:00.000'],
+  },
+  {
+    fault: 'a zoned end after a floating start',
+    dates: ['2026-11-17T01:00:00.000', '2026-12-31T23:59:00.000Z'],
+    adopted: ['2026-11-17T01:00:00.000Z', '2026-12-31T23:59:00.000Z'],
+  },
+  {
+    fault: 'a mixed pair whose digits run backwards',
+    dates: ['2026-11-17T20:00:00.000Z', '2026-11-17T18:00:00.000'],
+    adopted: [null, '2026-11-17T18:00:00.000'],
+  },
+  {
+    fault: 'a start after the end',
+    dates: ['2026-12-31T23:59:00.000', '2026-11-17T01:00:00.000'],
+    adopted: [null, '2026-11-17T01:00:00.000'],
+  },
+  {
+    fault: 'a start nothing can read',
+    dates: ['2026-11-17', '2026-12-31T23:59:00.000'],
+    adopted: [null, '2026-12-31T23:59:00.000'],
+  },
+  {
+    fault: 'an end nothing can read',
+    dates: ['2026-11-17T01:00:00.000', '2026-12-31'],
+    adopted: ['2026-11-17T01:00:00.000', null],
+  },
+  { fault: 'neither date readable', dates: ['2026-11-17', 20261231 as unknown as string], adopted: [null, null] },
+])('an event with $fault is adopted with the most of its dates that pass', ({ dates, adopted = dates }) => {
+  const [start = null, end = null] = dates;
+  const ev = adoptable(event({ start, end }));
+
+  expect(ev).toEqual(event({ start: adopted[0], end: adopted[1] }));
+  expect(eventProblems([ev])).toEqual([]);
 });

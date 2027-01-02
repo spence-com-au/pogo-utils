@@ -252,11 +252,6 @@ body[data-page='search'] {
     background: color-mix(in srgb, var(--filter) 34%, var(--panel));
   }
 
-  .output button.collapse:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
-  }
-
   .output button.collapse[aria-disabled='true'] {
     border-color: var(--border);
     background: transparent;
@@ -276,11 +271,6 @@ body[data-page='search'] {
     font: inherit;
     text-align: left;
     cursor: text;
-  }
-
-  .output button.add:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
   }
 
   /**
@@ -391,13 +381,9 @@ body[data-page='search'] {
    */
   .output .popup:has(.suggestions[hidden]) {
     position: static;
-    border-width: 1px 0 0;
+    border: 0;
     border-radius: 0 0 8px 8px;
     box-shadow: none;
-  }
-
-  .output .popup[hidden] {
-    display: none !important;
   }
 
   .suggestions {
@@ -522,10 +508,6 @@ body[data-page='search'] {
     border-top: 1px solid var(--border);
   }
 
-  .output .popup .suggestions[hidden] + .help {
-    border-top: 0;
-  }
-
   /**
    * One geometry for the page's buttons, differing only in fill: the filled one is the action and the outlined one the
    * step beside it, never a lesser action. It is the same outline the Copy button takes when it has nothing to copy,
@@ -596,17 +578,6 @@ body[data-page='search'] {
     color: var(--muted);
     font-weight: 500;
     cursor: default;
-  }
-
-  button.use:focus-visible,
-  .output button.save:focus-visible,
-  .output button.guide:focus-visible,
-  .naming button.confirm:focus-visible,
-  .sending button.confirm:focus-visible,
-  .syntax button.confirm:focus-visible,
-  .mon-detail button.confirm:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
   }
 
   /**
@@ -863,14 +834,6 @@ body[data-page='search'] {
   .sort-key button:hover,
   .sort-orders button:hover {
     color: var(--accent);
-  }
-
-  .group-by:focus-visible,
-  .sort-key button:focus-visible,
-  .sort-orders button:focus-visible,
-  .add-key:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
   }
 
   /**
@@ -1239,11 +1202,6 @@ body[data-page='search'] {
     color: var(--text);
     font: inherit;
     font-size: 14px;
-  }
-
-  .field:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
   }
 
   /**
@@ -1876,13 +1834,6 @@ body[data-page='search'] {
     color: var(--accent);
   }
 
-  .pill .open:focus-visible,
-  .pill .drop:focus-visible,
-  .pill .face:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
-  }
-
   /**
    * A span pill's own two ends, narrow enough that the pill still reads as one thing where they are boxes.
    *
@@ -1933,12 +1884,6 @@ body[data-page='search'] {
 
   .pill .bounds select:has(option[value='']:checked) {
     color: var(--muted);
-  }
-
-  .pill .bounds input:focus-visible,
-  .pill .bounds select:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
   }
 
   .pill .bounds .dash {
@@ -2110,13 +2055,6 @@ body[data-page='search'] {
     max-height: calc(3lh + 10px);
   }
 
-  summary:focus-visible,
-  .stand-in textarea:focus-visible,
-  .by-hand textarea:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
-  }
-
   /* The pill the results' own buttons wear, the way back from a group among them. */
 
   .results .back {
@@ -2138,12 +2076,6 @@ body[data-page='search'] {
   .results .back:hover:not([aria-disabled='true']) {
     border-color: var(--accent);
     color: var(--accent);
-  }
-
-  .results:focus-visible,
-  .results .back:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
   }
 
   .results .way-back {
@@ -2217,11 +2149,6 @@ body[data-page='search'] {
 
   .slot .mon:hover {
     border-color: var(--track);
-  }
-
-  .slot .mon:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 2px;
   }
 
   /**
@@ -2613,11 +2540,6 @@ body[data-page='search'] {
 
   .mon-detail .step:hover:not(:disabled) {
     border-color: var(--track);
-  }
-
-  .mon-detail .step:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 2px;
   }
 
   .mon-detail .step:disabled {

@@ -101,6 +101,9 @@ function spanOf(id: RangeId, bare: boolean) {
 
 const IGNORES_NEGATION = 'the game ignores a negation on an IV term, so this asks for the Pokémon it means to rule out';
 
+/** Every spelling of a Mega level. A Pokémon that cannot Mega Evolve is found neither by one nor by its opposite. */
+const MEGA_LEVEL = spanOf('megalevel', true);
+
 /**
  * The terms whose negation the game gets wrong, as the fullest community reference records them, each written to match
  * however its number was spelled — the game reads `4hp`, `3-defense` and `-1attack` alike, and takes a bare `mega` as
@@ -133,7 +136,7 @@ const MISHANDLED = [
   { pattern: spanOf('ivdefense', false), note: IGNORES_NEGATION },
   { pattern: spanOf('ivhp', false), note: IGNORES_NEGATION },
   {
-    pattern: spanOf('megalevel', true),
+    pattern: MEGA_LEVEL,
     note: 'a negated mega level answers only with species that can Mega Evolve, rather than with everything else',
   },
   {
@@ -681,14 +684,12 @@ function spread(node: Node): Leaf[][] {
 /** The pill as the game writes it, which is also the text two of them are compared by. Never null in a clause. */
 const written = (leaf: Leaf) => leafText(leaf) ?? '';
 
-/** The same text the other way round, for the pair that leaves a clause asking nothing. */
-const opposite = (text: string) => (text.startsWith('!') ? text.slice(1) : `!${text}`);
-
 /**
  * One clause's pills with nothing redundant left in them, or null where the clause has earned no place at all. A term
  * repeated in it is one alternative, and a term beside its own negation leaves the clause true of everything — every
  * Pokémon either is Fire or is not — so that clause goes rather than being written. Distribution produces both on its
- * own: an `any` of `all[a,b]` and `all[!a,c]` spreads to four clauses of which `a,!a` is one.
+ * own: an `any` of `all[a,b]` and `all[!a,c]` spreads to four clauses of which `a,!a` is one. A Mega level's pair
+ * stays, `mega1-,!mega1-` finding only what can Mega Evolve (`MISHANDLED`).
  *
  * Pills rather than their text, so that what each surviving clause is made of is still known further down. Only the
  * last step writes anything.
@@ -706,7 +707,7 @@ function clause(leaves: readonly Leaf[]): Leaf[] | null {
     }
   }
 
-  return [...offered].some((text) => offered.has(opposite(text))) ? null : unique;
+  return [...offered].some((text) => offered.has(`!${text}`) && !MEGA_LEVEL.test(text)) ? null : unique;
 }
 
 /**

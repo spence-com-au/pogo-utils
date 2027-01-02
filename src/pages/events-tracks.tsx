@@ -1,6 +1,6 @@
 /** The Events page's Tracks view: a timeline of the events as horizontal bars, in one fixed row per event type. */
 
-import type { RefObject, TargetedEvent } from 'preact';
+import type { RefObject, TargetedEvent, TargetedKeyboardEvent } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { hiddenFor } from '../event-prefs.js';
@@ -46,6 +46,7 @@ const TRACKS = [
   { type: 'season', label: 'Season' },
   { type: 'pokemon-spotlight-hour', label: 'Spotlight Hour' },
   { type: 'timed-research', label: 'Timed Research' },
+  { type: 'twitch-drops', label: 'Twitch Drops' },
   { type: 'wild-area', label: 'Wild Area' },
 ];
 
@@ -144,15 +145,15 @@ function placeOf(element: HTMLElement, room: number) {
 }
 
 /**
- * Scrolls the timeline to its first bar, where none of them is in view with its name. By `scrollLeft`, as
- * `scrollIntoView` could move the page too.
+ * Scrolls the timeline to the first of the bars `which` matches, where none of them is in view with its name. By
+ * `scrollLeft`, as `scrollIntoView` could move the page too.
  */
-function showFirst(timeline: HTMLElement) {
+function showFirst(timeline: HTMLElement, which: string) {
   const from = timeline.scrollLeft;
   const room = timeline.clientWidth - TRACK_LABEL_PX;
   const inSight = (span: { from: number; to: number }) => Math.min(span.to, from + room) - Math.max(span.from, from);
 
-  const places = Array.from(timeline.querySelectorAll<HTMLElement>('.bar'), (bar) => placeOf(bar, room));
+  const places = Array.from(timeline.querySelectorAll<HTMLElement>(which), (bar) => placeOf(bar, room));
   const first = places.sort((a, b) => a.bar.from - b.bar.from)[0];
 
   // The space on one side of a name can be cut, and the name still be whole.
@@ -161,6 +162,18 @@ function showFirst(timeline: HTMLElement) {
 
   if (first && !places.some(isRead)) {
     timeline.scrollLeft = first.stop;
+  }
+}
+
+/**
+ * Brings the bar Tab has reached into view with its name. `showTabbedTo` goes by the box of the link, and a name beside
+ * its bar is drawn outside that.
+ */
+function showTabbedToName(event: TargetedKeyboardEvent<HTMLElement>) {
+  showTabbedTo(event);
+
+  if (event.code === 'Tab') {
+    showFirst(event.currentTarget, '.bar:focus');
   }
 }
 
@@ -223,7 +236,7 @@ export function useTimeline({
       return;
     }
 
-    showFirst(timeline);
+    showFirst(timeline, '.bar');
     searched.current = { from: own, to: timeline.scrollLeft };
   }, [search, open, generation, unhidden]);
 
@@ -235,7 +248,7 @@ export function useTimeline({
     const timeline = timelineRef.current;
 
     if (timeline !== null && searched.current?.to === scrolled) {
-      showFirst(timeline);
+      showFirst(timeline, '.bar');
       searched.current.to = timeline.scrollLeft;
     }
   }, [textScale]);
@@ -389,7 +402,7 @@ export function tracksView(
           class="tracks-scroll"
           ref={timelineRef}
           style={{ '--track-label': `${TRACK_LABEL_PX}px` }}
-          onKeyUp={showTabbedTo}
+          onKeyUp={showTabbedToName}
           onScroll={scrollTogether}
         >
           <div {...grid}>

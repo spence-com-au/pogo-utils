@@ -646,7 +646,8 @@ export interface Row {
    * The Mega Evolution it took last, by its `tempEvolution` number, when that ends, in milliseconds since 1970, and its
    * CP as that Mega, null where the export leaves it out; null for a Pokémon that names none. One that has ended keeps
    * its number, so whether it still holds is `until` against the clock, which the export does not carry and `judge.ts`
-   * is handed.
+   * is handed. `rowsOf` gives the Pokémon's own as `cp` even so, and `shownAt` in `search-hooks.ts` puts the Mega's in
+   * its place while it holds.
    */
   tempEvolution: { kind: number; until: number; cp: number | null } | null;
 

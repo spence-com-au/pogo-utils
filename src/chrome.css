@@ -239,6 +239,11 @@ progress::-moz-progress-bar {
   background: rgb(0 0 0 / 45%);
 }
 
+/* The keyboard stops on a dialog that scrolls too. Its ring is inside it, since the dimmed page is too dark for it. */
+.modal:focus-visible {
+  outline-offset: -2px;
+}
+
 .modal form {
   padding: 16px;
 }
@@ -327,11 +332,6 @@ progress::-moz-progress-bar {
   cursor: default;
 }
 
-.pane-tab:focus-visible {
-  outline: 2px solid var(--track);
-  outline-offset: 1px;
-}
-
 /**
  * A fold button, wrapped inside the heading of the section it folds. The button inherits the heading's font — so a 11px
  * uppercase label stays uppercase and an 18px count stays 18px — and carries the chevron through `aria-expanded`, so a
@@ -361,8 +361,6 @@ progress::-moz-progress-bar {
 }
 
 .fold:focus-visible {
-  outline: 2px solid var(--track);
-  outline-offset: 2px;
   border-radius: 4px;
 }
 
@@ -393,7 +391,13 @@ progress::-moz-progress-bar {
   #root :is([aria-pressed='true'], [aria-selected='true']) {
     background: linear-gradient(Highlight, Highlight) Canvas;
     color: HighlightText;
+    outline-color: CanvasText;
     forced-color-adjust: none;
+  }
+
+  /* These have their focus ring inside the highlight, where the others have it around them on the page. */
+  #root :is(.viewtoggle, .views) > [aria-pressed='true'] {
+    outline-color: HighlightText;
   }
 
   #root :is([aria-pressed='true'], [aria-selected='true']) * {

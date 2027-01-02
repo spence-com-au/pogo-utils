@@ -17,6 +17,7 @@ import {
   firstSaid,
   GROUP_FIELDS,
   settled,
+  signRefused,
   SORTS,
   tailOf,
   turned,
@@ -121,9 +122,37 @@ test('a sort part names its keys in turn, each from low to high, or from high to
   expect(read('| sort by cp, recent').view.sort).toEqual(keys('-cp,recent'));
   expect(read('| sort by ! recent').view.sort).toEqual(keys('-recent'));
 
+  // No other sign is read, so none is dropped to sort the other way from what it says.
+  for (const text of ['| sort by -cp', '| sort by pokedex, - cp', '| sort by +cp', '| sort by cp-', '| sort by !−cp']) {
+    expect(read(text), text).toEqual({ search: text, view: emptyView() });
+  }
+
   // The `!` goes in front of a sort key and nowhere else.
   for (const text of ['| sort by cp!', '| sort by !!cp', '| sort by c!p', '| group by !species', '| !sort by cp']) {
     expect(read(text), text).toEqual({ search: text, view: emptyView() });
+  }
+});
+
+test('a sign in a sort key is refused with the two ways to write it, and nothing else in a search is', () => {
+  const cp = 'is not a way to sort. Type `cp` (Lowest first) or `!cp` (Highest first)';
+
+  expect(signRefused('shiny | sort by -cp ')).toBe(`\`-cp\` ${cp}`);
+  expect(signRefused('| sort by pokedex, cp-, name')).toBe(`\`cp-\` ${cp}`);
+  expect(signRefused('| Sort by !-CP')).toBe(`\`!-CP\` ${cp}`);
+  expect(signRefused('| sort by cp!')).toBe(`\`cp!\` ${cp}`);
+  expect(signRefused('| sort by !!cp')).toBe(`\`!!cp\` ${cp}`);
+  expect(signRefused('| sort by -name')).toBe('`-name` is not a way to sort. Type `name` (A to Z) or `!name` (Z to A)');
+
+  for (const text of [
+    'sort by -cp',
+    '| sort by !cp',
+    '| sort by -pikachu',
+    '| sort by -cp | shiny',
+    '| group by -form',
+    '(shiny | sort by -cp)',
+    '| sort by cp & ',
+  ]) {
+    expect(signRefused(text), text).toBeNull();
   }
 });
 

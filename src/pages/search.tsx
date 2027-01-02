@@ -34,7 +34,7 @@ import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { unquoted } from '../search/atoms.js';
 import { arrived, differing, linkOf, withRenames, type LinkedState } from '../search/carried.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
-import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
+import { footerHelp, helpAt, inKind, kindHelp, tints } from '../search/complete.js';
 import {
   allFilters,
   COLLAPSED_KEY,
@@ -84,7 +84,7 @@ import {
 import { unknownNames } from '../search/unknown-names.js';
 import { keepUnread, keptUnread } from '../search/unread.js';
 import { firstSaid, isDefaultSort, settled, tailParts, withGroup, type View } from '../search/view.js';
-import { listed, ticked } from '../ticked.js';
+import { listed, spans, ticked } from '../ticked.js';
 import type { Row } from '../inventory/snapshot.mts';
 import { Arrange } from './search-arrange.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
@@ -837,6 +837,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   const { raw, offered, active, activeRow, footer } = typing;
   const shared = kindHelp(offered);
+  const activeHelp = footerHelp(offered, active);
 
   return (
     <>
@@ -902,13 +903,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                  * `complete.test.ts` holds the pair unique. A kind's rows are headed by the kind and what is worth
                  * knowing about all of them, under the row back to the kinds; every other list says each row's kind
                  * beside it, if anything, and that on the first row of the kind. A row's help is its description, so a
-                 * screen reader still names the row by its label.
+                 * screen reader still names the row by its label. What is said under the list is in its row too,
+                 * hidden, and from before the keyboard is on it, as Firefox reports a row ahead of a description it is
+                 * given in the same step.
                  */}
-                <div
-                  class="popup"
-                  hidden={offered.length === 0 && footer === undefined}
-                  onMouseDown={(event) => event.preventDefault()}
-                >
+                <div class="popup" onMouseDown={(event) => event.preventDefault()}>
                   {/* [html-validate-disable-next prefer-native-element -- a select cannot be a combobox's popup] */}
                   <ul
                     ref={typing.listRef}
@@ -919,7 +918,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                     hidden={offered.length === 0}
                   >
                     {offered.map((row, index) => {
-                      const about = helpAt(offered, index);
+                      const drawnOn = helpAt(offered, index);
+                      const under = footerHelp(offered, index);
+                      const about = under === undefined ? drawnOn : index;
 
                       return (
                         <Fragment key={`${row.kind}:${row.label}`}>
@@ -948,9 +949,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                           >
                             <span class="called">{row.label}</span>
                             {row.note !== undefined && <span class="note">{row.note}</span>}
-                            {about === index && (
+                            {drawnOn === index && (
                               <span class="about" id={`suggestion-${index}-about`}>
                                 {ticked(row.help ?? '')}
+                              </span>
+                            )}
+                            {under !== undefined && (
+                              <span id={`suggestion-${index}-about`} hidden>
+                                {spans(under).join('')}
                               </span>
                             )}
                           </li>
@@ -958,9 +964,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                       );
                     })}
                   </ul>
-                  <p class="help" hidden={footer === undefined}>
-                    {ticked(footer ?? '')}
-                  </p>
+                  {activeHelp !== undefined && <p class="help">{ticked(activeHelp)}</p>}
+
+                  {/*
+                   * Read out as it comes up, from a part of the page that is there before it. Apart from the help of
+                   * the row the keyboard is on, which is often the same words: in one place they would not change as
+                   * the row is taken, and so would not be read out.
+                   */}
+                  <div role="status">{footer !== undefined && <p class="help">{ticked(footer)}</p>}</div>
                 </div>
               </div>
             ) : (

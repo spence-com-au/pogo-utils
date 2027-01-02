@@ -310,11 +310,32 @@ test('one caught in the last 30 days holds a place only where older ones leave i
   ]);
 });
 
-test('a favourite is offered for trade as any other is, and never listed for transfer', () => {
-  const held = [{ favorite: true }, { favorite: true }, {}];
+test('a favourite of the reader’s own is kept from trade and transfer, as a tag of theirs keeps one', () => {
+  for (const own of [{ favorite: true }, { tags: ['Mine'] }] satisfies Held[]) {
+    const young = { ...own, creationTimeMs: NOW - DAY };
+    const offered = { ...own, tags: [...(own.tags ?? []), 'Remote Trade'] };
 
-  expect(plan(held, { tradeValue: () => 'low' })).toEqual({ add: { 'Remote Trade': 'a' }, transfer: 'c' });
-  expect(plan(held)).toEqual({ transfer: 'c' });
+    expect(plan([own, {}, {}], { tradeValue: () => 'low' })).toEqual({ add: { 'Remote Trade': 'b' }, transfer: 'c' });
+    expect(plan([offered, {}], { tradeValue: () => 'low' })).toEqual({
+      remove: { 'Remote Trade': 'a' },
+      add: { 'Remote Trade': 'b' },
+    });
+    expect(plan([young], { tradeValue: () => 'low' })).toEqual({});
+    expect(plan([own, {}])).toEqual({ transfer: 'b' });
+  }
+});
+
+test('a favourite that a rule made keeps a Pokémon no longer than the rule does', () => {
+  const first = exportOf([{ tags: ['Best Buddy'], favorite: true }, {}]);
+  const made = planOf(first, { tradeValue: () => 'low' });
+
+  expect(read(made)).toEqual({
+    remove: { 'Best Buddy': 'a' },
+    add: { 'Remote Trade': 'a' },
+    unfavourite: 'a',
+    transfer: 'b',
+  });
+  expect(read(planOf(applied(first, made), { tradeValue: () => 'low' }))).toEqual({ transfer: 'b' });
 });
 
 test('no trade is asked of a Pokémon that a Remote Trade never takes', () => {

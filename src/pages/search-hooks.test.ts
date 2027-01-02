@@ -92,7 +92,7 @@ function see(hidden: boolean) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-/** The page on a clock the test moves on, answering the judge it has now. Its first is made as the clock starts. */
+/** The page on a clock the test moves on, and the judge it has now. Its first is made as the clock starts. */
 async function leftOpen() {
   vi.useFakeTimers({ now: NOW });
   onTestFinished(() => {
@@ -109,11 +109,11 @@ async function leftOpen() {
 
   expect(judge()).toBeTypeOf('function');
 
-  return judge;
+  return { page, judge };
 }
 
 test('a page left open has another judge once its last is an hour old, and no sooner', async () => {
-  const judge = await leftOpen();
+  const { judge } = await leftOpen();
   const first = judge();
   const row = { ...(ROWS[0] as Row), caught: NOW - 23.5 * HOUR };
 
@@ -130,7 +130,7 @@ test('a page left open has another judge once its last is an hour old, and no so
 });
 
 test('a page out of view keeps its judge, and has another as it comes back once an hour has gone by', async () => {
-  const judge = await leftOpen();
+  const { judge } = await leftOpen();
   const first = judge();
 
   see(true);
@@ -151,4 +151,53 @@ test('a page out of view keeps its judge, and has another as it comes back once 
   vi.advanceTimersByTime(35 * MINUTE);
   see(true);
   expect(judge()).toBe(second);
+});
+
+/** Has the fixture's Venusaur, whose CP is 3100, a Mega Venusaur of CP 3139 until `until`. */
+function evolved(until: number) {
+  inventoryStore.rows = ROWS.map((row) =>
+    row.dex === 3 ? { ...row, tempEvolution: { kind: 1, until, cp: 3139 } } : row,
+  );
+}
+
+test('a Pokémon has the CP a search finds it by: its Mega’s until another judge is made once that ends', async () => {
+  evolved(NOW + 90 * MINUTE);
+
+  const { page } = await leftOpen();
+
+  /** Its CP, and the first of the two that finds it. */
+  const venusaur = () => {
+    const { rows, judge } = page() ?? {};
+    const row = rows?.find(({ dex }) => dex === 3) as Row;
+
+    return [row.cp, ['cp3100', 'cp3139'].find((typed) => judge?.(treeOf(typed), row) === 'yes')];
+  };
+
+  expect(venusaur()).toEqual([3139, 'cp3139']);
+
+  vi.advanceTimersByTime(HOUR);
+  expect(venusaur()).toEqual([3139, 'cp3139']);
+
+  vi.advanceTimersByTime(HOUR);
+  expect(venusaur()).toEqual([3100, 'cp3100']);
+
+  // The store's own, which what is ticked off in Organise goes by, was never another.
+  expect(inventoryStore.rows?.find(({ dex }) => dex === 3)?.cp).toBe(3100);
+});
+
+test('the Pokémon stay the same from one visit to the next while a Mega Evolution lasts', async () => {
+  evolved(Date.now() + HOUR);
+
+  const visit = async () => {
+    const page = opened(new Promise(() => {}), false);
+
+    await vi.waitFor(() => expect(page()?.judge).not.toBeNull());
+
+    return page()?.rows;
+  };
+
+  const first = await visit();
+
+  expect(first?.find(({ dex }) => dex === 3)?.cp).toBe(3139);
+  expect(await visit()).toBe(first);
 });

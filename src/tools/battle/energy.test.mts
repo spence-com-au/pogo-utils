@@ -861,6 +861,16 @@ test('a charged move named leaves the fast moves of the forms that have it', () 
   expect(energy.estimate(KYUREM)).toStrictEqual({ energy: 30, fast: 'Ice Fang', gain: 6 });
 });
 
+test('a throw spends the cheapest charged move of the forms that have those named', () => {
+  const energy = new Watched(DATA);
+
+  energy.named('Kyurem', 'Fusion Flare');
+  fight(energy, { step: 0.0281, hits: 10 }, KYUREM);
+  energy.threw(KYUREM, new Set(['Fusion Flare']));
+
+  expect(energy.estimate(KYUREM)?.energy, '60 less Fusion Flare’s 45, not Glaciate’s 40').toBe(15);
+});
+
 /**
  * Metagross's Bullet Punch takes 2.94% of our Mega Mewtwo Y's bar and its Shadow Claw 3.43%, half a pixel apart and
  * both in two turns, so either can measure as the other (#3765). The game calls Shadow Claw super effective on it, and
@@ -1075,6 +1085,19 @@ test('weighs only its two moves once both have been seen', () => {
 
   expect(spare(DATA, { ...standing, seen: new Set(['Dragon Claw', 'Shadow Sneak']) }), '46 short of 50').toBe(
     'fast moves finish Giratina at 15%',
+  );
+});
+
+test('weighs only the moves of the forms that have those seen', () => {
+  const standing: Standing = {
+    ...FOOTAGE,
+    matchup: { ...FOOTAGE.matchup, opponent: { species: 'Kyurem', cp: 2500 } },
+    estimate: { energy: 5, fast: 'Dragon Breath', gain: 4 },
+  };
+
+  expect(spare(DATA, standing), '41 affords Glaciate').toBe(undefined);
+  expect(spare(DATA, { ...standing, seen: new Set(['Fusion Flare']) }), '41 short of 45').toBe(
+    'fast moves finish Kyurem at 15%',
   );
 });
 

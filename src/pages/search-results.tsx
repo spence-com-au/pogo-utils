@@ -34,7 +34,16 @@ import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
 import { cloudsOver, sprites } from '../pokedex/pictures.js';
 import { wornTitles } from '../pokemon/costumes.js';
-import { addOpened, carryAddress, fromHash, isOpened, replaceOpened, toHash } from '../router.js';
+import {
+  addOpened,
+  carryAddress,
+  fromHash,
+  isOpened,
+  lastQuery,
+  replaceHeld,
+  replaceOpened,
+  toHash,
+} from '../router.js';
 import { Sprite } from '../sprite.js';
 import { listed as listedNames } from '../ticked.js';
 import { coveredBySearch, Grid, shapeOf } from './card-grid.js';
@@ -704,13 +713,15 @@ export function Detail({
 /**
  * The group open, by its key, how far down the window its card sat when it was pressed and the address then, or that of
  * a search put in place of the one it was opened in. `since` is when the document it was opened in was loaded, by
- * `performance.timeOrigin`, which a reload changes.
+ * `performance.timeOrigin`, which a reload changes. `number` is what the history entry of the groups beneath holds as
+ * `under`, or null once a search was put in place of the one it was opened in, which Back is to undo.
  */
 interface OpenGroup {
   key: string;
   top: number;
   over: string;
   since: number;
+  number: number | null;
 }
 
 /** The fields an address of Search groups its results by, as one string. */
@@ -882,7 +893,7 @@ export function Results({
     const added = inEntry.current !== null && openInEntry().group === null;
 
     if (added && openGroup !== null && fields === grouping.current) {
-      const carried = { ...openGroup, over: location.hash };
+      const carried = { ...openGroup, over: location.hash, number: null };
 
       setOpenGroup(carried);
       inEntry.current = carried;
@@ -1088,13 +1099,20 @@ export function Results({
 
       inEntry.current = entry.group;
 
-      // Back to the groups, and not on to another page. The search or the sort can have changed since the group was
-      // opened, which shutting it is not to undo.
-      if (entry.group === null && left !== null && groupingAt(location.hash) === groupingAt(left.over)) {
-        cameFrom.current = left;
+      if (entry.group === null && left !== null) {
+        const beneath = history.state as { under?: number; search?: string } | null;
+        const search = lastQuery('search');
 
-        if (location.hash === left.over) {
+        // The search or the sort can have changed since the group was opened, which shutting it is not to undo. Each
+        // change is taken along once, since the groups can be searched again before Forward opens the group again.
+        if (beneath?.under === left.number && beneath.search !== search) {
           carryAddress();
+          history.replaceState({ ...beneath, search }, '');
+        }
+
+        // Back to the groups, and not on to another page.
+        if (groupingAt(location.hash) === groupingAt(left.over)) {
+          cameFrom.current = left;
         }
       }
 
@@ -1193,10 +1211,12 @@ export function Results({
 
   function enterGroup(key: string, card: HTMLElement) {
     const { top } = card.getBoundingClientRect();
-    const pressed = { key, top, over: location.hash, since: performance.timeOrigin };
+    const number = Date.now();
+    const pressed = { key, top, over: location.hash, since: performance.timeOrigin, number };
 
     setOpenGroup(pressed);
     inEntry.current = pressed;
+    replaceHeld({ under: number, search: lastQuery('search') });
     addOpened({ group: pressed });
   }
 
@@ -1299,7 +1319,7 @@ export function Results({
     return (
       <section class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
         <div class="results-head">
-          <h2 id="resultsLabel" aria-live="polite">
+          <h2 id="resultsLabel" aria-live="polite" aria-atomic="true">
             Can't check {pills} against your export
           </h2>
           {picture}

@@ -48,7 +48,7 @@ import type { Effect } from './effect.mts';
 import { JUMP, PIXEL } from './health.mts';
 import type { Meta } from './meta.mts';
 import type { Card } from './party.mts';
-import { chargedOf, chargedPool, formsOf, lowersDefense, type Shown, typesOf } from './strategy.mts';
+import { chargedOf, formsOf, formsWith, lowersDefense, type Shown, typesOf } from './strategy.mts';
 
 /** As much energy as a Pokémon can hold. */
 export const FULL = 100;
@@ -394,12 +394,13 @@ const keyOf = ({ own, opponent }: Matchup) =>
 export const costOf = (data: GameData, move: string) => -(data.combat[move]?.energy ?? 0);
 
 /**
- * What the cheapest charged move `opponent` is allowed for costs: of any `seen`, and those `chargedOf` allows its forms
- * given them. Infinity where none is known to cost anything.
+ * What the cheapest charged move `opponent` is allowed for costs: of any `seen`, and those `chargedOf` allows, given
+ * them, the forms that can hold them. Infinity where none is known to cost anything.
  */
 function cheapestOf(data: GameData, opponent: Side, seen: ReadonlySet<string>, meta?: Meta | null): number {
   const moveset = opponent.species === null ? undefined : meta?.movesets.get(opponent.species);
-  const names = [...seen, ...formsOf(data, opponent).flatMap((form) => chargedOf(form, moveset, seen))];
+  const forms = formsWith(formsOf(data, opponent), seen);
+  const names = [...seen, ...forms.flatMap((form) => chargedOf(form, moveset, seen))];
 
   return Math.min(...names.map((name) => costOf(data, name)).filter((cost) => cost > 0));
 }
@@ -744,8 +745,7 @@ export class Energy {
   #fastOf(opponent: Shown & { species: string }, tally: Tally): string | undefined {
     const { species } = opponent;
     const shown = formsOf(this.#data, opponent).filter((form) => !form.costume);
-    const able = shown.filter((form) => [...tally.named].every((move) => chargedPool(form).includes(move)));
-    const forms = able.length > 0 ? able : shown;
+    const forms = formsWith(shown, tally.named);
     const pool = [...new Set(forms.flatMap((form) => form.moves.filter((m) => m.fast).map((m) => m.name)))].filter(
       (name) => name in this.#data.combat,
     );

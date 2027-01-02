@@ -3,7 +3,8 @@
  * export and the settings as the changes still to make by hand in the game.
  *
  * **The strategy owns the tags its settings name.** It asks for one to come off a Pokémon that no longer fits its rule,
- * and leaves every other tag alone. A tag of the reader's own is a reason to keep a Pokémon, as a `keep` tag is.
+ * and leaves every other tag alone. A tag of the reader's own is a reason to keep a Pokémon, as a `keep` tag is, and so
+ * is a favourite of their own.
  *
  * **It settles.** Each choice of one Pokémon over another goes by what the changes do not touch, or else by which has
  * the tag already, so an export written once every change is made asks for no tag, favourite or nickname more.
@@ -265,10 +266,16 @@ export function defaultStrategy({ rows, tags, settings, now, tradeValue, isMeta 
   // With no other rule to keep it a favourite.
   const unfavourited = (row: Row) => row.favourite && !favourited(row) && losesTag(row);
 
+  // Not one that fits a rule which makes favourites, as nothing says whether that rule or the reader made it one. The
+  // rule's tag keeps it instead, but for a spare hundo, which would otherwise stay one the reader is never asked about.
+  const isOwnFavourite = (row: Row) => row.favourite && !losesTag(row) && !fitsAny(row, makesFavourite);
+
   const owned = [...new Set(RULE_IDS.filter((rule) => rule !== 'reserved').map(tagOf))].filter((tag) => tag !== '');
   const isTheirs = (tag: string) => !owned.includes(named(tag));
   const isKept = (row: Row, but?: RuleId) =>
-    row.tags.some(isTheirs) || fitsAny(row, (rule) => rule !== but && RULES[rule].kind === 'keep');
+    row.tags.some(isTheirs) ||
+    isOwnFavourite(row) ||
+    fitsAny(row, (rule) => rule !== but && RULES[rule].kind === 'keep');
 
   const trades = isOn('trade');
   const loose = known.filter((row) => !isKept(row) && !(starsOf(row) >= GOOD && isMeta(row)));
@@ -291,9 +298,7 @@ export function defaultStrategy({ rows, tags, settings, now, tradeValue, isMeta 
   }
 
   const waiting = new Set(tooNew.map(({ row }) => row));
-  const left = loose.filter(
-    (row) => !fits.get(row)?.has('trade') && !waiting.has(row) && !(row.favourite && !unfavourited(row)),
-  );
+  const left = loose.filter((row) => !fits.get(row)?.has('trade') && !waiting.has(row));
   const isUntold = (row: Row) => isRare(row) && (!isTradeable(row) || values.get(row) === null);
 
   // With the trade rule off, nothing says how many to keep of what is worth trading, so all of them are.

@@ -68,6 +68,7 @@ import {
   namesNoGroups,
   NO_GROUPS,
   plainValue,
+  signRefused,
   SORTS,
   sortKeyOf,
   tailOf,
@@ -1667,8 +1668,10 @@ export function finished(text: string) {
  */
 export function readBox(text: string, spelt = (node: Node) => node): Read & { said: Partial<View>; leftOut: string[] } {
   const { start, said } = tailOf(text);
-  const { kept, leftOut } = finishedSearch(text.slice(0, start));
-  const { tree: typed, error } = read(kept, true);
+  const front = text.slice(0, start);
+  const { kept, leftOut } = finishedSearch(front);
+  const refused = signRefused(front);
+  const { tree: typed, error } = refused === null ? read(kept, true) : { tree: null, error: refused };
 
   return { tree: typed === null ? null : spelt(typed), error, said, leftOut };
 }
