@@ -2481,4 +2481,35 @@ body[data-page='pokedex'] {
   footer a {
     color: var(--go-ink);
   }
+
+  /**
+   * A browser prints what is fixed to the window on every page, over what is there. So the bar is left out, and so are
+   * the windows it opens. An entry is printed once, all of it, by itself: with no page behind it and no button to close
+   * it, which sticks to the foot of the paper.
+   */
+  @media print {
+    .dexroot {
+      --bar: 0px;
+    }
+
+    .dexbar,
+    .sheet,
+    .detail .foot,
+    .detail::backdrop {
+      display: none;
+    }
+
+    &:has(.detail[open]) #root :not(:has(.detail), .detail, .detail *) {
+      display: none;
+    }
+
+    .detail {
+      position: absolute;
+      bottom: auto;
+      height: auto;
+      max-height: none;
+      overflow: visible;
+      box-shadow: none;
+    }
+  }
 }
