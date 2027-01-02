@@ -12,7 +12,7 @@ import { KEYS } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
 import { HIDDEN_KEYS } from '../hidden-entries.js';
 import { drawn, press, send } from '../testing/drawn.js';
-import { onMap, view } from '../testing/leaflet.js';
+import { happen, onMap, view } from '../testing/leaflet.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 
 vi.mock('leaflet', () => import('../testing/leaflet.js'));
@@ -268,6 +268,32 @@ test('the count goes by what is shown, and says so where everything is hidden', 
 
   page.show(true);
   expect(page.count()).toBe('1 route · 2 waypoints');
+});
+
+test('the map is where it was left on coming back to its history entry, and has every entry in view at another', async () => {
+  const entry = { key: 'a' };
+
+  vi.stubGlobal('window', { navigation: true });
+  vi.stubGlobal('navigation', { currentEntry: entry });
+  vi.stubGlobal('requestAnimationFrame', (act: () => void) => act());
+
+  await opened();
+  expect(view.told).toBe('fitted');
+
+  const centre = { lat: 35, lng: 139 };
+
+  Object.assign(view, { zoom: 7, centre });
+  happen('movestart');
+  happen('moveend');
+  render(null, root);
+
+  await opened();
+  expect(view.told).toEqual([centre, 7]);
+  render(null, root);
+
+  entry.key = 'b';
+  await opened();
+  expect(view.told).toBe('fitted');
 });
 
 test('a route has a mark while its line is too small to see, unless it is selected or hidden', async () => {

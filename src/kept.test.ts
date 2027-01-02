@@ -1,12 +1,12 @@
 /**
- * `useKept` and `useKeptScroll` against a history that is a fake, the suite having no DOM: what each hands a page that
+ * `useKept` and `useKeptPlace` against a history that is a fake, the suite having no DOM: what each hands a page that
  * is built again at the same entry, at another one and where the browser has no Navigation API.
  */
 
 import { h } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { useKept, useKeptScroll } from './kept.js';
+import { useKept, useKeptPlace } from './kept.js';
 import { drawn } from './testing/drawn.js';
 
 let entry: { key: string };
@@ -33,7 +33,7 @@ function visit(key: string, open: string, scrolled: number) {
   drawn(
     h(() => {
       const [value] = useKept('open', open);
-      const [left, keep] = useKeptScroll('list');
+      const [left, keep] = useKeptPlace<number>('list');
 
       found = [value, left];
       keep(scrolled);

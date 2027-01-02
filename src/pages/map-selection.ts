@@ -39,9 +39,9 @@ export function useSelection(
   /**
    * Select a set of entries, opening the groups above their rows and scrolling the first into view. Only one place can
    * be scrolled to, so the first stands for the rest — which the groups being open is what makes reachable. A reader
-   * who has come back to the page has the list as they left it instead.
+   * who has come back to the page has the list as they left it instead, and with `stay` the map too.
    */
-  function select(ids: readonly string[], { pan = true }: { pan?: boolean } = {}) {
+  function select(ids: readonly string[], { pan = true, stay = false }: { pan?: boolean; stay?: boolean } = {}) {
     // A link still waiting for the events gives way to what has been selected meanwhile.
     pending.current = null;
 
@@ -50,7 +50,7 @@ export function useSelection(
     latest.current = ids;
 
     if (pan && ids.length === 1) {
-      moveTo(ids, (map) => visit(map, loadedRef.current, ids[0]));
+      moveTo(ids, (map) => visit(map, loadedRef.current, ids[0], stay));
     }
   }
 
