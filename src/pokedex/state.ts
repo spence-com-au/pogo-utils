@@ -273,13 +273,13 @@ export function completed(state: State, marks: Marks, types: Types) {
 }
 
 /**
- * What the controls narrow the grid to, in the words the page uses for each, less the emoji some toggles start with.
- * Not the mode, which redraws the grid and narrows nothing.
+ * What the controls narrow the grid to, in the words the page uses for each. Not the mode, which redraws the grid and
+ * narrows nothing.
  */
 export const narrowing = (state: State): string[] =>
   [
     ...GENERATIONS.filter(({ number }) => number === state.generation).map(regionsOf),
     state.q.trim(),
     state.availability && AVAILABILITY_LABELS[state.availability],
-    ...[...TOGGLES].filter(([id]) => state.flags.has(id)).map(([, { label }]) => label.replace(/^\P{L}+/u, '')),
+    ...[...TOGGLES].filter(([id]) => state.flags.has(id)).map(([, { label }]) => label),
   ].filter((part) => part !== '');
