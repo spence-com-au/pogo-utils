@@ -743,3 +743,18 @@ test('the file is said to stay in the browser unless the browser could not save 
   inventoryStore.unkept = true;
   expect(yours().textContent).not.toContain(STAYS);
 });
+
+test('no file is mentioned under the demo phone’s Pokémon, whether or not the reader has some of their own', () => {
+  const madeUp = vi.spyOn(inventoryStore, 'madeUp', 'get').mockReturnValue(true);
+  const ownWaiting = vi.spyOn(inventoryStore, 'ownWaiting', 'get').mockReturnValue(false);
+
+  onTestFinished(() => {
+    madeUp.mockRestore();
+    ownWaiting.mockRestore();
+  });
+
+  expect(yours().textContent).not.toContain('The file');
+
+  ownWaiting.mockReturnValue(true);
+  expect(yours().textContent).not.toContain('The file');
+});

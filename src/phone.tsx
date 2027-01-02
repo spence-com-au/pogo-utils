@@ -266,8 +266,11 @@ export function Yours({
           )}
         </span>
 
-        {/* Not of one the browser could not save, which goes as the page closes. */}
-        {!unkept && (
+        {/*
+         * Not of one the browser could not save, which goes as the page closes, nor under the demo's Pokémon, which the
+         * reader opened no file for and no backup has.
+         */}
+        {!unkept && !inventory.madeUp && (
           <>
             <br />
             The file stays in this browser unless you back it up.
