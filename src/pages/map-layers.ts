@@ -11,7 +11,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { copyText, el } from '../dom.js';
 import type { Kind } from '../hidden-entries.js';
 import { reachOf } from '../route-view.js';
-import { fmtDist, routeDistance, shownName, type Route, type Waypoint } from '../routes.js';
+import { fmtDist, haversine, routeDistance, shownName, type Route, type Waypoint } from '../routes.js';
 import type { Loaded, RouteEntry, WaypointEntry } from './map-entries.js';
 import type { Hiding } from './map-hiding.js';
 import { flat } from './map-moves.js';
@@ -248,7 +248,7 @@ export function useLayers(
         ).addTo(map);
 
       // At one place the End dot is drawn over the Start one, which is made large enough to show as a ring round it.
-      const together = routeDistance([a, b]) < SAME_PLACE;
+      const together = haversine(a, b) < SAME_PLACE;
 
       markers.current.set(route.id, [
         dot(a, together ? 11 : 6, 'var(--start)', together ? 'Start and end' : 'Start'),
