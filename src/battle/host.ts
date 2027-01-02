@@ -54,8 +54,9 @@ export function host(
     status: (status) => tell({ type: 'status', status }),
   };
 
-  // `run` stops for nothing but a throw, and sleeps every turn of its loop, so its sleeps end with the run: one asleep
-  // when it is stopped throws at once, and any after it.
+  // `run` takes no signal, so what ends one that is stopped is a throw. This makes its sleeps throw, the one under way
+  // at once. In a battle, taps and swipes can follow one another with no sleep between, but throw once `stop` closes
+  // the phone.
   const halted = new AbortController();
 
   const clock: Clock = {
