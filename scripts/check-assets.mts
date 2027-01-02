@@ -1,7 +1,7 @@
 /**
  * Fails where something in the game has no picture here. A null `icon` or `shiny` in `data/game-master.json` is not
- * one by itself: the game master lists Pokémon long before they come out, and on 2027-01-02 it had 145 forms with no
- * icon, of which four were out. So each picture is asked for by a list that says what is out:
+ * one by itself: of the 141 forms with no icon on 2027-01-02, 40 were Scatterbug's and Spewpa's patterns, which share
+ * their species' picture, and the rest were not out. So each picture is asked for by a list that says what is:
  *
  * - Every shiny Leek Duck's checklist has as out, which covers the species, forms, costumes, Megas and Gigantamaxes.
  * - Every form on the Pokédex that is in the game, for the ones whose shiny is not out.
@@ -98,4 +98,4 @@ if (missing.length > 0) {
   );
 }
 
-console.log(`Everything in the game has a picture, the ${out.length} shinies out among them`);
+console.log(`The ${out.length} shinies out and all else in the game have a picture, but for the background ${KNOWN}`);

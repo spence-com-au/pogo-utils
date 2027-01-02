@@ -88,7 +88,7 @@ test('a shiny that is out has a picture, whichever table holds it, and one still
 
   expect(await check(data, [...drawn, toCome])).toEqual({
     code: 0,
-    stdout: 'Everything in the game has a picture, the 5 shinies out among them\n',
+    stdout: 'The 5 shinies out and all else in the game have a picture, but for the background lc_wcs2024\n',
     missing: [],
     stderr: '',
   });
