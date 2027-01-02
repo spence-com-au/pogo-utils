@@ -161,6 +161,19 @@ async function opened(query = '') {
   };
 }
 
+test('a route and a waypoint of one name are told apart by the names of their links and of their eyes', async () => {
+  await opened();
+
+  const named = ['a', 'button'].flatMap((tag) =>
+    [...root.getElementsByTagName(tag)].map((one) => one.getAttribute('aria-label')),
+  );
+
+  for (const kind of ['route', 'waypoint']) {
+    expect(named).toContain(`Pier, ${kind}`);
+    expect(named).toContain(`Pier, ${kind}: Hide, and leave out of the PGSharp backup`);
+  }
+});
+
 test('a hidden entry goes from the map and the list, and comes back faded to be put back', async () => {
   const page = await opened();
 
