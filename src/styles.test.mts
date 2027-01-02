@@ -971,6 +971,14 @@ test("Search's card is printed in its own place rather than where it was stuck",
   expect(printed.get('.output position')).toBe('relative');
 });
 
+test('the foot of a printed page cuts no card on Events, nor a day of its calendar', () => {
+  const style = declaredIn('events');
+
+  for (const whole of ['.card', '.agenda-all', '.agenda-day']) {
+    expect(style.get(`${whole} break-inside`), whole).toBe('avoid');
+  }
+});
+
 test("a short window lets go of the Pokédex's bar, and keeps what a press on a tile did in sight", () => {
   // At 400% zoom, a window of 1280x900 is 320px wide and 225px high, and the bar covered over half of it (#3619).
   const style = new Map<string, string>();
