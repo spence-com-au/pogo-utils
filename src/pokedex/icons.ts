@@ -7,8 +7,8 @@ import { PICTURES } from '../generated.ts';
 import { ICON_BASE, ordinaryIcon, shinyIcon } from '../pokemon/pogo-assets.ts';
 
 /**
- * Where this site keeps the background art `pogo_assets` cannot give, relative to the page: the `STILLS` and `FOUND`.
- * `PUBLISHED` in `artifact.mts` copies the directory into the site as it stands.
+ * Where this site keeps the background art `pogo_assets` cannot give, relative to the page: the `STILLS`. `PUBLISHED`
+ * in `artifact.mts` copies the directory into the site as it stands.
  */
 export const STILL_DIR = 'backgrounds/';
 
@@ -21,8 +21,7 @@ export const STILL_DIR = 'backgrounds/';
  *
  * Only Dittobase's stills that show more than the picture are here: half of its special backgrounds are the picture
  * alone, which `pogo_assets` already gives. Two effects share a still where Dittobase has one for both: Mega 2's
- * `bgfx_MegaPlus` and the two Mewtwo cards'. `bgfx_Champions_2026` and `bgfx_Duolingo` are here although nothing was
- * measured against them, their pictures being missing from `pogo_assets`.
+ * `bgfx_MegaPlus` and the two Mewtwo cards'.
  *
  * The two that are not play over a `DARK` picture:
  *
@@ -59,21 +58,8 @@ export const STILLS: Readonly<Record<string, string>> = {
   bgfx_arraia_2026: 'sb-arraia-2026',
   bgfx_PatternsWild: 'sb-patternwild',
   bgfx_MidAutumn: 'sb-moonlight-2026',
-  bgfx_Champions_2026: 'sb-champions-2026',
-  bgfx_Duolingo: 'sb-duolingo-2026',
   bgfx_10thAnniGlobe: 'sb-10th-anniversary-globe',
   bgfx_Diwali_2026: 'sb-festival-of-lights-2026',
-};
-
-/**
- * A picture `pogo_assets` lacks, by the name the game master gives it, kept in `STILL_DIR` since the vend removes what
- * `pogo_assets` lacks from `PICTURES`. Each goes once `pogo_assets` has it.
- *
- * The Blue Pokémon Jet's is ポケらく's (`pokemongo-raku.com/post166783`), copied on 2027-01-01 as it stood, a 256×256
- * WebP. Its copy of the Red Jet's is the picture `pogo_assets` has, `lc_2026_jp_red`.
- */
-export const FOUND: Readonly<Record<string, string>> = {
-  lc_2026_jp_blue: 'lc-japan-blue-2026',
 };
 
 /**
@@ -96,7 +82,7 @@ const DARK = new Set([
  * but the bottom sixth, which is clear — unless it is one of the `DARK` few. Null where there is nothing to draw.
  */
 export function backgroundArt(image: string | null, effect: string | null): string | null {
-  const still = (effect === null ? undefined : STILLS[effect]) ?? (image === null ? undefined : FOUND[image]);
+  const still = effect === null ? undefined : STILLS[effect];
 
   if (still !== undefined) {
     return `${STILL_DIR}${still}.webp`;

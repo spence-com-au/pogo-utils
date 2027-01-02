@@ -17,7 +17,8 @@
   "lc_2026_NPB_zozoMarine": "dc71e7531f3321ff37ba5281fe245c91ee7623c1",
   "lc_2026_gowa_mexicocity": "a8148c51dfb68adadc893b5221109e24e3d0ffdd",
   "lc_2026_gowa_sendai": "f0e4fca01e4b2b61fb50f17a65f9b96c90a3c0f2",
-  "lc_2026_jp_green": "200267060a041e55131d4e55c520ba69afcd1c8a",
+  "lc_2026_jp_blue": "37f4e60ee8ad7538b3664cc85fa58500968196e0",
+  "lc_2026_jp_green": "59f4f6fce2251987d7cf5662f9c1162291f48d0d",
   "lc_2026_jp_red": "21f12440e2cdee512fd1066931b98093a2295df5",
   "lc_2026_ppk_001": "81241f63a116db6494cbc596dfe027e64c99feac",
   "lc_AirAdv2024_bali": "802c2ed1a459ebd143aea8bd9e912e2ea91b50a5",
@@ -167,6 +168,7 @@
   "lc_pokelid_fukuoka": "270fb3c398c35909c621bda4be01becfac288c22",
   "lc_pokelid_fukushima": "580c2a1cf4bd47d56615f50780b5653446f4d1ac",
   "lc_pokelid_gifu": "920b755d89b1f76755d30d5e503790f0bdb7f846",
+  "lc_pokelid_gunma": "7d91d4de4f3caaea2856cae1afc651f06c73ff31",
   "lc_pokelid_hokkaido": "34759c2826722b3441d7dd5d9808410c9aeff063",
   "lc_pokelid_hyogo": "904ade0ff59a2329c194c5677579b76a5756db50",
   "lc_pokelid_ibaraki": "c106870828148a02006c77aa8d60a5e80141f56a",
@@ -244,6 +246,7 @@
   "sb_GoTour2026_y": "4a7d75b850f5aca5a411b52d8e9f4367a403a294",
   "sb_MidAutumn": "c58ec05a3b8bcd2c0ac283fc753608c3a6738065",
   "sb_ObservatoryExhibitionTour": "72fead598563b5be8d620fe8f755e0fd60db6f6b",
+  "sb_PTR_001": "9584041b94c5104869e4f1dfad1977f844a8ef80",
   "sb_PatternWild": "97dd4c21ff44c9ebd680baf235d46b1bdcb55e06",
   "sb_Season17_DuelDestiny": "34f76260d77b69d7d8425a90003e6244cf959012",
   "sb_Season18_MightAndMastery": "03c50f1e8ec43cecf778ce98c89200299f413f13",
@@ -255,6 +258,7 @@
   "sb_WorldSpecial_Blue": "02f76380bf1a0d3338480bbdc6fc5bb2fbd33213",
   "sb_arraia_2026": "50a59a36a4a97afad880439c070a64486c1aaaa3",
   "sb_black": "e82269b7eff81b25be41c6e941d3f93fa679e3ea",
+  "sb_champions2026": "1b34179fd992c53ab000f6b016f4a34894d85404",
   "sb_lego_2026": "104a206c065d76228ab0d6076bed7ef22341690f",
   "sb_s24_sep_2026": "c3dd8444684bc8c11e0a3241800304b741e04233"
 }

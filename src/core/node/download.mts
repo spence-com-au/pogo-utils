@@ -84,22 +84,29 @@ export async function gameMasterVersion(): Promise<GameMasterVersion> {
   return { batchId, uploadTime };
 }
 
-/** The English string table, from PokeMiners' `pogo_assets`, there being none beside alexelgt's game master. */
+/** Whose repository an address on `raw.githubusercontent.com` is in, for the name of the file it is cached as. */
+const ownerOf = (url: string) => new URL(url).pathname.split('/')[1]?.toLowerCase();
+
+/** The name the listing of a directory of `pogo_assets` is cached under. */
+const listingCache = (kind: string, dir: string) =>
+  `${kind}-${ownerOf(POGO_ASSETS)}-${dir.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;
+
+/** The English string table, from `pogo_assets`, there being none beside alexelgt's game master. */
 const STRINGS = `${POGO_ASSETS}Texts/Latest%20APK/JSON/i18n_english.json`;
 
 /** What `pogo_assets` holds under `ICON_DIR`, the only thing that says whether a form has artwork at all. */
 const ICON_INDEX = listingUrl(ICON_DIR);
 
 /**
- * Where that listing is cached, derived from `ICON_DIR` rather than written down beside it. `cachedAs` keys on the
- * file name and a week's grace alone, so a fixed name across a change of directory answers the new URL with the old
- * directory's listing until the week is out.
+ * Where that listing is cached, derived from `ICON_DIR` and `POGO_ASSETS` rather than written down beside them.
+ * `cachedAs` keys on the file name and a week's grace alone, so a fixed name across a change of directory or repository
+ * answers the new URL with the old one's listing until the week is out.
  *
  * Exported for `seedCache` in `test-cache.mts`, which seeds a cache to keep the tests off the network: a name
  * transcribed there would seed a file the reader no longer asks for, and the test would pass on a download it meant to
  * have prevented.
  */
-export const ICON_CACHE = `icons-${ICON_DIR.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;
+export const ICON_CACHE = listingCache('icons', ICON_DIR);
 
 /**
  * What `pogo_assets` holds under `BACKGROUND_DIR`, which spells each picture's name as its file is. The game master
@@ -109,7 +116,7 @@ export const ICON_CACHE = `icons-${ICON_DIR.toLowerCase().replaceAll(/[^a-z0-9]+
 const BACKGROUND_INDEX = listingUrl(BACKGROUND_DIR);
 
 /** Where that listing is cached, derived from `BACKGROUND_DIR` and exported for `seedCache` as `ICON_CACHE` is. */
-export const BACKGROUND_CACHE = `pictures-${BACKGROUND_DIR.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;
+export const BACKGROUND_CACHE = listingCache('pictures', BACKGROUND_DIR);
 
 /**
  * Each file the listing of `BACKGROUND_DIR` cached under `dir` names, against the blob git holds it as, for
@@ -133,10 +140,10 @@ export function backgroundBlobs(dir: string): ReadonlyMap<string, string> | null
  * `ICON_CACHE` is: a fixed name across a change of source answers the new one with the old one's copy until the week
  * is out. Exported for `seedCache`, which seeds it.
  */
-export const GAME_MASTER_CACHE = `game-master-${new URL(GAME_MASTER).pathname.split('/')[1]?.toLowerCase()}.json`;
+export const GAME_MASTER_CACHE = `game-master-${ownerOf(GAME_MASTER)}.json`;
 
 /** Where the string table is cached, exported for `seedCache` as `ICON_CACHE` is. */
-export const STRINGS_CACHE = 'english.json';
+export const STRINGS_CACHE = `english-${ownerOf(POGO_ASSETS)}.json`;
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
