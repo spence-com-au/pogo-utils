@@ -993,6 +993,7 @@ test('the Pokédex is printed without its bar, and an open entry once, by itself
     expect(printed.get(`${left} display`), left).toBe('none');
   }
 
+  expect(printed.get('.dexroot --bar')).toBe('0px');
   expect(printed.get('&:has(.detail[open]) #root :not(:has(.detail), .detail, .detail *) display')).toBe('none');
   expect(printed.get('.detail position')).toBe('absolute');
   expect(printed.get('.detail bottom')).toBe('auto');

@@ -2488,6 +2488,10 @@ body[data-page='pokedex'] {
    * it, which sticks to the foot of the paper.
    */
   @media print {
+    .dexroot {
+      --bar: 0px;
+    }
+
     .dexbar,
     .sheet,
     .detail .foot,
