@@ -320,6 +320,10 @@ function framed(image: Image, strip: Strip): boolean {
  */
 const OURS = { left: 22 / 360, near: 3 / 360 } as const;
 
+/** Whether a strip starts where our bar does unmoved, by `OURS`. */
+const unmoved = (image: Image, strip: Strip) =>
+  Math.abs(strip.left - OURS.left * image.width) <= OURS.near * image.width;
+
 /**
  * How light the column past either end of the fill's colour is beside the fill, by luminance, where it is the fill's
  * own last. The orange trail a hit leaves beside a green fill is 0.83 to 0.89 as light on `battle-pixel11`.
@@ -342,7 +346,6 @@ const LAST = { least: 0.9, most: 1.12 } as const;
  * 424, so `FULL`, 100 of 360, is still its length. By the green alone ours was 96 to 99 on the Pixel 11 Pro XL.
  */
 function lengthOf(image: Image, strip: Strip): number {
-  const start = OURS.left * image.width;
   const right = rightOf(strip);
   const lightness = (x: number) => median(strip.rights.map((_, row) => lum(image, x, strip.top + row)));
 
@@ -353,8 +356,11 @@ function lengthOf(image: Image, strip: Strip): number {
     return beside >= LAST.least && beside <= LAST.most;
   };
 
-  const still = Math.abs(strip.left - start) <= OURS.near * image.width;
-  const left = still ? start : isFill(strip.left - 1, 1) ? strip.left - 1 : strip.left;
+  const left = unmoved(image, strip)
+    ? OURS.left * image.width
+    : isFill(strip.left - 1, 1)
+      ? strip.left - 1
+      : strip.left;
 
   return (isFill(right, -1) ? right + 1 : right) - left;
 }
@@ -598,6 +604,33 @@ function sliver(image: Image): number | null {
   return darker >= EMPTY ? lengthOf(image, strip) / (FULL * image.width) : null;
 }
 
+/** Each of `all`, the strips `found` that are `thick` enough, that could be a side's bar. */
+function barsOf(image: Image, side: keyof typeof STARTS, found: readonly Strip[], all: readonly Strip[]): Strip[] {
+  const [least, most] = STARTS[side];
+
+  return all.filter(
+    (strip) =>
+      strip.left >= least * image.width &&
+      strip.left <= most * image.width &&
+      rightOf(strip) - strip.left <= 1.03 * FULL * image.width &&
+      framed(image, strip) &&
+      !outside(image, strip, strip.rejoined ? found : all, side),
+  );
+}
+
+/** The bar of `barsOf`'s, by `before`. */
+const barOf = (bars: readonly Strip[]) =>
+  bars.reduce<Strip | undefined>((taken, strip) => (before(strip, taken) ? strip : taken), undefined);
+
+/** Where our bar starts, its left end by `OURS` and its fill's first row, or undefined where it is not found. */
+export function ourBar(image: Image): { left: number; top: number } | undefined {
+  const found = strips(image);
+  const all = found.filter((strip) => thick(image, strip));
+  const bar = barOf(barsOf(image, 'own', found, all));
+
+  return bar && { left: unmoved(image, bar) ? OURS.left * image.width : bar.left, top: bar.top };
+}
+
 /**
  * Each side's HP left, as a fraction of full. A bar not drawn — through the minigame, or with the camera elsewhere — or
  * not told from the artwork is null, and so is one whose fill ends where something is drawn over it: `covered`, `cut`,
@@ -618,16 +651,8 @@ export function readHealth(image: Image): Health {
   const fraction = (pixels: number) => pixels / (FULL * image.width);
 
   for (const side of ['own', 'opponent'] as const) {
-    const [least, most] = STARTS[side];
-    const bars = all.filter(
-      (strip) =>
-        strip.left >= least * image.width &&
-        strip.left <= most * image.width &&
-        fraction(length(strip)) <= 1.03 &&
-        framed(image, strip) &&
-        !outside(image, strip, strip.rejoined ? found : all, side),
-    );
-    const bar = bars.reduce<Strip | undefined>((taken, strip) => (before(strip, taken) ? strip : taken), undefined);
+    const bars = barsOf(image, side, found, all);
+    const bar = barOf(bars);
 
     if (!bar) {
       health[side] = side === 'own' ? sliver(image) : null;

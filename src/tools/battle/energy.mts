@@ -31,7 +31,7 @@
  * fast moves takes of our bar, it says whether the move we hold for fills before those fast moves faint us: `wornDown`.
  */
 
-import type { GameData } from '../../core/game-master.mts';
+import { effectiveness, type GameData } from '../../core/game-master.mts';
 import { median } from '../../core/png.mts';
 import {
   buildsOf,
@@ -44,10 +44,11 @@ import {
   type Verdict,
   WANDER,
 } from './damage.mts';
+import type { Effect } from './effect.mts';
 import { JUMP, PIXEL } from './health.mts';
 import type { Meta } from './meta.mts';
 import type { Card } from './party.mts';
-import { chargedOf, chargedPool, formsOf, lowersDefense, type Shown } from './strategy.mts';
+import { chargedOf, chargedPool, formsOf, lowersDefense, type Shown, typesOf } from './strategy.mts';
 
 /** As much energy as a Pokémon can hold. */
 export const FULL = 100;
@@ -82,6 +83,10 @@ const SETTLE_MS = 300;
  */
 const SPARE_COUNT = 1;
 
+/** What the game may call a hit, and how much one called each tells against a fast move it should call another. */
+const EFFECTS = [-1, 0, 1] as const;
+const AGAINST: Record<Effect, number> = { [-1]: 1, 0: 0.25, 1: 1 };
+
 /**
  * How long a bar must hold within `WANDER` of one reading after a drop before the drop is counted, in milliseconds. A
  * bar shaken with the Pokémon under it as a hit lands can read short for a frame or three before it rests: in a GO
@@ -114,6 +119,9 @@ class Steps {
 
   /** What they had taken by then. */
   settled = 0;
+
+  /** How many drops have been counted, those that are part of the hit before left out. */
+  hits = 0;
 
   /** For how long the fight has gone on, in milliseconds, and for how long it had as the last of their hits counted. */
   fought = 0;
@@ -232,6 +240,7 @@ class Steps {
       });
       this.lost += low - landing.high;
       this.ms = this.fought;
+      this.hits += late ? 0 : 1;
 
       if (hitAt !== undefined) {
         this.steps = this.steps.with(-1, late ? previous + step : previous);
@@ -332,6 +341,9 @@ class Steps {
 class Stretch extends Steps {
   readonly matchup: Matchup;
 
+  /** How many of the hits counted the game called each effect. */
+  readonly said: Record<Effect, number> = { [-1]: 0, 0: 0, 1: 0 };
+
   constructor(matchup: Matchup) {
     super();
     this.matchup = matchup;
@@ -409,9 +421,10 @@ export class Energy {
 
   /**
    * Our bar read at `at` milliseconds, outside anything that pauses the fight. A new matchup — either side sent in, or
-   * a species or CP read since — starts a stretch of its own, the drop across the change not being a hit.
+   * a species or CP read since — starts a stretch of its own, the drop across the change not being a hit. `effectOf`
+   * says what the game calls a hit, and is asked only as one is counted, which is while the game still says it.
    */
-  read(at: number, hp: number, matchup: Matchup): void {
+  read(at: number, hp: number, matchup: Matchup, effectOf: () => Effect | undefined = () => undefined): void {
     const species = matchup.opponent.species;
 
     // The stretch left behind counts a drop it was still waiting to see rest, as a pause does.
@@ -437,7 +450,13 @@ export class Energy {
       tally.stretches.push(this.#stretch);
     }
 
+    const { hits } = this.#stretch;
     this.#stretch.read(at, hp);
+    const effect = this.#stretch.hits > hits ? effectOf() : undefined;
+
+    if (effect !== undefined) {
+      this.#stretch.said[effect]++;
+    }
   }
 
   /** Anything the fight pauses for, or our bar unread across: the next reading is measured from afresh. */
@@ -713,7 +732,9 @@ export class Energy {
    * fastest, which counts the most energy.
    *
    * Its forms are those holding every charged move `named`, where any does: Fusion Flare is White Kyurem's alone, and
-   * so rules out Black Kyurem's Shadow Claw, whose hit on our Kyogre is the size of White Kyurem's Ice Fang.
+   * so rules out Black Kyurem's Shadow Claw, whose hit on our Kyogre is the size of White Kyurem's Ice Fang. And its
+   * moves are those `#heard`: Metagross's Bullet Punch and Shadow Claw take within half a pixel of each other of our
+   * Mega Mewtwo Y's bar, and only Shadow Claw is called super effective.
    */
   #fastOf(opponent: Shown & { species: string }, tally: Tally): string | undefined {
     const { species } = opponent;
@@ -725,7 +746,7 @@ export class Energy {
     );
     const moveset = this.#meta?.movesets.get(species);
     const plausible = moveset ? pool.filter((name) => moveset.fastMoves.includes(name)) : [];
-    const candidates = plausible.length > 0 ? plausible : pool;
+    const candidates = this.#heard(plausible.length > 0 ? plausible : pool, tally);
 
     // Only stretches the model can check: one read before our CP, or theirs with no cap to take it as, has no build to
     // say what a hit takes, and would rule out every move alike rather than any one.
@@ -760,6 +781,35 @@ export class Energy {
     };
 
     return [...candidates].sort((a, b) => rate(b) - rate(a))[0];
+  }
+
+  /**
+   * Those of `fasts` that go with what the game called the hits counted, over every stretch. The hits called something
+   * else than a move is on ours tell against it, by `AGAINST`, and it goes where they come to a whole hit more than
+   * tell against another: a hit misread is outweighed by those after it.
+   */
+  #heard(fasts: readonly string[], { stretches }: Tally): string[] {
+    const calls = stretches
+      .map(({ matchup, said }) => ({ said, typings: typesOf(this.#data, matchup.own) }))
+      .filter(({ typings }) => typings.length > 0);
+
+    const against = fasts.map((fast) => {
+      const type = this.#data.combat[fast]?.type ?? '';
+
+      return total(
+        calls.map(({ said, typings }) =>
+          Math.min(
+            ...typings.map((types) => {
+              const due = Math.sign(effectiveness(this.#data, type, types) - 1);
+
+              return total(EFFECTS.map((effect) => (effect === due ? 0 : said[effect] * AGAINST[effect])));
+            }),
+          ),
+        ),
+      );
+    });
+
+    return fasts.filter((_, i) => (against[i] ?? 0) < Math.min(...against) + 1);
   }
 
   /**

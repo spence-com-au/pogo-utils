@@ -11,6 +11,7 @@ import type { Image } from '../../core/png.mts';
 import type { Battle } from './battle.mts';
 import type { Defender } from './bench.mts';
 import type { Side } from './damage.mts';
+import { readEffect } from './effect.mts';
 import type { Matchup } from './energy.mts';
 import type { Health } from './health.mts';
 import type { Card } from './party.mts';
@@ -348,7 +349,7 @@ export function countEnergy(
   if (!hudUp(frameKind) || battle.player.minigame) {
     battle.energy.pause();
   } else if (bar !== null) {
-    battle.energy.read(clock.now(), bar, facing);
+    battle.energy.read(clock.now(), bar, facing, () => readEffect(frame));
   }
 
   if (!fighting) {
