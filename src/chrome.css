@@ -116,6 +116,22 @@ progress::-moz-progress-bar {
   background: var(--track);
 }
 
+/* A contrast theme takes off the two fills, which are all that draws the bar. */
+
+@media (forced-colors: active) {
+  progress {
+    border: 1px solid;
+  }
+
+  progress::-webkit-progress-value {
+    background: CanvasText;
+  }
+
+  progress::-moz-progress-bar {
+    background: CanvasText;
+  }
+}
+
 /**
  * The banner over a page still being built, and what stands in for one whose code did not load. Here rather than in a
  * page's sheet because the shell draws them, on whichever page it is, and 22px in on the Map for the reason above. The
