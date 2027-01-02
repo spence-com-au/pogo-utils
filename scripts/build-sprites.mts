@@ -3,7 +3,7 @@
  * number alone does not derive it. The Search page reads it too, for a group's card drawn as its species. And beside it
  * the types of each form in a species' entry, the one in the picture first.
  *
- * Read from the committed game master rather than from PokeMiners' directory listing, so the build stays off the
+ * Read from the committed game master rather than from `pogo_assets`' directory listing, so the build stays off the
  * network and the names cannot disagree with the ones the battle tool matches a screenshot against. That file already
  * records, per form, whether the game has artwork for it and what it is called.
  *

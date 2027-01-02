@@ -6183,8 +6183,8 @@
       "species": "Tangela",
       "form": "Winter 2026 01",
       "costume": true,
-      "icon": null,
-      "shiny": null,
+      "icon": "pm114.fWINTER_2026_01.icon.png",
+      "shiny": "pm114.fWINTER_2026_01.s.icon.png",
       "types": ["Grass"],
       "attack": 183,
       "defense": 169,
@@ -8890,8 +8890,8 @@
       "species": "Wooper",
       "form": "Paldea Winter 2026 01",
       "costume": true,
-      "icon": null,
-      "shiny": null,
+      "icon": "pm194.fPALDEA_WINTER_2026_01.icon.png",
+      "shiny": "pm194.fPALDEA_WINTER_2026_01.s.icon.png",
       "types": ["Poison", "Ground"],
       "attack": 75,
       "defense": 66,
@@ -17784,8 +17784,8 @@
       "species": "Tangrowth",
       "form": "Winter 2026 01",
       "costume": true,
-      "icon": null,
-      "shiny": null,
+      "icon": "pm465.fWINTER_2026_01.icon.png",
+      "shiny": "pm465.fWINTER_2026_01.s.icon.png",
       "types": ["Grass"],
       "attack": 207,
       "defense": 184,
@@ -36586,8 +36586,8 @@
       "species": "Clodsire",
       "form": "Winter 2026 01",
       "costume": true,
-      "icon": null,
-      "shiny": null,
+      "icon": "pm980.fWINTER_2026_01.icon.png",
+      "shiny": "pm980.fWINTER_2026_01.s.icon.png",
       "types": ["Poison", "Ground"],
       "attack": 127,
       "defense": 151,
@@ -38990,6 +38990,13 @@
       "evolves": true
     },
     {
+      "dex": 114,
+      "name": "Winter 2026 01",
+      "icon": "pm114.fWINTER_2026_01.icon.png",
+      "shiny": "pm114.fWINTER_2026_01.s.icon.png",
+      "evolves": null
+    },
+    {
       "dex": 125,
       "name": "Spring 2023 Instinct",
       "icon": "pm125.cSPRING_2023_INSTINCT.icon.png",
@@ -39318,6 +39325,13 @@
       "icon": "pm194.cFALL_2023.icon.png",
       "shiny": "pm194.cFALL_2023.s.icon.png",
       "evolves": true
+    },
+    {
+      "dex": 194,
+      "name": "Paldea Winter 2026 01",
+      "icon": "pm194.fPALDEA_WINTER_2026_01.icon.png",
+      "shiny": "pm194.fPALDEA_WINTER_2026_01.s.icon.png",
+      "evolves": null
     },
     {
       "dex": 195,
@@ -39663,6 +39677,13 @@
       "icon": "pm454.cFALL_2020_NOEVOLVE.icon.png",
       "shiny": "pm454.cFALL_2020_NOEVOLVE.s.icon.png",
       "evolves": false
+    },
+    {
+      "dex": 465,
+      "name": "Winter 2026 01",
+      "icon": "pm465.fWINTER_2026_01.icon.png",
+      "shiny": "pm465.fWINTER_2026_01.s.icon.png",
+      "evolves": null
     },
     {
       "dex": 466,
@@ -40035,6 +40056,13 @@
       "icon": "pm907.cHORIZONS_2025_NOEVOLVE.icon.png",
       "shiny": "pm907.cHORIZONS_2025_NOEVOLVE.s.icon.png",
       "evolves": false
+    },
+    {
+      "dex": 980,
+      "name": "Winter 2026 01",
+      "icon": "pm980.fWINTER_2026_01.icon.png",
+      "shiny": "pm980.fWINTER_2026_01.s.icon.png",
+      "evolves": null
     },
     {
       "dex": 999,
@@ -44016,6 +44044,10 @@
     "pm460.icon.png": { "icon": "pm460.g2.icon.png", "shiny": "pm460.g2.s.icon.png" },
     "pm461.icon.png": { "icon": "pm461.g2.icon.png", "shiny": "pm461.g2.s.icon.png" },
     "pm464.icon.png": { "icon": "pm464.g2.icon.png", "shiny": "pm464.g2.s.icon.png" },
+    "pm465.fWINTER_2026_01.icon.png": {
+      "icon": "pm465.fWINTER_2026_01.g2.icon.png",
+      "shiny": "pm465.fWINTER_2026_01.g2.s.icon.png"
+    },
     "pm465.icon.png": { "icon": "pm465.g2.icon.png", "shiny": "pm465.g2.s.icon.png" },
     "pm473.icon.png": { "icon": "pm473.g2.icon.png", "shiny": "pm473.g2.s.icon.png" },
     "pm521.icon.png": { "icon": "pm521.g2.icon.png", "shiny": "pm521.g2.s.icon.png" },
@@ -44302,8 +44334,8 @@
       "species": "Mega Clefable",
       "form": null,
       "costume": false,
-      "icon": null,
-      "shiny": null,
+      "icon": "pm36.fMEGA.icon.png",
+      "shiny": "pm36.fMEGA.s.icon.png",
       "types": ["Fairy", "Flying"],
       "attack": 253,
       "defense": 205,
@@ -45737,8 +45769,8 @@
       "species": "Mega Froslass",
       "form": null,
       "costume": false,
-      "icon": null,
-      "shiny": null,
+      "icon": "pm478.fMEGA.icon.png",
+      "shiny": "pm478.fMEGA.s.icon.png",
       "types": ["Ice", "Ghost"],
       "attack": 289,
       "defense": 194,
