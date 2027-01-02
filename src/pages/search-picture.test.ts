@@ -200,10 +200,10 @@ function results(
     form,
     save,
     said: () => said?.textContent,
+    hidden: () => (button?.parentNode as Element).hasAttribute('hidden'),
 
     /** Draws the results again, of a search for `tree`. */
     change: (tree: Node) => render(of(tree), page),
-    hidden: () => (button?.parentNode as Element).hasAttribute('hidden'),
   };
 }
 
