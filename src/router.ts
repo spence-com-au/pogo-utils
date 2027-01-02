@@ -7,6 +7,7 @@
  * `404.html`, which answers HTTP 404 while rendering the page — fine in a browser, a dead link to a crawler.
  */
 
+import { cutShort } from './cut-short.js';
 import { HOME, PAGES, toHash, UNDER_CONSTRUCTION, type Page } from './page-table.js';
 
 /**
@@ -243,11 +244,7 @@ const TITLE_LENGTH = 60;
  */
 export function writeTitle(page: Page, open = '') {
   if (location.hash === known) {
-    const characters = [...open.trim()];
-    const cut = characters.length > TITLE_LENGTH;
-    const shown = cut ? `${characters.slice(0, TITLE_LENGTH).join('').trimEnd()}…` : characters.join('');
-
-    document.title = [shown, pageOf(page).title].filter(Boolean).join(' · ');
+    document.title = [cutShort(open.trim(), TITLE_LENGTH), pageOf(page).title].filter(Boolean).join(' · ');
   }
 }
 
