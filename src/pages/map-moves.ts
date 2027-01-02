@@ -41,6 +41,29 @@ export function afterZoom(map: L.Map, act: () => void) {
 L.Popup.mergeOptions({ autoPan: false });
 
 /**
+ * Move the map to a view made for its size, and have it made `again` as that changes, as it does when a phone is turned
+ * on its side. Not where the view is no longer `wanted`, nor where the map has been moved since. `resized` is whether
+ * this is it made again.
+ */
+function goTo(map: L.Map, middle: L.LatLng, zoom: number, resized: boolean, wanted: () => boolean, again: () => void) {
+  // At the same zoom Leaflet glides there, and ends in the wrong place if the size of the map changes meanwhile, which
+  // one turn of a phone can do more than once.
+  map.setView(middle, zoom, resized && zoom === map.getZoom() ? { animate: false } : {});
+
+  map.once('resize', () =>
+    afterZoom(map, () => {
+      // Leaflet keeps the middle of the map to within a pixel or two as its size changes. Asked only while the view is
+      // wanted, as it is not on a map that has been removed, which throws at this.
+      const off = () => map.latLngToContainerPoint(middle).distanceTo(map.getSize().divideBy(2));
+
+      if (wanted() && map.getZoom() === zoom && off() < 3) {
+        again();
+      }
+    }),
+  );
+}
+
+/**
  * Open a layer's popup and move the map to the view `place` makes for the two of them, from the size of the map and of
  * the popup, which has to be open to have one, and how far the + and − buttons reach from the map's top left corner.
  */
@@ -85,28 +108,37 @@ export function show(
 
   popup.setLatLng(anchor);
 
-  // At the same zoom Leaflet glides there, and ends in the wrong place if the size of the map changes meanwhile, which
-  // one turn of a phone can do more than once.
-  map.setView(middle, zoom, resized && zoom === map.getZoom() ? { animate: false } : {});
-
-  // The view is made for the size of the map, so it is made again as a phone is turned on its side, unless the popup
-  // has been closed or opened elsewhere or the map moved since. Leaflet keeps the middle of the map to within a pixel
-  // or two meanwhile.
-  map.once('resize', () =>
-    afterZoom(map, () => {
-      // Asked only while the popup is open, as a map that has been removed closes it and throws at this.
-      const off = () => map.latLngToContainerPoint(middle).distanceTo(map.getSize().divideBy(2));
-
-      if (popup.isOpen() && popup.getLatLng() === anchor && map.getZoom() === zoom && off() < 3) {
-        show(map, layer, place, true);
-      }
-    }),
+  goTo(
+    map,
+    middle,
+    zoom,
+    resized,
+    () => popup.isOpen() && popup.getLatLng() === anchor,
+    () => show(map, layer, place, true),
   );
 }
 
 /** What holds some entries, by where they are, since their layers can be on different copies of the world. */
 export const boundsOf = ({ routes, waypoints }: Loaded) =>
   L.latLngBounds([...routes.flatMap(({ latlngs }) => latlngs), ...waypoints.map(({ coords }) => coords)]);
+
+/**
+ * Fit the map to `bounds`, no closer in than `closest` and with `padding` pixels clear at each side, and again as its
+ * size changes. Not while a popup is open, as `show` then makes the view again.
+ */
+export function fit(map: L.Map, bounds: L.LatLngBounds, padding: number, closest = Infinity, resized = false) {
+  const [west, south] = flat(map, bounds.getSouthWest());
+  const [east, north] = flat(map, bounds.getNorthEast());
+
+  goTo(
+    map,
+    map.unproject([(west + east) / 2, (south + north) / 2], 0),
+    Math.min(map.getBoundsZoom(bounds, false, L.point(2 * padding, 2 * padding)), closest),
+    resized,
+    () => map.getPane('popupPane')?.childElementCount === 0,
+    () => fit(map, bounds, padding, closest, true),
+  );
+}
 
 /**
  * Fit the map to every entry on it. There is none to fit it to where every file was rejected, which the banner says, or
@@ -121,7 +153,7 @@ export function fitAll(map: L.Map, held: Loaded | null) {
   });
 
   if (bounds.isValid()) {
-    map.fitBounds(bounds, { padding: [16, 16] });
+    fit(map, bounds, 16);
   }
 }
 

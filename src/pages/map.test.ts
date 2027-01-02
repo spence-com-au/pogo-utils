@@ -4,6 +4,7 @@
  * draws nothing here, and is asked only which layers it was given.
  */
 
+import { Element as XmlElement } from '@xmldom/xmldom';
 import { h, options, render } from 'preact';
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
@@ -13,7 +14,7 @@ import { eventStore } from '../event-store.js';
 import { HIDDEN_KEYS } from '../hidden-entries.js';
 import { readFragment } from '../router.js';
 import { drawn, press, send } from '../testing/drawn.js';
-import { credit, happen, onMap, view, WHEEL_WAIT } from '../testing/leaflet.js';
+import { credit, FITTED, happen, onMap, view, WHEEL_WAIT } from '../testing/leaflet.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 
 vi.mock('leaflet', () => import('../testing/leaflet.js'));
@@ -73,6 +74,9 @@ beforeEach(() => {
   view.zoom = 10;
 
   const nothing = () => {};
+
+  // For the list to go to the row of what is selected.
+  Object.assign(XmlElement.prototype, { scrollIntoView: nothing, getBoundingClientRect: () => ({ top: 0 }) });
 
   vi.stubGlobal('document', {
     baseURI: 'https://example.invalid/',
@@ -157,6 +161,7 @@ async function opened(query = '') {
         .map(nameOf),
     toggle: () => withClass('label', 'toggle')[0]?.textContent,
     undo: () => withClass('button', 'undo').at(-1),
+    showAll: () => withClass('button', 'show-all')[0],
     follow: (to: string) => render(h(MapPage, { query: to }), root),
     open: () => ['continent', 'country'].forEach((group) => press(withClass('button', group)[0] as Element)),
 
@@ -387,6 +392,52 @@ test.each([
 
   await page;
   expect(view.told).toEqual(moves ? opening : 'fitted');
+});
+
+/** The map at rest where it was fitted, and told nothing since. */
+const AT_REST = { zoom: FITTED, centre: { lat: 0, lng: 0 }, popup: false, told: null };
+
+test.each([
+  ['every entry', ''],
+  ["an event's several entries", 'event=fossils'],
+])('a map with %s in view has them in view again at each size it is turned to', async (_, query) => {
+  const ofEvent = '<pgr:country>Australia</pgr:country><pgr:event>fossils</pgr:event>';
+
+  // The first of the waypoints as well as the second.
+  serve({ ...FILES, 'Australia.gpx': GPX.replace('<pgr:country>Australia</pgr:country>', ofEvent) });
+  vi.stubGlobal('requestAnimationFrame', (act: () => void) => act());
+
+  const page = await opened(query);
+
+  expect(page.selected()).toHaveLength(query === '' ? 0 : 2);
+  expect(view.told).toBe('fitted');
+
+  for (const turn of ['to one side', 'and back']) {
+    Object.assign(view, AT_REST);
+    happen('resize');
+    expect(view.told, turn).toBe('fitted');
+  }
+});
+
+test.each([
+  ['the reader has moved', { centre: { lat: 35, lng: 139 } }],
+  ['the reader has zoomed', { zoom: 7 }],
+  ['has a popup open', { popup: true }],
+])('a map that %s is left where it is as its size changes, until Show all', async (_, since) => {
+  vi.stubGlobal('requestAnimationFrame', (act: () => void) => act());
+
+  const page = await opened();
+
+  Object.assign(view, AT_REST, since);
+  happen('resize');
+  expect(view.told).toBeNull();
+
+  press(page.showAll() as Element);
+  expect(view.told).toBe('fitted');
+
+  Object.assign(view, AT_REST);
+  happen('resize');
+  expect(view.told).toBe('fitted');
 });
 
 test('the map is where it was left on coming back to its history entry, and has every entry in view at another', async () => {

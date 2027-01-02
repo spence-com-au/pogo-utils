@@ -15,6 +15,9 @@ export const dots = new WeakMap<object, { radius: number; name: string | null }>
  */
 export const WHEEL_WAIT = 2;
 
+/** The zoom that has all of any bounds in view, whatever the size of the map. */
+export const FITTED = 3;
+
 /**
  * The map's zoom and middle, what it calls as a zoom ends, what it was last told to show, which is a middle and a zoom
  * or `fitted` to its entries, whether a popup is open on it, which only a test opens, and whether it has been removed.
@@ -84,7 +87,12 @@ const ends: Record<string, string> = { 'var(--start)': 'start', 'var(--end)': 'e
 
 export const Popup = { mergeOptions() {} };
 
-export const latLngBounds = () => ({ isValid: () => true });
+/** Around the middle that the map starts at, whatever they hold. */
+export const latLngBounds = () => ({
+  isValid: () => true,
+  getSouthWest: () => [0, 0],
+  getNorthEast: () => [0, 0],
+});
 
 export function map() {
   const on = (name: string, act: () => void) => {
@@ -93,6 +101,15 @@ export function map() {
     } else {
       heard.set(name, [...(heard.get(name) ?? []), act]);
     }
+  };
+
+  const once = (name: string, act: () => void) => {
+    const first = () => {
+      heard.set(name, heard.get(name)?.filter((other) => other !== first) ?? []);
+      act();
+    };
+
+    on(name, first);
   };
 
   let removed = false;
@@ -107,7 +124,7 @@ export function map() {
     },
     removeLayer: (layer: object) => onMap.delete(layer),
     hasLayer: (layer: object) => onMap.has(layer),
-    getPane: () => undefined,
+    getPane: (name: string) => (name === 'popupPane' ? { childElementCount: Number(view.popup) } : undefined),
     getZoom: () => view.zoom,
     getCenter() {
       // As Leaflet's does, which measures from a part of the map that goes with it.
@@ -117,12 +134,15 @@ export function map() {
 
       return view.centre;
     },
-    setView: (...told: unknown[]) => ((view.told = told), made),
-    fitBounds: () => void (view.told = 'fitted'),
+    setView: (...told: unknown[]) => ((view.told = told[1] === FITTED ? 'fitted' : told), made),
+    getBoundsZoom: () => FITTED,
+    getSize: () => ({ ...point(0, 0), divideBy: () => point(0, 0) }),
+    latLngToContainerPoint: ({ lat, lng }: typeof view.centre) => point(lng - view.centre.lng, lat - view.centre.lat),
     closePopup: () => void (view.popup = false),
     project: ([y, x]: [number, number]) => ({ x, y }),
+    unproject: ([x, y]: [number, number]) => ({ lat: y, lng: x }),
     on,
-    once: on,
+    once,
     off: (_name: string, act: () => void) => view.ended.delete(act),
   });
 

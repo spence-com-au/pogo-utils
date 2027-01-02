@@ -39,7 +39,7 @@ export function useLeafletMap(
   const footRef = useRef<HTMLDivElement>(null);
 
   /**
-   * The map itself, made once. `zoomSnap: 0` lets fitBounds land on a fractional zoom; snapping to whole levels rounds
+   * The map itself, made once. `zoomSnap: 0` lets `fit` land on a fractional zoom; snapping to whole levels rounds
    * down, which can leave the fitted layers filling as little as half the map — a lot of dead space on a narrow phone
    * viewport.
    */
