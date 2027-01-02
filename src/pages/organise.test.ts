@@ -44,11 +44,10 @@ vi.mock('../dom.js', async (original) => ({ ...(await original<object>()), ...do
 vi.mock('../organise/meta.js', () => ({ metaOf: () => meta.isMeta }));
 vi.mock('../pokedex/tables.js', () => ({ useTable: () => ({}) }));
 
-// The page listens to other tabs in an effect, and no browser stands behind it here to listen with.
-
 /** What the page does as its settings are saved in another tab. */
 const elsewhere = vi.hoisted(() => ({ saved: () => {} }));
 
+// The page listens to other tabs in an effect, and no browser stands behind it here to listen with.
 vi.mock('../saved-elsewhere.js', () => ({
   onSavedElsewhere(_keys: readonly string[], saved: () => void) {
     elsewhere.saved = saved;
